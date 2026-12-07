@@ -152,3 +152,39 @@ pub fn usage() -> String {
         format!("The modes that make requests open {DEVICE_PATH} through this repository's binding, never a CDDL library and never the zfs program."),
     ].join("\n");
 }
+
+/// What:
+///  The command a person types as root where no checkout record stands,
+///  spelled from the root-owned file's install path,
+///  the mode words this build answers,
+///  and the checkout the route serves.
+/// Why:
+///  every word of it is spelled in this folder,
+///  so the command `doctor` prints is built here rather than a second time beside the report,
+///  and the owner's choice 6 keeps no short name on the account's `PATH`.
+///  The checkout reaches the run through `crate::a_path_inside_a_printed_command`,
+///  the crate's one owner of a path inside a printed command (`SPEC.md`),
+///  because the configuration admits any absolute path text:
+///  printed bare,
+///  a space splits the operand and a `$` expands it,
+///  and the run then records another path or none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const command = `${ROOT_MODE_INSTALL_PATH} ${root_modes_name()} record-checkout --checkout ${asAShellWord(checkout)}`;
+/// ```
+pub fn the_words_to_record(checkout: &std::path::Path) -> String {
+    // What: the checkout as the one word a shell reads back, which is what the run records.
+    // Why:  the operand is the one part of the command that comes from a file rather than from this build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checkoutOperand: string = asAShellWord(checkout);
+    // ```
+    let checkout_operand: String =
+        crate::a_path_inside_a_printed_command::as_a_shell_word(checkout);
+    return format!(
+        "{ROOT_MODE_INSTALL_PATH} {} {RECORD_CHECKOUT_WORD} {CHECKOUT_OPTION} {checkout_operand}",
+        root_modes_name(),
+    );
+}

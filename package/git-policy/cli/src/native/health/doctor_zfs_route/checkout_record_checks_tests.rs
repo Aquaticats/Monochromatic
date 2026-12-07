@@ -25,7 +25,6 @@ use super::{
     CheckoutRecordFacts,
     TheRecordAtThePath,
     check_checkout_record,
-    the_words_to_record,
 };
 /// The run that asks a real shell what the printed command's words are,
 /// and ends it at a ceiling of this control's own.
@@ -54,10 +53,14 @@ use crate::worktree_clone_mount_handler::handler_install_paths::{
     ROOT_MODE_INSTALL_PATH,
     root_modes_name,
 };
+/// The words of the command that records a checkout,
+/// and the command itself,
+/// which the folder owning those words spells.
 use crate::worktree_clone_mount_handler::handler_mode_words::{
     CHECKOUT_OPTION,
     MODE_WORDS,
     RECORD_CHECKOUT_WORD,
+    the_words_to_record,
 };
 /// The record's own format version,
 /// and the record as its reader answers one.
@@ -91,10 +94,13 @@ fn the_record_stands() -> CheckoutRecordFacts {
 
 /// What:
 ///  A record that stands answers a pass naming its path,
-///  the checkout it names and each fact it records.
+///  the checkout it names and each fact it records,
+///  and saying that the comparison with the kernel and the configuration is the boot unit's.
 /// Why:
-///  a person compares that line with the kernel before a boot relies on it,
-///  and the path is what they open when the two disagree.
+///  the line reads one file and proves that a record stands;
+///  it composes nothing with the kernel or the configuration,
+///  so a person who read it as a record that matches would leave a stale record in place
+///  until the next boot refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,6 +123,34 @@ fn a_record_that_stands_passes_and_names_the_checkout_it_records() {
     }
     assert!(
         report.line().starts_with("zfs: checkout-record: pass: "),
+        "{}",
+        report.line()
+    );
+    // What: the sentence that says this line compares the record with nothing and names the unit that does.
+    // Why:  a pass read as a match is what finding M1 of the alpha.67 read names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(report.line()).toContain('nothing here compares the record with the kernel or with the configuration');
+    // ```
+    assert!(
+        report
+            .line()
+            .contains("nothing here compares the record with the kernel or with the configuration"),
+        "{}",
+        report.line()
+    );
+    // What: the datasets the unit mounts are those nested under the checkout, not the checkout's own.
+    // Why:  the pass said "that dataset", whose nearest antecedent was the checkout's, and the unit denies it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(report.line()).toContain('mounts the datasets nested under the checkout');
+    // ```
+    assert!(
+        report.line().contains(
+            "mounts the datasets nested under the checkout, never the checkout's own dataset"
+        ),
         "{}",
         report.line()
     );
@@ -314,7 +348,8 @@ fn words_a_shell_reads(command: &str) -> Vec<Vec<u8>> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const printed = theWordsToRecord({ ...theRecordStands(), checkout: '/mnt/work space/$bucket/repo' });
-/// expect(wordsAShellReads(printed)).toEqual(['/opt/…', 'git-worktree-clone', 'record-checkout', '--checkout', '/mnt/work space/$bucket/repo']);
+/// const operand = printed.slice(prefix.length);
+/// expect(wordsAShellReads(operand)).toEqual(['/mnt/work space/$bucket/repo']);
 /// ```
 #[test]
 fn the_recording_command_quotes_a_checkout_a_shell_would_split_or_expand() {
@@ -338,24 +373,39 @@ fn the_recording_command_quotes_a_checkout_a_shell_would_split_or_expand() {
     // ```ts
     // const command = theWordsToRecord(facts);
     // ```
-    let command: String = the_words_to_record(&facts);
-    // What: the five words a shell reads, the last of them the checkout the run records.
-    // Why:  a space adds a word and a `$` replaces the path, so any difference here is a run handed another checkout.
+    let command: String = the_words_to_record(facts.checkout.as_path());
+    // What: the words the command opens with, from the build's own constants, so the operand follows them.
+    // Why:  the operand is the one word this control judges, and a program name of two words shifts nothing of it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const expected = [installPath, programName, 'record-checkout', '--checkout', awkward];
+    // const prefix = `${ROOT_MODE_INSTALL_PATH} ${rootModesName()} record-checkout --checkout `;
     // ```
-    let expected: Vec<Vec<u8>> = vec![
-        ROOT_MODE_INSTALL_PATH.as_bytes().to_vec(),
-        root_modes_name().as_bytes().to_vec(),
-        RECORD_CHECKOUT_WORD.as_bytes().to_vec(),
-        CHECKOUT_OPTION.as_bytes().to_vec(),
-        awkward.as_bytes().to_vec(),
-    ];
+    let prefix: String = format!(
+        "{ROOT_MODE_INSTALL_PATH} {} {RECORD_CHECKOUT_WORD} {CHECKOUT_OPTION} ",
+        root_modes_name()
+    );
+    // What: the operand alone, which is every byte of the command after those words.
+    // Why:  a person pastes one line, so the operand's own spelling is the whole of what this control asks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operand = command.slice(prefix.length);
+    // ```
+    let operand: &str = command
+        .strip_prefix(prefix.as_str())
+        .expect("the command is the install path, the mode words and the operand");
+    // What: the words a shell reads from the operand.
+    // Why:  one word equal to the path is the whole claim; a space splits it and a `$` makes another path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = wordsAShellReads(operand);
+    // ```
+    let words: Vec<Vec<u8>> = words_a_shell_reads(operand);
     assert_eq!(
-        words_a_shell_reads(command.as_str()),
-        expected,
+        words,
+        vec![awkward.as_bytes().to_vec()],
         "the shell reads the checkout operand as the one path: {command}"
     );
 }
