@@ -47,7 +47,6 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     a_holder_that_would_not_end,
     the_line_to_run_again,
     the_plan_a_state_names,
-    the_state_of_a_slot_whose_acts_may_stand,
     the_state_of_the_slot_and_the_records,
     what_the_removal_has_changed,
 };
@@ -475,14 +474,14 @@ pub(crate) fn what_the_removal_has_changed_beside_the_endings(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const state = changed.kind === 'nothing-yet' ? theStateOfTheSlotAndTheRecords(slot) : theStateOfASlotWhoseActsMayStand(slot);
+    // const state = theStateOfTheSlotAndTheRecords(slot, changed.kind !== 'nothing-yet');
     // ```
-    let state: String = match changed {
-        WhatTheRemovalHasChanged::NothingYet => the_state_of_the_slot_and_the_records(slot),
-        _ => the_state_of_a_slot_whose_acts_may_stand(slot),
-    };
     return format!(
         "Nothing was destroyed: {state}, and {plan}.",
+        state = the_state_of_the_slot_and_the_records(
+            slot,
+            !matches!(changed, WhatTheRemovalHasChanged::NothingYet)
+        ),
         plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
     );
 }
