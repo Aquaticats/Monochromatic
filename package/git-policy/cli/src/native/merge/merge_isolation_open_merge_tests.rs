@@ -305,11 +305,11 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     // ```
     assert!(
         text.contains(
-            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
-             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
-             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
-             the saved merge on its side reference and names it."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, \
+             and the side reference goes where that merge can be made again; where it cannot (what you typed would \
+             conflict there, names nothing any more, or is already in the head it made, would only fast-forward, your own \
+             bytes stand at a path it writes, the saved commit is signed or cannot be read, or another program holds the \
+             index; or another reason the command finds), it keeps the saved merge on its side reference and names it."
         ),
         "the first line says what the next git command does after that merge is concluded, in every state where the saved \
          merge cannot be made again: {text}"

@@ -1739,11 +1739,11 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
     );
     assert!(
         ended.stderr.contains(
-            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
-             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
-             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
-             the saved merge on its side reference and names it."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, \
+             and the side reference goes where that merge can be made again; where it cannot (what you typed would \
+             conflict there, names nothing any more, or is already in the head it made, would only fast-forward, your own \
+             bytes stand at a path it writes, the saved commit is signed or cannot be read, or another program holds the \
+             index; or another reason the command finds), it keeps the saved merge on its side reference and names it."
         ),
         "the wait line says what the next git command does after that merge is concluded, in every state where the saved \
          merge cannot be made again: {}",
@@ -1848,11 +1848,11 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
     );
     assert!(
         said.contains(&format!(
-            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
-             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
-             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
-             this merge on {side} and names that reference."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, \
+             and the side reference goes where that merge can be made again; where it cannot (what you typed would \
+             conflict there, names nothing any more, or is already in the head it made, would only fast-forward, your own \
+             bytes stand at a path it writes, the saved commit is signed or cannot be read, or another program holds the \
+             index; or another reason the command finds), it keeps this merge on {side} and names that reference."
         )),
         "the save line says what the next git command does after that merge is concluded, in every state where the saved \
          merge cannot be made again, naming the side reference: {said}"
