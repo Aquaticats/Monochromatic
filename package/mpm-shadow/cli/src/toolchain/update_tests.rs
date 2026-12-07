@@ -394,8 +394,16 @@ fn a_brand_new_downloaded_tool_is_just_a_new_plan_entry() {
     );
     let lock = read_lock(&scope);
     let age = lock.tool("age").expect("age is locked");
-    assert_eq!(age.artifacts.len(), 4);
-    assert_eq!(age.artifacts[2].1.sha256, "a".repeat(64));
+    // The release names a glibc build per CPU and no musl build,
+    // so the two gnu keys are recorded and the two musl keys are left out.
+    assert_eq!(
+        age.artifacts
+            .iter()
+            .map(|(platform, _)| return platform.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["linux-arm64", "linux-x64"]
+    );
+    assert_eq!(age.artifacts[1].1.sha256, "a".repeat(64));
     run_lock(&scope, LockMode::Check).expect("the gate passes");
 }
 
