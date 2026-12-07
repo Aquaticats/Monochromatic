@@ -4,8 +4,10 @@
 //! and the repository's common Git directory.
 //! Why:
 //!  The repair library runs no Git of its own:
-//! its caller asks Git for these two facts before it calls,
-//! and hands the answers in,
+//! its caller asks Git for the manifest folders before it calls and hands the answer in,
+//! and hands in the ask for the common directory,
+//! which the repair makes at most once and only where it reads it
+//! (`CommonDirectoryAskedAtMostOnce`),
 //! so the repair depends on no module of this program
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! "The repair is given the manifest folders").

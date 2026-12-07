@@ -861,9 +861,9 @@ fn the_repair_facts_asked(record: &Path) -> Vec<String> {
 ///  The repair of a `--no-checkout` add returns before it reads either fact,
 ///  so a caller that asks Git for either before it calls starts a process nothing reads an answer from;
 ///  the arm that is checked out is the proof that this reading sees an ask at all,
-///  and the common directory's own ask is held by
-///  `an_add_that_needs_no_repair_fact_asks_no_common_directory` and
-///  `a_repair_that_reads_the_common_directory_asks_it_once`,
+///  and the common directory's own ask is held by two controls:
+///  `an_add_that_needs_no_repair_fact_asks_no_common_directory`
+///  and `a_repair_that_reads_the_common_directory_asks_it_once`,
 ///  because only a reader of the repair asks it now.
 ///
 /// In TS you'd write (pseudocode):
@@ -936,7 +936,7 @@ fn every_git_start(record: &Path) -> Vec<String> {
 ///  Until this round every checked-out add asked for it before the repair started,
 ///  one Git process in series that nothing read
 ///  (`5e5ac9f2ce` and `72a175c61b`,
-///  and Case 2 of
+///  and the release read's Case 2:
 ///  `doc/second-pass-read-of-0.6.1-alpha.63-of-2026-12-06-commits-pushes-merges-and-the-rest.md`).
 ///  The failure prints every start,
 ///  so the red of this control is also the record of what the add ran.
