@@ -73,6 +73,9 @@ const config: NodeFlavorConfig = nodeConfig({
     'list-the-notes-a-run-was-sent-and-whether-pi-took-each':
       './src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts',
     'send-a-note-to-each-run-named': './src/send-a-note-to-each-run-named.ts',
+    // The hold the search for how many agents this machine carries reads its disk half with: one timed 4 KiB write-and-sync on
+    // each of two datasets a minute, with a no-sync arm beside it, as `doc/the-write-and-sync-probe-of-the-search-for-how-many-agents-the-new-drive-carries-2026-12-07.md` records.
+    'hold-the-write-and-sync-probe': './src/hold-the-write-and-sync-probe.ts',
   },
 },);
 
