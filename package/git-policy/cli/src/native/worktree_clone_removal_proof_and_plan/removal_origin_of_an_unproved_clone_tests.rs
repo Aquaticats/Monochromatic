@@ -776,7 +776,7 @@ fn one_force_over_a_reused_name_asks_for_no_snapshot() {
     let said: String = stop.message();
     assert!(
         said.contains(&format!(
-            "`git worktree remove --force --force {}`",
+            "`git worktree remove --force --force -- {}`",
             crate::worktree_clone_removal_proof_and_plan::removal_fixtures::SLOT
         )),
         "the refusal names the two forces that pass it: {said}"

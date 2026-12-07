@@ -21,6 +21,7 @@ use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use crate::testing::a_printed_command_and_its_words::{
     command_of,
     expect_words,
+    the_words,
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::{
@@ -411,4 +412,205 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
             .contains("two forces hand the holders to the forced arm"),
         "the sentence promises the holder that stopped it to the act: {said}"
     );
+}
+
+/// What:
+///  The words a shell gives the program for one printed command,
+///  read from the part of it before the value the sentence asks a person to fill in.
+/// Why:
+///  `settle-worktree-clone-record` ends its command with a `<...>` word a person replaces,
+///  and the parser refuses the angle brackets a shell reads as redirections,
+///  so the part read here is the part that carries the slot,
+///  which is the part this control is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wordsOfThePrintedCommand = (command) => theWords(command.split(' --confirm-clone-guid')[0]);
+/// ```
+fn the_words_of_the_printed_command(command: &str) -> Vec<Vec<u8>> {
+    let before_the_asked_value: &str = match command.split_once(" --confirm-clone-guid") {
+        Some((before, _asked)) => before,
+        None => command,
+    };
+    return the_words(before_the_asked_value).unwrap_or_else(|error| {
+        panic!("the command {command:?} is not a command a shell reads back: {error}");
+    });
+}
+
+/// What:
+///  The words the settling command is given for one slot:
+///  its program's two words,
+///  its own word,
+///  the slot twice,
+///  and the option between them.
+/// Why:
+///  The command ends every sentence that offers it with the same two spellings of the slot,
+///  so one builder answers all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theSettlingWords = (slot) => ['git', 'monochromatic-git-policy-cli', 'settle-worktree-clone-record', slot, '--confirm-removal-of', slot].map(Buffer.from);
+/// ```
+fn the_settling_words(slot: &str) -> Vec<Vec<u8>> {
+    let mut words: Vec<Vec<u8>> = Vec::new();
+    for word in [
+        "git",
+        "monochromatic-git-policy-cli",
+        "settle-worktree-clone-record",
+    ] {
+        words.push(word.as_bytes().to_vec());
+    }
+    words.push(slot.as_bytes().to_vec());
+    words.push("--confirm-removal-of".as_bytes().to_vec());
+    words.push(slot.as_bytes().to_vec());
+    return words;
+}
+
+/// What:
+///  The words a `git worktree` command is given for one slot:
+///  the program's two words,
+///  the subcommand's own words,
+///  the mark that ends its options,
+///  and the slot.
+/// Why:
+///  A slot may begin with a dash,
+///  and without the mark the program reads it as one more option.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWorktreeWords = (ownWords, slot) => ['git', 'worktree', ...ownWords, '--', slot].map(Buffer.from);
+/// ```
+fn the_worktree_words(
+    own_words: &[&str],
+    slot: &str,
+) -> Vec<Vec<u8>> {
+    let mut words: Vec<Vec<u8>> = Vec::new();
+    for word in ["git", "worktree"] {
+        words.push(word.as_bytes().to_vec());
+    }
+    for word in own_words {
+        words.push(word.as_bytes().to_vec());
+    }
+    words.push(b"--".to_vec());
+    words.push(slot.as_bytes().to_vec());
+    return words;
+}
+
+/// What:
+///  Every stop of the two files of sentences that prints a slot inside a command,
+///  with each command's opening words and the words a shell must read back from it.
+/// Why:
+///  The two files are the whole set,
+///  so a stop a later sentence adds to either of them without quoting its slot,
+///  is a stop this control still misses;
+///  the list below says so by naming each stop and each command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theStopsThatPrintASlot = (slot) => [ [planUnreadable(slot), [['git monochromatic-git-policy-cli settle-worktree-clone-record', theSettlingWords(slot)], ['git worktree remove --force', theWorktreeWords(['remove', '--force'], slot)]]], ... ];
+/// ```
+fn the_stops_that_print_a_slot(
+    slot: &str
+) -> Vec<(RemovalStop, Vec<(&'static str, Vec<Vec<u8>>)>)> {
+    let settling: &'static str = "git monochromatic-git-policy-cli settle-worktree-clone-record";
+    let removing: &'static str = "git worktree remove --force";
+    let removing_twice: &'static str = "git worktree remove --force --force";
+    let unlocking: &'static str = "git worktree unlock";
+    return vec![
+        (
+            RemovalStop::PlanUnreadable {
+                slot: String::from(slot),
+                path: PathBuf::from("/repo/.git/plans/1"),
+                refusal: PlanRefusal::at(PlanRefusalCause::NotCanonical, "cloneGuid", "007"),
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+                what_this_run_did_to_the_clone:
+                    WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+            },
+            vec![
+                (settling, the_settling_words(slot)),
+                (removing, the_worktree_words(&["remove", "--force"], slot)),
+            ],
+        ),
+        (
+            RemovalStop::TheCloneCannotBeProved {
+                slot: String::from(slot),
+                cause: String::from("the record's GUID is not the pool's"),
+                recorded_guid: String::from("007"),
+                answered_guid: Some(String::from("008")),
+            },
+            vec![(
+                removing_twice,
+                the_worktree_words(&["remove", "--force", "--force"], slot),
+            )],
+        ),
+        (
+            RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
+                slot: String::from(slot),
+                path: PathBuf::from("/repo/.git/plans/1"),
+                reason: String::from("no such dataset"),
+            },
+            vec![(settling, the_settling_words(slot))],
+        ),
+        (
+            RemovalStop::TheLocksWordsAreNotThisAdds {
+                slot: String::from(slot),
+                cause: String::from("the lock file names another add's process"),
+            },
+            vec![
+                (unlocking, the_worktree_words(&["unlock"], slot)),
+                (
+                    removing_twice,
+                    the_worktree_words(&["remove", "--force", "--force"], slot),
+                ),
+            ],
+        ),
+        (
+            RemovalStop::TheCloneIsTheSettlingCommands {
+                slot: String::from(slot),
+                path: PathBuf::from("/repo/.git/plans/1"),
+                head: String::from("present"),
+            },
+            vec![(settling, the_settling_words(slot))],
+        ),
+        (
+            RemovalStop::TheClonesAbsenceCouldNotBeProved {
+                slot: String::from(slot),
+                path: PathBuf::from("/repo/.git/plans/1"),
+                head: String::from("present"),
+                reason: String::from("the pool listed no name"),
+            },
+            vec![(settling, the_settling_words(slot))],
+        ),
+    ];
+}
+
+/// What:
+///  Every stop that prints a slot inside a command quotes it as one word,
+///  which is the name a shell reads back,
+///  and puts the end-of-options mark before it wherever the program takes one.
+/// Why:
+///  A slot a person typed may hold a space,
+///  a quote or a `;`,
+///  and one that begins with a dash reaches a program as an option,
+///  so a command copied from the sentence is refused or names another path
+///  (the second-pass read of `0.6.1-alpha.65`,
+///  finding L2).
+///  The two slots are the two shapes the quoting and the mark answer,
+///  and the settling command refuses the mark,
+///  so its slot is quoted and carries no `--`.
+#[test]
+fn every_stop_that_prints_a_slot_prints_it_as_one_word_after_the_end_of_options() {
+    for slot in ["a slot; id", "-rf"] {
+        for (stop, commands) in the_stops_that_print_a_slot(slot) {
+            let said: String = stop.message();
+            for (opening, expected) in commands {
+                let command: String = command_of(said.as_str(), opening);
+                let words: Vec<Vec<u8>> = the_words_of_the_printed_command(command.as_str());
+                assert_eq!(
+                    words, expected,
+                    "the command {command:?} of the slot {slot:?}, in the sentence {said}"
+                );
+            }
+        }
+    }
 }

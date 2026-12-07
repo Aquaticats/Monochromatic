@@ -243,10 +243,22 @@ impl RemovalStop {
                 slot,
                 path,
                 head,
-            } => format!(
-                "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
-                path.display()
-            ),
+            } => {
+                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation this
+                //       folder already takes it through.
+                // Why:  the settling command below prints it twice, and a slot may hold a space, a quote or a `;`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const quotedSlot = shellQuote(slot);
+                // ```
+                let quoted_slot: String =
+                    crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot.as_str()));
+                format!(
+                    "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
+                    path.display()
+                )
+            }
             RemovalStop::NoLiveIntent {
                 clone,
             } => format!(
@@ -257,19 +269,30 @@ impl RemovalStop {
                 path,
                 head,
                 reason,
-            } => format!(
-                "the destruction plan for the slot `{slot}` stands at {}, and the pool could not prove whether the clone it names is gone ({reason}), so this removal takes neither resume path and changes nothing. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: {} Read the plan's own file for the names it records as destroyed, and run the removal again once the pool answers; a removal never decides a path from a read that stopped.",
-                path.display(),
-                if head == "gone" {
-                    format!(
-                        "a plan whose head is `gone` is settled by the finish pass once the pool answers, and the settling command refuses it"
-                    )
-                } else {
-                    format!(
-                        "run `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan"
-                    )
-                }
-            ),
+            } => {
+                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation beside it.
+                // Why:  the settling command the second way forward prints names it twice, and a slot may hold a `;`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const quotedSlot = shellQuote(slot);
+                // ```
+                let quoted_slot: String =
+                    crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot.as_str()));
+                format!(
+                    "the destruction plan for the slot `{slot}` stands at {}, and the pool could not prove whether the clone it names is gone ({reason}), so this removal takes neither resume path and changes nothing. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: {} Read the plan's own file for the names it records as destroyed, and run the removal again once the pool answers; a removal never decides a path from a read that stopped.",
+                    path.display(),
+                    if head == "gone" {
+                        format!(
+                            "a plan whose head is `gone` is settled by the finish pass once the pool answers, and the settling command refuses it"
+                        )
+                    } else {
+                        format!(
+                            "run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan"
+                        )
+                    }
+                )
+            }
             RemovalStop::ThePlanContradictsThePool {
                 head,
                 clone,
