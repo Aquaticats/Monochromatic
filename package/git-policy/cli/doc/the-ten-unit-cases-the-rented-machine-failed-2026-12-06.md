@@ -164,3 +164,7 @@ a fixture written there tomorrow,
 that moves under a check's home,
 would meet this defect again,
 which is what the module's own doc says beside the rule.
+
+Every one of them is written by the one writer now,
+and the five cases the gate after `0.6.1-alpha.64` failed for another cause are
+`doc/the-stand-in-programs-the-tests-write-2026-12-07.md`.
