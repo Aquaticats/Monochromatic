@@ -956,7 +956,7 @@ fn a_persons_lock_refuses_the_removal_before_any_request() {
         "before it unmounts or destroys anything",
         "claim",
         "Nothing was unmounted, nothing was destroyed",
-        "`git worktree unlock fix-flaky-test`",
+        "`git worktree unlock -- fix-flaky-test`",
         "`-f -f` among them",
     ] {
         assert!(
@@ -1155,7 +1155,7 @@ fn a_persons_lock_refuses_a_resumed_removal_whose_clone_is_gone_before_any_write
         );
         assert!(
             stop.message()
-                .contains("`git worktree unlock fix-flaky-test`"),
+                .contains("`git worktree unlock -- fix-flaky-test`"),
             "the sentence names the way out: {}",
             stop.message()
         );
