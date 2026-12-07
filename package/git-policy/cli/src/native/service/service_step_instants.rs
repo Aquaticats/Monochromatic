@@ -108,6 +108,35 @@ pub(crate) fn step_of(
 }
 
 /// What:
+///  The scope a step that belongs to no fixture is recorded under:
+///  one connection ending and why,
+///  which a client of any fixture may meet.
+/// Why:
+///   The end of a connection is read by the code that reads the line, which knows no socket path,
+///   and a control that found a request closed under it has to read the reason;
+///   the scope is not a path any fixture holds, so a control that reads its own scopes never sees another fixture's steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONNECTION_THAT_ENDED = 'no-fixture/a-connection-that-ended';
+/// ```
+const A_CONNECTION_THAT_ENDED: &str = "no-fixture/a-connection-that-ended";
+
+/// What:
+///  `note_a_close(reason)` records why one connection of this process ended, under the scope no fixture holds.
+/// Why:
+///   The reader of a line has no socket path in hand,
+///   and the reason is what tells a service that closed its end from a read a signal interrupted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// noteAClose('error/Interrupted ...');
+/// ```
+pub(crate) fn note_a_close(reason: &str) {
+    step(std::path::Path::new(A_CONNECTION_THAT_ENDED), reason);
+}
+
+/// What:
 ///  `mark(scope, name)` records a step of a client that reaches an address which may have no path,
 ///  and records nothing where the address has none.
 /// Why:

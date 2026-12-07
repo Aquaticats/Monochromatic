@@ -485,12 +485,23 @@ fn steps_of(
     // ```ts
     // const scopes = [serving.socket, world.context.journal, board, world.repo, world.root];
     // ```
-    let scopes: [&Path; 5] = [
+    // What: The five scopes of this fixture, and the one no fixture holds, which carries why a connection of this process
+    //       ended.
+    // Why:  A read that answered nothing knows no socket, so the reason it ended is kept under that scope; a reader of a red
+    //       has to see it beside this fixture's own steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scopes = [serving.socket, journal, board, world.repo, world.root, 'no-fixture/a-connection-that-ended'];
+    // ```
+    let no_fixture: &Path = Path::new("no-fixture/a-connection-that-ended");
+    let scopes: [&Path; 6] = [
         serving.socket.as_path(),
         world.context.journal.as_path(),
         board.as_path(),
         world.repo.as_path(),
         world.root.as_path(),
+        no_fixture,
     ];
     // What: The steps of those scopes, oldest first.
     // Why:  The first of them is the instant every later one is printed as an offset from.

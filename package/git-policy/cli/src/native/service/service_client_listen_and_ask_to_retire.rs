@@ -270,7 +270,18 @@ fn listen_within(
         // No read waits past the bound, so every chunk the operating system hands over costs one look at the clock.
         let _timeout = reader.get_ref().set_read_timeout(Some(left));
         let available: usize = match reader.fill_buf() {
-            Ok(bytes) if bytes.is_empty() => return Heard::Closed,
+            // What: The connection carried no byte, which is the service's end closed.
+            // Why:  A read that answers nothing is told apart from one that waits, and the words say which of the two a
+            //       control met.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (bytes.length === 0) { noteAClose('eof'); return 'closed'; }
+            // ```
+            Ok(bytes) if bytes.is_empty() => {
+                crate::service_step_instants::note_a_close("eof");
+                return Heard::Closed;
+            }
             Ok(bytes) => bytes.len(),
             Err(error)
                 if matches!(
@@ -280,7 +291,20 @@ fn listen_within(
             {
                 return Heard::Silent;
             }
-            Err(_) => return Heard::Closed,
+            // What: The read failed for a reason that is neither a close by the other end nor the silence bound.
+            // Why:  A signal delivered while this thread waits in the read is answered `Interrupted`, and a control that
+            //       counted that as the service's close would read a quiet signal as a broken connection.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // noteAClose(`error/${error.code}`); return 'closed';
+            // ```
+            Err(error) => {
+                crate::service_step_instants::note_a_close(
+                    format!("error/{:?} {error}", error.kind()).as_str(),
+                );
+                return Heard::Closed;
+            }
         };
         let taken: usize = match reader
             .buffer()
@@ -293,15 +317,37 @@ fn listen_within(
         line.extend_from_slice(&reader.buffer()[..taken]);
         reader.consume(taken);
         if line.len() > MAX_LINE_BYTES {
+            // What: A line longer than the protocol allows is no message this client accepts.
+            // Why:  The bytes are dropped here rather than read for ever, and a control reads that this end is the one that
+            //       gave up.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // noteAClose('too-long'); return 'closed';
+            // ```
+            crate::service_step_instants::note_a_close("too-long");
             return Heard::Closed;
         }
         if line.last() != Some(&b'\n') {
             continue;
         }
         let Ok(text) = String::from_utf8(line) else {
+            crate::service_step_instants::note_a_close("not-text");
             return Heard::Closed;
         };
-        return decode_service(text.trim_end_matches('\n')).map_or(Heard::Closed, Heard::Message);
+        // What: What the line came to: a message, or bytes this build cannot read as one.
+        // Why:  A line that decodes to no message closes the connection as a close does, and a control reads which of the two
+        //       it met.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const message = decode(text); if (message === undefined) noteAClose('not-a-message'); return message ?? 'closed';
+        // ```
+        let decoded: Option<ServiceMessage> = decode_service(text.trim_end_matches('\n'));
+        if decoded.is_none() {
+            crate::service_step_instants::note_a_close("not-a-message");
+        }
+        return decoded.map_or(Heard::Closed, Heard::Message);
     }
 }
 
