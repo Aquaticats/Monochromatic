@@ -380,7 +380,7 @@ impl ScanFile {
     /// The text is not one this route's reader reads back as the same scan,
     /// or the folder, the staging write, its sync or the rename answered an
     /// error.
-    pub fn publish_the_scan_file(
+    pub(crate) fn publish_the_scan_file(
         &self,
         scan: &HolderScan,
     ) -> Result<PathBuf, ScanFileRefusal> {

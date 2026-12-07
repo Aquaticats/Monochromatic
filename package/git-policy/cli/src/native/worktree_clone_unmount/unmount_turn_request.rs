@@ -71,7 +71,7 @@ pub struct UnmountRequest<'a> {
     ///  A two-force removal is the count a holder scan and its refusals are reached at,
     ///  and the word is the request's only once its nonce is the intent's,
     ///  so an ordinary removal carries nothing and asks no read.
-    pub force: Option<&'a RequestNonce>,
+    pub(crate) force: Option<&'a RequestNonce>,
     /// The read-only preflight a forced removal makes over every holder namespace
     /// before this turn's first mount call,
     /// or nothing where the build that wired the turn answers none.
