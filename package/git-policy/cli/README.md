@@ -9983,6 +9983,9 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   and the crate's compile output lives outside the tree,
   so replacing it costs the machine no build.
   `destroy <machine>` takes the machine away.
+  Each call names the log it streams with a word of its own,
+  as `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts` builds it,
+  so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
   A machine bills by the second until then,
   and every call that ends prints the line that deletes it.
 - The report each call prints is read from three files the machine wrote:

@@ -122,6 +122,16 @@ it lived in a scratch folder that expires a day after its last change.
   The four files are read once,
   and the lengths the call prints come from the texts themselves,
   where four more reads used to run for the same figures.
+- **Two calls of one machine keep their lines apart.**
+  A `gate` call and a `checks` call both streamed into `rented-gate-stream.log`,
+  so each could read the other's lines and the other's status line,
+  which is the shape issue 6863 recorded for the everyday actions.
+  `runTheGate` and `runTheChecks` now name that log with the call's own token,
+  as `actionLogOf` and `prepareLogOf` already do,
+  through `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts`.
+  The whole package's `test:unit` met it:
+  two files drove the same step-file name at once,
+  and one call read the other's page.
 - **The whole rule is in one place.**
   `main` now ends with `gateVerdictOf({ gateRunStatus, controlsRan, checksPassed })`,
   and a `checks` call ends red when its own script said so,

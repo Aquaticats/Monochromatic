@@ -262,8 +262,10 @@ try {
  One whole gate's call whose own program, four controls and three checks all answered zero, against a machine whose own
  files this case writes.
 
- The five files are the machine's: the log the script streams, which carries the status line the launcher appended; the
- gate's own log; the checks' log; the samples; and the timeline of step marks.
+ The four files are the machine's own records: the gate's own log, the checks' log, the samples, and the timeline of step
+ marks. The log the script streams is not among them, because its name carries the call's own token, which a case cannot
+ know; the stand-in answers a page of a log its folder holds none of with the status line a script that ended zero writes,
+ which is what the launcher's own end answers here.
 
  @returns what the child wrote
 
@@ -279,10 +281,9 @@ async function aGreenGateCall(): Promise<{
 }> {
   await using machine = await createMvmStandIn({ answers: machineAnswersOf(), },);
   /**
-   The five files the machine holds, each with the name the call reads it by.
+   The four files the machine holds, each with the name the call reads it by.
    */
   const files = [
-    ['rented-gate-stream.log', 'DONE=0\n',],
     ['rented-gate.log', gateLogOf({
       gateStatus: 0,
       controlsRan: true,
