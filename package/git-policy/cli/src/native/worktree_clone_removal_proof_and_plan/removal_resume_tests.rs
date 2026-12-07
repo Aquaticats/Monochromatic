@@ -1444,13 +1444,14 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
 }
 
 /// What:
-///  Make the next publish on this thread meet a full disk between its staging file and the name the record is
-///  published under, which is where a write ends having published nothing.
+///  A full disk between a publish's staging file and its published name,
+///  made to meet the next publish this thread makes.
 /// Why:
-///  A publish the filesystem refuses is the state this control needs and no fixture folder gives it,
+///  A publish the filesystem refuses is the state this control needs,
+///  and no fixture folder gives it,
 ///  so this arms the seam the publish already offers a control
 ///  (`private_storage`'s `AFTER_THE_STAGING_FILE_IS_WRITTEN`),
-///  which is the point `write_then_publish` lets a control fail at as well.
+///  which is also the point `write_then_publish` lets a control fail at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1465,11 +1466,11 @@ fn a_publish_that_meets_a_full_disk() {
 }
 
 /// What:
-///  Take the seam above away, so no publish after this control meets it.
+///  The seam above taken away again,
+///  so no publish after this control meets it.
 /// Why:
 ///  The seam is this thread's own,
-///  and a publish that refused for the seam after the control had read its stop would be a failure of the
-///  next thing this test started rather than of the state it is about.
+///  so leaving it armed would fail the next thing this test did rather than the state it is about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1490,11 +1491,11 @@ fn no_publish_is_refused() {
 /// Why:
 ///  The publish is the last step of the half that unmounted the clone for the second time,
 ///  so a stop here is reached with the clone out of its slot,
-///  and the sentence it printed named an answer no snapshot request was sent for and told a person the
-///  clone stands,
-///  which sends them to work in an underlay the next mount covers
-///  (the second-pass read of 0.6.1-alpha.65, finding L1;
-///  the sibling stop of the folder step at `removal_force_refusal_sentences.rs`).
+///  while the sentence it printed named an answer no snapshot request was sent for,
+///  and told a person the clone stands.
+///  That sends a person to work in an underlay the next mount covers,
+///  which is the loss the second-pass read of `0.6.1-alpha.65` names in its L1;
+///  the sibling stop of the folder step is at `removal_force_refusal_sentences.rs`.
 ///  The seam is armed after the plan this entry adopts was written,
 ///  so the only publish it meets is this run's own.
 #[test]
