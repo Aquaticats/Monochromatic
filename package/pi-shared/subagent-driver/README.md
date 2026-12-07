@@ -4166,8 +4166,12 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>` remains the way to see one round's own machines,
+so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
+A round asks for no listing of its own on that backend:
+the rule about a scanned branch says no command a round may call makes the provider's listing
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
 
 A listing that ended nonzero is no count at all,
 and the command says so rather than printing a count of nothing:
