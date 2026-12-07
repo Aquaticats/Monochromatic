@@ -450,12 +450,12 @@ const NOT_OURS: &str =
 fn the_clause_of_an_unproven_note(cause: CauseOfAnUnprovenNote) -> &'static str {
     // `match` reads the one cause this ending carried, and each arm answers the clause that names it.
     return match cause {
-        CauseOfAnUnprovenNote::TheBootIsNotThisHosts => NOT_PROVEN_AT_THE_BOOT,
-        CauseOfAnUnprovenNote::TheNoteSpellsNoStartTime => NOT_PROVEN_AT_THE_START_TIME,
-        CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld => NOT_PROVEN_AT_THE_HANDLE,
-        CauseOfAnUnprovenNote::TheKernelRefusedTheSignal => NOT_PROVEN_AT_THE_SIGNAL,
+        CauseOfAnUnprovenNote::BootIsNotThisHosts => NOT_PROVEN_AT_THE_BOOT,
+        CauseOfAnUnprovenNote::NoteSpellsNoStartTime => NOT_PROVEN_AT_THE_START_TIME,
+        CauseOfAnUnprovenNote::ProcessCouldNotBeHeld => NOT_PROVEN_AT_THE_HANDLE,
+        CauseOfAnUnprovenNote::KernelRefusedTheSignal => NOT_PROVEN_AT_THE_SIGNAL,
         #[cfg(not(target_os = "linux"))]
-        CauseOfAnUnprovenNote::ThePlatformGivesNoHandle => NOT_PROVEN_AT_THE_PLATFORM,
+        CauseOfAnUnprovenNote::PlatformGivesNoHandle => NOT_PROVEN_AT_THE_PLATFORM,
     };
 }
 

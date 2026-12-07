@@ -325,7 +325,7 @@ fn a_service_without_a_handle_is_not_signalled() {
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
         Ended::Unproven {
-            cause: CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld,
+            cause: CauseOfAnUnprovenNote::ProcessCouldNotBeHeld,
         },
         "no handle is no signal"
     );
