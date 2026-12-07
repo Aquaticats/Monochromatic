@@ -39,6 +39,7 @@ import {
   endedByAPoolCut,
   leftForAPerson,
   leftForAPersonLineOf,
+  mergedAlreadyLineOf,
   noBatchEntryLineOf,
   noWorktreeLineOf,
   nothingToResumeLineOf,
@@ -64,6 +65,10 @@ import {
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import {
+  mergeLogCallOf,
+  mergeOfBranch,
+} from './rounds-that-merged.ts';
 import type { RunCommand, } from './run-command.ts';
 import { unitNameOfGiven, } from './running-pi-units.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
@@ -95,6 +100,11 @@ const PROMPT_SUFFIX = '-after-a-members-server-errors-prompt.md';
  The words a batch list's name carries after the moment it was written, which say what the list holds.
  */
 const BATCH_SUFFIX = 'after-a-members-server-errors';
+
+/**
+ The commit `origin/main` names, which a merged round's branch is counted against.
+ */
+const INTEGRATION = 'origin/main';
 
 /**
  The words `git status --short` is asked a worktree with, which is how many paths it holds with changes nobody committed.
@@ -619,6 +629,20 @@ async function answerOfRound({
     return { line: noBatchEntryLineOf({ name, },), };
   }
   /**
+   The merge that holds everything the round has, when one does.
+   */
+  const merged = await mergedWithNothingSince({
+    request,
+    name,
+    branch: entry.branch,
+  },);
+  if (merged !== undefined) {
+    return { line: mergedAlreadyLineOf({
+      name,
+      merge: merged,
+    },), };
+  }
+  /**
    Where the round's worktree stands and what its branch's tip is, or nothing when neither is left.
    */
   const standing = await standingOfRound({
@@ -713,6 +737,82 @@ async function countEndsThatWereNoPoolCut({
   return counted.filter(function isNoPoolCut(count,) {
     return count;
   },).length;
+}
+
+/**
+ Reads the merge of a round's branch, and says whether the round holds nothing since that merge.
+
+ @param request - the folders and the seam git is asked through
+
+ @param name - the round's name
+
+ @param branch - the branch its work is on
+
+ @returns the merge commit's hash when the round holds nothing since it, or nothing at all
+
+ @example
+ ```ts
+ const merged = await mergedWithNothingSince({ request, name: 'a-round', branch: 'feat/a-round' },);
+ ```
+ */
+async function mergedWithNothingSince({
+  request,
+  name,
+  branch,
+}: {
+  readonly request: ProviderErrorResumesRequest;
+  readonly name: string;
+  readonly branch: string;
+},): Promise<string | undefined> {
+  /**
+   What the log answered about the newest merge of that branch.
+   */
+  const logged = await request.git({
+    folder: request.checkoutFolder,
+    words: mergeLogCallOf({ branch, },).words,
+  },);
+  if (logged.status !== 0) {
+    return undefined;
+  }
+  /**
+   The merge commit's hash, when a merge names that branch.
+   */
+  const { merge, } = mergeOfBranch({ logOutput: logged.stdout, },);
+  if (merge === undefined) {
+    return undefined;
+  }
+  /**
+   How many commits the branch holds that the integration lacks.
+   */
+  const counted = await request.git({
+    folder: request.checkoutFolder,
+    words: [
+      'rev-list',
+      '--count',
+      `${INTEGRATION}..${branch}`,
+    ],
+  },);
+  if (counted.stdout.trim() !== '0') {
+    return undefined;
+  }
+  /**
+   Where the round's worktree stands.
+   */
+  const worktree = worktreeOfARound({
+    checkoutFolder: request.checkoutFolder,
+    name,
+  },);
+  if (!(await isThere(worktree,))) {
+    return merge;
+  }
+  /**
+   What its worktree holds that nobody committed.
+   */
+  const status = await request.git({
+    folder: worktree,
+    words: STATUS_WORDS,
+  },);
+  return (status.stdout.trim() === '') ? merge : undefined;
 }
 
 /**
