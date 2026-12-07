@@ -65,6 +65,8 @@ use super::super::scope::{
     Scope,
     user_unit_directory,
 };
+/// Imports the builder that spells a command with the scope of the run that prints it.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the two unit texts and their names,
 /// the farm link the service's `ExecStart=` names,
 /// and the marker the path unit watches.
@@ -80,8 +82,6 @@ use super::super::the_units_that_start_the_pass::{
     service_unit_name,
     service_unit_text,
 };
-/// Imports the one error printer every verb answers with.
-use super::what_every_verb_prints::report;
 /// Imports the retirement of what an earlier release wrote at names carrying no store word:
 /// the function that judges and removes those names,
 /// and the function that builds the lines the install prints about them.
@@ -89,8 +89,8 @@ use super::the_retirement_of_an_earlier_pair::{
     retire_the_earlier_pair,
     the_lines_of_a_retirement,
 };
-/// Imports the builder that spells a command with the scope of the run that prints it.
-use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the one error printer every verb answers with.
+use super::what_every_verb_prints::report;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

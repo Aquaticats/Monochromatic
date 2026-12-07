@@ -35,6 +35,8 @@ use std::path::{
 /// Imports `ToolchainError` from `super::super::super::error`,
 /// the failure a name this run cannot read refuses with.
 use super::super::super::error::ToolchainError;
+/// Imports the reader that turns a path a unit setting wrote back into the path it names.
+use super::super::super::the_unit_grammar_a_path_goes_into::the_path_a_single_value_spells;
 /// Imports the two names an earlier release wrote,
 /// and the two writers whose text a name is judged against.
 use super::super::super::the_units_that_start_the_pass::{
@@ -42,8 +44,6 @@ use super::super::super::the_units_that_start_the_pass::{
     path_unit_text_from_its_setting,
     service_unit_text_from_its_settings,
 };
-/// Imports the reader that turns a path a unit setting wrote back into the path it names.
-use super::super::super::the_unit_grammar_a_path_goes_into::the_path_a_single_value_spells;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -252,7 +252,9 @@ fn the_one_setting_in<'a>(
 /// ```ts
 /// function whatAnEarlierReleaseWroteAtThePathUnit(file: string): AName
 /// ```
-pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(file: &Path) -> Result<AName, ToolchainError> {
+pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(
+    file: &Path
+) -> Result<AName, ToolchainError> {
     // What: the file's text,
     // when a plain file of this tool's kind stands at the name.
     // Why: the ways a name can hold something that is not this tool's writing are answered once,
@@ -264,8 +266,16 @@ pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(file: &Path) -> Res
     // ```
     let text: String = match the_text_of_a_file_this_tool_wrote(file)? {
         TheTextOfAName::NothingThere => return Ok(AName::NothingThere),
-        TheTextOfAName::SomebodyElses { why } => return Ok(AName::SomebodyElses { why }),
-        TheTextOfAName::Text { text } => text,
+        TheTextOfAName::SomebodyElses {
+            why,
+        } => {
+            return Ok(AName::SomebodyElses {
+                why,
+            });
+        }
+        TheTextOfAName::Text {
+            text,
+        } => text,
     };
     // What: the one `PathExists=` value the file spells,
     // or the reason its lines are not an earlier release's.
@@ -345,7 +355,9 @@ pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(file: &Path) -> Res
 /// ```ts
 /// function whatAnEarlierReleaseWroteAtTheServiceUnit(file: string): AName
 /// ```
-pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> Result<AName, ToolchainError> {
+pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(
+    file: &Path
+) -> Result<AName, ToolchainError> {
     // What: the file's text,
     // when a plain file of this tool's kind stands at the name.
     // Why: the same two answers the path unit's judgement gives come first here.
@@ -356,8 +368,16 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> 
     // ```
     let text: String = match the_text_of_a_file_this_tool_wrote(file)? {
         TheTextOfAName::NothingThere => return Ok(AName::NothingThere),
-        TheTextOfAName::SomebodyElses { why } => return Ok(AName::SomebodyElses { why }),
-        TheTextOfAName::Text { text } => text,
+        TheTextOfAName::SomebodyElses {
+            why,
+        } => {
+            return Ok(AName::SomebodyElses {
+                why,
+            });
+        }
+        TheTextOfAName::Text {
+            text,
+        } => text,
     };
     // What: the one `ExecStart=` value the file spells,
     // or the reason its lines are not an earlier release's.
@@ -391,7 +411,8 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> 
     // ```ts
     // if (serviceUnitTextFromItsSettings(directory, command) !== text) return { kind: 'somebody-elses', why: 'its lines are not the ones an earlier release wrote at that name' }
     // ```
-    if service_unit_text_from_its_settings(written_working_directory, written_command_line) != text {
+    if service_unit_text_from_its_settings(written_working_directory, written_command_line) != text
+    {
         return Ok(AName::SomebodyElses {
             why: String::from("its lines are not the ones an earlier release wrote at that name"),
         });
@@ -405,7 +426,9 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> 
     // ```ts
     // return { kind: 'ours' }
     // ```
-    return Ok(AName::Ours { watched: None });
+    return Ok(AName::Ours {
+        watched: None,
+    });
 }
 
 /// What:
@@ -419,7 +442,9 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> 
 /// ```ts
 /// function whatAnEarlierReleaseWroteAtTheEnableLink(file: string): AName
 /// ```
-pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(file: &Path) -> Result<AName, ToolchainError> {
+pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(
+    file: &Path
+) -> Result<AName, ToolchainError> {
     // What: what stands at the link's name,
     // without following it.
     // Why: a link is told apart from a file and a folder here,
@@ -497,7 +522,9 @@ pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(file: &Path) -> R
         // ```ts
         // return { kind: 'ours' }
         // ```
-        return Ok(AName::Ours { watched: None });
+        return Ok(AName::Ours {
+            watched: None,
+        });
     }
     // What: a link that points somewhere else,
     // which is a person's own.
@@ -548,7 +575,9 @@ fn the_text_of_a_file_this_tool_wrote(file: &Path) -> Result<TheTextOfAName, Too
     // ```
     if !metadata.file_type().is_file() {
         return Ok(TheTextOfAName::SomebodyElses {
-            why: String::from("it is a link or a folder rather than the file an earlier release wrote at that name"),
+            why: String::from(
+                "it is a link or a folder rather than the file an earlier release wrote at that name",
+            ),
         });
     }
     // What: the file's bytes read as text,
@@ -577,5 +606,7 @@ fn the_text_of_a_file_this_tool_wrote(file: &Path) -> Result<TheTextOfAName, Too
     // ```ts
     // return { kind: 'text', text }
     // ```
-    return Ok(TheTextOfAName::Text { text });
+    return Ok(TheTextOfAName::Text {
+        text,
+    });
 }

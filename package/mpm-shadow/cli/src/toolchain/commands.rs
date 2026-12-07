@@ -46,15 +46,15 @@ mod the_bin_verb;
 mod the_install_verb;
 /// The `list` verb.
 mod the_list_verb;
-/// The `service-install` verb,
-/// which writes the two units that start the cleanup pass,
-/// and the retirement of what an earlier release wrote at names carrying no store word.
-mod the_service_install_verb;
 /// The retirement of the unit pair an earlier release wrote at names carrying no store word:
 /// what it judges,
 /// what it removes,
 /// and the lines the install prints about it.
 mod the_retirement_of_an_earlier_pair;
+/// The `service-install` verb,
+/// which writes the two units that start the cleanup pass,
+/// and the retirement of what an earlier release wrote at names carrying no store word.
+mod the_service_install_verb;
 /// The `update` and `outdated` verbs.
 mod the_update_and_outdated_verbs;
 /// The `verify-archive` verb.

@@ -37,12 +37,6 @@ use std::path::{
 /// Imports `ToolchainError` from `super::super::error`,
 /// the failure this retirement refuses with.
 use super::super::error::ToolchainError;
-/// Imports the two names an earlier release wrote,
-/// which are the three paths this module judges.
-use super::super::the_units_that_start_the_pass::{
-    THE_EARLIER_PATH_UNIT_NAME,
-    THE_EARLIER_SERVICE_UNIT_NAME,
-};
 /// Imports the two stores a run can be in,
 /// whose other value is the store an earlier pair may have watched instead.
 use super::super::scope::{
@@ -51,6 +45,12 @@ use super::super::scope::{
 };
 /// Imports the builder that spells a printed command with the scope of the run that prints it.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the two names an earlier release wrote,
+/// which are the three paths this module judges.
+use super::super::the_units_that_start_the_pass::{
+    THE_EARLIER_PATH_UNIT_NAME,
+    THE_EARLIER_SERVICE_UNIT_NAME,
+};
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -129,7 +129,9 @@ pub(super) struct TheRetirement {
 ///   // unlink each name that is 'ours', in the order link, path unit, service, only when the pair does not stay
 /// }
 /// ```
-pub(super) fn retire_the_earlier_pair(unit_directory: &Path) -> Result<TheRetirement, ToolchainError> {
+pub(super) fn retire_the_earlier_pair(
+    unit_directory: &Path
+) -> Result<TheRetirement, ToolchainError> {
     // What: the enable link a manager made for the earlier path unit,
     // and the two files of the earlier pair.
     // Why: `enable` links a unit into the wants folder of the target its `[Install]` section names,
@@ -186,8 +188,10 @@ pub(super) fn retire_the_earlier_pair(unit_directory: &Path) -> Result<TheRetire
     // const watched = pathUnit.kind === 'ours' ? pathUnit.watched : undefined
     // ```
     let watched: Option<PathBuf> = match &path_unit_judged {
-        AName::Ours { watched: store } => store.clone(),
-        AName::NothingThere | AName::SomebodyElses { .. } => None,
+        AName::Ours {
+            watched: store,
+        } => store.clone(),
+        _ => None,
     };
     // What: the names that stay,
     // each beside the reason the install's report gives.
@@ -212,7 +216,10 @@ pub(super) fn retire_the_earlier_pair(unit_directory: &Path) -> Result<TheRetire
         // ```ts
         // if (judged.kind === 'somebody-elses') kept.push([file, judged.why])
         // ```
-        if let AName::SomebodyElses { why } = judged {
+        if let AName::SomebodyElses {
+            why,
+        } = judged
+        {
             kept.push((file.clone(), why.clone()));
         }
     }
@@ -358,12 +365,14 @@ pub(super) fn retire_the_earlier_pair(unit_directory: &Path) -> Result<TheRetire
     // ```ts
     // const watchedThatWent = removed.some((one) => basename(one) === thePathUnitName) ? watched : undefined
     // ```
-    let the_watched_store_that_went: Option<PathBuf> =
-        if removed.iter().any(|one| return one.file_name() == Some(the_path_unit_name.as_ref())) {
-            watched
-        } else {
-            None
-        };
+    let the_watched_store_that_went: Option<PathBuf> = if removed
+        .iter()
+        .any(|one| return one.file_name() == Some(the_path_unit_name.as_ref()))
+    {
+        watched
+    } else {
+        None
+    };
     // What: the removals,
     // the store they took away,
     // and the names that stayed,
@@ -419,12 +428,14 @@ pub(super) fn the_lines_of_a_retirement(
         // ```ts
         // const watched = basename(path) === THE_EARLIER_PATH_UNIT_NAME ? retirement.watched : undefined
         // ```
-        let watched: Option<&PathBuf> =
-            if path.file_name().is_some_and(|name| return name == THE_EARLIER_PATH_UNIT_NAME) {
-                retirement.watched.as_ref()
-            } else {
-                None
-            };
+        let watched: Option<&PathBuf> = if path
+            .file_name()
+            .is_some_and(|name| return name == THE_EARLIER_PATH_UNIT_NAME)
+        {
+            retirement.watched.as_ref()
+        } else {
+            None
+        };
         lines.push(the_line_of_a_removal(path, watched, scope));
     }
     for (file, why) in &retirement.kept {
@@ -485,7 +496,7 @@ fn the_line_of_a_removal(
     // ```ts
     // if (watched === undefined) return head
     // ```
-    let Some(watched) = watched else {
+    let Some(the_store) = watched else {
         return head;
     };
     // What: the line for a pair that watched this install's own store.
@@ -496,10 +507,10 @@ fn the_line_of_a_removal(
     // ```ts
     // if (watched === scope.toolchainRoot) return head + `; it watched ${watched}, which this install's own pair watches from now on`
     // ```
-    if *watched == scope.toolchain_root {
+    if *the_store == scope.toolchain_root {
         return format!(
             "{head}; it watched {}, which this install's own pair watches from now on",
-            shown_in_a_sentence(watched)
+            shown_in_a_sentence(the_store)
         );
     }
     // What: the command that starts the other store's pass again,
@@ -511,7 +522,7 @@ fn the_line_of_a_removal(
     // ```ts
     // const command = scope.kind === 'repo' ? 'the machine-wide store, and `mpm-shadow service-install -g`' : "a checkout's store, and `mpm-shadow service-install` inside that checkout"
     // ```
-    if *watched == scope.other_toolchain_root {
+    if *the_store == scope.other_toolchain_root {
         let command: String = match scope.kind {
             // What: a checkout's install retired a pair the machine-wide store watched.
             // Why: the machine-wide store's own install writes its pair,
@@ -541,7 +552,7 @@ fn the_line_of_a_removal(
         };
         return format!(
             "{head}; it watched {}, {command}",
-            shown_in_a_sentence(watched)
+            shown_in_a_sentence(the_store)
         );
     }
     // What: a store that is neither of this account's two,
@@ -554,6 +565,6 @@ fn the_line_of_a_removal(
     // ```
     return format!(
         "{head}; it watched {}, which is neither of this account's two stores",
-        shown_in_a_sentence(watched)
+        shown_in_a_sentence(the_store)
     );
 }

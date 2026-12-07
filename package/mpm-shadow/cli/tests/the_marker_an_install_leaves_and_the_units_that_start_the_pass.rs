@@ -1157,8 +1157,11 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     let wants = units.join("default.target.wants");
     fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
     let earlier_enable_link = wants.join(THE_EARLIER_PATH_UNIT);
-    symlink(Path::new("..").join(THE_EARLIER_PATH_UNIT), &earlier_enable_link)
-        .expect("plant the enable link a manager made for the earlier path unit");
+    symlink(
+        Path::new("..").join(THE_EARLIER_PATH_UNIT),
+        &earlier_enable_link,
+    )
+    .expect("plant the enable link a manager made for the earlier path unit");
     let output = fixture.run_with_programs(&[
         "service-install",
         "--no-enable",
@@ -1228,7 +1231,10 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
 fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_command() {
     let fixture = Fixture::new();
     fixture.plant_the_exposure_link();
-    let units = fixture.directory.path().join("units-retired-for-the-machine");
+    let units = fixture
+        .directory
+        .path()
+        .join("units-retired-for-the-machine");
     fs::create_dir_all(&units).expect("make the unit folder");
     let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
     let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
@@ -1317,8 +1323,11 @@ fn a_unit_file_a_person_changed_keeps_its_pair_and_is_named() {
     let wants = units.join("default.target.wants");
     fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
     let earlier_enable_link = wants.join(THE_EARLIER_PATH_UNIT);
-    symlink(Path::new("..").join(THE_EARLIER_PATH_UNIT), &earlier_enable_link)
-        .expect("plant the enable link a manager made for the earlier path unit");
+    symlink(
+        Path::new("..").join(THE_EARLIER_PATH_UNIT),
+        &earlier_enable_link,
+    )
+    .expect("plant the enable link a manager made for the earlier path unit");
     let output = fixture.run_with_programs(&[
         "service-install",
         "--no-enable",
@@ -1353,10 +1362,7 @@ fn a_unit_file_a_person_changed_keeps_its_pair_and_is_named() {
         "the report names the file it left: {said}"
     );
     assert!(
-        said.contains(&format!(
-            "left {} where it is",
-            earlier_path_unit.display()
-        )),
+        said.contains(&format!("left {} where it is", earlier_path_unit.display())),
         "the report names this tool's own file of the pair as left too: {said}"
     );
 }
@@ -1390,11 +1396,8 @@ fn a_path_unit_that_is_a_link_into_a_dotfiles_folder_is_kept_and_named() {
     let dotfiles = fixture.directory.path().join("dotfiles");
     fs::create_dir_all(&dotfiles).expect("make the person's dotfiles folder");
     let in_dotfiles = dotfiles.join("cleanup.path");
-    fs::write(
-        &in_dotfiles,
-        the_earlier_path_unit_text(&fixture.marker()),
-    )
-    .expect("plant the unit the person keeps in their dotfiles folder");
+    fs::write(&in_dotfiles, the_earlier_path_unit_text(&fixture.marker()))
+        .expect("plant the unit the person keeps in their dotfiles folder");
     let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
     symlink(&in_dotfiles, &earlier_path_unit)
         .expect("plant the link a person made from the unit folder into their dotfiles folder");
@@ -1430,10 +1433,7 @@ fn a_path_unit_that_is_a_link_into_a_dotfiles_folder_is_kept_and_named() {
     );
     let said: String = text(&output.stdout);
     assert!(
-        said.contains(&format!(
-            "left {} where it is",
-            earlier_path_unit.display()
-        )),
+        said.contains(&format!("left {} where it is", earlier_path_unit.display())),
         "the report names the link it left: {said}"
     );
 }
@@ -1531,8 +1531,8 @@ fn a_link_a_person_made_at_the_earlier_path_units_name_stays() {
 /// ```
 #[test]
 fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
-    use std::os::unix::fs::symlink;
     use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::symlink;
 
     let fixture = Fixture::new();
     fixture.plant_the_exposure_link();
@@ -2035,14 +2035,14 @@ fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
         "a checkout's install with no farm link refuses: {}",
         text(&repo.stdout)
     );
-    let said = text(&repo.stderr);
+    let said_in_a_checkout: String = text(&repo.stderr);
     assert!(
-        said.contains("mpm-shadow install"),
-        "the checkout's refusal names the install of its own scope: {said}"
+        said_in_a_checkout.contains("mpm-shadow install"),
+        "the checkout's refusal names the install of its own scope: {said_in_a_checkout}"
     );
     assert!(
-        !said.contains(" -g"),
-        "the checkout's refusal names no scope word: {said}"
+        !said_in_a_checkout.contains(" -g"),
+        "the checkout's refusal names no scope word: {said_in_a_checkout}"
     );
 }
 
