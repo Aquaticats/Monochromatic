@@ -432,10 +432,8 @@ fn paths_git_would_rewrite(
             *entry = Rewrite::Filtered;
             continue;
         }
-        if (attribute == b"text" || attribute == b"eol") && asked {
-            if *entry == Rewrite::AsItStands {
-                *entry = Rewrite::MaybeLineEndings;
-            }
+        if (attribute == b"text" || attribute == b"eol") && asked && *entry == Rewrite::AsItStands {
+            *entry = Rewrite::MaybeLineEndings;
         }
     }
     return Some(verdicts);
