@@ -9930,7 +9930,18 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   runs the gate's own steps there,
   starts the package's three TypeScript checks beside them,
   streams the machine's output
-  and ends with the gate's status.
+  and ends with the status of the whole thing:
+  zero only when the gate's own program,
+  the four controls of a PID namespace its suite's container cannot run,
+  and all three TypeScript checks answered zero.
+  A check that ended non-zero,
+  one stopped at the deadline it was given,
+  and one that left no answer at all are each printed with the check's own name
+  and with the sentence `, so this gate is not green`,
+  and any of them leaves the call red
+  (`bin/native-rented-gate-verdict.ts`).
+  A `checks <machine>` call ends red the same way,
+  with the status its own script's read-back gave and with every check's line printed.
   `--prefix <word>` is the round's own prefix,
   and no round edits a source file to give it:
   a call that gives none is refused before any machine is made,
@@ -9985,18 +9996,39 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   and the crate's compile output lives outside the tree,
   so replacing it costs the machine no build.
   `destroy <machine>` takes the machine away.
+  Each call names the log it streams with a word of its own,
+  as `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts` builds it,
+  so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
   A machine bills by the second until then,
   and every call that ends prints the line that deletes it.
-- The report each call prints is read from two files the machine wrote:
+- The report each call prints is read from three files the machine wrote:
   the gate's own log,
   which stamps every line with the machine's epoch second,
-  and a sample a second of the machine's memory in use and the containers `podman ps` named.
-  Each stage the two files show is printed with its length
+  a sample a second of the machine's memory in use and the containers `podman ps` named,
+  and the machine's timeline of step marks.
+  Each stage the files show is printed with its length
   (`stage compile: 61.2 s`),
   then the gate's wall time,
   its status
   and the machine's highest memory in use;
   a stage a file cannot show is printed as not shown rather than as zero.
+  A `checks <machine>` call prints none of those lines,
+  because the log,
+  the samples
+  and the timeline on a machine a gate has run on are that run's,
+  so what a checks call reports is its three checks' own answers,
+  as `main` in `bin/native-rented-gate.ts` decides it.
+  The status line prints the status the script stamped into the log as the run's end mark,
+  so it shows the run's status whenever the run finished;
+  a log that holds no end mark is what a run stopped earlier leaves,
+  and the line then names that log's last line and the last step the machine marked,
+  which is what says what ended the run,
+  as `gateStatusLineOf` in `bin/native-rented-gate-summary.ts` reads it.
+  Each of the four files is copied off the machine with `mvm pull` and read whole,
+  because one command's standard output is captured with a bound on it:
+  a file past that bound would be read as one that stops early,
+  and the end mark is the last line a gate's log holds.
+  The four lengths the call prints are read from the texts it already has.
 - What cannot run there is what cannot run in the gate's own containers anywhere:
   the suite acknowledges the absence of a btrfs and a ZFS fixture root in the image it runs in
   (`bin/native-test-containerfile.ts`),
@@ -10053,7 +10085,11 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   which are the three a batch gate's launcher starts beside the gate.
   Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
-  `--results-directory <path>` makes the run leave its answer where a gate's verdict reads it:
+  `--results-directory <path>` makes the run leave its answer where a workstation gate's verdict reads it:
+  a rented gate reads the same three answers out of the marks the checks write into their own log,
+  because a rented machine has no user manager for these scopes,
+  which `checksAnswerLinesOf` in `bin/native-rented-gate-verdict.ts` reads,
+  and what it makes of them is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`:
   one file per check with its task,
   its scope,
   whether the run counts it as passed and the lines it printed,

@@ -518,10 +518,38 @@ await describe({
 
         expect(host.registrations(),).toEqual(['message:spawn-pi',],);
         expect(host.sentMessages(),).toEqual([{
-          message: { customType: 'spawn-pi', },
+          message: {
+            customType: 'spawn-pi',
+            content: 'a child finished',
+            display: true,
+          },
           options: { deliverAs: 'steer', },
         },],);
         expect(spied,).toEqual(['spawn-pi',],);
+      },
+    },),
+
+    it({
+      name: 'keeps the content, the display flag and the details of a sent message, so a plugin test can assert what it delivered',
+      fn: async function keepsWhatMessageCarries(): Promise<void> {
+        /**
+         Host under test.
+         */
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        host.api.sendMessage({
+          customType: 'spawn-pi',
+          content: 'child result',
+          display: true,
+          details: { spawnId: 'spawn-1', },
+        },);
+
+        /**
+         The one delivery the host recorded.
+         */
+        const [sent,] = host.sentMessages();
+        expect(sent?.message.content,).toBe('child result',);
+        expect(sent?.message.display,).toBe(true,);
+        expect(sent?.message.details,).toEqual({ spawnId: 'spawn-1', },);
       },
     },),
 

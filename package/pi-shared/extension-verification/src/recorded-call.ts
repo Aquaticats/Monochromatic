@@ -90,23 +90,37 @@ export type RecordedTool = {
 /**
  A message an extension sent through the host.
 
- The custom type names the message in the registration list; the options are
- kept as they were passed, for a plugin that asserts how a message was queued.
+ The message is kept whole, because a plugin's own test asserts what it
+ delivered: the custom type names it in the registration list, and the content,
+ the display flag and the details are what Pi was given. The options are kept as
+ they were passed, for a plugin that asserts how a message was queued.
 
  @example
  ```ts
- const sent: SentMessage = { message: { customType: 'spawn-pi' } };
+ const sent: SentMessage = { message: { customType: 'spawn-pi', content: 'done', display: true } };
  ```
  */
 export type SentMessage = {
   /**
-   Message the extension passed, as far as the host reads it.
+   Message the extension passed, as Pi types it.
    */
   readonly message: {
     /**
      Custom type the message is logged under.
      */
     readonly customType: string;
+    /**
+     What the message carries, as the extension passed it.
+     */
+    readonly content: unknown;
+    /**
+     Whether Pi shows the message to the user.
+     */
+    readonly display: boolean;
+    /**
+     Data the message carries for a renderer, when it carries any.
+     */
+    readonly details?: unknown;
   };
   /**
    Delivery options the extension passed beside the message.

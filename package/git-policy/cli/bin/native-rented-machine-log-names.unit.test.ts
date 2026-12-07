@@ -33,6 +33,7 @@ import {
 import {
   actionLogOf,
   callTokenOf,
+  gateStreamLogOf,
   prepareLogOf,
 } from './native-rented-machine-log-names.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
@@ -379,6 +380,29 @@ await describe({
              */
             const name = prepareLogOf({ callToken: THIS_CALL_TOKEN, },);
             expect(name,).toContain('prepare',);
+            expect(name,).toContain(THIS_CALL_TOKEN,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: gateStreamLogOf.name,
+      children: [
+        it({
+          name: 'names two gate calls of one machine two logs',
+          fn: async () => {
+            expect(gateStreamLogOf({ callToken: callTokenOf(), },),).not.toBe(gateStreamLogOf({ callToken: callTokenOf(), },),);
+          },
+        },),
+        it({
+          name: 'says the log is a rented gate\'s and which call it belongs to',
+          fn: async () => {
+            /**
+             The name of one gate call's streamed log.
+             */
+            const name = gateStreamLogOf({ callToken: THIS_CALL_TOKEN, },);
+            expect(name,).toContain('rented-gate-stream',);
             expect(name,).toContain(THIS_CALL_TOKEN,);
           },
         },),

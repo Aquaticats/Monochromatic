@@ -430,6 +430,17 @@ What stands open,
 in this report's terms,
 is whether the fake host a plugin's unit tests read should also come from this package.
 
+That question was answered on 2026-12-06,
+after this page was written:
+the four plugins' unit tests read this package's host now,
+and the re-run of that round reports no cluster whose units are two plugins' fake-host members.
+The round's page,
+with the run's numbers and the state of every other line of the issue,
+is
+[the four plugins' unit tests move onto the shared host](the-four-plugins-unit-tests-move-onto-the-shared-host-2026-12-06.md).
+Its `bash-poke` finding stands as written:
+that file still fakes the interface by hand and sits in no cluster.
+
 ## What was run, and what each run named
 
 - `mise run slopo:index` exit 0,
