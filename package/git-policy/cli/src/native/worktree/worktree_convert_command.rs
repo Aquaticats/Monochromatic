@@ -35,25 +35,25 @@
 //! const code = await executeConvert({ platform, args, cwd, interrupt, say });
 //! ```
 
-use crate::a_finished_command::Finished;
-use crate::lazy_runtime::run_on_runtime;
-use crate::parallel_budget::HostResources;
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::{
+use crate::foundation::a_finished_command::Finished;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::foundation::parallel_budget::HostResources;
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };
-use crate::worktree_convert_arguments::{
+use crate::worktree::worktree_convert_arguments::{
     CONVERT_HELP,
     ConvertArguments,
 };
-pub use crate::worktree_convert_budget::{
+pub use crate::worktree::worktree_convert_budget::{
     CONVERSION_MEMORY,
     CONVERSION_STORAGE_CEILING,
     conversion_workers,
 };
-use crate::worktree_convert_run_awaiting::execute_run_awaiting;
-pub use crate::worktree_convert_run_awaiting::{
+use crate::worktree::worktree_convert_run_awaiting::execute_run_awaiting;
+pub use crate::worktree::worktree_convert_run_awaiting::{
     ConvertRun,
     FAILED_EXIT_CODE,
     REFUSED_EXIT_CODE,

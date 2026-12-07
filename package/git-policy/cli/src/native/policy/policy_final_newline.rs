@@ -21,38 +21,38 @@
 //! ```
 
 /// Import the candidate's mode.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// Import the request a lifecycle makes for candidates,
 ///  which says which state the bytes a finding names came from.
-use crate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_prediction::CandidateRequest;
 /// Import the candidate's change kinds.
-use crate::candidate_record::CandidateChange;
+use crate::candidate::candidate_record::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the fact the hint of this code says out loud:
 ///  what a commit does with the bytes a finding names.
-use crate::event_hints::CommitCorrection;
+use crate::policy::event_hints::CommitCorrection;
 /// Import the event form of a pathname.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the lifecycle's candidates and the correction a fix applies.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     Correction,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the lifecycle points;
 ///  only a direct fix corrects.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// Import the facts interface that prepares candidates.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// `HashSet<T>` is a collection of distinct values with constant-time membership tests.
 use std::collections::HashSet;
 /// `Rc<T>` is a shared,
@@ -328,7 +328,7 @@ pub fn check_final_newline<F: RepositoryFacts>(
         //  about them.
         if let Some(object) = candidate.object.as_ref()
             && !content.is_corrected(candidate.path.as_slice())
-            && crate::policy_final_newline_canonical_objects::is_judged_canonical(object)
+            && crate::policy::policy_final_newline_canonical_objects::is_judged_canonical(object)
         {
             continue;
         }
@@ -351,7 +351,9 @@ pub fn check_final_newline<F: RepositoryFacts>(
             if let Some(object) = candidate.object.as_ref()
                 && !content.is_corrected(candidate.path.as_slice())
             {
-                crate::policy_final_newline_canonical_objects::note_a_canonical_object(object);
+                crate::policy::policy_final_newline_canonical_objects::note_a_canonical_object(
+                    object,
+                );
             }
             continue;
         };

@@ -4,11 +4,11 @@
 //! and that an account with no runtime directory or no bus is told so.
 
 use super::*;
-use crate::systemd_dbus::{
+use crate::service::systemd_dbus::{
     CallError,
     NO_SUCH_UNIT,
 };
-use crate::systemd_dbus_the_calls_a_stop_asks::Manager;
+use crate::service::systemd_dbus_the_calls_a_stop_asks::Manager;
 
 /// A manager that records the stops it is asked for and can refuse one,
 /// and holds no unit.

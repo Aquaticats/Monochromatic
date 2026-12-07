@@ -16,7 +16,7 @@
 //! ```
 
 /// The prefix scan that knows an option's value from the next option.
-use crate::global_arguments::takes_value;
+use crate::invocation::global_arguments::takes_value;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 
@@ -97,7 +97,7 @@ pub fn pathspec_mode_options(global_prefix: &[OsString]) -> Vec<OsString> {
 /// const isPathspecModeOption = (token: string) => MODE_OPTIONS.includes(token);
 /// ```
 fn is_pathspec_mode_option(token: &[u8]) -> bool {
-    for option in crate::conflict_side_modes::MODE_OPTIONS {
+    for option in crate::conflict::conflict_side_modes::MODE_OPTIONS {
         if token == option.as_bytes() {
             return true;
         }

@@ -95,25 +95,25 @@
 //! checkCleanForARemovalByContent(context, { root, gitDir, commonDir }); // the same, settling by content
 //! ```
 
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_odb::ref_store_is_reftable_in_the_repository;
-use crate::repo_read_tree::FlatEntry;
-use crate::subvolume_index_files::repository_hash_length;
-use crate::transaction_git::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_odb::ref_store_is_reftable_in_the_repository;
+use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_clean_content::{
+use crate::worktree::worktree_clean_content::{
     ConversionEnvironment,
     for_context,
 };
-use crate::worktree_clean_stat_verdicts::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };
-use crate::worktree_clean_state::{
+use crate::worktree::worktree_clean_state::{
     State,
     head_commit,
     read_state,
@@ -121,15 +121,15 @@ use crate::worktree_clean_state::{
     the_index_is_absent,
     the_operation_a_removal_reads_through,
 };
-use crate::worktree_clean_tracked_proof::{
+use crate::worktree::worktree_clean_tracked_proof::{
     entry_a_reset_cannot_undo_of,
     the_tracked_proof_of,
 };
-use crate::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk::{
     ContentTarget,
     tree_differs_from_index_by_content,
 };
-use crate::worktree_clean_untracked_scan::scan_for_untracked_file;
+use crate::worktree::worktree_clean_untracked_scan::scan_for_untracked_file;
 use std::path::{
     Path,
     PathBuf,

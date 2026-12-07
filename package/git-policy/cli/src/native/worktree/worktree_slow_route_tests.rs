@@ -7,20 +7,20 @@
 //! and a filesystem that is not btrfs gets no sentence.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_clean::CleanRefusalKind;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
     subvolume_repository,
 };
-use crate::worktree_snapshot_source::source_refusal;
+use crate::worktree::worktree_snapshot_source::source_refusal;
 use std::path::PathBuf;
 
 /// The route a real source in its current state gets,
@@ -197,8 +197,9 @@ fn btrfs_a_source_that_is_no_subvolume_is_told_to_convert_and_another_filesystem
         std::fs::canonicalize(repository(root.as_path(), "ordinary")).expect("canonical");
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let plan = plan_to(root.join("topic"));
-    let reason: String = crate::worktree_snapshot_source::snapshot_refusal(&identity, &plan)
-        .expect("an ordinary directory is refused");
+    let reason: String =
+        crate::worktree::worktree_snapshot_source::snapshot_refusal(&identity, &plan)
+            .expect("an ordinary directory is refused");
     let route: SlowRoute =
         explain_cheap_refusal(&identity, reason.as_str()).expect("a sentence on btrfs");
     assert_eq!(route.word(), "not-subvolume");
@@ -255,15 +256,15 @@ fn unsupported_features_and_failures_are_told_in_the_checks_words() {
 /// with a stale index and a failing status the sentence names the failure and never "out of date".
 #[test]
 fn a_failed_status_is_told_with_its_error_and_the_remedies() {
-    let root: PathBuf = crate::test_support::fixture("slow-status-failed");
+    let root: PathBuf = crate::testing::test_support::fixture("slow-status-failed");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let stub: PathBuf = root.join("failing-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction_git::GitContext {
+    let failing = crate::transaction::transaction_git::GitContext {
         real_git: stub,
         ..git_context()
     };

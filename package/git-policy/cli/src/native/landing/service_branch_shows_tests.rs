@@ -11,37 +11,40 @@ use super::*;
 /// One bounded read of the branch turns that into a fact and waits for nothing.
 #[test]
 fn what_the_branch_shows_is_read_from_the_branch() {
-    let root: std::path::PathBuf = crate::test_support::repository(
-        crate::test_support::fixture_root().as_path(),
+    let root: std::path::PathBuf = crate::testing::test_support::repository(
+        crate::testing::test_support::fixture_root().as_path(),
         "service-commit-branch-shows",
     );
-    let made: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
-    let other: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
-        .trim()
-        .to_string();
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let made: String =
+        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    let other: String =
+        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
+            .trim()
+            .to_string();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     // An object that is not there at all: Git answers 128, which is neither "yes" nor "no", so nothing is claimed.
     let at_the_commit: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         made.as_str(),
     );
     let no_such_commit: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         "0000000000000000000000000000000000000000",
     );
     let no_such_branch: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/absent"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/absent"),
         other.as_str(),
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
     assert_eq!(
         at_the_commit,
         WhatTheBranchShows::Made,
@@ -68,56 +71,60 @@ fn what_the_branch_shows_is_read_from_the_branch() {
 /// Tip inequality establishes only that the prepared commit is not the tip.
 #[test]
 fn a_commit_a_later_commit_sits_on_top_of_was_made() {
-    let root: std::path::PathBuf = crate::test_support::repository(
-        crate::test_support::fixture_root().as_path(),
+    let root: std::path::PathBuf = crate::testing::test_support::repository(
+        crate::testing::test_support::fixture_root().as_path(),
         "service-branch-shows-on-top",
     );
-    let earlier: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
-    crate::test_support::git(
+    let earlier: String =
+        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    crate::testing::test_support::git(
         root.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=later"],
     );
-    let later: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
+    let later: String =
+        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
     let off_the_branch: String = {
         // A commit that is not on the branch at all.
-        crate::test_support::git(
+        crate::testing::test_support::git(
             root.as_path(),
             &["checkout", "--quiet", "--detach", "HEAD~1"],
         );
-        crate::test_support::git(
+        crate::testing::test_support::git(
             root.as_path(),
             &["commit", "--quiet", "--allow-empty", "--message=elsewhere"],
         );
-        let made: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_string();
-        crate::test_support::git(root.as_path(), &["checkout", "--quiet", "main"]);
+        let made: String =
+            crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+                .trim()
+                .to_string();
+        crate::testing::test_support::git(root.as_path(), &["checkout", "--quiet", "main"]);
         made
     };
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     let on_top: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         earlier.as_str(),
     );
     let the_tip: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         later.as_str(),
     );
     let elsewhere: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         off_the_branch.as_str(),
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
     assert_eq!(
         on_top,
         WhatTheBranchShows::Made,
@@ -142,19 +149,19 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
 /// which say what did not answer and for how long before they say what the branch shows.
 #[test]
 fn the_silence_message_states_what_the_branch_shows() {
-    let made: String = crate::service_messages::render(
-        &crate::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::Made,
+    let made: String = crate::landing::service_messages::render(
+        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
         },
     );
-    let not_made: String = crate::service_messages::render(
-        &crate::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::NotMade,
+    let not_made: String = crate::landing::service_messages::render(
+        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
         },
     );
-    let unread: String = crate::service_messages::render(
-        &crate::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::Unread,
+    let unread: String = crate::landing::service_messages::render(
+        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
         },
     );
     assert!(made.contains("The commit was made"), "{made}");
@@ -186,29 +193,31 @@ fn the_silence_message_states_what_the_branch_shows() {
 /// The owner's rule is that commits never fail.
 #[test]
 fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
-    let root: std::path::PathBuf = crate::test_support::repository(
-        crate::test_support::fixture_root().as_path(),
+    let root: std::path::PathBuf = crate::testing::test_support::repository(
+        crate::testing::test_support::fixture_root().as_path(),
         "service-branch-shows-made",
     );
-    let made: String = crate::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
-    let at_the_commit: Option<crate::service_messages::ClientFailure> =
+    let made: String =
+        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
+    let at_the_commit: Option<crate::landing::service_messages::ClientFailure> =
         the_silent_service_after_a_prepare(
             &context,
             root.as_path(),
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             Some(made.as_str()),
         );
-    let elsewhere: Option<crate::service_messages::ClientFailure> =
+    let elsewhere: Option<crate::landing::service_messages::ClientFailure> =
         the_silent_service_after_a_prepare(
             &context,
             root.as_path(),
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             Some("0000000000000000000000000000000000000000"),
         );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
     assert!(
         at_the_commit.is_none(),
         "the command has nothing to report when the branch holds its commit"

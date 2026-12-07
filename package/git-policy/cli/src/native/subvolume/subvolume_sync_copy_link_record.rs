@@ -16,9 +16,9 @@
 //! await pass.copyFile(..); // records the copy; the next name links to it when it can
 //! ```
 
-use crate::subvolume_anchor::Anchor;
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_sync_pass_state_and_checks::*;
+use crate::subvolume::subvolume_anchor::Anchor;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
 use std::fs::Metadata;
 use std::os::unix::fs::MetadataExt;
 use std::path::{

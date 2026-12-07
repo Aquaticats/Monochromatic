@@ -15,7 +15,7 @@
 //! ```
 
 /// The holder record type the parsers produce.
-use crate::holder_scan_evidence::Holder;
+use crate::lock::holder_scan_evidence::Holder;
 
 /// What:
 ///  One `lsof -F pcDi` process record:
@@ -54,7 +54,7 @@ pub struct LsofProcess {
 /// BigInt(text)
 /// ```
 pub fn parse_lsof_number(text: &str) -> Option<u128> {
-    let trimmed: &str = crate::js_text::trim_javascript(text);
+    let trimmed: &str = crate::foundation::js_text::trim_javascript(text);
     if trimmed.is_empty() {
         return Some(0);
     }
@@ -145,7 +145,7 @@ pub fn parse_lsof_fields(output: &str) -> Vec<LsofProcess> {
             ));
         }
         processes.push(LsofProcess {
-            pid: crate::js_text::decimal_attempt(&group[0][1..]),
+            pid: crate::foundation::js_text::decimal_attempt(&group[0][1..]),
             command,
             files,
         });
@@ -196,7 +196,7 @@ pub fn matching_holders(
 pub fn parse_restart_manager_output(output: &str) -> Vec<Holder> {
     let mut holders: Vec<Holder> = Vec::new();
     for raw in output.split('\n') {
-        let line: &str = crate::js_text::trim_javascript(raw);
+        let line: &str = crate::foundation::js_text::trim_javascript(raw);
         if line.is_empty() {
             continue;
         }
@@ -204,8 +204,9 @@ pub fn parse_restart_manager_output(output: &str) -> Vec<Holder> {
             Some((pid, name)) => (pid, name),
             None => (line, ""),
         };
-        let Some(pid) = crate::js_text::decimal_attempt(crate::js_text::trim_javascript(pid_text))
-        else {
+        let Some(pid) = crate::foundation::js_text::decimal_attempt(
+            crate::foundation::js_text::trim_javascript(pid_text),
+        ) else {
             continue;
         };
         holders.push(Holder {

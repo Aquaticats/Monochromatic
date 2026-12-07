@@ -56,7 +56,7 @@
 //! const elapsed = (now, then) => now.bootId !== '' && now.bootId === then.bootId ? now.monotonicMillis - then.monotonicMillis : (now.wallSeconds - then.wallSeconds) * 1000;
 //! ```
 
-use crate::service_replay::capture_stamp;
+use crate::landing::service_replay::capture_stamp;
 use std::time::{
     Duration,
     SystemTime,
@@ -66,7 +66,7 @@ use std::time::{
 /// The first machine ID of the places a control names,
 /// which only a control asks for.
 #[cfg(test)]
-pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
+pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
 /// What:
 ///  The readings of the boot ID and the machine ID this module's lease comparisons use,
 /// and the shapes those texts are compared in.
@@ -80,7 +80,7 @@ pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::machine_i
 /// ```ts
 /// export { currentBootId, currentMachineId, isBootId, isMachineId, machineIdFrom, BOOT_ID_LENGTH } from '../process/holderIdentityParts';
 /// ```
-pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::{
+pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     BOOT_ID_LENGTH,
     current_boot_id,
     current_machine_id,
@@ -99,7 +99,7 @@ pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::{
 /// export { testMachine } from '../process/holderIdentityParts';
 /// ```
 #[cfg(test)]
-pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::test_machine;
+pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine;
 
 /// Separates the parts of a reading when it is written into a claim's file name.
 const FIELD_SEPARATOR: char = '~';

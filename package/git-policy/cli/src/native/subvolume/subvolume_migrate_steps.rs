@@ -19,24 +19,24 @@
 //! ```
 
 use super::subvolume_migrate_options::MigrateOptions;
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_index_files::{
     IndexLock,
     linked_worktrees_inside,
 };
-use crate::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
-use crate::subvolume_lock::{
+use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
+use crate::subvolume::subvolume_lock::{
     acquire,
     lock_paths,
     release_all,
     token_of,
 };
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight::{
     INSTALLED_ROOT,
     installed_identity,
 };
-use crate::subvolume_run::{
+use crate::subvolume::subvolume_run::{
     INDEX_LOCK,
     Run,
 };
@@ -80,9 +80,9 @@ pub(crate) fn create_subvolumes(
         // The identity of the stage this step made or adopted rides with the step's mark, so one write carries both: a journal
         // that says the step finished also names the subvolume, and the preflight lets through only an empty subvolume when
         // the identity is not recorded yet.
-        let Some(identity) =
-            crate::worktree_convert_phases::identity_of_path(run.layout.new_path.as_path())
-        else {
+        let Some(identity) = crate::worktree::worktree_convert_phases::identity_of_path(
+            run.layout.new_path.as_path(),
+        ) else {
             return Err(MigrateError::Journal(format!(
                 "{} was not there after it was created",
                 run.layout.new_path.display()

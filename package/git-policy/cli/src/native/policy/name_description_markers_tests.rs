@@ -19,7 +19,7 @@ use super::{
     has_uppercase,
     is_bare_camel_identifier,
 };
-use crate::name_description_words::split_description_words;
+use crate::policy::name_description_words::split_description_words;
 
 /// A capital letter and a digit are marks of their own.
 #[test]

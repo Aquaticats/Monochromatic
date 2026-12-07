@@ -20,7 +20,7 @@
 //! ```
 
 /// The step name made safe to write into a record.
-use crate::transaction_step_durations::plain_name;
+use crate::transaction::transaction_step_durations::plain_name;
 /// A lock around the one note.
 use std::sync::Mutex;
 

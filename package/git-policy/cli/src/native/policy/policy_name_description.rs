@@ -22,14 +22,14 @@
 //! // checkNameDescription(['worktree', 'add', '-b', 'feat/ccc-push', '../ccc-push']) => a finding naming feat/ccc-push
 //! ```
 
-use crate::name_description_refusal::refusal_message;
-use crate::name_description_verdict::{
+use crate::command::rule_name_description::names_the_command_creates;
+use crate::policy::name_description_refusal::refusal_message;
+use crate::policy::name_description_verdict::{
     NameDescriptionVerdict,
     judge_name,
 };
-use crate::policy_engine::PolicyOutcome;
-use crate::rule_name_description::names_the_command_creates;
-use crate::the_answers_a_policy_gives::{
+use crate::policy::policy_engine::PolicyOutcome;
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     rejected,
 };

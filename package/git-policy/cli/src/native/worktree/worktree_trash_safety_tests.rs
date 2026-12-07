@@ -5,7 +5,7 @@
 //! and what a failed emptying must report.
 
 use super::*;
-use crate::fs_btrfs_ioctl::snapshot_create_at;
+use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::os::unix::ffi::OsStrExt;
 
@@ -16,7 +16,10 @@ use std::os::unix::ffi::OsStrExt;
 fn unpruned_snapshot(
     root: &Path,
     repo: &Path,
-) -> (PathBuf, crate::worktree_snapshot_source::SnapshotSource) {
+) -> (
+    PathBuf,
+    crate::worktree::worktree_snapshot_source::SnapshotSource,
+) {
     git(
         repo,
         &[
@@ -159,7 +162,7 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::subvolume::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
@@ -171,7 +174,7 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
         stage.as_path(),
         &admin,
         pointer.as_slice(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .expect_err("the rung declines");
@@ -257,7 +260,7 @@ fn btrfs_an_earlier_adds_trash_is_emptied_with_this_adds() {
     let repo: PathBuf = main_with_state(root.as_path());
     let earlier: String = "a".repeat(40);
     let earlier_manifest: TrashManifest = plant_trash(repo.as_path(), earlier.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(repo.as_path(), &earlier_manifest)
+    crate::worktree::worktree_trash_own_manifest::write(repo.as_path(), &earlier_manifest)
         .expect("the earlier trash says what it is");
     put(
         repo.as_path(),
@@ -552,7 +555,7 @@ fn a_pending_record_no_service_took_is_named_after_one_claim_lease() {
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf =
-        state_directory(work.as_path(), crate::work_item::PENDING).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -590,11 +593,11 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
     let name: String = "9".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-foreign-manifest", name.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::worktree::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let foreign: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::fs_beneath::ObjectId {
+        trash: crate::subvolume::fs_beneath::ObjectId {
             device: manifest.trash.device,
             inode: manifest.trash.inode.wrapping_add(1),
             birth: manifest.trash.birth,
@@ -604,7 +607,7 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
     let file: PathBuf = worktree
         .join(TRASH_PARENT)
         .join(&name)
-        .join(crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME);
+        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME);
     std::fs::write(file.as_path(), foreign.encode())
         .expect("a manifest that names another directory");
     let verdict: Verdict = empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &manifest));
@@ -636,14 +639,15 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
     let name: String = "a".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-settled-manifest", name.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::worktree::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf =
-        state_directory(work.as_path(), crate::work_item::PENDING).join(item.id());
-    let failed: PathBuf = state_directory(work.as_path(), crate::work_item::FAILED).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
+    let failed: PathBuf =
+        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -673,8 +677,8 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
 /// which is what a control wants:
 /// no socket,
 /// no service manager and no session bus.
-fn nothing_woken() -> crate::held_push_release_wakes_the_service::NothingWoken {
-    return crate::held_push_release_wakes_the_service::NothingWoken;
+fn nothing_woken() -> crate::landing::held_push_release_wakes_the_service::NothingWoken {
+    return crate::landing::held_push_release_wakes_the_service::NothingWoken;
 }
 
 /// What:
@@ -695,7 +699,7 @@ fn a_recovered_trash_tells_the_service() {
     let name: String = "6".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-recovered-wake", name.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::worktree::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let woken = Woken::default();
     let mut say: Vec<u8> = Vec::new();
@@ -708,7 +712,7 @@ fn a_recovered_trash_tells_the_service() {
     );
     let pending: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::work_item::PENDING,
+        crate::landing::work_item::PENDING,
     )
     .join(item_of(worktree.as_path(), git_dir.as_path(), &manifest).id());
     assert!(pending.is_file(), "and the record it empties stands");
@@ -732,7 +736,7 @@ impl Woken {
     }
 }
 
-impl crate::held_push_release_wakes_the_service::WakeTheService for Woken {
+impl crate::landing::held_push_release_wakes_the_service::WakeTheService for Woken {
     fn wake(
         &self,
         git_dir: &Path,
@@ -798,8 +802,9 @@ fn a_trash_the_service_gave_up_on_is_named_and_left_alone() {
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf =
-        state_directory(work.as_path(), crate::work_item::PENDING).join(item.id());
-    let failed: PathBuf = state_directory(work.as_path(), crate::work_item::FAILED).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
+    let failed: PathBuf =
+        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -838,15 +843,16 @@ fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
     let name: String = "e".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-given-up-again", name.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::worktree::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf =
-        state_directory(work.as_path(), crate::work_item::PENDING).join(item.id());
-    let failed: PathBuf = state_directory(work.as_path(), crate::work_item::FAILED).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
+    let failed: PathBuf =
+        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     for attempt in ["the first command", "the next command"] {
         let mut say: Vec<u8> = Vec::new();
@@ -890,14 +896,14 @@ fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
     let name: String = "c".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-record-there", name.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::worktree::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf =
-        state_directory(work.as_path(), crate::work_item::PENDING).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -939,7 +945,7 @@ fn a_named_pipe_among_the_trash_records_does_not_hold_the_command() {
         worktree_with_planted_trash("trash-pipe", "8".repeat(40).as_str(), 1);
     let failed: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::work_item::FAILED,
+        crate::landing::work_item::FAILED,
     );
     std::fs::create_dir_all(failed.as_path()).expect("the failed records' directory");
     let pipe: PathBuf = failed.join("pipe-not-a-record");
@@ -1401,7 +1407,7 @@ fn a_non_utf8_worktree_is_named_by_a_record_and_emptied_by_its_path_bytes() {
 fn no_service_reach<'a>() -> Reach<'a> {
     return Reach {
         router: &|_git: &Path, _directory: &Path| return None,
-        starter: &|_host: &crate::service_host_of_a_worktree::ServiceHost| return Ok(()),
+        starter: &|_host: &crate::service::service_host_of_a_worktree::ServiceHost| return Ok(()),
         start_wait: std::time::Duration::from_millis(400),
     };
 }

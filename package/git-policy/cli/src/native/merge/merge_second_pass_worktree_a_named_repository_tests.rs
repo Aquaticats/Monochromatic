@@ -24,18 +24,18 @@
 //! ```
 
 use super::*;
-use crate::forwarded_command::{
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::merge_second_pass::tests::{
+use crate::merge::merge_second_pass::tests::{
     ADJACENT,
     a_word_conflict_between_main_and_topic,
     corpus,
     tracked,
 };
 /// The bound and the answer of one real-Git query this file makes.
-use crate::test_support::{
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     QueryAnswer,
     REAL_GIT,
@@ -45,7 +45,7 @@ use crate::test_support::{
     real_git_within,
     remove,
 };
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,
 };
@@ -162,7 +162,7 @@ fn plain_repository(
     parent: &Path,
     name: &str,
 ) -> PathBuf {
-    let repo: PathBuf = crate::test_support::repository(parent, name);
+    let repo: PathBuf = crate::testing::test_support::repository(parent, name);
     a_word_conflict_between_main_and_topic(repo.as_path(), &|arguments: &[&str]| {
         git(repo.as_path(), arguments);
     });
@@ -294,7 +294,7 @@ fn a_command_then_the_pass(
         forward,
         code,
         &mut words,
-        &mut crate::merge_second_pass_finish_nesting::FinishingDepth::nothing(),
+        &mut crate::merge::merge_second_pass_finish_nesting::FinishingDepth::nothing(),
     );
     assert!(
         matches!(resolution, Resolution::Nothing),
@@ -659,7 +659,7 @@ fn a_pick_beside_a_squash_message_an_earlier_squash_left_gains_no_line() {
         &forward,
         1,
         &mut words,
-        &mut crate::merge_second_pass_finish_nesting::FinishingDepth::nothing(),
+        &mut crate::merge::merge_second_pass_finish_nesting::FinishingDepth::nothing(),
     );
     let said: String = String::from_utf8_lossy(words.as_slice()).into_owned();
     assert!(

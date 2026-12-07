@@ -62,7 +62,7 @@ pub(super) fn the_plan_write_that_failed_sentence(
     // ```
     let (the_slot, cancelled): (String, String) = match slot {
         Some(named) => {
-            let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(named));
+            let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(Path::new(named));
             (
                 format!(" `{named}`"),
                 format!(
@@ -137,7 +137,7 @@ pub(super) fn the_unmount_clause(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(slot));
+    let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(Path::new(slot));
     return format!(
         "{the_stop_sentence}\nThis removal had already unmounted the clone from its slot `{slot}` before this stop, so the folder the slot names holds no clone any more. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot where the plan records no destroy, and refuses where one stands recorded, or run the removal again once what this stop names is repaired."
     );

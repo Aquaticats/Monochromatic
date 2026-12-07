@@ -16,8 +16,8 @@
 //! if (process.env.CLI_GIT_TEST_ONLY_RUNTIME_PROBE) { console.log(await probe()); process.exit(0); }
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::lazy_runtime::{
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::foundation::lazy_runtime::{
     BuiltFlavor,
     RuntimeError,
     built_flavor,
@@ -51,7 +51,7 @@ pub fn is_requested(
     // ```ts
     // return switchValueIn(environment, variable) !== undefined;
     // ```
-    return crate::test_only_switches::value_in(environment, variable).is_some();
+    return crate::foundation::test_only_switches::value_in(environment, variable).is_some();
 }
 
 /// The text of a flavor,

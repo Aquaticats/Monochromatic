@@ -25,18 +25,18 @@ use super::support::{
     scene,
     stat_of_file,
 };
-use crate::index_reset_worktree_stat_carried::{
+use crate::index::index_reset_worktree_stat_carried::{
     Carried,
     INDEX_ENTRIES_PER_PROVEN_PATH,
     carried_stat,
 };
-use crate::index_reset_worktree_stat_proofs::content_read;
-use crate::index_stat::{
+use crate::index::index_reset_worktree_stat_proofs::content_read;
+use crate::index::index_stat::{
     IndexStamp,
     StatData,
 };
-use crate::service_land_follow::IndexPaths;
-use crate::test_support::{
+use crate::landing::service_land_follow::IndexPaths;
+use crate::testing::test_support::{
     age,
     git,
     git_context,
@@ -555,11 +555,13 @@ fn figure_scene(name: &str) -> (Scene, Vec<String>) {
 #[test]
 fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
     let (built, changed): (Scene, Vec<String>) = figure_scene("index-reset-carried-the-figure");
-    let entries: usize =
-        crate::index_full::parse_full_index(index_bytes(built.repo.as_path()).as_slice(), 20)
-            .expect("an index this reader takes")
-            .entries
-            .len();
+    let entries: usize = crate::index::index_full::parse_full_index(
+        index_bytes(built.repo.as_path()).as_slice(),
+        20,
+    )
+    .expect("an index this reader takes")
+    .entries
+    .len();
     let figure: usize = entries.div_ceil(INDEX_ENTRIES_PER_PROVEN_PATH);
     assert!(
         (2..=FIGURE_CHANGED).contains(&figure),
@@ -1102,9 +1104,9 @@ fn a_carried_landing_is_the_proof_landing_in_every_field_but_the_stat_data() {
 /// ```ts
 /// const withoutStat = (bytes) => { const index = parseFullIndex(bytes, 20); for (const entry of index.entries) entry.stat = zero; return index; };
 /// ```
-fn without_stat_data(bytes: &[u8]) -> crate::index_full::FullIndex {
-    let mut index: crate::index_full::FullIndex =
-        crate::index_full::parse_full_index(bytes, 20).expect("an index this reader takes");
+fn without_stat_data(bytes: &[u8]) -> crate::index::index_full::FullIndex {
+    let mut index: crate::index::index_full::FullIndex =
+        crate::index::index_full::parse_full_index(bytes, 20).expect("an index this reader takes");
     for entry in index.entries.iter_mut() {
         entry.stat = StatData::default();
     }

@@ -35,14 +35,14 @@
 use super::*;
 /// How the client asks the manager about a unit,
 /// and what its answers keep apart.
-use crate::service_client_settings_and_watches::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ManagerAnswer,
     ManagerWatch,
 };
 /// The line a service greets with,
 /// and the reading of a line a service's client sent.
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
@@ -50,7 +50,7 @@ use crate::service_protocol::{
     decode_client,
     encode_service,
 };
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 /// Reading the lines a stand-in service's client sends,
 /// and writing its greeting.
 use std::io::{
@@ -314,7 +314,7 @@ fn address(name: &str) -> String {
 /// ```
 #[test]
 fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_first_inactive_answer_asks_the_manager_to_start_the_unit",
         || {
@@ -325,14 +325,15 @@ fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
                 manager.state = Some(String::from("inactive"));
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut announced: bool = false;
             let reached = reach(
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -383,7 +384,7 @@ fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
 /// ```
 #[test]
 fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start",
         || {
@@ -395,14 +396,15 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
                 manager.unreachable = false;
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut announced: bool = false;
             let reached = reach(
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -439,7 +441,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
 /// ```
 #[test]
 fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start",
         || {
@@ -451,8 +453,9 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 manager.unreachable = true;
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             // Past the notice grace, so this control also reads the line the wait prints.
@@ -463,7 +466,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answers and no manager can start anything");
@@ -472,8 +475,8 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: Some(unit.clone()),
-                    answer: crate::service_messages::ManagerLastWords::Silent,
-                    asked: crate::service_messages::RequestedStart::Nothing,
+                    answer: crate::landing::service_messages::ManagerLastWords::Silent,
+                    asked: crate::landing::service_messages::RequestedStart::Nothing,
                 }
             );
             assert!(
@@ -491,7 +494,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 !said.contains("holds no"),
                 "and never that it holds no such unit: {said:?}"
             );
-            let rendered: String = crate::service_messages::render(&failure);
+            let rendered: String = crate::landing::service_messages::render(&failure);
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"
@@ -507,7 +510,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 "and that nothing of this command asked for a start: {rendered}"
             );
             let reason: String =
-                match crate::service_messages_of_a_work_that_was_not_handed_over::not_handed_over(
+                match crate::landing::service_messages_of_a_work_that_was_not_handed_over::not_handed_over(
                     failure,
                 ) {
                     ClientFailure::WorkNotHandedOver(reason) => reason,
@@ -545,7 +548,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
 /// ```
 #[test]
 fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global",
         || {
@@ -575,8 +578,9 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
                     }
                 }
             });
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             // The socket answers every time, so no manager is asked; the wait for the retire is the whole of this control.
@@ -588,7 +592,7 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("a service of another release that will not stop ends the command");
@@ -620,7 +624,7 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
 /// ```
 #[test]
 fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_that_outlasts_the_bound_ends_the_command",
         || {
@@ -655,8 +659,9 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
                     }
                 }
             });
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             // What: The bound the commit grants the retiring service, and the ceiling it then waits under.
@@ -669,7 +674,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             assert!(
@@ -713,7 +718,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
 /// ```
 #[test]
 fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted",
         || {
@@ -746,8 +751,9 @@ fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
                 manager.state = Some(String::from("active"));
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             settings.start_ceiling = Duration::from_secs(20);
@@ -756,7 +762,7 @@ fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect("a greeting that is late still lands the commit");
@@ -801,7 +807,7 @@ const LATE_GREETING: Duration = Duration::from_secs(4);
 /// ```
 #[test]
 fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked",
         || {
@@ -813,8 +819,9 @@ fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_as
                 manager.wedged = false;
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             // Nothing listens at the address, so every connection is refused and the wait is the whole of this control.
@@ -825,7 +832,7 @@ fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_as
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -902,7 +909,7 @@ fn serve_silence(listener: UnixListener) -> std::thread::JoinHandle<()> {
 /// ```
 #[test]
 fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart",
         || {
@@ -917,8 +924,9 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
                 manager.asked.clear();
             }
             let serving: std::thread::JoinHandle<()> = serve_silence(listener);
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             // Long enough for the wait's own notice, which is said after one second, and short enough to read here.
@@ -929,7 +937,7 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1023,7 +1031,7 @@ fn take_connections_and_greet_nothing(
 /// ```
 #[test]
 fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly",
         || {
@@ -1051,7 +1059,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answered, so nothing is reached");
@@ -1081,7 +1089,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
                 *waited < settings.start_wait + Duration::from_millis(200),
                 "and no longer than that plus one pause: {waited:?}"
             );
-            let rendered: String = crate::service_messages::render(&failure);
+            let rendered: String = crate::landing::service_messages::render(&failure);
             assert!(
                 rendered.contains(socket.as_str()),
                 "the person reads the address: {rendered}"
@@ -1127,7 +1135,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
 /// ```
 #[test]
 fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_address_nothing_listens_on_is_the_service_that_did_not_start",
         || {
@@ -1150,7 +1158,7 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing listens, so nothing is reached");
@@ -1159,8 +1167,8 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: None,
-                    answer: crate::service_messages::ManagerLastWords::Silent,
-                    asked: crate::service_messages::RequestedStart::Nothing,
+                    answer: crate::landing::service_messages::ManagerLastWords::Silent,
+                    asked: crate::landing::service_messages::RequestedStart::Nothing,
                 }
             );
         },
@@ -1194,7 +1202,7 @@ const INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 /// ```
 #[test]
 fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_reached() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_reached",
         || {
@@ -1205,14 +1213,15 @@ fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_re
                 manager.state = Some(String::from("failed"));
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut announced: bool = false;
             let reached = reach(
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1325,7 +1334,7 @@ impl std::io::Write for TimesOfLines {
 /// ```
 #[test]
 fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends",
         || {
@@ -1353,7 +1362,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answered, so nothing is reached");
@@ -1423,7 +1432,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
 /// ```
 #[test]
 fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for",
         || {
@@ -1438,8 +1447,9 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
                 manager.unreachable = false;
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             settings.start_wait = Duration::from_millis(200);
@@ -1449,12 +1459,12 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing greets while the manager says a start is under way");
             let asked_of_the_manager: Vec<String> = asked();
-            let rendered: String = crate::service_messages::render(&failure);
+            let rendered: String = crate::landing::service_messages::render(&failure);
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"
@@ -1499,7 +1509,7 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
 /// ```
 #[test]
 fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_gave_no_answer() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_gave_no_answer",
         || {
@@ -1513,8 +1523,9 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 manager.unreachable = false;
                 manager.asked.clear();
             }
-            let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
-            let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
+            let unit: String = crate::service::service_instance::service_unit_instance(INSTANCE);
+            let socket_unit: String =
+                crate::service::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
             settings.start_wait = Duration::from_millis(200);
@@ -1524,7 +1535,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit_timing::ReachTrace::default(),
+                &mut crate::commit::commit_timing::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answers, and the manager holds no such unit");
@@ -1535,7 +1546,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 }),
                 "the unit is asked to start, which is the repair of that state: {asked_of_the_manager:?}"
             );
-            let rendered: String = crate::service_messages::render(&failure);
+            let rendered: String = crate::landing::service_messages::render(&failure);
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"
@@ -1819,7 +1830,7 @@ fn asks_to_leave(heard: &[String]) -> usize {
 /// ```
 #[test]
 fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once",
         || {
@@ -1838,8 +1849,8 @@ fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit_timing::ReachTrace =
-                crate::commit_timing::ReachTrace::default();
+            let mut trace: crate::commit::commit_timing::ReachTrace =
+                crate::commit::commit_timing::ReachTrace::default();
             let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                 .expect("a service of a newer release is kept, so this command is served");
             drop(reader);
@@ -1892,7 +1903,7 @@ fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
 /// ```
 #[test]
 fn a_client_replaces_a_service_of_an_older_release() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_replaces_a_service_of_an_older_release",
         || {
@@ -1928,8 +1939,8 @@ fn a_client_replaces_a_service_of_an_older_release() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit_timing::ReachTrace =
-                crate::commit_timing::ReachTrace::default();
+            let mut trace: crate::commit::commit_timing::ReachTrace =
+                crate::commit::commit_timing::ReachTrace::default();
             let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                 .expect("the older service is asked to leave and this release's program serves the command");
             drop(reader);
@@ -1982,7 +1993,7 @@ fn a_client_replaces_a_service_of_an_older_release() {
 /// ```
 #[test]
 fn a_service_of_another_release_is_asked_to_retire() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_is_asked_to_retire",
         || {
@@ -2001,8 +2012,8 @@ fn a_service_of_another_release_is_asked_to_retire() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit_timing::ReachTrace =
-                crate::commit_timing::ReachTrace::default();
+            let mut trace: crate::commit::commit_timing::ReachTrace =
+                crate::commit::commit_timing::ReachTrace::default();
             let failure: ClientFailure =
                 reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                     .expect_err("a service that will not leave ends the command");

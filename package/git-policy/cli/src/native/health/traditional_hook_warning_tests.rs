@@ -4,7 +4,7 @@
 //! and that it never blocks.
 
 use super::*;
-use crate::test_support::SharedSink;
+use crate::testing::test_support::SharedSink;
 
 /// A transaction identifier in the registry's spelling.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";
@@ -378,7 +378,7 @@ fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {
     let held = std::io::stderr().lock();
     let delivered: bool = warn_traditional_hooks(
         Some(&configured),
-        crate::standard_error_descriptor::StandardErrorDescriptor,
+        crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
     );
     drop(held);
     assert!(

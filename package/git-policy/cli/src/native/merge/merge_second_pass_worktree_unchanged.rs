@@ -22,12 +22,12 @@
 //! ```
 
 use super::merge_second_pass_worktree_watch::conflicts_of_index;
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     Conflict,
     Merged,
 };
-use crate::path_bytes::os_from_path_bytes;
-use crate::repo_read_index::IndexEntry;
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::repo_read::repo_read_index::IndexEntry;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -44,7 +44,7 @@ use std::path::{
 /// so three of them bound it,
 /// with room for the markers.
 pub(super) const LARGEST_RECORDED_BYTES: u64 =
-    3 * crate::merge_second_pass::LARGEST_STAGE_BYTES + 64 * 1024;
+    3 * crate::merge::merge_second_pass::LARGEST_STAGE_BYTES + 64 * 1024;
 
 /// What a worktree path held when the conflicts were read:
 /// its bytes,
@@ -75,7 +75,7 @@ pub(super) type Held = Option<Vec<u8>>;
 /// (`open_plain_file`),
 /// which cannot be swapped for a different file between a check and the open.
 pub(super) fn worktree_state(path: &Path) -> Held {
-    let file: std::fs::File = crate::plain_file::open_plain_file(path).ok()?;
+    let file: std::fs::File = crate::foundation::plain_file::open_plain_file(path).ok()?;
     let mut bytes: Vec<u8> = Vec::new();
     let kept: std::io::Result<usize> = file
         .take(LARGEST_RECORDED_BYTES + 1)

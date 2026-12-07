@@ -18,37 +18,37 @@
 //! await reapTheStageOfOneClaim({ commonDir, root, claim, destination, destinations, notices });
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_interrupted_add_settlement::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     Settlement,
     settle_interrupted_add,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     assert_private_path,
     read_pending_journals,
 };
-use crate::worktree_copy_journal_removal::{
+use crate::worktree_copying::worktree_copy_journal_removal::{
     remove_file_if_present,
     remove_stage,
 };
-use crate::worktree_copy_owed_taking::{
+use crate::worktree_copying::worktree_copy_owed_taking::{
     Filling,
     the_command_filling_the_stage,
 };
-use crate::worktree_copy_recovery_destinations::RecoveryDestinations;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     COMPLETE_SUFFIX,
     DESTINATION_SUFFIX,
 };
-use crate::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
-use crate::worktree_copy_stage_made_object::remove_made;
-use crate::worktree_copy_stage_maker_record::remove_maker;
-use crate::worktree_copy_stage_maker_standing::{
+use crate::worktree_copying::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
+use crate::worktree_copying::worktree_copy_stage_made_object::remove_made;
+use crate::worktree_copying::worktree_copy_stage_maker_record::remove_maker;
+use crate::worktree_copying::worktree_copy_stage_maker_standing::{
     MakerStanding,
     maker_standing,
 };
-use crate::worktree_copy_stage_reaping_proof_and_words::{
+use crate::worktree_copying::worktree_copy_stage_reaping_proof_and_words::{
     Provenance,
     kept_stage_a_live_command_is_filling_words,
     kept_stage_of_a_live_maker_words,
@@ -149,7 +149,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
     // command may do it wherever it runs. A stage name that is already clear is settled here too.
     if of_an_add
         && !a_journal_names(common_dir, container)?
-        && crate::worktree_copy_swapped_add_settlement::settle_before_the_stage_proof(
+        && crate::worktree_copying::worktree_copy_swapped_add_settlement::settle_before_the_stage_proof(
             claim, container, notices,
         )?
     {

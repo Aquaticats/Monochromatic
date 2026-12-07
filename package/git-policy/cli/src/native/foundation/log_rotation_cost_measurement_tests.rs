@@ -34,32 +34,32 @@
 //! which is what put it on a thread of its own.
 #![cfg(unix)]
 
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     os_arguments,
     remove,
 };
-use crate::discard_audit::{
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::conflict::discard_audit::{
     AUDIT_RETENTION,
     AuditOutcome,
 };
-use crate::discard_audit_record::{
+use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,
     audit_line,
 };
-use crate::log_generations_kept_to_a_bound::{
+use crate::foundation::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     LogRetention,
     UNPINNED_LOG,
     a_pass_is_running,
     trim_generations,
 };
-use crate::log_lines_appended_without_a_lock::{
+use crate::foundation::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
-use crate::rule_linked_worktree::GuardedCommand;
 use std::path::{
     Path,
     PathBuf,
@@ -175,10 +175,10 @@ fn rotate_now(
     target: &Path,
     opened: &std::fs::File,
 ) {
-    crate::log_lines_appended_without_a_lock::move_aside_between(
+    crate::foundation::log_lines_appended_without_a_lock::move_aside_between(
         target,
         opened,
-        &mut |_step: crate::log_lines_appended_without_a_lock::RotationStep| {},
+        &mut |_step: crate::foundation::log_lines_appended_without_a_lock::RotationStep| {},
     )
     .expect("the rotation");
 }

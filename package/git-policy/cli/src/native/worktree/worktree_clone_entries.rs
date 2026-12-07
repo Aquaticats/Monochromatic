@@ -16,28 +16,28 @@
 //! const { created, stats, failure } = cloneTheEntries({ entries, positions, source, root, destination, seams, failed });
 //! ```
 
-use crate::add_timing::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::fs_beneath::open_root;
-use crate::subvolume_index::StatFields;
-use crate::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean::StatEntry;
 #[cfg(test)]
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clone_entry::{
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clone_entry::{
     EntryResults,
     OneEntry,
     Seams,
     SpentByTheEntries,
     clone_one_entry,
 };
-use crate::worktree_clone_paths::{
+use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,
 };
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::File;

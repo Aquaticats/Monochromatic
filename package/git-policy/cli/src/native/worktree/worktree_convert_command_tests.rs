@@ -4,17 +4,17 @@
 //! exit statuses and the lines printed.
 
 use super::*;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,
     checkout_moved_behind_a_link,
     checkout_with_worktree,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree_convert_arguments::RISK_NOTICE;
+use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
 use std::path::PathBuf;
 
 /// A checkout with two quiet linked worktrees,

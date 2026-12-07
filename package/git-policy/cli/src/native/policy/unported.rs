@@ -29,12 +29,12 @@
 /// ```ts
 /// import { triggerName } from './policy_trigger.ts';
 /// ```
-use crate::policy_engine::Unavailable;
-use crate::policy_registry::{
+use crate::policy::policy_engine::Unavailable;
+use crate::policy::policy_registry::{
     PolicyId,
     policy_descriptor,
 };
-use crate::policy_trigger::{
+use crate::policy::policy_trigger::{
     Trigger,
     trigger_name,
 };

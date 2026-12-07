@@ -63,14 +63,18 @@ pub(crate) fn feed_standard_input(
     let (finished, completion) = tokio::sync::oneshot::channel::<()>();
     let written: Result<std::thread::JoinHandle<()>, std::io::Error> = match pipe {
         // No input was asked of the command, so there is nothing to write and its standard input is not piped.
-        None => crate::scoped_start::spawn_named("cli-git-second-pass-input", move || {
-            let _finished = finished.send(());
-        }),
-        Some(open) => crate::scoped_start::spawn_named("cli-git-second-pass-input", move || {
-            write_within_the_window(open, bytes.as_slice(), window, reported, hold);
-            // The count is published by now, so a reader that waits for this reads the writer's own finished result.
-            let _finished = finished.send(());
-        }),
+        None => {
+            crate::foundation::scoped_start::spawn_named("cli-git-second-pass-input", move || {
+                let _finished = finished.send(());
+            })
+        }
+        Some(open) => {
+            crate::foundation::scoped_start::spawn_named("cli-git-second-pass-input", move || {
+                write_within_the_window(open, bytes.as_slice(), window, reported, hold);
+                // The count is published by now, so a reader that waits for this reads the writer's own finished result.
+                let _finished = finished.send(());
+            })
+        }
     };
     return match written {
         Ok(handle) => Ok(InputWriter {
@@ -78,7 +82,7 @@ pub(crate) fn feed_standard_input(
             progress,
             completion,
         }),
-        Err(error) => Err(crate::scoped_start::refused_thread_sentence(
+        Err(error) => Err(crate::foundation::scoped_start::refused_thread_sentence(
             "give the command its input",
             &error,
         )),
@@ -278,7 +282,7 @@ fn write_within_the_window(
     let flags: libc::c_int = unsafe { libc::fcntl(descriptor, libc::F_GETFL) };
     if flags < 0 || unsafe { libc::fcntl(descriptor, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
     {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "monochromatic-git-policy-cli",
             "the input of a second-pass command could not be written without blocking",
         );
@@ -311,7 +315,7 @@ fn write_within_the_window(
                         bytes.len().saturating_sub(written),
                         bytes.len()
                     );
-                    crate::diagnostic_log::debug(
+                    crate::foundation::diagnostic_log::debug(
                         "monochromatic-git-policy-cli",
                         format!("a second-pass command {reason}").as_str(),
                     );
@@ -329,7 +333,7 @@ fn write_within_the_window(
                     bytes.len(),
                     bytes.len().saturating_sub(written)
                 );
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );
@@ -338,7 +342,7 @@ fn write_within_the_window(
             }
             Err(error) => {
                 let reason: String = format!("its input could not be written: {error}");
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );

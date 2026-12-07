@@ -9,13 +9,13 @@
 //! so no btrfs is needed.
 
 use super::*;
-use crate::fs_kind::FilesystemKind;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::subvolume_journal::Journal;
-use crate::subvolume_lock::token_of;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_test_support::PlainPlatform;
-use crate::test_support::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_journal::Journal;
+use crate::subvolume::subvolume_lock::token_of;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_test_support::PlainPlatform;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

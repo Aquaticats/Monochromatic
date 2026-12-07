@@ -5,7 +5,7 @@
 //! and the two words Git reads as operands despite a leading `-`.
 
 use super::*;
-use crate::command_test_support::os_arguments;
+use crate::command::command_test_support::os_arguments;
 
 /// The operands of one argument list,
 /// as the words a person typed.

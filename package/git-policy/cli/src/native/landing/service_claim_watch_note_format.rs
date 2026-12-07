@@ -21,11 +21,11 @@
 //! const watchName = (gitDir, attempt) => `${fnvHex(encode(gitDir))}-${attempt}.watch`
 //! ```
 
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
-use crate::push_failure_notice::fnv_hex;
+use crate::push::push_failure_notice::fnv_hex;
 use std::os::unix::ffi::{
     OsStrExt,
     OsStringExt,
@@ -141,8 +141,9 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<PathBuf, String> {
 /// so that any path is kept as it is.
 pub(crate) fn encode(git_dir: &Path) -> String {
     // The crate's one encoder spells the path's bytes (`hexadecimal_of_bytes.rs`).
-    let hex: String =
-        crate::hexadecimal_of_bytes::hexadecimal_of_bytes(git_dir.as_os_str().as_bytes());
+    let hex: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        git_dir.as_os_str().as_bytes(),
+    );
     return format!("{FORMAT_PREFIX}{hex}\n");
 }
 

@@ -14,12 +14,12 @@
 //! no child).
 
 use super::*;
-use crate::descriptor_limit_child_test_support::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::testing::descriptor_limit_child_test_support::{
     started_this_test_in_a_child,
     this_process_is_the_child,
 };
-use crate::lazy_runtime::run_on_runtime;
-use crate::test_support::{
+use crate::testing::test_support::{
     leave_free,
     open_descriptors,
     restore_limit,
@@ -84,7 +84,7 @@ fn quick_child(code: i32) -> std::io::Result<std::process::Child> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::test_support::spawn_owned(&mut command);
+    return crate::testing::test_support::spawn_owned(&mut command);
 }
 
 /// When the limit leaves no descriptor for `pidfd_open`,
@@ -236,7 +236,7 @@ fn a_captured_run_under_a_descriptor_limit_is_whole_or_a_plain_error_and_leaves_
             .arg("-c")
             .arg("printf out; printf err >&2; exit 4")
             .stdin(Stdio::null());
-        let outcome = run_on_runtime(crate::captured_child_run_to_its_end::output_of(
+        let outcome = run_on_runtime(crate::process::captured_child_run_to_its_end::output_of(
             &mut command,
         ))
         .expect("the runtime");

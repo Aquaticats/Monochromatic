@@ -19,30 +19,30 @@
 //! const { intent, reflog } = recordTheBatch({ context, timing, seq, first, batch, commits, old, new, unborn });
 //! ```
 
-use crate::service_built_checks::commit_content;
-use crate::service_journal::{
-    Intent,
-    write_intent,
-};
-use crate::service_land_context::LandContext;
-use crate::service_land_follow::storage_failure;
-use crate::service_land_git_steps_and_import_stream::{
+use crate::landing::service_built_checks::commit_content;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_follow::storage_failure;
+use crate::landing::service_land_git_steps_and_import_stream::{
     holders_of,
     ids_of,
     transports_of,
 };
-use crate::service_land_reflog::{
+use crate::landing::service_land_reflog::{
     Committed,
     conclusion_copy,
     kind,
     message,
 };
-use crate::service_protocol::{
+use crate::service::service_journal::{
+    Intent,
+    write_intent,
+};
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
     is_zero_object,
 };
-use crate::service_timing::LandTiming;
+use crate::service::service_timing::LandTiming;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -108,7 +108,7 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
     // The commit's own object carries the message a commit Git built was never told here, and its parents say whether it
     // concludes a merge: a store the reader declines is asked of Git (`service_built_checks.rs`), never taken as no parents.
     let last: &CommitRequest = batch.last().copied().unwrap_or(first);
-    let content: Option<crate::service_built_checks::CommitContent> = commit_content(
+    let content: Option<crate::landing::service_built_checks::CommitContent> = commit_content(
         &context.git,
         first.repository.as_path(),
         first.common_dir.as_path(),
@@ -162,7 +162,7 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
     // so a cleanup that fails once and is finished by a restart still removes the state (`conclusion_state_copy.rs`), and the
     //  copy's own line names the worktree it was made for.
     let conclusion_began: Instant = Instant::now();
-    crate::conclusion_state_copy::keep_of_intent(
+    crate::landing::conclusion_state_copy::keep_of_intent(
         intent.cleanup.as_ref(),
         context.journal.as_path(),
         seq,
@@ -195,7 +195,7 @@ fn changed_paths(batch: &[&CommitRequest]) -> Vec<Vec<u8>> {
     let mut named: Vec<Vec<u8>> = Vec::new();
     for request in batch {
         for change in &request.changes {
-            named.push(crate::path_bytes::path_bytes_of(change.path.as_path()).to_vec());
+            named.push(crate::policy::path_bytes::path_bytes_of(change.path.as_path()).to_vec());
         }
     }
     return named;

@@ -6,7 +6,7 @@
 //! not a panic.
 
 use super::*;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 
 /// The job's value comes back.
 #[test]
@@ -39,7 +39,7 @@ fn a_job_that_panics_is_an_error_and_the_next_job_still_runs() {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_the_job_fails_plainly_and_gives_no_value() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_job_fails_plainly_and_gives_no_value",
         || {

@@ -27,41 +27,41 @@
 //! const code = await execute({ platform, args, root, interrupt, say });
 //! ```
 
-use crate::a_finished_command::Finished;
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::single_owner_claim::{
+use crate::foundation::a_finished_command::Finished;
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,
 };
-use crate::subvolume_arguments::{
+use crate::subvolume::subvolume_arguments::{
     MIGRATE_HELP,
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_error::{
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_migrate::{
+use crate::subvolume::subvolume_migrate::{
     MigrateOptions,
     Verdict,
     migrate,
 };
-use crate::subvolume_platform::{
+use crate::subvolume::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_preflight::{
     Refusal,
     layout_of,
 };
-use crate::subvolume_rollback::{
+use crate::subvolume::subvolume_rollback::{
     refusals_of_the_mode,
     remove_old_tree,
     rollback,
 };
-use crate::subvolume_run::Run;
+use crate::subvolume::subvolume_run::Run;
 use std::io::Write;
 /// What:
 ///  `std::os::unix::ffi::OsStrExt` is the Unix extension that builds an `OsStr` from bytes (`OsStr::from_bytes`),
@@ -127,23 +127,28 @@ pub fn main_checkout_root(start: &Path) -> Result<PathBuf, String> {
 fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Both reads go through the plain-file reader, which opens without waiting and never follows a link: a named pipe at
     // either name must end discovery with a reason instead of waiting for a writer that never comes.
-    let pointer: Vec<u8> =
-        match crate::plain_file::read_plain_file(gitfile, crate::plain_file::SMALL_FILE_LIMIT) {
-            Ok(read) => read,
-            Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
-        };
+    let pointer: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
+        gitfile,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    ) {
+        Ok(read) => read,
+        Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
+    };
     let base: &Path = gitfile.parent().unwrap_or(Path::new("/"));
     // Git's own rule for the pointer, so the administrative directory this reads is the one Git uses: the eight bytes
     //  `gitdir: `, then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
     let Some(admin): Option<PathBuf> =
-        crate::git_directory_of_a_pointer_file::directory_named_by(base, pointer.as_slice())
+        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+            base,
+            pointer.as_slice(),
+        )
     else {
         return Err(format!(
             "{} is not a gitfile (no `gitdir:` line)",
             gitfile.display()
         ));
     };
-    let common_text: String = match crate::plain_file::read_plain_text(
+    let common_text: String = match crate::foundation::plain_file::read_plain_text(
         admin.join("commondir").as_path(),
     ) {
         Ok(read) => read,
@@ -158,7 +163,9 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Git takes only the line ends off a record it reads (`get_common_dir_noenv`, `setup.c`), so a common directory
     //  whose name ends in a space is that directory.
     let common_named: PathBuf = admin.join(std::ffi::OsStr::from_bytes(
-        crate::git_directory_of_a_pointer_file::without_the_line_ends(common_text.as_bytes()),
+        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+            common_text.as_bytes(),
+        ),
     ));
     let common: PathBuf = match std::fs::canonicalize(common_named.as_path()) {
         Ok(resolved) => resolved,
@@ -221,8 +228,8 @@ pub fn execute(
 ) -> i32 {
     // The platform's answer holds for the whole run, and a run on a platform that flushes turns the flushes back on even
     // inside a stand-in's extent, so a real-platform run nested in a control's simulated one keeps its durability.
-    let _flushes: crate::subvolume_file_write_steps::WritesKeptInMemory =
-        crate::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
+    let _flushes: crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory =
+        crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
             platform.flushes_to_disk(),
         );
     return run_to_a_status(platform, arguments, root, interrupt, say);

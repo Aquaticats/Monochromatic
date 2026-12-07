@@ -4467,3 +4467,48 @@ A container test or proof that keeps Git work outside `/work` fails on this work
 that the folder's own permissions do not explain.
 Scripts keep that work under `/work`.
 A rule for another container path is root's act and none is asked for here.
+
+## polkitd may run the helper that tells an agent run's request from the owner's (2026-12-07T16:10:56-05:00)
+
+Nothing was denied:
+this widening comes before the rule that needs it,
+so the rule's helper is never refused under polkitd's profile.
+The polkit rule `package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules` runs
+`/usr/local/libexec/an-agent-run-asked-polkit` through `polkit.spawn`,
+and the distribution's `/etc/apparmor.d/polkitd` (enforcing) lets polkitd run only the two `pkla-*` programs.
+The owner chose the agent to place the rule on 2026-12-07,
+and the coordinating session ran the steps of
+`package/pi-shared/subagent-driver/polkit/HANDOVER.placing-the-polkit-rule-on-this-machine.md`.
+
+### What was applied
+
+```text
+# /etc/apparmor.d/local/polkitd (new; the file did not exist)
+# The authority may run one helper, and the shell that reads one process's control group for it.
+/usr/local/libexec/an-agent-run-asked-polkit rix,
+@{sh_path} rix,
+```
+
+`sudo apparmor_parser --replace /etc/apparmor.d/polkitd` printed `parser exit 0`
+and wrote its early-policy cache (`Wrote cache: /etc/apparmor/earlypolicy/201bfc12.0/polkitd`).
+
+### Proof
+
+`sudo aa-exec -p polkitd -- /usr/local/libexec/an-agent-run-asked-polkit 1` printed `leave`,
+and polkitd stayed `polkitd (enforce)`.
+With the rule placed,
+`pkcheck` for a process in a scope under `agent-work.slice` answered 1 for
+`org.freedesktop.systemd1.manage-units` and the five `org.freedesktop.login1` power actions,
+and for the desktop session's own process (`startplasma-wayland` in `session-2.scope`)
+answered 0 for `org.freedesktop.login1.reboot`.
+
+### What it leaves
+
+polkitd's confined authority may run the one helper and the shells `@{sh_path}` names (`sh`,
+`bash`,
+`dash`),
+inheriting its own profile;
+nothing else is widened.
+The way back is the handover's section "Restore".
+Whether the early-policy cache carries the two lines across a boot is not yet shown:
+the handover's Step 4 is run again after the next normal boot.

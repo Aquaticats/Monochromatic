@@ -31,5 +31,5 @@ pub(crate) struct Settings<'a> {
     ///  so its write is four file-system calls,
     ///  and a Git start for it is time the person waits on for nothing
     ///  (`side_reference_written_here.rs`).
-    pub(crate) side_reference: crate::side_reference_written_here::SideReferenceWritePlan,
+    pub(crate) side_reference: crate::landing::side_reference_written_here::SideReferenceWritePlan,
 }

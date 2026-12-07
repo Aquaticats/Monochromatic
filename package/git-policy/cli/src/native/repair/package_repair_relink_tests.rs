@@ -17,25 +17,11 @@ use super::{
     item_of,
     object_name_of,
 };
-use crate::claim_time::ClaimTime;
-use crate::iso_time::now_iso;
-use crate::package_repair_relink_hand_over::handed_over;
-use crate::package_repair_report::{
-    Finding,
-    Outcome,
-    Tool,
-    render,
-};
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_route::Route;
-use crate::service_server::Bind;
-use crate::service_work::work_directory;
-use crate::test_support::{
-    fixture,
-    git_context,
-    remove,
-};
-use crate::work_item::{
+use crate::foundation::iso_time::now_iso;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_route::Route;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     Claimed,
     DONE,
     Enqueued,
@@ -46,6 +32,20 @@ use crate::work_item::{
     enqueue,
     settle,
     state_directory,
+};
+use crate::repair::package_repair_relink_hand_over::handed_over;
+use crate::repair::package_repair_report::{
+    Finding,
+    Outcome,
+    Tool,
+    render,
+};
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_server::Bind;
+use crate::testing::test_support::{
+    fixture,
+    git_context,
+    remove,
 };
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt as _;
@@ -79,8 +79,8 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::service_messages::ClientFailure> {
+    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+) -> Result<(), crate::landing::service_messages::ClientFailure> {
     return Ok(());
 }
 
@@ -211,7 +211,7 @@ fn the_record_names_the_worktree_the_common_directory_and_the_tools() {
         common.as_path(),
         destination.as_path(),
         &written,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     assert_eq!(item.kind, WorkKind::Relink);
@@ -281,7 +281,7 @@ fn a_second_worktree_at_a_settled_path_gets_its_own_record() {
         common.as_path(),
         destination.as_path(),
         &entry(destination.as_path()),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the first record");
     assert_eq!(enqueue(work.as_path(), &first), Ok(Enqueued::Added));
@@ -294,7 +294,7 @@ fn a_second_worktree_at_a_settled_path_gets_its_own_record() {
         common.as_path(),
         destination.as_path(),
         &entry(destination.as_path()),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the second record");
     assert_ne!(
@@ -358,7 +358,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
     let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
             asked.borrow_mut().push(asked_host.service_binary.clone());
             return Ok(());
         };
@@ -369,7 +369,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
         destination.as_path(),
         &written,
         &reach(&router, &recording),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect_err("nothing listens at this address, so the wake says the relink is the add's own");
     assert_eq!(
@@ -410,16 +410,17 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
         destination.as_path(),
         &written,
         &reach(&router, &nothing_to_set_up),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("a service took the record");
     let heard: Vec<String> = service.finish();
-    let work: String =
-        crate::service_protocol::encode_client(&crate::service_protocol::ClientMessage::Work {
+    let work: String = crate::service::service_protocol::encode_client(
+        &crate::service::service_protocol::ClientMessage::Work {
             git_dir: common.clone(),
             review_key: None,
             push_programs: Vec::new(),
-        });
+        },
+    );
     assert!(
         heard.contains(&work),
         "the service was woken for the repository's common directory: {heard:?}"
@@ -501,7 +502,7 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
         destination.as_path(),
         &written,
         &reach(&router, &nothing_to_set_up),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("a service took the record");
     let _heard: Vec<String> = service.finish();
@@ -560,12 +561,13 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     // The claim a service makes: the record leaves `pending` before the add takes it back.
     let claimed_from: PathBuf = pending.clone();
-    let claiming_pending = move |_host: &crate::service_host_of_a_worktree::ServiceHost| {
-        for name in pending_names(claimed_from.as_path()) {
-            std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
-        }
-        return Ok(());
-    };
+    let claiming_pending =
+        move |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
+            for name in pending_names(claimed_from.as_path()) {
+                std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
+            }
+            return Ok(());
+        };
     let written: RelinkEntry = entry(destination.as_path());
     let not_taken: NotTaken = hand_over_with(
         git_context().real_git.as_path(),
@@ -573,7 +575,7 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
         destination.as_path(),
         &written,
         &reach(&router, &claiming_pending),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect_err("no service answered this add");
     assert!(
@@ -614,7 +616,7 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
         destination.as_path(),
         &written,
         &no_reach(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect_err("a session with no service is reported");
     // A directory that refuses the unlink, as one whose permissions somebody changed does.
@@ -636,8 +638,8 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
 
 /// A reach of a control whose starter starts nothing but records what it saw.
 fn reach<'a>(
-    router: crate::worktree_trash_hand_over::Router<'a>,
-    starter: crate::worktree_trash_hand_over::Starter<'a>,
+    router: crate::worktree::worktree_trash_hand_over::Router<'a>,
+    starter: crate::worktree::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,
@@ -648,8 +650,8 @@ fn reach<'a>(
 
 /// A host nothing listens at,
 /// so a route that names one still fails its start.
-fn unreachable_host() -> crate::service_host_of_a_worktree::ServiceHost {
-    return crate::service_host_of_a_worktree::ServiceHost {
+fn unreachable_host() -> crate::service::service_host_of_a_worktree::ServiceHost {
+    return crate::service::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
         state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),
@@ -706,10 +708,10 @@ fn serve_this_release(name: &str) -> FixtureService {
                 continue;
             };
             stream.set_nonblocking(false).expect("blocking");
-            let mut greeting: String = crate::service_protocol::encode_service(
-                &crate::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service_protocol::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service_protocol::RELEASE)),
+            let mut greeting: String = crate::service::service_protocol::encode_service(
+                &crate::service::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::service::service_protocol::RELEASE)),
                 },
             );
             greeting.push('\n');
@@ -753,7 +755,7 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
         destination.as_path(),
         &written,
         &no_reach(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let not_taken: NotTaken = told.expect_err("a session with no service is reported");
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
@@ -798,8 +800,8 @@ fn a_search_path_that_cannot_be_written_names_no_record() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
     };
-    let start: crate::start_directory::StartDirectory =
-        crate::start_directory::StartDirectory::at(root.as_path());
+    let start: crate::foundation::start_directory::StartDirectory =
+        crate::foundation::start_directory::StartDirectory::at(root.as_path());
     let recorded: Result<WorkItem, String> =
         item_of(common.as_path(), destination.as_path(), &written, &start);
     let Err(reason) = recorded else {
@@ -836,8 +838,8 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
     };
-    let start: crate::start_directory::StartDirectory =
-        crate::start_directory::StartDirectory::at(root.as_path());
+    let start: crate::foundation::start_directory::StartDirectory =
+        crate::foundation::start_directory::StartDirectory::at(root.as_path());
     let item: WorkItem =
         item_of(common.as_path(), destination.as_path(), &written, &start).expect("the record");
     let recorded: SearchPathOfTheAdd = decode(item.parent.as_str()).expect("the entry").search_path;

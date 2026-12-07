@@ -19,39 +19,35 @@
 //! const outcome = await attemptRound({ input, edited }); // throws Bail
 //! ```
 
-use crate::auto_push_dirty_paths::{
-    diff_paths,
-    overlapping_paths,
-};
-/// Reading an environment value.
-use crate::child_environment::environment_value;
 /// Names and sets of unsaved work.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// Reading an environment value.
+use crate::invocation::child_environment::environment_value;
 /// The directory a merge would replace with a file,
 /// and the sentence that stops the merge instead.
-use crate::merge_isolation_a_directory_the_merge_replaces::{
+use crate::merge::merge_isolation_a_directory_the_merge_replaces::{
     a_directory_the_merge_would_replace,
     the_line,
 };
 /// The merge that is open in this checkout.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// A named pipe,
 /// a socket or a device at a path the merge writes or deletes,
 /// and the sentence that stops the merge instead.
-use crate::merge_isolation_a_special_file_the_merge_changes::{
+use crate::merge::merge_isolation_a_special_file_the_merge_changes::{
     a_special_file_the_merge_changes,
     the_line as a_special_file_line,
 };
 /// The merge tree of an isolated merge,
 /// and the word-level second pass over its conflicts.
-use crate::merge_isolation_apply::merge_tree;
+use crate::merge::merge_isolation_apply::merge_tree;
 /// The paths a merge that writes or deletes them would discard.
-use crate::merge_isolation_dirty_paths::dirty_paths;
+use crate::merge::merge_isolation_dirty_paths::dirty_paths;
 /// The questions an isolated merge asks Git and the terminal.
-use crate::merge_isolation_git_reads::{
+use crate::merge::merge_isolation_git_reads::{
     Session,
     editor_would_open,
     lines_of,
@@ -60,26 +56,26 @@ use crate::merge_isolation_git_reads::{
     stdin_and_stdout_are_one_terminal,
 };
 /// The paths a merge changes whose edit Git's status does not show.
-use crate::merge_isolation_marks_the_status_hides::paths_the_status_hides;
+use crate::merge::merge_isolation_marks_the_status_hides::paths_the_status_hides;
 /// The merge messages.
-use crate::merge_isolation_message::describe_merge_source;
+use crate::merge::merge_isolation_message::describe_merge_source;
 /// The merge another command left open in this checkout,
 /// the bounded wait for it,
 /// and the checks that this merge may not write under it.
-use crate::merge_isolation_open_merge::{
+use crate::merge::merge_isolation_open_merge::{
     the_forwarded_command_that_outlasted_its_wait,
     the_merge_that_outlasted_its_wait,
     the_paths_the_open_merge_holds_refusal,
 };
 /// Recovery of the merges a dead process left,
 /// before this merge reads the checkout.
-use crate::merge_isolation_recovery_before_the_merge::recover_dead_merges;
+use crate::merge::merge_isolation_recovery_before_the_merge::recover_dead_merges;
 /// What one round writes of its merge once its paths are judged.
-use crate::merge_isolation_round_writes::write_the_rounds_merge;
+use crate::merge::merge_isolation_round_writes::write_the_rounds_merge;
 /// The values an isolated merge passes between its steps,
 /// the command's own ending,
 /// and the markers of other operations in progress.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     IN_PROGRESS_MARKERS,
     IsolatedMerge,
@@ -89,7 +85,7 @@ use crate::merge_isolation_run_types::{
     refused,
 };
 /// The command-line reading.
-use crate::merge_options::{
+use crate::merge::merge_options::{
     FastForwardChoice,
     MergeShape,
     ParsedMerge,
@@ -99,14 +95,18 @@ use crate::merge_options::{
 };
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the files it merged.
-use crate::merge_second_pass::Merged;
+use crate::merge::merge_second_pass::Merged;
+use crate::push::auto_push_dirty_paths::{
+    diff_paths,
+    overlapping_paths,
+};
 /// Real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
 /// The repository shape.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Owned operating-system text (sibling `&OsStr` borrows it),
 /// which a Git start's arguments are.
 use std::ffi::OsString;
@@ -340,7 +340,8 @@ pub(crate) fn attempt_round(
     // ```ts
     // const repository = ofIdentity(input.identity);
     // ```
-    let repository: Vec<OsString> = crate::repository_selection::of_identity(input.identity);
+    let repository: Vec<OsString> =
+        crate::invocation::repository_selection::of_identity(input.identity);
     // The paths whose own work the merge would write over: everything Git's status reports, untracked files included, because
     //  a merge that adds a path an untracked file stands at is refused by Git too, and the ignored untracked files of the
     //  person's, which no status lists and which the merge overwrites without a word. They are read once here, before the merge

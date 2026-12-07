@@ -17,10 +17,10 @@
 
 /// An entry of the whole index,
 ///  whose mode and stat data an entry records.
-use crate::index_full::FullEntry;
+use crate::index::index_full::FullEntry;
 /// The nine 32-bit stat fields an entry stores,
 ///  which the comparison below reads.
-use crate::index_stat::StatData;
+use crate::index::index_stat::StatData;
 /// `MetadataExt` is the trait whose `dev` and `ino` the file's own data is read with.
 use std::os::unix::fs::MetadataExt;
 /// `Path` is a borrowed filesystem path.

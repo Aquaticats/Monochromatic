@@ -280,16 +280,21 @@ pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
         //      landed transaction running outside the command.
         return None;
     }
-    let stripped = git_policy_cli::wrapper_invocation::strip_wrapper_controls(wrapped);
-    if stripped.layout.outcome != git_policy_cli::global_arguments::GlobalOutcome::Command {
+    let stripped = git_policy_cli::invocation::wrapper_invocation::strip_wrapper_controls(wrapped);
+    if stripped.layout.outcome
+        != git_policy_cli::invocation::global_arguments::GlobalOutcome::Command
+    {
         return None;
     }
-    let region: &[OsString] = git_policy_cli::wrapper_invocation::command_region(&stripped);
-    let word: &[u8] = git_policy_cli::wrapper_invocation::command_word(&stripped);
+    let region: &[OsString] =
+        git_policy_cli::invocation::wrapper_invocation::command_region(&stripped);
+    let word: &[u8] = git_policy_cli::invocation::wrapper_invocation::command_word(&stripped);
     if word == b"commit"
-        && git_policy_cli::command_commit::parse_commit_region(region, &[]).is_ok_and(|facts| {
-            return !facts.dry_run;
-        })
+        && git_policy_cli::command::command_commit::parse_commit_region(region, &[]).is_ok_and(
+            |facts| {
+                return !facts.dry_run;
+            },
+        )
     {
         return Some(SharedBoundMisuse::CommitTransaction);
     }

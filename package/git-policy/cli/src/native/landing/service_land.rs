@@ -23,8 +23,8 @@
 //! const outcomes = await landBatch(context, seq, requests);
 //! ```
 
-pub use crate::service_land_context::LandContext;
-use crate::service_land_outcomes::{
+pub use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::{
     IgnoreAnnouncements,
     any_landed,
 };
@@ -33,57 +33,57 @@ use std::path::PathBuf;
 
 /// What became of one request of a batch,
 /// named here so every caller of a landing keeps one path.
-pub use crate::service_land_outcomes::Outcome;
+pub use crate::landing::service_land_outcomes::Outcome;
 
-use crate::service_built_checks::history_is_plain;
+use crate::landing::service_built_checks::history_is_plain;
 #[cfg(test)]
-use crate::service_head::{
+use crate::landing::service_head::{
     follows_move,
     still_checked_out,
 };
 #[cfg(test)]
-use crate::service_index_lock::try_acquire;
+use crate::landing::service_index_lock::try_acquire;
+use crate::landing::service_land_batch_body::land_batch_body;
 #[cfg(test)]
-use crate::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
-};
-#[cfg(test)]
-use crate::service_journal::{
-    Recovery,
-    list_intents,
-};
-use crate::service_land_batch_body::land_batch_body;
-#[cfg(test)]
-use crate::service_land_finish::follow_up;
-pub use crate::service_land_finish::{
+use crate::landing::service_land_finish::follow_up;
+pub use crate::landing::service_land_finish::{
     Handled,
     RecoveryReport,
     recover,
     recover_instance,
     recover_instance_without_drops,
 };
-use crate::service_land_settings::Settings;
-use crate::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
+use crate::landing::service_land_settings::Settings;
+use crate::landing::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
-use crate::transaction_git::GitContext;
+use crate::service::service_journal::{
+    Intent,
+    OPEN_EXTENSION,
+};
+#[cfg(test)]
+use crate::service::service_journal::{
+    Recovery,
+    list_intents,
+};
+#[cfg(test)]
+use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
 use std::path::Path;
 
 /// How many times a batch is built again when the branch moved under it before the failure is reported,
 /// named here so the service client keeps one path.
-pub use crate::service_land_settings::LANDING_ATTEMPTS;
+pub use crate::landing::service_land_settings::LANDING_ATTEMPTS;
 
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-use crate::service_index_lock::Announcer;
-use crate::service_protocol::{
+use crate::landing::service_index_lock::Announcer;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::service_timing::LandTiming;
+use crate::service::service_timing::LandTiming;
 use std::time::Instant;
 
 /// What:
@@ -153,7 +153,7 @@ pub fn land_batch_timed(
     //  the commits it asked Git for, and a replace ref added to one of them between two landings changes what Git answers for that
     //  name (an amend then stands on the replaced commit's own parents where Git reads none). Emptying it here also bounds what a
     //  service holds to one landing's commits (`landing_state_carried_by_its_task.rs`).
-    crate::landing_state_carried_by_its_task::forget_the_commits_read_by_an_earlier_landing();
+    crate::landing::landing_state_carried_by_its_task::forget_the_commits_read_by_an_earlier_landing();
     // The batch names the worktree it belongs to, and every Git of the landing reads and writes that repository: a Git
     //  directory beside its work tree, or one an environment variable sent elsewhere, is found in this process only when the
     //  landing names it (`repository_selection::of_paths`).
@@ -181,7 +181,7 @@ pub fn land_batch_timed(
     let import_fsync: Option<String> = snapshot
         .as_ref()
         .and_then(ConfigSnapshot::import_fsync_value);
-    let deferral = crate::service_durable::begin(hardens_index);
+    let deferral = crate::landing::service_durable::begin(hardens_index);
     // The object store may answer the checks of a commit Git built only where Git shows the history the files say: the settings that
     //  change it (a shallow or graft file elsewhere, another replacement namespace, replacements switched off) are read here from
     //  the environment and configuration the landing's Git children run under, and a configuration that cannot be read counts as one.
@@ -198,27 +198,27 @@ pub fn land_batch_timed(
         // The batch's side reference is a name the wrapper owns, so the landing writes it itself; a repository whose
         //  write Git would make differently (a reference store it flushes, a shared repository, a lock pid file this
         //  landing cannot read) keeps Git's own write, unchanged.
-        side_reference: crate::side_reference_written_here::the_plan_of(snapshot.as_ref()),
+        side_reference: crate::landing::side_reference_written_here::the_plan_of(snapshot.as_ref()),
     };
     let result: Result<Vec<Outcome>, FailureCode> =
         land_batch_body(landing, seq, requests, announce, timing, &settings);
     // A step ended at its ceiling anywhere else in the landing: the clients are told which, and the commit the batch built, when it
     //  built one, is kept on a side ref. No open intent finishes a batch whose branch has not moved, so nothing lands later.
     if result == Err(FailureCode::StepTooSlow) {
-        crate::service_land_git_steps_and_import_stream::keep_what_an_ended_step_built(
+        crate::landing::service_land_git_steps_and_import_stream::keep_what_an_ended_step_built(
             landing, announce, requests, seq,
         );
     }
     // A batch whose own side reference did not keep the commit Git built is answered as not made, and the commit is on no branch: it is
     //  kept where a commit that did not land is kept, and the person is told where, because a commit no reference names is one
     //  `git gc --prune=now` takes (`keep_what_a_side_reference_write_left`).
-    crate::service_land_side_reference_write::keep_what_a_side_reference_write_left(
+    crate::landing::service_land_side_reference_write::keep_what_a_side_reference_write_left(
         landing, announce, requests, seq,
     );
     // A batch whose own reference the write did not prove is landed as real Git would land it, and the person is told once what the
     //  missing reference exposed; a commit held behind a reference lock is kept on its kept name, because the batch's own reference
     //  is not there to hold it (`service_land_without_its_scratch_reference.rs`).
-    crate::service_land_without_its_scratch_reference::say_what_it_cost_and_keep_a_held_commit(
+    crate::landing::service_land_without_its_scratch_reference::say_what_it_cost_and_keep_a_held_commit(
         landing,
         announce,
         requests,
@@ -237,7 +237,7 @@ pub fn land_batch_timed(
     };
     deferral.settle(published);
     // Every sync the landing made or handed to the background, with the time of each: the last thing the answer states about it.
-    timing.syncs = crate::service_durable::take_syncs();
+    timing.syncs = crate::landing::service_durable::take_syncs();
     return result;
 }
 

@@ -137,7 +137,8 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
 /// and the bytes read so far are shown as what they are.
 #[test]
 fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("output-capture-unreadable");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("output-capture-unreadable");
     let path: std::path::PathBuf = directory.join("only-writable");
     std::fs::write(&path, b"some output").expect("a file");
     let write_only: File = std::fs::OpenOptions::new()
@@ -157,7 +158,7 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
         "{:?}",
         shown.notes
     );
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
 }
 
 /// Every write lands at the end of the file,
@@ -178,7 +179,8 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
 /// not a line after a hole of zero bytes where the first one was.
 #[test]
 fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("output-capture-append");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("output-capture-append");
     let go: std::path::PathBuf = directory.join("go");
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
@@ -187,7 +189,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
     let script: String = format!(
         "echo first; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second",
         go.display(),
-        crate::test_support::while_test_lives(directory.as_path())
+        crate::testing::test_support::while_test_lives(directory.as_path())
     );
     let mut command: Command = Command::new("sh");
     command
@@ -195,7 +197,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .current_dir(directory.as_path())
         .stdout(out)
         .stderr(err);
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("the child");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(
@@ -212,5 +214,5 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         shown.stdout, b"second\n",
         "the second write is the whole file"
     );
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
 }

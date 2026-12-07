@@ -4,8 +4,8 @@
 //! so the proof is held on any filesystem and needs no subvolume.
 
 use super::*;
-use crate::subvolume_sync_attrs::make_fifo;
-use crate::test_support::{
+use crate::subvolume::subvolume_sync_attrs::make_fifo;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

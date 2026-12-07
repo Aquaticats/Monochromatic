@@ -23,16 +23,16 @@
 //! if (attempt.exitCode !== 0) attempt.output += outcome.notice();
 //! ```
 
-use crate::auto_push_single_flight::{
+use crate::foundation::diagnostic_log::warn;
+use crate::lock::stale_ref_lock_judge::Judge;
+use crate::lock::stale_ref_locks::clear_stale_ref_locks;
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::bounded_push::run_bounded_push_once_naming;
-use crate::diagnostic_log::warn;
-use crate::git_directory_roots::roots_of_command;
-use crate::push_progress::Patience;
-use crate::stale_ref_lock_judge::Judge;
-use crate::stale_ref_locks::clear_stale_ref_locks;
+use crate::push::bounded_push::run_bounded_push_once_naming;
+use crate::push::push_progress::Patience;
+use crate::repo_read::git_directory_roots::roots_of_command;
 use std::ffi::OsString;
 use std::process::Command;
 use std::time::Duration;

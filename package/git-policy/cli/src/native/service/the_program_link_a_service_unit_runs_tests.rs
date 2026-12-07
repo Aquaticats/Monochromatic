@@ -4,7 +4,7 @@
 //! and a link that cannot be pointed leaves no temporary name behind.
 
 use super::*;
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 
 /// What:
 ///  The start's own facts for a fixture folder,
@@ -47,7 +47,7 @@ fn the_server_of(
 /// const root = fixture('program-link'); writeFileSync(join(root, 'monochromatic-git-policy-cli'), '');
 /// ```
 fn a_release_program(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let program: PathBuf = root.join("monochromatic-git-policy-cli");
     std::fs::write(program.as_path(), "a release's program\n").expect("a program's file");
     return (root, program);
@@ -103,7 +103,7 @@ fn a_link_that_leads_nowhere_names_this_release_s_program() {
         entries_of(root.as_path()),
         vec![
             String::from("monochromatic-git-policy-cli"),
-            String::from(crate::service_instance::PROGRAM_LINK),
+            String::from(crate::service::service_instance::PROGRAM_LINK),
         ],
         "the folder holds the program, the link, and no temporary name"
     );
@@ -163,7 +163,7 @@ fn a_link_that_cannot_be_pointed_leaves_no_temporary_name_behind() {
         entries_of(root.as_path()),
         vec![
             String::from("monochromatic-git-policy-cli"),
-            String::from(crate::service_instance::PROGRAM_LINK),
+            String::from(crate::service::service_instance::PROGRAM_LINK),
         ],
         "the folder holds the program, the folder under the link's name, and no temporary name"
     );

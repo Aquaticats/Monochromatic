@@ -19,7 +19,7 @@
 //! ```
 
 /// The one lookup of a named variable in an injected environment.
-use crate::child_environment::environment_value;
+use crate::invocation::child_environment::environment_value;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes (siblings `&str`/`String` must be UTF-8).
 use std::ffi::{
     OsStr,

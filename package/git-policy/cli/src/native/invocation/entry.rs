@@ -15,53 +15,23 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
-/// The command a step hands the top level to run next.
-use crate::a_command_to_run_next::NextCommand;
-/// The locks a killed command of this repository left,
-/// which are met before this command reaches Git.
-use crate::abandoned_locks::meet_the_locks_of_the_working_directory;
+use crate::command::rule_require_root::{
+    RequireRootDecision,
+    decide_require_root,
+};
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
-use crate::abort_recheck::recheck_before_the_command;
-use crate::action::{
-    Action,
-    REJECTED_EXIT_CODE,
-    failure,
-    with_leading_notice,
-};
+use crate::conflict::abort_recheck::recheck_before_the_command;
+/// The command a step hands the top level to run next.
+use crate::foundation::a_command_to_run_next::NextCommand;
 /// The status a usage,
 /// configuration or wrapper failure ends with.
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::announced_query::{
-    WRAPPER_VERSION,
-    announced_query,
-    announcement,
-};
-use crate::child_environment::{
-    FORWARD_TARGET_VARIABLE,
-    environment_value,
-    invocation_overlay,
-};
-use crate::effective_target::default_allowed_worktree_dirs;
-/// Import the sibling modules the decision combines.
-use crate::entry_forward_action_planning::forward_action;
-use crate::entry_push_stacking_and_lfs_upload::stack_if_push;
-use crate::entry_repository_link_stop::repository_link_stop;
-/// The report a command that stops without running its request writes.
-use crate::exit_report_written::write_exit;
-/// Beginning a real Git as this process.
-use crate::forwarding::replace_process_with_real_git;
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// What a test-only probe of the runtime asks for.
+use crate::foundation::runtime_probe;
 /// The seam a removal carrying two forces hands its holders over through,
 /// which the crate root builds the arm for and this file carries down.
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
-use crate::global_arguments::{
-    GlobalLayout,
-    GlobalOutcome,
-    global_layout,
-};
-/// The command Git will run,
-/// and where that command acts.
-use crate::guarded_forwarded_command::GuardedForwarded;
 /// The two host sections the doctor's report ends with,
 /// read from this machine,
 /// which the plan below hands to the report.
@@ -69,14 +39,27 @@ use crate::health::doctor::{
     TheDoctorsSections,
     host_route_section,
 };
-/// The coordinated run and its one command,
-/// which are steps of their own.
-use crate::index_writer_forward_step::{
-    CoordinatedForwardStep,
-    CoordinatedStep,
-    a_coordinated_run_started,
-    coordinated_step,
+use crate::invocation::action::{
+    Action,
+    REJECTED_EXIT_CODE,
+    failure,
+    with_leading_notice,
 };
+use crate::invocation::announced_query::{
+    WRAPPER_VERSION,
+    announced_query,
+    announcement,
+};
+use crate::invocation::child_environment::{
+    FORWARD_TARGET_VARIABLE,
+    environment_value,
+    invocation_overlay,
+};
+use crate::invocation::effective_target::default_allowed_worktree_dirs;
+/// Import the sibling modules the decision combines.
+use crate::invocation::entry_forward_action_planning::forward_action;
+use crate::invocation::entry_push_stacking_and_lfs_upload::stack_if_push;
+use crate::invocation::entry_repository_link_stop::repository_link_stop;
 /// The endings of a settled or announced command,
 /// and the one writer every diagnostic line of this file goes through.
 use crate::invocation::entry_run_forwarded_actions::{
@@ -84,40 +67,57 @@ use crate::invocation::entry_run_forwarded_actions::{
     run_announced,
     write_stream,
 };
-use crate::management::{
+/// The report a command that stops without running its request writes.
+use crate::invocation::exit_report_written::write_exit;
+/// Beginning a real Git as this process.
+use crate::invocation::forwarding::replace_process_with_real_git;
+use crate::invocation::global_arguments::{
+    GlobalLayout,
+    GlobalOutcome,
+    global_layout,
+};
+/// The command Git will run,
+/// and where that command acts.
+use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::invocation::management::{
     host_filesystem_section,
     plan_management_with_sections,
 };
+/// The facts a planner needs about this process.
+use crate::invocation::real_git::process_resolution_inputs;
+use crate::invocation::real_git::{
+    ResolutionInputs,
+    ResolvedGit,
+    resolve_real_git,
+};
+use crate::invocation::real_git_candidate::same_file;
+/// The locks a killed command of this repository left,
+/// which are met before this command reaches Git.
+use crate::lock::abandoned_locks::meet_the_locks_of_the_working_directory;
+/// The coordinated run and its one command,
+/// which are steps of their own.
+use crate::lock::index_writer_forward_step::{
+    CoordinatedForwardStep,
+    CoordinatedStep,
+    a_coordinated_run_started,
+    coordinated_step,
+};
 /// How many finishes are entered and have not answered.
-use crate::merge_second_pass_finish_nesting::FinishingDepth;
+use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy_checks::{
+use crate::policy::policy_checks::{
     ShippedChecks,
     guarded_forwarded,
     shipped_checks,
 };
 /// A forwarded command starts with no candidate content.
-use crate::policy_content::LifecycleContent;
-use crate::push_stacking::STACKED_PUSH_MARKER;
-/// The facts a planner needs about this process.
-use crate::real_git::process_resolution_inputs;
-use crate::real_git::{
-    ResolutionInputs,
-    ResolvedGit,
-    resolve_real_git,
-};
-use crate::real_git_candidate::same_file;
-use crate::repository_facts::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::push::push_stacking::STACKED_PUSH_MARKER;
+use crate::repo_read::repository_facts::{
     GitFacts,
     git_facts,
 };
-use crate::rule_require_root::{
-    RequireRootDecision,
-    decide_require_root,
-};
-/// What a test-only probe of the runtime asks for.
-use crate::runtime_probe;
 /// The environment variable that makes the executable run the runtime probe instead of a command.
 /// It lives here,
 /// in the program,
@@ -125,38 +125,38 @@ use crate::runtime_probe;
 /// and no caller can name it for a library.
 pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
 /// The variable that names the forbidden-strings rules list.
-use crate::scanner_selection::RULES_VARIABLE;
+use crate::candidate::scanner_selection::RULES_VARIABLE;
 /// Where the command it runs starts.
-use crate::start_directory::StartDirectory;
+use crate::foundation::start_directory::StartDirectory;
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
 /// The refusal of a command this wrapper is itself running as Git.
-use crate::started_as_git::refusal_when_started_as_git;
+use crate::invocation::started_as_git::refusal_when_started_as_git;
+use crate::invocation::wrapped_command::{
+    WrappedOutcome,
+    run_wrapped_command,
+};
+use crate::invocation::wrapper_controls::{
+    Controls,
+    no_controls,
+    strip_global_controls,
+};
+use crate::invocation::wrapper_invocation::{
+    StrippedInvocation,
+    strip_wrapper_controls,
+    the_answer_takes_no_lock,
+};
 /// The push of an explicit push that lost a race,
 /// which is a step of its own.
-use crate::the_stacking_of_a_failed_push::{
+use crate::push::the_stacking_of_a_failed_push::{
     StackingState,
     StackingStep,
     stacking_step,
 };
 /// The end of a settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::{
+use crate::worktree_copying::worktree_copy_forward::{
     ForwardedRun,
     run_forwarded_git,
 };
-use crate::wrapped_command::{
-    WrappedOutcome,
-    run_wrapped_command,
-};
-use crate::wrapper_controls::{
-    Controls,
-    no_controls,
-    strip_global_controls,
-};
-use crate::wrapper_invocation::{
-    StrippedInvocation,
-    strip_wrapper_controls,
-    the_answer_takes_no_lock,
-};
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -263,8 +263,8 @@ pub fn plan_invocation(
 ) -> Action {
     // The directory this command was started in, already read once by the executable's entry and carried by the
     //  resolution inputs, so the planning hands it on rather than asking the process again.
-    let start: crate::start_directory::StartDirectory =
-        crate::start_directory::StartDirectory::at(inputs.current_directory.as_path());
+    let start: crate::foundation::start_directory::StartDirectory =
+        crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path());
     // `if let Some(target) = ... && cond` runs only when a forwarding wrapper left its
     // marker and that marker names this executable.
     if let Some(target) = environment_value(environment, FORWARD_TARGET_VARIABLE)
@@ -371,7 +371,7 @@ fn plan_with_real_git(
     real_git: PathBuf,
     global_clean: Vec<OsString>,
     layout: &GlobalLayout,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     // What: Every Git and git-lfs child of this invocation gets the overlay, which tells it never to ask a person for a
     //  credential, so a missing login fails at once instead of opening a desktop dialog nobody can answer.
@@ -496,7 +496,7 @@ fn plan_with_real_git(
 pub fn run_process(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
     forced_arm: &dyn TheHoldersAForceEnds,
 ) -> i32 {
     return drive(
@@ -712,7 +712,7 @@ fn status_of_forwarded(run: ForwardedRun) -> i32 {
         ForwardedRun::Ran(code) => code,
         // A push the person's Git was killed in keeps a status of its own here: what the stacked run needs is whether the
         //  push failed, and a shell's report of the death is 128 + the signal.
-        ForwardedRun::Killed(signal) => crate::forwarding::SIGNAL_EXIT_BASE + signal,
+        ForwardedRun::Killed(signal) => crate::invocation::forwarding::SIGNAL_EXIT_BASE + signal,
         ForwardedRun::Failed {
             stderr,
             code,
@@ -777,11 +777,11 @@ pub(crate) fn become_the_persons_command(
     // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
     // ```
     #[cfg(unix)]
-    match crate::typed_network_command_relay::relay_when_ssh_carries(
+    match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
         real_git,
         arguments,
         overlay,
-        crate::hooks_off::StartOwner::Person,
+        crate::invocation::hooks_off::StartOwner::Person,
     ) {
         Some(Ok(ending)) => return ending.exit_code(),
         Some(Err(error)) => return become_report(real_git, &error),
@@ -813,7 +813,7 @@ fn become_git(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
+            crate::worktree::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );
@@ -958,7 +958,7 @@ fn become_report(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
+            crate::worktree::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );
@@ -979,7 +979,7 @@ pub(crate) fn run_an_invocation(
             return Ending::Done(runtime_probe::run());
         }
         // From here on every real-Git start of this process runs with traditional hooks off.
-        crate::hooks_off::activate();
+        crate::invocation::hooks_off::activate();
         // What: The locks a killed command of this repository left are met here, before this command reaches Git, unless
         //  the invocation's whole answer takes no lock of the repository.
         // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that

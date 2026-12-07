@@ -3,10 +3,10 @@
 use super::*;
 /// The merge another command left open in this checkout,
 /// which a line names instead of a lock.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
 /// and what the endings state about the bytes the settle left where they are.
-use crate::merge_isolation_apply_findings::{
+use crate::merge::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
     a_deferred_save_finding,
     a_merge_in_the_branch_whose_carry_waits,
@@ -18,7 +18,7 @@ use crate::merge_isolation_apply_findings::{
 };
 /// The fixtures a linked worktree needs,
 /// and the identity of a Git context.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

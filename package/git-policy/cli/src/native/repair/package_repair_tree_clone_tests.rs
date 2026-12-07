@@ -7,7 +7,7 @@
 //! parallel and serial agree.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -279,7 +279,7 @@ fn a_readable_tree_leaves_nothing_out() {
 fn the_clone_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_MIN_ENTRIES,
-        crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 
@@ -288,7 +288,7 @@ fn the_clone_threshold_is_the_measured_break_even() {
 /// is refused every thread.
 #[test]
 fn a_parallel_clone_where_no_thread_can_start_is_made_in_turn() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_parallel_clone_where_no_thread_can_start_is_made_in_turn",
         || {
@@ -322,13 +322,13 @@ const A_MOMENT: Duration = Duration::from_millis(100);
 /// the clone is the one step of them that did not.
 #[test]
 fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person",
         || {
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(2);
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(2);
             assert_eq!(
-                crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 2,
                 "this control is the first to ask for the process's places, so the bound is the two it states"
             );
@@ -342,7 +342,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
             runtime.block_on(async move {
         let (holding, held) = tokio::sync::oneshot::channel::<()>();
         let holder = tokio::spawn(async move {
-            let _outcome = crate::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(move || {
+            let _outcome = crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(move || {
                 let _told = holding.send(());
                 std::thread::sleep(HELD_SLOW);
             })
@@ -357,7 +357,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
         );
         // The place kept free of slow work is still free while the clone waits.
         assert!(
-            matches!(tokio::time::timeout(A_MOMENT, crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(|| ())).await, Ok(Ok(()))),
+            matches!(tokio::time::timeout(A_MOMENT, crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(|| ())).await, Ok(Ok(()))),
             "a place of the process's bound stayed free of the clone"
         );
         let cloned: Cloned = cloning.await.expect("the clone task ends").expect("the clone is made");

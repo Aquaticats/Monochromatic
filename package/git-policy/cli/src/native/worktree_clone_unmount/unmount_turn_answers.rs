@@ -20,7 +20,7 @@
 //! ```
 
 use super::staging_calls::StagingCallRefusal;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::PathBuf;
 
 /// What:

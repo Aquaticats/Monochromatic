@@ -12,24 +12,24 @@
 //! const held = await takeIndexLock(...)
 //! ```
 
-use crate::journald_native::Priority;
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announcer,
     IndexLock,
     WaitNotes,
     acquire_noting_wait_within,
 };
-use crate::service_journal::OPEN_EXTENSION;
-use crate::service_land_side_reference_write::keep_an_unlanded_commit;
-use crate::service_protocol::{
+use crate::landing::service_land_side_reference_write::keep_an_unlanded_commit;
+use crate::service::journald_native::Priority;
+use crate::service::service_journal::OPEN_EXTENSION;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::service_timing::{
+use crate::service::service_timing::{
     LandTiming,
     wait_line,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 use std::time::Duration;
 use std::time::Instant;
@@ -74,9 +74,11 @@ pub(crate) fn take_index_lock(
     // Why:  A restarted service meets the lock of the service that was killed holding it. The service's own reclaimer removes a
     //       marked lock whose holder is gone, and the wrapper's record proves a Git the wrapper started is gone, so the commit
     //       lands at once instead of the wait reaching its ceiling and withdrawing the change.
-    let _cleared: usize = crate::abandoned_locks::clear_abandoned_locks_telling(
-        crate::abandoned_locks::roots_of_git_directory(first.index.parent().unwrap_or(repository))
-            .as_slice(),
+    let _cleared: usize = crate::lock::abandoned_locks::clear_abandoned_locks_telling(
+        crate::lock::abandoned_locks::roots_of_git_directory(
+            first.index.parent().unwrap_or(repository),
+        )
+        .as_slice(),
         &mut std::io::stderr(),
     );
     let waiting_since: Instant = Instant::now();
@@ -103,7 +105,7 @@ pub(crate) fn take_index_lock(
         } else {
             Priority::Error
         };
-        crate::service_timing::log_entry(
+        crate::service::service_timing::log_entry(
             priority,
             line.as_str(),
             &[("CLI_GIT_BATCH", seq.to_string())],
@@ -128,8 +130,14 @@ pub(crate) fn take_index_lock(
             // ```ts
             // const held = await takeIndexLock(...); prestage.start(first.index, seq + 1); prestage.start(first.index, seq + 2);
             // ```
-            crate::service_index_prestage::start(first.index.as_path(), seq.saturating_add(1));
-            crate::service_index_prestage::start(first.index.as_path(), seq.saturating_add(2));
+            crate::landing::service_index_prestage::start(
+                first.index.as_path(),
+                seq.saturating_add(1),
+            );
+            crate::landing::service_index_prestage::start(
+                first.index.as_path(),
+                seq.saturating_add(2),
+            );
             return Ok(lock);
         }
         Err(failure) => {
@@ -138,11 +146,9 @@ pub(crate) fn take_index_lock(
             //  held it on. The commit is on no branch whatever refused the lock, so the lock's own code decides nothing about it:
             //  a refusal that is not another program's lock (a read-only Git directory, a permission, a full disk, a stale lock
             //  nothing can remove) loses the commit exactly as one that is.
-            let _intent_removed = std::fs::remove_file(crate::service_journal::batch_path(
-                journal,
-                seq,
-                OPEN_EXTENSION,
-            ));
+            let _intent_removed = std::fs::remove_file(
+                crate::service::service_journal::batch_path(journal, seq, OPEN_EXTENSION),
+            );
             let _kept = keep_an_unlanded_commit(git, repository, seq, scratch, new, announce);
             return Err(failure.code);
         }

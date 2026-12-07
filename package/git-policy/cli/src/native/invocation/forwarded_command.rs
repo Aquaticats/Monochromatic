@@ -19,19 +19,19 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The command a Git alias really runs,
 ///  the executable Git selects first included.
-use crate::external_git_command::{
+use crate::invocation::external_git_command::{
     alias_run_directory,
     dashed_external_selected,
     effective_directory,
 };
 /// The built-in command names.
-use crate::git_builtins::is_git_builtin;
+use crate::invocation::git_builtins::is_git_builtin;
 /// The global-option layout,
 ///  and the alias-only refusal about the environment.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
@@ -39,7 +39,7 @@ use crate::global_arguments::{
 };
 /// Running real Git,
 ///  for the nested reads of a shell alias and the refusals they answer.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -221,8 +221,8 @@ impl ResolvedCommand {
 
 // The alias value readers, the configuration variables and the alias
 //  they select, and the words a `!` shell alias runs, read beside the value they serve.
-use crate::alias_value::shell_git_words;
-pub use crate::alias_value::{
+use crate::invocation::alias_value::shell_git_words;
+pub use crate::invocation::alias_value::{
     ConfigVariable,
     alias_selection,
     alias_variable_matches,

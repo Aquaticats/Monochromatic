@@ -41,7 +41,7 @@ pub(super) fn the_settling_command_of_a_clone_already_gone(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(slot));
+    let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(Path::new(slot));
     return format!(
         "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
         path.display()
@@ -73,7 +73,7 @@ pub(super) fn the_settling_command_where_the_absence_is_unproved(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(slot));
+    let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(Path::new(slot));
     return format!(
         "the destruction plan for the slot `{slot}` stands at {}, and the pool could not prove whether the clone it names is gone ({reason}), so this removal takes neither resume path and changes nothing. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: {} Read the plan's own file for the names it records as destroyed, and run the removal again once the pool answers; a removal never decides a path from a read that stopped.",
         path.display(),

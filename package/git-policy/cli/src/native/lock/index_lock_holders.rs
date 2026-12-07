@@ -39,7 +39,7 @@ use std::path::Path;
 
 /// The records one scan reports and the seam a control reads a descriptor through,
 ///  re-exported so a caller of this module names them here.
-pub use crate::holder_scan_evidence::{
+pub use crate::lock::holder_scan_evidence::{
     Holder,
     HolderEvidence,
     OpenedFileReader,
@@ -48,7 +48,7 @@ pub use crate::holder_scan_evidence::{
 /// The `/proc` scan and the limit that cuts it short,
 ///  re-exported so a caller of this module names them here.
 #[cfg(unix)]
-pub use crate::proc_fd_holder_scan::{
+pub use crate::lock::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders,
     scan_proc_fd_holders_stopping,
@@ -272,7 +272,7 @@ fn scan_restart_manager_holders(lock_path: &Path) -> HolderEvidence {
 
 /// Holders found by the parsers,
 ///  re-exported for the scans and their controls.
-pub use crate::index_lock_holder_parsers::{
+pub use crate::lock::index_lock_holder_parsers::{
     LsofProcess,
     matching_holders,
     parse_lsof_fields,

@@ -13,20 +13,20 @@
 //! which copies a tree on a plain directory and exchanges two names with the kernel's own rename,
 //! so none of them needs a btrfs subvolume.
 
-use crate::subvolume_arguments::{
+use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_sync::watch_entries;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_sync::watch_entries;
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     make_checkout,
     migrate_arguments,
     run_command,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
@@ -221,7 +221,7 @@ fn a_quiet_tree_is_deleted_with_nothing_kept() {
 fn a_file_of_the_old_tree_with_an_older_time_and_newer_bytes_is_not_lost() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("no-loss-older-time", &platform);
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     std::fs::write(
         layout.old_path.join("README.md"),
         b"put back from a backup\n",
@@ -258,7 +258,7 @@ fn a_file_of_the_old_tree_with_an_older_time_and_newer_bytes_is_not_lost() {
 fn a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("no-loss-same-size", &platform);
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     let copy: std::fs::Metadata = std::fs::metadata(root.join("README.md")).expect("the copy");
     std::fs::write(layout.old_path.join("README.md"), b"WEIRD!\n").expect("the same size");
     set_seconds(layout.old_path.join("README.md").as_path(), copy.mtime());
@@ -288,7 +288,7 @@ fn a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost() {
 fn a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("no-loss-write-in-window", &platform);
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     let watched: PathBuf = layout.old_path.join("src/main.rs");
     let written: PathBuf = watched.clone();
     let mut done: bool = false;
@@ -328,7 +328,7 @@ fn a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost() {
 fn the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("no-loss-hard-link-window", &platform);
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     let first: PathBuf = layout.old_path.join("src/main.rs");
     let second: PathBuf = layout.old_path.join("ignored/main-link.rs");
     assert_eq!(
@@ -410,7 +410,7 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
     let platform: PlainPlatform = PlainPlatform::new();
     let parent: PathBuf = fixture("no-loss-named-pipe");
     let root: PathBuf = make_checkout(parent.as_path(), "repo");
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     // A file of one name, because a file with several names is hard-linked to the pass's earlier copy of the same inode
     //  and never opened at all, and the wait this control is about sits inside that open.
     let watched: PathBuf = root.join("README.md");
@@ -429,7 +429,8 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
         done = true;
         std::fs::remove_file(&copy_taken_away).expect("take the copy away");
         std::fs::remove_file(&planted).expect("take the file away");
-        crate::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600).expect("the pipe");
+        crate::subvolume::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600)
+            .expect("the pipe");
     })));
     let answer = run_command(
         &platform,
@@ -542,7 +543,7 @@ fn the_rollback_says_which_entries_it_puts_back_that_the_checkout_deleted() {
 fn a_rollback_reads_the_ref_the_checkout_packed() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("no-loss-packed-refs", &platform);
-    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root.as_path()).expect("layout");
     git(
         root.as_path(),
         &[

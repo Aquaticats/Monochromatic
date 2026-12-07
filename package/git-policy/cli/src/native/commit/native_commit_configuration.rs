@@ -28,10 +28,10 @@
 
 /// The configuration as the invocation read it,
 /// and the object that the carried file is built from.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 /// The bytes of a path,
 /// for a value that is not text.
-use crate::path_bytes::os_from_path_bytes;
+use crate::policy::path_bytes::os_from_path_bytes;
 /// Owned argument text.
 use std::ffi::OsString;
 /// The directory the carried file is written into,
@@ -169,7 +169,7 @@ fn native_commit_configuration_text(found: &ConfigSnapshot) -> Vec<u8> {
         }
         // A setting the format cannot state is left out rather than written as a file Git refuses:
         // a commit that runs without that setting is the outcome the person can still use.
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "nativeCommitConfiguration",
             format!("the setting {} cannot be written into the configuration the native commit reads, so it is left out", entry.key).as_str(),
         );

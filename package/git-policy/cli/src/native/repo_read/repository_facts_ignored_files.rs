@@ -19,18 +19,18 @@
 
 /// The tree reading this fact shares with the untracked files' and the entries' questions.
 use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
-/// The captured-query runner's output type and its byte helpers.
-use crate::git_metadata::MetadataOutput;
-/// The provider whose Git,
-///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
 /// The reading of one `git check-ignore` answer over the asked paths.
-use crate::rule_worktree_dirty::{
+use crate::command::rule_worktree_dirty::{
     ignored_paths_from_answer,
     ignored_paths_queries,
     replaced_answers,
     with_ancestors,
 };
+/// The captured-query runner's output type and its byte helpers.
+use crate::repo_read::git_metadata::MetadataOutput;
+/// The provider whose Git,
+///  global options and environment answer the queries.
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 

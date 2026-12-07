@@ -1,45 +1,45 @@
 /// Running Git for the settle,
 /// on the runtime the caller runs on.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Whether a merge another command left open stands in this checkout,
 /// which no saved merge may be installed under.
-use crate::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
+use crate::merge::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
 /// The change one path of a merge makes,
 /// kept so the controls of the folder reach the name they had.
 #[cfg(test)]
-use crate::merge_isolation_changes::Change;
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The settle of a merge whose branch is not at the commit it was computed on.
-use crate::merge_isolation_recovery_a_branch_that_moved::a_branch_that_moved_awaiting;
+use crate::merge::merge_isolation_recovery_a_branch_that_moved::a_branch_that_moved_awaiting;
 /// The settle of a merge whose branch this worktree does not have checked out.
-use crate::merge_isolation_recovery_a_checkout_for_another_branch::a_checkout_for_another_branch_awaiting;
+use crate::merge::merge_isolation_recovery_a_checkout_for_another_branch::a_checkout_for_another_branch_awaiting;
 /// The settle of a merge whose commit the branch already names.
-use crate::merge_isolation_recovery_a_merge_the_branch_already_names::a_merge_the_branch_already_names_awaiting;
+use crate::merge::merge_isolation_recovery_a_merge_the_branch_already_names::a_merge_the_branch_already_names_awaiting;
 /// The person's own work a merge carries,
 /// in the file that carries it.
-use crate::merge_isolation_recovery_carry::{
+use crate::merge::merge_isolation_recovery_carry::{
     carry_the_capture_awaiting,
     drop_the_records_refs_then_the_record_or_say,
     restore_the_capture_awaiting,
 };
-use crate::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// Settling a saved merge whose paths hold the person's own newer edits.
-use crate::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_newer_edits;
-use crate::merge_isolation_recovery_cleanup::{
+use crate::merge::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_newer_edits;
+use crate::merge::merge_isolation_recovery_cleanup::{
     edits_on_the_merges_own_paths,
     no_commit_names_the_merges_parent,
     staged_work_on_the_merges_paths,
 };
 /// The install and the branch move of a merge that is finished from its record.
-use crate::merge_isolation_recovery_complete::complete_awaiting;
-use crate::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
-pub use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_complete::complete_awaiting;
+use crate::merge::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
+pub use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The ancestry question the moved-branch settling asks,
 /// named here so its callers outside this file keep one import.
-pub(crate) use crate::merge_isolation_recovery_reads::is_ancestor_awaiting;
+pub(crate) use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
 /// The reads the decision rests on,
 /// named here so a caller keeps one import.
-pub use crate::merge_isolation_recovery_reads::{
+pub use crate::merge::merge_isolation_recovery_reads::{
     holds_the_merge,
     holds_the_merges_entry,
     paths_the_branch_does_not_hold_awaiting,
@@ -50,34 +50,34 @@ pub use crate::merge_isolation_recovery_reads::{
 };
 /// The intent record a settle is given,
 /// named here so a caller of the recovery keeps one import.
-pub use crate::merge_isolation_recovery_record::MergeRecoveryOutcome;
-pub use crate::merge_isolation_recovery_record::partly_installed;
-pub use crate::merge_isolation_recovery_record::{
+pub use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
+pub use crate::merge::merge_isolation_recovery_record::partly_installed;
+pub use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     Installed,
     MergeRecoveryAction,
     MergeRefusal,
 };
-pub use crate::merge_isolation_recovery_steps::TakenOnDisk;
+pub use crate::merge::merge_isolation_recovery_steps::TakenOnDisk;
 /// The synchronous faces this file keeps,
 /// so the controls of the folder reach the names they had.
 #[cfg(test)]
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     finish_asides,
     merge_changes,
 };
 /// What this worktree already holds of the merge,
 /// and the reading that says whether it began.
-use crate::merge_isolation_recovery_the_evidence_of_an_install::{
+use crate::merge::merge_isolation_recovery_the_evidence_of_an_install::{
     TheEvidence,
     the_evidence_of_an_install_awaiting,
 };
-pub use crate::merge_isolation_the_merges_paths_judged::{
+pub use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
 /// The fail-closed recovery failure.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -341,8 +341,8 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     for change in &changes {
         written_paths.push(change.path.clone());
     }
-    let written: Vec<crate::merge_isolation_carry_landed::LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(root, written_paths.as_slice());
+    let written: Vec<crate::merge::merge_isolation_carry_landed::LandedFile> =
+        crate::merge::merge_isolation_carry_landed::landed_of(root, written_paths.as_slice());
     if !carry_the_capture_awaiting(place, root, intent, written.as_slice(), out).await? {
         return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
             the_merges_entries_in_the_checkout: true,

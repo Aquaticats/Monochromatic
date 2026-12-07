@@ -25,7 +25,7 @@
 //! const isSubvolumeRoot = kind === 'btrfs' && (await stat(path, { bigint: true })).ino === 256n;
 //! ```
 
-use crate::fs_primitive_error::{
+use crate::subvolume::fs_primitive_error::{
     PrimitiveError,
     c_path,
 };

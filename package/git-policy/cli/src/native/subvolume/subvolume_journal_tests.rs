@@ -7,11 +7,11 @@
 //! and the deletion.
 
 use super::*;
-use crate::subvolume_journal_writes::{
+use crate::subvolume::subvolume_journal_writes::{
     PRIVATE_FILE_MODE,
     write_exclusively,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -196,7 +196,7 @@ fn a_journal_path_that_cannot_be_removed_is_reported() {
 #[test]
 fn the_stage_identity_reads_back_from_the_recorded_value() {
     let (parent, path) = journal_path("journal-stage-identity");
-    let identity = crate::fs_beneath::ObjectId {
+    let identity = crate::subvolume::fs_beneath::ObjectId {
         device: 0,
         inode: 256,
         birth: Some((7, 8)),
@@ -265,7 +265,7 @@ fn a_value_recorded_beside_a_step_is_read_back() {
 ///  having none.
 #[test]
 fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
-    let directory = crate::test_support::fixture("journal-times");
+    let directory = crate::testing::test_support::fixture("journal-times");
     let path = directory.join("journal.json");
     let mut journal: Journal = Journal::load(path.as_path()).expect("empty");
     assert_eq!(journal.seconds_of("copy"), None);
@@ -291,7 +291,7 @@ fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
             .seconds_of("copy"),
         None
     );
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
 }
 
 /// The start time is the one the journal file recorded,
@@ -543,9 +543,9 @@ fn the_temporary_file_is_private_and_only_the_writers_own_names_are_leftovers() 
 fn a_named_pipe_where_the_journal_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("journal-fifo");
     let path: PathBuf = parent.join(".cli-git-migrate-checkout.journal.json");
-    crate::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("named pipe");
     let read: Option<Result<Journal, MigrateError>> =
-        crate::test_support::finished_within(move || {
+        crate::testing::test_support::finished_within(move || {
             return Journal::load(path.as_path());
         });
     let Some(loaded) = read else {

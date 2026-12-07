@@ -17,18 +17,18 @@
 //! ```
 
 /// The proof and the evidence a clearance acted on.
-use crate::abandoned_lock_proving::{
+use crate::lock::abandoned_lock_proving::{
     Clearance,
     Evidence,
 };
 /// The record's words for a holder that is gone,
 /// and the read of the records one pass judges every lock against.
-use crate::lock_holder_record_reads::{
+use crate::lock::lock_holder_record_reads::{
     RecordedHolders,
     gone_holder_words,
 };
 /// How a lock's PID file is read and judged.
-use crate::stale_ref_lock_judge::Judge;
+use crate::lock::stale_ref_lock_judge::Judge;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -114,10 +114,10 @@ pub(crate) fn standing_lock_line_against(
     lock: &Path,
     records: &RecordedHolders,
 ) -> Option<String> {
-    let born: Option<std::time::SystemTime> = crate::lock_birth_times::birth_time_of(lock);
-    let standing: crate::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
+    let born: Option<std::time::SystemTime> = crate::lock::lock_birth_times::birth_time_of(lock);
+    let standing: crate::lock::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
     let pid: i64 = match standing {
-        crate::stale_ref_lock_found::PidFile::Names(found) => found,
+        crate::lock::stale_ref_lock_found::PidFile::Names(found) => found,
         // A PID file whose birth cannot be told apart from the lock's,
         //  or one the file system records no birth time for,
         //  proves nothing from the two times:
@@ -125,21 +125,21 @@ pub(crate) fn standing_lock_line_against(
         //  and one that still stands is one the removal's own last look refused, or one a program holds open for
         //  writing now. The person is told which file to remove if no program is using the repository.
         //  A live writer's own lock has no record that proves it gone and stays silent.
-        crate::stale_ref_lock_found::PidFile::Unproven(found)
+        crate::lock::stale_ref_lock_found::PidFile::Unproven(found)
             if records.proved_gone(found).is_some() =>
         {
             found
         }
-        crate::stale_ref_lock_found::PidFile::Unproven(_)
-        | crate::stale_ref_lock_found::PidFile::Older(_)
-        | crate::stale_ref_lock_found::PidFile::Absent => return None,
+        crate::lock::stale_ref_lock_found::PidFile::Unproven(_)
+        | crate::lock::stale_ref_lock_found::PidFile::Older(_)
+        | crate::lock::stale_ref_lock_found::PidFile::Absent => return None,
     };
     let recorded: bool = !records.identities_of(pid).is_empty();
     let live: bool = matches!(
-        crate::process_identity::process_birth_identity(pid),
+        crate::process::process_identity::process_birth_identity(pid),
         Ok(Some(_running))
     );
-    let held: bool = crate::abandoned_lock_proving::a_writer_holds_it_open(lock);
+    let held: bool = crate::lock::abandoned_lock_proving::a_writer_holds_it_open(lock);
     let why: &str = match (standing, live, recorded, held) {
         // Nothing is claimed about a live number: the lock may be that program's, and its own command ends by itself.
         (_, true, _, _) => {
@@ -155,7 +155,7 @@ pub(crate) fn standing_lock_line_against(
         }
         // The record proves its writer gone, and the two times show no order, so the record is the whole evidence and
         //  something else kept the name.
-        (crate::stale_ref_lock_found::PidFile::Unproven(_), false, true, false) => {
+        (crate::lock::stale_ref_lock_found::PidFile::Unproven(_), false, true, false) => {
             "which no process in this process table has, and whose record names a process that ended; its own birth time and the lock's cannot be told apart, or this file system records no birth time for one of them, and the removal's own last look is what refused it"
         }
         (_, false, true, false) => {

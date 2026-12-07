@@ -20,27 +20,27 @@ use super::{
     WorkTheStatusCannotName,
     refuse_work_the_status_cannot_name,
 };
+/// The guarded forms,
+///  and the code every refusal of this policy carries.
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    LINKED_WORKTREE_REQUIRED_CODE,
+};
 /// The engine's outcome,
 ///  its finding,
 ///  and the failure a question Git did not answer becomes.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// The scripted provider of repository facts.
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
-/// The guarded forms,
-///  and the code every refusal of this policy carries.
-use crate::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
 /// The two shapes the answers take.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     SubmoduleWork,
     WorkNoStatusNames,

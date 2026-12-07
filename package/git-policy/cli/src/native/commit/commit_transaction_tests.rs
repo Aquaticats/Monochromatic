@@ -1,7 +1,7 @@
 //! Controls for the commit transaction's pure decisions and conversions.
 
 use super::*;
-use crate::command_commit::parse_commit_region;
+use crate::command::command_commit::parse_commit_region;
 /// `PathBuf` is an owned filesystem path of raw bytes.
 use std::path::PathBuf;
 
@@ -157,8 +157,8 @@ fn failures_map_to_their_endings() {
 /// garbage is a failure.
 #[test]
 fn the_base_object_follows_the_capture() {
-    use crate::capture_invocation::InvocationLayout;
-    use crate::transaction_journal::{
+    use crate::commit::capture_invocation::InvocationLayout;
+    use crate::transaction::transaction_journal::{
         RefFormat,
         SymbolicHead,
     };
@@ -166,10 +166,10 @@ fn the_base_object_follows_the_capture() {
         return InvocationCapture {
             base,
             layout: InvocationLayout {
-                symbolic_head: SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-                    "refs/heads/main",
-                )),
-                target_ref: crate::ref_name::RefName::from_text("refs/heads/main"),
+                symbolic_head: SymbolicHead::Branch(
+                    crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+                ),
+                target_ref: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
                 conclusion: Conclusion::None,
                 repository_root: PathBuf::from("/r"),
                 git_dir: PathBuf::from("/r/.git"),

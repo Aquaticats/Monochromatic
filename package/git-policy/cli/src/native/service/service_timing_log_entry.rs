@@ -22,7 +22,8 @@
 //! ```ts
 //! logEntry('warning', 'cannot listen', [['CLI_GIT_REQUEST_ID', id]])
 //! ```
-use crate::journald_native::{
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::service::journald_native::{
     Delivery,
     MESSAGE_LIMIT,
     Priority,
@@ -31,8 +32,7 @@ use crate::journald_native::{
     cut,
     one_line,
 };
-use crate::lfs_output_mask::mask_url_secrets_text;
-use crate::service_timing_line_text::{
+use crate::service::service_timing_line_text::{
     stamped_line,
     wall_millis,
 };
@@ -169,7 +169,7 @@ pub fn log_entry(
     //  command that waited for its own log's reader was held 7.35 seconds by a full FIFO on 2026-11-12
     //  (`service_log_lines_off_the_calling_thread.rs`). A line the queue cannot hold is written here instead, because the
     //  wrapper's own stream, unlike a landing's, is the one worth waiting for.
-    return if crate::service_log_lines_off_the_calling_thread::hand(text.as_str()) {
+    return if crate::service::service_log_lines_off_the_calling_thread::hand(text.as_str()) {
         Delivery::Stderr
     } else {
         sink().deliver(
@@ -197,7 +197,7 @@ pub fn log_entry(
 macro_rules! service_warn {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::service_timing::log_entry($crate::journald_native::Priority::Warning, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::service::service_timing::log_entry($crate::service::journald_native::Priority::Warning, format!($($argument)*).as_str(), &[]);
         }
     };
 }
@@ -217,7 +217,7 @@ macro_rules! service_warn {
 macro_rules! service_error {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::service_timing::log_entry($crate::journald_native::Priority::Error, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::service::service_timing::log_entry($crate::service::journald_native::Priority::Error, format!($($argument)*).as_str(), &[]);
         }
     };
 }
@@ -236,7 +236,7 @@ macro_rules! service_error {
 #[macro_export]
 macro_rules! service_log {
     ($($argument:tt)*) => {
-        $crate::service_timing::log(format!($($argument)*).as_str())
+        $crate::service::service_timing::log(format!($($argument)*).as_str())
     };
 }
 

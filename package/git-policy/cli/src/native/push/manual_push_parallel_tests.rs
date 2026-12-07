@@ -5,12 +5,12 @@
 //! and one that fails decides the error.
 
 use super::*;
-use crate::manual_push_probe::{
+use crate::foundation::parallel_budget::HostResources;
+use crate::push::manual_push_probe::{
     MOST_CONCURRENT_LOCAL_QUERIES,
     probe_manual_push_updates_on,
 };
-use crate::parallel_budget::HostResources;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -329,7 +329,7 @@ fn no_more_than_the_specified_number_of_updates_are_read_at_once() {
 #[test]
 fn local_queries_run_as_many_at_once_as_the_measured_gain_allows() {
     assert_eq!(
-        crate::manual_push_probe::MOST_CONCURRENT_LOCAL_QUERIES,
-        crate::manual_push_probe::LOCAL_QUERY_GAIN_STOPS_AT
+        crate::push::manual_push_probe::MOST_CONCURRENT_LOCAL_QUERIES,
+        crate::push::manual_push_probe::LOCAL_QUERY_GAIN_STOPS_AT
     );
 }

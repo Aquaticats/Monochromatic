@@ -18,21 +18,21 @@
 //! ```
 
 use super::*;
-use crate::config_snapshot::read_config_snapshot;
-use crate::fixture_content_decision::content_environment;
-use crate::subvolume_index_files::{
+use crate::config::config_snapshot::read_config_snapshot;
+use crate::subvolume::subvolume_index_files::{
     fields_of,
     matches_stored,
 };
-use crate::test_support::{
+use crate::testing::fixture_content_decision::content_environment;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_clean::CleanSource;
-use crate::worktree_ladder_test_support::hide_an_edit;
+use crate::worktree::worktree_clean::CleanSource;
+use crate::worktree::worktree_ladder_test_support::hide_an_edit;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -172,15 +172,15 @@ fn the_index_a_source_with_changes_installs_keeps_the_fields_that_prove_an_edit(
         (file.size(), file.mtime()),
         (
             EDITED.len() as u64,
-            crate::worktree_ladder_test_support::HIDDEN_EDIT_SECONDS as i64
+            crate::worktree::worktree_ladder_test_support::HIDDEN_EDIT_SECONDS as i64
         ),
         "the edit keeps the length and the second of the modification time the index recorded"
     );
     assert_eq!(
         (file.mtime_nsec() as u32, entry.stored.mtime_nanos),
         (
-            crate::worktree_ladder_test_support::HIDDEN_EDIT_EDITED_NANOS,
-            crate::worktree_ladder_test_support::HIDDEN_EDIT_RECORDED_NANOS
+            crate::worktree::worktree_ladder_test_support::HIDDEN_EDIT_EDITED_NANOS,
+            crate::worktree::worktree_ladder_test_support::HIDDEN_EDIT_RECORDED_NANOS
         ),
         "the fixture states both sides of the difference the check below rests on"
     );
@@ -278,22 +278,22 @@ fn converting_source_and_stage(
 fn the_index_the_snapshot_installs_vouches_for_no_path_the_fence_leaves_to_git() {
     let root: PathBuf = fixture("index-step-written-path");
     let repo: PathBuf = repository(root.as_path(), "source");
-    crate::worktree_ladder_test_support::tracked(
+    crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
         ".gitattributes",
         b"*.txt text eol=crlf\n",
     );
-    crate::worktree_ladder_test_support::tracked(repo.as_path(), "notes.txt", LF_BYTES);
-    crate::worktree_ladder_test_support::tracked(repo.as_path(), "plain.dat", LF_BYTES);
-    crate::worktree_ladder_test_support::commit_all(repo.as_path(), "fixture");
-    let source: SnapshotSource = crate::worktree_snapshot_source::common_source(
+    crate::worktree::worktree_ladder_test_support::tracked(repo.as_path(), "notes.txt", LF_BYTES);
+    crate::worktree::worktree_ladder_test_support::tracked(repo.as_path(), "plain.dat", LF_BYTES);
+    crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "fixture");
+    let source: SnapshotSource = crate::worktree::worktree_snapshot_source::common_source(
         &git_context(),
-        &crate::worktree_ladder_test_support::main_identity(repo.as_path()),
+        &crate::worktree::worktree_ladder_test_support::main_identity(repo.as_path()),
     )
     .expect("a source");
     let stage: PathBuf = converting_source_and_stage(root.as_path(), &source);
-    let fence: crate::worktree_clone_conversion_fence::Fence =
-        crate::worktree_clone_conversion_fence::fence_the_clone(&source, &git_context())
+    let fence: crate::worktree::worktree_clone_conversion_fence::Fence =
+        crate::worktree::worktree_clone_conversion_fence::fence_the_clone(&source, &git_context())
             .expect("a fence");
     assert_eq!(
         fence.git_writes,

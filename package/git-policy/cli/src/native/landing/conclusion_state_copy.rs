@@ -27,19 +27,19 @@
 //! const copy = await keepConclusionState(cleanup, journal, seq); await dropConclusionState(journal, seq);
 //! ```
 
-use crate::conclusion_cleanup::{
+use crate::commit::conclusion_cleanup::{
     CONCLUSION_COPY_DIRECTORY,
     CONCLUSION_STATE_FILES,
 };
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     remove_tree,
 };
-use crate::service_journal::{
+use crate::service::service_journal::{
     CONCLUSION_COPY_EXTENSION,
     batch_path,
 };
-use crate::service_protocol::Cleanup;
+use crate::service::service_protocol::Cleanup;
 use std::path::{
     Path,
     PathBuf,
@@ -130,7 +130,7 @@ pub fn keep(
     if let Err(error) = std::fs::rename(staging.as_path(), kept.as_path()) {
         crate::service_error!(
             "batch {seq} {}: the copy of the conclusion state cannot be published as {} ({error})",
-            crate::service_timing::in_the_repository_at(repository),
+            crate::service::service_timing::in_the_repository_at(repository),
             kept.display()
         );
         let _gone: std::io::Result<()> = remove_tree(staging.as_path());
@@ -167,7 +167,7 @@ fn copy_into(
     {
         crate::service_error!(
             "batch {seq} {}: the conclusion state it must remove cannot be copied into {} ({error})",
-            crate::service_timing::in_the_repository_at(repository),
+            crate::service::service_timing::in_the_repository_at(repository),
             kept.display()
         );
         return Some(None);
@@ -176,7 +176,7 @@ fn copy_into(
     if let Err(error) = create_private_directory_all(kept.join(SHADOW_FOLDER).as_path()) {
         crate::service_error!(
             "batch {seq} {}: the conclusion state it must remove cannot be copied into {} ({error})",
-            crate::service_timing::in_the_repository_at(repository),
+            crate::service::service_timing::in_the_repository_at(repository),
             kept.display()
         );
         return Some(None);
@@ -189,7 +189,7 @@ fn copy_into(
         if let Err(error) = std::fs::copy(source.as_path(), kept.join(SHADOW_FOLDER).join(name)) {
             crate::service_error!(
                 "batch {seq} {}: the conclusion state {name} cannot be copied into {} ({error})",
-                crate::service_timing::in_the_repository_at(repository),
+                crate::service::service_timing::in_the_repository_at(repository),
                 kept.display()
             );
             return Some(None);

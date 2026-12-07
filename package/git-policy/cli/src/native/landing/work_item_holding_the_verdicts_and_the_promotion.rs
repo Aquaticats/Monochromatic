@@ -20,18 +20,18 @@
 //! export const promote = (workDir, id): boolean => rename(held/id, pending/id);
 //! ```
 
-use crate::held_push_holder_and_verdict::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::private_storage_replacing_a_record::{
+    replace_private_file,
+    replace_private_file_unsynced,
+};
+use crate::landing::held_push_holder_and_verdict::{
     Holding,
     Verdict,
     this_command,
     with_holding,
 };
-use crate::private_storage::create_private_directory_all;
-use crate::private_storage_replacing_a_record::{
-    replace_private_file,
-    replace_private_file_unsynced,
-};
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
@@ -154,7 +154,7 @@ fn write_verdict(
 ) -> bool {
     let path: PathBuf = state_directory(work_dir, HELD).join(id);
     // A named pipe at a held record's name is a record this pass cannot read, answered at once rather than waited on.
-    let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+    let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
         return false;
     };
     let Some(record) = with_holding(text.as_str(), holding) else {

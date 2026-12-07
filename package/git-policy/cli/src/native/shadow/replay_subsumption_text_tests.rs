@@ -6,7 +6,7 @@
 //! and an addition on both sides against the empty blob.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     git_text,

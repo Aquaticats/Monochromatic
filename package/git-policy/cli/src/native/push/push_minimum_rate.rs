@@ -37,7 +37,7 @@
 //! ```
 
 /// The reading of a positive whole number shared with the deadline settings.
-use crate::push_deadline_and_patience_settings::positive_count;
+use crate::push::push_deadline_and_patience_settings::positive_count;
 /// Owned OS text of the environment values.
 use std::ffi::OsString;
 

@@ -22,7 +22,7 @@
 //! });
 //! ```
 
-use crate::journald_native::TEST_SOCKET_VARIABLE;
+use crate::service::journald_native::TEST_SOCKET_VARIABLE;
 use std::collections::BTreeMap;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{

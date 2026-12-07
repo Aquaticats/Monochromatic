@@ -8,7 +8,7 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::scanner_test_support::{
+use crate::candidate::scanner_test_support::{
     needle,
     run_isolated,
 };

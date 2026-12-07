@@ -20,9 +20,9 @@ use super::tests::{
     stopped,
     text,
 };
-use crate::child_environment::FORWARD_TARGET_VARIABLE;
-use crate::real_git::ResolutionInputs;
-use crate::test_support::{
+use crate::invocation::child_environment::FORWARD_TARGET_VARIABLE;
+use crate::invocation::real_git::ResolutionInputs;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,

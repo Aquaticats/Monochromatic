@@ -19,20 +19,20 @@
 //! ```
 
 use super::*;
-use crate::runtime_directory_folders::runtime_directory_parent;
-use crate::service_client_listen_and_ask_to_retire::read_message;
-use crate::service_durable::{
+use crate::landing::service_durable::{
     begin,
     flush_file,
 };
-use crate::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
-use crate::service_protocol::{
+use crate::landing::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
+use crate::service::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_protocol::{
     ClientMessage,
     HEARTBEAT_EVERY,
     ServiceMessage,
     encode_client,
 };
-use crate::test_support::{
+use crate::testing::runtime_directory_folders::runtime_directory_parent;
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
@@ -69,7 +69,7 @@ use std::time::{
 /// ```ts
 /// const START_WAIT: number = 10_000; // milliseconds
 /// ```
-const START_WAIT: Duration = crate::service_client_listen_and_ask_to_retire::START_WAIT;
+const START_WAIT: Duration = crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 
 /// The longest a socket's path may be on this kernel:
 /// one byte under the 108 bytes a `sockaddr_un` holds for `sun_path`.
@@ -126,8 +126,8 @@ fn hold_before_a_batch_is_synced() -> (tokio::sync::oneshot::Sender<()>, Arc<Ato
     // ```
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
-    crate::service_fault::hooks::hold_awaiting_on_any_thread(
-        crate::service_fault::hooks::HoldAwaitingOnAnyThread {
+    crate::service::service_fault::hooks::hold_awaiting_on_any_thread(
+        crate::service::service_fault::hooks::HoldAwaitingOnAnyThread {
             point: String::from(BEFORE_A_BATCHES_SYNCS),
             reached,
             let_go: held,
@@ -149,7 +149,7 @@ fn hold_before_a_batch_is_synced() -> (tokio::sync::oneshot::Sender<()>, Arc<Ato
     // ```ts
     // spawn(async () => { await reachedWait; told.value = true; });
     // ```
-    let _watching = crate::lazy_runtime::spawn_on_runtime(async move {
+    let _watching = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
         let _said = reached_wait.await;
         told.store(true, Ordering::SeqCst);
     })
@@ -243,7 +243,7 @@ fn ends_within(
 ///  `retire_service`).
 #[test]
 fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting",
         || {
@@ -260,7 +260,7 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
                 git: git_context(),
                 journal: journal.clone(),
                 on_objects_written: None,
-                lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+                lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
             };
             let settings: ServeSettings = ServeSettings::new(IDLE_EXIT);
             // The point is held before the batch is queued, so the batch waits there instead of being synced at once.
@@ -269,7 +269,7 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
                 serve(listener, &context, &settings);
             });
             let file = std::fs::File::open(record.as_path()).expect("the record's handle");
-            crate::landing_state_carried_by_its_task::in_a_landing(|| {
+            crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
                 let deferral = begin(false);
                 flush_file(&file, "the exit control's record").expect("queued");
                 deferral.settle(true);

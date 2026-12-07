@@ -11,7 +11,7 @@
 //! const byKind = claimsByKind(acceptable); // { pushes, trashes, prewarms, relinks, deletions, reviews, ahead, upkeep }
 //! ```
 
-use crate::work_item::{
+use crate::landing::work_item::{
     Claimed,
     WorkKind,
 };

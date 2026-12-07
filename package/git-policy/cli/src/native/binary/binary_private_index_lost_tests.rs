@@ -45,8 +45,8 @@ use super::support::{
     observe,
     start_fixture_service,
 };
-use git_policy_cli::scratch_location::REPOSITORY_SCRATCH_NAME;
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,
     PathBuf,

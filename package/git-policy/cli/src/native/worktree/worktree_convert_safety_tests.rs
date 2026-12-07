@@ -10,24 +10,26 @@
 //!  failed index refresh.
 
 use super::*;
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     open_root,
 };
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,
     checkout_with_worktree,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
 };
-use crate::worktree_convert_journal::Phase as JournalPhase;
-use crate::worktree_convert_journal::is_recorded_object;
-use crate::worktree_convert_remove::remove_recorded_old_tree_seamed;
-use crate::worktree_convert_remove::{
+use crate::worktree::worktree_convert_journal::{
+    Phase as JournalPhase,
+    is_recorded_object,
+};
+use crate::worktree::worktree_convert_remove::remove_recorded_old_tree_seamed;
+use crate::worktree::worktree_convert_remove::{
     Removal,
     remove_recorded_old_tree,
 };
@@ -399,7 +401,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
     let platform: PlainPlatform = PlainPlatform::new();
     let target: PathBuf = worktree.join("script.sh");
     let mut visits: u32 = 0;
-    crate::subvolume_sync::watch_entries(Some(Box::new(move |path: &Path| {
+    crate::subvolume::subvolume_sync::watch_entries(Some(Box::new(move |path: &Path| {
         if path != target {
             return;
         }
@@ -423,7 +425,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
         std::thread::sleep(std::time::Duration::from_millis(5));
     })));
     let outcome = run(&platform, worktree.as_path(), RUN, &Interrupt::never());
-    crate::subvolume_sync::watch_entries(None);
+    crate::subvolume::subvolume_sync::watch_entries(None);
     let message: String = failure_of(outcome.0);
     assert!(
         message.contains("script.sh") && message.contains("contents") && message.contains("kept"),
@@ -571,7 +573,7 @@ fn a_process_holding_the_old_tree_keeps_it() {
         .0
         .is_err()
     );
-    let mut child: std::process::Child = crate::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&converting),
@@ -796,17 +798,19 @@ fn finishes<T: Send + 'static>(
     std::thread::spawn(move || {
         let _sent = sender.send(work());
     });
-    let mut judge: crate::run_progress::Judge =
-        crate::run_progress::Judge::new(crate::test_support::STILL_WORKING_WINDOW);
+    let mut judge: crate::testing::run_progress::Judge = crate::testing::run_progress::Judge::new(
+        crate::testing::test_support::STILL_WORKING_WINDOW,
+    );
     let began: std::time::Instant = std::time::Instant::now();
     // This thread's own looks are not the run's work, and neither are another reader's.
-    let _reading: Option<crate::run_progress::Reading> = crate::run_progress::Reading::begin();
+    let _reading: Option<crate::testing::run_progress::Reading> =
+        crate::testing::run_progress::Reading::begin();
     loop {
-        match receiver.recv_timeout(crate::test_support::WAIT_LOOK_EVERY) {
+        match receiver.recv_timeout(crate::testing::test_support::WAIT_LOOK_EVERY) {
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if let Some(ending) =
-                    judge.observe(began.elapsed(), crate::run_progress::look_now())
+                    judge.observe(began.elapsed(), crate::testing::run_progress::look_now())
                 {
                     panic!("{what} did not finish: the run {ending}");
                 }
@@ -1146,7 +1150,10 @@ fn the_sweep_keeps_every_file_whose_maker_may_still_run() {
     let live: String = format!("cli-git-convert.tmp.{}.{}", std::process::id(), 1);
     let kept: [String; 6] = [
         String::from("cli-git-convert"),
-        format!("{}.1", crate::worktree_convert_journal::CLAIM_PREFIX),
+        format!(
+            "{}.1",
+            crate::worktree::worktree_convert_journal::CLAIM_PREFIX
+        ),
         live.clone(),
         String::from("cli-git-convert.tmp.no-number.7"),
         format!("cli-git-convert.tmp.{A_PID_NO_PROCESS_HAS}.no-clock"),
@@ -1155,7 +1162,7 @@ fn the_sweep_keeps_every_file_whose_maker_may_still_run() {
     let names: Vec<&str> = kept.iter().map(String::as_str).collect();
     let admin: PathBuf = administrative_directory("convert-journal-sweep-kept", names.as_slice());
     assert_eq!(
-        crate::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
         0,
         "a live maker keeps its file"
     );
@@ -1177,7 +1184,7 @@ fn the_sweep_removes_a_temporary_file_of_a_process_that_is_gone() {
         &[dead.as_str(), kept.as_str(), "cli-git-convert"],
     );
     assert_eq!(
-        crate::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
         1
     );
     assert!(
@@ -1262,10 +1269,11 @@ const SHOWN_NAME: &str = "x\\) FORGED\\u{1b}[2K\\n\\u{202e}";
 /// and the name it got back cannot end the parentheses around it or start a line.
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_swap_refusal() {
-    let line: String = crate::worktree_convert_swap_and_removal::a_process_using_the_worktree_line(
-        4242,
-        Some(NAME_A_PROGRAM_CHOSE),
-    );
+    let line: String =
+        crate::worktree::worktree_convert_swap_and_removal::a_process_using_the_worktree_line(
+            4242,
+            Some(NAME_A_PROGRAM_CHOSE),
+        );
     assert_eq!(
         line,
         format!("process 4242 ({SHOWN_NAME}) is using the worktree")
@@ -1278,7 +1286,7 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_swap_refusal() {
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_removal_line() {
     let line: String =
-        crate::worktree_convert_swap_and_removal::a_process_in_the_converted_tree_line(
+        crate::worktree::worktree_convert_swap_and_removal::a_process_in_the_converted_tree_line(
             4242,
             Some(NAME_A_PROGRAM_CHOSE),
         );
@@ -1290,10 +1298,11 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_removal_line() {
 /// and the name it got back cannot end the parentheses around it or start a line.
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_conversion_refusal() {
-    let line: String = crate::worktree_convert_inspection::a_process_inside_the_tree_refusal(
-        4242,
-        Some(NAME_A_PROGRAM_CHOSE),
-    );
+    let line: String =
+        crate::worktree::worktree_convert_inspection::a_process_inside_the_tree_refusal(
+            4242,
+            Some(NAME_A_PROGRAM_CHOSE),
+        );
     assert_eq!(
         line,
         format!("process 4242 ({SHOWN_NAME}) has its working directory or an open file inside it")
@@ -1305,10 +1314,11 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_conversion_refusal()
 /// names that process the same way.
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_abandon_line() {
-    let line: String = crate::worktree_convert_abandon::a_process_inside_the_directory_line(
-        4242,
-        Some(NAME_A_PROGRAM_CHOSE),
-    );
+    let line: String =
+        crate::worktree::worktree_convert_abandon::a_process_inside_the_directory_line(
+            4242,
+            Some(NAME_A_PROGRAM_CHOSE),
+        );
     assert_eq!(line, format!("process 4242 ({SHOWN_NAME})"));
     assert_eq!(line.matches('\n').count(), 0, "{line:?}");
 }

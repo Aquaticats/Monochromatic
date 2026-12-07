@@ -7,9 +7,9 @@
 //!  issue 6522).
 
 use super::*;
-use crate::service_client_listen_and_ask_to_retire::read_message;
-use crate::service_messages::ClientFailure;
-use crate::service_protocol::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_protocol::{
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
@@ -17,13 +17,13 @@ use crate::service_protocol::{
     ServiceMessage,
     encode_service,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     PROTOCOL_VERSION,
     RELEASE,
     decode_service,
 };
 /// The socket a stand-in service listens on and the address it names.
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 use std::io::{
     BufReader,
     Write,
@@ -106,7 +106,8 @@ fn an_empty_or_damaged_line_decodes_to_no_message() {
 /// it stays the plain read-only one.
 #[test]
 fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_the_repository() {
-    let state: std::path::PathBuf = crate::test_support::fixture("client-read-only-freeze");
+    let state: std::path::PathBuf =
+        crate::testing::test_support::fixture("client-read-only-freeze");
     assert_eq!(
         read_only_failure("/work/repo", None),
         ClientFailure::RepositoryReadOnly(String::from("/work/repo")),
@@ -127,7 +128,7 @@ fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_t
         ClientFailure::RepositoryReadOnly(String::from("/work/other")),
         "a repository the move did not freeze"
     );
-    crate::test_support::remove(state.as_path());
+    crate::testing::test_support::remove(state.as_path());
 }
 
 /// What:
@@ -139,7 +140,7 @@ fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_t
 /// which is the refusal two runs' commits met on 2026-11-12.
 #[test]
 fn a_sent_commit_carries_the_programs_of_this_command() {
-    use crate::service_protocol::decode_client;
+    use crate::service::service_protocol::decode_client;
     use std::io::BufRead;
     let name: String = an_address("carries-programs");
     let service: UnixListener = a_listener_on(name.as_str());
@@ -179,7 +180,7 @@ fn a_sent_commit_carries_the_programs_of_this_command() {
     };
     assert_eq!(
         sent.programs,
-        Some(crate::service_push_programs_held_in_memory::of_this_process()),
+        Some(crate::service::service_push_programs_held_in_memory::of_this_process()),
         "the request carries this command's programs"
     );
 }
@@ -204,11 +205,11 @@ fn reach_settings(address: &str) -> ClientConfig {
         heartbeat_silence: Duration::from_millis(200),
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: crate::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: crate::wait_ceilings::WITHDRAW_CEILING,
-        waiting_notice_after: crate::wait_ceilings::WAITING_NOTICE_AFTER,
-        extra_wait: crate::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: crate::wait_ceilings::START_CEILING,
+        answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
+        waiting_notice_after: crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
+        extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: crate::service::wait_ceilings::START_CEILING,
     };
 }
 
@@ -220,7 +221,7 @@ fn a_request(id: &str) -> CommitRequest {
         repository: std::path::PathBuf::from("/nowhere"),
         common_dir: std::path::PathBuf::from("/nowhere/.git"),
         git_dir: std::path::PathBuf::from("/nowhere/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),
@@ -399,8 +400,8 @@ fn a_request_that_was_never_sent_keeps_the_answer_that_nothing_answered() {
         failure,
         ClientFailure::DidNotStart {
             unit: None,
-            answer: crate::service_messages::ManagerLastWords::Silent,
-            asked: crate::service_messages::RequestedStart::Nothing
+            answer: crate::landing::service_messages::ManagerLastWords::Silent,
+            asked: crate::landing::service_messages::RequestedStart::Nothing
         },
         "nothing was sent, so nothing landed"
     );
@@ -470,7 +471,7 @@ fn a_service_that_withdraws(
 /// ```
 #[test]
 fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_the_person_interrupts_is_withdrawn_and_never_lands",
         || {
@@ -485,7 +486,7 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
             let interrupting = std::thread::spawn(move || {
                 seen.recv_timeout(Duration::from_secs(30))
                     .expect("the request reaches the service");
-                crate::service_client_interrupted::stop_requested_for_test(
+                crate::service::service_client_interrupted::stop_requested_for_test(
                     libc::SIGINT,
                     Some(std::process::id() as i32),
                 );
@@ -509,13 +510,13 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
                 failure, expected,
                 "the person is told the commit was not made"
             );
-            let words: String = crate::service_messages::render(&failure);
+            let words: String = crate::landing::service_messages::render(&failure);
             assert!(
                 words.contains("interrupted") && words.contains("was not made"),
                 "{words}"
             );
             assert!(
-                words.contains(crate::service_messages::NOTHING_CHANGED),
+                words.contains(crate::landing::service_messages::NOTHING_CHANGED),
                 "{words}"
             );
         },
@@ -536,7 +537,7 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
 /// ```
 #[test]
 fn a_commit_that_landed_before_the_signal_came_stays_landed() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_that_landed_before_the_signal_came_stays_landed",
         || {
@@ -555,7 +556,10 @@ fn a_commit_that_landed_before_the_signal_came_stays_landed() {
             let interrupting = std::thread::spawn(move || {
                 seen.recv_timeout(Duration::from_secs(30))
                     .expect("the request reaches the service");
-                crate::service_client_interrupted::stop_requested_for_test(libc::SIGINT, None);
+                crate::service::service_client_interrupted::stop_requested_for_test(
+                    libc::SIGINT,
+                    None,
+                );
             });
             let submitted: Submitted = submit(
                 &reach_settings(name.as_str()),
@@ -631,7 +635,9 @@ fn a_give_up_after_a_whole_delivery_says_the_result_is_not_known() {
         "an earlier attempt delivered the whole line, so nothing may say the service never took it"
     );
     assert!(
-        !crate::service_commit_tree_ownership::the_service_never_took(&Err(failure.clone())),
+        !crate::landing::service_commit_tree_ownership::the_service_never_took(&Err(
+            failure.clone()
+        )),
         "and the scratch tree stays with the service's claim on it"
     );
 }
@@ -645,11 +651,13 @@ fn a_request_of_many_changes(id: &str) -> CommitRequest {
         while path.len() < A_PATH_THIS_LONG {
             path.push('p');
         }
-        request.changes.push(crate::service_protocol::Change {
-            path: std::path::PathBuf::from(path),
-            mode: 33_188,
-            blob: Some(String::from("0123456789abcdef0123456789abcdef01234567")),
-        });
+        request
+            .changes
+            .push(crate::service::service_protocol::Change {
+                path: std::path::PathBuf::from(path),
+                mode: 33_188,
+                blob: Some(String::from("0123456789abcdef0123456789abcdef01234567")),
+            });
     }
     return request;
 }

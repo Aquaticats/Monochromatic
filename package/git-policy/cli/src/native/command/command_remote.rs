@@ -17,7 +17,7 @@
 //! // parseRemoteRegion(['-v', 'set-url', 'origin', url]).subcommand === 'set-url'
 //! ```
 
-use crate::command_options::parse_options;
+use crate::command::command_options::parse_options;
 /// What:
 ///  Bring the table,
 ///  the tokenizer and its default mode into this file.
@@ -32,11 +32,11 @@ use crate::command_options::parse_options;
 /// import { DEFAULT_MODE, OptionError } from './command_options_types.ts';
 /// import { parse_options } from './command_options.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     OptionError,
 };
-use crate::command_remote_table::REMOTE_TABLE;
+use crate::command::command_remote_table::REMOTE_TABLE;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

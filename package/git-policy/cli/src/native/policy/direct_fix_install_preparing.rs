@@ -15,34 +15,34 @@
 //! ```
 
 /// The journal a correction is installed through.
-use crate::direct_fix_install_journal::{
+use crate::policy::direct_fix_install_journal::{
     content_of,
     open_journal,
     remove,
 };
 /// The judgement of what a name holds.
-use crate::direct_fix_install_judging::{
+use crate::policy::direct_fix_install_judging::{
     SiteState,
     state_of,
 };
 /// The sentences the install reports.
-use crate::direct_fix_install_messages::{
+use crate::policy::direct_fix_install_messages::{
     install_failure,
     journal_refusal,
     unchanged_failure,
 };
 /// The correction to prepare,
 ///  and the site it is prepared as.
-use crate::direct_fix_install_records::{
+use crate::policy::direct_fix_install_records::{
     InstallChange,
     Prepared,
 };
 /// The write of a new file that installs the corrected bytes.
-use crate::direct_fix_install_writes::write_new;
+use crate::policy::direct_fix_install_writes::write_new;
 /// The conversion of Git pathname bytes to a native path.
-use crate::git_metadata::path_from_git_bytes;
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The proof that this process can be named as the journal's writer.
-use crate::worktree_copy_owner::current_copy_owner;
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

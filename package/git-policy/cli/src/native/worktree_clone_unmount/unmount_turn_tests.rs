@@ -12,25 +12,25 @@
 //! expect(outcome.step).toBe('mount-id'); expect(calls.ran('bind')).toBe(false);
 //! ```
 
-use crate::slot_walk_calls::{
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::slot_walk_calls::{
     DatasetGuids,
     SlotWalk,
 };
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staging_calls::{
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staging_calls::{
     StagingCall,
     StagingCallRefusal,
 };
-use crate::staging_calls_control::RecordingCalls;
-use crate::staging_folder_name::staging_folder_name;
-use crate::unmount_checks::ExpectedMount;
-use crate::unmount_turn::{
+use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
+use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
+use crate::worktree_clone_unmount::unmount_checks::ExpectedMount;
+use crate::worktree_clone_unmount::unmount_turn::{
     UnmountOutcome,
     UnmountRequest,
     unmount_the_clone,
 };
-use crate::user_cache_pin::UserCachePin;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::user_cache_pin::UserCachePin;
 use std::path::{
     Path,
     PathBuf,
@@ -164,8 +164,8 @@ fn fixture(name: &str) -> Fixture {
 }
 
 /// The row every arm starts from.
-fn row(expected: &ExpectedMount) -> crate::fs_mount_options::MountFacts {
-    return crate::fs_mount_options::MountFacts {
+fn row(expected: &ExpectedMount) -> crate::subvolume::fs_mount_options::MountFacts {
+    return crate::subvolume::fs_mount_options::MountFacts {
         mount_id: expected.mount_id,
         parent_id: expected.parent_mount_id,
         root: PathBuf::from("/"),
@@ -372,7 +372,7 @@ fn a_staging_folder_of_another_mode_refuses() {
     let fixture = fixture("unmount-turn-folder-mode");
     let staging: std::path::PathBuf = fixture
         .cache_path
-        .join(crate::staging_folder_name::staging_folder_name(guid()));
+        .join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()));
     std::fs::set_permissions(
         staging.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o777),
@@ -391,7 +391,7 @@ fn a_staging_folder_that_holds_an_entry_refuses() {
     let fixture = fixture("unmount-turn-folder-entries");
     let staging: std::path::PathBuf = fixture
         .cache_path
-        .join(crate::staging_folder_name::staging_folder_name(guid()));
+        .join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()));
     std::fs::write(staging.join("sentinel"), b"keep").expect("the fixture sentinel is written");
     let outcome: UnmountOutcome = run(&fixture, |_expected, _calls| {});
     assert!(
@@ -405,7 +405,7 @@ fn a_staging_folder_that_holds_an_entry_refuses() {
 /// The pin this host's own fixture cache mount answers,
 /// which the live check compares.
 fn live_pin(fixture: &Fixture) -> UserCachePin {
-    let facts = crate::user_cache_pin::cache_mount_facts(&fixture.cache)
+    let facts = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&fixture.cache)
         .expect("the fixture cache's mount reads");
     return UserCachePin {
         source: facts.source,
@@ -423,11 +423,11 @@ fn live_pin(fixture: &Fixture) -> UserCachePin {
 /// so an arm can assert what the turn did and in which order.
 fn through_the_turn(
     fixture: &Fixture,
-    set_up: impl FnOnce(&mut RecordingCalls, &mut crate::fs_mount_options::MountFacts),
+    set_up: impl FnOnce(&mut RecordingCalls, &mut crate::subvolume::fs_mount_options::MountFacts),
 ) -> (UnmountOutcome, RecordingCalls) {
     let staging: std::path::PathBuf = fixture
         .cache_path
-        .join(crate::staging_folder_name::staging_folder_name(guid()));
+        .join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()));
     let folder: std::fs::File =
         std::fs::File::open(staging.as_path()).expect("the fixture staging folder opens");
     let slot: std::fs::File = std::fs::File::open(fixture.expected.canonical_slot.as_path())
@@ -438,7 +438,7 @@ fn through_the_turn(
         ..RecordingCalls::default()
     };
     *calls.facts.borrow_mut() = Some(row(&fixture.expected));
-    let mut shared: crate::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut shared: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
     set_up(&mut calls, &mut shared);
     // Each arm scripts the ids after the slot's read and the bind's own read.
     let _ = &mut calls;
@@ -480,7 +480,7 @@ fn the_record_is_written_before_the_first_bind() {
     let fixture = fixture("turn-record-first");
     let staging: std::path::PathBuf = fixture
         .cache_path
-        .join(crate::staging_folder_name::staging_folder_name(guid()));
+        .join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()));
     let (outcome, calls) = through_the_turn(&fixture, |calls, _row| {
         // A handle the kernel refuses stops the record, so the bind never runs.
         *calls.name_handle.borrow_mut() = Some(Err(StagingCallRefusal {
@@ -551,7 +551,11 @@ fn a_busy_answer_takes_the_checked_reattach() {
             .push_back(Ok(std::fs::File::open(
                 fixture
                     .cache_path
-                    .join(crate::staging_folder_name::staging_folder_name(guid()))
+                    .join(
+                        crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(
+                            guid(),
+                        ),
+                    )
                     .as_path(),
             )
             .expect("the folder opens")));
@@ -560,7 +564,7 @@ fn a_busy_answer_takes_the_checked_reattach() {
         matches!(
             outcome,
             UnmountOutcome::Reattached {
-                cause: crate::unmount_turn::ReattachCause::Busy,
+                cause: crate::worktree_clone_unmount::unmount_turn::ReattachCause::Busy,
                 ..
             }
         ),
@@ -586,7 +590,11 @@ fn a_transition_that_leaves_another_mount_is_retained() {
             .push_back(Ok(std::fs::File::open(
                 fixture
                     .cache_path
-                    .join(crate::staging_folder_name::staging_folder_name(guid()))
+                    .join(
+                        crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(
+                            guid(),
+                        ),
+                    )
                     .as_path(),
             )
             .expect("the folder opens")));
@@ -615,7 +623,7 @@ fn a_row_of_another_filesystem_refuses() {
         mount_id: fixture.mount,
         ..RecordingCalls::default()
     };
-    let mut other: crate::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut other: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
     other.filesystem_type = String::from("ext4");
     *calls.facts.borrow_mut() = Some(other.clone());
     calls.facts_by_id.borrow_mut().push((fixture.mount, other));
@@ -657,7 +665,7 @@ fn a_row_of_another_root_refuses() {
         mount_id: fixture.mount,
         ..RecordingCalls::default()
     };
-    let mut other: crate::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut other: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
     other.root = std::path::PathBuf::from("/a/subdirectory");
     *calls.facts.borrow_mut() = Some(other.clone());
     calls.facts_by_id.borrow_mut().push((fixture.mount, other));

@@ -28,7 +28,7 @@
 //! ```
 
 /// Escaping of the step name inside a JSON string.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// Owned operating-system text of the arguments one step was asked with.
 use std::ffi::OsString;
 /// A lock around the shared list.
@@ -147,7 +147,7 @@ pub fn note_step_asked(
     took: Duration,
 ) {
     let named: Option<String> = if took >= NAMED_STEP {
-        let words: String = crate::git_step_arguments::named_arguments(arguments);
+        let words: String = crate::transaction::git_step_arguments::named_arguments(arguments);
         // A step whose every word is left out carries no arguments member rather than an empty one.
         if words.is_empty() { None } else { Some(words) }
     } else {

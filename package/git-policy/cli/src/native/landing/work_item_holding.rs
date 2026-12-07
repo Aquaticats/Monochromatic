@@ -23,22 +23,22 @@
 //! await hold(workDir, item); promote(workDir, id); forgetHeld(workDir, id);
 //! ```
 
-use crate::held_push_holder_and_verdict::{
+use crate::foundation::private_storage::{
+    create_private_directory_all,
+    sync_directory,
+    write_private_file,
+    write_private_file_unsynced,
+};
+use crate::landing::held_push_holder_and_verdict::{
     Holding,
     Verdict,
     holding_in,
     proven_gone,
     with_holding,
 };
-use crate::private_storage::{
-    create_private_directory_all,
-    sync_directory,
-    write_private_file,
-    write_private_file_unsynced,
-};
-use crate::work_item_kinds_and_their_names::WorkKind;
-use crate::work_item_record::WorkItem;
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     HELD,
@@ -54,7 +54,7 @@ use std::path::{
 /// are declared beside this file
 /// (`work_item_holding_the_verdicts_and_the_promotion.rs`),
 /// because the holds and their read-back verdicts are at their line bound.
-pub use crate::work_item_holding_the_verdicts_and_the_promotion::{
+pub use crate::landing::work_item_holding_the_verdicts_and_the_promotion::{
     BLOCKED,
     BlockedVerdict,
     forget_held,
@@ -153,12 +153,13 @@ pub fn undecided_commits(
     let mut commits: Vec<String> = Vec::new();
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        let Some(commit) = crate::work_item_ids_and_names::object_of_a_record_name(name.as_str())
+        let Some(commit) =
+            crate::landing::work_item_ids_and_names::object_of_a_record_name(name.as_str())
         else {
             continue;
         };
         // A record that cannot be read names no branch: a pipe there answers at once instead of waiting for a writer.
-        let Ok(text) = crate::plain_file::read_plain_text(&entry.path()) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(&entry.path()) else {
             continue;
         };
         // The branch is the record's,
@@ -231,7 +232,7 @@ pub fn block(
     if let Err(error) = create_private_directory_all(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be kept, because its directory cannot be made ({error}); the held record stays, so nothing here publishes that commit",
-            crate::service_timing::in_the_repository_at(item.repository.as_path())
+            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
         );
         return false;
     }
@@ -245,7 +246,7 @@ pub fn block(
             crate::service_error!(
                 "the blocked verdict of the push record {id} {} could not be written ({error}); the held record stays, so nothing here publishes \
                  that commit",
-                crate::service_timing::in_the_repository_at(item.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             return false;
         }
@@ -254,7 +255,7 @@ pub fn block(
     if let Err(error) = sync_directory(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be flushed: {error}",
-            crate::service_timing::in_the_repository_at(item.repository.as_path())
+            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
         );
         return false;
     }
@@ -333,16 +334,16 @@ pub fn blocked_verdicts(work_dir: &Path) -> Vec<BlockedVerdict> {
     let mut verdicts: Vec<BlockedVerdict> = Vec::new();
     for (name, path) in entries {
         let commit: String =
-            match crate::work_item_ids_and_names::object_of_a_record_name(name.as_str()) {
+            match crate::landing::work_item_ids_and_names::object_of_a_record_name(name.as_str()) {
                 Some(object) => object.to_owned(),
                 None => continue,
             };
         // A record that cannot be read is still a verdict on a commit the gate refused, so it keeps the commit and says nothing more.
-        let read: Option<BlockedVerdict> = match crate::plain_file::read_plain_text(path.as_path())
-        {
-            Ok(text) => blocked_verdict_of(text.as_str(), commit.as_str()),
-            Err(_unreadable) => None,
-        };
+        let read: Option<BlockedVerdict> =
+            match crate::foundation::plain_file::read_plain_text(path.as_path()) {
+                Ok(text) => blocked_verdict_of(text.as_str(), commit.as_str()),
+                Err(_unreadable) => None,
+            };
         verdicts.push(read.unwrap_or(BlockedVerdict {
             branch_ref: String::new(),
             commit,
@@ -400,7 +401,7 @@ fn refused_while_held(work_dir: &Path) -> Vec<BlockedVerdict> {
     entries.sort();
     let mut refusals: Vec<BlockedVerdict> = Vec::new();
     for (_name, path) in entries {
-        let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(item) = WorkItem::decode(text.as_str()) else {
@@ -492,7 +493,7 @@ fn settled_or_taken(
         return true;
     }
     // A claim is named by its id and the generation and reading of its holder, so it is found by its id.
-    return crate::work_item_claim_taking::find_claim(work_dir, id).is_some();
+    return crate::landing::work_item_claim_taking::find_claim(work_dir, id).is_some();
 }
 
 /// Controls stay out of the release executable.

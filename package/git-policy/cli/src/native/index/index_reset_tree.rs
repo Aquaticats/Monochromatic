@@ -17,14 +17,14 @@
 //! const tree = rootTreeOf(db, commit); const entries = entriesAt(db, tree, names); const paths = changedPaths(db, oldTree, newTree);
 //! ```
 
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
     name_length,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     TreeEntry,
     flatten_pair,

@@ -33,7 +33,7 @@
 //!  apply read before its carry,
 //! and the file that carries it is written and read here beside it.
 
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     FileIdentity,
     WorktreeState,
     file_identity,
@@ -42,6 +42,10 @@ use crate::merge_isolation_changes::{
 
 /// The version of the record of what Git's update left.
 pub const LANDED_RECORD_SCHEMA_VERSION: i64 = 1;
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::json_record::ObjectWriter;
+use crate::foundation::json_record::string_field;
+use crate::merge::merge_isolation_journal::intent_directory;
 use std::path::{
     Path,
     PathBuf,
@@ -150,8 +154,7 @@ pub fn landed_record_path(
     git_dir: &Path,
     transaction_id: &str,
 ) -> PathBuf {
-    return crate::merge_isolation_journal::intent_directory(git_dir)
-        .join(format!("{transaction_id}.landed"));
+    return intent_directory(git_dir).join(format!("{transaction_id}.landed"));
 }
 
 /// The hex text of one path,
@@ -221,9 +224,7 @@ fn number_field(
     map: &serde_json::Map<String, serde_json::Value>,
     key: &str,
 ) -> Option<i64> {
-    return crate::json_record::string_field(map, key)?
-        .parse::<i64>()
-        .ok();
+    return string_field(map, key)?.parse::<i64>().ok();
 }
 
 /// One landed path as the record holds it.
@@ -233,12 +234,12 @@ fn number_field(
 /// `${JSON.stringify(entry)}`
 /// ```
 fn encode_one(landed: &LandedFile) -> String {
-    let mut writer: crate::json_record::ObjectWriter = crate::json_record::ObjectWriter::new();
+    let mut writer: ObjectWriter = ObjectWriter::new();
     writer
         .string("pathHex", hex_of(landed.path.as_slice()).as_str())
         .string(
             "path",
-            crate::path_bytes::path_message_text(landed.path.as_slice()).as_str(),
+            crate::policy::path_bytes::path_message_text(landed.path.as_slice()).as_str(),
         )
         .string(
             "holds",
@@ -302,7 +303,7 @@ pub fn encode_landed_record(
     transaction_id: &str,
     landed: &[LandedFile],
 ) -> String {
-    let mut writer: crate::json_record::ObjectWriter = crate::json_record::ObjectWriter::new();
+    let mut writer: ObjectWriter = ObjectWriter::new();
     writer
         .integer("schemaVersion", LANDED_RECORD_SCHEMA_VERSION)
         .string("state", "merge-landed")
@@ -329,10 +330,14 @@ pub fn encode_landed_record(
 /// function parseLandedRecord(bytes: Uint8Array): LandedFile[] | undefined;
 /// ```
 pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
-    let text: &str = crate::json_record::decode_fatal(bytes)?;
-    let map: serde_json::Map<String, serde_json::Value> = crate::json_record::parse_object(text)?;
-    if !crate::json_record::number_equals(&map, "schemaVersion", LANDED_RECORD_SCHEMA_VERSION)
-        || crate::json_record::string_field(&map, "state")? != "merge-landed"
+    let text: &str = crate::foundation::json_record::decode_fatal(bytes)?;
+    let map: serde_json::Map<String, serde_json::Value> =
+        crate::foundation::json_record::parse_object(text)?;
+    if !crate::foundation::json_record::number_equals(
+        &map,
+        "schemaVersion",
+        LANDED_RECORD_SCHEMA_VERSION,
+    ) || string_field(&map, "state")? != "merge-landed"
     {
         return None;
     }
@@ -344,11 +349,10 @@ pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
         let serde_json::Value::Object(entry) = value else {
             return None;
         };
-        let path: Vec<u8> = bytes_of_hex(crate::json_record::string_field(entry, "pathHex")?)?;
+        let path: Vec<u8> = bytes_of_hex(string_field(entry, "pathHex")?)?;
         let changed_seconds: i64 = number_field(entry, "changedSeconds")?;
         let changed_nanos: i64 = number_field(entry, "changedNanos")?;
-        let identity: Option<FileIdentity> = match crate::json_record::string_field(entry, "holds")?
-        {
+        let identity: Option<FileIdentity> = match string_field(entry, "holds")? {
             "nothing" => None,
             "file" => Some(FileIdentity {
                 device: u64::try_from(number_field(entry, "device")?).ok()?,
@@ -410,10 +414,11 @@ pub fn write_landed_record(
     let partial: PathBuf = partial_landed_record_path(git_dir, transaction_id);
     // A kill inside an earlier write of this same record leaves its private name; it holds no reading this command wants.
     let _stale = std::fs::remove_file(partial.as_path());
-    if let Err(error) =
-        crate::private_storage::write_exclusive_synced(partial.as_path(), bytes.as_bytes())
-    {
-        crate::diagnostic_log::warn(
+    if let Err(error) = crate::foundation::private_storage::write_exclusive_synced(
+        partial.as_path(),
+        bytes.as_bytes(),
+    ) {
+        warn(
             "mergeCarry",
             format!("the landed reading was not written: {error}").as_str(),
         );
@@ -421,7 +426,7 @@ pub fn write_landed_record(
     }
     if let Err(error) = std::fs::rename(partial.as_path(), path.as_path()) {
         let _unwritten = std::fs::remove_file(partial.as_path());
-        crate::diagnostic_log::warn(
+        warn(
             "mergeCarry",
             format!("the landed reading was not written: {error}").as_str(),
         );
@@ -446,8 +451,7 @@ pub fn partial_landed_record_path(
     git_dir: &Path,
     transaction_id: &str,
 ) -> PathBuf {
-    return crate::merge_isolation_journal::intent_directory(git_dir)
-        .join(format!("{transaction_id}.landed.writing"));
+    return intent_directory(git_dir).join(format!("{transaction_id}.landed.writing"));
 }
 
 /// What:
@@ -470,9 +474,9 @@ pub fn read_landed_record(
     git_dir: &Path,
     transaction_id: &str,
 ) -> Vec<LandedFile> {
-    let Ok(bytes) = crate::plain_file::read_plain_file(
+    let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
         landed_record_path(git_dir, transaction_id).as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return Vec::new();
     };

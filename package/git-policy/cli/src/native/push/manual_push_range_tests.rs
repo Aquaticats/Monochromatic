@@ -7,20 +7,20 @@
 //! tree and blob targets are not ported and fail closed).
 
 use super::*;
-use crate::auto_push_single_flight::PushGit;
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PushedScope,
     prepare_candidates,
 };
-use crate::manual_push_probe::PushUpdate;
-use crate::manual_push_range_published_tips::*;
-use crate::manual_push_update_and_query_limits::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::manual_push_probe::PushUpdate;
+use crate::push::manual_push_range_published_tips::*;
+use crate::push::manual_push_update_and_query_limits::{
     ManualPushRangeError,
     run_git_bytes,
     write_within,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -50,7 +50,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -183,9 +183,9 @@ fn collecting_the_published_tips_looks_at_each_name_once() {
         expected.push(commit);
     }
     let tracking: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let tips: BTreeMap<String, Vec<String>> = published_tips(updates.as_slice(), &prior, &tracking);
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         tips.get("origin"),
         Some(&expected),
@@ -284,7 +284,8 @@ fn the_pushed_scope_lists_commit_deltas_and_tree_blobs() {
     let overlay = fixture_environment();
     let commit_scope = PushedScope {
         commits: vec![
-            crate::candidate_object::parse_object_id(tip.as_bytes()).expect("object name"),
+            crate::candidate::candidate_object::parse_object_id(tip.as_bytes())
+                .expect("object name"),
         ],
         trees: Vec::new(),
     };
@@ -306,7 +307,10 @@ fn the_pushed_scope_lists_commit_deltas_and_tree_blobs() {
     assert_eq!(paths, vec!["pushed.txt".to_owned()], "{paths:?}");
     let tree_scope = PushedScope {
         commits: Vec::new(),
-        trees: vec![crate::candidate_object::parse_object_id(tip.as_bytes()).expect("object name")],
+        trees: vec![
+            crate::candidate::candidate_object::parse_object_id(tip.as_bytes())
+                .expect("object name"),
+        ],
     };
     let whole = prepare_candidates(
         &real_git,

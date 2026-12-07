@@ -17,14 +17,14 @@
 //! const seed = withZeroedStat(bytes, paths, hashLength); // undefined when the layout is not known
 //! ```
 
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     HEADER,
     Located,
     STAT,
     checksum_kind,
     walk_entries,
 };
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };

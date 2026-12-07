@@ -74,18 +74,18 @@ use super::support::{
     stderr_of,
     wrapped,
 };
+/// The record folder of a repository and the text one record holds,
+///  so a planted record is written the writer's own way.
+use git_policy_cli::lock::lock_holder_records::{
+    folder_of,
+    record_text,
+};
 /// The one wait this file makes on a child,
 ///  with a ceiling of the control's own:
 ///  the crate's helper that runs a command and waits for it under a bound,
 ///  rather than `.output()`,
 ///  whose wait has none.
-use git_policy_cli::captured_child_run_to_its_end::output_of_within_bound;
-/// The record folder of a repository and the text one record holds,
-///  so a planted record is written the writer's own way.
-use git_policy_cli::lock_holder_records::{
-    folder_of,
-    record_text,
-};
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// `OsStr` is borrowed operating-system text,
 /// which names the fixture's repository directory.
 use std::ffi::OsStr;

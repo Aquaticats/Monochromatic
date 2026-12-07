@@ -27,7 +27,7 @@ use super::{
     branch_creation_command,
     parse_branch_creation_region,
 };
-use crate::command_options::OptionErrorKind::{
+use crate::command::command_options::OptionErrorKind::{
     AmbiguousOption,
     HelpRequested,
     MissingValue,
@@ -35,13 +35,13 @@ use crate::command_options::OptionErrorKind::{
     UnexpectedValue,
     UnknownOption,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     OptionErrorKind,
     WrapperOccurrence,
 };
-use crate::command_options_query::without_tokens;
-use crate::command_test_support::os_arguments;
-use crate::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH as HATCH;
+use crate::command::command_options_query::without_tokens;
+use crate::command::command_test_support::os_arguments;
+use crate::invocation::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH as HATCH;
 use std::ffi::OsString;
 
 /// Split a space-separated argument line;

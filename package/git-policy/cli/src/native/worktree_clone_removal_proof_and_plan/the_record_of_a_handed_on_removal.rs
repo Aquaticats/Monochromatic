@@ -47,8 +47,8 @@
 //! ```
 
 use crate::foundation::iso_time::now_iso;
-use crate::private_storage::create_private_directory_all;
-use crate::private_storage_replacing_a_record::replace_private_file;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::record_publication::{
     RecordRefusalAtTheFile,
@@ -432,23 +432,25 @@ fn read_the_record(
     slot: &str,
 ) -> Result<Option<AHandedOnRemoval>, String> {
     let path: PathBuf = the_record_path(common_dir, slot);
-    let text: String =
-        match crate::plain_file::read_plain_text_at(path.as_path(), HANDED_ON_RECORD_LIMIT) {
-            Ok(text) => text,
-            // What: no file under this slot's name,
-            // which is the ordinary answer of every slot no hand-over touched.
-            // Why: that is told apart from a file that is there and refused,
-            // because one is silence and one is a line.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case ENOENT: return undefined;
-            // ```
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(error) => {
-                return Err(format!("it could not be read ({error})"));
-            }
-        };
+    let text: String = match crate::foundation::plain_file::read_plain_text_at(
+        path.as_path(),
+        HANDED_ON_RECORD_LIMIT,
+    ) {
+        Ok(text) => text,
+        // What: no file under this slot's name,
+        // which is the ordinary answer of every slot no hand-over touched.
+        // Why: that is told apart from a file that is there and refused,
+        // because one is silence and one is a line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case ENOENT: return undefined;
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!("it could not be read ({error})"));
+        }
+    };
     return parse_the_record(text.as_str(), slot).map(Some);
 }
 

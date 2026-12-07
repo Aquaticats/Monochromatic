@@ -32,7 +32,7 @@
 //! // checkoutDiscard(['--', 'a.txt']) === 'overwrites'; checkoutDiscard(['topic']) === 'moves-head'
 //! ```
 
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     DISCARD_CHANGES,
     FORCE,
@@ -41,18 +41,18 @@ use crate::command_checkout_table::{
     STAGE,
     SWITCH_TABLE,
 };
-use crate::command_discard_written_paths::argument_from;
-pub(crate) use crate::command_discard_written_paths::{
+use crate::command::command_discard_written_paths::argument_from;
+pub(crate) use crate::command::command_discard_written_paths::{
     checkout_index_written_paths,
     move_written_paths,
 };
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     positional_tokens,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     Boundary,
     DEFAULT_MODE,

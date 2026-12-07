@@ -15,27 +15,27 @@
 //! switch (decodeClient(line).type) { case 'commit': ...; case 'withdraw': ...; case 'retire': ...; }
 //! ```
 
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ClientMessage,
     FailureCode,
     ServiceMessage,
     decode_client,
 };
-use crate::service_server_connection_handling_the_wait_of_a_commit::{
+use crate::service::service_server_connection_handling_the_wait_of_a_commit::{
     queue_a_commit,
     withdraw,
 };
-use crate::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
-use crate::service_server_connection_handling_whose_message_it_is::{
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+use crate::service::service_server_connection_handling_whose_message_it_is::{
     is_foreign,
     refuse_a_message_for,
     tell_unavailable,
 };
-use crate::service_server_queue_types_and_send::{
+use crate::service::service_server_queue_types_and_send::{
     Job,
     send,
 };
-use crate::service_timing::{
+use crate::service::service_timing::{
     log,
     retire_again_line,
     retire_line,
@@ -68,7 +68,7 @@ pub(crate) async fn answer_the_shadow_question(
 ) {
     match shared.drawn.hand_out() {
         Some(tree) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "shadowDrawn",
                 format!(
                     "handed {} to the commit that asked from {}",
@@ -113,7 +113,7 @@ pub(crate) async fn answer_request(
             // ```ts
             // stepOf(shared.board.directory, 'service/request-decoded', request.id);
             // ```
-            crate::service_step_instants::step_of(
+            crate::service::service_step_instants::step_of(
                 shared.board.directory.as_path(),
                 "service/request-decoded",
                 request.id.as_str(),
@@ -136,7 +136,7 @@ pub(crate) async fn answer_request(
                 //  looks them up by its record's id, so each push speaks and searches with the values of the command that asked
                 //  for it (`service_push_programs_held_in_memory`).
                 for (id, programs) in push_programs {
-                    crate::service_push_programs_held_in_memory::remember(
+                    crate::service::service_push_programs_held_in_memory::remember(
                         git_dir.as_path(),
                         id.as_str(),
                         programs,
@@ -158,7 +158,7 @@ pub(crate) async fn answer_request(
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             Some(false) => {
                 for id in records {
-                    crate::service_push_programs_held_in_memory::forget(
+                    crate::service::service_push_programs_held_in_memory::forget(
                         git_dir.as_path(),
                         id.as_str(),
                     );
@@ -184,7 +184,7 @@ pub(crate) async fn answer_request(
         }) => match is_foreign(shared, git_dir.clone()).await {
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             // Nothing is answered: the compile is a job of the blocking pool, and the connection closes with this function.
-            Some(false) => crate::service_rules_precompile::warm_in_background(repository),
+            Some(false) => crate::landing::service_rules_precompile::warm_in_background(repository),
             None => tell_unavailable(write_half).await,
         },
         Ok(ClientMessage::Withdraw {

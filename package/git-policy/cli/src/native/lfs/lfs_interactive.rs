@@ -20,39 +20,30 @@
 //! const stop = await uploadBeforePush({ prefix, region, realGit, environment, overlay, settings }); if (stop !== undefined) return stop;
 //! ```
 
-/// The wait a question that shows no sign of work is ended by,
-/// and its grace.
-use crate::bounded_push::STOP_GRACE;
-use crate::bounded_query::{
-    query_window,
-    run_bounded_query,
-};
 /// The invocation's directory option.
-use crate::commit_command::effective_directory;
+use crate::commit::commit_command::effective_directory;
 /// The builder of real-Git commands.
-use crate::forwarding::git_command;
-/// The repository found from the files.
-use crate::git_system_config::with_real_git;
+use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::hooks_off::StartOwner;
+use crate::invocation::hooks_off::StartOwner;
 /// What to upload.
 /// What to upload,
 /// and the destination branches the push's discovery already read.
-use crate::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Narrows the plan to the objects the push introduces.
-use crate::lfs_object_plan::narrow_plan;
+use crate::lfs::lfs_object_plan::narrow_plan;
 /// The refusal texts.
-use crate::lfs_pre_push::plan_failed_message;
+use crate::lfs::lfs_pre_push::plan_failed_message;
 /// The pre-check that the program can start.
-use crate::lfs_push_precheck::lfs_refusal;
+use crate::lfs::lfs_push_precheck::lfs_refusal;
 /// The upload itself.
-use crate::lfs_upload::{
+use crate::lfs::lfs_upload::{
     run_upload_interactive,
     submodule_notice,
 };
-use crate::lfs_upload_plan::{
+use crate::lfs::lfs_upload_plan::{
     GitQuery,
     PlanError,
     Settings,
@@ -60,7 +51,16 @@ use crate::lfs_upload_plan::{
     plan_upload,
     read_settings,
 };
-use crate::repo_read_layout::read_layout_after_success_for;
+/// The wait a question that shows no sign of work is ended by,
+/// and its grace.
+use crate::push::bounded_push::STOP_GRACE;
+use crate::push::bounded_query::{
+    query_window,
+    run_bounded_query,
+};
+/// The repository found from the files.
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_layout::read_layout_after_success_for;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.

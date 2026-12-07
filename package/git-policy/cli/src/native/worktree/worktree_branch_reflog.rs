@@ -29,7 +29,7 @@
 //! branchMovedOnto(commonDir, 'refs/heads/main', 'dfc6c4e...'); // false for a branch created there
 //! ```
 
-use crate::plain_file::read_plain_file;
+use crate::foundation::plain_file::read_plain_file;
 use std::path::{
     Path,
     PathBuf,

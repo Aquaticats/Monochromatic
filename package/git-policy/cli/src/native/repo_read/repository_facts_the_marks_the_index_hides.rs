@@ -23,14 +23,8 @@
 //! //   => { assumeUnchanged: ['f.txt'], skipWorktree: [] }
 //! ```
 
-/// The top of the worktree,
-///  which is where the entries' paths are read from.
-use crate::repository_facts_abort_discard_worktree_entries::worktree_top;
-/// The provider whose Git,
-///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
 /// The bound on one query's arguments and the exact bytes of a path in a text.
-use crate::rule_worktree_dirty::{
+use crate::command::rule_worktree_dirty::{
     IGNORED_PATHS_QUERY_BYTES,
     nul_separated_paths,
 };
@@ -38,9 +32,15 @@ use crate::rule_worktree_dirty::{
 ///  a tab,
 ///  a space and a newline.
 /// The marks one form writes over.
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// The top of the worktree,
+///  which is where the entries' paths are read from.
+use crate::repo_read::repository_facts_abort_discard_worktree_entries::worktree_top;
+/// The provider whose Git,
+///  global options and environment answer the queries.
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// The one entry of a `git ls-files --stage -v -z` answer this reading keeps.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     WorkNoStatusNames,
 };
@@ -237,7 +237,7 @@ pub(super) fn index_work_no_status_names(
     };
     let arguments: Vec<OsString> =
         marked_entries_arguments(facts.global_prefix.as_slice(), top.as_path());
-    let listing: crate::git_metadata::MetadataOutput =
+    let listing: crate::repo_read::git_metadata::MetadataOutput =
         facts.query(arguments, "the entries the index marks hide")?;
     if !listing.success {
         return Err(failed(&listing, "the entries the index marks hide"));
@@ -385,7 +385,7 @@ fn held_object(
         arguments.push(OsString::from(token));
     }
     arguments.push(OsString::from(text(object)));
-    let answer: crate::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::git_metadata::MetadataOutput =
         facts.query(arguments, "the object an entry the index marks holds")?;
     if !answer.success {
         return Err(failed(&answer, "the object an entry the index marks holds"));
@@ -421,7 +421,7 @@ fn hashed(
     for entry in chunk {
         arguments.push(native_path(entry.path.as_slice()));
     }
-    let answer: crate::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::git_metadata::MetadataOutput =
         facts.query(arguments, "the objects the worktree holds")?;
     if !answer.success {
         return Err(failed(&answer, "the objects the worktree holds"));
@@ -475,7 +475,7 @@ fn record(
 /// function failed(answer: MetadataOutput, fact: string): string;
 /// ```
 pub(super) fn failed(
-    answer: &crate::git_metadata::MetadataOutput,
+    answer: &crate::repo_read::git_metadata::MetadataOutput,
     fact: &str,
 ) -> String {
     let detail: String = String::from_utf8_lossy(answer.stderr.as_slice())

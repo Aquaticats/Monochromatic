@@ -150,10 +150,11 @@ pub fn admit_attach(
 ) -> Result<(), AdmissionRefusal> {
     let admitted: Result<(), AdmissionRefusal> = compare(record, expectation);
     match &admitted {
-        Ok(()) => {
-            crate::diagnostic_log::debug(TAG, "admitted an attach on this boot's readiness record")
-        }
-        Err(refusal) => crate::diagnostic_log::warn(TAG, refusal.message().as_str()),
+        Ok(()) => crate::foundation::diagnostic_log::debug(
+            TAG,
+            "admitted an attach on this boot's readiness record",
+        ),
+        Err(refusal) => crate::foundation::diagnostic_log::warn(TAG, refusal.message().as_str()),
     }
     return admitted;
 }

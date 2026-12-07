@@ -21,7 +21,7 @@
 //! const removed = await directory.empty(); // removes them, leaving the directory
 //! ```
 /// The system calls this walk is built from.
-use crate::discarded_store_calls_by_descriptor::{
+use crate::conflict::discarded_store_calls_by_descriptor::{
     identity_in,
     is_directory,
     names_inside,
@@ -32,7 +32,7 @@ use crate::discarded_store_calls_by_descriptor::{
 };
 /// The identity of a directory,
 /// the walk's depth bound and what a walk left.
-use crate::discarded_store_records::{
+use crate::conflict::discarded_store_records::{
     Identity,
     Interrupted,
     MAX_DEPTH,

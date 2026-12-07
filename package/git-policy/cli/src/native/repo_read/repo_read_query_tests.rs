@@ -13,14 +13,14 @@
 //! a decisive configuration key) is declined.
 
 use super::*;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::os::unix::ffi::OsStringExt;
 use std::path::Path;
 
@@ -873,10 +873,10 @@ fn the_changes_of_a_commit_are_found_without_reading_the_unchanged_directories()
                 "--no-abbrev",
                 head.as_str(),
             ];
-            let before =
-                crate::repo_read_pack::DECODED_TOTAL.load(std::sync::atomic::Ordering::Relaxed);
+            let before = crate::repo_read::repo_read_pack::DECODED_TOTAL
+                .load(std::sync::atomic::Ordering::Relaxed);
             answered(root.as_path(), repo.as_path(), &shape);
-            let decoded = crate::repo_read_pack::DECODED_TOTAL
+            let decoded = crate::repo_read::repo_read_pack::DECODED_TOTAL
                 .load(std::sync::atomic::Ordering::Relaxed)
                 - before;
             // Positive control: the repository has more directories than the changed path is deep, so reading all of both trees would
@@ -918,7 +918,7 @@ fn with_index_extension(
     extended.extend_from_slice(signature);
     extended.extend_from_slice(&(body.len() as u32).to_be_bytes());
     extended.extend_from_slice(body);
-    let digest: [u8; 20] = crate::subvolume_sha::sha1(extended.as_slice());
+    let digest: [u8; 20] = crate::subvolume::subvolume_sha::sha1(extended.as_slice());
     assert_eq!(
         digest.len(),
         trailer.len(),
@@ -1080,7 +1080,7 @@ fn the_index_extensions_git_reads_silently_are_answered() {
     with_index_extension(
         repo.join(".git/index").as_path(),
         b"FSMN",
-        crate::index_fsmonitor::write_fsmonitor(b"token", &[]).as_slice(),
+        crate::index::index_fsmonitor::write_fsmonitor(b"token", &[]).as_slice(),
     );
     assert_eq!(
         git_output(repo.as_path(), &["ls-files", "--stage", "-z"]).stderr,
@@ -1143,7 +1143,7 @@ fn an_offset_table_version_git_words_is_left_to_git() {
     let body = extension_body(written.as_slice(), b"IEOT");
     let mut version_two = written[..written.len() - 20].to_vec();
     version_two[body + 3] = 2;
-    let digest: [u8; 20] = crate::subvolume_sha::sha1(version_two.as_slice());
+    let digest: [u8; 20] = crate::subvolume::subvolume_sha::sha1(version_two.as_slice());
     version_two.extend_from_slice(digest.as_slice());
     std::fs::write(index.as_path(), version_two).expect("write the index");
     let threaded = git_output(

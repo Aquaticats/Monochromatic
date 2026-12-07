@@ -90,7 +90,7 @@ use super::zfs_checks::{
 };
 /// This process's mount table,
 /// read by the file that owns its grammar and its bound.
-use crate::fs_mount_options::the_mount_rows_on_this_machine;
+use crate::subvolume::fs_mount_options::the_mount_rows_on_this_machine;
 /// The path one registration's `gitdir` file names,
 /// read by the folder that owns the record.
 use crate::worktree_clone_binding_record::registration_gitdir::{
@@ -200,7 +200,7 @@ impl CloneFactsReads for LiveCloneFactsReads {
         );
     }
 
-    fn mount_rows(&self) -> Vec<crate::fs_mount_options::MountFacts> {
+    fn mount_rows(&self) -> Vec<crate::subvolume::fs_mount_options::MountFacts> {
         // A table nobody read lists no mount, so no staging bind is named from
         // it; the state line's own reading of the same table answers unknown
         // where the table could not be read at all.

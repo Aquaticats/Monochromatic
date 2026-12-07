@@ -21,18 +21,18 @@ use super::candidate_reader::OBJECT_MISSING_PREFIX;
 use super::candidate_reader::ObjectReader;
 /// Import the reply shape a window and a single read both hand in,
 ///  and the object kinds a reply can name.
-use crate::candidate_batch::{
+use crate::candidate::candidate_batch::{
     BatchReply,
     ObjectKind,
 };
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the validated object name that reply answers,
 ///  from the file that defines it rather than from the reader's own import.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
 /// What:
 ///  `Rc<T>` is a shared,
 ///  read-only handle to one heap value,
@@ -118,7 +118,7 @@ impl ObjectReader {
                         "monochromatic-git-policy-cli did not read the whole of object {} because the check reads at most {} bytes at a time and it declares {} bytes. \
                          No candidate content was read from it. If it is text a check should read, split it; the commit goes on and reports the check it skipped.",
                         object.as_str(),
-                        crate::candidate_batch::CONTENT_CEILING,
+                        crate::candidate::candidate_batch::CONTENT_CEILING,
                         size
                     )
                     .as_str(),

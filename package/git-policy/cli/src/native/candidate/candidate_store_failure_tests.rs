@@ -21,16 +21,16 @@ use super::tests::{
     store_with,
     write,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_version::CandidateSource;
-use crate::test_support::{
+use crate::candidate::candidate_version::CandidateSource;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -63,7 +63,7 @@ fn unmerged_index_is_refused() {
         &["commit", "--quiet", "--all", "--message=main"],
     );
     let merge: std::process::Output =
-        crate::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+        crate::testing::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
     assert!(!merge.status.success(), "the merge must conflict");
     let mut subject: CandidateStore = store(repo.as_path());
     let error: CandidateError = subject

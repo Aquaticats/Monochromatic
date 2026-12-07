@@ -14,9 +14,9 @@
 
 /// The processes below the push,
 /// and the identity of each.
-use crate::process_tree::TreeMember;
+use crate::process::process_tree::TreeMember;
 /// The sockets a process holds.
-use crate::tcp_sockets::socket_inodes_of;
+use crate::push::tcp_sockets::socket_inodes_of;
 
 /// What one look at one process found:
 /// the bytes it moved since the look before,

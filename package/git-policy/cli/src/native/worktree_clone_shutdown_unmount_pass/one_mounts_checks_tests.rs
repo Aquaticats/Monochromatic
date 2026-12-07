@@ -29,7 +29,7 @@
 //! ```
 
 use super::verify_the_mount;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::FreshSlotLookup;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;

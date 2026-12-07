@@ -33,7 +33,7 @@
 //! ```
 
 /// The records a command leaves behind.
-use crate::merge_isolation_journal::list_merge_intents;
+use crate::merge::merge_isolation_journal::list_merge_intents;
 use std::path::{
     Path,
     PathBuf,

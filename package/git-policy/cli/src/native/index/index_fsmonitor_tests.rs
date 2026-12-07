@@ -21,7 +21,7 @@ fn both_versions_read_and_version_two_is_written() {
     old.extend_from_slice(&1u32.to_be_bytes());
     old.extend_from_slice(&1_700_000_000_000_000_000u64.to_be_bytes());
     let mut bitmap: Vec<u8> = Vec::new();
-    crate::index_ewah::Ewah::from_bits(&[2]).serialize(&mut bitmap);
+    crate::index::index_ewah::Ewah::from_bits(&[2]).serialize(&mut bitmap);
     old.extend_from_slice(&(bitmap.len() as u32).to_be_bytes());
     old.extend_from_slice(bitmap.as_slice());
     assert_eq!(

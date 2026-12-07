@@ -20,10 +20,10 @@
 
 /// The mode a candidate carries,
 ///  which the installed wrapper's fix records beside each correction.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// What the file being replaced had:
 ///  its permission bits and owner.
-use crate::direct_fix_install_writes::Kept;
+use crate::policy::direct_fix_install_writes::Kept;
 /// `PathBuf` is an owned filesystem path of raw bytes (sibling `&Path` borrows).
 use std::path::PathBuf;
 /// `Rc<T>` is a shared,

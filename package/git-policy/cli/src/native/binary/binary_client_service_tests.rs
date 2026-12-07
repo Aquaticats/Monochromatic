@@ -81,7 +81,7 @@ fn finished_batches(fixture: &Fixture) -> usize {
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension == git_policy_cli::service_journal::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .count();
@@ -425,7 +425,8 @@ fn service_with_git_and_variables_and_stderr(
     stderr: Stdio,
 ) -> Held {
     let runtime: PathBuf = runtime_for(name);
-    let socket: PathBuf = git_policy_cli::service_instance::socket_for(runtime.as_path(), git_dir);
+    let socket: PathBuf =
+        git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir);
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let mut command: Command = super::support::service_command();
     command
@@ -434,7 +435,9 @@ fn service_with_git_and_variables_and_stderr(
         .arg("--path")
         .arg(&socket)
         .arg("--instance")
-        .arg(git_policy_cli::service_instance::instance_of(git_dir))
+        .arg(git_policy_cli::service::service_instance::instance_of(
+            git_dir,
+        ))
         .arg("--git")
         .arg(git_program)
         .env_clear()

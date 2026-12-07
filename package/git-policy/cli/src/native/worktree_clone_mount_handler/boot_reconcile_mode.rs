@@ -43,8 +43,10 @@ use super::sweep_configuration::{
 };
 use super::sweep_dataset_reader::ZfsDatasetReader;
 use super::sweep_first_attach::LiveFirstAttach;
-use super::sweep_one_clone::LiveStandingMounts;
-use super::sweep_one_clone::SweepContext;
+use super::sweep_one_clone::{
+    LiveStandingMounts,
+    SweepContext,
+};
 use super::sweep_preconditions::{
     BootFacts,
     PreparedBoot,
@@ -56,7 +58,7 @@ use super::sweep_run::{
     SweepRun,
     sweep,
 };
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
@@ -196,7 +198,7 @@ fn run_at_with_the_step(
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     let receipts: ReceiptsFolder = ReceiptsFolder::live();
     let claims: SlotClaimDirectory = SlotClaimDirectory::live();
-    let clock = || return crate::iso_time::now_iso();
+    let clock = || return crate::foundation::iso_time::now_iso();
     let standing: LiveStandingMounts = LiveStandingMounts::read();
     // The step asks this same reader when the walk stops at a slot that already stands on this clone's own mount, so one
     // copy of the kernel's table answers both the answer before the walk and the answer at it.
@@ -265,7 +267,7 @@ fn record_of(
         checkout_state: facts.checkout_state,
         sweep_nonce: None,
         sweep_state,
-        time: crate::iso_time::now_iso(),
+        time: crate::foundation::iso_time::now_iso(),
     };
 }
 

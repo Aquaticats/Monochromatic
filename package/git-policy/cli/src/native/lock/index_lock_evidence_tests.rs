@@ -10,7 +10,7 @@
 //! finding 3).
 
 use super::*;
-use crate::index_lock_evidence_words::{
+use crate::lock::index_lock_evidence_words::{
     DEAD_OWNER_LOCK_LEFT,
     WaitEnd,
     blocker_words,
@@ -19,12 +19,12 @@ use crate::index_lock_evidence_words::{
     proven_holder_line,
     unproven_wait_line,
 };
-use crate::index_lock_holders::Holder;
-use crate::test_support::{
+use crate::lock::index_lock_holders::Holder;
+use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::wait_ceilings::MERGE_LOCK_CEILING;
 use std::path::PathBuf;
 
 /// A lock whose change time is one second after the epoch,
@@ -613,8 +613,8 @@ fn many_unreadable_processes_are_summarized_in_the_wait_line() {
     };
     let evidence: Evidence = evidence_with(PidFile::Absent, Some(scan));
     let end: WaitEnd<'_> = WaitEnd {
-        within: crate::wait_ceilings::LANDING_LOCK_CEILING,
-        ending: crate::service_index_attempts::COMMIT_WITHDRAWN,
+        within: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        ending: crate::landing::service_index_attempts::COMMIT_WITHDRAWN,
     };
     let line: String = unproven_wait_line(Path::new("/repo/index.lock"), Some(&evidence), end);
     assert!(

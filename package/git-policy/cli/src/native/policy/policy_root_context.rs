@@ -17,23 +17,23 @@
 //! ```
 
 /// Import the candidate change kinds.
-use crate::candidate_record::CandidateChange;
+use crate::candidate::candidate_record::CandidateChange;
 /// Import the version type.
-use crate::candidate_version::CandidateVersion;
+use crate::candidate::candidate_version::CandidateVersion;
 /// Import the event form of a pathname.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the lifecycle's candidates.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;

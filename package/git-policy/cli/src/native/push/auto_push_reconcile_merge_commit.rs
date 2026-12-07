@@ -13,11 +13,23 @@
 //! const committed = await commitMerge({ git, attributed, local, remote }); // { oid, merged } | conflicting paths
 //! ```
 
-use crate::auto_push_reconcile_basics_and_limits::argv;
+use crate::merge::merge_second_pass::{
+    GitReply,
+    GitRunner,
+    Merged,
+    conflicts_of_merge_tree,
+};
+use crate::merge::merge_second_pass_tree::{
+    AttributeProbe,
+    attribute_tree_variables,
+    resolve_tree,
+};
+use crate::policy::path_bytes::path_message_text;
+use crate::push::auto_push_reconcile_basics_and_limits::argv;
 /// The ceiling each command of the pass is bounded by,
 ///  which the runner asks for before it runs one.
-use crate::auto_push_reconcile_merge_commit_answer_ceilings::answer_cap;
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_reconcile_merge_commit_answer_ceilings::answer_cap;
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
     git_command,
@@ -27,29 +39,17 @@ use crate::auto_push_single_flight::{
 /// The synchronous faces of the two single questions,
 /// which only the control that compares the two faces still asks.
 #[cfg(test)]
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     git_output,
     run_query,
 };
-use crate::bounded_push::STOP_GRACE;
-use crate::bounded_query::{
+use crate::push::bounded_push::STOP_GRACE;
+use crate::push::bounded_query::{
     QueryOutput,
     query_window,
     run_bounded_git_awaiting,
 };
-use crate::merge_second_pass::{
-    GitReply,
-    GitRunner,
-    Merged,
-    conflicts_of_merge_tree,
-};
-use crate::merge_second_pass_tree::{
-    AttributeProbe,
-    attribute_tree_variables,
-    resolve_tree,
-};
-use crate::path_bytes::path_message_text;
-use crate::push_deadline_and_patience_settings::merge_ceiling;
+use crate::push::push_deadline_and_patience_settings::merge_ceiling;
 use std::path::{
     Path,
     PathBuf,
@@ -172,7 +172,7 @@ pub(crate) fn commit_merge(
     remote: &str,
     message: &str,
 ) -> Result<Result<CommittedMerge, Vec<String>>, SingleFlightError> {
-    return match crate::lazy_runtime::run_on_runtime(commit_merge_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(commit_merge_awaiting(
         git, local, remote, message,
     )) {
         Ok(found) => found,
@@ -293,7 +293,7 @@ pub(crate) async fn commit_merge_awaiting(
     let mut full_message = message.to_owned();
     if !second_pass_files.is_empty() {
         full_message.push_str(
-            crate::merge_second_pass_message::part_lines_block(&second_pass_files)
+            crate::merge::merge_second_pass_message::part_lines_block(&second_pass_files)
                 .unwrap_or_default()
                 .as_str(),
         );

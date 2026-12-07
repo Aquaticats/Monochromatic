@@ -17,8 +17,8 @@
 //! // { isNamespaced: true, namespaceWords: ['feat'], tailWords: ['ccc', 'push'] }
 //! ```
 
-use crate::name_description_thresholds::NAMESPACE_DELIMITERS;
-use crate::name_description_words::split_description_words;
+use crate::policy::name_description_thresholds::NAMESPACE_DELIMITERS;
+use crate::policy::name_description_words::split_description_words;
 
 /// What:
 ///  `pub(crate) struct NamespaceParts` is what one name's namespace reading answers:

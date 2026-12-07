@@ -19,21 +19,16 @@
 //! const removal = await clearAfterAFailedLandingAwaiting(context, requests, seq)
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::service_journal::{
-    OPEN_EXTENSION,
-    batch_path,
-};
-use crate::service_land_context::LandContext;
-use crate::service_protocol::CommitRequest;
+use crate::landing::service_land_context::LandContext;
 /// The synchronous reader,
 /// which the controls here compare this one with.
 #[cfg(test)]
-use crate::service_scratch_ref_names_and_values::value_of;
-use crate::service_scratch_ref_names_and_values::{
+use crate::landing::service_scratch_ref_names_and_values::value_of;
+use crate::landing::service_scratch_ref_names_and_values::{
     RefValue,
     ScratchRefRemoval,
     kept_ref,
@@ -45,15 +40,20 @@ use crate::service_scratch_ref_names_and_values::{
 /// The synchronous face of each removal,
 /// which the controls here compare this one with.
 #[cfg(test)]
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::transaction_git::{
+use crate::service::service_journal::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_protocol::CommitRequest;
+use crate::service::wait_ceilings::LANDING_STATE_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     NO_REFLOG_SETTING,
 };
-use crate::wait_ceilings::LANDING_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,
@@ -163,7 +163,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
             crate::service_log!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
-                crate::service_timing::in_the_repository_at(repository)
+                crate::service::service_timing::in_the_repository_at(repository)
             );
         }
     }
@@ -187,7 +187,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
         crate::service_log!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
-            crate::service_timing::in_the_repository_at(repository)
+            crate::service::service_timing::in_the_repository_at(repository)
         );
         return ScratchRefRemoval::Removed;
     }

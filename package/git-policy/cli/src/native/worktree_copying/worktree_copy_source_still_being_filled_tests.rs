@@ -4,8 +4,8 @@
 //! and the line the person reads names both worktrees and the commands that copy later.
 
 use super::*;
-use crate::fs_beneath::ObjectId;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     git,
@@ -13,30 +13,30 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_add_binding::Binding;
-use crate::worktree_copy_journal::{
+use crate::worktree::worktree_add_binding::Binding;
+use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     ensure_journal_root,
 };
-use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     CopySelection,
     STAGE_PREFIX,
 };
-use crate::worktree_copy_stage::{
+use crate::worktree_copying::worktree_copy_stage::{
     new_stage_container,
     stage_ignored_snapshot,
 };
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage,
     claim_stage_for_add_as,
 };
-use crate::worktree_copy_unfilled_record::remember_unfilled;
+use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
 
 /// A repository with an ignored `cache` directory and one linked worktree `source`,
 /// returned with the canonical source root,
@@ -371,7 +371,8 @@ fn ended_record_of(
 ///  Two records of one worktree must name the same object,
 ///  or a reader treats them as two worktrees.
 fn identity_of(worktree: &Path) -> ObjectId {
-    return crate::worktree_add_binding::path_identity(worktree).expect("the worktree's identity");
+    return crate::worktree::worktree_add_binding::path_identity(worktree)
+        .expect("the worktree's identity");
 }
 
 /// A copy that ended before it was whole leaves its record naming the worktree it did not fill,
@@ -387,7 +388,7 @@ fn a_source_a_copy_ended_unfilled_is_not_staged_from() {
     let journal: PathBuf = ensure_journal_root(common.as_path())
         .expect("journal root")
         .join("0123456789abcdef.json");
-    let identity: ObjectId = crate::worktree_add_binding::path_identity(source.as_path())
+    let identity: ObjectId = crate::worktree::worktree_add_binding::path_identity(source.as_path())
         .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
@@ -418,7 +419,7 @@ fn a_moved_source_a_copy_ended_in_is_not_staged_from() {
     let journal: PathBuf = ensure_journal_root(common.as_path())
         .expect("journal root")
         .join("0123456789abcdef.json");
-    let identity: ObjectId = crate::worktree_add_binding::path_identity(source.as_path())
+    let identity: ObjectId = crate::worktree::worktree_add_binding::path_identity(source.as_path())
         .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
@@ -629,7 +630,8 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
     // ```ts
     // const quotedTopic = operandAfterTheEndOfOptions(Buffer.from('/repo/topic'));
     // ```
-    let quoted_topic: String = crate::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+    let quoted_topic: String =
+        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -655,7 +657,8 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
     // ```ts
     // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
     // ```
-    let quoted_topic: String = crate::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+    let quoted_topic: String =
+        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),

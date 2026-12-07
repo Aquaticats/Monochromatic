@@ -32,15 +32,15 @@ use super::support::{
     run_wrapped,
     start_fixture_service,
 };
-use git_policy_cli::service_fault::FAULT_VARIABLE;
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     DONE,
     HELD,
     WorkItem,
     WorkKind,
     state_directory,
 };
+use git_policy_cli::service::service_fault::FAULT_VARIABLE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{

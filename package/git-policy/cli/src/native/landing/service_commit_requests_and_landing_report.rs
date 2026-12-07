@@ -15,17 +15,23 @@
 //! requestForGitBuilt(...); requestForEmbedded(...); reportLanding(...)
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
 /// The marker lines a committed file still holds,
 /// and the line about an operation left open.
-use crate::conflict_markers::{
+use crate::conflict::conflict_markers::{
     open_operation_line,
     paths_with_markers,
 };
-use crate::landed_summary::{
+/// Standard error as a stream whose lines a thread of their own writes,
+/// so a reader that stopped draining holds neither the landing's report nor the command.
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
+use crate::landing::landed_summary::{
     amend_lands_as_new_note,
     rebuilt_note,
     short_name,
@@ -33,26 +39,20 @@ use crate::landed_summary::{
     summary_line,
 };
 /// The commit an amend makes when the branch moved under it.
-use crate::service_amend_replayed::AmendedCommit;
-use crate::service_commit_input_notes_and_embedded_commit::{
+use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     print_note,
     print_summary,
 };
-use crate::service_prepare::{
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::CommitRequest;
-/// Standard error as a stream whose lines a thread of their own writes,
-/// so a reader that stopped draining holds neither the landing's report nor the command.
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
-};
+use crate::service::service_protocol::CommitRequest;
 /// The kind of operation a commit concludes.
-use crate::transaction_journal::Conclusion;
-use crate::worktree_completion::install_added_worktree_files;
+use crate::transaction::transaction_journal::Conclusion;
+use crate::worktree::worktree_completion::install_added_worktree_files;
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -95,7 +95,7 @@ pub(crate) fn request_for_embedded(
         captured: ready.captured_at,
         // The command that will run this commit's post-commit gate, named so the push record the service holds for the commit
         //  can be settled by a later command when this one is gone (`held_push_holder_and_verdict.rs`).
-        holder: crate::held_push_holder_and_verdict::this_command(),
+        holder: crate::landing::held_push_holder_and_verdict::this_command(),
         programs: None,
         // The private index the preparation staged this commit's selection into, which the landing carries its stat data from
         //  (`index_reset_worktree_stat_carried.rs`).
@@ -248,7 +248,9 @@ pub(crate) fn report_landing(
 /// ```ts
 /// const messageStop = (error: { 0: string }) => new TransactionStop(error[0]);
 /// ```
-pub(crate) fn message_stop(error: crate::recovery_error::RecoveryError) -> TransactionStop {
+pub(crate) fn message_stop(
+    error: crate::transaction::recovery_error::RecoveryError
+) -> TransactionStop {
     return TransactionStop::Message(error.0);
 }
 

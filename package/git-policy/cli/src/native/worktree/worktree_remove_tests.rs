@@ -6,7 +6,7 @@
 //!  removal of a clean subvolume worktree (where the mount allows it) and every case that must be left to Git.
 
 use super::*;
-// What:     `use crate::worktree_command_facts::RemovePlan;` imports the record of the
+// What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the record of the
 //           one `git worktree remove` a control's request serves.
 // Why:      The control builds requests itself, so it names the plan's type rather
 //           than reading one the release code made.
@@ -15,23 +15,23 @@ use super::*;
 // ```ts
 // import type { RemovePlan } from '../worktree_command_facts';
 // ```
-use crate::fs_btrfs_ioctl::{
+use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_id,
 };
-use crate::fs_btrfs_test_support::{
+use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_command_facts::RemovePlan;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::RemovePlan;
 use std::path::{
     Path,
     PathBuf,
@@ -559,7 +559,7 @@ fn a_worktree_holding_a_nested_worktree(root: &Path) -> (PathBuf, PathBuf, PathB
 /// const pool = aSnapshotAhead(admin); // the pool folder, with one member holding one file
 /// ```
 fn a_snapshot_ahead(admin: &Path) -> PathBuf {
-    let pool: PathBuf = crate::worktree_snapshot_ahead::pool_folder(admin);
+    let pool: PathBuf = crate::worktree::worktree_snapshot_ahead::pool_folder(admin);
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the pool");
     let member: PathBuf = pool.join(".cli-git-worktree-ahead-0123456789abcdef-000001a1cae683dc-0123456789abcdef0123456789abcdef");
     subvolume_create_at(member.as_path()).expect("a snapshot the wrapper made ahead of an add");
@@ -814,8 +814,10 @@ fn btrfs_a_snapshot_ahead_is_left_for_the_service_instead_of_destroyed_by_the_re
     );
     let common: PathBuf = repo.join(".git");
     let left: Vec<PathBuf> = entries_with_prefix(
-        crate::worktree_removal_clears_the_ahead_pool::common_data_folder(common.as_path())
-            .as_path(),
+        crate::worktree::worktree_removal_clears_the_ahead_pool::common_data_folder(
+            common.as_path(),
+        )
+        .as_path(),
         "cli-git-deleting-",
     );
     assert_eq!(
@@ -828,7 +830,8 @@ fn btrfs_a_snapshot_ahead_is_left_for_the_service_instead_of_destroyed_by_the_re
         b"the worktree's own file\n",
         "nothing of the snapshot was deleted"
     );
-    let pending: PathBuf = crate::service_work::work_directory(common.as_path()).join("pending");
+    let pending: PathBuf =
+        crate::landing::service_work::work_directory(common.as_path()).join("pending");
     let records: String = entries_with_prefix(pending.as_path(), "subvolume-delete-")
         .iter()
         .filter_map(|path| return std::fs::read_to_string(path).ok())
@@ -885,7 +888,9 @@ fn btrfs_a_pending_deletion_inside_a_worktree_is_taken_with_the_removal() {
         subvolume_id(&held_leftover, unmade.as_path()).expect("its id")
     };
     let leftover: PathBuf = outer.join(".claude/worktrees").join(
-        crate::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name(leftover_id),
+        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name(
+            leftover_id,
+        ),
     );
     std::fs::rename(unmade.as_path(), leftover.as_path()).expect("the name a hand-over gives it");
     std::fs::write(
@@ -968,7 +973,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let plan: RemovePlan = plan_for(&worktree);
     let emptied: PathBuf = volume.clone();
-    crate::subvolume_remove_listing_test_support::act_after_the_around_pass(
+    crate::subvolume::subvolume_remove_listing_test_support::act_after_the_around_pass(
         move |_target: &Path| {
             // The volume the pass went around is emptied and its root removed, as another command's `btrfs subvolume delete` of an
             //  emptied one does: the kernel allows `rmdir` of an empty subvolume root.
@@ -984,7 +989,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    crate::subvolume_remove_listing_test_support::stop_acting();
+    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
     assert!(
         ended.starts_with("RemovedAroundNothingLeft"),
@@ -1019,7 +1024,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let plan: RemovePlan = plan_for(&worktree);
     let emptied: PathBuf = volume.clone();
-    crate::subvolume_remove_listing_test_support::act_after_the_around_pass(
+    crate::subvolume::subvolume_remove_listing_test_support::act_after_the_around_pass(
         move |_target: &Path| {
             std::fs::remove_file(emptied.join("precious.txt"))
                 .expect("the file the person put there");
@@ -1033,7 +1038,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    crate::subvolume_remove_listing_test_support::stop_acting();
+    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
     assert!(
         ended.starts_with("RemovedAroundNothingLeft"),
@@ -1262,18 +1267,20 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         .next()
         .expect("one registration")
         .file_name();
-    let admin_identity = crate::fs_beneath::identity_of(
-        &crate::fs_beneath::open_root(common_dir.join("worktrees").join(id.as_os_str()).as_path())
-            .expect("the registration"),
+    let admin_identity = crate::subvolume::fs_beneath::identity_of(
+        &crate::subvolume::fs_beneath::open_root(
+            common_dir.join("worktrees").join(id.as_os_str()).as_path(),
+        )
+        .expect("the registration"),
     )
     .expect("its identity");
-    let worktree_identity = crate::fs_beneath::identity_of(
-        &crate::fs_beneath::open_root(worktree.as_path()).expect("the worktree"),
+    let worktree_identity = crate::subvolume::fs_beneath::identity_of(
+        &crate::subvolume::fs_beneath::open_root(worktree.as_path()).expect("the worktree"),
     )
     .expect("its identity");
-    crate::worktree_removal_around_begun::record_around_begun(
+    crate::worktree::worktree_removal_around_begun::record_around_begun(
         common_dir.as_path(),
-        crate::worktree_removal_around_begun::WhichRemoval {
+        crate::worktree::worktree_removal_around_begun::WhichRemoval {
             id: id.as_os_str(),
             admin: admin_identity,
             worktree: worktree_identity,
@@ -1284,14 +1291,14 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
     for tracked in ["tracked.txt", ".gitignore"] {
         std::fs::remove_file(worktree.join(tracked)).expect("an entry the pass removed");
     }
-    let _ = crate::diagnostic_log::take_lines_written();
+    let _ = crate::foundation::diagnostic_log::take_lines_written();
     let outcome: RemoveOutcome = remove_subvolume_worktree(&RemoveRequest {
         context: &git_context(),
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    let written: String = crate::diagnostic_log::take_lines_written().join("\n");
+    let written: String = crate::foundation::diagnostic_log::take_lines_written().join("\n");
     assert!(
         matches!(outcome, RemoveOutcome::RemovedAround(_)),
         "the resume finishes the removal: {outcome:?}"

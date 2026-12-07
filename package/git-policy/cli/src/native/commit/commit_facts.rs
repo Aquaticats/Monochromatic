@@ -17,32 +17,32 @@
 //! ```
 
 /// Errors of the candidate layer.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// The prediction entry point and the request kinds.
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
     prepare_candidates,
 };
-/// Rule facts.
-use crate::repository_facts::RepositoryFacts;
-/// What one abort form would discard besides the operation's own state.
-use crate::repository_facts_abort_discard::AbortDiscard;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_sequencer::SequencerState;
+use crate::command::rule_add_explicit::StagedSelection;
 /// The discarding-command forms.
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::rule_worktree_dirty::DirtyScope;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_worktree_dirty::DirtyScope;
 /// Which index marks one form writes over.
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_sequencer::SequencerState;
+/// Rule facts.
+use crate::repo_read::repository_facts::RepositoryFacts;
+/// What one abort form would discard besides the operation's own state.
+use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The shapes the hidden-work questions answer with.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::{
     OsStr,
     OsString,

@@ -1,12 +1,12 @@
 //! Controls for the record of one stop of the scratch `git commit`.
 
 use super::*;
-use crate::scratch_step_stall_decided_once::{
+use crate::commit::scratch_step_stall_decided_once::{
     HeldProgram,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-use crate::scratch_step_stop_words::stop_words;
+use crate::commit::scratch_step_stop_words::stop_words;
 
 /// The usual ceiling a control gives a commit.
 const THE_USUAL_CEILING: Duration = Duration::from_secs(60);

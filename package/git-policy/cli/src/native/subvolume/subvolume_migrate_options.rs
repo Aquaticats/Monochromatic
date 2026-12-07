@@ -14,7 +14,7 @@
 //! type Verdict = { kind: 'migrated' } | { kind: 'already' } | { kind: 'dry-run' } | { kind: 'refused'; refusals: Refusal[] };
 //! ```
 
-use crate::subvolume_preflight::Refusal;
+use crate::subvolume::subvolume_preflight::Refusal;
 
 /// What:
 ///  What the person asked for the migration to do.

@@ -24,30 +24,30 @@
 //! ```
 
 /// Import the candidate's mode.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// Import the candidate change kinds.
-use crate::candidate_record::CandidateChange;
+use crate::candidate::candidate_record::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the event form of a pathname.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the lossy text of a pathname for the library's messages.
-use crate::path_bytes::path_message_text;
+use crate::policy::path_bytes::path_message_text;
 /// Import the lifecycle's candidates.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The shared rule:
 ///  its entry for a manifest's bytes,
 ///  its entry for a file name alone,

@@ -79,7 +79,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::release_sources_in;
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     real_roots,
     source_root,
@@ -1069,8 +1069,8 @@ fn every_printed_command_ends_its_options_before_the_operand_a_person_named() {
     assert!(
         found.is_empty(),
         "a value a printed command names is read by the program as an option when it begins with a dash, so every \
-         printed command builds its operand part through `crate::shell_quote::operand_after_the_end_of_options`, or \
-         through `crate::shell_quote::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
+         printed command builds its operand part through `crate::worktree::shell_quote::operand_after_the_end_of_options`, or \
+         through `crate::worktree::shell_quote::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
          word before the value; a place that must stay goes on `KEPT_PLACES` under the class whose reason keeps it, \
          and the list only shrinks (issue 6832):\n{}",
         found.join("\n")
@@ -1133,8 +1133,9 @@ fn every_listed_file_is_a_release_source() {
 /// so a check that stopped reading or a list that stopped being compared fails here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-command-operands");
-    crate::source_scan_tests::write_tree(
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-command-operands");
+    crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[
             (
@@ -1143,7 +1144,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
             ),
             (
                 "built.rs",
-                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = crate::shell_quote::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
+                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = crate::worktree::shell_quote::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
             ),
             (
                 "marked.rs",
@@ -1155,7 +1156,9 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
     let found: Vec<String> = findings_in(
         placeholders_no_mark_protects(
             root.as_path(),
-            &[crate::source_scan_tests::release_root("lib.rs")],
+            &[crate::source_guard::source_scan_tests::release_root(
+                "lib.rs",
+            )],
         )
         .expect("the fixture")
         .as_slice(),
@@ -1168,7 +1171,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
         )],
         "one command is planted bare, one builds its operand and one writes the mark itself"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A command that prints its program from a name is read too,
@@ -1177,8 +1180,8 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
 #[test]
 fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("source-guard-command-program-word");
-    crate::source_scan_tests::write_tree(
+        crate::testing::test_support::fixture("source-guard-command-program-word");
+    crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[
             (
@@ -1187,7 +1190,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
             ),
             (
                 "quoted_program.rs",
-                "pub fn said(program: &str) -> String {\n    let quoted_program: String = crate::shell_quote::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
+                "pub fn said(program: &str) -> String {\n    let quoted_program: String = crate::worktree::shell_quote::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
             ),
             ("lib.rs", "pub mod bare_program;\npub mod quoted_program;\n"),
         ],
@@ -1195,7 +1198,9 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
     let found: Vec<String> = findings_in(
         placeholders_no_mark_protects(
             root.as_path(),
-            &[crate::source_scan_tests::release_root("lib.rs")],
+            &[crate::source_guard::source_scan_tests::release_root(
+                "lib.rs",
+            )],
         )
         .expect("the fixture")
         .as_slice(),
@@ -1208,7 +1213,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
         )],
         "the program printed from a name is read, and the one the quoter spelled is not a finding"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A file that prints one more placeholder than the list gives it is a finding,
@@ -1216,8 +1221,8 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
 #[test]
 fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("source-guard-command-operands-count");
-    crate::source_scan_tests::write_tree(
+        crate::testing::test_support::fixture("source-guard-command-operands-count");
+    crate::source_guard::source_scan_tests::write_tree(
         root.as_path(),
         &[(
             "twice.rs",
@@ -1227,7 +1232,9 @@ fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
     let found: Vec<String> = findings_in(
         placeholders_no_mark_protects(
             root.as_path(),
-            &[crate::source_scan_tests::release_root("twice.rs")],
+            &[crate::source_guard::source_scan_tests::release_root(
+                "twice.rs",
+            )],
         )
         .expect("the fixture")
         .as_slice(),
@@ -1240,7 +1247,7 @@ fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
         )],
         "both commands of one file are counted"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A listed file that prints no such placeholder any more is a finding,

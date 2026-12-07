@@ -3,10 +3,10 @@
 //! and every leftover of a use is refused by name.
 
 use super::*;
-use crate::commit_build_part_durations::BuildPartClock;
-use crate::shadow_create_template::ShadowTemplate;
-use crate::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::test_support::{
+use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -58,8 +58,9 @@ fn repository_of(root: &Path) -> PathBuf {
 /// The facts of a repository's shadow.
 fn template_of(repo: &Path) -> ShadowTemplate {
     let context = git_context();
-    let layout = crate::capture_invocation::capture_invocation_layout(&context, repo, false)
-        .expect("layout");
+    let layout =
+        crate::commit::capture_invocation::capture_invocation_layout(&context, repo, false)
+            .expect("layout");
     return ShadowTemplate::of(&context, &layout).expect("template");
 }
 
@@ -269,7 +270,7 @@ fn a_claim_asks_one_link_question_of_each_shared_entry() {
     let root: PathBuf = fixture("shadow-pool-member-questions");
     let repo: PathBuf = repository_of(root.as_path());
     let template: ShadowTemplate = template_of(repo.as_path());
-    let (shared, _) = crate::shadow_links::shared_entries_of(
+    let (shared, _) = crate::shadow::shadow_links::shared_entries_of(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     )
@@ -382,7 +383,7 @@ fn a_rotation_of_the_wrappers_own_timing_log_between_the_fill_and_the_claim_refu
     let template: ShadowTemplate = template_of(repo.as_path());
     // The log itself, which a commit of this repository has already written: a member of this moment links it, and
     //  the rotation of the same log is what a later command writes beside it.
-    let log: String = String::from(crate::commit_timing::TIMING_FILE);
+    let log: String = String::from(crate::commit::commit_timing::TIMING_FILE);
     std::fs::write(template.common_dir.join(log.as_str()), b"{\"round\":1}\n")
         .expect("the wrapper's own timing log");
     let member: PathBuf = creation(root.as_path(), &template, "created");

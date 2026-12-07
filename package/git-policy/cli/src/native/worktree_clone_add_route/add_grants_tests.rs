@@ -12,14 +12,14 @@ use super::{
     THE_ADDS_OWN_STEPS,
     refuse_unless_the_decided_ones,
 };
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     ACCOUNT,
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
     grant,
     healthy_delegation,
 };
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     DelegationFacts,
     GrantPlace,
     Inheritance,

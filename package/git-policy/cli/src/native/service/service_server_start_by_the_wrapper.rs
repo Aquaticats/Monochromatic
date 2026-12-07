@@ -41,39 +41,39 @@
 //! start(server); // greeted | another-command-starts-it | did-not-greet(log)
 //! ```
 
-use crate::plain_file::read_plain_text;
-use crate::process_identity::{
+use crate::foundation::plain_file::read_plain_text;
+/// `ClientFailure` is the failure a person reads for a start that sent no greeting.
+use crate::landing::service_messages::ClientFailure;
+use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };
-use crate::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service_files_of_a_stopped_instance_note_beside_socket::note_worktree;
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_worktree;
 /// `ServiceHost` is what one command knows about this worktree's service,
 /// and what a start is handed.
-use crate::service_host_of_a_worktree::ServiceHost;
-/// `ClientFailure` is the failure a person reads for a start that sent no greeting.
-use crate::service_messages::ClientFailure;
+use crate::service::service_host_of_a_worktree::ServiceHost;
 #[cfg(test)]
-use crate::service_server::Bind;
-use crate::service_server_earlier_release_units::retire_the_earlier_release;
+use crate::service::service_server::Bind;
+use crate::service::service_server_earlier_release_units::retire_the_earlier_release;
 #[cfg(test)]
-use crate::service_server_start_greeting::waits_for_a_greeting;
-use crate::service_server_start_greeting::{
+use crate::service::service_server_start_greeting::waits_for_a_greeting;
+use crate::service::service_server_start_greeting::{
     Waited,
     accepts,
     answered,
     waits_for_a_greeting_of,
 };
-use crate::service_server_start_spawns_a_detached_process::{
+use crate::service::service_server_start_spawns_a_detached_process::{
     Detached,
     spawn,
 };
-use crate::service_server_start_through_the_manager::{
+use crate::service::service_server_start_through_the_manager::{
     SCOPE_START_EXTRA,
     probe,
     start as start_through_the_manager,
 };
-use crate::service_server_start_what_a_start_needs::{
+use crate::service::service_server_start_what_a_start_needs::{
     ServerToStart,
     StartAttempt,
 };
@@ -179,7 +179,7 @@ pub(crate) fn start_seamed(
     // ```ts
     // pointItAtThisRelease(server);
     // ```
-    crate::the_program_link_a_service_unit_runs::point_it_at_this_release(server);
+    crate::service::the_program_link_a_service_unit_runs::point_it_at_this_release(server);
     // What: What an earlier release left of this worktree goes before the address is looked at, and the socket unit that may hold it is stopped.
     // Why:  A loaded socket unit of an earlier release holds this address: the connect below would read it as another command's
     //       start, and this command would wait out its whole bound for a service that is the program an upgrade deleted.
@@ -263,7 +263,7 @@ pub(crate) fn start_seamed(
             //       reported names the manager's client and never the server, so it proves nothing about what to end; this command holds the starter marker
             //       from above, so no other command of this worktree is starting a service, and its own base start has not begun yet.
             let _ended: bool =
-                crate::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
+                crate::service::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
                     server.directory().as_path(),
                     server.instance.as_str(),
                 );
@@ -404,10 +404,10 @@ pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailur
 ///
 /// The folder could not be made private.
 fn make_the_folder_private(folder: &Path) -> std::io::Result<()> {
-    crate::private_storage::create_private_directory_all(folder)?;
-    return crate::private_storage::protect_path(
+    crate::foundation::private_storage::create_private_directory_all(folder)?;
+    return crate::foundation::private_storage::protect_path(
         folder,
-        crate::private_storage::PRIVATE_DIRECTORY_MODE,
+        crate::foundation::private_storage::PRIVATE_DIRECTORY_MODE,
     );
 }
 

@@ -9,7 +9,7 @@
 //!  so each arm is a state a person meets.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -144,7 +144,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
             "stock Git's own removal refuses a worktree with a {case}: {:?}",
             String::from_utf8_lossy(removed.stderr.as_slice())
         );
-        let context: crate::transaction_git::GitContext = git_context();
+        let context: crate::transaction::transaction_git::GitContext = git_context();
         let reading = TheLiveCleanliness {
             context: &context,
         };
@@ -190,7 +190,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
 fn a_worktree_with_changes_is_not_clean() {
     let (root, worktree, registration) = a_repository_and_its_worktree("cleanliness-changes");
     let common: PathBuf = root.join("repo/.git");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let reading = TheLiveCleanliness {
         context: &context,
     };
@@ -214,7 +214,7 @@ fn a_worktree_with_changes_is_not_clean() {
     assert!(modified.reason.contains("a.txt"), "{modified}");
     assert_eq!(
         modified.kind,
-        crate::worktree_clean::CleanRefusalKind::FileChanged
+        crate::worktree::worktree_clean::CleanRefusalKind::FileChanged
     );
     std::fs::write(worktree.join("a.txt"), b"one\n").expect("the file is put back");
     std::fs::write(worktree.join("new.txt"), b"untracked\n").expect("the untracked file writes");
@@ -228,7 +228,7 @@ fn a_worktree_with_changes_is_not_clean() {
     assert!(untracked.reason.contains("new.txt"), "{untracked}");
     assert_eq!(
         untracked.kind,
-        crate::worktree_clean::CleanRefusalKind::Untracked
+        crate::worktree::worktree_clean::CleanRefusalKind::Untracked
     );
     remove(root.as_path());
 }

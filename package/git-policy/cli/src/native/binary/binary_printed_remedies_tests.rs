@@ -36,8 +36,8 @@ use super::support::{
     stderr_of,
     wrapped,
 };
-use git_policy_cli::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use git_policy_cli::worktree_copy_stage_claim::claim_stage_for_add_as;
+use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
 use std::ffi::OsStr;
 use std::path::{
     Path,

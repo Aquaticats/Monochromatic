@@ -3,19 +3,19 @@
 //! and every other entry of a common Git directory stays absent.
 
 use super::*;
-use crate::candidate_private_index::{
+use crate::candidate::candidate_private_index::{
     PRIVATE_INDEX_PREFIX,
     STAGING_SUFFIX,
 };
-use crate::test_support::{
+use crate::foundation::wrapper_names_old_and_new::{
+    REPOSITORY_SCRATCH,
+    SHADOW_POOL_FOLDER,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
-};
-use crate::wrapper_names_old_and_new::{
-    REPOSITORY_SCRATCH,
-    SHADOW_POOL_FOLDER,
 };
 
 /// Every entry a shadow shares,

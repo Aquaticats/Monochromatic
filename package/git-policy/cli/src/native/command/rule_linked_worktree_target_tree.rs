@@ -14,18 +14,18 @@
 //! ```
 
 /// The tables the forms that write a tree are read with.
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     SWITCH_TABLE,
 };
-use crate::command_discard::{
+use crate::command::command_discard::{
     READ_TREE_TABLE,
     restore_source,
     revision_before_paths,
 };
-use crate::command_options_types::OptionSpec;
-use crate::command_reset::RESET_TABLE;
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::command_options_types::OptionSpec;
+use crate::command::command_reset::RESET_TABLE;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsString;
 
 /// What:

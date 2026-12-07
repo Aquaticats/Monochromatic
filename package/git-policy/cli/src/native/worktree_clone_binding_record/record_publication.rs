@@ -41,13 +41,12 @@ use super::registration_home::{
     origin_inventory_name,
     record_staging_name,
 };
-use crate::earlier_service_process_look::effective_user;
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     PRIVATE_FILE_MODE,
     ReadRefusal,
     open_regular_file,
 };
-use crate::publishing_entries_in_one_open_folder::{
+use crate::foundation::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     link_entry,
@@ -55,6 +54,7 @@ use crate::publishing_entries_in_one_open_folder::{
     rename_entry_replacing,
     sync_folder,
 };
+use crate::landing::earlier_service_process_look::effective_user;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::path::Path;

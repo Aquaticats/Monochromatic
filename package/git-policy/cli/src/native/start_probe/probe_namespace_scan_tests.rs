@@ -22,7 +22,7 @@ use super::{
     namespaces_outside,
     scan_namespaces,
 };
-use crate::fs_mount_options::parse_mount_table;
+use crate::subvolume::fs_mount_options::parse_mount_table;
 use crate::testing::test_support::fixture;
 use std::path::{
     Path,

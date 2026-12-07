@@ -25,13 +25,13 @@
 //! const lock = indexLockOf(held, intent); const waits = finish(git, held, intent, lock);
 //! ```
 
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     Held,
     forget,
 };
-use crate::held_commit_settle_outcomes::Settled;
-use crate::service_journal::Intent;
-use crate::transaction_git::GitContext;
+use crate::landing::held_commit_settle_outcomes::Settled;
+use crate::service::service_journal::Intent;
+use crate::transaction::transaction_git::GitContext;
 
 /// What:
 ///  Takes the index lock the batch's entries are installed under,
@@ -57,25 +57,29 @@ use crate::transaction_git::GitContext;
 pub(crate) fn index_lock_of(
     held: &Held,
     intent: &Intent,
-) -> Option<crate::service_index_lock::IndexLock> {
-    let lock: crate::service_index_lock::IndexLock =
-        crate::service_index_lock::try_acquire(intent.index.as_path(), intent.seq)?;
-    match crate::service_land_start::witness_of(intent.index.as_path()) {
+) -> Option<crate::landing::service_index_lock::IndexLock> {
+    let lock: crate::landing::service_index_lock::IndexLock =
+        crate::landing::service_index_lock::try_acquire(intent.index.as_path(), intent.seq)?;
+    match crate::landing::service_land_start::witness_of(intent.index.as_path()) {
         Ok(witness) => {
-            if let Err(error) =
-                crate::service_journal::write_start(held.journal.as_path(), intent.seq, &witness)
-            {
+            if let Err(error) = crate::service::service_journal::write_start(
+                held.journal.as_path(),
+                intent.seq,
+                &witness,
+            ) {
                 crate::service_warn!(
                     "batch {} {}: the index file the settlement saw could not be recorded ({error}); the entries are left to the owed record",
                     intent.seq,
-                    crate::service_timing::in_the_repository_at(intent.repository.as_path())
+                    crate::service::service_timing::in_the_repository_at(
+                        intent.repository.as_path()
+                    )
                 );
             }
         }
         Err(error) => crate::service_warn!(
             "batch {} {}: the index file cannot be looked at ({error}); the entries are left to the owed record",
             intent.seq,
-            crate::service_timing::in_the_repository_at(intent.repository.as_path())
+            crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
         ),
     }
     return Some(lock);
@@ -105,11 +109,11 @@ fn install_entries(
     git: &GitContext,
     held: &Held,
     intent: &Intent,
-    lock: crate::service_index_lock::IndexLock,
+    lock: crate::landing::service_index_lock::IndexLock,
 ) -> bool {
     let own_index: bool = intent.index == intent.git_dir.join("index");
-    let ours: Result<bool, crate::service_protocol::FailureCode> =
-        crate::service_head::still_checked_out(
+    let ours: Result<bool, crate::service::service_protocol::FailureCode> =
+        crate::landing::service_head::still_checked_out(
             git,
             intent.repository.as_path(),
             intent.git_dir.as_path(),
@@ -119,7 +123,7 @@ fn install_entries(
     let installed: bool = match ours {
         Ok(false) if own_index => {
             drop(lock);
-            crate::service_land_follow::cleanup_done(
+            crate::landing::service_land_follow::cleanup_done(
                 git,
                 intent.repository.as_path(),
                 intent,
@@ -131,11 +135,11 @@ fn install_entries(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service_timing::in_the_repository_at(intent.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
             );
             false
         }
-        Ok(_) => crate::service_land_finish_after_the_move::follow_up(
+        Ok(_) => crate::landing::service_land_finish_after_the_move::follow_up(
             git,
             intent.repository.as_path(),
             intent,
@@ -144,8 +148,8 @@ fn install_entries(
         ),
     };
     if installed {
-        crate::owed_index_update::settle(intent.git_dir.as_path(), intent.seq);
-        crate::service_journal::remove_start(held.journal.as_path(), intent.seq);
+        crate::landing::owed_index_update::settle(intent.git_dir.as_path(), intent.seq);
+        crate::service::service_journal::remove_start(held.journal.as_path(), intent.seq);
     }
     return !installed;
 }
@@ -170,23 +174,28 @@ pub(crate) fn finish(
     git: &GitContext,
     held: &Held,
     intent: &Intent,
-    lock: Option<crate::service_index_lock::IndexLock>,
+    lock: Option<crate::landing::service_index_lock::IndexLock>,
 ) -> bool {
-    crate::service_server_land_group::hold_the_pushes_of(intent);
-    crate::service_index_lock::remove_stale(intent.index.as_path(), intent.seq);
+    crate::service::service_server_land_group::hold_the_pushes_of(intent);
+    crate::landing::service_index_lock::remove_stale(intent.index.as_path(), intent.seq);
     let waits: bool = match lock {
         Some(held_lock) => install_entries(git, held, intent, held_lock),
         None => {
-            if crate::service_land_finish_replay_gate::settle(git, intent, held.journal.as_path())
-                == crate::service_land_finish_replay_gate::Settled::Done
+            if crate::landing::service_land_finish_replay_gate::settle(
+                git,
+                intent,
+                held.journal.as_path(),
+            ) == crate::landing::service_land_finish_replay_gate::Settled::Done
             {
-                let _marked = crate::service_journal::mark_done(held.journal.as_path(), intent.seq);
+                let _marked =
+                    crate::service::service_journal::mark_done(held.journal.as_path(), intent.seq);
             }
-            crate::owed_index_update::path_of(held.git_dir.as_path(), held.seq).exists()
+            crate::landing::owed_index_update::path_of(held.git_dir.as_path(), held.seq).exists()
         }
     };
     if !waits {
-        let _marked = crate::service_journal::mark_done(held.journal.as_path(), intent.seq);
+        let _marked =
+            crate::service::service_journal::mark_done(held.journal.as_path(), intent.seq);
     }
     return waits;
 }
@@ -207,7 +216,7 @@ pub(crate) fn finish_a_moved_branch(
     held: &Held,
     intent: &Intent,
     current: &str,
-    lock: Option<crate::service_index_lock::IndexLock>,
+    lock: Option<crate::landing::service_index_lock::IndexLock>,
 ) -> Settled {
     let mut moved: Intent = intent.clone();
     moved.new = current.to_string();

@@ -11,7 +11,7 @@
 //!  Every one of them is one run of the store's own listing command followed by
 //!  one parse,
 //!  so they live apart from the store that runs it
-//!  (`crate::candidate_store`) and each file says one thing;
+//!  (`crate::candidate::candidate_store`) and each file says one thing;
 //!  the store keeps the generations these listings belong to,
 //!  because a fix or replay retires them.
 //!
@@ -22,42 +22,42 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The validated object name and its parser.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
 /// Pure parsing of raw NUL-delimited changed-path records.
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateChange,
     CandidateRecord,
     parse_raw_records,
 };
 /// Pure parsing of `git ls-files --stage` records.
-use crate::candidate_stage::{
+use crate::candidate::candidate_stage::{
     StageRecord,
     parse_stage_records,
 };
 /// The store these listings belong to,
 /// and the failure of a listing command it runs.
-use crate::candidate_store::{
+use crate::candidate::candidate_store::{
     CandidateStore,
     listing_failure,
 };
 /// The immutable version these listings answer with,
 /// its source and its builder.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
     build_version,
 };
 /// The captured-query runner's line helper,
 /// which trims the newline Git prints.
-use crate::git_metadata::strip_git_line;
+use crate::repo_read::git_metadata::strip_git_line;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::collections::HashSet;
 use std::ffi::OsString;

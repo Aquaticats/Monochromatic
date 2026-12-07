@@ -8,10 +8,10 @@
 use super::*;
 /// The markers of the operations that are not a merge,
 /// which this file keeps because it is declared before the round's own list.
-use crate::merge_isolation_a_merge_that_is_open::OTHER_OPERATIONS;
+use crate::merge::merge_isolation_a_merge_that_is_open::OTHER_OPERATIONS;
 /// The sentence that names the merge another command left open.
-use crate::merge_isolation_open_merge_words::the_merge_that_is_open;
-use crate::test_support::{
+use crate::merge::merge_isolation_open_merge_words::the_merge_that_is_open;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -20,7 +20,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -559,7 +559,7 @@ fn the_wait_ends_when_the_open_merge_concludes() {
 #[test]
 fn the_markers_of_other_operations_are_the_ones_the_round_knows() {
     let mut the_rounds: Vec<&str> = Vec::new();
-    for name in crate::merge_isolation_run_types::IN_PROGRESS_MARKERS {
+    for name in crate::merge::merge_isolation_run_types::IN_PROGRESS_MARKERS {
         if *name != MERGE_HEAD {
             the_rounds.push(name);
         }

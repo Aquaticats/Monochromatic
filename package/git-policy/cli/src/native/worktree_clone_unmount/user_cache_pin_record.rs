@@ -191,7 +191,7 @@ fn pin_number(
     object: &serde_json::Map<String, serde_json::Value>,
     key: &'static str,
 ) -> Result<u64, PinRefusal> {
-    let Some(text) = crate::json_record::string_field(object, key) else {
+    let Some(text) = crate::foundation::json_record::string_field(object, key) else {
         return Err(PinRefusal::Malformed {
             said: format!("`{key}` is absent or is not text"),
         });
@@ -214,14 +214,15 @@ fn pin_number(
 /// const pin = userCachePinFromText(text);
 /// ```
 pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
-    let object: serde_json::Map<String, serde_json::Value> = crate::json_record::parse_object(text)
-        .ok_or_else(|| {
+    let object: serde_json::Map<String, serde_json::Value> =
+        crate::foundation::json_record::parse_object(text).ok_or_else(|| {
             return PinRefusal::Malformed {
                 said: String::from("the text is not one JSON object"),
             };
         })?;
-    let version: &str = crate::json_record::string_field(&object, "version").unwrap_or("");
-    let kind: &str = crate::json_record::string_field(&object, "kind").unwrap_or("");
+    let version: &str =
+        crate::foundation::json_record::string_field(&object, "version").unwrap_or("");
+    let kind: &str = crate::foundation::json_record::string_field(&object, "kind").unwrap_or("");
     if version != PIN_VERSION || kind != PIN_KIND {
         return Err(PinRefusal::Malformed {
             said: format!(
@@ -229,7 +230,8 @@ pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
             ),
         });
     }
-    let source: &str = crate::json_record::string_field(&object, "source").unwrap_or("");
+    let source: &str =
+        crate::foundation::json_record::string_field(&object, "source").unwrap_or("");
     if source.is_empty() {
         return Err(PinRefusal::Malformed {
             said: String::from("`source` is absent or empty"),
@@ -255,25 +257,27 @@ pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
 /// const pin = readUserCachePin('/var/lib/…/user-cache-pin');
 /// ```
 pub fn read_pin(path: &Path) -> Result<UserCachePin, PinRefusal> {
-    let bytes: Vec<u8> = match crate::plain_file::read_plain_file(path, MAXIMUM_PIN_BYTES) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Err(PinRefusal::Missing {
-                path: path.to_path_buf(),
-            });
-        }
-        Err(error) => {
-            return Err(PinRefusal::Unreadable {
-                path: format!("the `user-cache` pin at {}", path.display()),
-                reason: error.to_string(),
-            });
-        }
-    };
-    let text: &str = crate::json_record::decode_fatal(bytes.as_slice()).ok_or_else(|| {
-        return PinRefusal::Malformed {
-            said: String::from("the file is not UTF-8 text"),
+    let bytes: Vec<u8> =
+        match crate::foundation::plain_file::read_plain_file(path, MAXIMUM_PIN_BYTES) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(PinRefusal::Missing {
+                    path: path.to_path_buf(),
+                });
+            }
+            Err(error) => {
+                return Err(PinRefusal::Unreadable {
+                    path: format!("the `user-cache` pin at {}", path.display()),
+                    reason: error.to_string(),
+                });
+            }
         };
-    })?;
+    let text: &str =
+        crate::foundation::json_record::decode_fatal(bytes.as_slice()).ok_or_else(|| {
+            return PinRefusal::Malformed {
+                said: String::from("the file is not UTF-8 text"),
+            };
+        })?;
     return pin_from_text(text);
 }
 
@@ -295,16 +299,15 @@ pub fn write_pin(
     use std::io::Write;
     let temporary: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin.tmp");
     let final_name: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin");
-    let _stale = crate::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
+    let _stale = crate::subvolume::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644).map_err(
-            |error| {
+        crate::subvolume::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644)
+            .map_err(|error| {
                 return PinRefusal::Unreadable {
                     path: String::from("the pin's temporary name"),
                     reason: error.to_string(),
                 };
-            },
-        )?;
+            })?;
     file.write_all(pin.encode().as_bytes()).map_err(|error| {
         return PinRefusal::Unreadable {
             path: String::from("the pin's temporary name"),
@@ -318,7 +321,7 @@ pub fn write_pin(
         };
     })?;
     drop(file);
-    crate::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath::rename_at(
         directory,
         temporary.as_os_str(),
         directory,

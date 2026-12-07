@@ -19,7 +19,7 @@
 //! const interrupt = { point: undefined as string | undefined, after: 0 }; // tests only
 //! ```
 
-use crate::fs_primitive_error::PrimitiveError;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::atomic::{

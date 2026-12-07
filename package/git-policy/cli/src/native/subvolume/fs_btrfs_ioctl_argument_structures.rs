@@ -26,7 +26,7 @@
 //! type VolArgs = { fd: bigint; name: Uint8Array /* 4088 bytes */ };
 //! ```
 
-use crate::fs_btrfs_ioctl_request_numbers::SUBVOLUME_INFO_BYTES;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::SUBVOLUME_INFO_BYTES;
 
 /// The longest name `BTRFS_IOC_SNAP_CREATE_V2` takes:
 /// `BTRFS_SUBVOL_NAME_MAX` (4039) plus its NUL,

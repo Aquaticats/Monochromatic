@@ -18,22 +18,22 @@
 //! checkoutIndexThroughGit(admin, destination, context, paths, hashLength);
 //! ```
 
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::transaction_git::{
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
-use crate::worktree_clone_conversion_decline::{
+use crate::worktree::worktree_clone_conversion_decline::{
     MODE_SYMLINK,
     MODE_TYPE_MASK,
 };
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     run_in,
     run_reason,
     words,
 };
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_ladder_target::{
     checkout_environment,
     checkout_environment_with_index,
 };
@@ -133,7 +133,7 @@ fn zero_the_entries(
         if !wanted.contains(entry.path.as_slice()) || entry.mode & MODE_TYPE_MASK == MODE_SYMLINK {
             continue;
         }
-        let object: String = crate::repo_read_object::to_hex(entry.id.as_slice());
+        let object: String = crate::repo_read::repo_read_object::to_hex(entry.id.as_slice());
         input.extend_from_slice(format!("{:o} {object}\t", entry.mode).as_bytes());
         input.extend_from_slice(entry.path.as_slice());
         input.push(0);

@@ -747,7 +747,7 @@ fn awkward_change_lists_land_as_native_git_commits_them() {
     let base: PathBuf = base_repository(&fixture);
     let many: PathBuf = base.join("many");
     std::fs::create_dir(&many).expect("directory");
-    for number in 0..git_policy_cli::service_protocol::MAX_CHANGES + 100 {
+    for number in 0..git_policy_cli::service::service_protocol::MAX_CHANGES + 100 {
         std::fs::write(many.join(format!("f{number}.txt")), format!("{number}\n")).expect("file");
     }
     std::fs::write(

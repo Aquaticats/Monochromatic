@@ -21,19 +21,19 @@
 //! const commit = await lookingForWhatLanded({ context, cwd, journal, id, wait });
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::scratch_location::state_directory;
-use crate::service_branch_shows::what_the_branch_shows;
-use crate::service_journal::{
+use crate::foundation::scratch_location::state_directory;
+use crate::landing::held_commit_record::Held;
+use crate::landing::service_branch_shows::what_the_branch_shows;
+use crate::landing::service_messages::WhatTheBranchShows;
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     list_intents_read_only,
     newest_finished_batches_read_only,
 };
-use crate::service_messages::WhatTheBranchShows;
-use crate::service_protocol::CommitRequest;
-use crate::service_units_of_removed_worktrees::journal_of;
-use crate::transaction_git::GitContext;
+use crate::service::service_protocol::CommitRequest;
+use crate::service::service_units_of_removed_worktrees::journal_of;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -136,7 +136,7 @@ pub(crate) fn looking_for_what_landed(look: LookForWhatLanded<'_>) -> Option<Str
 /// ```
 pub(crate) fn journal_of_request(request: &CommitRequest) -> Option<PathBuf> {
     let instance: String =
-        crate::service_instance::try_instance_of(request.git_dir.as_path()).ok()?;
+        crate::service::service_instance::try_instance_of(request.git_dir.as_path()).ok()?;
     // The read of this process's environment is the read of the invocation's: `main` hands the entry `std::env::vars_os()` as
     //  that environment, and nothing in the crate changes the wrapper's own environment, so a command started with another
     //  `HOME` reads that home's state folder here (`repository_move_freeze.rs` reads the same one on the same terms).
@@ -216,7 +216,7 @@ pub(crate) fn a_held_batch_of(
     id: &str,
 ) -> Option<Held> {
     let (intent, _commit): (Intent, String) = an_open_batch_making(journal, id)?;
-    let (records, _damaged) = crate::held_commit_record::list(git_dir);
+    let (records, _damaged) = crate::landing::held_commit_record::list(git_dir);
     for held in records {
         if held.seq == intent.seq && held.journal == journal {
             return Some(held);

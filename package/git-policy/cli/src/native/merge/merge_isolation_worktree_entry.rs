@@ -7,7 +7,7 @@
 //!   The capture and the read of the marks that hide a path from status need different answers about a name that holds no bytes,
 //!  so one read says what stands there and each caller decides,
 //!  and neither ever opens a named pipe to find out
-//! (`crate::plain_file`,
+//! (`crate::foundation::plain_file`,
 //!  owner's rule "nothing should ever wait forever or indefinitely").
 //!  This lives beside the capture it serves,
 //! in a file of its own because the capture's file is at the package's line limit.
@@ -21,7 +21,7 @@
 
 /// The mode Git records for what stands at a path,
 /// and every permission bit a person set on it.
-use crate::merge_isolation_carry_place_write::{
+use crate::merge::merge_isolation_carry_place_write::{
     mode_of,
     the_permissions,
 };
@@ -137,7 +137,7 @@ pub(crate) fn could_not_be_read(
 ///   Opening a named pipe for reading waits for a writer that may never come,
 /// so the type decides first,
 ///  and the bytes of a plain file are read from a handle that can only be a plain file
-/// (`crate::plain_file`,
+/// (`crate::foundation::plain_file`,
 ///  owner's rule "nothing should ever wait forever or indefinitely").
 ///  A name swapped for a pipe between the type check and the open is refused by the handle.
 ///  A read that fails is not an answer about the entry,
@@ -175,7 +175,7 @@ pub(crate) fn worktree_entry_at(location: &Path) -> Result<WorktreeEntry, String
     if !metadata.file_type().is_file() {
         return Ok(WorktreeEntry::NoBytes(NoBytes::Special));
     }
-    let mut plain: std::fs::File = match crate::plain_file::open_plain_file(location) {
+    let mut plain: std::fs::File = match crate::foundation::plain_file::open_plain_file(location) {
         Ok(found) => found,
         Err(error) => return Err(could_not_be_read(location, error)),
     };

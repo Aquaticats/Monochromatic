@@ -54,7 +54,7 @@ use super::support::{
     run_wrapped,
     spawn_owned,
 };
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{
     OsStr,
     OsString,
@@ -437,11 +437,11 @@ fn killed_after_the_checkout(
     old_oid: &str,
     merged: &str,
 ) -> PathBuf {
-    use git_policy_cli::merge_isolation_journal::{
+    use git_policy_cli::merge::merge_isolation_journal::{
         MergeIntent,
         write_merge_intent,
     };
-    use git_policy_cli::transaction_owner::{
+    use git_policy_cli::transaction::transaction_owner::{
         TransactionOwner,
         current_transaction_owner,
     };
@@ -1378,10 +1378,11 @@ fn the_scan_sees(
     lock: &Path,
     pid: u32,
 ) -> bool {
-    let Ok(Some(metadata)) = git_policy_cli::index_lock_evidence::read_lock_metadata(lock) else {
+    let Ok(Some(metadata)) = git_policy_cli::lock::index_lock_evidence::read_lock_metadata(lock)
+    else {
         return false;
     };
-    let seen = git_policy_cli::index_lock_holders::scan_platform_holders_bounded(
+    let seen = git_policy_cli::lock::index_lock_holders::scan_platform_holders_bounded(
         lock,
         metadata.device,
         metadata.inode,
@@ -2465,14 +2466,14 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         first = "17171717",
         last = "000000000031"
     );
-    let owner = git_policy_cli::transaction_owner::TransactionOwner {
+    let owner = git_policy_cli::transaction::transaction_owner::TransactionOwner {
         transaction_id: identifier,
         owner_pid: i64::from(std::process::id()),
         owner_identity: String::from("linux:1"),
         created_at: String::from("2026-12-04T00:00:00.000Z"),
         owner_pid_namespace: None,
     };
-    let intent = git_policy_cli::merge_isolation_journal::MergeIntent {
+    let intent = git_policy_cli::merge::merge_isolation_journal::MergeIntent {
         owner,
         repository_root: repo.clone(),
         target_ref: Some(String::from("refs/heads/main")),
@@ -2482,7 +2483,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         carried: None,
         typed_ref: None,
     };
-    git_policy_cli::merge_isolation_journal::write_merge_intent(
+    git_policy_cli::merge::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
         &intent,
     )

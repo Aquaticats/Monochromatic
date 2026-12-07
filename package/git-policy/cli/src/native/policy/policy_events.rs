@@ -19,39 +19,39 @@
 //! // process.stderr.write(renderPolicyEvents(result.events));
 //! ```
 
+/// The hint of one engine-failure code,
+///  and the field a line carries a hint in.
+use crate::config::invocation_config::{
+    engine_failure_hint,
+    push_hint_field,
+};
 /// Import JSON string escaping,
 ///  the failure-code spellings and the schema version.
-use crate::diagnostics::{
+use crate::policy::diagnostics::{
     SCHEMA_VERSION,
     engine_failure_code_name,
     json_string,
 };
 /// The hints that follow a warning and a stopped commit.
-use crate::event_hints::{
+use crate::policy::event_hints::{
     POST_COMMIT_BLOCKED_HINT,
     WARN_UNSAFE_HINT,
     finding_hint,
 };
 /// A pathname as events report it,
 ///  and the encoding of its exact bytes.
-use crate::event_path::{
+use crate::policy::event_path::{
     EventPath,
     base64_standard,
 };
-/// The hint of one engine-failure code,
-///  and the field a line carries a hint in.
-use crate::invocation_config::{
-    engine_failure_hint,
-    push_hint_field,
-};
 /// The rendering of the names a policy and a severity are printed as.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     policy_descriptor,
     severity_name,
 };
 /// The lifecycle point a fixed transform's rejection names,
 ///  and the name each point is printed as.
-use crate::policy_trigger::{
+use crate::policy::policy_trigger::{
     Trigger,
     trigger_name,
 };
@@ -59,7 +59,7 @@ use crate::policy_trigger::{
 /// The events themselves,
 ///  their fields and the hints they carry,
 ///  which the sibling file defines and every reader of them names.
-pub use crate::policy_events_kinds::{
+pub use crate::policy::policy_events_kinds::{
     EngineFailureHint,
     FindingEvent,
     FindingLocation,

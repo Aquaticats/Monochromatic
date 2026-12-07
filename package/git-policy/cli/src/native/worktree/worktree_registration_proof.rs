@@ -27,11 +27,11 @@
 //! const admin = registrationOf(commonDir, worktree); // throws: not this repository, or undecided for now
 //! ```
 
-use crate::hooks_path_values::without_trailing_newlines;
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
+use crate::health::hooks_path_values::without_trailing_newlines;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -298,7 +298,10 @@ pub(crate) fn registration_of_pointer(
     }
     let back_link: PathBuf =
         named_in_the_registration(admin.as_path(), "gitdir", "the registration's back-link")?;
-    if !crate::real_git_candidate::same_file(back_link.as_path(), pointer_path.as_path()) {
+    if !crate::invocation::real_git_candidate::same_file(
+        back_link.as_path(),
+        pointer_path.as_path(),
+    ) {
         return Err(RegistrationRefusal::NotThisRepository(format!(
             "the registration {} names {} as its worktree and not {}, so {} is no worktree it belongs to",
             admin.display(),
@@ -312,7 +315,7 @@ pub(crate) fn registration_of_pointer(
         "commondir",
         "the registration's common directory",
     )?;
-    if !crate::real_git_candidate::same_file(common_record.as_path(), common_dir) {
+    if !crate::invocation::real_git_candidate::same_file(common_record.as_path(), common_dir) {
         return Err(RegistrationRefusal::NotThisRepository(format!(
             "the registration {} belongs to {} and not to {}",
             admin.display(),

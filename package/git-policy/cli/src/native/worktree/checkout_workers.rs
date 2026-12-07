@@ -23,16 +23,16 @@
 //! if (!workersSetAnywhere(args, env, configSnapshot)) args.splice(subcommandIndex, 0, '-c', 'checkout.workers=0');
 //! ```
 
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-use crate::diagnostic_log::debug;
-use crate::global_arguments::{
+use crate::foundation::diagnostic_log::debug;
+use crate::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     subcommand_of,
 };

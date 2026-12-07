@@ -17,7 +17,7 @@ use super::{
     NO_OVERWRITE_IGNORE,
     keep_ignored_files,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_output,
@@ -25,7 +25,7 @@ use crate::command_test_support::{
     remove,
     repository,
 };
-use crate::rule_argument_rewrite::ArgumentRewrite;
+use crate::command::rule_argument_rewrite::ArgumentRewrite;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Output;

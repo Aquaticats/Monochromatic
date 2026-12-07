@@ -5,7 +5,7 @@
 //!  whose Git must be asked can ask it.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -97,7 +97,7 @@ fn a_linked_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
 /// a task that did them itself would hold a worker the runtime needs,
 /// and no timer on that worker can end
 ///  it.
-/// The `commondir` a control stands a pipe at is opened without blocking (`crate::plain_file`),
+/// The `commondir` a control stands a pipe at is opened without blocking (`crate::foundation::plain_file`),
 /// so the pipe cannot hold
 ///  a reader at all,
 /// and the writer that used to end the abandoned read is gone with it.
@@ -178,11 +178,11 @@ fn both_answers(
     repository: &Path,
     own: &Path,
     common: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
 ) -> (Result<bool, FailureCode>, Result<bool, FailureCode>) {
     let synchronous: Result<bool, FailureCode> =
         still_checked_out(git, repository, own, common, reference);
-    let awaited: Result<bool, FailureCode> = crate::lazy_runtime::run_on_runtime(
+    let awaited: Result<bool, FailureCode> = crate::foundation::lazy_runtime::run_on_runtime(
         still_checked_out_awaiting(git, repository, own, common, reference),
     )
     .expect("the runtime");
@@ -215,7 +215,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             repo.as_path(),
             common.as_path(),
             common.as_path(),
-            &crate::ref_name::RefName::from_text(reference),
+            &crate::foundation::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -233,7 +233,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             repo.as_path(),
             common.as_path(),
             common.as_path(),
-            &crate::ref_name::RefName::from_text(reference),
+            &crate::foundation::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -260,7 +260,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             linked.as_path(),
             own.as_path(),
             common.as_path(),
-            &crate::ref_name::RefName::from_text(reference),
+            &crate::foundation::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -313,7 +313,7 @@ fn a_head_question_whose_git_must_be_asked_is_answered_inside_a_task() {
             awaiting_repository.as_path(),
             awaiting_own.as_path(),
             awaiting_common.as_path(),
-            &crate::ref_name::RefName::from_text("HEAD"),
+            &crate::foundation::ref_name::RefName::from_text("HEAD"),
             awaiting_head.as_str(),
         )
         .await;
@@ -335,7 +335,7 @@ fn a_head_question_whose_git_must_be_asked_is_answered_inside_a_task() {
                 waiting_repository.as_path(),
                 waiting_own.as_path(),
                 waiting_common.as_path(),
-                &crate::ref_name::RefName::from_text("HEAD"),
+                &crate::foundation::ref_name::RefName::from_text("HEAD"),
                 waiting_head.as_str(),
             );
         });

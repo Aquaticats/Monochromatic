@@ -162,3 +162,6 @@ a person who finds one in a create's log has the shape and the region of a meeti
 and the body itself still has to be kept by a read of the provider's API
 for a machine the account holds,
 which is what settles the first line of issue 6889.
+One answer read from a standing machine of this backend,
+and what it carried,
+is kept at `doc/troubleshooting/mvm-ovh-an-instance-answer-read-from-a-real-machine.md`.

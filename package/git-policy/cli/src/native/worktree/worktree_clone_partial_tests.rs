@@ -6,37 +6,37 @@
 //! and it takes the worktree's name only after that write.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::fs_clone_exchange::clone_file;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_clone_exchange::clone_file;
+use crate::testing::test_support::{
     git,
     git_context,
     git_output,
     git_text,
     repository,
 };
-use crate::worktree_clean::head_commit;
-use crate::worktree_clone_partial_staged::a_staged_path_among_the_clones;
-use crate::worktree_clone_slices::{
+use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_clone_partial_staged::a_staged_path_among_the_clones;
+use crate::worktree::worktree_clone_slices::{
     A_HOST_THAT_BOUNDS_NO_WORKER,
     clone_worker_count,
 };
-use crate::worktree_copy::{
-    GitStatus,
-    GitStep,
-};
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_ladder_target::{
     Target,
     apply_difference_with_index,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     tracked,
 };
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     source_or_dirty,
+};
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
 };
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
@@ -62,7 +62,7 @@ use std::path::{
 /// function cloneCapableFixture(name: string): string | undefined;
 /// ```
 fn clone_capable_fixture(name: &str) -> Option<PathBuf> {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let from: PathBuf = root.join("probe-from");
     let to: PathBuf = root.join("probe-to");
     std::fs::write(from.as_path(), b"probe\n").expect("the probe's file");
@@ -205,7 +205,7 @@ fn dirty_repository(root: &Path) -> Dirty {
         );
     }
     std::os::unix::fs::symlink("kept.txt", repo.join("link")).expect("link");
-    crate::test_support::age(repo.join("link").as_path());
+    crate::testing::test_support::age(repo.join("link").as_path());
     commit_all(repo.as_path(), "the commit the person edits");
     std::fs::write(repo.join("edited.txt"), PERSONAL_EDIT).expect("the person's change");
     std::fs::write(repo.join("staged.txt"), STAGED_BYTES).expect("the staged change");
@@ -249,9 +249,9 @@ fn dirty_repository(root: &Path) -> Dirty {
 fn target_of(dirty: &Dirty) -> Target {
     let hash_length: usize = dirty.source.clean.hash_length;
     let format = if hash_length == 32 {
-        crate::repo_read_layout::ObjectFormat::Sha256
+        crate::repo_read::repo_read_layout::ObjectFormat::Sha256
     } else {
-        crate::repo_read_layout::ObjectFormat::Sha1
+        crate::repo_read::repo_read_layout::ObjectFormat::Sha1
     };
     let commit: String = head_commit(
         dirty.admin.as_path(),
@@ -283,25 +283,29 @@ fn target_of(dirty: &Dirty) -> Target {
 /// ```
 fn a_real_runner(
     program: &Path
-) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> + '_
-{
+) -> impl FnMut(
+    &GitStep<'_>,
+) -> Result<GitStatus, crate::worktree_copying::worktree_copy_error::WorktreeCopyError>
++ '_ {
     return move |step: &GitStep<'_>| {
         let GitStep::Other {
             arguments,
             environment,
         } = step
         else {
-            return Err(crate::worktree_copy_error::WorktreeCopyError(String::from(
-                "the tree difference runs its own step",
-            )));
+            return Err(
+                crate::worktree_copying::worktree_copy_error::WorktreeCopyError(String::from(
+                    "the tree difference runs its own step",
+                )),
+            );
         };
-        let answer = crate::test_support::real_git_within(
+        let answer = crate::testing::test_support::real_git_within(
             program,
             None,
             environment,
             arguments,
             None,
-            crate::test_support::FIXTURE_GIT_BOUND,
+            crate::testing::test_support::FIXTURE_GIT_BOUND,
         );
         return Ok(GitStatus {
             code: answer.output.status.code(),
@@ -328,11 +332,14 @@ fn a_real_runner(
 /// const part = cloneThroughTheFence(dirty); // the worktree is proven before this returns
 /// ```
 fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let target: Target = target_of(dirty);
     let held_fence: AttributeFence =
-        crate::worktree_clone_conversion_fence::fence_the_attributes(&dirty.source, &context)
-            .expect("the attributes");
+        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+            &dirty.source,
+            &context,
+        )
+        .expect("the attributes");
     let destination: std::fs::File =
         open_root(dirty.destination.as_path()).expect("the destination");
     let admin: std::fs::File =
@@ -369,7 +376,7 @@ fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
         Some(pending.path_in()),
     )
     .expect("the tree difference applied");
-    crate::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
         (dirty.admin.as_path(), dirty.destination.as_path(), &context),
         pending.path_in(),
         decided.git_writes.as_slice(),
@@ -443,7 +450,7 @@ fn the_unchanged_paths_are_cloned_and_the_changed_ones_written() {
         0o755,
         "the cloned file keeps the mode Git's checkout writes"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The index the partial clone installs records the files the clones made,
@@ -456,9 +463,11 @@ fn the_index_records_the_files_the_clones_made() {
     let dirty: Dirty = dirty_repository(root.as_path());
     let _part: PartCloned = clone_through_the_fence(&dirty);
     let index: Vec<u8> = std::fs::read(dirty.admin.join("index")).expect("the new index");
-    let entries =
-        crate::worktree_clean::stored_stats(index.as_slice(), dirty.source.clean.hash_length)
-            .expect("the index's stat data");
+    let entries = crate::worktree::worktree_clean::stored_stats(
+        index.as_slice(),
+        dirty.source.clean.hash_length,
+    )
+    .expect("the index's stat data");
     for name in ["kept.txt", "bin/tool.sh"] {
         let entry = entries
             .iter()
@@ -484,7 +493,7 @@ fn the_index_records_the_files_the_clones_made() {
             return entry.path.as_slice() == b"link";
         })
         .expect("the link's entry");
-    let source_entries = crate::worktree_clean::stored_stats(
+    let source_entries = crate::worktree::worktree_clean::stored_stats(
         dirty.source.clean.index_bytes.as_slice(),
         dirty.source.clean.hash_length,
     )
@@ -499,7 +508,7 @@ fn the_index_records_the_files_the_clones_made() {
         link_entry.stored.ino, source_link.stored.ino,
         "a link's entry keeps the source's inode"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A path a conversion rule of its own reaches is written by Git,
@@ -567,7 +576,7 @@ fn a_path_a_conversion_rule_reaches_is_written_by_git() {
         std::fs::read(dirty.repo.join("notes.txt")).expect("the source's file"),
         "the source's file holds the blob, so a clone of it would fail here"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A path written after its entry was recorded is written by Git:
@@ -592,7 +601,7 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
         std::fs::read(dirty.destination.join("kept.txt")).expect("the commit's bytes"),
         KEPT
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The flow runs where no file can be reflinked:
@@ -600,13 +609,15 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
 /// and the paths Git writes are the same.
 #[test]
 fn the_flow_runs_where_no_file_can_be_cloned() {
-    let root: PathBuf = crate::test_support::fixture("clone-partial-empty");
-    let repository: PathBuf =
-        std::fs::canonicalize(crate::test_support::repository(root.as_path(), "repo"))
-            .expect("canonical");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-partial-empty");
+    let repository: PathBuf = std::fs::canonicalize(crate::testing::test_support::repository(
+        root.as_path(),
+        "repo",
+    ))
+    .expect("canonical");
     tracked(repository.as_path(), "empty.txt", b"");
     std::os::unix::fs::symlink("empty.txt", repository.join("link")).expect("link");
-    crate::test_support::age(repository.join("link").as_path());
+    crate::testing::test_support::age(repository.join("link").as_path());
     tracked(repository.as_path(), "edited.txt", COMMITTED_EDIT);
     // Unchanged paths, so the changed-file cut stays above the path this control changes. They are empty, like the
     // fixture's own file, because the point of this control is a clone that needs no FICLONE at all: a root that cannot
@@ -653,7 +664,7 @@ fn the_flow_runs_where_no_file_can_be_cloned() {
         git_text(dirty.destination.as_path(), &["status", "--porcelain=v1"]),
         ""
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -668,7 +679,7 @@ fn later_commit(
     repo: &Path,
     index: &Path,
 ) -> String {
-    let program: PathBuf = crate::test_support::git_context().real_git;
+    let program: PathBuf = crate::testing::test_support::git_context().real_git;
     let environment: Vec<(OsString, OsString)> = vec![
         (OsString::from("PATH"), OsString::from("/usr/bin:/bin")),
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
@@ -697,13 +708,13 @@ fn later_commit(
                 return OsString::from(*word);
             })
             .collect();
-        let answer = crate::test_support::real_git_within(
+        let answer = crate::testing::test_support::real_git_within(
             program.as_path(),
             Some(repo),
             environment.as_slice(),
             arguments.as_slice(),
             input,
-            crate::test_support::FIXTURE_GIT_BOUND,
+            crate::testing::test_support::FIXTURE_GIT_BOUND,
         );
         assert!(
             answer.output.status.success(),
@@ -741,14 +752,14 @@ fn later_commit(
 /// and a listing that names nothing refuses nothing.
 #[test]
 fn a_staged_path_among_the_clones_is_refused() {
-    let entries: Vec<crate::worktree_clean::StatEntry> = ["kept.txt", "staged.txt"]
+    let entries: Vec<crate::worktree::worktree_clean::StatEntry> = ["kept.txt", "staged.txt"]
         .iter()
         .map(|path: &&str| {
-            return crate::worktree_clean::StatEntry {
+            return crate::worktree::worktree_clean::StatEntry {
                 path: path.as_bytes().to_vec(),
                 flags: 0,
                 mode: 0o100_644,
-                stored: crate::subvolume_index::StoredStat {
+                stored: crate::subvolume::subvolume_index::StoredStat {
                     ctime_seconds: 0,
                     ctime_nanos: 0,
                     mtime_seconds: 0,
@@ -833,7 +844,7 @@ fn a_path_staged_after_the_source_check_is_refused() {
     settle_the_index(repo.as_path());
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -855,7 +866,7 @@ fn a_path_staged_after_the_source_check_is_refused() {
         &["update-index", "--add", "--cacheinfo", cacheinfo.as_str()],
     );
     let held_fence: AttributeFence =
-        crate::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
+        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
             .expect("the attributes");
     let destination_file: std::fs::File =
         open_root(destination.as_path()).expect("the destination");
@@ -880,7 +891,7 @@ fn a_path_staged_after_the_source_check_is_refused() {
         refusal.contains("is staged in the source and would have been cloned"),
         "{refusal}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -908,9 +919,11 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     // The cut has a floor of changed paths on every filesystem but ZFS, so this tree holds more paths than the floor.
-    let kind: crate::fs_kind::FilesystemKind = crate::fs_kind::filesystem_kind(root.as_path())
-        .unwrap_or(crate::fs_kind::FilesystemKind::Other);
-    let files: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
+    let kind: crate::subvolume::fs_kind::FilesystemKind =
+        crate::subvolume::fs_kind::filesystem_kind(root.as_path())
+            .unwrap_or(crate::subvolume::fs_kind::FilesystemKind::Other);
+    let files: usize =
+        crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
     for index in 0..files {
         tracked(repo.as_path(), format!("plain-{index}.txt").as_str(), KEPT);
     }
@@ -918,7 +931,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     // A file nobody tracks makes the source one with changes, so the partial clone is the rung the ladder chose.
     std::fs::write(repo.join("untracked.txt"), b"nobody tracks this\n")
         .expect("the untracked file");
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
+    let cut: usize = crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
     // Every file but a few gets new times and the same bytes; the index is not refreshed, so Git's status names none of
     // them and only the split's own comparison does.
     // One path more than the cut, which is the shape the split's own refusal answers.
@@ -947,7 +960,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     );
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -964,7 +977,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
         "the stale paths are more than the cut: {stale} of {files}, cut {cut}"
     );
     let held_fence: AttributeFence =
-        crate::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
+        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
             .expect("the attributes");
     let destination_file: std::fs::File =
         open_root(destination.as_path()).expect("the destination");
@@ -1018,7 +1031,7 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
         copied.is_empty(),
         "nothing was copied into the destination: {copied:?}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A source with changes whose new `HEAD` holds a later commit is cloned from the source's own tree,
@@ -1035,13 +1048,16 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         dirty.repo.as_path(),
         &["update-ref", "refs/heads/topic", commit.as_str()],
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let mut target: Target = target_of(&dirty);
     target.commit = commit;
     target.differs = true;
     let held_fence: AttributeFence =
-        crate::worktree_clone_conversion_fence::fence_the_attributes(&dirty.source, &context)
-            .expect("the attributes");
+        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+            &dirty.source,
+            &context,
+        )
+        .expect("the attributes");
     let destination: std::fs::File =
         open_root(dirty.destination.as_path()).expect("the destination");
     let admin: std::fs::File =
@@ -1075,7 +1091,7 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         Some(pending.path_in()),
     )
     .expect("the tree difference applied");
-    crate::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
         (dirty.admin.as_path(), dirty.destination.as_path(), &context),
         pending.path_in(),
         decided.git_writes.as_slice(),
@@ -1105,7 +1121,7 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         git_text(dirty.destination.as_path(), &["status", "--porcelain=v1"]),
         ""
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -1145,12 +1161,13 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             return;
         };
         let dirty: Dirty = repository_for_the_one_turn_arm(root.as_path());
-        let context: crate::transaction_git::GitContext = git_context();
+        let context: crate::transaction::transaction_git::GitContext = git_context();
         let source: SnapshotSource =
             source_or_dirty(&context, &main_identity(dirty.repo.as_path()))
                 .expect("a source with changes");
-        let entries: Vec<crate::worktree_clean::StatEntry> =
-            crate::worktree_clone_rung_limits::tracked_entries(&source).expect("the entries");
+        let entries: Vec<crate::worktree::worktree_clean::StatEntry> =
+            crate::worktree::worktree_clone_rung_limits::tracked_entries(&source)
+                .expect("the entries");
         let changed: usize = source.dirty.as_ref().expect("the changes").tracked;
         let clones: usize = entries.len() - changed;
         assert!(
@@ -1159,13 +1176,15 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             entries.len()
         );
         let held_fence: AttributeFence =
-            crate::worktree_clone_conversion_fence::fence_the_attributes(&source, &context)
-                .expect("the attributes");
+            crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+                &source, &context,
+            )
+            .expect("the attributes");
         let destination: std::fs::File =
             open_root(dirty.destination.as_path()).expect("the destination");
         let admin: std::fs::File =
             open_root(dirty.admin.as_path()).expect("the administrative directory");
-        crate::worktree_clone_slices::FORCED_ONE_TURN_ARM
+        crate::worktree::worktree_clone_slices::FORCED_ONE_TURN_ARM
             .store(forced, std::sync::atomic::Ordering::SeqCst);
         let cloned = clone_the_unchanged(PartialClone {
             context: &context,
@@ -1177,7 +1196,7 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             fence: held_fence,
             host: A_HOST_THAT_BOUNDS_NO_WORKER,
         });
-        crate::worktree_clone_slices::FORCED_ONE_TURN_ARM
+        crate::worktree::worktree_clone_slices::FORCED_ONE_TURN_ARM
             .store(false, std::sync::atomic::Ordering::SeqCst);
         let (part, _decided, _pending): (PartCloned, Fence, PendingIndex) =
             cloned.expect("the partial clone");
@@ -1197,7 +1216,7 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             part.written, changed,
             "forced={forced}: every path the source's own status names is Git's, and the staged addition is one of them"
         );
-        crate::test_support::remove(root.as_path());
+        crate::testing::test_support::remove(root.as_path());
     }
 }
 

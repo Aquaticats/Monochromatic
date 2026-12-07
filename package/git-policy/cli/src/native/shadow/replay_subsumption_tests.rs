@@ -8,8 +8,8 @@
 //! and capture-ordered paths.
 
 use super::*;
-use crate::replay_shared_paths::list_shared_paths;
-use crate::test_support::{
+use crate::shadow::replay_shared_paths::list_shared_paths;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -449,7 +449,7 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
         .cloned()
         .collect();
     assert_eq!(candidates.len(), width, "every path is a text candidate");
-    let checked: u64 = crate::collected_elements_looked_at::looked_at();
+    let checked: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let text_paths: Vec<Vec<u8>> = subsumed_text_paths(
         &git_context(),
         repo.join(".git").as_path(),
@@ -462,8 +462,9 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
         !text_paths.is_empty(),
         "the text check subsumed the far-apart edits"
     );
-    let reading_the_text: u64 = crate::collected_elements_looked_at::looked_at() - checked;
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let reading_the_text: u64 =
+        crate::foundation::collected_elements_looked_at::looked_at() - checked;
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let outcome: SubsumptionBase = subsume_landed_changes(
         &git_context(),
         repo.join(".git").as_path(),
@@ -478,7 +479,8 @@ fn deciding_the_unordered_paths_reads_the_text_list_once_per_path() {
     .expect("subsumption");
     // The text check the deciding function runs again is measured above; what it adds to this
     //  call is the same, so the difference is the deciding questions alone.
-    let decided: u64 = crate::collected_elements_looked_at::looked_at() - before - reading_the_text;
+    let decided: u64 =
+        crate::foundation::collected_elements_looked_at::looked_at() - before - reading_the_text;
     assert!(
         outcome.subsumed_paths.len() + outcome.kept_landed_paths.len() <= width,
         "every decided path is one of the shared ones"

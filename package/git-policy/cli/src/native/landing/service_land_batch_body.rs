@@ -15,37 +15,37 @@
 //! const outcomes = await landBatchBody(context, seq, requests, announce, timing, settings);
 //! ```
 
-use crate::service_index_lock::Announcer;
-use crate::service_land_attempt_after_the_move::finish_the_attempt;
-use crate::service_land_attempt_batch_built::{
+use crate::landing::service_index_lock::Announcer;
+use crate::landing::service_land_attempt_after_the_move::finish_the_attempt;
+use crate::landing::service_land_attempt_batch_built::{
     WhatTheBatchBuilt,
     build_the_batch,
 };
-use crate::service_land_attempt_branch_move::move_the_branch;
-use crate::service_land_attempt_index_lock::{
+use crate::landing::service_land_attempt_branch_move::move_the_branch;
+use crate::landing::service_land_attempt_index_lock::{
     Held,
     TheIndexLock,
     hold_the_index_lock,
 };
-use crate::service_land_attempt_owed_and_witness::take_what_the_batch_owes;
-use crate::service_land_attempt_reads::{
+use crate::landing::service_land_attempt_owed_and_witness::take_what_the_batch_owes;
+use crate::landing::service_land_attempt_reads::{
     WhatTheReadsSay,
     read_what_the_branch_holds,
 };
-use crate::service_land_attempt_refused_move::{
+use crate::landing::service_land_attempt_refused_move::{
     WhatTheRefusalSays,
     judge_the_refused_move,
 };
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_context::LandContext;
-use crate::service_land_outcomes::Outcome;
-use crate::service_land_settings::Settings;
-use crate::service_protocol::{
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_settings::Settings;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::service_timing::LandTiming;
-use crate::transaction_git::GitOutput;
+use crate::service::service_timing::LandTiming;
+use crate::transaction::transaction_git::GitOutput;
 
 /// The landing itself;
 /// `land_batch_timed` adds what is told when a step is ended at its ceiling.
@@ -67,7 +67,7 @@ pub(crate) fn land_batch_body(
         the.timing.attempts += 1;
         // What an earlier attempt of this batch could not prove about its own reference says nothing about this one: a batch a
         //  moved branch sends back is built again, and this attempt writes the reference for itself.
-        crate::service_land_without_its_scratch_reference::forget_why_it_had_none();
+        crate::landing::service_land_without_its_scratch_reference::forget_why_it_had_none();
         match read_what_the_branch_holds(&mut the)? {
             WhatTheReadsSay::Land => {}
             WhatTheReadsSay::Again => continue,

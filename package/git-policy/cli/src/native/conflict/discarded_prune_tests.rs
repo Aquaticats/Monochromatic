@@ -42,14 +42,14 @@ use super::{
     prune_line,
     report,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     audit_records,
     fixture,
     remove,
 };
-use crate::discarded_nested_repository::set_nested_repositories_aside;
-use crate::iso_time::format_iso_milliseconds;
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::foundation::iso_time::format_iso_milliseconds;
 use std::path::{
     Path,
     PathBuf,

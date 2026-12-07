@@ -33,15 +33,15 @@ use super::{
     run_isolated,
     settings,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_prediction::PushedScope;
-use crate::event_path::EventPath;
-use crate::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
-use crate::scanner_test_support::rules_file;
-use crate::test_support::git_text;
+use crate::candidate::candidate_prediction::PushedScope;
+use crate::candidate::scanner_test_support::rules_file;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
+use crate::testing::test_support::git_text;
 use std::path::{
     Path,
     PathBuf,

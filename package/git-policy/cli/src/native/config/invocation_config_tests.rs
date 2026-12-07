@@ -19,39 +19,39 @@ use super::{
     load_identity_config,
     push_hint_field,
 };
-use crate::config_error::ConfigError;
-use crate::config_file::{
+use crate::config::config_error::ConfigError;
+use crate::config::config_file::{
     CONFIG_FILE_NAME,
     LoadedConfig,
 };
-use crate::config_schema::CliGitConfig;
+use crate::config::config_schema::CliGitConfig;
+/// The traditional-hooks warning's code,
+/// whose hint names the doctor.
+use crate::health::traditional_hook_warning::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
 /// The engine-failure codes and the names a hint is looked up by.
-use crate::diagnostics::{
+use crate::policy::diagnostics::{
     EngineFailureCode,
     LEGACY_CONFIG_IGNORED_CODE,
     engine_failure_code_name,
 };
 /// The warn-unsafe hint the escaping control names.
-use crate::event_hints::WARN_UNSAFE_HINT;
-use crate::policy_registry::{
+use crate::policy::event_hints::WARN_UNSAFE_HINT;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::repository_facts::{
+use crate::repo_read::repository_facts::{
     RepositoryFacts,
     git_facts,
 };
-use crate::repository_location::RepositoryLocation;
-use crate::test_support::{
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
     remove,
     repository,
 };
-/// The traditional-hooks warning's code,
-/// whose hint names the doctor.
-use crate::traditional_hook_warning::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
 use std::ffi::OsString;
 use std::path::{
     Path,

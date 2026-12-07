@@ -33,7 +33,7 @@ fn entry(path: &str) -> FullEntry {
 /// ```
 fn entry_of(path: &[u8]) -> FullEntry {
     return FullEntry {
-        stat: crate::index_stat::StatData::default(),
+        stat: crate::index::index_stat::StatData::default(),
         mode: 0o100_644,
         id: vec![1; 20],
         flags: 0,

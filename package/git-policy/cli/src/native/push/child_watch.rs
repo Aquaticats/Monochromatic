@@ -54,30 +54,36 @@
 //! if (watch.expired) throw new Error(`${waitingFor} showed no sign of work for ${limit} seconds`);
 //! ```
 
-use crate::child_watch_clock_marks_and_stopping::{
+/// The watcher task,
+/// started on the process's runtime.
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+/// The longest quiet gap of each step,
+/// kept for the timing records.
+use crate::process::quiet_ledger;
+use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     WatchFlags,
 };
-pub use crate::child_watch_clock_marks_and_stopping::{
+pub use crate::push::child_watch_clock_marks_and_stopping::{
     WatchTerms,
     grace_for,
 };
 /// The refusal a control arms,
 /// which only a control build can reach.
 #[cfg(test)]
-pub(crate) use crate::child_watch_running_task::refuse_the_next_left_running_waiter;
-use crate::child_watch_running_task::{
+pub(crate) use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
+use crate::push::child_watch_running_task::{
     RunningWatcher,
     WATCHER_END_BOUND,
     running_watcher_of,
 };
 /// The sentence for a step whose watcher could not exist,
 /// kept beside the other wordings of a watch's ending.
-pub use crate::child_watch_step_bounds_and_errors::no_watcher_text;
+pub use crate::push::child_watch_step_bounds_and_errors::no_watcher_text;
 /// The sentence a quiet step is reported with,
 /// kept beside the other wordings of a watch's ending.
-pub use crate::child_watch_step_bounds_and_errors::watched_timeout_text;
-pub use crate::child_watch_step_bounds_and_errors::{
+pub use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
+pub use crate::push::child_watch_step_bounds_and_errors::{
     CeilingReached,
     EndedByStop,
     NotKnown,
@@ -89,13 +95,7 @@ pub use crate::child_watch_step_bounds_and_errors::{
     not_known_text,
     refused_while_stopping,
 };
-use crate::child_watch_task_loop_and_notice::watch_loop;
-/// The watcher task,
-/// started on the process's runtime.
-use crate::lazy_runtime::spawn_on_runtime;
-/// The longest quiet gap of each step,
-/// kept for the timing records.
-use crate::quiet_ledger;
+use crate::push::child_watch_task_loop_and_notice::watch_loop;
 /// The lock files a stopped step leaves.
 /// The flag the watcher raises when a wait crossed the bound,
 /// read by the waiting thread.
@@ -214,9 +214,9 @@ impl ChildWatch {
         pid: u32,
         terms: WatchTerms,
         after_the_stop: Option<
-            std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+            std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
-        stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
+        stop: Option<crate::process::stop_of_the_service_noticed_by_its_children::StopArm>,
     ) -> Self {
         return Self::start_when_a_task_may_run(
             waiting_for,
@@ -224,7 +224,7 @@ impl ChildWatch {
             terms,
             after_the_stop,
             stop,
-            crate::lazy_runtime::tasks_can_run(),
+            crate::foundation::lazy_runtime::tasks_can_run(),
         );
     }
 
@@ -249,9 +249,9 @@ impl ChildWatch {
         pid: u32,
         terms: WatchTerms,
         after_the_stop: Option<
-            std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+            std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
-        stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
+        stop: Option<crate::process::stop_of_the_service_noticed_by_its_children::StopArm>,
         a_task_may_run: bool,
     ) -> Self {
         let (marks, incoming): (UnboundedSender<Mark>, UnboundedReceiver<Mark>) =
@@ -277,11 +277,11 @@ impl ChildWatch {
         let variable: &'static str = terms.window_variable;
         // The child is this process's own unreaped child at this moment, so its number is certainly its own: the pin taken here
         //  names that child for good, and every signal of the stop goes through it (the third review's finding 1).
-        let root_pin: crate::child_watch_clock_marks_and_stopping::RootPin =
-            crate::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+        let root_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
+            crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
         // Whether that pin proves the process decides, later, whether this watch can end the step it watches at all.
         let could_end_the_step: bool =
-            crate::child_watch_clock_marks_and_stopping::the_root_is_proven(&root_pin);
+            crate::push::child_watch_clock_marks_and_stopping::the_root_is_proven(&root_pin);
         let (ended, finished): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
             std::sync::mpsc::channel();
         // The task holds `ended` and drops it however it ends (a panic or an abort included), which `finished` reads as a
@@ -313,7 +313,7 @@ impl ChildWatch {
             true => None,
             false => {
                 let refusal: String = no_watcher_text(waiting_for);
-                crate::diagnostic_log::warn("childWatch", refusal.as_str());
+                crate::foundation::diagnostic_log::warn("childWatch", refusal.as_str());
                 Some(refusal)
             }
         };
@@ -353,14 +353,14 @@ impl ChildWatch {
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
-    ) -> crate::step_output_read_whole_through_pipes::TheWatchOfAStep {
+    ) -> crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep {
         return match self.unwatched {
-            Some(_) => crate::step_output_read_whole_through_pipes::TheWatchOfAStep::NotWatched,
+            Some(_) => crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::NotWatched,
             None if self.could_end_the_step => {
-                crate::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndProven
+                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndProven
             }
             None => {
-                crate::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndUnproven
+                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndUnproven
             }
         };
     }

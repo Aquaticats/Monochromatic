@@ -157,43 +157,14 @@ export {
   sshExecArgs,
 } from './backend/hetzner/ssh.ts';
 /**
- OVHcloud request signing, masking and error type, exposed for built-artifact
- verification.
+ OVHcloud's signed request and its resource calls, exposed for built-artifact
+ verification: the blocks live in the module named here, which this entry
+ re-exports because the blocks' own doc and the names it holds belong together and
+ this file is at its `eslint/max-lines` budget.
 
  @internal
  */
-export {
-  AUTH_TIME_PATH,
-  forgetServerClockOffset,
-  MASKED_PROJECT,
-  maskProjectId,
-  OvhApiError,
-  ovhRequest,
-  signRequest,
-  signaturePayload,
-} from './backend/ovh/api.ts';
-/**
- OVHcloud resource calls, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  createInstance,
-  createSnapshot,
-  createSshKey,
-  deleteInstance,
-  deleteSnapshot,
-  getImage,
-  getInstance,
-  getRegion,
-  listFlavors,
-  listImages,
-  listInstances,
-  listQuotas,
-  listRegionNames,
-  listSnapshots,
-  listSshKeys,
-} from './backend/ovh/api-resources.ts';
+export * from './backend/ovh/request-and-resource-calls-for-built-artifact-verification.ts';
 /**
  OVHcloud configuration readers, exposed for built-artifact verification.
 

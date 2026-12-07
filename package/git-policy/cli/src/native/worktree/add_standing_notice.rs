@@ -40,7 +40,7 @@
 //! split out because this module was over the line limit,
 //! and the table and its lookup are re-exported here so no caller changes.
 
-use crate::wait_ceilings::{
+use crate::service::wait_ceilings::{
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };
@@ -172,7 +172,7 @@ pub fn the_plain_add_began(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "addStandingNotice",
             "the plain route of the add could not be published for the notice",
         );
@@ -207,7 +207,7 @@ fn publish(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "addStandingNotice",
             "the step of the add could not be published for the notice",
         );
@@ -352,8 +352,8 @@ fn say_nothing(_line: String) {}
 /// ```
 fn write_to_standard_error(line: String) {
     // Terminal output error: a notice is advisory and must never fail the add it describes.
-    let mut stream: crate::standard_error_descriptor::StandardErrorDescriptor =
-        crate::standard_error_descriptor::StandardErrorDescriptor;
+    let mut stream: crate::foundation::standard_error_descriptor::StandardErrorDescriptor =
+        crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
     let _written = writeln!(stream, "{line}");
 }
 
@@ -505,7 +505,7 @@ fn notice_line_on_route(
 
 /// The words of the step the add is in now,
 /// which the line of a waiting add reads.
-pub(crate) use crate::add_standing_notice_step_words::step_sentence;
+pub(crate) use crate::worktree::add_standing_notice_step_words::step_sentence;
 /// The notice's words and its thread.
 #[cfg(test)]
 #[path = "add_standing_notice_tests.rs"]

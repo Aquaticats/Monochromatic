@@ -24,7 +24,7 @@ use super::{
 };
 /// A disposable repository,
 /// its real Git and its removal.
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -33,12 +33,12 @@ use crate::command_test_support::{
 };
 /// The provider,
 /// built on a fixture repository.
-use crate::repository_facts::{
+use crate::repo_read::repository_facts::{
     GitFacts,
     git_facts,
 };
 /// The answer's shape.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     WorkNoStatusNames,
 };

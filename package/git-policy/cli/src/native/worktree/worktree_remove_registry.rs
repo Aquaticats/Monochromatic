@@ -208,7 +208,7 @@ fn registered_paths(
         };
         // A registration Git would skip is skipped here too: one whose record is missing, unreadable, no regular file Git writes,
         //  or larger than a record. A named pipe at the name would wait inside `open(2)` for a writer that may never come.
-        let Ok(text) = crate::worktree_registration_proof::read_record_here(
+        let Ok(text) = crate::worktree::worktree_registration_proof::read_record_here(
             entry.path().join("gitdir").as_path(),
             "a registration's back-link",
         ) else {
@@ -276,8 +276,10 @@ fn registered_path_git_picks(
     }
     let only: PathBuf = PathBuf::from(OsStr::from_bytes(picked?));
     return Some(
-        crate::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(only.as_path())
-            .unwrap_or(only),
+        crate::worktree::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
+            only.as_path(),
+        )
+        .unwrap_or(only),
     );
 }
 
@@ -324,7 +326,7 @@ pub(crate) fn a_registration_names_exactly(
     for listed in &registered {
         let spelled: PathBuf = PathBuf::from(OsStr::from_bytes(listed.path.as_slice()));
         let resolved: PathBuf =
-            crate::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
+            crate::worktree::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
                 spelled.as_path(),
             )
             .unwrap_or(spelled);
@@ -364,9 +366,10 @@ pub(crate) fn the_worktree_path_git_would_remove(
     if let Some(picked) = registered_path_git_picks(common_dir, operand) {
         return Some(picked);
     }
-    let target: PathBuf = crate::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
-        start?.join(operand).as_path(),
-    )?;
+    let target: PathBuf =
+        crate::worktree::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
+            start?.join(operand).as_path(),
+        )?;
     if target.is_dir() {
         return Some(target);
     }
@@ -424,7 +427,7 @@ pub fn registered_worktree(
     let pointer_path: PathBuf = target.join(".git");
     // The pointer is read without waiting for a writer: a named pipe at its name would hold a removal for ever
     //  (`SPEC.md`, "Every wait has a bound").
-    let pointer: Vec<u8> = match crate::worktree_registration_proof::read_record_here(
+    let pointer: Vec<u8> = match crate::worktree::worktree_registration_proof::read_record_here(
         pointer_path.as_path(),
         "the worktree's pointer",
     ) {
@@ -439,7 +442,8 @@ pub fn registered_worktree(
     let line: &[u8] = pointer.as_slice();
     // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
     //  then everything before the last carriage return or line feed (`git_directory_of_a_pointer_file`).
-    let Some(named) = crate::git_directory_of_a_pointer_file::the_bytes_it_names(line) else {
+    let Some(named) = crate::foundation::git_directory_of_a_pointer_file::the_bytes_it_names(line)
+    else {
         return Err(format!(
             "{} does not start with `gitdir: `",
             pointer_path.display()
@@ -476,7 +480,7 @@ pub fn registered_worktree(
         return Err(format!("{} has no name", admin.display()));
     };
     let id: OsString = admin_name.to_os_string();
-    let gitdir_text: Vec<u8> = match crate::worktree_registration_proof::read_record_here(
+    let gitdir_text: Vec<u8> = match crate::worktree::worktree_registration_proof::read_record_here(
         admin.join("gitdir").as_path(),
         "the registration's back-link",
     ) {
@@ -484,7 +488,9 @@ pub fn registered_worktree(
         Err(refusal) => return Err(refusal.into_words()),
     };
     let recorded: PathBuf = PathBuf::from(OsStr::from_bytes(
-        crate::git_directory_of_a_pointer_file::without_the_line_ends(gitdir_text.as_slice()),
+        crate::foundation::git_directory_of_a_pointer_file::without_the_line_ends(
+            gitdir_text.as_slice(),
+        ),
     ));
     // The registration may spell this worktree through a symbolic link or relative to itself; the question is which file it names.
     let recorded_pointer: PathBuf = if recorded.is_absolute() {
@@ -492,7 +498,10 @@ pub fn registered_worktree(
     } else {
         admin.join(recorded.as_path())
     };
-    if !crate::real_git_candidate::same_file(recorded_pointer.as_path(), pointer_path.as_path()) {
+    if !crate::invocation::real_git_candidate::same_file(
+        recorded_pointer.as_path(),
+        pointer_path.as_path(),
+    ) {
         return Err(format!(
             "{} records {}, not {}",
             admin.join("gitdir").display(),

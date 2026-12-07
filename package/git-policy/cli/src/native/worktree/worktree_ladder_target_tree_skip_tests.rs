@@ -16,9 +16,8 @@
 //! // expect(ladder.rung).toBe('git'); expect(ladder.slow.word()).toBe('declines');
 //! ```
 
-use crate::add_timing::ADD_TIMING_FILE;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -26,15 +25,14 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::GitStep;
-use crate::worktree_copy_stage_claim::stage_claims_exist;
-use crate::worktree_ladder_run::{
+use crate::worktree::add_timing::ADD_TIMING_FILE;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_ladder_run::{
     Ladder,
     Rung,
     begin_ladder,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_naming_a_commit,
@@ -44,7 +42,9 @@ use crate::worktree_ladder_test_support::{
     tracked,
     tracked_above_the_mean_edge,
 };
-use crate::worktree_slow_route::SlowRoute;
+use crate::worktree::worktree_slow_route::SlowRoute;
+use crate::worktree_copying::worktree_copy::GitStep;
+use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
 use std::path::{
     Path,
     PathBuf,
@@ -93,9 +93,9 @@ fn chosen(
     repo: &Path,
 ) -> (Ladder, serde_json::Value) {
     let common: PathBuf = repo.join(".git");
-    crate::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing::begin(common.clone(), true);
     let ladder: Ladder = begin_ladder(Some(plan), &git_context(), &main_identity(repo));
-    crate::add_timing::finish(0);
+    crate::worktree::add_timing::finish(0);
     let text: String =
         std::fs::read_to_string(common.join(ADD_TIMING_FILE)).expect("the add's own record");
     let record: serde_json::Value = serde_json::from_str(text.trim_end()).expect("one JSON object");
@@ -120,7 +120,7 @@ fn the_clone_rung_cannot_run(
     repo: &Path,
     plan: &AddPlan,
 ) -> Option<String> {
-    return crate::worktree_snapshot_source::clone_refusal(&main_identity(repo), plan);
+    return crate::worktree::worktree_snapshot_source::clone_refusal(&main_identity(repo), plan);
 }
 
 /// What:

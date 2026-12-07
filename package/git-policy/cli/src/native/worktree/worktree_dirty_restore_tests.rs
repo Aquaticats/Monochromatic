@@ -8,7 +8,7 @@
 //! and a restore never runs in the source.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -17,17 +17,17 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_clean::StatEntry;
-use crate::worktree_copy::{
-    GitStatus,
-    GitStep,
-};
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_ladder_test_support::{
     as_a_git_without_nanoseconds_wrote_it,
     hide_an_edit,
 };
-use crate::worktree_snapshot_index_step::install_index;
+use crate::worktree::worktree_snapshot_index_step::install_index;
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
+};
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,
     PathBuf,
@@ -196,7 +196,7 @@ fn committed(root: &Path) -> PathBuf {
 /// and names each way it does not.
 #[test]
 fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
-    let root: PathBuf = crate::test_support::fixture("restore-proof");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-proof");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     assert_eq!(
@@ -273,7 +273,7 @@ fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
 ///  carries neither `--quiet` nor `-q`.
 #[test]
 fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_the_stage() {
-    let root: PathBuf = crate::test_support::fixture("restore-steps");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-steps");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let stage: PathBuf = repo.clone();
@@ -319,7 +319,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         root: other_root.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git.clone(),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: target.commit.clone(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -329,13 +329,16 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
-    let (recording, log) = crate::recording_git::recording_context(root.as_path());
-    restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
+    let (recording, log) = crate::testing::recording_git::recording_context(root.as_path());
+    restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::testing::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
         let differences: std::process::Output = git_output(stage.as_path(), &["diff-files"]);
         panic!("the proof holds for a worktree that equals its commit: {reason}; Git says {} and the file holds {:?}", String::from_utf8_lossy(differences.stdout.as_slice()), std::fs::read(stage.join("a.txt")))
     });
@@ -352,7 +355,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         expected,
         "exactly this step goes through the runner"
     );
-    let cleans: Vec<String> = crate::recording_git::recorded_starts(log.as_path())
+    let cleans: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
         .into_iter()
         .filter(|start| {
             return start.split(' ').any(|word| {
@@ -363,7 +366,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
     assert_eq!(cleans.len(), 1, "one captured clean: {cleans:?}");
     assert!(cleans[0].ends_with("clean --force -d"), "{cleans:?}");
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -393,7 +396,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
 /// A restore that would run in the source's own directory or Git directory runs nothing.
 #[test]
 fn a_restore_never_runs_in_the_source() {
-    let root: PathBuf = crate::test_support::fixture("restore-guard");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-guard");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let mut runner = |_step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
@@ -404,7 +407,7 @@ fn a_restore_never_runs_in_the_source() {
             root: source_root,
             git_dir: git_dir.clone(),
             common_dir: git_dir,
-            clean: crate::worktree_clean::CleanSource {
+            clean: crate::worktree::worktree_clean::CleanSource {
                 head_commit: target.commit.clone(),
                 head_tree: Vec::new(),
                 tracked: 0,
@@ -414,8 +417,11 @@ fn a_restore_never_runs_in_the_source() {
                 index_bytes: Vec::new(),
             },
             nested: Vec::new(),
-            config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-                .expect("configuration"),
+            config: crate::config::config_snapshot::read_config_snapshot(
+                &git_context(),
+                repo.as_path(),
+            )
+            .expect("configuration"),
             trash_ignored: false,
             dirty: None,
         };
@@ -426,7 +432,7 @@ fn a_restore_never_runs_in_the_source() {
         repo.as_path(),
         &mut runner,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the stage is the source");
     assert!(in_source.contains("source's own directory"), "{in_source}");
@@ -437,7 +443,7 @@ fn a_restore_never_runs_in_the_source() {
         elsewhere.as_path(),
         &mut runner,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the Git directory is the source's");
     assert!(
@@ -451,7 +457,7 @@ fn a_restore_never_runs_in_the_source() {
 /// so the rung ends and Git's checkout makes the worktree.
 #[test]
 fn a_failed_step_or_a_failed_proof_is_an_error() {
-    let root: PathBuf = crate::test_support::fixture("restore-failure");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-failure");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let elsewhere_git: PathBuf = elsewhere_git_dir(root.as_path());
@@ -463,7 +469,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         root: other_root.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git.clone(),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: target.commit.clone(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -473,8 +479,11 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
@@ -490,7 +499,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             repo.as_path(),
             &mut failing,
             &git_context(),
-            &crate::fixture_content_decision::content_environment()
+            &crate::testing::fixture_content_decision::content_environment()
         )
         .expect_err("the reset failed")
         .contains("read-tree")
@@ -505,9 +514,9 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
     let idle_clean: PathBuf = root.join("idle-clean-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in *\" clean \"*) exit 0;; esac\nexec {} \"$@\"\n",
-        crate::test_support::REAL_GIT
+        crate::testing::test_support::REAL_GIT
     );
-    crate::test_support::executable(idle_clean.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(idle_clean.as_path(), script.as_bytes());
     let mut leaving: GitContext = git_context();
     leaving.real_git = idle_clean;
     assert!(
@@ -517,7 +526,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             repo.as_path(),
             &mut succeeding,
             &leaving,
-            &crate::fixture_content_decision::content_environment()
+            &crate::testing::fixture_content_decision::content_environment()
         )
         .expect_err("the proof fails")
         .contains("left.txt")
@@ -592,7 +601,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
         root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: first,
             head_tree: Vec::new(),
             tracked: 0,
@@ -602,8 +611,11 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
@@ -614,7 +626,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_eq!(
@@ -662,7 +674,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
 /// ```
 #[test]
 fn the_restore_reads_the_private_index_and_never_the_real_name() {
-    let root: PathBuf = crate::test_support::fixture("restore-private-index");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-private-index");
     let repo: PathBuf = repository(root.as_path(), "source");
     std::fs::write(repo.join("a.txt"), COMMITTED).expect("the tracked file");
     git(repo.as_path(), &["add", "--", "a.txt"]);
@@ -699,7 +711,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: commit.clone(),
             head_tree: Vec::new(),
             tracked: 1,
@@ -709,8 +721,11 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the source's index"),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
@@ -738,7 +753,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         without_a_real_index,
@@ -758,7 +773,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         with_a_decoy,
@@ -771,7 +786,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the real name is what the build before this change read");
     assert!(
@@ -787,7 +802,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         with_another_repositorys_index,
@@ -851,7 +866,7 @@ fn the_note_counts_paths() {
 /// ```
 #[test]
 fn a_collapsed_untracked_directory_is_carried_only_when_all_of_it_is() {
-    let root: PathBuf = crate::test_support::fixture("restore-carried-ancestor");
+    let root: PathBuf = crate::testing::test_support::fixture("restore-carried-ancestor");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     std::fs::create_dir_all(repo.join("cache/private")).expect("the ignored directories");
@@ -937,7 +952,7 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
         root: elsewhere.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git,
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: head.clone(),
             head_tree: Vec::new(),
             tracked: 1,
@@ -947,8 +962,11 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
             index_bytes: seed.clone(),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
@@ -1049,7 +1067,7 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
         repo.as_path(),
         &held,
         Some(seed.as_slice()),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         None,
         &std::collections::HashSet::new(),
     )
@@ -1062,7 +1080,7 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_the_stage_holds_the_commits_bytes(repo.as_path(), admin.as_path());
@@ -1103,7 +1121,7 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
         repo.as_path(),
         &held,
         Some(without_nanoseconds.as_slice()),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         None,
         &std::collections::HashSet::new(),
     )
@@ -1131,7 +1149,7 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_the_stage_holds_the_commits_bytes(repo.as_path(), admin.as_path());
@@ -1170,7 +1188,7 @@ fn the_source_and_target_of(
         root: elsewhere,
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git,
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: commit.clone(),
             head_tree: Vec::new(),
             tracked: 1,
@@ -1180,7 +1198,7 @@ fn the_source_and_target_of(
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the source's index"),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo)
+        config: crate::config::config_snapshot::read_config_snapshot(&git_context(), repo)
             .expect("configuration"),
         trash_ignored: false,
         dirty: None,
@@ -1242,7 +1260,7 @@ fn a_restore_refuses_a_copy_that_holds_an_untracked_repository() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the proof names the repository as untracked");
     assert!(
@@ -1298,7 +1316,7 @@ fn a_restore_refuses_a_copy_whose_tracked_file_is_a_directory() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the removal cannot unlink a directory");
     assert!(
@@ -1362,7 +1380,7 @@ fn a_restore_ends_at_the_clean_it_cannot_finish() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
     )
     .expect_err("the clean cannot unlink the file");
     std::fs::set_permissions(

@@ -41,79 +41,79 @@
 
 /// The build phase's stretches by name
 /// for that record.
-use crate::commit_build_part_durations::BuildPartClock;
-use crate::commit_timing::CommitTiming;
-use crate::commit_transaction::{
+use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_timing::CommitTiming;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
 };
-use crate::policy_checks::ShippedChecks;
-use crate::policy_engine::StageRequest;
-use crate::repository_facts::RepositoryFacts;
-use crate::service_amend_replayed::{
+use crate::landing::service_amend_replayed::{
     AmendedCommit,
     AmendsTree,
     amended_fields,
     the_amends_tree,
 };
-use crate::service_branch_shows::refused_when_the_branch_switched;
-use crate::service_client::{
-    ClientConfig,
-    Submitted,
-};
-use crate::service_commit_args::parse_service_commit;
-use crate::service_commit_attempt_values::{
+use crate::landing::service_branch_shows::refused_when_the_branch_switched;
+use crate::landing::service_commit_args::parse_service_commit;
+use crate::landing::service_commit_attempt_values::{
     TheAttempt,
     the_attempt,
 };
 /// The look for the commit a request that was already sent made.
-use crate::service_commit_fitting_request::embedded_that_fits;
-use crate::service_commit_input_notes_and_embedded_commit::{
+use crate::landing::service_commit_fitting_request::embedded_that_fits;
+use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     embedded_commit,
 };
 /// The request this attempt sends,
 /// and the message Git typed into the commit it built.
-use crate::service_commit_request_of::{
+use crate::landing::service_commit_request_of::{
     RequestOf,
     the_request_of,
 };
 /// The file a typed message is kept in when the commit cannot be made.
-use crate::service_commit_saved_message::keep_the_typed_message;
-/// Provisioning the service before the first submission.
-use crate::service_commit_starts_the_server::{
-    make_the_service_exist,
-    replace_the_stopped_service,
-};
-use crate::service_commit_the_answers_of_the_service::{
+use crate::landing::service_commit_saved_message::keep_the_typed_message;
+use crate::landing::service_commit_the_answers_of_the_service::{
     TheAnswerOfTheService,
     WhatTheServiceSaid,
     the_answer_of_the_service,
 };
 /// Which end of the commit's scratch tree a submitted request leaves it to.
-use crate::service_commit_tree_ownership::the_service_never_took;
-use crate::service_commit_waiting_notices::submit_saying_where_it_stands;
+use crate::landing::service_commit_tree_ownership::the_service_never_took;
+use crate::landing::service_commit_waiting_notices::submit_saying_where_it_stands;
 /// What a commit does when the service answers that the branch moved under it.
-pub use crate::service_landed_aftermath::ServiceCommit;
-use crate::service_messages::ClientFailure;
-use crate::service_prepare::{
+pub use crate::landing::service_landed_aftermath::ServiceCommit;
+use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_prepare::{
     NativeInputs,
     PrepareInputs,
     Prepared,
     Ready,
     prepare,
 };
-use crate::service_protocol::CommitRequest;
-use crate::service_pruned::{
+use crate::landing::service_pruned::{
     content_was_removed,
     reach_service_phase,
 };
-use crate::service_replay::{
+use crate::landing::service_replay::{
     Retry,
     conflict_result,
 };
-use crate::transaction_phase::Phase;
+use crate::policy::policy_checks::ShippedChecks;
+use crate::policy::policy_engine::StageRequest;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::service::service_client::{
+    ClientConfig,
+    Submitted,
+};
+/// Provisioning the service before the first submission.
+use crate::service::service_commit_starts_the_server::{
+    make_the_service_exist,
+    replace_the_stopped_service,
+};
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_phase::Phase;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -187,7 +187,7 @@ pub fn service_commit<F: RepositoryFacts>(
                 // The policies could not read an object this commit had just written: something removed it meanwhile.
                 //  The captured bytes are gone, and the worktree is not read again to replace them.
                 if content_was_removed(result.events.as_slice()) {
-                    return Err(crate::commit_transaction::client_stop(
+                    return Err(crate::commit::commit_transaction::client_stop(
                         ClientFailure::ContentPruned,
                     ));
                 }
@@ -271,7 +271,7 @@ pub fn service_commit<F: RepositoryFacts>(
         clock.next("request");
         // The finished shadow this attempt was handed, when the service drew one: the arm that answers the service decides
         //  whether the service removes it, and every other way out of this attempt releases it beside the command.
-        let mut handed: Option<crate::shadow_drawn::HandedShadow> = None;
+        let mut handed: Option<crate::shadow::shadow_drawn::HandedShadow> = None;
         let (sent, first_parent, typed): (CommitRequest, String, Option<String>) =
             the_request_of(RequestOf {
                 amendment,
@@ -395,7 +395,7 @@ pub fn service_commit<F: RepositoryFacts>(
             WhatTheServiceSaid::Rebuild => {}
         }
     }
-    return Err(crate::commit_transaction::client_stop(
+    return Err(crate::commit::commit_transaction::client_stop(
         ClientFailure::BranchKeepsChanging {
             branch: String::from("the branch"),
             times: timing.attempts,

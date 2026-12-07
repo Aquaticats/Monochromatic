@@ -17,16 +17,16 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Tree removal.
-use crate::private_storage::remove_tree;
+use crate::foundation::private_storage::remove_tree;
 /// The fail-closed recovery failure.
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
 /// One Git start.
-use crate::transaction_git::GitRequest;
+use crate::transaction::transaction_git::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

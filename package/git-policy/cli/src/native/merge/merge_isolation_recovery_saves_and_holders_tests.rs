@@ -27,8 +27,8 @@ use super::fixtures::{
     world,
 };
 use super::readings::the_bytes_of_a_commit;
-use crate::test_support::remove;
-use crate::transaction_owner::{
+use crate::testing::test_support::remove;
+use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
 };
@@ -37,7 +37,7 @@ use std::path::{
     PathBuf,
 };
 
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
 ///  A save that holds exactly the merge's bytes and arrives after a kill stands,
 ///  because the reading of what Git's update left travels beside the record.
@@ -60,12 +60,15 @@ use crate::merge_isolation_recovery_records::recover_interrupted_merges;
 fn a_save_of_the_merges_own_bytes_after_a_kill_stands() {
     let world: World = world("merge-recovery-landed-reading");
     let id: &str = "26262626-0000-4000-8000-000000000026";
-    let _capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let _capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
     let merged: Vec<u8> = the_bytes_of_a_commit(&world, world.new_oid.as_str(), "f.txt");
     // What the command that moved the checkout read, written where the recovery of a kill finds it.
-    let landed: Vec<crate::merge_isolation_carry_landed::LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(world.repo.as_path(), &[b"f.txt".to_vec()]);
-    crate::merge_isolation_carry_landed::write_landed_record(
+    let landed: Vec<crate::merge::merge_isolation_carry_landed::LandedFile> =
+        crate::merge::merge_isolation_carry_landed::landed_of(
+            world.repo.as_path(),
+            &[b"f.txt".to_vec()],
+        );
+    crate::merge::merge_isolation_carry_landed::write_landed_record(
         world.git_dir.as_path(),
         id,
         landed.as_slice(),
@@ -126,18 +129,21 @@ fn a_save_of_the_merges_own_bytes_after_a_kill_stands() {
 fn a_save_of_the_merges_own_bytes_stands_when_the_reading_was_cut_short() {
     let world: World = world("merge-recovery-torn-landed-reading");
     let id: &str = "27272727-0000-4000-8000-000000000027";
-    let _capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let _capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
     let merged: Vec<u8> = the_bytes_of_a_commit(&world, world.new_oid.as_str(), "f.txt");
-    let landed: Vec<crate::merge_isolation_carry_landed::LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(world.repo.as_path(), &[b"f.txt".to_vec()]);
-    crate::merge_isolation_carry_landed::write_landed_record(
+    let landed: Vec<crate::merge::merge_isolation_carry_landed::LandedFile> =
+        crate::merge::merge_isolation_carry_landed::landed_of(
+            world.repo.as_path(),
+            &[b"f.txt".to_vec()],
+        );
+    crate::merge::merge_isolation_carry_landed::write_landed_record(
         world.git_dir.as_path(),
         id,
         landed.as_slice(),
     );
     // The bytes a killed write left before the record took its own name: half of a complete record.
     let record: PathBuf =
-        crate::merge_isolation_carry_landed::landed_record_path(world.git_dir.as_path(), id);
+        crate::merge::merge_isolation_carry_landed::landed_record_path(world.git_dir.as_path(), id);
     let whole: Vec<u8> = std::fs::read(record.as_path()).expect("the reading");
     std::fs::write(record.as_path(), &whole[..whole.len() / 2]).expect("the cut reading");
     std::fs::write(world.repo.join("f.txt"), merged.as_slice()).expect("the save");
@@ -155,8 +161,10 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_was_cut_short() {
         saved, merged,
         "the save stands: nothing proved it was the entry Git's update wrote"
     );
-    let kept: Vec<crate::merge_isolation_take_aside_names::Aside> =
-        crate::merge_isolation_take_aside_names::asides_of(world.repo.join("f.txt").as_path());
+    let kept: Vec<crate::merge::merge_isolation_take_aside_names::Aside> =
+        crate::merge::merge_isolation_take_aside_names::asides_of(
+            world.repo.join("f.txt").as_path(),
+        );
     assert_eq!(
         kept.len(),
         1,
@@ -174,7 +182,7 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_was_cut_short() {
         "the copy is named: {text}"
     );
     assert!(
-        crate::merge_isolation_kept_copies::record_of_a_control(
+        crate::merge::merge_isolation_kept_copies::record_of_a_control(
             world.git_dir.as_path(),
             kept[0].path.as_path()
         )
@@ -204,7 +212,7 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_was_cut_short() {
 fn a_save_of_the_merges_own_bytes_stands_when_the_reading_is_gone() {
     let world: World = world("merge-recovery-no-landed-reading");
     let id: &str = "27272727-0000-4000-8000-0000000000a7";
-    let _capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let _capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
     let merged: Vec<u8> = the_bytes_of_a_commit(&world, world.new_oid.as_str(), "f.txt");
     std::fs::write(world.repo.join("f.txt"), merged.as_slice()).expect("the save");
     let mut said: Vec<u8> = Vec::new();
@@ -221,8 +229,10 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_is_gone() {
         merged,
         "the save stands"
     );
-    let kept: Vec<crate::merge_isolation_take_aside_names::Aside> =
-        crate::merge_isolation_take_aside_names::asides_of(world.repo.join("f.txt").as_path());
+    let kept: Vec<crate::merge::merge_isolation_take_aside_names::Aside> =
+        crate::merge::merge_isolation_take_aside_names::asides_of(
+            world.repo.join("f.txt").as_path(),
+        );
     assert_eq!(
         kept.len(),
         1,
@@ -262,18 +272,22 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_is_gone() {
 fn a_take_that_recorded_nothing_is_put_back_before_a_landed_merge_finishes() {
     let world: World = world("merge-recovery-unrecorded-take");
     let id: &str = "28282828-0000-4000-8000-000000000082";
-    let _capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
-    let record: PathBuf = crate::merge_isolation_journal::intent_path(world.git_dir.as_path(), id);
-    let landed: Vec<crate::merge_isolation_carry_landed::LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(world.repo.as_path(), &[b"f.txt".to_vec()]);
-    crate::merge_isolation_carry_landed::write_landed_record(
+    let _capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let record: PathBuf =
+        crate::merge::merge_isolation_journal::intent_path(world.git_dir.as_path(), id);
+    let landed: Vec<crate::merge::merge_isolation_carry_landed::LandedFile> =
+        crate::merge::merge_isolation_carry_landed::landed_of(
+            world.repo.as_path(),
+            &[b"f.txt".to_vec()],
+        );
+    crate::merge::merge_isolation_carry_landed::write_landed_record(
         world.git_dir.as_path(),
         id,
         landed.as_slice(),
     );
     let location: PathBuf = world.repo.join("f.txt");
     let aside: PathBuf =
-        crate::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
+        crate::merge::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
     std::fs::rename(location.as_path(), aside.as_path())
         .expect("the take the killed placement left");
     // The bytes the placement had written under its own private name, which no record names and the next command makes again.
@@ -333,10 +347,10 @@ fn a_copy_a_merge_that_still_runs_names_is_left_alone() {
     let record: PathBuf = record_of(&world, owner, Some("refs/heads/main"));
     let location: PathBuf = world.repo.join("f.txt");
     let aside: PathBuf =
-        crate::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
+        crate::merge::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
     std::fs::write(aside.as_path(), b"the person's untracked bytes\n")
         .expect("the copy the live merge kept");
-    crate::merge_isolation_kept_copies::keep_the_copy(
+    crate::merge::merge_isolation_kept_copies::keep_the_copy(
         world.git_dir.as_path(),
         location.as_path(),
         aside.as_path(),
@@ -408,7 +422,7 @@ fn a_copy_a_merge_that_still_runs_names_is_left_alone() {
 /// ```
 #[test]
 fn a_copy_a_program_still_holds_open_is_not_removed() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_copy_a_program_still_holds_open_is_not_removed",
         || {
@@ -419,7 +433,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             std::fs::write(aside.as_path(), kept).expect("the copy");
             std::fs::write(location.as_path(), kept)
                 .expect("the person's file holds the same bytes");
-            crate::merge_isolation_kept_copies::keep_the_copy(
+            crate::merge::merge_isolation_kept_copies::keep_the_copy(
                 world.git_dir.as_path(),
                 location.as_path(),
                 aside.as_path(),
@@ -429,7 +443,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 std::fs::File::open(aside.as_path()).expect("the copy's descriptor"),
             ));
             let mut holder: std::process::Child =
-                crate::test_support::spawn_owned(&mut holder_command)
+                crate::testing::test_support::spawn_owned(&mut holder_command)
                     .expect("a program holding the copy open");
             let holder_id: u32 = holder.id();
             let mut said: Vec<u8> = Vec::new();
@@ -464,7 +478,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             //  a cell because every look at it needs a borrow of it and the wait takes a closure that only reads.
             let the_program: std::cell::RefCell<std::process::Child> =
                 std::cell::RefCell::new(holder);
-            let ended: bool = crate::test_support::wait_until(&|| {
+            let ended: bool = crate::testing::test_support::wait_until(&|| {
                 return the_program
                     .borrow_mut()
                     .try_wait()
@@ -474,7 +488,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 ended,
                 "the program holding the copy (process {holder_id}) ended, which this control waited for through \
                  {:?} of the run showing no work; the copy it held is {}",
-                crate::test_support::STILL_WORKING_WINDOW,
+                crate::testing::test_support::STILL_WORKING_WINDOW,
                 aside.display()
             );
             let mut later: Vec<u8> = Vec::new();
@@ -531,7 +545,7 @@ fn a_copy_with_a_mode_the_path_does_not_have_stays() {
         .expect("the person's file holds the same bytes");
     set_executable(aside.as_path(), true);
     set_executable(location.as_path(), false);
-    crate::merge_isolation_kept_copies::keep_the_copy(
+    crate::merge::merge_isolation_kept_copies::keep_the_copy(
         world.git_dir.as_path(),
         location.as_path(),
         aside.as_path(),
@@ -594,7 +608,7 @@ fn a_pipe_beside_a_path_does_not_hold_the_command() {
         "the pipe is made: {}",
         String::from_utf8_lossy(made.stderr.as_slice())
     );
-    crate::merge_isolation_kept_copies::keep_the_copy(
+    crate::merge::merge_isolation_kept_copies::keep_the_copy(
         world.git_dir.as_path(),
         location.as_path(),
         aside.as_path(),
@@ -606,7 +620,7 @@ fn a_pipe_beside_a_path_does_not_hold_the_command() {
     //  within the deadline is left to its wait and the control fails with what it has, because joining it here would hold this
     //  test on the very wait it forbids (`parallel_test_support::finished_within_at`).
     let answered: Option<Vec<u8>> =
-        crate::parallel_test_support::finished_within_at(deadline, move || {
+        crate::testing::parallel_test_support::finished_within_at(deadline, move || {
             let mut said: Vec<u8> = Vec::new();
             let _outcomes =
                 recover_interrupted_merges(&recovery_place, git_dir.as_path(), &mut said)

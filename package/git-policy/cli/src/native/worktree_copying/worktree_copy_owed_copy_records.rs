@@ -14,15 +14,15 @@
 //! const owedAdd = owedAddOf(claimPath, container); // { claim, container, record, destination, owed }
 //! ```
 
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     OwedCopy,
     OwedSelection,
     Recorded,
     decode_record,
     owed_copy_of,
 };
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage_claim::DESTINATION_SUFFIX;
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +68,7 @@ pub(super) struct OwedAdd {
     pub(super) destination: PathBuf,
     /// The identity the record holds for that worktree,
     /// when it was bound before the command died.
-    pub(super) destination_identity: Option<crate::fs_beneath::ObjectId>,
+    pub(super) destination_identity: Option<crate::subvolume::fs_beneath::ObjectId>,
     /// The ignored-state copy the add owes.
     pub(super) owed: OwedCopy,
 }
@@ -91,11 +91,13 @@ pub(super) fn owed_add_of(
 ) -> Option<OwedAdd> {
     let record: PathBuf = claim.with_extension(&DESTINATION_SUFFIX[1..]);
     let text: String = std::fs::read_to_string(record.as_path()).ok()?;
-    let (destination, destination_identity): (PathBuf, Option<crate::fs_beneath::ObjectId>) =
-        match decode_record(text.as_str())? {
-            Recorded::Planned(named) => (named, None),
-            Recorded::Registered(binding) => (binding.destination, Some(binding.destination_id)),
-        };
+    let (destination, destination_identity): (
+        PathBuf,
+        Option<crate::subvolume::fs_beneath::ObjectId>,
+    ) = match decode_record(text.as_str())? {
+        Recorded::Planned(named) => (named, None),
+        Recorded::Registered(binding) => (binding.destination, Some(binding.destination_id)),
+    };
     let owed: OwedCopy = owed_copy_of(text.as_str())?;
     return Some(OwedAdd {
         claim: claim.to_path_buf(),

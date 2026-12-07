@@ -3,27 +3,27 @@
 use super::*;
 /// The mode a correction carries,
 ///  which decides whether its copy is recorded at all.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
+/// The reading that makes the completion records of a pass.
+use crate::commit::commit_worktree_records::selected_worktree_records;
+/// The correction a fix hands its install.
+use crate::policy::direct_fix_install::InstallChange;
+/// The object format a repository names its blobs under.
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The child that runs a control's body in a process of its own,
 ///  and the program that runs it.
-use crate::child_test_process::{
+use crate::testing::child_test_process::{
     ChildTest,
     ProgramRunningTheTest,
     passed,
 };
-/// The reading that makes the completion records of a pass.
-use crate::commit_worktree_records::selected_worktree_records;
-/// The correction a fix hands its install.
-use crate::direct_fix_install::InstallChange;
-/// The object format a repository names its blobs under.
-use crate::repo_read_layout::ObjectFormat;
 /// The tracer a control counts syscalls with,
 ///  and the rule that a run without one fails rather than passes.
-use crate::strace_the_controls_run_under::{
+use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -32,8 +32,8 @@ use crate::test_support::{
     repository,
 };
 /// The Git context the production runners take.
-use crate::transaction_git::GitContext;
-use crate::worktree_completion_file_inspection::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_completion_file_inspection::{
     identity_of,
     open_nonblocking,
 };
@@ -671,9 +671,9 @@ mod a_commit_reads_each_corrected_copy_once {
             "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\n{refusal}exec {real_git} \"$@\"\n",
             log = log.display(),
             refusal = refusal,
-            real_git = crate::test_support::REAL_GIT,
+            real_git = crate::testing::test_support::REAL_GIT,
         );
-        crate::test_support::executable(shim.as_path(), script.as_bytes());
+        crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
         // What: the context whose Git is the stand-in, with the in-process readers off.
         // Why:  an in-process reader would answer the listing without a start, and the count is of the starts.
         //
@@ -683,9 +683,9 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let context: GitContext = GitContext {
             real_git: shim,
-            overlay: crate::test_support::isolated_overlay()
+            overlay: crate::testing::test_support::isolated_overlay()
                 .into_iter()
-                .chain(crate::repo_read_hook::switch_off())
+                .chain(crate::repo_read::repo_read_hook::switch_off())
                 .collect(),
             global_prefix: Vec::new(),
             // What: the folder beside the repository where a Git command's own input file is made.
@@ -697,7 +697,7 @@ mod a_commit_reads_each_corrected_copy_once {
             // commonDir: workspace
             // ```
             common_dir: Some(workspace.to_path_buf()),
-            step_record: crate::current_step_record::CurrentStepRecord::nothing(),
+            step_record: crate::foundation::current_step_record::CurrentStepRecord::nothing(),
         };
         // The pair is the context and the log the parent reads the starts from.
         return (context, log);
@@ -880,7 +880,7 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let said: String =
             std::fs::read_to_string(workspace.join(OUTCOME)).expect("the outcome the child wrote");
-        let refused_starts: Vec<String> = crate::recording_git::recorded_starts(
+        let refused_starts: Vec<String> = crate::testing::recording_git::recorded_starts(
             workspace.join(format!("refused-{STARTS}")).as_path(),
         );
         // What: the tracer's lines for the calls that name a copy.
@@ -988,11 +988,12 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("kept.txt"), b"the bytes the policy read").expect("the copy");
     git(repo.as_path(), &["add", "--", "kept.txt"]);
-    let corrected: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-        repo.as_path(),
-        root.join("corrected-kept.txt").as_path(),
-        b"the bytes the policy read\n",
-    );
+    let corrected: String =
+        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join("corrected-kept.txt").as_path(),
+            b"the bytes the policy read\n",
+        );
     git(
         repo.as_path(),
         &[
@@ -1032,7 +1033,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```
     let edit: &[u8] = b"an edit made while the commit completed";
     std::fs::write(repo.join("kept.txt"), edit).expect("the edit");
-    let _before: Vec<String> = crate::diagnostic_log::take_lines_written();
+    let _before: Vec<String> = crate::foundation::diagnostic_log::take_lines_written();
     let result: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     // What: the lines this thread said during the install.
@@ -1042,7 +1043,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```ts
     // const written = takeLinesWritten().join('\n');
     // ```
-    let written: String = crate::diagnostic_log::take_lines_written().join("\n");
+    let written: String = crate::foundation::diagnostic_log::take_lines_written().join("\n");
     assert_eq!(
         result.rewritten,
         Vec::<Vec<u8>>::new(),
@@ -1157,7 +1158,7 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     // const correctedOf = (name) => hashObjectWriteSync(`${name} corrected\n`);
     // ```
     let corrected_of = |name: &str| -> String {
-        return crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        return crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join(format!("corrected-{name}")).as_path(),
             format!("{name} corrected\n").as_bytes(),
@@ -1216,11 +1217,12 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
         // ```ts
         // hashObjectWriteSync(bytes);
         // ```
-        let _original: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-            repo.as_path(),
-            root.join(format!("original-{name}")).as_path(),
-            bytes,
-        );
+        let _original: String =
+            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+                repo.as_path(),
+                root.join(format!("original-{name}")).as_path(),
+                bytes,
+            );
         git(
             repo.as_path(),
             &[

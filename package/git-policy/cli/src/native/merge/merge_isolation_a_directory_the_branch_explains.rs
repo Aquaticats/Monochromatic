@@ -14,7 +14,7 @@
 
 /// The paths the merge changes,
 /// and the file system path of one of them.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };

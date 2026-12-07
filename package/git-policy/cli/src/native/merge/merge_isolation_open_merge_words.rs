@@ -28,9 +28,9 @@
 
 /// The merge that is open in this checkout,
 /// which every sentence here describes.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// A path's own bytes as a line may hold them.
-use crate::path_bytes::path_message_text;
+use crate::policy::path_bytes::path_message_text;
 /// How long a span lasts.
 use std::time::Duration;
 

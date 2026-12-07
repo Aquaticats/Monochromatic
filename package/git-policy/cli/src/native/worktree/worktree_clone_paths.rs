@@ -15,13 +15,13 @@
 //! const directories = new Map<string[], File>();
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     make_directory_at,
     open_directory_at,
     plain_components,
 };
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::worktree_path_failure_message::subject_failure;
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::collections::HashMap;
 use std::ffi::{
     OsStr,
@@ -222,7 +222,9 @@ pub(crate) fn ensure_parents<'a>(
                 &name.to_string_lossy(),
                 "cannot be entered",
             )?;
-            if crate::fs_beneath::device_of(&next).ok() != crate::fs_beneath::device_of(held).ok() {
+            if crate::subvolume::fs_beneath::device_of(&next).ok()
+                != crate::subvolume::fs_beneath::device_of(held).ok()
+            {
                 return Err(format!("{} is on another device", name.to_string_lossy()));
             }
             if made {

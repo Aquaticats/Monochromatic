@@ -20,7 +20,7 @@
 //! ```
 
 /// Which cause an ending that proved nothing carries.
-use crate::service_ended_through_a_pinned_handle::CauseOfAnUnprovenNote;
+use crate::service::service_ended_through_a_pinned_handle::CauseOfAnUnprovenNote;
 
 /// What:
 ///  The clause a stop's failure uses when the note it read names a process that is not there any more.

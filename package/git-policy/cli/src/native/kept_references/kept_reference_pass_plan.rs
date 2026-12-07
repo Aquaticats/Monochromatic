@@ -28,9 +28,9 @@ use super::kept_reference_pass_bounds::{
     THE_MOST_A_PASS_PRUNES,
 };
 /// The limits one reading is judged by.
-use crate::kept_reference_limits::KeptReferenceLimits;
+use crate::kept_references::kept_reference_limits::KeptReferenceLimits;
 /// The answers one pass gives about a reference.
-use crate::kept_reference_pass_answers::{
+use crate::kept_references::kept_reference_pass_answers::{
     WhyNotPruned,
     WhyPruned,
     age_at,
@@ -39,15 +39,15 @@ use crate::kept_reference_pass_answers::{
     oldest_the_floor_allows,
 };
 /// What was written beside a kept reference when it was written.
-use crate::kept_reference_record::KeptReferenceRecord;
+use crate::kept_references::kept_reference_record::KeptReferenceRecord;
 /// One reading of a repository's kept references,
 /// and the bytes the references that stay reach.
-use crate::kept_references_reading::{
+use crate::kept_references::kept_references_reading::{
     OneKeptReference,
     bytes_only_these_reach,
 };
 /// The Git context the survivors' commits are counted through.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The common Git directory every question is asked of.
 use std::path::Path;
 /// The moment the pass began,

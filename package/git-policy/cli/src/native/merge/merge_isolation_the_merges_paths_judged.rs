@@ -15,11 +15,11 @@
 
 /// The jobs of the blocking pool this judgement makes,
 /// so a disk that makes a look or a walk wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Whether a directory standing where the merge adds a path holds only what the merge deletes.
-use crate::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
+use crate::merge::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
 /// The paths the merge changes and what the worktree holds at each.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     FileIdentity,
     WorktreeState,
@@ -28,9 +28,9 @@ use crate::merge_isolation_changes::{
     worktree_state_awaiting,
 };
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The fail-closed recovery failure.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -148,7 +148,7 @@ pub async fn judge_changes_awaiting(
     // and it is the repository's answer, not this
     //  command's.
     let records_file_modes: bool =
-        crate::merge_isolation_changes::the_repository_records_file_modes_awaiting(
+        crate::merge::merge_isolation_changes::the_repository_records_file_modes_awaiting(
             &place.git, root,
         )
         .await;
@@ -158,14 +158,16 @@ pub async fn judge_changes_awaiting(
         .iter()
         .map(|change| return worktree_path(root, change.path.as_slice()))
         .collect();
-    let looked_up: Result<Vec<Option<FileIdentity>>, crate::blocking_job::BlockingJobError> =
-        run_blocking_job_within_the_budget(move || {
-            return locations
-                .iter()
-                .map(|location| return file_identity(location.as_path()))
-                .collect();
-        })
-        .await;
+    let looked_up: Result<
+        Vec<Option<FileIdentity>>,
+        crate::foundation::blocking_job::BlockingJobError,
+    > = run_blocking_job_within_the_budget(move || {
+        return locations
+            .iter()
+            .map(|location| return file_identity(location.as_path()))
+            .collect();
+    })
+    .await;
     let identities: Vec<Option<FileIdentity>> = match looked_up {
         Ok(found) => found,
         // A look the pool never made leaves nothing proven about the worktree, so the command stops rather than judge the merge's
@@ -208,7 +210,7 @@ pub async fn judge_changes_awaiting(
         //  and a walk of the worktree: one job of the blocking pool makes both, and one job covers every such path of the merge.
         let changes_for_the_job: Vec<Change> = changes.to_vec();
         let root_for_the_job: PathBuf = root.to_path_buf();
-        let decided: Result<Vec<(usize, bool)>, crate::blocking_job::BlockingJobError> =
+        let decided: Result<Vec<(usize, bool)>, crate::foundation::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 let mut answers: Vec<(usize, bool)> = Vec::new();
                 for index in candidates {
@@ -246,7 +248,7 @@ pub async fn judge_changes_awaiting(
             // A walk the pool never made proves nothing about these directories, so each stays foreign and the command refuses it
             //  rather than replace a path nothing judged.
             Err(refused) => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "judgeChanges",
                     format!("the directories standing where the merge adds a path could not be judged: {refused}").as_str(),
                 );

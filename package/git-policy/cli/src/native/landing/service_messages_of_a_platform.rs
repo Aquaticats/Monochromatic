@@ -14,7 +14,7 @@
 //! platformRemedy(platform) // the sentence a person reads
 //! ```
 
-use crate::service_messages_the_failures_a_person_can_meet::Platform;
+use crate::landing::service_messages_the_failures_a_person_can_meet::Platform;
 
 /// What:
 ///  The remedy sentence for a platform.

@@ -19,20 +19,20 @@ use super::{
     removal_target,
     worktree_head,
 };
-use crate::command_test_support::git_status;
+use crate::command::command_test_support::git_status;
+use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::discard_audit_facts::AuditFact;
-use crate::path_bytes::path_bytes_of;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     isolated_overlay,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::{
     OsStr,
     OsString,
@@ -45,7 +45,7 @@ use std::path::{
 /// A context that reads a repository through `-C`.
 fn context(repo: &std::path::Path) -> GitContext {
     return GitContext {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix: vec![OsString::from("-C"), repo.as_os_str().to_os_string()],
         common_dir: None,
@@ -325,15 +325,15 @@ fn a_git_whose_status_is_late(
     let shim: PathBuf = root.join("late-status-git");
     let script: String = format!(
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then sleep {seconds}; fi\ndone\nexec {} \"$@\"\n",
-        crate::test_support::REAL_GIT
+        crate::testing::test_support::REAL_GIT
     );
-    crate::test_support::executable(shim.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
     return GitContext {
         real_git: shim,
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read_hook::switch_off())
+            .chain(crate::repo_read::repo_read_hook::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,
@@ -472,15 +472,15 @@ fn a_git_whose_status_ignores_the_request_to_end(root: &Path) -> GitContext {
     let shim: PathBuf = root.join("stubborn-status-git");
     let script: String = format!(
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then\n    sh -c 'trap \"\" TERM; exec sleep 60' &\n    sleep 60\n  fi\ndone\nexec {} \"$@\"\n",
-        crate::test_support::REAL_GIT
+        crate::testing::test_support::REAL_GIT
     );
-    crate::test_support::executable(shim.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
     return GitContext {
         real_git: shim,
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read_hook::switch_off())
+            .chain(crate::repo_read::repo_read_hook::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,

@@ -41,7 +41,7 @@ fn folder(name: &str) -> PathBuf {
     // ```ts
     // return runtimeDirectoryParent(name, Infinity);
     // ```
-    return crate::test_support::runtime_directory_parent(name, usize::MAX);
+    return crate::testing::test_support::runtime_directory_parent(name, usize::MAX);
 }
 
 /// What:

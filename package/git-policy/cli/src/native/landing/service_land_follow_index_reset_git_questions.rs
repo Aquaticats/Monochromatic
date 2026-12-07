@@ -15,14 +15,14 @@
 //! const output = await runAwaiting(git, repository, arguments, input, index); // or throw classify(output)
 //! ```
 
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// What:

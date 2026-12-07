@@ -15,9 +15,9 @@
 //! type ConnectionShared = { queue: Queue<Job>; work: Queue<Wake>; board: LandingBoard; drawn: DrawnShadows; release: string; instance?: string; ownGitDir?: string };
 //! ```
 
-use crate::service_busy::LandingBoard;
-use crate::service_server_queue_types_and_send::Job;
-use crate::service_work::Wake;
+use crate::landing::service_work::Wake;
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_server_queue_types_and_send::Job;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedSender;
@@ -38,7 +38,7 @@ pub(crate) struct ConnectionShared {
     pub board: Arc<LandingBoard>,
     /// The finished shadows this service drew ahead of the commits that ask for one,
     /// which the answer to a commit's question takes one out of.
-    pub drawn: Arc<crate::service_shadow_draw::DrawnShadows>,
+    pub drawn: Arc<crate::service::service_shadow_draw::DrawnShadows>,
     /// The release the service announces to every client.
     pub release: String,
     /// The worktree this instance serves,

@@ -18,7 +18,7 @@
 //! const pushDeadline = (environment) => secondsVariable(environment, 'CLI_GIT_PUSH_DEADLINE_SECONDS') ?? 30_000;
 //! ```
 
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use std::ffi::{
     OsStr,
     OsString,
@@ -238,10 +238,11 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
     // ```
     // The seconds a control named, from the environment the command was started with; a release build reads neither.
     let named: Option<Duration> =
-        crate::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE).and_then(
-            |value| return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str()),
-        );
-    return named.unwrap_or(crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+        crate::foundation::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE)
+            .and_then(|value| {
+                return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str());
+            });
+    return named.unwrap_or(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
 }
 
 /// Remove exactly one trailing `\n` or `\r\n`,

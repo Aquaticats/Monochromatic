@@ -10,18 +10,18 @@
 //! ```
 
 use super::*;
-use crate::service_client_listen_and_ask_to_retire::read_message;
-use crate::service_fault::hooks;
-use crate::service_journal::{
+use crate::landing::service_land::{
+    LandContext,
+    land_batch,
+};
+use crate::service::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_fault::hooks;
+use crate::service::service_journal::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service_land::{
-    LandContext,
-    land_batch,
-};
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -30,7 +30,7 @@ use crate::service_protocol::{
     ServiceMessage,
     encode_client,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     repository,
 };
@@ -82,8 +82,9 @@ fn world(label: &str) -> World {
         .join(format!("sbr-{}-{label}", std::process::id()));
     let _stale = std::fs::remove_dir_all(&socket_directory);
     std::fs::create_dir_all(&socket_directory).expect("short directory");
-    let root: PathBuf =
-        crate::test_support::fixture(format!("service-beats-while-recovering-{label}").as_str());
+    let root: PathBuf = crate::testing::test_support::fixture(
+        format!("service-beats-while-recovering-{label}").as_str(),
+    );
     let repo: PathBuf = repository(root.as_path(), "repo");
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
@@ -99,10 +100,10 @@ impl World {
     /// The context the service lands in.
     fn context(&self) -> LandContext {
         return LandContext {
-            git: crate::test_support::git_context(),
+            git: crate::testing::test_support::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
-            lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+            lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
         };
     }
 
@@ -142,7 +143,7 @@ fn a_request(
         repository: world.repo.clone(),
         common_dir: world.repo.join(".git"),
         git_dir: world.repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(format!("{message}.txt")),

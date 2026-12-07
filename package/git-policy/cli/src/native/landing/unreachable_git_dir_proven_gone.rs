@@ -55,7 +55,7 @@
 //! ```
 
 #[cfg(target_os = "linux")]
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MOUNTINFO_PATH,
     MountFacts,
     mount_holding,
@@ -296,9 +296,9 @@ pub fn the_mounts() -> TheMountTable {
 /// ```
 #[cfg(target_os = "linux")]
 fn the_mount_table() -> Vec<MountFacts> {
-    let Ok(text) = crate::plain_file::read_plain_file(
+    let Ok(text) = crate::foundation::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     ) else {
         return Vec::new();
     };

@@ -4,19 +4,19 @@
 //! and the queueing of a delete that no round owes any more.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::work_item::{
     Claimed,
     WorkKind,
     claim_next_of,
     enqueue,
     settle,
 };
-use crate::worktree_remove_hand_over::{
+use crate::testing::test_support::{
+    fixture,
+    remove,
+};
+use crate::worktree::worktree_remove_hand_over::{
     deleting_name,
     removal_item,
 };
@@ -430,18 +430,18 @@ fn the_leaving_of_one_removal_is_named_by_one_id() {
 #[test]
 fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
     let Some(root): Option<PathBuf> =
-        crate::fs_btrfs_test_support::btrfs_fixture("leaving-moved-out-of-a-tree")
+        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("leaving-moved-out-of-a-tree")
     else {
         return;
     };
     let made: PathBuf = root.join("worktree");
-    crate::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
         .expect("the subvolume of a worktree");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
     let pool: PathBuf = root.join("pool");
     std::fs::create_dir(pool.as_path()).expect("the directory the subvolume is moved into");
-    let left: PathBuf = crate::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service(common.as_path(), made.as_path(), pool.as_path()).expect("the subvolume is moved out");
+    let left: PathBuf = crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service(common.as_path(), made.as_path(), pool.as_path()).expect("the subvolume is moved out");
     assert!(
         left.is_dir(),
         "the subvolume stands where the move put it: {}",

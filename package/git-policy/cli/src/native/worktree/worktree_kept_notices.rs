@@ -33,20 +33,20 @@
 //! for (const notice of keptWorktreeNotices(commonDir)) notice.show(stderr);
 //! ```
 
-use crate::kept_names_in_the_git_directories::path_for_reading;
-use crate::private_storage::{
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::push_failure_notice::fnv_hex;
-use crate::push_failure_notice_claimed_by_one_command::{
+use crate::push::push_failure_notice::fnv_hex;
+use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
     claim,
     claimed_by_a_live_command,
     record_of_claim,
     take_over,
 };
-use crate::push_failure_notice_shown_then_removed::Notice;
+use crate::push::push_failure_notice_shown_then_removed::Notice;
 use std::path::{
     Path,
     PathBuf,
@@ -126,7 +126,7 @@ fn words_of(
     branch: &str,
     why: &str,
 ) -> String {
-    let operand: String = crate::shell_quote::operand_after_the_end_of_options(
+    let operand: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
         worktree.as_os_str().as_encoded_bytes(),
     );
     return format!(
@@ -216,7 +216,7 @@ fn settle_over_the_record_at(
     branch: &str,
     why: &str,
 ) -> Result<(), String> {
-    let theirs: String = match crate::plain_file::read_plain_text(path) {
+    let theirs: String = match crate::foundation::plain_file::read_plain_text(path) {
         Ok(text) => text,
         Err(error) => {
             return Err(format!(
@@ -367,7 +367,7 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
 /// ```
 fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
     // A named pipe at a notice's name answers as unreadable at once instead of holding the command that shows notices.
-    let text: String = crate::plain_file::read_plain_text(path).ok()?;
+    let text: String = crate::foundation::plain_file::read_plain_text(path).ok()?;
     return parse_record(text.as_str());
 }
 
@@ -384,7 +384,7 @@ fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
 /// const notice = noticeAt(claimed); // Notice | undefined
 /// ```
 fn notice_at(claimed: &Path) -> Option<Notice> {
-    let text: String = crate::plain_file::read_plain_text(claimed).ok()?;
+    let text: String = crate::foundation::plain_file::read_plain_text(claimed).ok()?;
     let (worktree, branch, why) = parse_record(text.as_str())?;
     let record: PathBuf = claimed.with_file_name(record_of_claim(
         claimed.file_name()?.to_string_lossy().as_ref(),

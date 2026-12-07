@@ -23,12 +23,12 @@
 //! ```
 
 /// Import the candidate being judged and its change kinds.
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::Candidate;
-/// Import the configured rules files.
-use crate::config_schema::RulesFileEntry;
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::Candidate;
 /// Import the rules selection the adapter loads.
-use crate::scanner_adapter::RulesSource;
+use crate::candidate::scanner_adapter::RulesSource;
+/// Import the configured rules files.
+use crate::config::config_schema::RulesFileEntry;
 /// Import the scanner's rules-list entry and the one parser of the variable's list grammar.
 use forbidden_strings::{
     RulesEntry,

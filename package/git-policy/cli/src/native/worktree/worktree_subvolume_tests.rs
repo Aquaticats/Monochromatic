@@ -7,12 +7,12 @@
 //! for a subvolume and for the ordinary directory the copy route reserves.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::fs_kind::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::subvolume::fs_kind::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     is_subvolume_root,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -216,7 +216,7 @@ fn btrfs_a_replacement_subvolume_is_not_settled_away() {
     let created: CreatedSubvolume = prepare_subvolume_destination(&plan).expect("created");
     std::fs::rename(plan.destination.as_path(), root.join("topic.moved"))
         .expect("move the created subvolume away");
-    crate::fs_btrfs_ioctl::subvolume_create_at(plan.destination.as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(plan.destination.as_path())
         .expect("another subvolume at the same path");
     assert_eq!(
         settle_created_destination(&created),

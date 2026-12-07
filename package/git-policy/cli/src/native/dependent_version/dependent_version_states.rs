@@ -31,7 +31,7 @@
 /// ```ts
 /// import { readManifestFacts, strictText } from './dependent_version_manifest.ts';
 /// ```
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     PlanError,
     TrackedMode,
     TrackedPath,
@@ -39,14 +39,14 @@ use crate::dependent_version_content::{
     WorkspaceContent,
 };
 /// Strict decoding and fact extraction of one manifest.
-use crate::dependent_version_manifest::{
+use crate::dependent_version::dependent_version_manifest::{
     ManifestFacts,
     read_manifest_facts,
     strict_text,
 };
 /// Which tracked paths are manifests,
 /// and their package directories.
-use crate::dependent_version_paths::{
+use crate::dependent_version::dependent_version_paths::{
     is_workspace_manifest_path,
     package_directory,
 };

@@ -42,22 +42,19 @@
 //! const later = await settleRemovals(commonDir); // on the next command
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::kept_names_in_the_git_directories::path_for_reading;
-use crate::path_bytes_in_records as path_bytes;
-use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::plain_file::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::process_identity::current_birth_identity;
-use crate::push_failure_notice::notice_directory;
-use crate::service_instance::instance_of;
-use crate::work_item::{
+use crate::landing::work_item::{
     CLAIMED,
     PENDING,
     RECOVERING,
@@ -66,7 +63,10 @@ use crate::work_item::{
     find_claim,
     id_of_entry,
 };
-use crate::worktree_removal_snapshot_promotion::{
+use crate::process::process_identity::current_birth_identity;
+use crate::push::push_failure_notice::notice_directory;
+use crate::service::service_instance::instance_of;
+use crate::worktree::worktree_removal_snapshot_promotion::{
     NOTICES,
     WORK,
     files_of,
@@ -105,7 +105,7 @@ use self::removal_state::{
 /// What a snapshot's Git directory,
 /// its taker and its checkout say about a removal,
 /// kept under this name so a control reads the state by it.
-use crate::worktree_removal_rescue_removal_state as removal_state;
+use crate::worktree::worktree_removal_rescue_removal_state as removal_state;
 
 /// Writes a file into a snapshot unless a file of that name is already there,
 /// which an earlier snapshot of the same worktree

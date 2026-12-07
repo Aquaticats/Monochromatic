@@ -15,10 +15,10 @@ use super::{
     SetAsides,
     place_file_awaiting,
 };
-use crate::merge_isolation_carry_write_forms::FileWrite;
-use crate::merge_isolation_changes::file_identity;
-use crate::merge_isolation_take_aside_names::ASIDE_PREFIX;
-use crate::test_support::{
+use crate::merge::merge_isolation_carry_write_forms::FileWrite;
+use crate::merge::merge_isolation_changes::file_identity;
+use crate::merge::merge_isolation_take_aside_names::ASIDE_PREFIX;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -125,12 +125,12 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_replaces_it() {
         .arg("120")
         .stdin(std::process::Stdio::from(held_open));
     // The holder dies with this test thread, so a control that fails leaves no program behind holding the file.
-    let mut holding: std::process::Child =
-        crate::test_support::spawn_owned(&mut holder).expect("a program holding the file open");
+    let mut holding: std::process::Child = crate::testing::test_support::spawn_owned(&mut holder)
+        .expect("a program holding the file open");
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
     let mut unproven: Vec<PathBuf> = Vec::new();
-    let placed = crate::lazy_runtime::run_on_runtime(async {
+    let placed = crate::foundation::lazy_runtime::run_on_runtime(async {
         let mut set_asides: SetAsides<'_> = SetAsides {
             held_open: &mut held,
             unproven: &mut unproven,
@@ -226,12 +226,12 @@ fn a_file_a_process_holds_open_is_kept_when_a_carry_deletes_it() {
         .arg("120")
         .stdin(std::process::Stdio::from(held_open));
     // The holder dies with this test thread, so a control that fails leaves no program behind holding the file.
-    let mut holding: std::process::Child =
-        crate::test_support::spawn_owned(&mut holder).expect("a program holding the file open");
+    let mut holding: std::process::Child = crate::testing::test_support::spawn_owned(&mut holder)
+        .expect("a program holding the file open");
     drop(holder);
     let mut held: Vec<PathBuf> = Vec::new();
     let mut unproven: Vec<PathBuf> = Vec::new();
-    let placed = crate::lazy_runtime::run_on_runtime(async {
+    let placed = crate::foundation::lazy_runtime::run_on_runtime(async {
         let mut set_asides: SetAsides<'_> = SetAsides {
             held_open: &mut held,
             unproven: &mut unproven,

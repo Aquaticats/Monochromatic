@@ -15,15 +15,15 @@
 //! const verdict = metadataVerdict(entry, metadata, indexSeconds); // 'agrees' | { unproven } | { differs }
 //! ```
 
-use crate::index_full::{
+use crate::index::index_full::{
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_index_files::{
     fields_of,
     matches_stored,
     matches_stored_exactly,

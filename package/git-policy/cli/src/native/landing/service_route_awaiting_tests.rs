@@ -6,13 +6,13 @@
 //! where the synchronous read cannot start Git at all.
 
 use super::*;
-use crate::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     fixture,
     git,
     isolated_overlay,
@@ -41,9 +41,10 @@ fn both_answers(
     directory: &Path,
 ) -> (Option<PathBuf>, Option<PathBuf>) {
     let synchronous: Option<PathBuf> = worktree_git_dir(context, directory);
-    let awaited: Option<PathBuf> =
-        crate::lazy_runtime::run_on_runtime(worktree_git_dir_awaiting(context, directory))
-            .expect("the runtime");
+    let awaited: Option<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+        worktree_git_dir_awaiting(context, directory),
+    )
+    .expect("the runtime");
     return (synchronous, awaited);
 }
 
@@ -112,7 +113,7 @@ fn the_awaited_git_directory_is_the_one_the_synchronous_face_reads() {
         "the two faces name one Git directory for the worktree they are asked about"
     );
     // The files answer for a plain layout, where no global option names the repository.
-    let plain: GitContext = crate::test_support::git_context();
+    let plain: GitContext = crate::testing::test_support::git_context();
     let (synchronous_plain, awaited_plain) = both_answers(&plain, repo.as_path());
     assert_eq!(
         synchronous_plain,
@@ -149,11 +150,12 @@ fn the_awaited_git_directory_is_the_one_the_synchronous_face_reads() {
 #[test]
 fn a_layout_reading_that_gives_no_answer_asks_git() {
     let (root, repo, _named) = a_repository_named_by_a_global_option("route-awaiting-no-answer");
-    let plain: GitContext = crate::test_support::git_context();
+    let plain: GitContext = crate::testing::test_support::git_context();
     let _stated = state_the_answer(AStatesAnswer::NoAnswer);
-    let awaited: Option<PathBuf> =
-        crate::lazy_runtime::run_on_runtime(worktree_git_dir_awaiting(&plain, repo.as_path()))
-            .expect("the runtime");
+    let awaited: Option<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+        worktree_git_dir_awaiting(&plain, repo.as_path()),
+    )
+    .expect("the runtime");
     assert_eq!(
         awaited,
         Some(repo.join(".git")),

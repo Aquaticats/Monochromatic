@@ -3,17 +3,17 @@
 //! and which untracked attributes file above a tracked path refuses the rung.
 
 use super::*;
-use crate::subvolume_index::StoredStat;
-use crate::test_support::{
+use crate::subvolume::subvolume_index::StoredStat;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_clean::StatEntry;
-use crate::worktree_clone_conversion_fence_attributes::{
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clone_conversion_fence_attributes::{
     first_untracked_attributes,
     is_attributes_path,
 };
-use crate::worktree_clone_conversion_rules::{
+use crate::worktree::worktree_clone_conversion_rules::{
     AutoCrlf,
     ConversionRules,
     EolAttribute,

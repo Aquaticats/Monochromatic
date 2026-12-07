@@ -18,19 +18,19 @@
 //! await writeFileAtomically({ path, bytes, subject });
 //! ```
 
-use crate::json_record::quote;
-use crate::private_storage::{
+use crate::foundation::json_record::quote;
+use crate::foundation::private_storage::{
     sync_directory,
     write_exclusive_scratch,
     write_exclusive_synced,
 };
-use crate::random_id::random_uuid;
-use crate::worktree_copy_error::{
+use crate::foundation::random_id::random_uuid;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };

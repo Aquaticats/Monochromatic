@@ -921,7 +921,7 @@ fn a_name_that_answers_another_guid_before_an_ask_is_not_destroyed() {
 /// afterTheStagingFileIsWritten = () => { writes++; return writes === 1 ? undefined : new IOException('ENOSPC'); };
 /// ```
 fn the_second_plan_write_meets_a_full_disk(writes: Rc<Cell<usize>>) {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
             let seen: usize = writes.get();
             writes.set(seen + 1);
@@ -945,7 +945,7 @@ fn the_second_plan_write_meets_a_full_disk(writes: Rc<Cell<usize>>) {
 /// afterTheStagingFileIsWritten = undefined;
 /// ```
 fn no_plan_write_is_refused() {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }

@@ -24,13 +24,13 @@
 //! new NothingNewWouldGoWithIt({ commonDir, registration }).ask();
 //! ```
 
-use crate::worktree_landed_registrations::{
+use crate::worktree::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-use crate::worktree_removal_rescue::snapshot_one;
-use crate::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
-use crate::worktree_remove::LastLook;
+use crate::worktree::worktree_removal_rescue::snapshot_one;
+use crate::worktree::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
+use crate::worktree::worktree_remove::LastLook;
 use std::path::Path;
 
 /// What:

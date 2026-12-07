@@ -22,9 +22,9 @@
 //! ```
 
 use super::*;
-use crate::index_lock_holders::scan_platform_holders_bounded;
-use crate::stale_ref_lock_killed_git::Helper;
-use crate::test_support::{
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::stale_ref_lock_killed_git::Helper;
+use crate::testing::test_support::{
     SharedSink,
     fixture,
     remove,
@@ -89,7 +89,7 @@ fn a_released_lock_ends_the_wait_after_a_notice() {
     let sink: SharedSink = SharedSink::default();
     // The lock goes when the first line has been written, so the control depends on the notice and not on a timer.
     let remover: lock_remover::Remover = lock_remover::Remover::new(lock.clone());
-    let mut writer = crate::test_support::ActionSink::new(&sink, 1, move || {
+    let mut writer = crate::testing::test_support::ActionSink::new(&sink, 1, move || {
         remover.remove();
     });
     let outcome: IndexWait = wait_for_index_release(index.as_path(), "merge", quick(), &mut writer);
@@ -183,7 +183,7 @@ fn a_number_this_table_does_not_have_ends_the_wait_at_once_with_the_number_named
     std::fs::write(&lock, b"").expect("the lock");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::recovery_files::lock_pid_path(index.as_path()),
+        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");
@@ -283,7 +283,7 @@ fn a_holder_proven_alive_is_given_up_on_at_the_ceiling() {
     let lock: std::path::PathBuf = root.join("index.lock");
     std::fs::write(&lock, b"").expect("the lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(index.as_path()),
+        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -338,7 +338,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_lock_is_released() {
     std::fs::write(&lock, b"").expect("the lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::recovery_files::lock_pid_path(index.as_path()),
+        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -441,7 +441,8 @@ fn a_merge_does_not_wait_for_a_lock_nothing_proves_the_owner_of() {
 fn gone_process_id() -> u32 {
     let mut command: std::process::Command = std::process::Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("a short process starts");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("a short process starts");
     let id: u32 = child.id();
     child.wait().expect("it ends");
     return id;
@@ -553,8 +554,9 @@ fn hold_open_until_the_scan_sees_it(lock: &std::path::Path) -> Helper {
         lock.to_str().expect("a UTF-8 lock path"),
     ]);
     // Quiet and owned: nothing reads this holder's output, and the `sleep` behind its shell goes with the test.
-    let holder: Helper =
-        Helper(crate::test_support::spawn_owned_quiet(&mut command).expect("a holder starts"));
+    let holder: Helper = Helper(
+        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a holder starts"),
+    );
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {
         assert!(
@@ -572,7 +574,7 @@ fn the_scan_sees(
     lock: &std::path::Path,
     pid: i64,
 ) -> bool {
-    let Ok(Some(metadata)) = crate::index_lock_evidence::read_lock_metadata(lock) else {
+    let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
     let seen = scan_platform_holders_bounded(lock, metadata.device, metadata.inode);
@@ -591,7 +593,7 @@ fn a_merge_looks_once_at_the_index_and_names_a_dead_owner() {
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::recovery_files::lock_pid_path(index.as_path()),
+        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");

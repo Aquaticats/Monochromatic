@@ -31,22 +31,22 @@
 //! const reasons = reasonsTheRestoreCannotProve({ context, source }); // []: the fill can hold this source
 //! ```
 
-use crate::command_clean_nested_repositories::repositories_beneath;
-use crate::fs_beneath::{
+use crate::command::command_clean_nested_repositories::repositories_beneath;
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_root,
     plain_components,
 };
-use crate::fs_beneath_directory_chain::DirectoryChain;
-use crate::transaction_git::{
+use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     plain,
 };
@@ -88,7 +88,7 @@ pub fn reasons_the_restore_cannot_prove(
     let mut kept: Vec<String> = repositories_the_clean_keeps_untracked((context, source))?;
     reasons.append(&mut kept);
     for reason in &reasons {
-        crate::diagnostic_log::debug(TAG, reason.as_str());
+        crate::foundation::diagnostic_log::debug(TAG, reason.as_str());
     }
     return Ok(reasons);
 }

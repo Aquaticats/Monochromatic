@@ -25,17 +25,17 @@
 //! ```
 
 /// Whether the configuration snapshot holds LFS keys.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 /// The lines of a transcript the program wrote itself,
 /// which the key-failure reading below still asks for,
 /// and the opening words of the sentence for a host key this machine does not know.
-pub(crate) use crate::lfs_pre_push_host_key_refusal::{
+pub(crate) use crate::lfs::lfs_pre_push_host_key_refusal::{
     HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
     own_lines_of,
 };
 /// Which refusal a transcript's own lines name,
 /// and the sentence the wrapper prints for a host key it does not know.
-pub use crate::lfs_pre_push_host_key_refusal::{
+pub use crate::lfs::lfs_pre_push_host_key_refusal::{
     host_key_not_known_sentence,
     reads_as_a_strict_host_key_refusal,
     reads_as_unknown_host_key,
@@ -113,7 +113,8 @@ pub fn uses_lfs(snapshot: &ConfigSnapshot) -> bool {
 /// const count = Number.parseInt(env.GIT_CONFIG_COUNT ?? '0', 10) || 0;
 /// ```
 pub fn environment_config_count(environment: &[(OsString, OsString)]) -> usize {
-    let Some(value) = crate::child_environment::environment_value(environment, "GIT_CONFIG_COUNT")
+    let Some(value) =
+        crate::invocation::child_environment::environment_value(environment, "GIT_CONFIG_COUNT")
     else {
         return 0;
     };
@@ -130,7 +131,7 @@ fn numbered_config_variable(
     kind: &str,
     index: usize,
 ) -> Option<OsString> {
-    return crate::child_environment::environment_value(
+    return crate::invocation::child_environment::environment_value(
         environment,
         &format!("GIT_CONFIG_{kind}_{index}"),
     );
@@ -217,7 +218,7 @@ pub fn hook_switched_off(
         }
     }
     let Some(pairs) =
-        crate::lfs_command_line_configuration::command_line_pairs(global_prefix, environment)
+        crate::lfs::lfs_command_line_configuration::command_line_pairs(global_prefix, environment)
     else {
         // Git refuses this command line, so the push never runs; a switch the numbered pairs set still stands.
         return off;
@@ -308,7 +309,10 @@ pub fn program_on_path(
 /// ['1', 't', 'true', 'y', 'yes', 'on'].includes(env.GIT_LFS_SKIP_PUSH?.toLowerCase())
 /// ```
 pub fn skip_requested(environment: &[(std::ffi::OsString, std::ffi::OsString)]) -> bool {
-    return match crate::child_environment::environment_value(environment, "GIT_LFS_SKIP_PUSH") {
+    return match crate::invocation::child_environment::environment_value(
+        environment,
+        "GIT_LFS_SKIP_PUSH",
+    ) {
         Some(value) => {
             let text: String = value.to_string_lossy().to_ascii_lowercase();
             ["1", "t", "true", "y", "yes", "on"].contains(&text.as_str())

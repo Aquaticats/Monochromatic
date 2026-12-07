@@ -21,12 +21,12 @@
 //! // mainWorktreeMessage('restore-staged') === 'monochromatic-git-policy-cli: git restore --staged is rejected in the main git worktree: ...'
 //! ```
 
+/// The paths a message names before it counts the rest.
+use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The operation that is waiting for its conflicts,
 /// whose own state `git status` reports.
-use crate::conflict_sides::Operation;
-/// The paths a message names before it counts the rest.
-use crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
-use crate::the_guarded_commands::GuardedCommand;
+use crate::conflict::conflict_sides::Operation;
 use std::ffi::OsStr;
 use std::path::Path;
 

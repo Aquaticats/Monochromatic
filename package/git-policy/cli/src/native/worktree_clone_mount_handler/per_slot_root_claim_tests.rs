@@ -31,14 +31,14 @@ use super::{
     SLOT_CLAIM_FILE_MODE,
     SlotClaimDirectory,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process_identity::{
-    current_birth_identity,
-    process_birth_identity,
-};
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     plant_claim_for_tests,
     unused_pid_for_tests,
+};
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::process::process_identity::{
+    current_birth_identity,
+    process_birth_identity,
 };
 use crate::testing::test_support::fixture;
 use std::os::unix::fs::PermissionsExt;
@@ -242,7 +242,7 @@ fn a_dead_owners_claim_is_taken_over() {
 fn a_killed_claimant_blocks_nothing() {
     let directory: SlotClaimDirectory = claims("claim-killed");
     let mut child: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
             .expect("the stand-in claimant starts");
     let pid: i64 = i64::from(child.id());
     let birth: String = process_birth_identity(pid)

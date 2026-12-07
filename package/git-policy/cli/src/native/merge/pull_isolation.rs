@@ -27,28 +27,29 @@
 //! return nativePull();
 //! ```
 
-use crate::child_environment::environment_value;
 /// The inherited environment,
 /// which decides whether the reflog message is already set.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+use crate::invocation::child_environment::environment_value;
 /// The command a pull becomes.
-use crate::forwarded_command::ResolvedCommand;
+use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::landing::service_index_wait::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.
-use crate::index_holder_wait::wait_for_index_release_here;
+use crate::lock::index_holder_wait::wait_for_index_release_here;
 /// The forward being run and how it ended.
-use crate::index_writer_forward::{
+use crate::lock::index_writer_forward::{
     CoordinatedForward,
     CoordinatedRun,
 };
 /// The heads `FETCH_HEAD` lists for merging.
-use crate::merge_isolation_message::fetch_head_merge_heads;
+use crate::merge::merge_isolation_message::fetch_head_merge_heads;
 /// Whether the pull is stated to merge,
 /// and the settings and rebase readings that say so.
-use crate::pull_isolation_merge_stated::{
+use crate::merge::pull_isolation_merge_stated::{
     RebaseStatement,
     ask,
     line_of,
@@ -58,32 +59,31 @@ use crate::pull_isolation_merge_stated::{
 };
 /// The plan a pull's command line was read into,
 /// and the reading of that line.
-use crate::pull_isolation_options::{
+use crate::merge::pull_isolation_options::{
     PullPlan,
     plan_pull,
 };
 /// The untracked files the fetch's branch move would overwrite,
 /// kept before the failure is worded,
 /// and the words that name every copy.
-use crate::pull_untracked_paths_in_the_way::{
+use crate::merge::pull_untracked_paths_in_the_way::{
     UntrackedInTheWay,
     keep_the_untracked_paths_in_the_way,
     recovery_words,
 };
-use crate::service_index_wait::wait_for_service_hold_here;
 /// Running real Git for the queries.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
+/// The repository shape of the invocation.
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Running real Git as a child that owns the terminal,
 /// for the fetch.
-use crate::worktree_copy_forward::{
+use crate::worktree_copying::worktree_copy_forward::{
     ForwardedRun,
     run_wrapper_own_git,
 };
-/// The repository shape of the invocation.
-use crate::worktree_identity::WorktreeIdentity;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// Standard error for the pull's own warning.
@@ -371,9 +371,9 @@ pub fn pull_step(
     }
     // The fetched head is read as a plain file and to a bound, so a named pipe at its name sends this pull to native Git
     //  rather than holding it for a writer that may never come; a file past the bound is no list of heads to merge here.
-    let fetched: String = crate::plain_file::read_plain_text_at(
+    let fetched: String = crate::foundation::plain_file::read_plain_text_at(
         git_dir.join("FETCH_HEAD").as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     )
     .unwrap_or_default();
     let heads: Vec<String> = fetch_head_merge_heads(fetched.as_str());

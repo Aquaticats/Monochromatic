@@ -27,8 +27,8 @@
 //! const [retries, watch] = readTheJournalWithin(ceiling, planDirectory, watchDirectory, instance);
 //! ```
 
-use crate::push_retry::PushRetries;
-use crate::service_claim_watch::ClaimWatch;
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::push::push_retry::PushRetries;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -77,19 +77,20 @@ pub fn restored_within(
         watch_directory.clone(),
         instance.clone(),
     );
-    let restored = crate::work_awaited_within_a_ceiling::work_within(ceiling, move || {
-        // A control holds this read on the thread that runs it, which is this read's own and not the thread that set the hold.
-        #[cfg(test)]
-        {
-            let held_point: String = read_at_a_start_point(plan_of_the_read.as_path());
-            crate::service_fault::hooks::run_on_any_thread(held_point.as_str());
-        }
-        let retries: PushRetries =
-            PushRetries::restored_from_environment(plan_of_the_read.as_path());
-        let watch: ClaimWatch =
-            ClaimWatch::restored(watch_of_the_read.as_path(), instance_of_the_read.as_deref());
-        return (retries, watch);
-    });
+    let restored =
+        crate::foundation::work_awaited_within_a_ceiling::work_within(ceiling, move || {
+            // A control holds this read on the thread that runs it, which is this read's own and not the thread that set the hold.
+            #[cfg(test)]
+            {
+                let held_point: String = read_at_a_start_point(plan_of_the_read.as_path());
+                crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
+            }
+            let retries: PushRetries =
+                PushRetries::restored_from_environment(plan_of_the_read.as_path());
+            let watch: ClaimWatch =
+                ClaimWatch::restored(watch_of_the_read.as_path(), instance_of_the_read.as_deref());
+            return (retries, watch);
+        });
     return match restored {
         Some(pair) => pair,
         None => {

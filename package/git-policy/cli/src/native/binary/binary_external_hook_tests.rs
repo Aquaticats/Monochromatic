@@ -321,7 +321,7 @@ fn a_start_name_that_used_to_be_an_entry_behaves_as_git() {
     let elsewhere: PathBuf = fixture.root.join("elsewhere");
     std::fs::create_dir(&elsewhere).expect("elsewhere");
     let mut starts: Vec<PathBuf> = Vec::new();
-    for event in git_policy_cli::hooks_off::HOOK_EVENTS {
+    for event in git_policy_cli::invocation::hooks_off::HOOK_EVENTS {
         for directory in [hooks.as_path(), elsewhere.as_path()] {
             let start: PathBuf = directory.join(event);
             std::os::unix::fs::symlink(&fixture.wrapper, &start).expect("link");

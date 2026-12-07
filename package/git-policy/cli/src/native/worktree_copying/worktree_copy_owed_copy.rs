@@ -35,25 +35,25 @@
 //! const notices = await finishOwedWorktreeCopies({ commonDir, verdicts, context, stderr });
 //! ```
 
-use crate::transaction_git::GitContext;
-use crate::worktree_add_binding::OwedSelection;
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_add_binding::OwedSelection;
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::{
     journal_root,
     read_pending_journals,
 };
-use crate::worktree_copy_owed_copy_making_it::finish_one_owed_copy;
-use crate::worktree_copy_owed_copy_records::owed_add_of;
-use crate::worktree_copy_recovery_destinations::{
+use crate::worktree_copying::worktree_copy_owed_copy_making_it::finish_one_owed_copy;
+use crate::worktree_copying::worktree_copy_owed_copy_records::owed_add_of;
+use crate::worktree_copying::worktree_copy_recovery_destinations::{
     Registration,
     destination_registration,
     finishes_destination,
 };
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage_claim::claim_names;
-use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-use crate::worktree_copy_stage_claim_record::read_claim;
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage_claim::claim_names;
+use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
+use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use std::io::Write;
 use std::path::{
     Path,
@@ -64,7 +64,7 @@ use std::path::{
 
 /// What:
 ///  `pub(crate) use` names each piece of this pass under the one module path its callers already write,
-///  `crate::worktree_copy_owed_copy::name`.
+///  `crate::worktree_copying::worktree_copy_owed_copy::name`.
 /// Why:
 ///   The pass was split into sibling modules so each file stays a size a reader can hold,
 /// and the glob-free re-export keeps every caller and the sidecar's `use super::*` unchanged.
@@ -85,17 +85,17 @@ pub(crate) use super::worktree_copy_owed_taking::remove_dead_taking_marks;
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub(super) use crate::worktree_copy_owed_copy_settling::settle_unfilled;
+pub(super) use crate::worktree_copying::worktree_copy_owed_copy_settling::settle_unfilled;
 
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub(super) use crate::worktree_copy_stage_claim::StageClaim;
+pub(super) use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 
 // The sidecar reads this name through `use super::*`, and the check that needs it now lives in
 // `worktree_copy_owed_copy_proofs.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub(crate) use crate::worktree_copy_interrupted_add_settlement::registration_directory;
+pub(crate) use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
 
 //endregion
 
@@ -135,7 +135,7 @@ pub fn owed_selection_of(selection: &CopySelection) -> Option<OwedSelection> {
 pub fn finish_owed_worktree_copies(
     common_dir: &Path,
     verdicts: &StageVerdicts,
-    destinations: &crate::worktree_copy_recovery_destinations::RecoveryDestinations<'_>,
+    destinations: &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations<'_>,
     ceiling: &CopyCeiling,
     context: &GitContext,
     stderr: &mut dyn Write,
@@ -165,7 +165,7 @@ pub fn finish_owed_worktree_copies(
         // An add whose own snapshot was swapped into place owes no copy: the snapshot carried the source's whole
         // ignored state. The sweep settles the stage and records that kill left, whoever runs, so this pass says
         // nothing about a copy that no command could make.
-        if crate::worktree_copy_swapped_add_settlement::is_a_completed_exchange(
+        if crate::worktree_copying::worktree_copy_swapped_add_settlement::is_a_completed_exchange(
             claim.as_path(),
             add.container.as_path(),
         )? {
@@ -174,7 +174,9 @@ pub fn finish_owed_worktree_copies(
         // The same answer where a kill removed the record of the object the stage's creation made before this
         // command read the claim: the completion marker is the add's own record that it finished, so the file to
         // copy is already in the worktree and no command may name it missing.
-        if crate::worktree_copy_interrupted_add_settlement::the_add_finished(claim.as_path()) {
+        if crate::worktree_copying::worktree_copy_interrupted_add_settlement::the_add_finished(
+            claim.as_path(),
+        ) {
             continue;
         }
         // The copy fills one worktree, and the command that runs in it is the one that waits: a command in another

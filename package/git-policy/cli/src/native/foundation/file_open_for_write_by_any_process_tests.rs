@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-writer-probe", name);
+    return crate::testing::test_support::fixture_with_prefix("native-writer-probe", name);
 }
 
 /// A file with a line in it,

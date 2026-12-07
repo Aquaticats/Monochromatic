@@ -8,13 +8,13 @@
 //!  prove goes to Git with its own words.
 
 use super::*;
-use crate::service_land_settings::Settings;
-use crate::service_scratch_ref_of_a_dropped_batch::scratch_ref;
-use crate::side_reference_written_here::{
+use crate::landing::service_land_settings::Settings;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
+use crate::landing::side_reference_written_here::{
     LockMark,
     SideReferenceWritePlan,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
@@ -39,7 +39,7 @@ const THE_BATCH: u64 = 7;
 fn a_git_that_cannot_be_started() -> GitContext {
     return GitContext {
         real_git: PathBuf::from("/nonexistent/git-the-landing-never-starts"),
-        ..crate::test_support::git_context()
+        ..crate::testing::test_support::git_context()
     };
 }
 
@@ -96,7 +96,7 @@ fn a_repository_with_a_built_commit(name: &str) -> (PathBuf, String, String, Com
         repository: repo.clone(),
         common_dir: common.clone(),
         git_dir: common.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: base.clone(),
         changes: Vec::new(),
         message: String::new(),
@@ -192,7 +192,7 @@ fn a_landing_that_leaves_the_reference_to_git_lands_the_same_batch() {
     let scratch: String = scratch_ref(THE_BATCH);
     let context: GitContext = GitContext {
         common_dir: Some(request.common_dir.clone()),
-        ..crate::test_support::git_context()
+        ..crate::testing::test_support::git_context()
     };
     let settings: Settings<'_> = the_settings(SideReferenceWritePlan::LeftToGit);
     let outcome: Result<(Vec<String>, String), FailureCode> = objects_of_batch(

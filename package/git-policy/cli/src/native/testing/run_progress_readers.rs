@@ -17,7 +17,7 @@
 
 /// The kernel's number for the calling thread,
 /// which the look leaves out so its own reading never counts as the run's work.
-use crate::thread_quiet::current_thread_id;
+use crate::process::thread_quiet::current_thread_id;
 
 /// What:
 ///  The threads that read this run,

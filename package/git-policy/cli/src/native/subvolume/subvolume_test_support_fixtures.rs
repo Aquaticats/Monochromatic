@@ -19,14 +19,14 @@
 //! const (status, lines) = runCommand(platform, root, migrateArguments());
 //! ```
 
-use crate::subvolume_arguments::{
+use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_command::execute;
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::Platform;
-use crate::test_support::{
+use crate::subvolume::subvolume_command::execute;
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,

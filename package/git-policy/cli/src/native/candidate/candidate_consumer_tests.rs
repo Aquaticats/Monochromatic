@@ -37,23 +37,23 @@ use forbidden_strings::{
     CandidateScan,
     ScanFinding,
 };
-use git_policy_cli::candidate_error::CandidateFailure;
-use git_policy_cli::candidate_record::CandidateChange;
-use git_policy_cli::candidate_store::CandidateStore;
-use git_policy_cli::candidate_version::{
+use git_policy_cli::candidate::candidate_error::CandidateFailure;
+use git_policy_cli::candidate::candidate_record::CandidateChange;
+use git_policy_cli::candidate::candidate_store::CandidateStore;
+use git_policy_cli::candidate::candidate_version::{
     Candidate,
     CandidateSource,
     CandidateVersion,
 };
-use git_policy_cli::scanner_adapter::{
+use git_policy_cli::candidate::scanner_adapter::{
     CandidateScanner,
     RulesSource,
 };
-use git_policy_cli::scanner_run::{
+use git_policy_cli::candidate::scanner_run::{
     ScanRunError,
     scan_version,
 };
-use git_policy_cli::scanner_selection::{
+use git_policy_cli::candidate::scanner_selection::{
     rules_candidate_path,
     rules_source,
 };

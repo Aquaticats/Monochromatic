@@ -8,24 +8,33 @@
 //! and what the handler refuses to touch.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::fs_beneath::{
-    identity_at,
-    identity_of,
-    open_directory_at,
-};
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::iso_time::now_iso;
-use crate::service_work::{
+use crate::foundation::iso_time::now_iso;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work::{
     GitHandlers,
     Verdict,
     WorkHandlers,
     drain,
     work_directory,
 };
-use crate::test_support::{
+use crate::landing::work_item::{
+    DONE,
+    state_directory,
+};
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+    enqueue,
+};
+use crate::subvolume::fs_beneath::{
+    identity_at,
+    identity_of,
+    open_directory_at,
+};
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -33,26 +42,17 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::work_item::{
-    DONE,
-    state_directory,
-};
-use crate::work_item::{
-    WorkItem,
-    WorkKind,
-    enqueue,
-};
-use crate::worktree_copy_selection::STAGE_PREFIX;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_to,
     subvolume_repository,
     tracked,
 };
-use crate::worktree_snapshot::take_snapshot;
-use crate::worktree_snapshot_source::choose_snapshot_source;
-use crate::worktree_trash_ignore_rule::trash_location_is_ignored;
+use crate::worktree::worktree_snapshot::take_snapshot;
+use crate::worktree::worktree_snapshot_source::choose_snapshot_source;
+use crate::worktree::worktree_trash_ignore_rule::trash_location_is_ignored;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 
 /// Write a file,
 /// making its directories.
@@ -151,12 +151,13 @@ fn plant_trash(
         );
     }
     let root: std::fs::File = open_root(worktree).expect("the worktree");
-    let names = crate::fs_beneath::plain_components(Path::new(TRASH_PARENT)).expect("plain parent");
+    let names = crate::subvolume::fs_beneath::plain_components(Path::new(TRASH_PARENT))
+        .expect("plain parent");
     let parent: std::fs::File =
         open_directory_beneath(&root, names.as_slice()).expect("the trash parent");
     let trash: std::fs::File =
         open_directory_at(&parent, std::ffi::OsStr::new(name)).expect("the trash");
-    let entries: Vec<crate::fs_beneath::ObjectId> = (0..count)
+    let entries: Vec<crate::subvolume::fs_beneath::ObjectId> = (0..count)
         .map(|index: usize| {
             return identity_at(&trash, std::ffi::OsStr::new(entry_name(index).as_str()))
                 .expect("entry identity");
@@ -195,7 +196,7 @@ fn snapshot_of(
     repo: &Path,
 ) -> (
     PathBuf,
-    crate::worktree_snapshot_source::SnapshotSource,
+    crate::worktree::worktree_snapshot_source::SnapshotSource,
     Option<TrashManifest>,
 ) {
     git(
@@ -213,7 +214,7 @@ fn snapshot_of(
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::subvolume::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo), &plan)
@@ -225,7 +226,7 @@ fn snapshot_of(
         stage.as_path(),
         &admin,
         pointer.as_slice(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .map_err(|failure| {
@@ -303,7 +304,7 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
         .collect();
     assert!(
         aside.contains(&String::from(
-            crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME
+            crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME
         )),
         "{aside:?}: the trash says what it is"
     );
@@ -311,7 +312,7 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
         .iter()
         .filter(|name: &&String| {
             return name.as_str()
-                != crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
+                != crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
         })
         .count();
     assert_eq!(
@@ -355,13 +356,13 @@ fn btrfs_the_ordinary_nested_worktree_does_not_block_a_snapshot_of_main() {
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
         .expect("the main checkout is a source");
     assert_eq!(
-        crate::worktree_snapshot_source::snapshot_blocker(&source),
+        crate::worktree::worktree_snapshot_source::snapshot_blocker(&source),
         None
     );
     let mut as_linked = source.clone();
     as_linked.git_dir = repo.join(".git/worktrees/ordinary");
     assert!(
-        crate::worktree_snapshot_source::snapshot_blocker(&as_linked).is_some_and(
+        crate::worktree::worktree_snapshot_source::snapshot_blocker(&as_linked).is_some_and(
             |reason: String| {
                 return reason.contains("ordinary directory");
             }
@@ -445,7 +446,7 @@ fn a_stage_container_below_the_snapshot_is_set_aside() {
         root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: String::new(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -455,8 +456,11 @@ fn a_stage_container_below_the_snapshot_is_set_aside() {
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the index"),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::read_config_snapshot(&git_context(), repo.as_path())
-            .expect("configuration"),
+        config: crate::config::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
@@ -545,9 +549,9 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::subvolume::fs_beneath::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
-    let identity = crate::worktree_identity::WorktreeIdentity::LinkedWorktree {
+    let identity = crate::worktree::worktree_identity::WorktreeIdentity::LinkedWorktree {
         common_dir: repo.join(".git"),
         git_dir: repo.join(".git/worktrees/linked"),
         worktree_root: linked.clone(),
@@ -562,7 +566,7 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
         stage.as_path(),
         &admin,
         pointer.as_slice(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .map_err(|failure| {
@@ -639,7 +643,9 @@ fn the_add_hands_the_trash_over_and_leaves_it_standing() {
         &mut notices,
         &Reach {
             router: &|_git: &Path, _directory: &Path| return None,
-            starter: &|_host: &crate::service_host_of_a_worktree::ServiceHost| return Ok(()),
+            starter: &|_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
+                return Ok(());
+            },
             start_wait: std::time::Duration::from_millis(400),
         },
     )
@@ -704,7 +710,7 @@ fn the_handler_empties_only_the_trash_it_is_told_about() {
     // Absent is done.
     let absent: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::fs_beneath::ObjectId {
+        trash: crate::subvolume::fs_beneath::ObjectId {
             device: 1,
             inode: 1,
             birth: None,
@@ -866,7 +872,7 @@ fn the_two_faces_of_the_trash_handler_empty_what_a_task_and_a_thread_ask_about()
             handlers.trash(&item)
         } else {
             // The task of the runtime a drain runs in, which cannot enter it.
-            crate::merge_second_pass::tests::await_it(handlers.trash_awaiting(&item))
+            crate::merge::merge_second_pass::tests::await_it(handlers.trash_awaiting(&item))
         };
         assert_eq!(
             answered,
@@ -901,18 +907,18 @@ mod safety;
 #[test]
 fn the_trash_location_question_starts_check_ignore_without_quiet() {
     let root: PathBuf = fixture("trash-check-ignore-no-quiet");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     std::fs::write(
         repo.join(".gitignore"),
         format!("{TRASH_PARENT}/\n").as_bytes(),
     )
     .expect("gitignore");
-    let (context, log) = crate::recording_git::recording_context(root.as_path());
+    let (context, log) = crate::testing::recording_git::recording_context(root.as_path());
     assert!(
         trash_location_is_ignored(&context, repo.as_path()),
         "the location is ignored"
     );
-    let asks: Vec<String> = crate::recording_git::recorded_starts(log.as_path())
+    let asks: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
         .into_iter()
         .filter(|start| {
             return start.contains("check-ignore");
@@ -920,7 +926,7 @@ fn the_trash_location_question_starts_check_ignore_without_quiet() {
         .collect();
     assert_eq!(asks.len(), 1, "one start: {asks:?}");
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -961,7 +967,7 @@ fn btrfs_a_snapshot_does_not_carry_an_inherited_trash_forward() {
     let repo: PathBuf = main_with_state(root.as_path());
     let inherited: String = "b".repeat(40);
     let inherited_manifest: TrashManifest = plant_trash(repo.as_path(), inherited.as_str(), 1);
-    crate::worktree_trash_own_manifest::write(repo.as_path(), &inherited_manifest)
+    crate::worktree::worktree_trash_own_manifest::write(repo.as_path(), &inherited_manifest)
         .expect("the earlier trash says what it is");
     let (stage, _source, trash) = snapshot_of(root.as_path(), repo.as_path());
     assert!(

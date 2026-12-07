@@ -28,7 +28,7 @@
 //! const facts = linkFactsOf('one', recordedLinkOf(record), cloneMountOf(rows, slotMount, clone, slot));
 //! ```
 
-use crate::hooks_path_values::without_trailing_newlines;
+use crate::health::hooks_path_values::without_trailing_newlines;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_managed_lock::reading_a_bounded_file::{
     Reading,

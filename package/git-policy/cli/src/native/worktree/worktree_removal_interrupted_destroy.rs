@@ -30,19 +30,19 @@
 //! const problems = await finishInterruptedDestroys(commonDir); // on the next command
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::ObjectId;
-use crate::path_bytes_in_records::{
+use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
-use crate::plain_file::read_plain_file;
-use crate::private_storage::create_private_directory_all;
-use crate::process_identity::current_birth_identity;
-use crate::subvolume_file_write_steps::write_beside_then_rename;
+use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::process::process_identity::current_birth_identity;
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

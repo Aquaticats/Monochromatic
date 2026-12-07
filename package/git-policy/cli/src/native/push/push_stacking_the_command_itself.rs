@@ -15,21 +15,21 @@
 //! if ('ended' in ending) return ending.ended;
 //! ```
 
-/// The coordinator's Git.
-use crate::auto_push_single_flight::PushGit;
 /// The environment of a Git child.
-use crate::child_environment::environment_with_overlay;
+use crate::invocation::child_environment::environment_with_overlay;
 /// The check that the upload can start,
 /// what the upload sends,
 /// and its run.
-use crate::lfs_interactive::{
+use crate::lfs::lfs_interactive::{
     InteractiveUpload,
     upload_first,
 };
+/// The coordinator's Git.
+use crate::push::auto_push_single_flight::PushGit;
 /// The destination and object names the push would send.
-use crate::manual_push_probe::PushUpdate;
+use crate::push::manual_push_probe::PushUpdate;
 /// The settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::{
+use crate::worktree_copying::worktree_copy_forward::{
     ForwardedRun,
     run_forwarded_git,
 };
@@ -82,7 +82,7 @@ pub(crate) enum PushOutcome {
 /// function thePushItself(forward, forcedArm): PushOutcome
 /// ```
 pub(crate) fn the_push_itself(
-    forward: &crate::action::PushForward,
+    forward: &crate::invocation::action::PushForward,
     forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> PushOutcome {
     let (Some(prefix), Some(region)) = (
@@ -123,7 +123,7 @@ pub(crate) fn the_push_itself(
         ForwardedRun::Ran(code) => code,
         ForwardedRun::Killed(signal) => {
             signalled = Some(signal);
-            crate::forwarding::SIGNAL_EXIT_BASE + signal
+            crate::invocation::forwarding::SIGNAL_EXIT_BASE + signal
         }
         ForwardedRun::Failed {
             stderr,
@@ -137,7 +137,7 @@ pub(crate) fn the_push_itself(
     // A push stacking does not integrate keeps the death of its Git: the caller's `wait` sees the signal and a shell
     //  reports 128 + the signal, as the plain forward's caller does.
     let ended: i32 = match signalled {
-        Some(signal) => crate::forwarding::end_as_git_ended(signal),
+        Some(signal) => crate::invocation::forwarding::end_as_git_ended(signal),
         None => code,
     };
     if !forward.stack {

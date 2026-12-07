@@ -110,7 +110,7 @@ impl Notice {
             Err(error) => Err(error),
         };
         if let Err(error) = shown {
-            crate::push_failure_notice_claimed_by_one_command::give_back(
+            crate::push::push_failure_notice_claimed_by_one_command::give_back(
                 self.claim.as_path(),
                 self.record.as_path(),
             );

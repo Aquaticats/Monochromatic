@@ -5,13 +5,13 @@
 
 use super::RouteGit;
 use crate::invocation::forwarding::NoChildRecorded;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
     remove,
 };
-use crate::worktree_copy::{
+use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStep,
 };

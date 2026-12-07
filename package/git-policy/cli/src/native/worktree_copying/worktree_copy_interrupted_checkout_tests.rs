@@ -14,7 +14,7 @@
 //! ```
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -288,13 +288,14 @@ fn a_lock_a_process_holds_open_stops_the_checkout() {
     std::fs::write(lock.as_path(), b"a live writer's lock").expect("the lock");
     // A child that keeps the lock open, and says so once it has it.
     let ready: PathBuf = root.join("held");
-    let mut holder: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sh").arg("-c").arg(format!(
+    let mut holder: std::process::Child = crate::testing::test_support::spawn_owned(
+        std::process::Command::new("sh").arg("-c").arg(format!(
             "exec 9>>{}; : > {}; sleep 60",
             lock.display(),
             ready.display()
-        )))
-        .expect("the holder starts");
+        )),
+    )
+    .expect("the holder starts");
     let opened: bool = (0..400).any(|_| {
         let there: bool = ready.exists();
         if !there {

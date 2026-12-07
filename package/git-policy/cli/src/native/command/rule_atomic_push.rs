@@ -28,19 +28,19 @@
 /// import { parsePushRegion } from '../parser/push.ts';
 /// import { parseGlobalOptions } from '../parse-global-options.ts';
 /// ```
-use crate::command_options_types::OptionError;
-use crate::command_push::{
+use crate::command::command_options_types::OptionError;
+use crate::command::command_push::{
     PushRegion,
     parse_push_region,
 };
-use crate::global_arguments::{
+use crate::command::rule_argument_rewrite::{
+    ArgumentRewrite,
+    insert_tokens,
+};
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
-};
-use crate::rule_argument_rewrite::{
-    ArgumentRewrite,
-    insert_tokens,
 };
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;

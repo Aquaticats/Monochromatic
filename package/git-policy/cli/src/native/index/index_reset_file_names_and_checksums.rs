@@ -18,27 +18,27 @@
 
 /// The names the update resets,
 /// and the trees its derived names are read from.
-use crate::index_reset_tree::{
+use crate::index::index_reset_tree::{
     changed_paths,
     root_tree,
 };
+/// The index paths a caller hands the landing.
+use crate::landing::service_land_follow::IndexPaths;
 /// Where the repository is,
 /// and the object hash its names are spelled in.
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     ObjectFormat,
     RepoLayout,
 };
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// The objects one commit's trees are read from.
-use crate::repo_read_odb::ObjectDatabase;
-/// The index paths a caller hands the landing.
-use crate::service_land_follow::IndexPaths;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The one object name that means "no commit before this one".
-use crate::service_protocol::is_zero_object;
+use crate::service::service_protocol::is_zero_object;
 /// The SHA-1 and SHA-256 the checksum and an object name are computed with.
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };

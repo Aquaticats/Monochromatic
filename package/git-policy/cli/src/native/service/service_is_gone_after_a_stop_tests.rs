@@ -5,19 +5,19 @@
 //! and none is recorded here.
 
 use super::*;
-use crate::service_instance::socket_path;
-use crate::service_instance_fixture_test_support::{
+use crate::service::service_instance::socket_path;
+use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::test_support::remove;
+use crate::testing::test_support::remove;
 
 /// An instance name the controls ask about.
 const INSTANCE: &str = "0000000000000000000000000000000a";
 
 /// The note this instance's service leaves beside its address.
 fn note_of(machine: &Machine) -> PathBuf {
-    return crate::service_server_pid_note_of_an_instance::path(
+    return crate::service::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         INSTANCE,
     );
@@ -36,7 +36,7 @@ fn note_of(machine: &Machine) -> PathBuf {
 /// ```
 fn write_the_note_of_this_process(machine: &Machine) {
     let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
-    crate::service_server_pid_note_of_an_instance::write(note_of(machine).as_path(), pid)
+    crate::service::service_server_pid_note_of_an_instance::write(note_of(machine).as_path(), pid)
         .expect("the note of this process");
 }
 
@@ -235,7 +235,8 @@ fn a_leftover_claim_is_a_gone_instance_and_a_held_one_is_not() {
     // The socket file's path, which the claim file's own name is built from.
     let socket: PathBuf = socket_path(machine.runtime.as_path(), INSTANCE);
     // The claim file of that address.
-    let claim_file: PathBuf = crate::service_address_takeover_claim::path(socket.as_path());
+    let claim_file: PathBuf =
+        crate::service::service_address_takeover_claim::path(socket.as_path());
     std::fs::write(claim_file.as_path(), b"").expect("the claim a killed command left");
     assert!(
         service_is_gone(machine.runtime.as_path(), INSTANCE),
@@ -252,11 +253,11 @@ fn a_leftover_claim_is_a_gone_instance_and_a_held_one_is_not() {
     // ```ts
     // const taken = claim(socket); if (taken.kind !== 'held') throw new Error('nothing held this claim');
     // ```
-    let taken = match crate::service_address_takeover_claim::claim(socket.as_path())
+    let taken = match crate::service::service_address_takeover_claim::claim(socket.as_path())
         .expect("the claim is made")
     {
-        crate::service_address_takeover_claim::Claim::Held(held) => held,
-        crate::service_address_takeover_claim::Claim::AnotherProcessTakesOver => {
+        crate::service::service_address_takeover_claim::Claim::Held(held) => held,
+        crate::service::service_address_takeover_claim::Claim::AnotherProcessTakesOver => {
             panic!("nothing held this claim")
         }
     };

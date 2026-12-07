@@ -35,8 +35,8 @@
 //! if (found.length) return refused(1, theLine(reference, found));
 //! ```
 
-use crate::auto_push_dirty_paths::listed;
-use crate::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_changes::worktree_path;
+use crate::push::auto_push_dirty_paths::listed;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

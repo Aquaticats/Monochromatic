@@ -14,21 +14,21 @@
 //! ```
 
 /// Blob batch reader and the index-named tree writer's shadow runs.
-use crate::blob_batch::load_blob_batch;
+use crate::candidate::blob_batch::load_blob_batch;
 /// The one-sided extension and the strict reverse check.
-use crate::replay_containment::contains_landed_change;
-use crate::replay_patch::{
+use crate::shadow::replay_containment::contains_landed_change;
+use crate::shadow::replay_patch::{
     PatchHunk,
     parse_indexed_patch,
     split_keeping_newlines,
 };
-use crate::replay_reverse_apply::reverse_applies;
-use crate::replay_shadow::run_shadow_checked;
-use crate::replay_shared_paths::{
+use crate::shadow::replay_reverse_apply::reverse_applies;
+use crate::shadow::replay_shadow::run_shadow_checked;
+use crate::shadow::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

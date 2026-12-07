@@ -18,20 +18,20 @@
 //! const leaf = copyOneLeaf({ sourceRoot, stagePath, entry }); // { kind: 'staged', stamp } | { kind: 'gone' }
 //! ```
 
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     FileStamp,
     WorktreeCopyEntry,
 };
-use crate::worktree_copy_selection::filesystem_path;
-use crate::worktree_copy_stage_file_copying::copy_file_exclusive_with;
-use crate::worktree_copy_symlink_target::target_for_the_new_place;
-use crate::worktree_copy_vanished_entry::lstat_or_absent;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
+use crate::worktree_copying::worktree_copy_symlink_target::target_for_the_new_place;
+use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::path::{
     Path,
     PathBuf,
@@ -206,7 +206,7 @@ fn symlink_at(
     _target: &Path,
     _link: &Path,
 ) -> Result<(), WorktreeCopyError> {
-    return Err(crate::worktree_copy_error::raw_failure(
+    return Err(crate::worktree_copying::worktree_copy_error::raw_failure(
         &std::io::Error::other("symbolic links are not staged on this platform"),
     ));
 }

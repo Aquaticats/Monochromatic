@@ -19,9 +19,8 @@
 //! ```
 
 use super::service_work_handlers_replanning_and_acceptance::*;
-use crate::push_failure_notice::PushOutcome;
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_work_storage_awaited::{
+use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_storage_awaited::{
     clear_push_failures_before_awaiting,
     record_no_remote_at_the_address_awaiting,
     record_push_failure_awaiting,
@@ -29,11 +28,12 @@ use crate::service_work_storage_awaited::{
     record_push_skip_awaiting,
     settle_all_awaiting,
 };
-use crate::work_item::{
+use crate::landing::work_item::{
     Claimed,
     DONE,
     FAILED,
 };
+use crate::push::push_failure_notice::PushOutcome;
 use std::path::Path;
 
 /// What:
@@ -56,7 +56,7 @@ use std::path::Path;
 /// ```
 fn forget_the_programs_of(members: &[Claimed]) {
     for member in members {
-        crate::service_push_programs_held_in_memory::forget(
+        crate::service::service_push_programs_held_in_memory::forget(
             member.item.git_dir.as_path(),
             member.item.id().as_str(),
         );
@@ -237,7 +237,7 @@ pub(super) async fn settle_after_the_push(
             // The line the journal keeps names the address and the proof, and it is said only once the record that explains it
             //  to the person is written.
             if let Some(latest) = newest {
-                crate::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                crate::push::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     latest.item.branch_ref.as_str(),
                     latest.item.oid.as_str(),
                     latest.item.repository.as_path(),

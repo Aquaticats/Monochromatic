@@ -20,8 +20,8 @@ use super::{
     look,
     place_kept_name,
 };
-use crate::private_storage::rename_noreplace;
-use crate::wrapper_names_old_and_new::{
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::wrapper_names_old_and_new::{
     DATA_FOLDER,
     DISCARD_AUDIT_LOG,
     RenamedName,
@@ -33,7 +33,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-earlier-name", name);
+    return crate::testing::test_support::fixture_with_prefix("native-earlier-name", name);
 }
 
 /// Make the earlier folder of a pair with one file in it.

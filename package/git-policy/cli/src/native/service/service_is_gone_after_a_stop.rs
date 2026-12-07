@@ -45,18 +45,18 @@
 //! serviceIsGone(runtimeDir, instance) // true only when nothing of the instance is there
 //! ```
 
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     split_identity,
 };
-use crate::service_address_of_a_worktree::socket_address_of;
-use crate::service_instance::SOCKET_DIRECTORY;
-use crate::service_server::Bind;
-use crate::service_server_pid_note_of_an_instance::{
+use crate::service::service_address_of_a_worktree::socket_address_of;
+use crate::service::service_instance::SOCKET_DIRECTORY;
+use crate::service::service_server::Bind;
+use crate::service::service_server_pid_note_of_an_instance::{
     path as pid_note,
     read as read_note,
 };
-use crate::wait_ceilings::{
+use crate::service::wait_ceilings::{
     SERVICE_GONE_AFTER_A_STOP,
     WARM_REQUEST_CONNECT_CEILING,
 };
@@ -190,7 +190,7 @@ fn a_note_names_a_living_process(
     // const birth = processBirthIdentity(note.pid); birth !== undefined && birth === splitIdentity(note.identity).birth
     // ```
     let born: Option<String> =
-        crate::process_identity::process_birth_identity(i64::from(service.pid))
+        crate::process::process_identity::process_birth_identity(i64::from(service.pid))
             .ok()
             .flatten();
     // What: the first part of the note's identity, which is the birth the kernel records for a process.
@@ -247,7 +247,7 @@ pub(crate) enum AddressState {
 /// ```
 pub(crate) fn address_state(address: &Bind) -> AddressState {
     // The connect's own answer: the stream it made, or the error the kernel refused it with.
-    let connected = crate::service_client_connect_within_a_bound::connect_within_for(
+    let connected = crate::service::service_client_connect_within_a_bound::connect_within_for(
         address,
         WARM_REQUEST_CONNECT_CEILING,
     );
@@ -296,7 +296,8 @@ fn a_takeover_is_in_flight(address: &Bind) -> bool {
         return false;
     };
     // The claim file this address's takeovers are serialised on.
-    let claim_file: PathBuf = crate::service_address_takeover_claim::path(socket.as_path());
+    let claim_file: PathBuf =
+        crate::service::service_address_takeover_claim::path(socket.as_path());
     // What: `exists` asks the file system whether anything stands there, and creates nothing.
     // Why:  a probe of an address no takeover ever touched costs one read and writes nothing.
     //
@@ -315,11 +316,11 @@ fn a_takeover_is_in_flight(address: &Bind) -> bool {
     // ```ts
     // const taken = claim(socket);
     // ```
-    return match crate::service_address_takeover_claim::claim(socket.as_path()) {
+    return match crate::service::service_address_takeover_claim::claim(socket.as_path()) {
         // A claim this call took is a file nobody held: it was a leftover, and it is gone as this value is dropped.
-        Ok(crate::service_address_takeover_claim::Claim::Held(_held)) => false,
+        Ok(crate::service::service_address_takeover_claim::Claim::Held(_held)) => false,
         // Another process holds it: a service is arriving at this address.
-        Ok(crate::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => true,
+        Ok(crate::service::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => true,
         // A claim that could not be made proves nothing, so the caller keeps the journal for a later sweep.
         Err(_cannot_claim) => true,
     };

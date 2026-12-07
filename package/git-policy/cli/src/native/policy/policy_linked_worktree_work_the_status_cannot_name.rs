@@ -19,38 +19,38 @@
 //! //   => a rejection naming ['f.txt'], or undefined
 //! ```
 
-/// The engine's findings and outcomes,
-///  and the refusal every one of this policy's rejections shares.
-use crate::policy_engine::PolicyOutcome;
-/// The one refusal of this policy,
-///  which records the line and answers with the code every other refusal uses.
-use crate::policy_linked_worktree_entries_in_the_way_refusal::reject;
-/// The facts interface every check asks,
-///  and the shapes the two questions answer with.
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_location::RepositoryLocation;
 /// The guarded rule core,
 ///  which names the form in the sentence.
-use crate::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
 /// The two sentences of this refusal.
-use crate::rule_linked_worktree_marks_messages::{
+use crate::command::rule_linked_worktree_marks_messages::{
     changes_behind_a_mark_message,
     submodule_work_message,
 };
 /// Whether a form moves each submodule's worktree,
 ///  and where that answer came from.
-use crate::rule_submodules_a_form_recurses_into::{
+use crate::command::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
 /// Which index marks a form writes over.
-use crate::rule_worktree_the_marks_the_index_hides::{
+use crate::command::rule_worktree_the_marks_the_index_hides::{
     MarksTheFormWritesOver,
     marks_the_form_writes_over,
 };
-use crate::the_answers_a_policy_gives;
+/// The engine's findings and outcomes,
+///  and the refusal every one of this policy's rejections shares.
+use crate::policy::policy_engine::PolicyOutcome;
+/// The one refusal of this policy,
+///  which records the line and answers with the code every other refusal uses.
+use crate::policy::policy_linked_worktree_entries_in_the_way_refusal::reject;
+use crate::policy::the_answers_a_policy_gives;
+/// The facts interface every check asks,
+///  and the shapes the two questions answer with.
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The shape of one submodule's own changes.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };

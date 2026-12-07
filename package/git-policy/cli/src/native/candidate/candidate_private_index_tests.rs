@@ -24,11 +24,11 @@ use super::{
     PrivateIndex,
     STAGING_SUFFIX,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -239,11 +239,12 @@ fn a_copy_whose_owner_is_gone_is_removed_and_a_live_one_is_kept() {
     let abandoned: PathBuf = root.join(format!("{PRIVATE_INDEX_PREFIX}{dead}-1-0"));
     std::fs::create_dir(&abandoned).expect("abandoned directory");
     std::fs::write(abandoned.join("index"), b"stale copy").expect("stale copy");
-    let owner: crate::worktree_copy_owner::CopyOwner = crate::worktree_copy_owner::CopyOwner {
-        pid: dead,
-        birth_identity: String::from("0"),
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
-    };
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+            pid: dead,
+            birth_identity: String::from("0"),
+            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        };
     std::fs::write(abandoned.join("owner"), owner.token()).expect("owner record");
     // A copy from before owner records existed names its owner only in its own name, and a name proves nothing
     // across PID namespaces, so it stays for the person to remove.
@@ -339,8 +340,9 @@ fn a_copy_without_an_owner_record_is_kept_and_every_published_copy_has_one() {
     // The record names this process, so a later sweep keeps the copy it is reading.
     let token: String =
         std::fs::read_to_string(live.path().parent().expect("dir").join("owner")).expect("record");
-    let owner: crate::worktree_copy_owner::CopyOwner =
-        crate::worktree_copy_owner::CopyOwner::from_token(token.trim()).expect("a token");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(token.trim())
+            .expect("a token");
     assert_eq!(owner.pid, i64::from(std::process::id()));
     drop(live);
     std::fs::remove_dir_all(&recordless).expect("record-less copy");

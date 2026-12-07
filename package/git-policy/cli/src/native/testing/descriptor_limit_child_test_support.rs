@@ -100,7 +100,7 @@ pub(crate) fn refuse_outside_the_child() {
         this_process_is_the_child(),
         "the soft descriptor limit belongs to the whole process, and `cargo test` runs a crate's tests as threads of \
          one process, so lowering it here fails every other test of this run with `EMFILE`: lower it in a child of \
-         the control's own, which `crate::descriptor_limit_child_test_support::started_this_test_in_a_child` \
+         the control's own, which `crate::testing::descriptor_limit_child_test_support::started_this_test_in_a_child` \
          starts"
     );
 }

@@ -13,7 +13,7 @@
 //! ```
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     git,
@@ -21,18 +21,18 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Binding,
     OwedCopy,
     OwedSelection,
 };
-use crate::worktree_copy_recovery::{
+use crate::worktree_copying::worktree_copy_recovery::{
     RecoveryDestinations,
     recover_pending_worktree_copies,
 };
-use crate::worktree_copy_stage_claim::stage_claims_exist;
-use crate::worktree_copy_stage_claim_reaping::read_claim;
-use crate::worktree_copy_unfilled_record::unfilled_records_exist;
+use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
+use crate::worktree_copying::worktree_copy_stage_claim_reaping::read_claim;
+use crate::worktree_copying::worktree_copy_unfilled_record::unfilled_records_exist;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
@@ -84,13 +84,14 @@ fn interrupted_add_owing(
         source,
         selection: OwedSelection::MainCheckout,
     };
-    let claim: StageClaim = crate::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
-        repo.join(".git").as_path(),
-        destination,
-        &dead_copy_owner(),
-        Some(&owed),
-    )
-    .expect("claim");
+    let claim: StageClaim =
+        crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            repo.join(".git").as_path(),
+            destination,
+            &dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("claim");
     // The process dies here: neither record is released nor dropped cleanly.
     std::mem::forget(claim);
 }
@@ -138,8 +139,9 @@ const MOMENTS_APART_MILLIS: u64 = 60_000;
 /// const claimMomentOf = (common) => statSync(claimPathOf(journalRoot(common))).mtime;
 /// ```
 fn claim_moment_of(common: &Path) -> std::time::SystemTime {
-    let claim: PathBuf =
-        claim_path_of(crate::worktree_copy_journal::journal_root(common).as_path());
+    let claim: PathBuf = claim_path_of(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common).as_path(),
+    );
     return std::fs::metadata(claim.as_path())
         .expect("the claim's own file")
         .modified()
@@ -268,7 +270,8 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
         std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
         b"payload"
     );
-    let shown: String = crate::json_record::quote(destination.to_string_lossy().as_ref());
+    let shown: String =
+        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
     assert!(
         said.contains("finished the ignored-state copy an interrupted `git worktree add` owed")
             && said.contains(shown.as_str()),
@@ -423,13 +426,14 @@ fn a_source_that_is_no_worktree_ends_the_copy_with_the_reason() {
         source: std::fs::canonicalize(gone.as_path()).expect("canonical"),
         selection: OwedSelection::Ignored,
     };
-    let claim: StageClaim = crate::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
-        repo.join(".git").as_path(),
-        destination.as_path(),
-        &dead_copy_owner(),
-        Some(&owed),
-    )
-    .expect("claim");
+    let claim: StageClaim =
+        crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            repo.join(".git").as_path(),
+            destination.as_path(),
+            &dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("claim");
     std::mem::forget(claim);
     let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
     assert!(
@@ -492,13 +496,14 @@ fn a_source_whose_directory_was_removed_ends_the_copy_with_the_unfilled_record()
         source: source.clone(),
         selection: OwedSelection::Ignored,
     };
-    let claim: StageClaim = crate::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
-        common.as_path(),
-        destination.as_path(),
-        &dead_copy_owner(),
-        Some(&owed),
-    )
-    .expect("claim");
+    let claim: StageClaim =
+        crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            common.as_path(),
+            destination.as_path(),
+            &dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("claim");
     std::mem::forget(claim);
     std::fs::remove_dir(source.as_path()).expect("the source's directory is gone");
     let said: String = told_in(common.as_path(), destination.as_path());
@@ -558,14 +563,15 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
     let add = owed_add_of(claim_path.as_path(), container.as_path()).expect("the add's own state");
     // A directory at the record's own name makes the write fail the way a full or closed filesystem does:
     //  a rename publishes nothing onto a directory.
-    let record: PathBuf =
-        crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
+    let record: PathBuf = crate::worktree_copying::worktree_copy_unfilled_record::unfilled_path_of(
+        claim_path.as_path(),
+    );
     std::fs::create_dir(record.as_path()).expect("a record name a write cannot take");
-    let refused: Result<Option<String>, crate::worktree_copy_error::WorktreeCopyError> =
+    let refused: Result<Option<String>, crate::worktree_copying::worktree_copy_error::WorktreeCopyError> =
         settle_unfilled(
             &add,
             "the source is gone",
-            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+            crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
         );
     assert!(
         refused.is_err(),
@@ -606,12 +612,13 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
         .expect("claim")
         .expect("named");
     let add = owed_add_of(claim_path.as_path(), container.as_path()).expect("the add's own state");
-    let record: PathBuf =
-        crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
+    let record: PathBuf = crate::worktree_copying::worktree_copy_unfilled_record::unfilled_path_of(
+        claim_path.as_path(),
+    );
     let notice: Option<String> = settle_unfilled(
         &add,
         "the source is gone",
-        crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+        crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
     )
     .expect("settled");
     assert!(
@@ -666,7 +673,7 @@ fn the_copy_clears_only_a_stage_it_proves_is_its_own() {
     )
     .expect("private stage");
     assert!(
-        crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+        crate::worktree_copying::worktree_copy_owed_copy_proofs::clear_the_own_stage(
             container.as_path(),
             destination.as_path()
         )
@@ -684,7 +691,7 @@ fn the_copy_clears_only_a_stage_it_proves_is_its_own() {
     std::fs::write(container.join("payload/mine.txt"), b"a person's file")
         .expect("a file nothing proves");
     assert!(
-        !crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+        !crate::worktree_copying::worktree_copy_owed_copy_proofs::clear_the_own_stage(
             container.as_path(),
             destination.as_path()
         )
@@ -734,13 +741,16 @@ fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
     )
     .expect("private stage");
     let other_binding: Binding =
-        crate::worktree_add_binding::bind_registration(common.as_path(), other.as_path())
+        crate::worktree::worktree_add_binding::bind_registration(common.as_path(), other.as_path())
             .expect("bound")
             .binding;
-    crate::worktree_copy_stage_binding::record_stage_binding(container.as_path(), &other_binding)
-        .expect("recorded");
+    crate::worktree_copying::worktree_copy_stage_binding::record_stage_binding(
+        container.as_path(),
+        &other_binding,
+    )
+    .expect("recorded");
     assert!(
-        !crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+        !crate::worktree_copying::worktree_copy_owed_copy_proofs::clear_the_own_stage(
             container.as_path(),
             destination.as_path()
         )
@@ -748,14 +758,19 @@ fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
         "a container bound to another destination is not this copy's"
     );
     assert!(container.exists(), "and it is left where it is");
-    let binding: Binding =
-        crate::worktree_add_binding::bind_registration(common.as_path(), destination.as_path())
-            .expect("bound")
-            .binding;
-    crate::worktree_copy_stage_binding::record_stage_binding(container.as_path(), &binding)
-        .expect("recorded");
+    let binding: Binding = crate::worktree::worktree_add_binding::bind_registration(
+        common.as_path(),
+        destination.as_path(),
+    )
+    .expect("bound")
+    .binding;
+    crate::worktree_copying::worktree_copy_stage_binding::record_stage_binding(
+        container.as_path(),
+        &binding,
+    )
+    .expect("recorded");
     assert!(
-        crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+        crate::worktree_copying::worktree_copy_owed_copy_proofs::clear_the_own_stage(
             container.as_path(),
             destination.as_path()
         )
@@ -793,7 +808,8 @@ fn a_command_in_another_worktree_leaves_the_copy_to_the_worktree_it_fills() {
         !said.contains("finishing the ignored-state copy"),
         "and it starts no copy: {said}"
     );
-    let shown: String = crate::json_record::quote(destination.to_string_lossy().as_ref());
+    let shown: String =
+        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
     assert!(
         said.contains(shown.as_str()),
         "the line names the worktree that is short of files: {said}"
@@ -830,7 +846,8 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
     let (root, repo, destination) = interrupted_add("owed-copy-named");
     let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
     let first: &str = said.lines().next().expect("a line");
-    let shown: String = crate::json_record::quote(destination.to_string_lossy().as_ref());
+    let shown: String =
+        crate::foundation::json_record::quote(destination.to_string_lossy().as_ref());
     assert!(
         first.contains("finishing the ignored-state copy an interrupted `git worktree add` owed"),
         "{said}"
@@ -891,8 +908,8 @@ fn a_copy_that_passes_its_ceiling_ends_named_and_is_not_staged_again() {
     let (root, repo, destination) = interrupted_add("owed-copy-ceiling");
     let common: PathBuf = repo.join(".git");
     let said: String = {
-        let _shorter: crate::worktree_copy_ceiling::ShorterCeilingForTheControl =
-            crate::worktree_copy_ceiling::a_shorter_ceiling_for_this_thread(
+        let _shorter: crate::worktree_copying::worktree_copy_ceiling::ShorterCeilingForTheControl =
+            crate::worktree_copying::worktree_copy_ceiling::a_shorter_ceiling_for_this_thread(
                 std::time::Duration::ZERO,
             );
         told_in(common.as_path(), destination.as_path())
@@ -974,10 +991,12 @@ fn a_bound_record_keeps_the_copy_it_owes_until_the_worktree_makes_it() {
     let (container, _owner) = read_claim(claim_path.as_path())
         .expect("claim")
         .expect("named");
-    let binding: Binding =
-        crate::worktree_add_binding::bind_registration(common.as_path(), destination.as_path())
-            .expect("bound")
-            .binding;
+    let binding: Binding = crate::worktree::worktree_add_binding::bind_registration(
+        common.as_path(),
+        destination.as_path(),
+    )
+    .expect("bound")
+    .binding;
     // The binding is recorded the moment Git returns, which is before the copy runs.
     let claim: StageClaim = StageClaim::adopted(
         claim_path.as_path(),
@@ -988,7 +1007,7 @@ fn a_bound_record_keeps_the_copy_it_owes_until_the_worktree_makes_it() {
     claim.record_binding(&binding).expect("recorded");
     let text: String = std::fs::read_to_string(record.as_path()).expect("the record");
     assert!(
-        crate::worktree_add_binding::owed_copy_of(text.as_str()).is_some(),
+        crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_some(),
         "the record written with the binding keeps the copy the add owes: {text}"
     );
     let said: String = told_in(common.as_path(), destination.as_path());
@@ -1029,10 +1048,12 @@ fn a_record_that_names_a_copy_is_kept_by_a_command_in_another_worktree() {
     let (container, _owner) = read_claim(claim_path.as_path())
         .expect("claim")
         .expect("named");
-    let binding: Binding =
-        crate::worktree_add_binding::bind_registration(common.as_path(), destination.as_path())
-            .expect("bound")
-            .binding;
+    let binding: Binding = crate::worktree::worktree_add_binding::bind_registration(
+        common.as_path(),
+        destination.as_path(),
+    )
+    .expect("bound")
+    .binding;
     let claim: StageClaim = StageClaim::adopted(
         claim_path.as_path(),
         container.as_path(),
@@ -1041,8 +1062,10 @@ fn a_record_that_names_a_copy_is_kept_by_a_command_in_another_worktree() {
     .expect("adopted");
     claim.record_binding(&binding).expect("recorded");
     let notices: Vec<String> =
-        crate::worktree_copy_stage_claim_reaping::reap_abandoned_stages(common.as_path())
-            .expect("reap");
+        crate::worktree_copying::worktree_copy_stage_claim_reaping::reap_abandoned_stages(
+            common.as_path(),
+        )
+        .expect("reap");
     assert!(
         notices.iter().any(|notice: &String| {
             return notice.contains("that copy is still owed")
@@ -1080,13 +1103,14 @@ fn a_record_that_names_a_copy_is_kept_by_a_command_in_another_worktree() {
 fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage() {
     let (root, repo, destination) = interrupted_add("owed-copy-snapshot-placed");
     let common: PathBuf = repo.join(".git");
-    let claim_path: PathBuf =
-        claim_path_of(crate::worktree_copy_journal::journal_root(common.as_path()).as_path());
+    let claim_path: PathBuf = claim_path_of(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
+    );
     let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
         .expect("a claim that reads")
         .expect("one claim");
     let record: PathBuf = claim_path.with_extension("add");
-    let owed: OwedCopy = crate::worktree_add_binding::owed_copy_of(
+    let owed: OwedCopy = crate::worktree::worktree_add_binding::owed_copy_of(
         std::fs::read_to_string(record.as_path())
             .expect("the record")
             .as_str(),
@@ -1094,9 +1118,9 @@ fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage()
     .expect("the record names the copy the add owed");
     let admin: PathBuf =
         registration_directory(destination.as_path()).expect("the worktree's registration");
-    let placed = crate::worktree_add_binding::path_identity(destination.as_path())
+    let placed = crate::worktree::worktree_add_binding::path_identity(destination.as_path())
         .expect("the identity of the published snapshot");
-    crate::worktree_copy_stage_made_object::record_made(
+    crate::worktree_copying::worktree_copy_stage_made_object::record_made(
         common.as_path(),
         container.as_path(),
         placed,
@@ -1107,16 +1131,16 @@ fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage()
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("the pointer Git wrote");
     std::fs::create_dir_all(container.as_path()).expect("the directory Git made");
     std::fs::write(container.join(".git"), pointer.as_slice()).expect("Git's pointer");
-    let git_made = crate::worktree_add_binding::path_identity(container.as_path())
+    let git_made = crate::worktree::worktree_add_binding::path_identity(container.as_path())
         .expect("the identity of the directory Git made");
     std::fs::write(
         record.as_path(),
-        crate::worktree_add_binding::registered_record_with(
+        crate::worktree::worktree_add_binding::registered_record_with(
             &Binding {
                 destination: destination.clone(),
                 destination_id: git_made,
                 admin: admin.clone(),
-                admin_id: crate::worktree_add_binding::path_identity(admin.as_path())
+                admin_id: crate::worktree::worktree_add_binding::path_identity(admin.as_path())
                     .expect("the admin's identity"),
                 pointer,
             },
@@ -1173,11 +1197,13 @@ fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage()
 fn a_copy_that_ended_is_named_and_never_staged_again() {
     let (root, repo, destination) = interrupted_add("owed-copy-ended-skip");
     let common: PathBuf = repo.join(".git");
-    let claim_path: PathBuf =
-        claim_path_of(crate::worktree_copy_journal::journal_root(common.as_path()).as_path());
-    let identity: crate::fs_beneath::ObjectId =
-        crate::worktree_add_binding::path_identity(destination.as_path()).expect("identity");
-    crate::worktree_copy_unfilled_record::remember_unfilled_with(
+    let claim_path: PathBuf = claim_path_of(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
+    );
+    let identity: crate::subvolume::fs_beneath::ObjectId =
+        crate::worktree::worktree_add_binding::path_identity(destination.as_path())
+            .expect("identity");
+    crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with(
         claim_path.as_path(),
         destination.as_path(),
         identity,
@@ -1246,12 +1272,13 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
         &["worktree", "add", "--quiet", "-b", "other", "../other"],
     );
     let other: PathBuf = std::fs::canonicalize(root.join("other")).expect("canonical other");
-    let claim_path: PathBuf =
-        claim_path_of(crate::worktree_copy_journal::journal_root(common.as_path()).as_path());
+    let claim_path: PathBuf = claim_path_of(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
+    );
     let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
         .expect("a claim that reads")
         .expect("one claim");
-    crate::private_storage::create_private_directory(container.as_path())
+    crate::foundation::private_storage::create_private_directory(container.as_path())
         .expect("the stage the dead copy had filled");
     std::fs::write(container.join("payload-data"), b"what the copy had staged").expect("staged");
     let said: String = told_in(common.as_path(), other.as_path());

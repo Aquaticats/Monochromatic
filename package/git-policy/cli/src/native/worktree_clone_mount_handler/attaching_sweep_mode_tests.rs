@@ -22,13 +22,13 @@ use super::{
     run_at,
     run_at_with_the_step,
 };
-/// The writer every fixture of this crate hands its configuration to,
-/// so the mode comes from the fixture rather than from the shell's mask.
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::start_probe::{
     RECORD_DIRECTORY,
     RESULT_NAME,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 use crate::worktree_clone_mount_handler::sweep_configuration::{
@@ -51,7 +51,9 @@ impl Fixture {
     /// A fresh folder under this process's own temporary root.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::test_support::fixture(format!("attaching-sweep-mode-{name}").as_str()),
+            path: crate::testing::test_support::fixture(
+                format!("attaching-sweep-mode-{name}").as_str(),
+            ),
         };
     }
 
@@ -78,7 +80,7 @@ fn the_installed_places_are_the_designs() {
         places.probe_record,
         PathBuf::from(RECORD_DIRECTORY).join(RESULT_NAME)
     );
-    let fixture: PathBuf = crate::test_support::fixture("a-fixture-configuration");
+    let fixture: PathBuf = crate::testing::test_support::fixture("a-fixture-configuration");
     let handed: SweepPlaces = SweepPlaces::at(
         fixture.clone(),
         PathBuf::from("/fixture/store"),

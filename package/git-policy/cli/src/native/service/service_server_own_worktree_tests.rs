@@ -8,7 +8,7 @@
 //! so no manager is asked anything.
 
 use super::*;
-use crate::test_support::remove;
+use crate::testing::test_support::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -91,10 +91,10 @@ impl World {
     fn serve(&self) -> std::thread::JoinHandle<()> {
         let listener: UnixListener = UnixListener::bind(&self.socket).expect("bind");
         let context: LandContext = LandContext {
-            git: crate::test_support::git_context(),
+            git: crate::testing::test_support::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
-            lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+            lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
         };
         let settings: ServeSettings = self.settings();
         return std::thread::spawn(move || {
@@ -169,25 +169,26 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
     std::fs::write(holder.join("kept.txt"), "another entry").expect("an entry beside it");
-    let plan: crate::push_retry_store::StoredPlan = crate::push_retry_store::StoredPlan {
-        git_dir: git_dir.clone(),
-        item: crate::work_item::WorkItem {
-            kind: crate::work_item::WorkKind::Push,
-            repository: repository.clone(),
+    let plan: crate::push::push_retry_store::StoredPlan =
+        crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: String::from("0123456789abcdef0123456789abcdef01234567"),
-            parent: String::from("fedcba9876543210fedcba9876543210fedcba98"),
-            created: String::from("2026-11-11T08:55:00.000-05:00"),
-            tries: 148,
-            transport: false,
-        },
-        attempt: 149,
-    };
-    crate::push_retry_store::save(
+            item: crate::landing::work_item::WorkItem {
+                kind: crate::landing::work_item::WorkKind::Push,
+                repository: repository.clone(),
+                git_dir: git_dir.clone(),
+                branch_ref: String::from("refs/heads/main"),
+                oid: String::from("0123456789abcdef0123456789abcdef01234567"),
+                parent: String::from("fedcba9876543210fedcba9876543210fedcba98"),
+                created: String::from("2026-11-11T08:55:00.000-05:00"),
+                tries: 148,
+                transport: false,
+            },
+            attempt: 149,
+        };
+    crate::push::push_retry_store::save(
         world
             .journal
-            .join(crate::push_retry::PLAN_DIRECTORY)
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )
@@ -197,10 +198,10 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     settings.own_git_dir = Some(git_dir);
     let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
     let context: LandContext = LandContext {
-        git: crate::test_support::git_context(),
+        git: crate::testing::test_support::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);
@@ -245,10 +246,10 @@ fn a_service_whose_worktree_is_on_a_device_that_is_not_mounted_keeps_serving() {
     settings.own_git_dir = Some(mount_point.join("repository/.git"));
     let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
     let context: LandContext = LandContext {
-        git: crate::test_support::git_context(),
+        git: crate::testing::test_support::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);

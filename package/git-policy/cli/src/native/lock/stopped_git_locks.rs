@@ -63,13 +63,13 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::diagnostic_log::warn;
-/// The Git directories a command works in.
-use crate::git_directory_roots::roots_of_command;
+use crate::foundation::diagnostic_log::warn;
 /// How reference locks are judged.
-use crate::stale_ref_lock_judge::Judge;
+use crate::lock::stale_ref_lock_judge::Judge;
 /// The judgement and conditional removal of the reference locks below some Git directories.
-use crate::stale_ref_locks::clear_stale_ref_locks;
+use crate::lock::stale_ref_locks::clear_stale_ref_locks;
+/// The Git directories a command works in.
+use crate::repo_read::git_directory_roots::roots_of_command;
 /// Owned paths of the repository.
 use std::path::PathBuf;
 /// The command whose children are stopped.
