@@ -533,13 +533,11 @@ on a real dataset,
 with the account's own refused rename and removal beside it;
 the `snapdir=disabled` set on both datasets and the clone that inherits it;
 and a reboot of the guest with the plan installed,
-an idle managed clone attached again by the gate,
 and three boots whose import,
 key and checkout mount did not happen,
 where nothing attached and no mountpoint folder appeared in the home underlay.
 
-What the boot arms showed,
-and what they still owe:
+What the boot arms showed:
 
 - The plan's files written where systemd reads them,
   the gate enabled and the
@@ -562,27 +560,33 @@ and what they still owe:
 - The same boot also ran `ExecStopPost`'s `shutdown-unmount`,
   which refuses in words that name plan step 19,
   so the journal of one boot carries both an undone start and an undone stop.
-- The arm that expects an idle clone attached again after a reboot did not
-  run:
-  the guest of the Ubuntu recipe boots with its own packaged ZFS module
+- `zfs-root shutdown-unmount` runs its built pass in this release,
+  and `worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass` there,
+  so a real shutdown read it:
+  one guest booted,
+  then shut down under a live manager with two clones,
+  an idle one and one a process still held,
+  and the reading stands at:
+  `package/git-policy/cli/doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md`,
+  merged `26ab6378ac` (2026-12-06T05:50:12-05:00):
+  `STEP19-STOP stop-lines=3` counts the stop lines that ran,
+  `STEP19-STOP idle=unmounted` and `STEP19-STOP busy=held` say what each clone did,
+  and `STEP19-STOP counts=2-1-1-0` totals them.
+- The arm that expects an idle clone attached again after a reboot has run.
+  The guest of the Ubuntu recipe boots its own packaged ZFS module
   (2.2.2),
-  because `modprobe` searches `kernel/` before the `extra/` folder the
-  recipe installs the release it built into,
-  so the route's compatibility gate refuses that boot and nothing is attached.
-  What it waits for is a guest that boots the module the route's releases are
-  built against:
-  plan step 23's template carries one,
-  and this page's own boot arm needs it.
+  because `modprobe` searches `kernel/` before the `extra/` folder
+  which the recipe installs the release it built into,
+  so the route's compatibility gate refuses that boot and nothing attaches.
+  The module the arm waited for is the one the route's releases are built against,
+  and one guest booted it:
+  `package/git-policy/cli/doc/the-step-19-boot-arm-reboots-the-guest-and-boots-the-built-openzfs.md`,
+  merged `13328452d3` (2026-12-05T02:29:10-05:00).
+  Its line `STEP19-BOOT clone-attached=…` follows a boot that read `expect=healthy`,
+  and there the gate attached the idle clone at the slot the driver named.
 
 Still owed:
 
-- `zfs-root shutdown-unmount` runs its built pass in this release
-  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass`),
-  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is half run:
-  the boot half passed,
-  and the shutdown half is unrun:
-  no guest has booted a unit whose stop line reaches that mode,
-  so a real shutdown with an idle clone and with a busy one is unshown.
 - The propagation step (`checkout_propagation`) is built,
   and it is called at the head of `boot-reconcile` and of the default sweep
   (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
@@ -597,20 +601,26 @@ Still owed:
   driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),
   which is also the measurement the accepted design asks of the provisional systemd trigger:
   whether it sees a replacement typed by hand and whether it loops.
-  That measurement's numbers,
-  and whether the trigger stays,
-  are recorded in the round's report and in the commit that carries the arm,
-  and neither is a decision of this page.
-- `doctor` prints the route's report now,
+  That measurement's numbers are recorded,
+  in `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`,
+  and whether the trigger stays is still the project's to decide,
+  which neither that page nor this one does.
+- `doctor`'s `checkout-record` line on a real checkout:
+  `doctor` prints the route's report now,
   a marker line and one line per check,
   the checkout's own dataset,
   the boot setup's plan and files,
   the boot findings and the immutable covered entry among them
   (`package/git-policy/cli/src/native/machine_route_facts/`,
   `SPEC.md`,
-  "The ZFS route's checks").
-  What no run has shown is that report on a checkout this page's own acts migrated,
-  because they have not run here.
+  "The ZFS route's checks"),
+  and the record's line came in `96625da5c5` (2026-12-07T07:26:01-05:00).
+  A run read the report on a checkout this page's migration made,
+  in `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`
+  (merged `4e86bb2917`,
+  2026-12-05T01:27:10-05:00),
+  and that reading is older than the line:
+  no run has read `checkout-record` on a checkout the migration made.
 - The ZED half of this page:
   the zedlet's install,
   its AppArmor rules in `/etc/apparmor.d/local/zed`,
