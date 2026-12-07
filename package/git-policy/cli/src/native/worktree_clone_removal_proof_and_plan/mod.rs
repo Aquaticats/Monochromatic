@@ -333,6 +333,7 @@ pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
 mod the_head_destroy_stop_sentences;
 pub(crate) mod the_holder_refusals_before_the_unmount;
+mod the_lineage_refusal_sentences;
 pub mod the_lock_a_removal_refuses;
 pub mod the_plan_writes_of_the_head;
 pub(crate) mod the_record_of_a_handed_on_removal;
@@ -341,7 +342,6 @@ pub mod the_self_cancelling_seam;
 mod the_sentences_of_a_plan_write_and_the_unmount;
 mod the_settling_command_sentences;
 mod the_slot_claim_sentences;
-mod the_lineage_refusal_sentences;
 mod the_snapshot_requests_of_the_head_present_path;
 pub mod unmount_request;
 
