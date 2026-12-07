@@ -326,11 +326,13 @@ fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused()
 ///  A removal that carries the copy skip in global position keeps the outer worktree,
 ///  and says in the planned route's words why.
 /// Why:
-///  The skip is read where Git reads a global option, so the copy run never carries the command,
-///  and the planner hands it to real Git as it stands:
+///  The skip is read where Git reads a global option,
+///  so the copy run never carries the command,
+///  and the planner handed it to real Git as it stood:
 ///  measured on the release of 2026-12-07 (0.6.1-alpha.67),
-///  `git --no-worktree-copy worktree remove --no-force <outer>` answered 0 and took the nested
-///  worktree with the outer one, leaving its registration `prunable`
+///  `git --no-worktree-copy worktree remove --no-force <outer>` answered 0,
+///  and it took the nested worktree with the outer one,
+///  leaving its registration `prunable`
 ///  (`20-probe-the-copy-skip-typed-in-global-position.log`).
 #[test]
 fn a_removal_with_the_copy_skip_in_global_position_keeps_a_registered_worktree_inside() {
