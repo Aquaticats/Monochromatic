@@ -393,8 +393,12 @@ pub fn a_locked_holder(
 ///
 ///  A third state stands beside them:
 ///  a resumed removal meets a destruction plan an earlier run left,
-///  with the clone still mounted at its slot,
 ///  so its sentences may say neither that no plan was written nor that the clone has left.
+///  That state does not prove the clone is mounted either:
+///  a removal that stopped after its own unmount leaves the same plan standing that a cancellation leaves while it
+///  mounts the clone again,
+///  and a forced removal of an unmounted clone reaches the first state with no plan at all,
+///  so neither sentence claims a mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -403,19 +407,21 @@ pub fn a_locked_holder(
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhatTheRemovalHasChanged {
     /// Nothing was unmounted,
-    /// no plan was written and no process was ended:
-    /// the worktree stands mounted at its slot.
+    /// no plan was written and no process was ended,
+    /// and whether the clone is mounted at its slot is what this clause leaves unread.
     NothingYet,
     /// The entry unmounted the clone from its slot and published its destruction plan,
     /// which stands,
     /// and nothing was destroyed.
     TheCloneLeftItsSlotAndAPlanStands,
-    /// The clone stands mounted at its slot,
-    /// no process was ended and nothing was destroyed,
+    /// No process was ended and nothing was destroyed,
+    /// this removal unmounted nothing,
     /// and this removal did not write a destruction plan:
     /// either one an earlier run left stands at the clone's plan file,
-    /// or this removal has made the acts of force its sentence names above,
-    /// so the clause says what stands and claims no change it did not make.
+    /// or this removal has made the acts of force its sentence names above.
+    /// The clause claims neither a mount nor a registration it did not read:
+    /// a plan an earlier run left stands for a mounted clone and for an unmounted one,
+    /// and the acts of force may have deleted a lock under the registration.
     TheCloneStandsAtItsSlot {
         /// Whether a destruction plan an earlier run left stands at the clone's plan file,
         /// which this removal did not rewrite.
@@ -443,8 +449,8 @@ pub(crate) fn what_the_removal_has_changed(
 ) -> String {
     return match changed {
         WhatTheRemovalHasChanged::NothingYet => format!(
-            "Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
-            slot = quoted(slot)
+            "Nothing was changed and nothing was ended: {state}, and no destruction plan was written.",
+            state = the_state_of_the_slot_and_the_records(slot)
         ),
         WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
             // What: the slot as one shell word, quoted where the clause becomes a command and nowhere earlier, after
@@ -472,12 +478,97 @@ pub(crate) fn what_the_removal_has_changed(
             an_earlier_runs_plan_stands,
         } => {
             format!(
-                "Nothing was destroyed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
-                slot = quoted(slot),
+                "Nothing was destroyed and nothing was ended: {state}, and {plan}.",
+                state = the_state_of_a_slot_whose_acts_may_stand(slot),
                 plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
             )
         }
     };
+}
+
+/// What:
+///  The clause about the slot, the snapshots and the Git registration,
+///  in the state where this removal has changed nothing yet.
+/// Why:
+///  Every refusal this state stands in is made before the removal answers a person's lock,
+///  asks for the unmount or writes a plan,
+///  so the clone, its snapshots and the registration are as they were
+///  and nothing of the account's own records went.
+///  What the clause may not say is that the clone is mounted:
+///  a plan an earlier run left stands both for a cancellation that mounted the clone again and for a removal that
+///  stopped after its own unmount
+///  (`slot_state_classification.rs`,
+///  `PendingRemoval`),
+///  and a forced removal of an unmounted clone reaches this state with no plan at all,
+///  so the mount is a fact neither entry reads
+///  (the second-pass read of `0.6.1-alpha.63`'s finding L2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = `the clone, its snapshots and the Git registration are as they were, this removal has unmounted nothing at ${named} and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there before you work in the slot`;
+/// ```
+pub(super) fn the_state_of_the_slot_and_the_records(slot: &str) -> String {
+    // What: the slot as the sentence quotes a path, the way every other clause of this file names it.
+    // Why:  one slot is spelled one way wherever a sentence prints it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = quoted(slot);
+    // ```
+    let named: String = quoted(slot);
+    // What: the clause itself.
+    // Why:  both clauses of this state share it, and a second wording would let them disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the clone, its snapshots and the Git registration are as they were, ...`;
+    // ```
+    return format!(
+        "the clone, its snapshots and the Git registration are as they were, this removal has unmounted nothing \
+         at {named} and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look \
+         at what is mounted there before you work in the slot"
+    );
+}
+
+/// What:
+///  The same clause, in a state where this removal has already made acts of force.
+/// Why:
+///  Two forces delete the `locked` file under the Git registration before this state is read a second time
+///  (`removal_forced_acts.rs`,
+///  `delete_the_persons_lock`),
+///  so the registration is not as it was,
+///  and a clause that said it was claims less than the code does
+///  (the second-pass read of `0.6.1-alpha.63`'s finding L3).
+///  What the clause may claim is the part no act of force touches,
+///  the clone and its snapshots,
+///  and the changes are the ones the lines of those acts name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = `the clone and its snapshots stand as this removal found them, the lines of the acts of force this message carries name what this removal changed, this removal has unmounted nothing at ${named} and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there before you work in the slot`;
+/// ```
+pub(super) fn the_state_of_a_slot_whose_acts_may_stand(slot: &str) -> String {
+    // What: the slot as the sibling clause quotes it.
+    // Why:  the two clauses of this state name one slot one way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = quoted(slot);
+    // ```
+    let named: String = quoted(slot);
+    // What: the clause, which names the lines that carry what force did instead of claiming the records are untouched.
+    // Why:  an act of force may have deleted a lock or ended a process, and neither is restored by a later command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the clone and its snapshots stand as this removal found them, ...`;
+    // ```
+    return format!(
+        "the clone and its snapshots stand as this removal found them, the lines of the acts of force this message \
+         carries name what this removal changed, this removal has unmounted nothing at {named} and read no mount \
+         there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there \
+         before you work in the slot"
+    );
 }
 
 /// What:

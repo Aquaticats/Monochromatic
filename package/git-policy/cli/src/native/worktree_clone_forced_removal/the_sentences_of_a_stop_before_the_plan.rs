@@ -39,7 +39,6 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
-use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::APathHolderTheCommandsNamespaceHas;
@@ -48,6 +47,8 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     a_holder_that_would_not_end,
     the_line_to_run_again,
     the_plan_a_state_names,
+    the_state_of_a_slot_whose_acts_may_stand,
+    the_state_of_the_slot_and_the_records,
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -433,6 +434,11 @@ pub(super) fn a_holder_could_not_be_weighed(
 ///  The two disagree on one fact only,
 ///  the destruction plan an earlier run may have left,
 ///  and the clause names it.
+///  The clause about the slot and the records is the sibling clause's own
+///  (`the_refusal_sentences.rs`,
+///  `the_state_of_the_slot_and_the_records`),
+///  because neither state reads whether the clone is mounted
+///  and a person's lock two forces deleted is named above this sentence.
 ///  A state whose clone never stands at its slot keeps the clause it had,
 ///  because no sentence after an ending reaches that state.
 ///
@@ -463,9 +469,20 @@ pub(crate) fn what_the_removal_has_changed_beside_the_endings(
             return what_the_removal_has_changed(slot, changed);
         }
     };
+    // What: the clause about the slot and the records, in the shape the state it was handed answers.
+    // Why:  a removal that made no act of force left the registration as it was, and one that may have deleted a lock
+    //       under it says so rather than claiming it back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = changed.kind === 'nothing-yet' ? theStateOfTheSlotAndTheRecords(slot) : theStateOfASlotWhoseActsMayStand(slot);
+    // ```
+    let state: String = match changed {
+        WhatTheRemovalHasChanged::NothingYet => the_state_of_the_slot_and_the_records(slot),
+        _ => the_state_of_a_slot_whose_acts_may_stand(slot),
+    };
     return format!(
-        "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
-        slot = quoted(slot),
+        "Nothing was destroyed: {state}, and {plan}.",
         plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
     );
 }

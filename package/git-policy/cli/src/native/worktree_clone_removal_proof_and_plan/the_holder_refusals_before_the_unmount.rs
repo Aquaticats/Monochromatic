@@ -298,6 +298,10 @@ fn the_question(
 ///  so a sentence that said nothing was changed after it would be false.
 ///  A plan an earlier run left is the fact no read of this removal answers,
 ///  so the entry states it and this builder turns it and the acts into the one state both positions use.
+///  Neither position reads whether the clone is mounted:
+///  a plan an earlier run left stands both for a removal that stopped after its own unmount and for a
+///  cancellation that mounted the clone again,
+///  so the state says only what this removal did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

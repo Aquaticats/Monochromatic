@@ -157,7 +157,8 @@ fn any_service_greets(runtime_dir: &Path) -> bool {
 /// What:
 ///  Says what the commit service of a worktree does,
 ///  names the address it listens at,
-///  and gives the word that ends a service which stopped inside itself.
+///  and gives the word that ends a service which stopped inside itself,
+///  with the states in which that word ends nothing.
 /// Why:
 ///   A diagnostic a person reaches for when a commit failed:
 /// connecting is what a commit does,
@@ -165,6 +166,16 @@ fn any_service_greets(runtime_dir: &Path) -> bool {
 /// The word the frozen answer gives is the wrapper's own (`service stop`),
 /// and it ends this worktree's service and no other:
 /// ending every service of the account is what the failure this check answers must never ask for.
+///  That word ends a service only through the note the service wrote,
+///  so three states leave it with nothing to signal:
+///  a note an earlier release wrote,
+///  which carries no boot identity this release matches;
+///  a service at an abstract name,
+///  which writes no note at all;
+///  and a host that cannot read its own boot identity,
+///  whose own note holds none either.
+///  The sentence names those states and what the command answers there,
+///  so a person whose service is frozen knows when ending its process by hand is the only way left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,7 +237,10 @@ pub fn service_status(
                 "{what} took a connection and sent nothing for {} seconds, so it is running and has stopped inside itself: it was \
                  frozen, a debugger holds it, or it waits for a disk that never answers. Starting a second service does not help, because \
                  the address it holds is bound until it goes.{where_it_listens} End it with `{STOP_THE_SERVICE_COMMAND}`, then run the \
-                 commit again.\n",
+                 commit again. That command signals only a process a note beside the address proves, so it ends nothing where there is \
+                 no note it can prove: a note an earlier release wrote carries no boot identity this release matches, a service at an \
+                 abstract address writes no note at all, and a host that cannot read its own boot identity writes a note that holds none \
+                 either. In each of those states that command names the address and the note and asks you to end that process yourself.\n",
                 HAND_OVER_GREETING_WAIT.as_secs()
             ),
         },

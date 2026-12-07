@@ -609,8 +609,8 @@ fn the_clause_over_a_plan_that_stands_says_that_plan_stands_and_was_not_rewritte
     );
     for part in [
         "Nothing was destroyed and nothing was ended",
-        "the clone, its snapshots and the Git registration are as they were",
-        "the worktree stands mounted at '-rf'",
+        "the clone and its snapshots stand as this removal found them",
+        "this removal has unmounted nothing at '-rf'",
         "the destruction plan an earlier run left stands, and this removal did not rewrite it",
     ] {
         assert!(clause.contains(part), "the clause says {part}: {clause}");
@@ -654,5 +654,83 @@ fn the_clause_with_no_plan_written_claims_no_other_change() {
     assert!(
         clause.starts_with("Nothing was destroyed and nothing was ended: "),
         "the clause names what it did not do: {clause}"
+    );
+}
+
+/// What:
+///  The clause a resumed removal prints over the plan an earlier run left says that this command read no
+///  mount of the slot,
+///  and never that the worktree stands mounted,
+///  which is the second-pass read of `0.6.1-alpha.63`'s finding L2.
+/// Why:
+///  A plan an earlier run left stands both for a removal that stopped after its own unmount and for a
+///  cancellation that mounted the clone again,
+///  and a removal that reads the plan returns before any mount table is read
+///  (`slot_state_classification.rs`,
+///  `PendingRemoval`),
+///  so the sentence that sends a person to work in the slot may not say it is mounted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clause = whatTheRemovalHasChanged('-rf', { kind: 'the-clone-stands-at-its-slot', anEarlierRunsPlanStands: true }); expect(clause).not.toContain('stands mounted');
+/// ```
+#[test]
+fn the_clause_of_a_clone_a_plan_stands_over_claims_no_mount_it_never_read() {
+    let clause: String = what_the_removal_has_changed(
+        "-rf",
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands: true,
+        },
+    );
+    assert!(
+        !clause.contains("stands mounted"),
+        "the clause claims no mount this removal never read: {clause}"
+    );
+    assert!(
+        clause.contains("this removal has unmounted nothing at '-rf'"),
+        "the clause says what this removal did not do, at the slot it quotes: {clause}"
+    );
+    assert!(
+        clause.contains("read no mount there"),
+        "the clause names the mount it left unread: {clause}"
+    );
+}
+
+/// What:
+///  The same clause, in the state a person's lock two forces deleted is named above it,
+///  claims no Git registration it left as it was.
+/// Why:
+///  Two forces delete the `locked` file under the registration's directory
+///  (`removal_forced_acts.rs`,
+///  `delete_the_persons_lock`),
+///  and the line naming that file is printed above this clause,
+///  so the clause said less than the message did:
+///  "the clone, its snapshots and the Git registration are as they were"
+///  in a message that named the deleted lock
+///  (the second-pass read of `0.6.1-alpha.63`'s finding L3).
+///  What the clause may claim is what it can check:
+///  the clone and its snapshots, and the acts a line above it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clause = whatTheRemovalHasChanged('-rf', { kind: 'the-clone-stands-at-its-slot', anEarlierRunsPlanStands: true }); expect(clause).not.toContain('the Git registration are as they were');
+/// ```
+#[test]
+fn the_clause_beside_a_deleted_lock_claims_no_registration_it_left_alone() {
+    let clause: String = what_the_removal_has_changed(
+        "-rf",
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands: true,
+        },
+    );
+    assert!(
+        !clause.contains("the Git registration are as they were"),
+        "the clause claims no registration this command changed: {clause}"
+    );
+    assert!(
+        clause.contains(
+            "the lines of the acts of force this message carries name what this removal changed"
+        ),
+        "the clause points at the lines the message carries for what force did: {clause}"
     );
 }
