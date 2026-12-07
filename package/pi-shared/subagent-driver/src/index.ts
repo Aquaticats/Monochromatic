@@ -430,3 +430,9 @@ export * from './index-of-the-round-tools.ts';
  The library surface of the commands that steer a run and read what it answered, kept in a file of its own for the same reason.
  */
 export * from './index-of-launcher-tools.ts';
+
+/**
+ The library surface of the write-and-sync probe of the search for how many agents this machine carries, kept in a file of its own
+ for the same reason.
+ */
+export * from './index-of-the-write-and-sync-probe.ts';
