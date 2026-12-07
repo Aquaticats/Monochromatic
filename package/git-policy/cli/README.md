@@ -11323,10 +11323,9 @@ each with its sidecar test file.
   It declares each folder (`pub mod command;`) and re-exports nothing.
 - Each folder's `mod.rs` declares the modules inside it with one documented line each.
 - A path names the folder and then the module,
-  so `crate::command::command_options` and
-  `git_policy_cli::command::command_options` are where that module stands.
-  The fuzz crate,
-  the executable and the integration tests name modules the same way.
+  as `crate::command::command_options` does.
+- From another crate the same module is `git_policy_cli::command::command_options`.
+  The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
   not the crate root.
   Write `use crate::folder::module_name` to reach a module of another folder.
