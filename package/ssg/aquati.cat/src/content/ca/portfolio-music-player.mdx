@@ -1,0 +1,131 @@
+---
+title: "Music Player: una sola interfície per a escriptori i Android"
+description: "Un reproductor de música local dissenyat una sola vegada per a una aplicació d'escriptori i una d'Android: per a qui és, el sistema de disseny que comparteixen i les decisions darrere de les seves pantalles."
+tags:
+  - "portfolio"
+  - "design"
+  - "development"
+---
+
+## El problema
+
+Qui té una biblioteca de música local gran normalment ja l'ha ordenada,
+en carpetes.
+La majoria de reproductors li demanen que torni a començar:
+etiquetar cada fitxer,
+buscar les portades,
+importar la col·lecció.
+Music Player llegeix l'arbre de carpetes i els noms dels fitxers com a biblioteca,
+de manera que una col·lecció que ja està ordenada es pot recórrer sense etiquetes,
+portades,
+servidor
+ni cap pas d'importació.
+
+L'objectiu del disseny és aquest públic,
+no la configuració d'una sola persona.
+Un miler de carpetes és l'escala representativa,
+i les pantalles han d'aguantar amb cinquanta carpetes i amb vint mil.
+
+## El meu paper
+
+Vaig definir el públic i vaig prendre les decisions de disseny,
+més d'un centenar,
+la majoria triant entre pantalles candidates construïdes una al costat de l'altra per comparar-les.
+Agents de codi amb IA van construir les candidates i les dues aplicacions sota la meva direcció.
+
+Eines:
+Material Design 3,
+Jetpack Compose
+i Slint.
+
+## Procés
+
+### Un sol sistema de disseny en dues plataformes
+
+Material Design 3 és l'especificació compartida de l'aplicació d'escriptori i la d'Android.
+Compose l'ofereix a Android,
+amb el tema,
+el moviment,
+les àrees tàctils i el color dinàmic inclosos,
+i ja especifica cada estat,
+cada variant desactivada i cada anell de focus,
+que un sistema propi hauria hagut d'inventar i mantenir a mà.
+Es va descartar Adobe Spectrum 2 perquè ofereix variants específiques per a cada plataforma,
+el contrari d'una identitat única;
+també es van descartar Fluent 2 i un aspecte d'"eina d'àudio professional".
+
+### Sense portades, per decisió
+
+El reproductor no mostra cap portada d'àlbum enlloc:
+ni al panell de reproducció,
+ni a les files de les pistes,
+ni a la pantalla exterior,
+ni al selector de carpetes.
+Entre una eina sense imatges i un ambient guiat per les portades es va triar l'eina,
+de manera que la tipografia,
+les files i el panell de reproducció porten el disseny.
+
+### Color
+
+Les dues aplicacions prenen el mode clar o fosc del sistema i el seu color d'accent,
+i en deriven tots els altres colors.
+L'esquema fosc manté una finestra d'un negre pur,
+i els seus nivells de superfície són propis del projecte,
+mesurats a partir del negre:
+els contenidors foscos de Material comencen més amunt i són més càlids,
+i els panells semblen targetes grises que suren sobre el negre.
+
+### Estats que no depenen només del color
+
+La pista que sona porta el text en negreta,
+un fons suau i una barra a la vora inicial,
+de manera que no depèn només del color.
+Moure una pista a la paperera passa a l'instant i ofereix Desfer en una petita píndola,
+sense cap diàleg de confirmació;
+la píndola pren el color de superfície invers,
+perquè destaqui tant en mode clar com en mode fosc.
+
+### Biblioteques en qualsevol escriptura
+
+La barra de lletres al costat de la llista de carpetes abans posava sota "#" tots els noms que no eren llatins.
+Ara només hi tenen secció les escriptures presents a la biblioteca:
+el llatí de la A a la Z,
+el kana japonès amb una fila per als kanji,
+el ciríl·lic,
+el grec
+i el hangul.
+
+### D'un telèfon a un plegable
+
+L'aplicació d'Android es va dissenyar primer per a un telèfon plegable.
+La pantalla exterior conté un reproductor complet,
+i a la pantalla oberta el selector de carpetes i els controls de reproducció queden a un costat i les pistes a l'altre.
+Els panells segueixen la finestra des d'un telèfon fins a un plegable obert.
+
+## Resultat
+
+![La finestra d'escriptori en mode clar, amb una pista sonant](../music-player-desktop-light.avif)
+
+![La finestra d'escriptori en mode fosc, amb una pista sonant](../music-player-desktop-dark.avif)
+
+![La pantalla exterior d'un telèfon plegat en mode fosc, amb una pista sonant](../music-player-fold-cover-dark.avif)
+
+![La pantalla oberta d'un plegable en mode clar, amb el reproductor i la llista de pistes l'un al costat de l'altre](../music-player-fold-inner-light.avif)
+
+Hi ha versions preliminars publicades per a Linux,
+macOS,
+Windows i Android.
+El README mostra cada estat en mode clar i en mode fosc,
+a l'escriptori i a Android,
+amb cada captura presa de la versió actual i una biblioteca generada de noms inventats.
+
+[Mira el README i la seva galeria a GitHub](https://github.com/Aquaticats/Monochromatic/tree/main/package/music-player)
+
+[Llegeix les decisions de disseny](https://github.com/Aquaticats/Monochromatic/blob/main/package/music-player/design/decisions.md)
+
+## On és ara
+
+Les dues aplicacions estan en desenvolupament actiu.
+L'acceptació amb lectors de pantalla natius encara està pendent:
+les decisions fixen l'ordre de lectura panell per panell,
+i aquest ordre encara no s'ha verificat en un dispositiu.
