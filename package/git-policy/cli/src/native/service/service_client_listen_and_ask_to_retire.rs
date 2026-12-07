@@ -291,9 +291,28 @@ fn listen_within(
             {
                 return Heard::Silent;
             }
-            // What: The read failed for a reason that is neither a close by the other end nor the silence bound.
-            // Why:  A signal delivered while this thread waits in the read is answered `Interrupted`, and a control that
-            //       counted that as the service's close would read a quiet signal as a broken connection.
+            // What: A read a signal interrupted took no byte and says nothing about the service: the loop looks at the
+            //       clock again and waits for the same line under the same bound.
+            // Why:  The kernel answers a signal delivered to the thread that waits in a read with `EINTR`, and this process
+            //       runs a crate's tests as threads of one process, so a client on a busy machine meets it:
+            //       on 2026-12-06 the capped threaded run of `landing::service_land` read
+            //       `Interrupted system call (os error 4)` as the service's close, sent one request four times, and ended a
+            //       withdrawal as "not known whether the commit was made" 1.3 ms after asking it
+            //       (`doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`).
+            //       The write of a request already looks at the clock again for the same answer (`write_within`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.kind === 'interrupted') continue; // the same line, the same bound
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+                crate::service_step_instants::note_a_close(
+                    format!("interrupted-and-read-again/{error}").as_str(),
+                );
+                continue;
+            }
+            // What: The read failed for a reason that is neither a close by the other end, the silence bound nor a signal.
+            // Why:  A connection that answered an error nothing can read again is the service having closed its end.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -383,20 +402,60 @@ fn listen_within(
 /// ```
 fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
     let mut line: String = String::new();
-    return match reader.read_line(&mut line) {
-        Ok(read) if read > 0 => {
-            decode_service(line.trim_end_matches('\n')).map_or(Heard::Closed, Heard::Message)
+    loop {
+        match reader.read_line(&mut line) {
+            Ok(read) if read > 0 => {
+                // What: The line that came, as its message or as the close a line this build cannot read is.
+                // Why:  `decode_service` answers a `Result`, and a caller reads one variant or the other.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const decoded = decode(line); return decoded.value !== undefined ? { message: decoded.value } : 'closed';
+                // ```
+                return match decode_service(line.trim_end_matches('\n')) {
+                    Ok(message) => Heard::Message(message),
+                    Err(_) => Heard::Closed,
+                };
+            }
+            // What: Nothing came and the connection ended.
+            // Why:  A read of no byte is the other end's close.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'closed';
+            // ```
+            Ok(_) => return Heard::Closed,
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                return Heard::Silent;
+            }
+            // What: A read a signal interrupted is read again, as a bounded read is (`listen_within`).
+            // Why:  A connection no caller gave a bound is still read by a thread a signal may reach.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.kind === 'interrupted') continue;
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+                crate::service_step_instants::note_a_close(
+                    format!("interrupted-and-read-again/{error}").as_str(),
+                );
+                continue;
+            }
+            // What: Any other failure of the read is the connection having closed.
+            // Why:  Nothing here can read such an error again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'closed';
+            // ```
+            Err(_) => return Heard::Closed,
         }
-        Err(error)
-            if matches!(
-                error.kind(),
-                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-            ) =>
-        {
-            Heard::Silent
-        }
-        _ => Heard::Closed,
-    };
+    }
 }
 
 /// What became of writing one line into the connection:
