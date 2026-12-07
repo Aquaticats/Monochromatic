@@ -34,6 +34,7 @@ import {
   type PackageCheck,
   type PackageSources,
   renderIssue,
+  reproduceCombinedCommand,
   runCheckBounded,
   runOneCheck,
   runUpdateWithChecks,
@@ -719,6 +720,11 @@ await describe({
                 journal.push(line,);
               },
             },);
+            /**
+             The command the check names for the one task the update runs, which is the same line a person types.
+             */
+            const named = reproduceCombinedCommand(check,);
+            expect(named,).toBe(combined,);
             // A nonzero exit of one command is a failure of the check: it is never a pass, and one command cannot say
             // which of the two steps inside it failed.
             expect(result.status,).toBe('failed',);
@@ -726,12 +732,10 @@ await describe({
             expect(result.build,).toBeUndefined();
             expect(result.firstError?.code,).toBe('TS2307',);
             expect(result.firstError?.excerpt,).toBe(combinedOutput,);
-            expect(ran.map((entry,) => entry.command,),).toEqual([combined,],);
-            // The check is named on one line of the journal, and no build line follows it.
-            expect(journal,).toContain('check failed in 1 s: package/a/b lint:types (TS2307)',);
-            expect(journal.filter(function namesABuild(line,) {
-              return line.startsWith('the build ',);
-            },),).toEqual([],);
+            expect(ran.map((entry,) => entry.command,),).toEqual([named,],);
+            // The check is named on one line of the journal, and the one command that ran on a line of its own.
+            expect(journal,).toContain(`check failed in ${result.seconds} s: package/a/b lint:types (TS2307)`,);
+            expect(journal,).toContain(`the combined task failed in ${result.seconds} s: ${named} (TS2307)`,);
             /**
              The issue the failure opens.
              */

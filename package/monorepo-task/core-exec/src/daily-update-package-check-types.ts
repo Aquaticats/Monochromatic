@@ -60,14 +60,19 @@ export type PackageCheck = {
      What the check reads that only a build writes, which is why the build runs.
      */
     readonly reason: string;
+    /**
+     The package's own task that runs that build and then this check, read from its task listing; absent when the package
+     declares none, and then the build and the check run as two commands.
+     */
+    readonly combinedTask?: string;
   };
 };
 
 /**
  How a check ended: `passed`, `failed` (a nonzero exit before the time bound), `timed-out` (stopped at the time bound,
  which says nothing about the package unless it printed an error first), `build-failed` (the build the check runs before
- itself failed, so the check never ran), or `not-run` (the pass ran out of time before it started, or it could not
- start).
+ itself failed, so the check never ran; only a check whose package declares no combined task can end this way), or
+ `not-run` (the pass ran out of time before it started, or it could not start).
  */
 export type CheckStatus = 'build-failed' | 'failed' | 'not-run' | 'passed' | 'timed-out';
 
@@ -79,6 +84,9 @@ export type CheckBuildOutcome = 'built' | 'failed' | 'timed-out';
 /**
  What a build a check runs before itself did, which a person reads to tell a build that failed from a check that
  failed.
+
+ A check whose package declares the combined task reports none of this: the one command it runs builds and then type
+ checks, so a nonzero exit of it says that one of the two failed and never which one.
  */
 export type CheckBuild = {
   /**
