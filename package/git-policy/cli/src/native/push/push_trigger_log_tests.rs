@@ -21,11 +21,11 @@ use super::{
     record_decision,
     trigger_line,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::service_instance::instance_of;
+use crate::service::service_instance::instance_of;
 use std::path::{
     Path,
     PathBuf,

@@ -17,16 +17,16 @@
 //! const input = pathspecInput(derivedNames(git, repository, old, new)); // :(top,literal)<path> per name, NUL-separated
 //! ```
 
-use crate::service_land_follow_index_reset_git_questions::{
+use crate::landing::service_land_follow_index_reset_git_questions::{
     classify,
     run,
     run_awaiting,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     FailureCode,
     is_zero_object,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

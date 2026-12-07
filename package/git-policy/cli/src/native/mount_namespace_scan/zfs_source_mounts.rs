@@ -25,7 +25,7 @@
 //! const held = mountsOfSource(table, 'zpcachyos/…/clones/one'); // MountFacts[]
 //! ```
 
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
 
 /// What:

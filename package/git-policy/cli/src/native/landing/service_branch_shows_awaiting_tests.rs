@@ -5,7 +5,7 @@
 //! and it keeps the honest "not known" for both.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
@@ -28,11 +28,11 @@ use std::path::PathBuf;
 fn both_answers(
     context: &GitContext,
     repo: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: &str,
 ) -> (WhatTheBranchShows, WhatTheBranchShows) {
     let synchronous: WhatTheBranchShows = what_the_branch_shows(context, repo, reference, prepared);
-    let awaited: WhatTheBranchShows = crate::lazy_runtime::run_on_runtime(
+    let awaited: WhatTheBranchShows = crate::foundation::lazy_runtime::run_on_runtime(
         what_the_branch_shows_awaiting(context, repo, reference, prepared),
     )
     .expect("the runtime");
@@ -64,10 +64,11 @@ fn the_awaited_branch_read_answers_what_the_synchronous_one_answers() {
     let root: PathBuf = fixture("service-branch-shows-awaiting");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let made: String = crate::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
-    let elsewhere: String = crate::test_support::git_text(
+    let made: String =
+        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    let elsewhere: String = crate::testing::test_support::git_text(
         repo.as_path(),
         &["commit-tree", "-m", "elsewhere", "HEAD^{tree}"],
     )
@@ -90,7 +91,8 @@ fn the_awaited_branch_read_answers_what_the_synchronous_one_answers() {
             WhatTheBranchShows::Unread,
         ),
     ];
-    let main: crate::ref_name::RefName = crate::ref_name::RefName::from_text("refs/heads/main");
+    let main: crate::foundation::ref_name::RefName =
+        crate::foundation::ref_name::RefName::from_text("refs/heads/main");
     for (label, prepared, expected) in cases {
         let (synchronous, awaited) = both_answers(&context, repo.as_path(), &main, prepared);
         assert_eq!(
@@ -128,10 +130,11 @@ fn the_awaited_silence_reports_what_the_synchronous_one_reports() {
     let root: PathBuf = fixture("service-branch-shows-awaiting-silence");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let made: String = crate::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_string();
-    let elsewhere: String = crate::test_support::git_text(
+    let made: String =
+        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    let elsewhere: String = crate::testing::test_support::git_text(
         repo.as_path(),
         &["commit-tree", "-m", "elsewhere", "HEAD^{tree}"],
     )
@@ -154,11 +157,12 @@ fn the_awaited_silence_reports_what_the_synchronous_one_reports() {
             }),
         ),
     ];
-    let main: crate::ref_name::RefName = crate::ref_name::RefName::from_text("refs/heads/main");
+    let main: crate::foundation::ref_name::RefName =
+        crate::foundation::ref_name::RefName::from_text("refs/heads/main");
     for (label, prepared, expected) in cases {
         let synchronous: Option<ClientFailure> =
             the_silent_service_after_a_prepare(&context, repo.as_path(), &main, prepared);
-        let awaited: Option<ClientFailure> = crate::lazy_runtime::run_on_runtime(
+        let awaited: Option<ClientFailure> = crate::foundation::lazy_runtime::run_on_runtime(
             the_silent_service_after_a_prepare_awaiting(&context, repo.as_path(), &main, prepared),
         )
         .expect("the runtime");

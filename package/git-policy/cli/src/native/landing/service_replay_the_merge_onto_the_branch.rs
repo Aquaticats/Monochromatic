@@ -24,30 +24,30 @@ use super::service_replay_the_captured_change::{
 };
 use super::service_replay_the_word_pass::word_pass;
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::path_bytes::os_from_path_bytes;
-use crate::replay_capture_order::CaptureOrderDecision;
-use crate::replay_merge::{
+use crate::landing::service_prepare_ready_shapes::LandedFirst;
+/// The capture order of every shared path of a replay,
+/// from one walk over the history.
+use crate::landing::service_replay_capture_order::capture_order_of_each;
+use crate::landing::service_replay_line_text::is_not_empty_line;
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::shadow::replay_capture_order::CaptureOrderDecision;
+use crate::shadow::replay_merge::{
     ReplayMerge,
     merge_replay_tree,
 };
-use crate::replay_shared_paths::{
+use crate::shadow::replay_shared_paths::{
     SharedPath,
     list_shared_paths,
 };
-use crate::replay_subsumption::{
+use crate::shadow::replay_subsumption::{
     SubsumptionBase,
     subsume_landed_changes,
 };
-use crate::service_prepare_ready_shapes::LandedFirst;
-/// The capture order of every shared path of a replay,
-/// from one walk over the history.
-use crate::service_replay_capture_order::capture_order_of_each;
-use crate::service_replay_line_text::is_not_empty_line;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git_checked,

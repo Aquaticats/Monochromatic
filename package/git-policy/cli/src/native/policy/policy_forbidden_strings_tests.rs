@@ -36,35 +36,35 @@ use super::{
     service_reads_the_same_rules,
     unloaded_scanner,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::config_schema::RulesFileEntry;
-use crate::diagnostics::EngineFailureCode;
-/// The event form of a pathname.
-use crate::event_path::EventPath;
-use crate::policy_content::{
-    ContentState,
-    LifecycleContent,
-};
-use crate::policy_engine::{
-    PolicyFinding,
-    PolicyOutcome,
-};
-use crate::policy_test_support::{
-    ScriptedFacts,
-    main_worktree,
-    scripted_facts,
-};
-use crate::scanner_adapter::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::candidate::scanner_adapter::{
     CandidateScanner,
     RulesSource,
     compiled_rules_artifact_exists,
 };
-use crate::scanner_selection::rules_source;
-use crate::scanner_test_support::{
+use crate::candidate::scanner_selection::rules_source;
+use crate::candidate::scanner_test_support::{
     needle,
     run_isolated,
 };
-use crate::test_support::{
+use crate::config::config_schema::RulesFileEntry;
+use crate::policy::diagnostics::EngineFailureCode;
+/// The event form of a pathname.
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_content::{
+    ContentState,
+    LifecycleContent,
+};
+use crate::policy::policy_engine::{
+    PolicyFinding,
+    PolicyOutcome,
+};
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    main_worktree,
+    scripted_facts,
+};
+use crate::testing::test_support::{
     git,
     repository,
 };
@@ -558,7 +558,7 @@ fn unknown_root(work: &Path) {
         }
     );
     let mut outside: ScriptedFacts = facts_in(repo.as_path());
-    outside.location = Ok(crate::policy_test_support::outside_worktree());
+    outside.location = Ok(crate::policy::policy_test_support::outside_worktree());
     match check_forbidden_strings(
         &mut ContentState::new(),
         &add(&["a.txt"]),

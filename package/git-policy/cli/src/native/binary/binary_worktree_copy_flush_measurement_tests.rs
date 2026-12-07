@@ -26,7 +26,7 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::worktree_copy_journal::{
+use git_policy_cli::worktree_copying::worktree_copy_journal::{
     write_atomic,
     write_atomic_unsynced,
 };

@@ -34,46 +34,46 @@ use super::names::{
 /// when the add moved it.
 use super::staged_state::staged_names;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// Import the rename that never replaces,
+/// and the test for a filesystem that cannot do it.
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::rename_that_never_replaces::rename_unsupported;
 /// Import the clean arguments and the command a person runs instead.
-use crate::package_repair_cargo_clean_arguments::{
+use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
     manual_command,
 };
 /// Import the restore of only the clean's own bytes over the checked-out lock.
-use crate::package_repair_cargo_lock::restore_only_the_cleans_own;
+use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
 /// Import the lock file's name and the read of it.
-use crate::package_repair_cargo_lock::{
+use crate::repair::package_repair_cargo_lock::{
     LOCK_FILE,
     read_lock,
 };
 /// Import the command and the bounds of one tool.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolLimits,
 };
 /// Import the end of a run and the awaited run of one tool.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolEnd,
     ToolRun,
     run_tool_awaiting,
 };
 /// Import the two variables a clean is given and the record's entry.
-use crate::package_repair_prewarm::{
+use crate::repair::package_repair_prewarm::{
     BUILD_DIRECTORY_VARIABLE,
     PrewarmEntry,
     TARGET_DIRECTORY_VARIABLE,
 };
 /// Import the clone of a directory tree with its modes,
 /// times and links.
-use crate::package_repair_tree_clone::{
+use crate::repair::package_repair_tree_clone::{
     Cloned,
     clone_tree_awaiting,
 };
-/// Import the rename that never replaces,
-/// and the test for a filesystem that cannot do it.
-use crate::private_storage::rename_noreplace;
-use crate::rename_that_never_replaces::rename_unsupported;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -130,8 +130,8 @@ fn end_reason(end: &ToolEnd) -> String {
         ToolEnd::TimedOut => {
             String::from("it showed no sign of work for its quiet window and was stopped")
         }
-        ToolEnd::CeilingReached(ceiling) => crate::package_repair_report::ceiling_reason(
-            crate::package_repair_report::Tool::Cargo,
+        ToolEnd::CeilingReached(ceiling) => crate::repair::package_repair_report::ceiling_reason(
+            crate::repair::package_repair_report::Tool::Cargo,
             *ceiling,
         ),
     };

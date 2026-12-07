@@ -14,25 +14,25 @@
 //! // const notices = await settleUnreadableRecords({ commonDir, verdicts }); expect(moved).toBe(present);
 //! ```
 
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
 };
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     Journal,
     PendingJournal,
     Phase,
 };
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     copy_owner_of_process,
 };
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_stage_claim::{
     claim_names,
     claim_stage_for_add_as,
 };
-use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-use crate::worktree_copy_unreadable_records::{
+use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
+use crate::worktree_copying::worktree_copy_unreadable_records::{
     UNREADABLE_FOLDER,
     move_aside,
     moved_record_path,
@@ -49,7 +49,7 @@ use std::path::{
 /// A directory under the test's own scratch space,
 /// private to this account like every item of a copy.
 fn scratch(name: &str) -> PathBuf {
-    let base: PathBuf = crate::test_support::fixture_with_prefix("unreadable", name);
+    let base: PathBuf = crate::testing::test_support::fixture_with_prefix("unreadable", name);
     std::fs::remove_dir_all(base.join("common").as_path()).ok();
     std::fs::create_dir_all(base.join("common").as_path()).expect("common directory");
     std::fs::create_dir_all(base.join("worktrees").as_path()).expect("worktree parents");
@@ -72,10 +72,10 @@ fn scratch(name: &str) -> PathBuf {
 /// what the records of an interrupted copy carry.
 fn dead_owner() -> CopyOwner {
     let mut child: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
             .expect("a child that runs");
     let pid: i64 = i64::from(child.id());
-    let birth: String = crate::process_identity::process_birth_identity(pid)
+    let birth: String = crate::process::process_identity::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("the child is killed");
@@ -83,7 +83,7 @@ fn dead_owner() -> CopyOwner {
     return CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
     };
 }
 
@@ -296,7 +296,7 @@ fn a_claim_whose_folder_is_named_beside_it_is_written_again() {
     let common: PathBuf = base.join("common");
     let destination: PathBuf = base.join("worktrees/two");
     std::fs::create_dir_all(destination.as_path()).expect("destination");
-    let claim: crate::worktree_copy_stage_claim::StageClaim =
+    let claim: crate::worktree_copying::worktree_copy_stage_claim::StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_owner())
             .expect("an add's claim");
     let claim_path: PathBuf =
@@ -319,7 +319,8 @@ fn a_claim_whose_folder_is_named_beside_it_is_written_again() {
         "a claim stands again under its own name: {names:?}"
     );
     let recovered: Option<(PathBuf, Option<String>)> =
-        crate::worktree_copy_stage_claim_record::read_claim(claim_path.as_path()).expect("read");
+        crate::worktree_copying::worktree_copy_stage_claim_record::read_claim(claim_path.as_path())
+            .expect("read");
     let (container, owner) = recovered.expect("the claim reads again");
     assert_eq!(
         container,

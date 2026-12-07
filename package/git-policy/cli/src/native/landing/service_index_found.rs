@@ -18,21 +18,21 @@
 //! const found = describeLock(lockPath, true); // 'service seq=7 pid=42 state=running age_ms=5000 open_by=[42 (monochromatic-git-policy-cli)]'
 //! ```
 
-use crate::index_lock_holders::{
-    Holder,
-    HolderEvidence,
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the parentheses that line puts around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
 };
-use crate::service_index_identity::{
+use crate::landing::service_index_identity::{
     HolderState,
     holder_state,
     marker_of,
 };
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
+use crate::lock::index_lock_holders::{
+    Holder,
+    HolderEvidence,
 };
 use std::path::Path;
 use std::time::{

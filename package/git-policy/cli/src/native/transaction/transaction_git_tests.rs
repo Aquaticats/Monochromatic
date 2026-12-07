@@ -1,10 +1,15 @@
 //! Controls for the transaction Git runner against real Git.
 
 use super::*;
-use crate::child_class::ChildClass;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::push::child_class::ChildClass;
+use crate::push::wait_progress::Cadence;
+use crate::service::wait_ceilings::{
+    OBJECT_STEP_CEILING,
+    PLUMBING_STEP_CEILING,
+};
+use crate::testing::test_support::{
     ActionSink,
     SharedSink,
     executable,
@@ -15,15 +20,10 @@ use crate::test_support::{
     repository,
     while_test_lives,
 };
-use crate::transaction_git_step_rerun_and_end_rules::{
+use crate::transaction::transaction_git_step_rerun_and_end_rules::{
     is_branch_write,
     is_side_ref_write,
 };
-use crate::wait_ceilings::{
-    OBJECT_STEP_CEILING,
-    PLUMBING_STEP_CEILING,
-};
-use crate::wait_progress::Cadence;
 use std::path::{
     Path,
     PathBuf,
@@ -507,8 +507,8 @@ fn quick_terms(
         },
         notices,
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 
@@ -1085,13 +1085,13 @@ fn the_reference_beside_a_kept_reference_is_a_side_reference() {
 #[test]
 fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_the_landing_thread()
 {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let merge: GitRequest = GitRequest::new(Path::new("/repo"), &["merge", "--ff-only", "abc"]);
         assert_eq!(
             step_bound(&git_context(), &merge),
             StepBound::LeaveRunning {
                 after: OBJECT_STEP_CEILING,
-                extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
             }
         );
         let reference: GitRequest = GitRequest::new(Path::new("/repo"), &["update-ref", "--stdin"]);
@@ -1099,7 +1099,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             step_bound(&git_context(), &reference),
             StepBound::LeaveRunning {
                 after: PLUMBING_STEP_CEILING,
-                extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
             }
         );
         let shortened: Duration = Duration::from_secs(3);
@@ -1119,19 +1119,20 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             leaves,
             StepBound::LeaveRunning {
                 after: shortened,
-                extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
             }
         );
         // The landing thread is the one whose run says so, and its record names the folder its step file is written in.
-        let board: std::sync::Arc<crate::service_busy::LandingBoard> =
-            crate::service_busy::LandingBoard::new(
+        let board: std::sync::Arc<crate::service::service_busy::LandingBoard> =
+            crate::service::service_busy::LandingBoard::new(
                 fixture("transaction-git-landing-thread").join("journal"),
                 Duration::from_secs(60),
             );
         let landing: GitContext = GitContext {
-            step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
-                board.directory.clone(),
-            ),
+            step_record:
+                crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+                    board.directory.clone(),
+                ),
             ..git_context()
         };
         assert_eq!(step_bound(&landing, &reference), StepBound::Unbounded);
@@ -1266,7 +1267,7 @@ fn only_a_refusal_by_the_system_counts() {
 #[test]
 fn a_watched_step_starts_with_every_hook_switched_off() {
     // The executable switches this on before any start; the unit controls leave it off and each test has its own process.
-    crate::hooks_off::activate();
+    crate::invocation::hooks_off::activate();
     let context: GitContext = git_context();
     let request: GitRequest =
         GitRequest::new(Path::new("."), &["update-ref", "refs/heads/main", "abc"]);
@@ -1283,8 +1284,8 @@ fn a_watched_step_starts_with_every_hook_switched_off() {
         }),
         "{arguments:?}"
     );
-    assert!(crate::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
-    for event in crate::hooks_off::switched_off_events() {
+    assert!(crate::invocation::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
+    for event in crate::invocation::hooks_off::switched_off_events() {
         assert!(
             arguments.contains(&format!("hook.{event}.enabled=false")),
             "{event} in {arguments:?}"
@@ -1340,7 +1341,10 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
     EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
-    assert!(crate::child_watch::is_not_known(&failure), "{failure}");
+    assert!(
+        crate::push::child_watch::is_not_known(&failure),
+        "{failure}"
+    );
     assert!(
         failure
             .to_string()
@@ -1735,7 +1739,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(Duration::from_millis(400)));
         });
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             // What: the run of the landing thread, whose record names the folder its step file is written in.
             // Why:  the bound a step gets is read from the run, so this control's landing is a context and not a thread-local.
             //
@@ -1744,12 +1748,13 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
             // const board = LandingBoard.new(journal, 60_000);
             // const landing = { ...gitContext(), stepRecord: CurrentStepRecord.inTheLandingAt(board.directory) };
             // ```
-            let board: std::sync::Arc<crate::service_busy::LandingBoard> =
-                crate::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
+            let board: std::sync::Arc<crate::service::service_busy::LandingBoard> =
+                crate::service::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
             let landing: GitContext = GitContext {
-                step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
-                    board.directory.clone(),
-                ),
+                step_record:
+                    crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+                        board.directory.clone(),
+                    ),
                 ..context.clone()
             };
             let side: GitRequest = GitRequest::new(
@@ -1783,7 +1788,10 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         .recv_timeout(Duration::from_secs(30))
         .expect("the landing thread came back from a hung side-ref write");
     let failure = outcome.expect_err("it stopped waiting");
-    assert!(crate::child_watch::is_not_known(&failure), "{failure}");
+    assert!(
+        crate::push::child_watch::is_not_known(&failure),
+        "{failure}"
+    );
     assert!(started.exists());
     std::fs::write(root.join("release"), b"").expect("release");
     remove(root.as_path());

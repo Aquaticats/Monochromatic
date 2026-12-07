@@ -20,7 +20,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -176,7 +176,7 @@ fn no_release_source_reads_a_test_only_switch() {
     assert!(
         found.is_empty(),
         "a test-only switch read here is compiled into the release, and a unit's `Environment=` line can set one, so \
-         take the value through `crate::test_only_switches`:\n{}",
+         take the value through `crate::foundation::test_only_switches`:\n{}",
         found.join("\n")
     );
 }
@@ -238,7 +238,8 @@ fn every_excused_entry_still_reads_a_switch() {
 /// so a check that stopped reading would fail here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_read() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-test-only-switch");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-test-only-switch");
     write_tree(
         root.as_path(),
         &[
@@ -266,5 +267,5 @@ fn the_scan_finds_a_planted_read() {
         vec![String::from("switches.rs:3"), String::from("switches.rs:7")],
         "the planted reads were not found, or the message that names the variable was"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

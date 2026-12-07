@@ -23,7 +23,7 @@ use super::{
     restores_index_only,
     switch_discard,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_status,

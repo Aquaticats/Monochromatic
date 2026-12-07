@@ -126,7 +126,7 @@ pub static RUNNER: Containment = Containment::new();
 impl Containment {
     /// A runner with no job.
     pub const fn new() -> Self {
-        return Self::with_handoff_wait(crate::wait_ceilings::SHORT_EXTRA_WAIT);
+        return Self::with_handoff_wait(crate::service::wait_ceilings::SHORT_EXTRA_WAIT);
     }
 
     /// A runner whose caller waits `handoff_wait` for the value of a job that ended as the caller gave up.

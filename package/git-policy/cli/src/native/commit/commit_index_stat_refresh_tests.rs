@@ -5,8 +5,8 @@
 //! and a Git that cannot start is answered without a failure.
 
 use super::*;
-use crate::commit_index_stat_staleness::WorktreeStaging;
-use crate::test_support::{
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -15,7 +15,7 @@ use crate::test_support::{
     renew_inode,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -280,9 +280,9 @@ fn a_refresh_that_meets_another_programs_lock_does_not_wait_for_it() {
         "the real index is as it was"
     );
     assert!(
-        spent < crate::wait_ceilings::LANDING_LOCK_CEILING,
+        spent < crate::service::wait_ceilings::LANDING_LOCK_CEILING,
         "the refresh waited {spent:?} for a lock it never gets, where the longest a landing waits for one is {:?}",
-        crate::wait_ceilings::LANDING_LOCK_CEILING
+        crate::service::wait_ceilings::LANDING_LOCK_CEILING
     );
     remove(root.as_path());
 }

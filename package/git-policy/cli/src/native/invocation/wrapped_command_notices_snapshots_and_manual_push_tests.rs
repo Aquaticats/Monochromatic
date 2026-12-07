@@ -4,20 +4,20 @@
 //! and the words it uses.
 
 use super::*;
-use crate::push_failure_notice::CommitNamer;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
+use crate::push::push_failure_notice::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     isolated_overlay,
     remove,
-};
-use crate::work_item::{
-    WorkItem,
-    WorkKind,
 };
 
 /// What:
@@ -27,15 +27,15 @@ use crate::work_item::{
 ///   The line is what they are about;
 /// whether Git already holds the commit is asked of Git in
 ///  `held_push_commit_on_the_remote_tests.rs`.
-fn nothing_asked() -> crate::held_push_commit_on_the_remote::NothingAsked {
-    return crate::held_push_commit_on_the_remote::NothingAsked;
+fn nothing_asked() -> crate::landing::held_push_commit_on_the_remote::NothingAsked {
+    return crate::landing::held_push_commit_on_the_remote::NothingAsked;
 }
 
 /// The wake a control gives when it has no service to tell:
 /// a control of the line must reach no service,
 /// and the settlement it makes leaves the record runnable either way.
-fn nothing_woken() -> crate::held_push_release_wakes_the_service::NothingWoken {
-    return crate::held_push_release_wakes_the_service::NothingWoken;
+fn nothing_woken() -> crate::landing::held_push_release_wakes_the_service::NothingWoken {
+    return crate::landing::held_push_release_wakes_the_service::NothingWoken;
 }
 
 /// A commit name as it is,
@@ -57,9 +57,9 @@ impl CommitNamer for AsIs {
 #[test]
 fn a_held_push_is_said_with_no_notice_directory() {
     let root: PathBuf = fixture("notices-held-push");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work_dir: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let oid: String = String::from("1".repeat(40));
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
@@ -68,7 +68,7 @@ fn a_held_push_is_said_with_no_notice_directory() {
         branch_ref: String::from("refs/heads/main"),
         oid: oid.clone(),
         parent: String::new(),
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -76,12 +76,12 @@ fn a_held_push_is_said_with_no_notice_directory() {
         !notice_directory(git_dir.as_path()).is_dir(),
         "no notice directory exists before the push is held"
     );
-    crate::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert!(
         !notice_directory(git_dir.as_path()).is_dir(),
         "the hold wrote no second file: the record is the state"
     );
-    let said: Vec<String> = crate::service_handoff::held_push_notices(
+    let said: Vec<String> = crate::landing::service_handoff::held_push_notices(
         git_dir.as_path(),
         &nothing_asked(),
         &nothing_woken(),
@@ -107,16 +107,19 @@ fn a_held_push_is_said_with_no_notice_directory() {
         said[0]
     );
     // The state stands while the record stands, so the line stands with it and cannot disagree with it.
-    let again: Vec<String> = crate::service_handoff::held_push_notices(
+    let again: Vec<String> = crate::landing::service_handoff::held_push_notices(
         git_dir.as_path(),
         &nothing_asked(),
         &nothing_woken(),
     );
     assert_eq!(again, said, "the line is the record's: {again:?}");
     assert!(
-        crate::work_item::state_directory(work_dir.as_path(), crate::work_item::HELD)
-            .join(item.id())
-            .exists(),
+        crate::landing::work_item::state_directory(
+            work_dir.as_path(),
+            crate::landing::work_item::HELD
+        )
+        .join(item.id())
+        .exists(),
         "the record stays held"
     );
     remove(root.as_path());
@@ -126,10 +129,10 @@ fn a_held_push_is_said_with_no_notice_directory() {
 #[test]
 fn a_worktree_with_nothing_held_says_nothing() {
     let root: PathBuf = fixture("notices-held-push-quiet");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     assert!(
-        crate::service_handoff::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -155,9 +158,9 @@ fn a_worktree_with_nothing_held_says_nothing() {
 #[test]
 fn a_released_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-released");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work_dir: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),
@@ -165,13 +168,13 @@ fn a_released_push_is_not_said() {
         branch_ref: String::from("refs/heads/main"),
         oid: String::from("2".repeat(40)),
         parent: String::new(),
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
-    crate::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert_eq!(
-        crate::service_handoff::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -180,11 +183,11 @@ fn a_released_push_is_not_said() {
         1
     );
     assert!(
-        crate::work_item::promote(work_dir.as_path(), item.id().as_str()),
+        crate::landing::work_item::promote(work_dir.as_path(), item.id().as_str()),
         "the producer released it"
     );
     assert_eq!(
-        crate::service_handoff::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -201,9 +204,9 @@ fn a_released_push_is_not_said() {
 #[test]
 fn a_blocked_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-blocked");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
-    let work_dir: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work_dir: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),
@@ -211,13 +214,13 @@ fn a_blocked_push_is_not_said() {
         branch_ref: String::from("refs/heads/main"),
         oid: String::from("3".repeat(40)),
         parent: String::new(),
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
-    crate::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert_eq!(
-        crate::service_handoff::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -225,13 +228,13 @@ fn a_blocked_push_is_not_said() {
         .len(),
         1
     );
-    crate::work_item::block(
+    crate::landing::work_item::block(
         work_dir.as_path(),
         &item,
         "final-newline: the file does not end with a newline",
     );
     assert_eq!(
-        crate::service_handoff::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -265,7 +268,7 @@ fn a_blocked_push_is_not_said() {
 #[test]
 fn a_push_from_a_bare_repository_looks_at_that_repository() {
     let root: PathBuf = fixture("manual-push-bare-directory");
-    let work: PathBuf = crate::test_support::repository(root.as_path(), "work");
+    let work: PathBuf = crate::testing::test_support::repository(root.as_path(), "work");
     let bare: PathBuf = root.join("bare.git");
     git(
         bare.parent().expect("the fixture root"),
@@ -286,11 +289,11 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         ],
     );
     // The identity the invocation's own location query answers for that repository.
-    let asked: Vec<OsString> = crate::repository_location::location_query_arguments(&[]);
+    let asked: Vec<OsString> = crate::repo_read::repository_location::location_query_arguments(&[]);
     let answered: std::process::Output =
-        crate::test_support::git_output(bare.as_path(), asked.as_slice());
-    let location: crate::repository_location::RepositoryLocation =
-        crate::repository_location::parse_location_output(
+        crate::testing::test_support::git_output(bare.as_path(), asked.as_slice());
+    let location: crate::repo_read::repository_location::RepositoryLocation =
+        crate::repo_read::repository_location::parse_location_output(
             answered.status.success(),
             answered.stdout.as_slice(),
         )
@@ -313,14 +316,17 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         "the queries run in the repository the push names"
     );
     let push: PushGit = PushGit {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         cwd: directory.to_path_buf(),
         environment: isolated_overlay(),
         lfs: false,
     };
     let tracking: std::collections::BTreeMap<String, Vec<String>> =
-        crate::manual_push_range_published_tips::tracking_commits(&push, &[String::from("origin")])
-            .expect("the bare repository's tracking refs are read there");
+        crate::push::manual_push_range_published_tips::tracking_commits(
+            &push,
+            &[String::from("origin")],
+        )
+        .expect("the bare repository's tracking refs are read there");
     assert!(
         tracking
             .get("origin")
@@ -333,8 +339,8 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         cwd: root.clone(),
         ..push
     };
-    let refused: crate::manual_push_update_and_query_limits::ManualPushRangeError =
-        crate::manual_push_range_published_tips::tracking_commits(
+    let refused: crate::push::manual_push_update_and_query_limits::ManualPushRangeError =
+        crate::push::manual_push_range_published_tips::tracking_commits(
             &elsewhere,
             &[String::from("origin")],
         )

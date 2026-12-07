@@ -65,7 +65,7 @@ fn short_folder(name: &str) -> PathBuf {
         ));
     let folder: PathBuf = root.join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::test_support::track_for_this_thread(root.as_path());
+    crate::testing::test_support::track_for_this_thread(root.as_path());
     return folder;
 }
 

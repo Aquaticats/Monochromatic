@@ -409,10 +409,10 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
         Err(error) => return Err(format!("cannot resolve {}: {error}", path.display())),
     };
     // The table's length is the system's state: another process's namespace can hold tens of thousands of mounts, and a
-    //  table past the bound is refused rather than read whole (`crate::plain_file::MOUNT_TABLE_LIMIT`).
-    let text: Vec<u8> = match crate::plain_file::read_plain_file(
+    //  table past the bound is refused rather than read whole (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
+    let text: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(error) => return Err(format!("cannot read {MOUNTINFO_PATH}: {error}")),
@@ -437,9 +437,9 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
 /// const rows = theMountRowsOnThisMachine(); // parseMountTable(readPlainFile(MOUNTINFO_PATH, MOUNT_TABLE_LIMIT))
 /// ```
 pub(crate) fn the_mount_rows_on_this_machine() -> Vec<MountFacts> {
-    let text: Vec<u8> = match crate::plain_file::read_plain_file(
+    let text: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(_why) => return Vec::new(),

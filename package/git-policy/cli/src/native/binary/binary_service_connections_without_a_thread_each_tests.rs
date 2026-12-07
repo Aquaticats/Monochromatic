@@ -19,7 +19,7 @@ use super::support::{
     fixture,
     spawn_owned,
 };
-use git_policy_cli::service_protocol::{
+use git_policy_cli::service::service_protocol::{
     PROTOCOL_VERSION,
     ServiceMessage,
     decode_service,
@@ -168,7 +168,8 @@ fn an_idle_service_has_at_most_the_threads_of_its_cap() {
     let first: UnixStream = connect(name.as_str()).expect("the first connection");
     assert!(matches!(greeting(&first), ServiceMessage::Welcome { .. }));
     let threads: usize = threads_of(service.0.id());
-    let most: usize = git_policy_cli::service_main::SERVICE_WORKER_CAP * 2 + SERVICE_OWN_THREADS;
+    let most: usize =
+        git_policy_cli::service::service_main::SERVICE_WORKER_CAP * 2 + SERVICE_OWN_THREADS;
     assert!(
         threads <= most,
         "an idle service has {threads} threads, above its cap's {most}"

@@ -10,10 +10,10 @@ index-item src/native/invocation/typed_network_command_relay/mod.rs function-rel
 index-item src/native/invocation/typed_network_command_relay/mod.rs function-sentence_after_a_refused_probe_of_a_push
 index-item src/native/invocation/typed_network_command_relay/mod.rs impl-TypedNetworkCommandEnding exit_code
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-a_target_the_sentence_may_name::{ Target, target_of, }
-index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::forwarding::ChildOutcome
-index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::forwarding::git_command
-index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::hooks_off::StartOwner
-index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::signal_relay::SignalGuard
+index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::invocation::forwarding::ChildOutcome
+index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::invocation::forwarding::git_command
+index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::invocation::hooks_off::StartOwner
+index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-crate::process::signal_relay::SignalGuard
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-git_error_stream_relayed_as_it_arrives::{ ErrorStreamShape, RelayedErrorStream, read_to_the_child_s_end, shape_of_this_process, start_relaying, }
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-std::ffi::OsString
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-std::path::Path

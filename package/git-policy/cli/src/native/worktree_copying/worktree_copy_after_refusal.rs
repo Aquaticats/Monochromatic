@@ -18,12 +18,12 @@
 //! if (line) process.stderr.write(line);
 //! ```
 
-use crate::worktree_copy_notices::refused_destination_written_into_notice;
-use crate::worktree_subvolume::{
+use crate::worktree::worktree_subvolume::{
     CreatedDestinationSettlement,
     CreatedSubvolume,
     settle_created_destination,
 };
+use crate::worktree_copying::worktree_copy_notices::refused_destination_written_into_notice;
 
 /// What:
 ///  Settle the destination a refused add left behind,

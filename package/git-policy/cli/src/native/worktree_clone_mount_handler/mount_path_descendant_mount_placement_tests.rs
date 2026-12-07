@@ -19,7 +19,7 @@
 //! const answer = placeTheMount(plan); // { kind: 'mount-failed' } | { kind: 'mountpoint-unusable'; because }
 //! ```
 
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

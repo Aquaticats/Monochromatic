@@ -21,16 +21,16 @@ use super::{
     start_object_reader,
     start_object_reader_within,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::git_metadata::strip_git_line;
-use crate::test_support::{
+use crate::repo_read::git_metadata::strip_git_line;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -194,7 +194,7 @@ fn a_read_ahead_over_an_oversized_object_keeps_the_reader_in_step() {
         Path::new(REAL_GIT),
         prefix(repo.as_path()).as_slice(),
         &[],
-        crate::transaction_git::object_reader_terms(),
+        crate::transaction::transaction_git::object_reader_terms(),
         8,
     )
     .expect("reader starts");
@@ -348,7 +348,7 @@ fn an_oversized_head_is_still_the_commit_it_names() {
         Path::new(REAL_GIT),
         prefix(repo.as_path()).as_slice(),
         &[],
-        crate::transaction_git::object_reader_terms(),
+        crate::transaction::transaction_git::object_reader_terms(),
         4,
     )
     .expect("reader starts");

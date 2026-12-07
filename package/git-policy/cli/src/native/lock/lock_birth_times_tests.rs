@@ -18,15 +18,15 @@
 //! withBirthTimes({ kind: 'coarse', tickMs: 2000 }, () => expect(birthTimeOf(path)).toEqual(floored));
 //! ```
 
-use crate::lock_birth_times::{
+use crate::lock::lock_birth_times::{
     BirthTimes,
     birth_time_of,
     birth_times_of,
     with_birth_times,
 };
-use crate::stale_ref_lock_found::PidFile;
-use crate::stale_ref_lock_judge::pid_file_standing;
-use crate::test_support::{
+use crate::lock::stale_ref_lock_found::PidFile;
+use crate::lock::stale_ref_lock_judge::pid_file_standing;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -218,7 +218,7 @@ pub(crate) fn write_after_the_lock(
     lock: &Path,
     content: &str,
 ) {
-    let pid_file: std::path::PathBuf = crate::stale_ref_lock_names::pid_file_beside(lock);
+    let pid_file: std::path::PathBuf = crate::lock::stale_ref_lock_names::pid_file_beside(lock);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         let _ = std::fs::remove_file(pid_file.as_path());

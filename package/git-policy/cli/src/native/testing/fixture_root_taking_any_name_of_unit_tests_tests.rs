@@ -29,8 +29,8 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::in_a_fixture_root_taking_any_name;
-use crate::call_catching_panics::call_catching_panics;
-use crate::root_namespace_test_support::in_a_root_namespace_within;
+use crate::foundation::call_catching_panics::call_catching_panics;
+use crate::testing::root_namespace_test_support::in_a_root_namespace_within;
 
 /// The variable that says which half of the deadline control a run is,
 /// set in that control's child alone.

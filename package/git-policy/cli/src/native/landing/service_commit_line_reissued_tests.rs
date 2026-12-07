@@ -21,7 +21,7 @@ use super::{
     without_selection_letters,
     without_settled_options,
 };
-use crate::commit_args::normalise_commit_args;
+use crate::commit::commit_args::normalise_commit_args;
 use std::ffi::{
     OsStr,
     OsString,

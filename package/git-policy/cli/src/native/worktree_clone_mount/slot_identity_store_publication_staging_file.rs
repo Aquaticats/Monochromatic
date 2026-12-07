@@ -35,9 +35,9 @@ use super::slot_identity_store_refusals::{
     StoreRefusal,
     write_refusal,
 };
-use crate::diagnostic_log::warn;
-use crate::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::publishing_entries_in_one_open_folder::{
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::foundation::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     remove_entry,

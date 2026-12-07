@@ -32,7 +32,7 @@
 //! `subvolume_test_support_flushing_platform` the one that says it flushes,
 //! and `subvolume_test_support_fixtures` the fixture checkouts and run helpers.
 
-pub(crate) use crate::subvolume_test_support_fixtures::{
+pub(crate) use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_moved_behind_a_link,
     checkout_with_worktree,
@@ -41,6 +41,6 @@ pub(crate) use crate::subvolume_test_support_fixtures::{
     migrate_arguments,
     run_command,
 };
-pub(crate) use crate::subvolume_test_support_flushing_platform::Flushing;
-pub(crate) use crate::subvolume_test_support_hooked_platform::Hooked;
-pub(crate) use crate::subvolume_test_support_plain_platform::PlainPlatform;
+pub(crate) use crate::subvolume::subvolume_test_support_flushing_platform::Flushing;
+pub(crate) use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
+pub(crate) use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;

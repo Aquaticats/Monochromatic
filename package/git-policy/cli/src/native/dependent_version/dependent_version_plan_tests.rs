@@ -22,14 +22,14 @@ use super::{
     WorkspaceBumpPlan,
     plan_workspace_bumps,
 };
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,
     PlanError,
     WhatMakesAPolicyCheckIncomplete,
 };
-use crate::dependent_version_manifest::shape;
-use crate::dependent_version_release::UnsupportedVersion;
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_manifest::shape;
+use crate::dependent_version::dependent_version_release::UnsupportedVersion;
+use crate::dependent_version::dependent_version_test_support::{
     CONFIG_PATH,
     MemoryFile,
     MemoryWorkspace,

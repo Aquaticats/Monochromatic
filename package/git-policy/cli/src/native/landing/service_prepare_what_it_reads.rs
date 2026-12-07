@@ -22,34 +22,34 @@
 //! const setup = readTheSetup(invocation, inputs); // the layout, the selection, the capture, the scratch, the two indexes
 //! ```
 
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     base_revision,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit_index::list_unmerged_index_paths;
-use crate::commit_prepare_part_durations::PreparePartClock;
-use crate::commit_transaction::{
+use crate::commit::commit_index::list_unmerged_index_paths;
+use crate::commit::commit_prepare_part_durations::PreparePartClock;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     Selection,
     TransactionStop,
     decide_selection,
     failed,
 };
-use crate::external_hooks::warn_external_hooks;
-use crate::private_index_request::CaptureIndexes;
-use crate::ref_name::RefName;
-use crate::service_prepare_changes_config_and_pathspec_steps::{
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::foundation::ref_name::RefName;
+use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::health::external_hooks::warn_external_hooks;
+use crate::health::traditional_hook_warning::warn_traditional_hooks;
+use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     config_needs_native,
     the_pathspec_file,
     zero_object,
 };
-use crate::service_prepare_ready_shapes::Scratch;
-use crate::standard_error_descriptor::StandardErrorDescriptor;
-use crate::traditional_hook_warning::warn_traditional_hooks;
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::{
+use crate::landing::service_prepare_ready_shapes::Scratch;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::{
     Base,
     Conclusion,
     SymbolicHead,
@@ -201,7 +201,9 @@ pub(crate) fn read_the_setup(
     };
     let indexes: CaptureIndexes = CaptureIndexes {
         captured_index: scratch.0.join("captured.index"),
-        commit_index: scratch.0.join(crate::commit_index::COMMIT_INDEX_NAME),
+        commit_index: scratch
+            .0
+            .join(crate::commit::commit_index::COMMIT_INDEX_NAME),
         object_directory: capture.layout.object_directory.clone(),
     };
     let pathspec_file: Option<PathBuf> = the_pathspec_file(

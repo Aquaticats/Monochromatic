@@ -32,7 +32,7 @@ use rules::{
 };
 
 use super::release_sources_in;
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
 };
@@ -77,7 +77,7 @@ fn code_lines(source: &str) -> Vec<(usize, String)> {
 /// Every `(relative path, rule id, line number)` the rules find in the release sources of `root`.
 fn findings_in(
     root: &Path,
-    roots: &[crate::source_scan_tests::CrateRoot],
+    roots: &[crate::source_guard::source_scan_tests::CrateRoot],
 ) -> Result<Vec<Finding>, String> {
     let mut found: Vec<Finding> = Vec::new();
     for name in release_sources_in(root, roots)? {

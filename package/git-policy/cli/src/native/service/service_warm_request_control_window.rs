@@ -87,7 +87,7 @@ fn marker(
 /// ```
 pub(crate) fn the_answer_waits_where_a_control_says(found: bool) -> bool {
     // Where a control holds the answer, which a release build never reads.
-    let Some(named) = crate::test_only_switches::value(PARK_VARIABLE) else {
+    let Some(named) = crate::foundation::test_only_switches::value(PARK_VARIABLE) else {
         return found;
     };
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);

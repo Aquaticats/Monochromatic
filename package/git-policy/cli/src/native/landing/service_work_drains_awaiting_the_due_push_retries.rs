@@ -18,18 +18,7 @@
 //! export const runDuePushRetriesAwaiting = async (gitDir, handlers, candidates, replanning) => ...;
 //! ```
 
-use crate::push_failure_notice::PushOutcome;
-use crate::push_retry::{
-    Due,
-    FIRST_PAUSE,
-};
-use crate::push_retry_cause_line::cause_or_silence;
-use crate::push_retry_failure::{
-    PROTECTED_BRANCH_TRIES,
-    out_of_tries,
-    out_of_tries_words,
-};
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     PlannedRetry,
     Replanning,
     Verdict,
@@ -38,11 +27,22 @@ use crate::service_work_handlers_replanning_and_acceptance::{
     outcome_of,
     planned_retry,
 };
-use crate::service_work_storage_awaited::{
+use crate::landing::service_work_storage_awaited::{
     clear_push_failures_before_awaiting,
     record_push_failure_awaiting,
     record_push_report_awaiting,
     record_push_skip_awaiting,
+};
+use crate::push::push_failure_notice::PushOutcome;
+use crate::push::push_retry::{
+    Due,
+    FIRST_PAUSE,
+};
+use crate::push::push_retry_cause_line::cause_or_silence;
+use crate::push::push_retry_failure::{
+    PROTECTED_BRANCH_TRIES,
+    out_of_tries,
+    out_of_tries_words,
 };
 use std::path::Path;
 use std::time::{
@@ -66,7 +66,7 @@ use std::time::{
 /// const forgetTheProgramsOf = (due) => forget(due.gitDir, due.item.id());
 /// ```
 fn forget_the_programs_of(due: &Due) {
-    crate::service_push_programs_held_in_memory::forget(
+    crate::service::service_push_programs_held_in_memory::forget(
         due.git_dir.as_path(),
         due.item.id().as_str(),
     );
@@ -105,7 +105,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
         if !is_acceptable(&due.item, git_dir) {
             crate::service_warn!(
                 "the push of {branch} {} is not tried again: its repository or branch record is no longer acceptable",
-                crate::service_timing::in_the_repository_at(due.item.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(due.item.repository.as_path())
             );
             replanning.forget(git_dir, branch).await;
             forget_the_programs_of(due);
@@ -125,7 +125,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
                 crate::service_log!(
                     "the push of {branch:?} {} landed on try {} push_ms={}",
-                    crate::service_timing::in_the_repository_at(due.item.repository.as_path()),
+                    crate::service::service_timing::in_the_repository_at(
+                        due.item.repository.as_path()
+                    ),
                     due.attempt + 1,
                     began.elapsed().as_millis()
                 );
@@ -150,7 +152,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
                 crate::service_log!(
                     "the push of {branch:?} {} landed on try {} push_ms={}",
-                    crate::service_timing::in_the_repository_at(due.item.repository.as_path()),
+                    crate::service::service_timing::in_the_repository_at(
+                        due.item.repository.as_path()
+                    ),
                     due.attempt + 1,
                     began.elapsed().as_millis()
                 );
@@ -251,7 +255,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the failed push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service_timing::in_the_repository_at(due.item.repository.as_path())
+                        crate::service::service_timing::in_the_repository_at(
+                            due.item.repository.as_path()
+                        )
                     );
                 }
                 // The record goes before the plan's file, as it does for every way a push ends here: a service killed
@@ -277,7 +283,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 //  goes first, then the journal line, then the plan's file, and a storage that refused the record keeps the
                 //  plan for a later look.
                 let recorded: Result<(), String> =
-                    crate::service_work_storage_awaited::record_no_remote_at_the_address_awaiting(
+                    crate::landing::service_work_storage_awaited::record_no_remote_at_the_address_awaiting(
                         git_dir,
                         branch,
                         commit,
@@ -288,7 +294,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 if recorded.is_err() {
                     continue;
                 }
-                crate::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                crate::push::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     branch,
                     commit,
                     due.item.repository.as_path(),
@@ -303,7 +309,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
             Verdict::Failed(text) => {
                 crate::service_warn!(
                     "the push of {branch:?} {} failed on try {} and needs you: {}",
-                    crate::service_timing::in_the_repository_at(due.item.repository.as_path()),
+                    crate::service::service_timing::in_the_repository_at(
+                        due.item.repository.as_path()
+                    ),
                     due.attempt + 1,
                     cause_or_silence(text.as_str())
                 );
@@ -321,7 +329,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the failed push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service_timing::in_the_repository_at(due.item.repository.as_path())
+                        crate::service::service_timing::in_the_repository_at(
+                            due.item.repository.as_path()
+                        )
                     );
                 }
                 replanning.forget(git_dir, branch).await;
@@ -336,7 +346,9 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the skipped push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service_timing::in_the_repository_at(due.item.repository.as_path())
+                        crate::service::service_timing::in_the_repository_at(
+                            due.item.repository.as_path()
+                        )
                     );
                 }
                 // The skip's words go before the plan's file, as every other record of a push's end does here. Nothing ran and no plan

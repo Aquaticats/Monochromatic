@@ -33,8 +33,8 @@
 //! const unreadable = unwalkableRegistrationReport({ target, admin, reason });
 //! ```
 
-use crate::subvolume_remove_walk::Boundary;
-use crate::worktree_remove_registry::Registration;
+use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::worktree::worktree_remove_registry::Registration;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -62,11 +62,11 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
         None => None,
     };
     let quoted_git_directory: String =
-        crate::shell_quote::shell_quote(common_dir.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(common_dir.as_os_str().as_encoded_bytes());
     return match main_checkout {
         Some(main) => format!(
             "git -C {} worktree prune",
-            crate::shell_quote::shell_quote(main.as_bytes())
+            crate::worktree::shell_quote::shell_quote(main.as_bytes())
         ),
         None => format!("git --git-dir={quoted_git_directory} worktree prune"),
     };
@@ -99,7 +99,7 @@ pub(crate) fn a_submodule_repository_report(
          Copy each submodule's repository out of that folder first, then run `git worktree remove --force {operand_target}`, whose one force takes that folder with the registration.",
         target = target.display(),
         folder = folder.display(),
-        operand_target = crate::shell_quote::operand_after_the_end_of_options(
+        operand_target = crate::worktree::shell_quote::operand_after_the_end_of_options(
             target.as_os_str().as_encoded_bytes()
         )
     );
@@ -135,7 +135,7 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
         target = target.display(),
         admin = admin.display(),
         folder = folder.display(),
-        operand_admin = crate::shell_quote::operand_after_the_end_of_options(
+        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
             admin.as_os_str().as_encoded_bytes()
         )
     );
@@ -176,7 +176,7 @@ pub(crate) fn leftover_stage_report(
     stage: StageState,
 ) -> String {
     let quoted_target: String =
-        crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
     let remedy: String = match stage {
         StageState::PastTheSwap => format!(
             "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {quoted_target}`, which completes it in place (the index, then the copy, then the journal), and then run the removal again. `--abandon` cannot help here: it refuses every conversion at or past its exchange."
@@ -242,18 +242,18 @@ pub(crate) fn stage_state(
     target: &Path,
     converting: &Path,
 ) -> StageState {
-    let journal = match crate::worktree_convert_journal::Journal::load(admin) {
+    let journal = match crate::worktree::worktree_convert_journal::Journal::load(admin) {
         Ok(Some(found)) => found,
         // A journal that cannot be read is not a conversion this report can finish; the copy is treated as one a removal
         // left, which is the state `--abandon` reaches.
         Ok(None) | Err(_) => return StageState::NoJournal,
     };
-    if journal.phase >= crate::worktree_convert_journal::Phase::Exchanged {
+    if journal.phase >= crate::worktree::worktree_convert_journal::Phase::Exchanged {
         return StageState::PastTheSwap;
     }
-    if journal.phase == crate::worktree_convert_journal::Phase::Synced
-        && crate::worktree_convert_phases::old_tree_is_at(&journal, target, converting)
-            == crate::worktree_convert_phases::Where::AtConverting
+    if journal.phase == crate::worktree::worktree_convert_journal::Phase::Synced
+        && crate::worktree::worktree_convert_phases::old_tree_is_at(&journal, target, converting)
+            == crate::worktree::worktree_convert_phases::Where::AtConverting
     {
         return StageState::PastTheSwap;
     }
@@ -293,7 +293,7 @@ pub(crate) fn incomplete_report(
         target = target.display(),
         admin = registration.admin.display(),
         worktrees = registration.worktrees.display(),
-        operand_admin = crate::shell_quote::operand_after_the_end_of_options(
+        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
             registration.admin.as_os_str().as_encoded_bytes()
         ),
         reason = reason,
@@ -337,7 +337,7 @@ pub(crate) fn registration_volume_report(
         target = target.display(),
         admin = admin.display(),
         inner = found.path.display(),
-        operand_inner = crate::shell_quote::operand_after_the_end_of_options(
+        operand_inner = crate::worktree::shell_quote::operand_after_the_end_of_options(
             found.path.as_os_str().as_encoded_bytes()
         ),
         what = found.what
@@ -367,7 +367,7 @@ pub(crate) fn unwalkable_registration_report(
          Make {admin} readable by you (`chmod --recursive u+rwx {operand_admin}`) and run this removal again.",
         target = target.display(),
         admin = admin.display(),
-        operand_admin = crate::shell_quote::operand_after_the_end_of_options(
+        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
             admin.as_os_str().as_encoded_bytes()
         ),
         reason = reason
@@ -432,7 +432,7 @@ pub(crate) fn snapshots_ahead_report(
     admin: &Path,
     reason: &str,
 ) -> String {
-    let pool: std::path::PathBuf = crate::worktree_snapshot_ahead::pool_folder(admin);
+    let pool: std::path::PathBuf = crate::worktree::worktree_snapshot_ahead::pool_folder(admin);
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} holds the snapshots this program made ahead of an add, in \
          {pool}, and they cannot be removed: {reason}.\n\
@@ -511,8 +511,9 @@ pub(crate) fn a_folder_that_came_back_report(
     writer: Option<AWriterOfOurs>,
     stayed: &WhyItStayed,
 ) -> String {
-    let operand_target: String =
-        crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
+    let operand_target: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        target.as_os_str().as_encoded_bytes(),
+    );
     // What: the names of what the folder holds, or the one line that says it could not be listed.
     // Why:  a copy of an ignored `node_modules` is told from something else by the names at the top, and
     //       a folder this process may not read still has to be named.

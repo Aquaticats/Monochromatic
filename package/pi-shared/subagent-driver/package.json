@@ -20,6 +20,7 @@
     "check-in-on-pi-runs": "dist/final/node/check-in-on-pi-runs.mjs",
     "start-pi-run-when-a-pool-has-room": "dist/final/node/start-pi-run-when-a-pool-has-room.mjs",
     "start-pi-run-in-a-worktree": "dist/final/node/start-pi-run-in-a-worktree.mjs",
+    "check-a-start-after-a-merge-to-the-drivers-source": "dist/final/node/check-a-start-after-a-merge-to-the-drivers-source.mjs",
     "retry-pi-run-start-until-a-pool-has-room": "dist/final/node/retry-pi-run-start-until-a-pool-has-room.mjs",
     "start-pi-runs-from-a-batch-list": "dist/final/node/start-pi-runs-from-a-batch-list.mjs",
     "save-the-final-message-of-a-review-that-wrote-no-review-file": "dist/final/node/save-the-final-message-of-a-review-that-wrote-no-review-file.mjs",

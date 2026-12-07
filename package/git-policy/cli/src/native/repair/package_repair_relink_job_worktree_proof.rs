@@ -25,9 +25,9 @@
 //! for (const tool of entry.tools) { const refusal = refusalOf(held, item, entry); if (refusal) return refusal; await tool(); }
 //! ```
 
-use crate::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::work_item::WorkItem;
-use crate::worktree_registration_proof::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     is_absent,
     read_record,
@@ -53,7 +53,7 @@ use std::path::{
 /// ```
 pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
     item: &WorkItem,
-    entry: &crate::package_repair_relink::RelinkEntry,
+    entry: &crate::repair::package_repair_relink::RelinkEntry,
     held: &HeldWorktree,
 ) -> Option<Verdict> {
     if !held.still_at(entry.root.as_path()) {
@@ -131,7 +131,7 @@ pub(super) struct HeldWorktree {
     /// which keeps naming the directory it was opened on.
     directory: std::fs::File,
     /// The identity the directory had when it was opened.
-    identity: crate::fs_beneath::ObjectId,
+    identity: crate::subvolume::fs_beneath::ObjectId,
     /// The canonical path the descriptor was opened on,
     /// which is what the tools run in and what their root variable names.
     named: PathBuf,
@@ -169,22 +169,25 @@ impl HeldWorktree {
                 )));
             }
         };
-        let directory: std::fs::File = match crate::fs_beneath::open_root(named.as_path()) {
-            Ok(opened) => opened,
-            Err(error) if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput => {
-                return Err(RegistrationRefusal::NotThisRepository(format!(
-                    "{} is no directory of this repository ({error})",
-                    named.display()
-                )));
-            }
-            Err(error) => {
-                return Err(RegistrationRefusal::Undecided(format!(
-                    "{} cannot be opened ({error})",
-                    named.display()
-                )));
-            }
-        };
-        return match crate::fs_beneath::identity_of(&directory) {
+        let directory: std::fs::File =
+            match crate::subvolume::fs_beneath::open_root(named.as_path()) {
+                Ok(opened) => opened,
+                Err(error)
+                    if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput =>
+                {
+                    return Err(RegistrationRefusal::NotThisRepository(format!(
+                        "{} is no directory of this repository ({error})",
+                        named.display()
+                    )));
+                }
+                Err(error) => {
+                    return Err(RegistrationRefusal::Undecided(format!(
+                        "{} cannot be opened ({error})",
+                        named.display()
+                    )));
+                }
+            };
+        return match crate::subvolume::fs_beneath::identity_of(&directory) {
             Ok(identity) => Ok(HeldWorktree {
                 directory,
                 identity,
@@ -262,7 +265,7 @@ impl HeldWorktree {
         if std::fs::canonicalize(root).ok().as_deref() != Some(self.named.as_path()) {
             return false;
         }
-        return crate::worktree_add_binding::path_identity(self.named.as_path()).as_ref()
+        return crate::worktree::worktree_add_binding::path_identity(self.named.as_path()).as_ref()
             == Some(&self.identity);
     }
 }

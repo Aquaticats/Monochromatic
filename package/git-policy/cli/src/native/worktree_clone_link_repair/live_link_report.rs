@@ -321,10 +321,11 @@ pub fn repair_paths(
             continue;
         }
         if let Some(common) = common_dir
-            && let Some(found) = crate::worktree_remove_registry::path_git_picks_for_operand(
-                common,
-                token.as_os_str(),
-            )
+            && let Some(found) =
+                crate::worktree::worktree_remove_registry::path_git_picks_for_operand(
+                    common,
+                    token.as_os_str(),
+                )
         {
             paths.push(found);
             continue;

@@ -19,7 +19,7 @@
 /// ```ts
 /// import { Boundary, Occurrence, OptionValue, ParsedOptions, WrapperOccurrence } from './command_options_types.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Boundary,
     Occurrence,
     OptionValue,

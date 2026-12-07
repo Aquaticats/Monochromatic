@@ -43,17 +43,17 @@ pub(crate) fn blob_name_the_host_git_gives(
         OsString::from(written),
     ];
     // The answer of the bounded query, which `real_git_within` ends at the fixture's own bound.
-    let answer = crate::test_support::real_git_within(
-        Path::new(crate::test_support::REAL_GIT),
+    let answer = crate::testing::test_support::real_git_within(
+        Path::new(crate::testing::test_support::REAL_GIT),
         Some(repo),
         &[],
         arguments.as_slice(),
         None,
-        crate::test_support::FIXTURE_GIT_BOUND,
+        crate::testing::test_support::FIXTURE_GIT_BOUND,
     );
     assert_eq!(
         answer.ending,
-        crate::test_support::QueryEnding::Itself,
+        crate::testing::test_support::QueryEnding::Itself,
         "the Git query {arguments:?} did not answer within its bound: the bound ended it"
     );
     return String::from_utf8_lossy(answer.output.stdout.as_slice())

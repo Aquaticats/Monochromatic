@@ -22,7 +22,7 @@
 
 /// The request a start is made from,
 /// whose environment the attempt number is added to in test builds.
-use crate::transaction_git::GitRequest;
+use crate::transaction::transaction_git::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes,
 /// for the attempt number a control's stand-in reads.
 #[cfg(test)]
@@ -101,7 +101,7 @@ pub(crate) fn clear_the_planted_cut() {
     CUT_AT.with(|cell| {
         cell.set(None);
     });
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
 }
@@ -125,12 +125,12 @@ fn apply_the_planted_cut(attempt: u32) {
         return;
     };
     if attempt == 1 {
-        crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(ceiling));
         });
         return;
     }
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     CUT_AT.with(|cell| {

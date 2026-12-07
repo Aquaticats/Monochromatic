@@ -16,19 +16,19 @@
 //! const repo = await subvolumeRepository(root); const identity = mainIdentity(repo);
 //! ```
 
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume_index::walk_entries;
-use crate::subvolume_sha::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::subvolume_index::walk_entries;
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     git,
     git_output,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -101,7 +101,7 @@ pub(crate) fn tracked_above_the_mean_edge(
     name: &str,
     paths: u64,
 ) {
-    let edge: u64 = crate::worktree_clone_rung_limits::the_safest_mean_tracked_file();
+    let edge: u64 = crate::worktree::worktree_clone_rung_limits::the_safest_mean_tracked_file();
     let per_path: u64 = edge + edge / 10;
     tracked_sparse(repo, name, per_path.saturating_mul(paths + 1));
     // Aged, so the clean check proves the anchor instead of calling it racy and making the whole source one with changes.

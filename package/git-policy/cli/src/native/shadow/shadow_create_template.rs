@@ -14,19 +14,19 @@
 //! ```
 
 /// The invocation layout the facts are read from.
-use crate::capture_invocation::InvocationLayout;
+use crate::commit::capture_invocation::InvocationLayout;
 /// The bytes of a path,
 /// for a file that names one.
-use crate::path_bytes::path_bytes_of;
+use crate::policy::path_bytes::path_bytes_of;
 /// Format copy and the config bytes.
-use crate::shadow_config::{
+use crate::shadow::shadow_config::{
     RepositoryFormat,
     format_shadow_config,
     read_repository_format,
     repository_format_from_snapshot,
 };
 /// Process context and why reading the facts can fail.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -64,7 +64,7 @@ pub struct ShadowTemplate {
     /// The object hash algorithm the shadow is made with.
     pub object_format: String,
     /// The ref storage backend of the repository.
-    pub ref_format: crate::transaction_journal::RefFormat,
+    pub ref_format: crate::transaction::transaction_journal::RefFormat,
     /// The format facts the shadow's `config` copies from the real common config.
     pub format: RepositoryFormat,
 }

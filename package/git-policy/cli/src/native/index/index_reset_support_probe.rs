@@ -2,7 +2,7 @@
 //! taken from a fixture,
 //! for the controls of the readers and writers.
 
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -29,7 +29,7 @@ pub(crate) fn extension_of(
         );
         let head: usize = 42 + hash_length + if flags & 0x4000 != 0 { 2 } else { 0 };
         if version == 4 {
-            let (strip, rest) = crate::index_stat::decode_varint(&index[at + head..])?;
+            let (strip, rest) = crate::index::index_stat::decode_varint(&index[at + head..])?;
             let used: usize = index.len() - rest.len() - (at + head);
             let end: usize = rest.iter().position(|byte| {
                 return *byte == 0;

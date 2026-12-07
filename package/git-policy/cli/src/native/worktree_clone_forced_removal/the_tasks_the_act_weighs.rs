@@ -45,11 +45,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
 };
 
-use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
 use crate::worktree_clone_forced_removal::holder_endings::{
     Ending,
     HolderKind,

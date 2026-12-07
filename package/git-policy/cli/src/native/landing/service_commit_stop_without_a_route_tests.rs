@@ -5,7 +5,7 @@
 //! with no sentence about a service manager anywhere.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -25,7 +25,7 @@ fn an_unreachable_git_directory_is_named_as_the_cause() {
     assert!(text.contains(git_dir.to_string_lossy().as_ref()), "{text}");
     assert!(text.contains("cannot be resolved"), "{text}");
     assert!(
-        !text.contains(crate::service_messages::LINGER_COMMAND),
+        !text.contains(crate::landing::service_messages::LINGER_COMMAND),
         "the account's manager is no part of this cause: {text}"
     );
     remove(root.as_path());
@@ -58,7 +58,7 @@ fn a_session_with_no_place_of_its_own_is_told_which_places_it_needs() {
     assert!(words.contains("home directory"), "{words}");
     assert!(words.contains("this commit was not made"), "{words}");
     assert!(
-        !words.contains(crate::service_messages::LINGER_COMMAND),
+        !words.contains(crate::landing::service_messages::LINGER_COMMAND),
         "no service manager is named, because the wrapper needs none: {words}"
     );
     remove(root.as_path());
@@ -91,7 +91,7 @@ fn a_program_that_is_not_a_file_is_named() {
     assert!(words.contains(absent.to_string_lossy().as_ref()), "{words}");
     assert!(words.contains("this commit was not made"), "{words}");
     assert!(
-        !words.contains(crate::service_messages::LINGER_COMMAND),
+        !words.contains(crate::landing::service_messages::LINGER_COMMAND),
         "no service manager is named, because the wrapper needs none: {words}"
     );
     // A process that remembered no program at all says that instead of naming an empty path.

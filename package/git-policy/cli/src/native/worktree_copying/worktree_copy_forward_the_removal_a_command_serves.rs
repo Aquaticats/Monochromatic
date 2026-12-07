@@ -16,7 +16,7 @@
 //! const served = refusal ?? removeBySubvolume(realGit, overlay, facts); // ServedAnswer | undefined
 //! ```
 
-// What:     `use crate::current_step_record::CurrentStepRecord;` imports the record of the step a
+// What:     `use crate::foundation::current_step_record::CurrentStepRecord;` imports the record of the step a
 //           landing is inside, which a Git runner is handed so a step it runs can be named in it.
 // Why:      Both functions start Git for a step the removal itself makes, and each hands that runner a
 //           record that names no step, because nothing of the landing is being recorded here.
@@ -25,8 +25,8 @@
 // ```ts
 // import { CurrentStepRecord } from './current_step_record';
 // ```
-use crate::current_step_record::CurrentStepRecord;
-// What:     `use crate::worktree_command_facts::CopyFacts;` imports the facts one forwarded
+use crate::foundation::current_step_record::CurrentStepRecord;
+// What:     `use crate::worktree::worktree_command_facts::CopyFacts;` imports the facts one forwarded
 //           invocation is served from: the removal it planned, the force it carries and the
 //           worktree it names.
 // Why:      Both functions read the plan and the force, so the facts are the one value each of
@@ -36,8 +36,8 @@ use crate::current_step_record::CurrentStepRecord;
 // ```ts
 // import type { CopyFacts } from './worktree_command_facts';
 // ```
-use crate::worktree_command_facts::CopyFacts;
-// What:     `use crate::worktree_copy_forward_outcome::{common_directory, ForwardedRun};` imports
+use crate::worktree::worktree_command_facts::CopyFacts;
+// What:     `use crate::worktree_copying::worktree_copy_forward_outcome::{common_directory, ForwardedRun};` imports
 //           the directory a repository's common Git directory is, and the endings one forwarded
 //           run reports.
 // Why:      A removal is answered in `ForwardedRun` (its sibling `ServedAnswer` wraps it), and the
@@ -47,11 +47,11 @@ use crate::worktree_command_facts::CopyFacts;
 // ```ts
 // import { commonDirectory, type ForwardedRun } from './worktree_copy_forward_outcome';
 // ```
-use crate::worktree_copy_forward_outcome::{
+use crate::worktree_copying::worktree_copy_forward_outcome::{
     ForwardedRun,
     common_directory,
 };
-// What:     `use crate::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;` imports what
+// What:     `use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;` imports what
 //           a served invocation answered: the run itself, plus whether the answer already covered
 //           the name the removal freed.
 // Why:      Each function below answers either nothing (Git may have the worktree) or one of these,
@@ -62,7 +62,7 @@ use crate::worktree_copy_forward_outcome::{
 // import type { ServedAnswer } from './worktree_copy_forward_the_name_a_removal_freed';
 // ```
 #[cfg(unix)]
-use crate::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;
+use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;
 // What:     `use std::ffi::OsString;` imports the owned, platform-encoded string Git's arguments are
 //           made of.
 // Why:      Both functions hand the arguments and the overlay through to the Git they start, so
@@ -114,26 +114,30 @@ pub(super) fn a_typed_removal_of_git_work_refused(
         .common_dir
         .as_deref()
         .or(common_directory(&facts.identity))?;
-    let registration = match crate::worktree_remove_registry::registered_worktree(common, target) {
-        Ok(found) => found,
-        Err(_reason) => return None,
-    };
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: real_git.to_path_buf(),
-        overlay: overlay.to_vec(),
-        global_prefix: Vec::new(),
-        common_dir: Some(common.to_path_buf()),
-        step_record: CurrentStepRecord::nothing(),
-    };
+    let registration =
+        match crate::worktree::worktree_remove_registry::registered_worktree(common, target) {
+            Ok(found) => found,
+            Err(_reason) => return None,
+        };
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::transaction::transaction_git::GitContext {
+            real_git: real_git.to_path_buf(),
+            overlay: overlay.to_vec(),
+            global_prefix: Vec::new(),
+            common_dir: Some(common.to_path_buf()),
+            step_record: CurrentStepRecord::nothing(),
+        };
     let reason: String =
-        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+        crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
             &context,
             common,
             target,
             registration.admin.as_path(),
         )?;
-    let report: String =
-        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str());
+    let report: String = crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+        target,
+        reason.as_str(),
+    );
     // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
     // Why:      the status is the one every refusal of this wrapper uses, and nothing after it judges the name.
     //
@@ -143,7 +147,7 @@ pub(super) fn a_typed_removal_of_git_work_refused(
     // ```
     return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
         stderr: format!("{report}\n"),
-        code: crate::subvolume_command::REFUSED_EXIT_CODE,
+        code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
     }));
 }
 
@@ -174,7 +178,7 @@ pub(super) fn remove_by_subvolume(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ServedAnswer> {
-    use crate::worktree_remove::{
+    use crate::worktree::worktree_remove::{
         RemoveOutcome,
         RemoveRequest,
         remove_subvolume_worktree,
@@ -182,14 +186,15 @@ pub(super) fn remove_by_subvolume(
     use std::io::Write;
     let plan = facts.remove_plan.as_ref()?;
     let common_dir: &Path = common_directory(&facts.identity)?;
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: real_git.to_path_buf(),
-        overlay: overlay.to_vec(),
-        global_prefix: Vec::new(),
-        common_dir: None,
-        step_record: CurrentStepRecord::nothing(),
-    };
-    let outcome: crate::worktree_remove::RemoveOutcome =
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::transaction::transaction_git::GitContext {
+            real_git: real_git.to_path_buf(),
+            overlay: overlay.to_vec(),
+            global_prefix: Vec::new(),
+            common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
+        };
+    let outcome: crate::worktree::worktree_remove::RemoveOutcome =
         remove_subvolume_worktree(&RemoveRequest {
             context: &context,
             plan,
@@ -201,7 +206,8 @@ pub(super) fn remove_by_subvolume(
         RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {
             // Exact terminal output: the person runs a destroy that cannot be undone and accepts the risk that comes with it, which a forced removal words differently because nothing was checked for changes, and which a destroy made here words differently because nothing waits for the commit service then.
             let handed_over: bool = outcome == RemoveOutcome::Removed;
-            let notice: &str = crate::worktree_remove::destroy_notice(plan.force, handed_over);
+            let notice: &str =
+                crate::worktree::worktree_remove::destroy_notice(plan.force, handed_over);
             let _closed = writeln!(std::io::stderr(), "{notice}");
             // What:     the success of a destroy this command made, marked as an answer that already covers the name it
             //           freed, because the removal looked at that name before it answered.
@@ -217,7 +223,7 @@ pub(super) fn remove_by_subvolume(
             // The worktree is gone from Git's records and what was not this removal's stands where it was, so the command did
             // what it was asked and says the rest in the same breath: the path is still taken, and this is what frees it.
             let report: String =
-                crate::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
                     plan.target.as_path(),
                     left.as_slice(),
                 );
@@ -238,7 +244,7 @@ pub(super) fn remove_by_subvolume(
             // one by one here, the volume that kept the root standing went away during that pass, and the empty root went
             // with one `rmdir`.
             let report: String =
-                crate::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(
                     plan.target.as_path(),
                 );
             let _closed = writeln!(std::io::stderr(), "{report}");
@@ -263,7 +269,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             }));
         }
         RemoveOutcome::Refused(report) => {
@@ -278,7 +284,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::subvolume_command::REFUSED_EXIT_CODE,
+                code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
             }));
         }
     }

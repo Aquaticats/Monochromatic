@@ -19,12 +19,12 @@
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// Import the places a clone's steps take,
 /// the one-step runner,
 /// the entry it places,
 /// and the two words a failed step is said in.
-use crate::package_repair_tree_clone_entries_and_places::{
+use crate::repair::package_repair_tree_clone_entries_and_places::{
     Entry,
     Kind,
     PlacesOfAClone,
@@ -32,7 +32,7 @@ use crate::package_repair_tree_clone_entries_and_places::{
     say_where,
 };
 /// Import the exclusive copy a file of the destination is made by.
-use crate::worktree_copy_stage::copy_file_exclusive;
+use crate::worktree_copying::worktree_copy_stage::copy_file_exclusive;
 /// Import the file times and metadata a placed file keeps.
 use std::fs::{
     FileTimes,

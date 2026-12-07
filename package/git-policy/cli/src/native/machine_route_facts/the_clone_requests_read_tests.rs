@@ -18,24 +18,24 @@
 /// The read a control judges.
 use super::the_request_facts;
 /// The check a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// One clone's request and the receipt that answers it.
-use crate::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
+use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::CLONE_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts::CLONE_DATASET;
 /// One dataset's facts,
 /// with a control's own properties.
-use crate::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
 /// One dataset's role and reading.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
 /// What a dataset's read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The account this process runs as.

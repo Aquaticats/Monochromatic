@@ -32,9 +32,9 @@
 //! ```
 
 /// Diagnostics for a decision no failure reports.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The in-memory claim that makes the checked rename one step to the other threads of the process.
-use crate::name_held_while_one_thread_publishes_it::{
+use crate::foundation::name_held_while_one_thread_publishes_it::{
     HeldName,
     hold_name_while_publishing,
 };
@@ -61,30 +61,30 @@ use std::path::Path;
 use std::time::Duration;
 
 /// The sync of a folder that makes a new or renamed entry durable.
-pub use crate::a_record_made_durable_with_a_sync::sync_directory;
+pub use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 /// The flush of the staging file when the write must be durable,
 /// which the other file of this folder reaches this module for.
-pub(super) use crate::a_record_made_durable_with_a_sync::sync_when_durable;
+pub(super) use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
 /// Whether this process's syncs must reach the disk,
 /// as the readers of a durable routine ask it.
-pub(crate) use crate::a_record_made_durable_with_a_sync::syncing_is_faithful;
+pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful;
 /// What this process's durability syncs left,
 /// which a control of a durable routine reads and empties,
 /// and the switch that makes them no-ops.
 #[cfg(test)]
-pub(crate) use crate::a_record_made_durable_with_a_sync::{
+pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::{
     skip_the_durability_syncs_here,
     take_directory_syncs,
     take_file_syncs,
 };
 /// The change that makes the staging file's permission bits exact,
 /// which every write of this file applies before the record appears.
-use crate::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
 /// The permission bits a private file and a private folder are made with,
 /// the change that makes them exact whatever the caller's `umask` is,
 /// the folders the wrapper creates with them,
 /// and the removal of a tree it retires.
-pub use crate::a_record_or_folder_the_account_alone_may_read_and_write::{
+pub use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     PRIVATE_FILE_MODE,
     create_private_directory,
@@ -94,7 +94,7 @@ pub use crate::a_record_or_folder_the_account_alone_may_read_and_write::{
 };
 /// The record a read refuses,
 /// and the two reads that name the reason.
-pub use crate::a_record_read_with_the_reason_it_was_refused::{
+pub use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     open_regular_file,
     read_regular_file,
@@ -130,7 +130,8 @@ pub use crate::a_record_read_with_the_reason_it_was_refused::{
 /// Only a filesystem with neither exclusive publish reaches this wait,
 /// and none was available to measure (an S3
 ///  bucket through `s3fs-fuse`).
-const HELD_NAME_WAIT: Duration = crate::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+const HELD_NAME_WAIT: Duration =
+    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What:
 ///  Open options for an exclusive,

@@ -42,19 +42,19 @@ use crate::command::rule_worktree_dirty::{
     IGNORED_PATHS_QUERY_BYTES,
     TOP_LITERAL_PATHSPEC,
 };
-use crate::lazy_runtime::run_on_runtime;
-use crate::merge_isolation_carry::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::merge::merge_isolation_carry::{
     WorktreeEntry,
     worktree_entry_at,
 };
 /// The name of the object the given bytes make at a path.
-use crate::merge_isolation_carry_objects::object_name_awaiting;
-use crate::merge_isolation_carry_reads::run_bytes_awaiting;
-use crate::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_carry_objects::object_name_awaiting;
+use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
+use crate::merge::merge_isolation_changes::worktree_path;
 /// One path's exact bytes,
 /// as the system reads them.
 use crate::policy::path_bytes::os_from_path_bytes;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

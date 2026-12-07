@@ -17,12 +17,12 @@ use super::{
     CandidateVersion,
     build_version,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateChange,
     CandidateRecord,
 };

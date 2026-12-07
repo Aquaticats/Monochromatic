@@ -18,20 +18,20 @@
 //! ```
 
 /// Invocation capture.
-use crate::capture_invocation::InvocationCapture;
+use crate::commit::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the carried parts are named under.
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The conclusion state the commit copies into its shadow.
-use crate::conclusion_copy::copy_conclusion_state;
+use crate::commit::conclusion_copy::copy_conclusion_state;
 /// The facts a shadow is made from.
-use crate::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The shadow ref store's writer,
 /// and the refs it is written from.
-use crate::shadow_ref_write::write_shadow_refs;
-use crate::shadow_refs::SnapshotSources;
+use crate::shadow::shadow_ref_write::write_shadow_refs;
+use crate::shadow::shadow_refs::SnapshotSources;
 /// Process context and the failure of a step.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -55,7 +55,7 @@ use std::path::Path;
 /// const conclusionStatePresent = (gitDir) => REMOVED_CONCLUSION_FILES.some((name) => exists(join(gitDir, name)));
 /// ```
 pub(super) fn conclusion_state_present(git_dir: &Path) -> bool {
-    for name in crate::conclusion_cleanup::REMOVED_CONCLUSION_FILES {
+    for name in crate::commit::conclusion_cleanup::REMOVED_CONCLUSION_FILES {
         if git_dir.join(name).exists() {
             return true;
         }
@@ -89,10 +89,10 @@ pub(crate) fn may_be_handed_a_tree(
     if carry_conclusion {
         return false;
     }
-    if template.ref_format == crate::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         return false;
     }
-    return !crate::shadow_links::keeps_its_own_info(
+    return !crate::shadow::shadow_links::keeps_its_own_info(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     )

@@ -32,7 +32,7 @@
 //! const socket = join(runtimeDir, 'monochromatic-git-policy-cli', `${instanceOf(gitDir)}.sock`);
 //! ```
 
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
     Path,
     PathBuf,

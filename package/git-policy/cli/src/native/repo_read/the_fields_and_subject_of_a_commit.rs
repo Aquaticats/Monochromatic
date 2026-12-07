@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 
 /// Whether `byte` is a newline.
 fn is_newline(byte: &u8) -> bool {
@@ -72,9 +72,9 @@ pub fn parse_commit(
             if index != 0 {
                 return None;
             }
-            tree = Some(crate::repo_read_object::from_hex(text, format)?);
+            tree = Some(crate::repo_read::repo_read_object::from_hex(text, format)?);
         } else if let Some(text) = line.strip_prefix(b"parent ") {
-            parents.push(crate::repo_read_object::from_hex(text, format)?);
+            parents.push(crate::repo_read::repo_read_object::from_hex(text, format)?);
         } else if line.starts_with(b"encoding ") {
             return None;
         }

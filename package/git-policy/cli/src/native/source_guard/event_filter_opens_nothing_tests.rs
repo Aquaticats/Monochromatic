@@ -31,7 +31,7 @@
 //! expect(linesNamingOneOf(sourcesUnder('worktree_clone_mount_event_filter/'), DEVICE_AND_CLAIM_NAMES)).toEqual([]);
 //! ```
 
-use crate::source_scan_banned_lines_tests::{
+use crate::source_guard::source_scan_banned_lines_tests::{
     anchors_the_scope_no_longer_holds,
     lines_naming_one_of,
     release_sources_under,

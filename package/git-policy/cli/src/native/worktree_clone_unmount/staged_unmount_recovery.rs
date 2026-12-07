@@ -41,8 +41,8 @@ use super::staged_unmount_recovery_reads::{
     reading_words,
     the_mount_at_the_name,
 };
-use crate::diagnostic_log::debug;
-use crate::fs_mount_options::MountFacts;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::Path;
 
 /// Module tag for diagnostics,

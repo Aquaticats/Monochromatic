@@ -18,7 +18,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_config_scan::{
+use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     content_key,
     entries_avoid_keys,
@@ -26,11 +26,11 @@ use crate::repo_read_config_scan::{
     last_variable,
     outer_scopes_avoid_keys,
 };
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_text::{
     CONFIG_TEXT_LIMIT,
     parse_config_text,
 };
-use crate::repo_read_layout::RepoLayout;
+use crate::repo_read::repo_read_layout::RepoLayout;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -83,8 +83,11 @@ pub(crate) fn content_config_is_plain(
     scope: &ScopeEnvironment,
 ) -> Option<bool> {
     let path: PathBuf = layout.common_dir.join("config");
-    let bytes: Vec<u8> =
-        crate::private_storage::read_regular_file(path.as_path(), CONFIG_TEXT_LIMIT as u64).ok()?;
+    let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+        path.as_path(),
+        CONFIG_TEXT_LIMIT as u64,
+    )
+    .ok()?;
     let entries = parse_config_text(bytes.as_slice())?;
     if !entries_avoid_keys(
         entries.as_slice(),

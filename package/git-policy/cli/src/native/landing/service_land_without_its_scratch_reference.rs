@@ -27,27 +27,27 @@
 //! rememberWhyTheReferenceWasNotProven('Git refused it'); /* the batch lands */ sayOnceWhatTheWindowWas(); // and, for a held batch: keepTheCommitOnItsKeptName()
 //! ```
 
-use crate::landing_state_carried_by_its_task::{
+use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_land_context::LandContext;
-use crate::service_land_outcomes::Outcome;
-use crate::service_land_side_reference_write::{
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_side_reference_write::{
     keep_the_batches_commit,
     the_batch_reference_names,
 };
-use crate::service_protocol::CommitRequest;
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     scratch_ref,
 };
-use crate::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names;
-use crate::transaction_git::GitContext;
+use crate::landing::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names;
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -195,7 +195,7 @@ pub(crate) fn say_what_it_cost_and_keep_a_held_commit(
     match keep_the_batches_commit(&git, repository, seq, made.0.as_str()) {
         None => announce.announce(Announce::Waiting(format!(
             "monochromatic-git-policy-cli: the commit of this held batch is kept at {kept} (see it with `git log {quoted_kept}`), because the batch's own reference {scratch} was not written, so a maintenance that drops what no reference names cannot take it while the branch waits.\n",
-            quoted_kept = crate::shell_quote::shell_quote(kept.as_bytes())
+            quoted_kept = crate::worktree::shell_quote::shell_quote(kept.as_bytes())
         ))),
         // Nothing of this repository names the commit now, so the one thing this landing can still give the person is the
         //  object's own name with what to do with it before a maintenance that drops what no reference names takes it.

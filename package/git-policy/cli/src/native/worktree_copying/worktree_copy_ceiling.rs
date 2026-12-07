@@ -130,8 +130,8 @@ impl CopyCeiling {
     /// ```ts
     /// stoppedError(): WorktreeCopyError { return new WorktreeCopyError(this.stoppedSentence()); }
     /// ```
-    pub fn stopped_error(&self) -> crate::worktree_copy_error::WorktreeCopyError {
-        return crate::worktree_copy_error::failure_with_cause(
+    pub fn stopped_error(&self) -> crate::worktree_copying::worktree_copy_error::WorktreeCopyError {
+        return crate::worktree_copying::worktree_copy_error::failure_with_cause(
             self.stopped_sentence().as_str(),
             None,
         );

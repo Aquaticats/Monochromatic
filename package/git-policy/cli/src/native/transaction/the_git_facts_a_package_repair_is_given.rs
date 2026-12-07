@@ -27,19 +27,19 @@
 //! ```
 
 /// The refusal a job of the blocking pool answers with.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// The runner that does a blocking job on the pool or in this thread.
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The real Git and one request it runs.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
 /// The Git child awaited on the runtime.
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// A borrowed and an owned filesystem path.
 use std::path::{
     Path,

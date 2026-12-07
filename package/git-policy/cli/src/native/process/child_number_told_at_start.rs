@@ -83,7 +83,7 @@ impl ChildNumber {
         number: i32,
     ) {
         let descriptor: Option<std::os::fd::OwnedFd> = if self.pinned {
-            crate::member_signalled_through_its_pidfd::pidfd_of(number)
+            crate::process::member_signalled_through_its_pidfd::pidfd_of(number)
         } else {
             None
         };

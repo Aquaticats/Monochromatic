@@ -31,18 +31,18 @@ use super::{
     uncommitted_queries,
     unresolved_query,
 };
-use crate::repository_facts_abort_discard_record::{
-    RECORD_BYTES_READ,
-    read_the_record,
-};
-use crate::repository_facts_abort_discard_worktree_entries::holds_an_entry;
-use crate::rule_abort_operation::OPERATION_STATE_NAMES;
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::OPERATION_STATE_NAMES;
+use crate::command::rule_abort_operation::{
     RESTORED_REVISION_NAMES,
     SEQUENCER_DIRECTORY,
 };
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::test_support::{
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::repo_read::repository_facts_abort_discard_record::{
+    RECORD_BYTES_READ,
+    read_the_record,
+};
+use crate::repo_read::repository_facts_abort_discard_worktree_entries::holds_an_entry;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -369,11 +369,16 @@ fn a_record_that_is_no_regular_file_is_refused_without_waiting() {
 /// A form that aborts no operation asks nothing.
 #[test]
 fn a_form_that_aborts_no_operation_asks_nothing() {
-    let mut facts =
-        crate::repository_facts::git_facts(Path::new(crate::test_support::REAL_GIT), &[], &[]);
-    let answer =
-        crate::repository_facts_abort_discard::abort_discard(&mut facts, GuardedCommand::Stash)
-            .expect("nothing is asked");
+    let mut facts = crate::repo_read::repository_facts::git_facts(
+        Path::new(crate::testing::test_support::REAL_GIT),
+        &[],
+        &[],
+    );
+    let answer = crate::repo_read::repository_facts_abort_discard::abort_discard(
+        &mut facts,
+        GuardedCommand::Stash,
+    )
+    .expect("nothing is asked");
     assert_eq!(answer, AbortDiscard::NothingWaiting);
     assert_eq!(facts.queries, 0, "no Git starts");
 }

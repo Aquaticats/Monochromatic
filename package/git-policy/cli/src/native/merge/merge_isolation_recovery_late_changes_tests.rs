@@ -31,16 +31,16 @@ use super::readings::{
     judged_changes,
     snapshot,
 };
-use crate::merge_isolation_changes::file_identity;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_changes::file_identity;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes,
 /// and the put-back of the files a killed take left beside their paths.
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     install_entries,
     put_back_stranded_takes_awaiting,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -349,7 +349,7 @@ fn a_private_name_no_record_claims_is_never_put_back_on_a_guess() {
     std::fs::rename(ended_location.as_path(), ended.as_path())
         .expect("a take of a merge that ended");
     let mut said: Vec<u8> = Vec::new();
-    crate::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -519,7 +519,7 @@ fn a_take_that_fails_puts_the_files_it_already_took_back() {
     //  files are taken before it.
     std::fs::create_dir(world.repo.join("sealed")).expect("the sealed directory");
     std::fs::write(world.repo.join("sealed/zeta.txt"), b"old zeta\n").expect("the file");
-    let identity: Option<crate::merge_isolation_changes::FileIdentity> =
+    let identity: Option<crate::merge::merge_isolation_changes::FileIdentity> =
         file_identity(world.repo.join("sealed/zeta.txt").as_path());
     let old_oid: String = git_text(
         world.repo.as_path(),
@@ -598,7 +598,7 @@ fn a_write_that_fails_puts_the_files_it_already_took_back() {
     let world: World = world("merge-recovery-write-error");
     let (mut changes, mut judgements): (Vec<Change>, Vec<Judged>) = judged_changes(&world);
     std::fs::write(world.repo.join("zeta.txt"), b"old zeta\n").expect("the file");
-    let identity: Option<crate::merge_isolation_changes::FileIdentity> =
+    let identity: Option<crate::merge::merge_isolation_changes::FileIdentity> =
         file_identity(world.repo.join("zeta.txt").as_path());
     let old_oid: String = git_text(
         world.repo.as_path(),

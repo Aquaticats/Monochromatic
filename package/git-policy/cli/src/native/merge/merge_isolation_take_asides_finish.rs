@@ -21,39 +21,39 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::lazy_runtime::run_on_runtime;
+/// The rename that never replaces.
+use crate::foundation::private_storage::rename_noreplace;
+/// The same rename as a job of the blocking pool,
+/// and what it came to.
+use crate::foundation::rename_that_never_replaces::{
+    TheAnswerOfARename,
+    rename_noreplace_on_the_blocking_pool,
+};
 /// Scanning every readable process for a descriptor on the file about to lose its name.
-use crate::index_lock_holders::{
+use crate::lock::index_lock_holders::{
     HolderEvidence,
     scan_platform_holders_bounded,
 };
-use crate::lazy_runtime::run_on_runtime;
 /// The identity of a file the take read after the rename.
-use crate::merge_isolation_changes::FileIdentity;
+use crate::merge::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,
 /// and the directory every command starts in.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The bytes a path holds as Git reads them,
 /// the proof that no program can write into a file whose last name is about to go,
 /// and the lease that proof rests on.
-use crate::merge_isolation_take_asides_proof::{
+use crate::merge::merge_isolation_take_asides_proof::{
     ProofNothingCanWrite,
     are_the_file_form_of_awaiting,
     the_proof_that_nothing_can_write_into,
 };
-/// The rename that never replaces.
-use crate::private_storage::rename_noreplace;
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-/// The same rename as a job of the blocking pool,
-/// and what it came to.
-use crate::rename_that_never_replaces::{
-    TheAnswerOfARename,
-    rename_noreplace_on_the_blocking_pool,
-};
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::io::Write;
 use std::path::{
     Path,
@@ -83,17 +83,19 @@ pub async fn put_back_awaiting(taken: &[TakenOnDisk]) -> Vec<String> {
         .iter()
         .map(|entry| return (entry.aside.clone(), entry.location.clone()))
         .collect();
-    let moved: Result<Vec<(usize, std::io::Error)>, crate::blocking_job::BlockingJobError> =
-        run_blocking_job_within_the_budget(move || {
-            let mut failed: Vec<(usize, std::io::Error)> = Vec::new();
-            for (index, (aside, location)) in names.iter().enumerate() {
-                if let Err(error) = rename_noreplace(aside.as_path(), location.as_path()) {
-                    failed.push((index, error));
-                }
+    let moved: Result<
+        Vec<(usize, std::io::Error)>,
+        crate::foundation::blocking_job::BlockingJobError,
+    > = run_blocking_job_within_the_budget(move || {
+        let mut failed: Vec<(usize, std::io::Error)> = Vec::new();
+        for (index, (aside, location)) in names.iter().enumerate() {
+            if let Err(error) = rename_noreplace(aside.as_path(), location.as_path()) {
+                failed.push((index, error));
             }
-            return failed;
-        })
-        .await;
+        }
+        return failed;
+    })
+    .await;
     let failed: Vec<(usize, std::io::Error)> = match moved {
         Ok(found) => found,
         // No rename ran, or they may still run: every file is named rather than promised back.
@@ -271,7 +273,7 @@ pub(crate) async fn may_remove_the_aside_awaiting(
     if !scanned.holders.is_empty() {
         return None;
     }
-    crate::service_fault::reach("aside-scanned");
+    crate::service::service_fault::reach("aside-scanned");
     // The proof is a read lease the kernel grants on an opened file, and opening a user's file can wait on a disk, so a job of the
     //  blocking pool asks for it.
     let named: PathBuf = aside.to_path_buf();
@@ -315,7 +317,7 @@ pub async fn restore_what_git_did_not_write_awaiting<W: std::io::Write + ?Sized>
     for entry in taken {
         // The look at the path is a file call that can wait on a disk, so a job of the blocking pool makes it.
         let goes_to: PathBuf = entry.location.clone();
-        let was_free: Result<bool, crate::blocking_job::BlockingJobError> =
+        let was_free: Result<bool, crate::foundation::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 return std::fs::symlink_metadata(goes_to.as_path()).is_err();
             })

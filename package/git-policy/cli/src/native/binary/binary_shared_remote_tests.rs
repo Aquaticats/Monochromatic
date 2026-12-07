@@ -40,7 +40,7 @@ use super::support::{
     stderr_of,
     wrapped,
 };
-use git_policy_cli::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::path::{
     Path,

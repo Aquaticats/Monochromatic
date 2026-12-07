@@ -32,34 +32,34 @@
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-audit.jsonl'), JSON.stringify(entry) + '\n');
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::discard_audit_facts::AuditFact;
-use crate::discard_audit_pins::names_a_copy_on_disk;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::conflict::discard_audit_facts::AuditFact;
+use crate::conflict::discard_audit_pins::names_a_copy_on_disk;
 /// What:
 ///  The outcome word one record carries,
 ///  re-exported so a caller keeps naming it from the module that writes the record.
 /// Why:
-///   Every caller outside this folder spells `crate::discard_audit::AuditOutcome`,
+///   Every caller outside this folder spells `crate::conflict::discard_audit::AuditOutcome`,
 ///  and the word moved into `discard_audit_record.rs` so that file could stop using this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export type { AuditOutcome } from './discard_audit_record.ts';
 /// ```
-pub use crate::discard_audit_record::AuditOutcome;
-use crate::discard_audit_record::{
+pub use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,
     audit_line,
 };
-use crate::log_generations_kept_to_a_bound::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     LogRetention,
 };
-use crate::log_lines_appended_without_a_lock::append_line;
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::worktree_identity::WorktreeIdentity;
-use crate::wrapper_names_old_and_new::DISCARD_AUDIT_LOG;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 use std::path::{

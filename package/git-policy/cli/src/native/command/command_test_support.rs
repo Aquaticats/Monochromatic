@@ -13,7 +13,7 @@
 //! ```
 
 /// Tokenizer types used by the shared synthetic table and the table oracles.
-use crate::command_options::{
+use crate::command::command_options::{
     Arity,
     DEFAULT_MODE,
     OptionError,
@@ -28,7 +28,7 @@ use crate::command_options::{
 /// keeps command fixtures apart from wrapper fixtures in one test process,
 ///  and the runners
 /// also fix `GIT_EDITOR` and close standard input.
-pub(crate) use crate::test_support::{
+pub(crate) use crate::testing::test_support::{
     REAL_GIT,
     remove,
 };
@@ -117,7 +117,7 @@ pub(crate) fn byte_argument(bytes: &[u8]) -> OsString {
 
 /// Create one empty fixture directory owned by this test process and test name.
 pub(crate) fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-command", name);
+    return crate::testing::test_support::fixture_with_prefix("native-command", name);
 }
 
 /// What:
@@ -142,7 +142,8 @@ pub(crate) fn fixture(name: &str) -> PathBuf {
 /// ```
 pub(crate) fn audit_records(common: &Path) -> Vec<serde_json::Value> {
     let text: String =
-        std::fs::read_to_string(common.join(crate::discard_audit::AUDIT_FILE)).unwrap_or_default();
+        std::fs::read_to_string(common.join(crate::conflict::discard_audit::AUDIT_FILE))
+            .unwrap_or_default();
     // Only what a newline ended: `split_inclusive` keeps each newline, so a last piece without one is a partial record.
     return text
         .split_inclusive('\n')
@@ -226,8 +227,8 @@ pub(crate) fn git_with_input(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Owned, so a control that fails while it writes the input leaves no Git waiting for it.
-    let mut child: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("native Git fixture command");
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(&mut command)
+        .expect("native Git fixture command");
     child
         .stdin
         .take()
@@ -239,7 +240,7 @@ pub(crate) fn git_with_input(
 
 /// The repository helper of the unit tests,
 /// with one empty commit on `main`.
-pub(crate) use crate::test_support::repository;
+pub(crate) use crate::testing::test_support::repository;
 
 /// Create a fixture whose repository has `tracked.txt` committed;
 ///  returns the fixture

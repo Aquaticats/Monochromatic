@@ -16,23 +16,25 @@
 //! const stops = await whereThePushStopsAwaiting(git, branchRef, upstream, verdicts, undecided);
 //! ```
 
+/// The verdicts the post-commit gates kept.
+use crate::landing::work_item_holding::BlockedVerdict;
 /// The unchanged ancestry question a reconcile asks the same Git,
 /// awaited here.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     argv,
     is_ancestor_awaiting,
 };
 /// The Git of the queue,
 /// whose questions this face asks as a task of the runtime.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     run_query_awaiting,
 };
 /// What a finished query of the queue's Git answered.
-use crate::bounded_query::QueryOutput;
+use crate::push::bounded_query::QueryOutput;
 /// The decision both faces read,
 /// its parts and the questions that fill them.
-use crate::push_held_back_by_a_blocked_commit::{
+use crate::push::push_held_back_by_a_blocked_commit::{
     Judged,
     Selection,
     WhereThePushStops,
@@ -42,8 +44,6 @@ use crate::push_held_back_by_a_blocked_commit::{
     wants_the_parent_answer,
     wants_the_published_answer,
 };
-/// The verdicts the post-commit gates kept.
-use crate::work_item_holding::BlockedVerdict;
 
 /// What:
 ///  A finished query's output,

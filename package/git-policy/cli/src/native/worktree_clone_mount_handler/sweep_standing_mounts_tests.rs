@@ -25,7 +25,7 @@ use super::{
     is_this_clones_own_mount,
     the_facts_are_a_datasets_own_mount,
 };
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::LookAgainAtSlotRequest;
 use crate::worktree_clone_mount_handler::standing_mount_source_call_refusal::{
     refuse_the_calls,
@@ -158,7 +158,7 @@ fn table_mount(
 /// The mount id the kernel gave the tmpfs at `path`.
 fn mount_number_of(path: &Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::fs_beneath_mount_facts::mount_id_of(&opened)
+    return crate::subvolume::fs_beneath_mount_facts::mount_id_of(&opened)
         .expect("the folder's mount number reads");
 }
 
@@ -166,7 +166,7 @@ fn mount_number_of(path: &Path) -> u64 {
 /// which the mount-source call takes.
 fn unique_number_of(path: &Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::fs_beneath_mount_facts::unique_mount_number_of(&opened)
+    return crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of(&opened)
         .expect("the folder's unique mount number reads");
 }
 
@@ -231,7 +231,7 @@ impl ShapedSlot {
     /// Build one,
     /// with the tmpfs carrying both enforced flags.
     fn build(name: &str) -> Self {
-        let checkout: PathBuf = crate::test_support::fixture(name).join("checkout");
+        let checkout: PathBuf = crate::testing::test_support::fixture(name).join("checkout");
         let slot: PathBuf = checkout.join(".claude").join("worktrees").join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");
         mount_tmpfs(
@@ -579,7 +579,7 @@ fn the_real_poll_is_quiet_until_a_change_and_quiet_again_after_it() {
     ) {
         return;
     }
-    let root: PathBuf = crate::test_support::fixture("standing-poll-quiet");
+    let root: PathBuf = crate::testing::test_support::fixture("standing-poll-quiet");
     let slot: PathBuf = root.join("slot");
     std::fs::create_dir_all(slot.as_path()).expect("the folder is made");
     let watch: LiveMountTableSource = LiveMountTableSource::open();

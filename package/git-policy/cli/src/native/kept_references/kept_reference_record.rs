@@ -25,11 +25,11 @@
 //! await writeIfAbsent(recordPath(commonDir, 'refs/cli-git/kept/7'), { version: 1, reference, commit, batch: 7n, rescued: false, worktree, keptAtMs, why });
 //! ```
 
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use serde_json::{
     Map,
     Value,
@@ -137,9 +137,11 @@ pub fn read_record(
 ) -> Option<KeptReferenceRecord> {
     let path: PathBuf = record_path(common_dir, reference)?;
     // A record that is a named pipe is no record, and it answers at once rather than waiting for a writer.
-    let bytes: Vec<u8> =
-        crate::plain_file::read_plain_file(path.as_path(), crate::plain_file::SMALL_FILE_LIMIT)
-            .ok()?;
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        path.as_path(),
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    )
+    .ok()?;
     let text: &str = std::str::from_utf8(bytes.as_slice()).ok()?;
     let value: Value = serde_json::from_str(text.trim()).ok()?;
     let object: &Map<String, Value> = value.as_object()?;
@@ -256,7 +258,9 @@ pub fn record_a_removals_kept_reference(
     worktree: &std::path::Path,
     now_ms: u128,
 ) {
-    let Some((batch, rescued)) = crate::kept_reference_name::batch_and_rescued_of(reference) else {
+    let Some((batch, rescued)) =
+        crate::kept_references::kept_reference_name::batch_and_rescued_of(reference)
+    else {
         return;
     };
     let record: KeptReferenceRecord = KeptReferenceRecord {
@@ -290,7 +294,7 @@ pub fn record_a_removals_kept_reference(
 /// ```
 pub fn sweep_records_of_references_that_are_gone(
     common_dir: &Path,
-    held: &[crate::kept_references_reading::OneKeptReference],
+    held: &[crate::kept_references::kept_references_reading::OneKeptReference],
     now: u128,
     grace: std::time::Duration,
 ) {
@@ -300,9 +304,10 @@ pub fn sweep_records_of_references_that_are_gone(
     for entry in listing.flatten() {
         let path: std::path::PathBuf = entry.path();
         // A record that is a named pipe sweeps to nothing rather than waiting for a writer.
-        let Ok(bytes) =
-            crate::plain_file::read_plain_file(path.as_path(), crate::plain_file::SMALL_FILE_LIMIT)
-        else {
+        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+            path.as_path(),
+            crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        ) else {
             continue;
         };
         let Ok(value) = serde_json::from_slice::<Value>(bytes.as_slice()) else {
@@ -337,7 +342,7 @@ pub fn sweep_records_of_references_that_are_gone(
 /// const namesOneOf = (held, reference) => held.some((one) => one.reference === reference);
 /// ```
 fn names_one_of(
-    held: &[crate::kept_references_reading::OneKeptReference],
+    held: &[crate::kept_references::kept_references_reading::OneKeptReference],
     reference: &str,
 ) -> bool {
     for one in held {

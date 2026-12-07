@@ -21,13 +21,13 @@
 //! discardRefusalText({ command: 'git merge --abort', paths, baseline }) // 'monochromatic-git-policy-cli: ...'
 //! ```
 
-use crate::repository_facts_abort_discard::DiscardBaseline;
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     operation_name,
 };
-use crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::repo_read::repository_facts_abort_discard::DiscardBaseline;
 
 /// What:
 ///  The command an operation's abort or skip is spelled with.
@@ -261,8 +261,10 @@ pub fn discarded_list(
     staged: &[Vec<u8>],
     conflicted: &[Vec<u8>],
 ) -> String {
-    let union: Vec<Vec<u8>> =
-        crate::repository_facts_abort_discard::both_listings(worktree.to_vec(), staged.to_vec());
+    let union: Vec<Vec<u8>> = crate::repo_read::repository_facts_abort_discard::both_listings(
+        worktree.to_vec(),
+        staged.to_vec(),
+    );
     let mut items: Vec<String> = Vec::<String>::with_capacity(union.len());
     for path in &union {
         let facts: &str = describe_path(

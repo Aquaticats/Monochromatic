@@ -15,9 +15,9 @@
 //! entry('- Date:'); entry(`  ${new Date().toISOString()}`); // ...
 //! ```
 
-use crate::standards_review_input::CAP_LINES;
-use crate::standards_review_request::ROUTE;
-use crate::standards_review_text::on_one_line;
+use crate::standards_review::standards_review_input::CAP_LINES;
+use crate::standards_review::standards_review_request::ROUTE;
+use crate::standards_review::standards_review_text::on_one_line;
 
 /// The label of the line that records a finished review,
 /// and the only place a full object name appears in an entry.

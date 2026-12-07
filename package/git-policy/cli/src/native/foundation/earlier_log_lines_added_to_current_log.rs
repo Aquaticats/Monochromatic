@@ -83,22 +83,24 @@
 
 /// The journal a fold holds,
 /// the round it records and the call that holds it.
-use crate::earlier_log_lines_journal_held_and_recorded::{
+use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
     Round,
     hold_journal,
 };
 /// Whether a program still has the moved log open for writing.
-use crate::file_open_for_write_by_any_process::{
+use crate::foundation::file_open_for_write_by_any_process::{
     WriterCheck,
     writer_check,
 };
 /// The rename that never replaces an existing name,
 /// and the sync that makes a folder's entries durable.
-use crate::private_storage::rename_noreplace;
-use crate::private_storage::sync_directory;
+use crate::foundation::private_storage::{
+    rename_noreplace,
+    sync_directory,
+};
 /// How a fold of one log ended,
 /// and the numbered older copies a log keeps.
-pub use crate::the_lines_of_a_log_compared_and_appended::{
+pub use crate::foundation::the_lines_of_a_log_compared_and_appended::{
     LogFold,
     numbered_copies,
 };
@@ -109,7 +111,7 @@ pub use crate::the_lines_of_a_log_compared_and_appended::{
 /// the append that adds a round,
 /// where it stands,
 /// and the record that leaves it for a later command.
-use crate::the_lines_of_a_log_compared_and_appended::{
+use crate::foundation::the_lines_of_a_log_compared_and_appended::{
     append_block,
     grown_past,
     leave_for_a_later_command,
@@ -119,7 +121,7 @@ use crate::the_lines_of_a_log_compared_and_appended::{
     round_already_added,
 };
 /// The pair of spellings of the log's name.
-use crate::wrapper_names_old_and_new::RenamedName;
+use crate::foundation::wrapper_names_old_and_new::RenamedName;
 /// Paths of the parent folder,
 /// the earlier log,
 /// its moved copy and the journal.

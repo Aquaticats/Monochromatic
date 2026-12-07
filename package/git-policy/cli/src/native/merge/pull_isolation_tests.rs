@@ -2,7 +2,7 @@
 //! which command lines and settings make it a merge the wrapper completes.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

@@ -7,16 +7,16 @@
 //! and what a release of a claim leaves behind.
 
 use super::*;
-use crate::private_storage::create_private_directory;
-use crate::test_support::{
+use crate::foundation::private_storage::create_private_directory;
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     remove,
 };
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_owed_taking::take_the_copy;
-use crate::worktree_copy_owner::CopyOwner;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_owed_taking::take_the_copy;
+use crate::worktree_copying::worktree_copy_owner::CopyOwner;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage_for_add_as,
 };
@@ -129,10 +129,11 @@ fn a_stage_another_live_process_is_filling_is_kept() {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg(THE_HOLD_SECONDS);
     let mut filler: std::process::Child =
-        crate::test_support::spawn_owned_quiet(&mut command).expect("a filler process");
+        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a filler process");
     let filler_pid: i64 = i64::from(filler.id());
-    let owner: CopyOwner = crate::worktree_copy_owner::copy_owner_of_process(filler.id())
-        .expect("the filler's identity");
+    let owner: CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::copy_owner_of_process(filler.id())
+            .expect("the filler's identity");
     let marker: PathBuf = journal_root(common.as_path()).join(format!(
         "{}.{}.taking",
         claim.identifier(),
@@ -245,8 +246,10 @@ fn a_stage_that_cannot_be_removed_is_kept_and_named() {
     // A directory cannot be unlinked from a folder this account cannot write, so the removal's last step is refused.
     std::fs::set_permissions(parent.as_path(), std::fs::Permissions::from_mode(0o500))
         .expect("the folder the stage stands in is read-only");
-    let reaped: Result<Vec<String>, crate::worktree_copy_error::WorktreeCopyError> =
-        reap_abandoned_stages(common.as_path());
+    let reaped: Result<
+        Vec<String>,
+        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+    > = reap_abandoned_stages(common.as_path());
     // The folder is writable again before anything is asserted, so a failure leaves the fixture removable.
     std::fs::set_permissions(parent.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the folder is writable again");
@@ -372,21 +375,21 @@ fn a_stage_reached_through_a_link_above_it_is_kept_and_what_it_holds_stands() {
 #[test]
 fn a_journaled_stage_of_an_add_is_kept_and_says_nothing() {
     let (root, common, destination) = scene("reap-journaled-add-stage");
-    let source: PathBuf = crate::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     std::fs::write(source.join("cache/data"), b"payload").expect("data");
     let claim: StageClaim =
         the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
-    let snapshot = crate::worktree_copy_stage::stage_ignored_snapshot(
-        &crate::test_support::git_context(),
+    let snapshot = crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot(
+        &crate::testing::test_support::git_context(),
         source.as_path(),
         claim.container(),
         &[],
-        &crate::worktree_copy_selection::CopySelection::Ignored,
+        &crate::worktree_copying::worktree_copy_selection::CopySelection::Ignored,
     )
     .expect("staged");
-    let pending = crate::worktree_copy_journal::create_journal(
+    let pending = crate::worktree_copying::worktree_copy_journal::create_journal(
         common.as_path(),
         destination.as_path(),
         &snapshot,
@@ -422,9 +425,9 @@ fn a_stage_folder_a_person_put_a_file_into(
     create_private_directory(container).expect("the stage folder");
     // What: the object this folder is, as the record of its creation names it.
     // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
-    let object =
-        crate::worktree_add_binding::path_identity(container).expect("the folder's identity");
-    crate::worktree_copy_stage_made_object::record_made_at(
+    let object = crate::worktree::worktree_add_binding::path_identity(container)
+        .expect("the folder's identity");
+    crate::worktree_copying::worktree_copy_stage_made_object::record_made_at(
         common,
         container,
         object,
@@ -469,7 +472,9 @@ fn a_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_the_pers
     let record: PathBuf = claim.path.with_extension("add");
     let container: PathBuf = claim.container().to_path_buf();
     let made: PathBuf =
-        crate::worktree_copy_stage_made_object::made_record_beside_claim(claim.path.as_path());
+        crate::worktree_copying::worktree_copy_stage_made_object::made_record_beside_claim(
+            claim.path.as_path(),
+        );
     // The release a swapped add takes, which is the one the creating command runs after its own swap.
     claim.release_unsynced().expect("the release");
     assert!(path.exists(), "the claim stands while its folder does");
@@ -564,21 +569,21 @@ fn a_release_of_a_claim_whose_stage_folder_is_gone_removes_its_records() {
 #[test]
 fn a_release_of_a_claim_a_journal_names_removes_its_records_while_the_folder_stands() {
     let (root, common, destination) = scene("release-over-a-journaled-stage");
-    let source: PathBuf = crate::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     std::fs::write(source.join("cache/data"), b"payload").expect("data");
     let claim: StageClaim =
         the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
-    let snapshot = crate::worktree_copy_stage::stage_ignored_snapshot(
-        &crate::test_support::git_context(),
+    let snapshot = crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot(
+        &crate::testing::test_support::git_context(),
         source.as_path(),
         claim.container(),
         &[],
-        &crate::worktree_copy_selection::CopySelection::Ignored,
+        &crate::worktree_copying::worktree_copy_selection::CopySelection::Ignored,
     )
     .expect("staged");
-    let pending = crate::worktree_copy_journal::create_journal(
+    let pending = crate::worktree_copying::worktree_copy_journal::create_journal(
         common.as_path(),
         destination.as_path(),
         &snapshot,

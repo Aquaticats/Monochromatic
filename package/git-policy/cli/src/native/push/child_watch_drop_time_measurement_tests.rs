@@ -10,16 +10,16 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::child_watch_one_shot_run::output_watched;
-use crate::child_watch_step_bounds_and_errors::StepBound;
-use crate::stopped_git_locks::LockLedger;
-use crate::test_support::{
+use crate::lock::stopped_git_locks::LockLedger;
+use crate::push::child_watch_one_shot_run::output_watched;
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::test_support::{
     SharedSink,
     fixture,
     remove,
     repository,
 };
-use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -108,14 +108,14 @@ fn terms(
 ) -> WatchTerms {
     return WatchTerms {
         limit,
-        cadence: crate::wait_progress::Cadence {
+        cadence: crate::push::wait_progress::Cadence {
             grace: Duration::from_millis(60),
             interval: Duration::from_millis(60),
         },
         notices: Box::new(sink.clone()),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 
@@ -126,9 +126,10 @@ fn terms(
 #[test]
 #[ignore = "a measurement for the handover, not a control"]
 fn measure_how_long_dropping_a_watch_takes() {
-    let mut child: std::process::Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("120").stdin(Stdio::null()))
-            .expect("a child to name");
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("120").stdin(Stdio::null()),
+    )
+    .expect("a child to name");
     let sink: SharedSink = SharedSink::default();
     let mut idle: Vec<u128> = Vec::new();
     let mut in_a_wait: Vec<u128> = Vec::new();
@@ -181,7 +182,10 @@ fn measure_how_long_dropping_a_watch_takes() {
     let root: PathBuf = fixture("drop-time-measurement");
     let repo: PathBuf = repository(root.as_path(), "repo");
     for number in 0..40 {
-        crate::test_support::git(repo.as_path(), &["branch", format!("b{number}").as_str()]);
+        crate::testing::test_support::git(
+            repo.as_path(),
+            &["branch", format!("b{number}").as_str()],
+        );
     }
     let mut sweeps: Vec<u128> = Vec::new();
     for _ in 0..DROPS {

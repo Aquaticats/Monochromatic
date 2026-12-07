@@ -18,20 +18,20 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::hooks_off::StartOwner;
-use crate::transaction_git::GitContext;
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::invocation::hooks_off::StartOwner;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
-use crate::worktree_command_facts::CopyFacts;
 /// The ending every run of this route reports,
 /// re-exported here so a caller keeps naming one module for the route's answers.
-pub use crate::worktree_copy_forward_outcome::ForwardedRun;
-use crate::worktree_copy_forward_outcome::{
+pub use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward_outcome::{
     common_directory,
     run_plain_of,
 };
-use crate::worktree_copy_forward_settled_run::run_settled;
-// What:     `use crate::worktree_copy_forward_the_name_a_removal_freed::{ServedAnswer,
+use crate::worktree_copying::worktree_copy_forward_settled_run::run_settled;
+// What:     `use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::{ServedAnswer,
 //           the_folder_a_served_removal_left};` imports what a served invocation answered, who
 //           answered for the name a removal freed, and the line a folder that no removal of this
 //           program left makes the command answer with.
@@ -44,7 +44,7 @@ use crate::worktree_copy_forward_settled_run::run_settled;
 // import { type ServedAnswer, theFolderAServedRemovalLeft } from './worktree_copy_forward_the_name_a_removal_freed';
 // ```
 #[cfg(unix)]
-use crate::worktree_copy_forward_the_name_a_removal_freed::{
+use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::{
     ServedAnswer,
     the_folder_a_served_removal_left,
 };
@@ -60,22 +60,22 @@ use crate::worktree_copy_forward_the_name_a_removal_freed::{
 // ```ts
 // import { aTypedRemovalOfGitWorkRefused, removeBySubvolume } from './worktree_copy_forward_the_removal_a_command_serves';
 // ```
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
+use crate::worktree::worktree_removal_stops_units::{
+    WorktreeAboutToGo,
+    before_removal,
+    stop_units_of_removed_worktree,
+};
 use crate::worktree_copying::the_slots_cleanliness::TheLiveCleanliness;
 #[cfg(target_os = "linux")]
 use crate::worktree_copying::worktree_copy_forward_the_removal_a_command_serves::{
     a_typed_removal_of_git_work_refused,
     remove_by_subvolume,
 };
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
-use crate::worktree_removal_of_a_bound_clone::{
+use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     BoundSlotRemovalAnswer,
     TheSlotRemoval,
-};
-use crate::worktree_removal_stops_units::{
-    WorktreeAboutToGo,
-    before_removal,
-    stop_units_of_removed_worktree,
 };
 use std::ffi::OsString;
 use std::path::Path;
@@ -168,7 +168,7 @@ pub fn run_forwarded_git(
         copy,
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &stop_units_of_removed_worktree,
         },
         forced_arm,
@@ -260,7 +260,7 @@ pub fn run_forwarded_git_with_its_own_steps(
             if let Some(report) = the_folder_a_served_removal_left(facts, &served) {
                 return ForwardedRun::Failed {
                     stderr: format!("{report}\n"),
-                    code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                    code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
             return served.run;
@@ -409,7 +409,7 @@ fn run_served(
     // failure of a removal that had happened (issue 6648). The answer is made before Git starts, because a forwarded Git
     // writes to this process's own standard error and a line it wrote cannot be unsaid.
     if let Some(answered) =
-        crate::worktree_removal_already_the_state::the_removal_is_already_the_state(facts)
+        crate::worktree_copying::worktree_removal_already_the_state::the_removal_is_already_the_state(facts)
     {
         return answered;
     }

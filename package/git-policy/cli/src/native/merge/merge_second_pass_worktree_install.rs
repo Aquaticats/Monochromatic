@@ -14,7 +14,7 @@
 //! await install(runner, merged, oids); // update-index, then checkout-index, or the stages back
 //! ```
 
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     Conflict,
     GitReply,
     GitRunner,

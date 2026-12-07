@@ -2,11 +2,6 @@
 //! `git worktree repair` names.
 
 use super::*;
-use crate::test_support::{
-    fixture,
-    git,
-    remove,
-};
 use crate::testing::fixture_zfs_binding_record::{
     common_directory_in,
     publish_under,
@@ -15,6 +10,11 @@ use crate::testing::fixture_zfs_binding_record::{
 use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
+};
+use crate::testing::test_support::{
+    fixture,
+    git,
+    remove,
 };
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use std::ffi::OsString;

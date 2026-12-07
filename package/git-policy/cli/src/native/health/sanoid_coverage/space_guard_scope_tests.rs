@@ -15,7 +15,7 @@
 //! expect(answer.outcome.kind).toBe('pass');
 //! ```
 
-use crate::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::CheckOutcome;
 use crate::health::sanoid_coverage::coverage_test_facts::{
     CACHE,
     CONTAINER,

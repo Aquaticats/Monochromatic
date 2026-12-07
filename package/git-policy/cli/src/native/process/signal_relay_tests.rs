@@ -8,16 +8,16 @@
 
 use super::*;
 
-use crate::signal_relay_child_published_to_the_handler::{
+use crate::process::signal_relay_child_published_to_the_handler::{
     CHILD_PUBLISHED,
     publish,
     retire,
 };
-use crate::signal_relay_descriptor::{
+use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     isolated_overlay,
@@ -75,10 +75,12 @@ fn helper_entry() {
     // A body of a control the tests above run here answers its sentences; the guard scenarios answer `None`.
     if let Some(failures) = moved_body(helper_mode.as_str()) {
         // The exit status says the same as the file, so a parent that read only one of them still learns the answer.
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            failures,
-        ));
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                failures,
+            ),
+        );
     }
     if helper_mode == "service" {
         leave_signals_to_the_service();
@@ -149,7 +151,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             unsafe { libc::signal(libc::SIGHUP, libc::SIG_DFL) };
         }
         "relayed-stop" => {
-            let _cleared = crate::signal_relay_relayed_stop::take();
+            let _cleared = crate::process::signal_relay_relayed_stop::take();
             let guard: SignalGuard = SignalGuard::install().expect("the relay's handler installs");
             // SAFETY: `raise` sends one signal to this thread, whose handler notes the stop and returns; no child is published.
             let raised: libc::c_int = unsafe { libc::raise(libc::SIGTERM) };
@@ -157,12 +159,13 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
                 failures.push(String::from("the stop was sent"));
             }
             let mine: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
-            let stopped: Option<(i32, Option<i32>)> = crate::service_client_interrupted::stop();
+            let stopped: Option<(i32, Option<i32>)> =
+                crate::service::service_client_interrupted::stop();
             if stopped != Some((libc::SIGTERM, Some(mine))) {
                 failures.push(format!("the wait is told which signal the person sent, and the process the kernel named as its sender: {stopped:?}"));
             }
             drop(guard);
-            if crate::signal_relay_relayed_stop::take().is_some() {
+            if crate::process::signal_relay_relayed_stop::take().is_some() {
                 failures.push(String::from("one stop is applied once"));
             }
             PENDING[1].store(0, std::sync::atomic::Ordering::SeqCst);
@@ -245,8 +248,8 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
                     unsafe { libc::pthread_kill(waiting_thread, libc::SIGUSR1) };
                 }
             });
-            let told: crate::child_number_told_at_start::ChildNumber =
-                crate::child_number_told_at_start::ChildNumber::not_started();
+            let told: crate::process::child_number_told_at_start::ChildNumber =
+                crate::process::child_number_told_at_start::ChildNumber::not_started();
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 bound: None,
@@ -263,7 +266,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             }
         }
         "service-stop" => {
-            use crate::stop_of_the_service_noticed_by_its_children::{
+            use crate::process::stop_of_the_service_noticed_by_its_children::{
                 Settled,
                 prepare_to_notice,
                 record_from_a_signal_handler,
@@ -291,7 +294,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             });
             match joined {
                 Ok((Err(error), Settled::Completely)) => {
-                    if !crate::child_watch::is_ended_by_stop(&error) {
+                    if !crate::push::child_watch::is_ended_by_stop(&error) {
                         failures.push(format!("a stopped step has no outcome: {error}"));
                     }
                 }
@@ -322,7 +325,7 @@ fn failures_of_the_moved_body(mode: &str) -> Vec<String> {
     let root: PathBuf = fixture(format!("signal-{mode}").as_str());
     let helper: Child = spawn_helper(mode, root.as_path());
     let failures: Vec<String> =
-        crate::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
+        crate::testing::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
     remove(root.as_path());
     return failures;
 }
@@ -370,7 +373,7 @@ fn helper_command(
         }
         // Real Git committing into a repository whose pre-commit hook holds the commit open.
         "commit" => {
-            let mut built: Command = Command::new(crate::test_support::REAL_GIT);
+            let mut built: Command = Command::new(crate::testing::test_support::REAL_GIT);
             built
                 .arg("commit")
                 .arg("--allow-empty")
@@ -422,13 +425,15 @@ fn spawn_helper(
         (MODE_VAR, std::ffi::OsStr::new(mode)),
         (DIR_VAR, directory.as_os_str()),
     ];
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: "process::signal_relay::tests::helper_entry",
-        environment: environment.as_slice(),
-        standard_output: std::process::Stdio::null(),
-        standard_error: std::process::Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: "process::signal_relay::tests::helper_entry",
+            environment: environment.as_slice(),
+            standard_output: std::process::Stdio::null(),
+            standard_error: std::process::Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// Send one signal from this test process,
@@ -558,12 +563,12 @@ fn hold_the_relay_statics() -> std::sync::MutexGuard<'static, ()> {
 /// The step this control starts is refused when the service's stop was recorded in this process,
 /// and that stop belongs to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::process_wide_state_child_test_support`),
+/// (`crate::testing::process_wide_state_child_test_support`),
 /// as issue 6531 found.
 #[cfg(unix)]
 #[test]
 fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published",
         || {
@@ -572,8 +577,8 @@ fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
             PENDING[1].store(libc::SIGTERM, std::sync::atomic::Ordering::SeqCst);
             let mut command: Command = Command::new("sleep");
             command.arg("30");
-            let told: crate::child_number_told_at_start::ChildNumber =
-                crate::child_number_told_at_start::ChildNumber::not_started();
+            let told: crate::process::child_number_told_at_start::ChildNumber =
+                crate::process::child_number_told_at_start::ChildNumber::not_started();
             let outcome: ChildOutcome = run_on_runtime(run_relayed(
                 &mut command,
                 true,
@@ -635,7 +640,8 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
     // Owned, so a control that failed before it ended its child does not leave it running.
-    let mut child: Child = crate::test_support::spawn_owned(&mut command).expect("sleep starts");
+    let mut child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("sleep starts");
     let published: bool = publish(child.id());
     assert!(published, "the child is published");
     assert!(
@@ -799,23 +805,29 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
         (MODE_VAR, std::ffi::OsStr::new("terminal")),
         (DIR_VAR, directory.as_os_str()),
     ];
-    let helper: Child = crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: "process::signal_relay::tests::helper_entry",
-        environment: environment.as_slice(),
-        standard_input: std::process::Stdio::from(slave_owned.try_clone().expect("slave clone")),
-        standard_output: std::process::Stdio::from(slave_owned.try_clone().expect("slave clone")),
-        standard_error: std::process::Stdio::from(slave_owned),
-        takes_its_own_session: true,
-        // SAFETY: between fork and exec only async-signal-safe calls run: `setsid` and `ioctl` on descriptor 0.
-        before_the_exec: Some(Box::new(|| {
-            unsafe {
-                libc::setsid();
-                libc::ioctl(0, libc::TIOCSCTTY, 0);
-            }
-            return Ok(());
-        })),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    let helper: Child = crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: "process::signal_relay::tests::helper_entry",
+            environment: environment.as_slice(),
+            standard_input: std::process::Stdio::from(
+                slave_owned.try_clone().expect("slave clone"),
+            ),
+            standard_output: std::process::Stdio::from(
+                slave_owned.try_clone().expect("slave clone"),
+            ),
+            standard_error: std::process::Stdio::from(slave_owned),
+            takes_its_own_session: true,
+            // SAFETY: between fork and exec only async-signal-safe calls run: `setsid` and `ioctl` on descriptor 0.
+            before_the_exec: Some(Box::new(|| {
+                unsafe {
+                    libc::setsid();
+                    libc::ioctl(0, libc::TIOCSCTTY, 0);
+                }
+                return Ok(());
+            })),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
     return (master_file, helper);
 }
 
@@ -826,7 +838,7 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
 #[test]
 fn term_during_a_held_pre_commit_ends_git_and_reports_143() {
     let root: PathBuf = fixture("signal-commit");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     executable(
         repo.join(".git").join("hooks").join("pre-commit").as_path(),
         format!("#!/bin/sh\ntouch '{}/started'\nsleep 5\n", root.display()).as_bytes(),
@@ -885,12 +897,12 @@ fn an_inherited_ignore_is_not_replaced_by_the_guard() {
 /// The step this control starts is refused when the service's stop was recorded in this process,
 /// and that stop belongs to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::process_wide_state_child_test_support`),
+/// (`crate::testing::process_wide_state_child_test_support`),
 /// as issue 6531 found.
 #[cfg(target_os = "linux")]
 #[test]
 fn waiting_ends_at_the_childs_exit_and_reports_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "waiting_ends_at_the_childs_exit_and_reports_it",
         || {
@@ -898,8 +910,8 @@ fn waiting_ends_at_the_childs_exit_and_reports_it() {
             command.arg("1");
             // The clock starts before the child does, so a host that starts the waiting late cannot shorten what is measured.
             let started: Instant = Instant::now();
-            let told: crate::child_number_told_at_start::ChildNumber =
-                crate::child_number_told_at_start::ChildNumber::not_started();
+            let told: crate::process::child_number_told_at_start::ChildNumber =
+                crate::process::child_number_told_at_start::ChildNumber::not_started();
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 bound: None,

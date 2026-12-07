@@ -27,7 +27,7 @@
 /// so this hook prints nothing for a panic a caller expects,
 /// and the two calls that guard one,
 /// which the program's callers keep naming through this file.
-pub use crate::call_catching_panics::{
+pub use crate::foundation::call_catching_panics::{
     panics_are_expected_here,
     while_panics_are_expected,
 };

@@ -29,43 +29,43 @@
 //! ```
 
 /// The entry of the process runtime that a synchronous caller takes.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The words a carry that could not write now prints,
 /// and the line a step of the merge that stopped prints.
-use crate::merge_isolation_apply_findings::a_carry_that_stopped;
+use crate::merge::merge_isolation_apply_findings::a_carry_that_stopped;
 /// The writes of the carry itself.
-use crate::merge_isolation_carry_apply::{
+use crate::merge::merge_isolation_carry_apply::{
     LockWait,
     carry,
 };
 /// What Git's own update left at each path the merge changes.
-use crate::merge_isolation_carry_landed::LandedFile;
+use crate::merge::merge_isolation_carry_landed::LandedFile;
 /// The lines a carry prints about the paths it carried,
 /// and everything one carry did.
-use crate::merge_isolation_carry_notice::{
+use crate::merge::merge_isolation_carry_notice::{
     Report,
     report_lines,
 };
 /// The person's work as the capture recorded it.
-use crate::merge_isolation_carry_parts::Capture;
-use crate::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The paths the merge changes,
 /// and what Git's own update left at each of them.
-use crate::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_changes::Change;
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The record of the merge whose own path this is.
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// Whether the branch was built on this merge.
-use crate::merge_isolation_recovery::is_ancestor_awaiting;
+use crate::merge::merge_isolation_recovery::is_ancestor_awaiting;
 /// The person's work carried onto the branch as it is now.
-use crate::merge_isolation_recovery_carry::carry_onto_awaiting;
+use crate::merge::merge_isolation_recovery_carry::carry_onto_awaiting;
 /// The commit the branch names now.
-use crate::merge_isolation_recovery_reads::resolve_commit_awaiting;
+use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
 /// The place a recovery step runs in.
-use crate::merge_isolation_recovery_steps::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_steps::RecoveryPlace;
 /// The merge as one round resolved it.
-use crate::merge_isolation_run_types::Plan;
+use crate::merge::merge_isolation_run_types::Plan;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -251,7 +251,7 @@ async fn after_the_carry_awaiting(
     }
     // A branch that is not built on this merge is one this command may not write over: the record keeps the person's bytes and the
     //  command that owns the moved checkout puts them back.
-    let answer: Result<bool, crate::merge_isolation_recovery_record::MergeRefusal> =
+    let answer: Result<bool, crate::merge::merge_isolation_recovery_record::MergeRefusal> =
         is_ancestor_awaiting(place, root, intent.new_oid.as_str(), tip.as_str()).await;
     let built_on_it: bool = match answer {
         Ok(found) => found,

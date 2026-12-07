@@ -28,12 +28,12 @@
 //! const held = openThePath(slot); const watches = sameObject(recorded, held) ? 'same' : 'blind';
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_of,
     open_root,
 };
-use crate::shell_quote::shell_quote;
+use crate::worktree::shell_quote::shell_quote;
 use std::path::Path;
 
 /// What:

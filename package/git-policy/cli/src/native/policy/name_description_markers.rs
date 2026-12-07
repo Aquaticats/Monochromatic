@@ -18,7 +18,7 @@
 //! hasSpecificityMarker({ description: 'fix/gh009', words: ['fix', 'gh009'] }); // true
 //! ```
 
-use crate::name_description_thresholds::{
+use crate::policy::name_description_thresholds::{
     CONTINUOUS_SUFFIX,
     MIN_NO_VOWEL_WORD_LENGTH,
     MIN_WORD_COUNT,

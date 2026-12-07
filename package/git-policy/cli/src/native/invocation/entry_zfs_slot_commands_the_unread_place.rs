@@ -16,16 +16,16 @@
 //! const ending = unplacedRefusalOf(command, printedSoFar); // undefined leaves it to Git
 //! ```
 
-use crate::action::Action;
+use crate::invocation::action::Action;
 /// The ending a refusal is,
 /// and the one sentence builder the slot glue prints refusals through.
-use crate::entry_zfs_slot_commands::{
+use crate::invocation::entry_zfs_slot_commands::{
     refusal_action,
     worktree_subcommand,
 };
 /// The command Git will run,
 /// after alias expansion.
-use crate::forwarded_command::ResolvedCommand;
+use crate::invocation::forwarded_command::ResolvedCommand;
 
 /// What:
 ///  The three `git worktree` commands whose pass reads a slot,
@@ -101,7 +101,7 @@ fn names_a_place_of_its_own(command: &ResolvedCommand) -> bool {
         .unwrap_or(&[])
         .iter()
         .any(|token| {
-            return crate::global_arguments::names_the_place_the_command_acts(
+            return crate::invocation::global_arguments::names_the_place_the_command_acts(
                 token.as_encoded_bytes(),
             );
         });

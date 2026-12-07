@@ -20,7 +20,7 @@ use super::*;
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     spawn_owned_quiet,
 };
@@ -118,7 +118,7 @@ fn note_for(
     // ```ts
     // const identity = processBirthIdentity(pid); // 'linux:8423337'
     // ```
-    let identity: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let identity: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("the birth identity is readable")
         .expect("the process is there");
     // What: `identity_of_birth` spells that birth the way the note and a lock's record both spell it:
@@ -129,7 +129,7 @@ fn note_for(
     // ```ts
     // const written = identityOfBirth(identity);
     // ```
-    let written: String = crate::lock_holder_records::identity_of_birth(identity.as_str());
+    let written: String = crate::lock::lock_holder_records::identity_of_birth(identity.as_str());
     // What: `format!` builds the note's text and `write` makes the file.
     // Why: the door reads a note's text, so the control writes the text the service writes.
     //
@@ -321,7 +321,7 @@ fn a_service_without_a_handle_is_not_signalled() {
     // ```ts
     // refuseTheNextDescriptors(1);
     // ```
-    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
         Ended::Unproven {
@@ -378,7 +378,7 @@ fn a_note_that_names_no_living_process_is_gone() {
         note.as_path(),
         format!(
             "{pid} {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000000")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a note of a birth that is not this process's");

@@ -27,18 +27,18 @@
 //! ```
 
 /// The line a command writes when a record cannot be written or removed.
-use crate::diagnostic_log::warn;
-/// A short,
-/// stable key for one text.
-use crate::merge_isolation_take_aside_names::name_key;
+use crate::foundation::diagnostic_log::warn;
 /// Exclusive,
 /// synced,
 /// private files and directories.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory,
     sync_directory,
     write_exclusive_synced,
 };
+/// A short,
+/// stable key for one text.
+use crate::merge::merge_isolation_take_aside_names::name_key;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

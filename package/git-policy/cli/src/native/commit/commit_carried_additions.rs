@@ -34,17 +34,25 @@
 //! const entries = readIndex(commitIndex); entries.push(...carried); publishUnsynced(writeIndex(entries), realIndexTimes);
 //! ```
 
+/// The name this step's own work is recorded under,
+/// and the note that records it.
+use crate::commit::prepare_work_spans::{
+    INDEX_CARRIED_WRITE,
+    note_span,
+};
+/// The one read of a private file.
+use crate::foundation::private_storage::read_regular_file;
 /// The whole file of an index,
 /// read into entries and written back:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
-use crate::index_full::{
+use crate::index::index_full::{
     FullEntry,
     parse_full_index,
 };
 /// The write that reproduces what Git's own `do_write_index` writes,
 /// with the trailer the format's own checksum is.
-use crate::index_full_write::{
+use crate::index::index_full_write::{
     Trailer,
     checksum_of,
     write_full_index,
@@ -55,28 +63,20 @@ use crate::index_full_write::{
 /// the rename over the private one,
 /// and no flush,
 /// because the private index is this commit's scratch copy.
-use crate::index_reset_publish::publish_unsynced;
+use crate::index::index_reset_publish::publish_unsynced;
 /// The nine stat fields one index entry records,
 /// which is what a carried entry takes from the real index.
-use crate::index_stat::StatData;
-/// The name this step's own work is recorded under,
-/// and the note that records it.
-use crate::prepare_work_spans::{
-    INDEX_CARRIED_WRITE,
-    note_span,
-};
-/// The one read of a private file.
-use crate::private_storage::read_regular_file;
+use crate::index::index_stat::StatData;
 /// The index reader whose refusals are this write's:
 /// a split index,
 /// a sparse index,
 /// and an extension this crate does not read are each a file Git alone may rewrite.
-use crate::repo_read_index::parse_index;
+use crate::repo_read::repo_read_index::parse_index;
 /// The repository's object format,
 /// which decides that length.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The object-name length the file's trailer takes.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// The order two paths are compared in.
 use std::cmp::Ordering;
 /// `Path` is a borrowed filesystem path.

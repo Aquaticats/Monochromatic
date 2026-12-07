@@ -21,6 +21,29 @@
 //! // const findings = await policy.check({ context });
 //! ```
 
+/// The add-explicit rule core,
+///  its question and the measurement it reads.
+use crate::command::rule_add_explicit::{
+    BULK_ADD_CODE,
+    StagedSelection,
+    add_explicit_question,
+    decide_add_explicit,
+    pathspec_spellings,
+};
+/// The require-root rule core.
+use crate::command::rule_require_root::{
+    NOT_AT_ROOT_CODE,
+    RequireRootDecision,
+    RequireRootFacts,
+    RequireRootVerdict,
+    decide_require_root,
+    resolve_require_root,
+};
+/// The dependent-version check over the candidate state.
+use crate::dependent_version::policy_dependent_version::{
+    DependentCheck,
+    check_dependent_version,
+};
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -34,98 +57,75 @@
 /// import { decideRequireRoot, resolveRequireRoot } from './rule_require_root.ts';
 /// ```
 /// The tool-cache entries exempt from the linked-worktree enforcement.
-use crate::effective_target::ToolCacheDirectory;
+use crate::invocation::effective_target::ToolCacheDirectory;
 /// The guarded decision about the command Git will really run,
 /// alias expansion included.
-use crate::guarded_forwarded_command::{
+use crate::invocation::guarded_forwarded_command::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
 /// The Markdown autofix check,
 ///  its state and the linter the executable gives it.
-use crate::markdown_linter::embedded_linter;
+use crate::markdown::markdown_linter::embedded_linter;
+use crate::markdown::policy_markdown::{
+    MarkdownState,
+    check_markdown,
+    markdown_state,
+};
 /// The branch-worktree-only check,
 /// one policy of its own file.
-use crate::policy_branch_worktree::check_branch_worktree;
+use crate::policy::policy_branch_worktree::check_branch_worktree;
 /// The optional catalog-specifier check over candidates.
-use crate::policy_catalog_specifiers::check_catalog_specifiers;
+use crate::policy::policy_catalog_specifiers::check_catalog_specifiers;
 /// What the lifecycle offers content policies,
 ///  and its prepared candidates.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
-/// The dependent-version check over the candidate state.
-use crate::policy_dependent_version::{
-    DependentCheck,
-    check_dependent_version,
-};
 /// The engine's check interface,
 ///  findings and outcomes.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyChecks,
     PolicyOutcome,
 };
 /// The built-in final-newline check over candidates.
-use crate::policy_final_newline::check_final_newline;
+use crate::policy::policy_final_newline::check_final_newline;
 /// The forbidden-strings check,
 ///  its settings and its scanner.
-use crate::policy_forbidden_strings::{
+use crate::policy::policy_forbidden_strings::{
     ScannerSettings,
     ScannerState,
     check_forbidden_strings,
     default_scanner_settings,
     unloaded_scanner,
 };
-use crate::policy_markdown::{
-    MarkdownState,
-    check_markdown,
-    markdown_state,
-};
 /// The name-description check,
 /// one policy of its own file.
-use crate::policy_name_description::check_name_description;
+use crate::policy::policy_name_description::check_name_description;
 /// The typed policy identities.
-use crate::policy_registry::PolicyId;
+use crate::policy::policy_registry::PolicyId;
 /// The optional root-context check over candidates.
-use crate::policy_root_context::check_root_context;
+use crate::policy::policy_root_context::check_root_context;
 /// The lifecycle points.
-use crate::policy_trigger::Trigger;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// Where a command runs,
-///  and the directory Git works in.
-use crate::repository_location::{
-    RepositoryLocation,
-    effective_directory,
-};
-/// The add-explicit rule core,
-///  its question and the measurement it reads.
-use crate::rule_add_explicit::{
-    BULK_ADD_CODE,
-    StagedSelection,
-    add_explicit_question,
-    decide_add_explicit,
-    pathspec_spellings,
-};
-/// The require-root rule core.
-use crate::rule_require_root::{
-    NOT_AT_ROOT_CODE,
-    RequireRootDecision,
-    RequireRootFacts,
-    RequireRootVerdict,
-    decide_require_root,
-    resolve_require_root,
-};
+use crate::policy::policy_trigger::Trigger;
 /// The three answers the checks of this folder give,
 /// which the policies below and the checks below share.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     fact_unavailable,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
+/// Where a command runs,
+///  and the directory Git works in.
+use crate::repo_read::repository_location::{
+    RepositoryLocation,
+    effective_directory,
+};
 /// The worktree's top level.
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -186,7 +186,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
     /// The limits of the folder of saved copies,
     /// from `discardedCopies` in `monochromatic-git-policy-cli.config.jsonc`.
-    pub discarded_limits: crate::discarded_prune::Limits,
+    pub discarded_limits: crate::conflict::discarded_prune::Limits,
     /// The candidates once a content policy prepared them,
     ///  shared by every later one.
     pub content: ContentState,
@@ -219,12 +219,13 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  a `!` alias reads its shell's directory from there,
     ///  and a `worktree add` or `remove` reads its destination from there.
     ///  A caller that starts elsewhere names that directory instead.
-    pub start_directory: crate::start_directory::StartDirectory,
+    pub start_directory: crate::foundation::start_directory::StartDirectory,
     /// The branches the push's destination reported,
     ///  when this invocation discovered the push's updates;
     ///  the LFS upload plan answers the tracking refs' question from them,
     ///  so a typed push opens no connection of its own for it.
-    pub push_destination: Option<crate::lfs_destination_confirms_tracking_refs::DestinationHeads>,
+    pub push_destination:
+        Option<crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads>,
 }
 
 /// What:
@@ -250,7 +251,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
     arguments: Vec<OsString>,
     candidates: LifecycleContent,
     allowed_worktree_dirs: Vec<ToolCacheDirectory>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> ShippedChecks<F> {
     return ShippedChecks {
         can_apply_patches: false,
@@ -260,7 +261,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         arguments,
         candidates,
         allowed_worktree_dirs,
-        discarded_limits: crate::discarded_prune::Limits::default(),
+        discarded_limits: crate::conflict::discarded_prune::Limits::default(),
         content: ContentState::new(),
         scanner_settings: default_scanner_settings(),
         scanner: unloaded_scanner(),
@@ -442,7 +443,7 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
             }
             PolicyId::LinkedWorktreeOnly => {
                 let forwarded: GuardedForwarded = guarded_forwarded(self);
-                return crate::policy_linked_worktree::check_linked_worktree(
+                return crate::policy::policy_linked_worktree::check_linked_worktree(
                     &mut self.facts,
                     &forwarded,
                     self.allowed_worktree_dirs.as_slice(),

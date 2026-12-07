@@ -59,8 +59,7 @@
 //! await unloadKey(encrypted); await sweep('two'); await loadKey(encrypted); await sweep('two'); // item 5
 //! ```
 
-use git_policy_cli::fs_beneath_mount_facts::mount_id_of;
-use git_policy_cli::lazy_runtime::run_on_runtime;
+use git_policy_cli::foundation::lazy_runtime::run_on_runtime;
 use git_policy_cli::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -70,6 +69,7 @@ use git_policy_cli::start_probe::probe_record::{
     RECORD_KIND,
     RECORD_VERSION,
 };
+use git_policy_cli::subvolume::fs_beneath_mount_facts::mount_id_of;
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     HoldCloneSlotRequest,

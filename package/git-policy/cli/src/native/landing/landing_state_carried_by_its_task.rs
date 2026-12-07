@@ -28,10 +28,10 @@
 //! await landing.run(new LandingState(), () => landTheBatch());
 //! ```
 
-use crate::index_lock_evidence::LockMetadata;
-use crate::service_durable_syncs::SyncFigure;
-use crate::service_durable_the_background_sync_thread::Pending;
-use crate::service_index_prestage_the_markers_made_ahead::Slot;
+use crate::landing::service_durable_syncs::SyncFigure;
+use crate::landing::service_durable_the_background_sync_thread::Pending;
+use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
+use crate::lock::index_lock_evidence::LockMetadata;
 use std::cell::{
     Cell,
     RefCell,
@@ -161,7 +161,7 @@ pub fn in_a_landing<Output>(body: impl FnOnce() -> Output) -> Output {
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), || {
-        return crate::current_step_record::with_the_next_write_named(body);
+        return crate::foundation::current_step_record::with_the_next_write_named(body);
     });
     return output;
 }
@@ -190,7 +190,9 @@ pub fn in_a_landing_with<Arguments, Output>(
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), move || {
-        return crate::current_step_record::with_the_next_write_named_with(arguments, body);
+        return crate::foundation::current_step_record::with_the_next_write_named_with(
+            arguments, body,
+        );
     });
     return output;
 }
@@ -209,7 +211,8 @@ pub async fn in_a_landing_task<Output>(
     future: impl std::future::Future<Output = Output>
 ) -> Output {
     // The record's slot is entered inside the landing's own scope, so one call starts both.
-    let inside_the_record = crate::current_step_record::with_the_next_write_named_awaiting(future);
+    let inside_the_record =
+        crate::foundation::current_step_record::with_the_next_write_named_awaiting(future);
     return LANDING.scope(LandingState::new(), inside_the_record).await;
 }
 

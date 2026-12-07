@@ -17,7 +17,7 @@
 /// a few names,
 /// then a count.
 /// The finding event and its rendering.
-use crate::policy_events::{
+use crate::policy::policy_events::{
     PolicyEvent,
     render_policy_events,
 };
@@ -83,7 +83,7 @@ pub fn conflict_finding(
              back with `git merge --ff-only merge-work` here); or resolve in a clean checkout of the repository; or \
              rebase or adjust {reference} so that it no longer conflicts.",
             paths.join(", "),
-            quoted_reference = crate::shell_quote::shell_quote(reference.as_bytes())
+            quoted_reference = crate::worktree::shell_quote::shell_quote(reference.as_bytes())
         ),
     );
 }

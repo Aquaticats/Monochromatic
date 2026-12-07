@@ -171,9 +171,11 @@ fn words_of(printed: &str) -> Vec<Vec<u8>> {
     // command.arg('-c').arg(script);
     // ```
     command.arg("-c").arg(script.as_str());
-    let output =
-        crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING)
-            .expect("bash runs within the ceiling");
+    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        WORDS_CEILING,
+    )
+    .expect("bash runs within the ceiling");
     assert!(
         output.status.success(),
         "{printed} is no command text bash reads: {}",
@@ -266,7 +268,7 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
 fn through_a_shell(printed: &str) -> std::process::Output {
     let mut command: Command = Command::new("bash");
     command.arg("-c").arg(printed);
-    return crate::captured_child_run_to_its_end::output_of_within_bound(
+    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     )
@@ -280,10 +282,10 @@ fn through_a_shell(printed: &str) -> std::process::Output {
 /// under a fixture it removes afterwards.
 #[test]
 fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_like() {
-    let root: std::path::PathBuf = crate::test_support::fixture("shell-quote-operand");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("shell-quote-operand");
     let repository: std::path::PathBuf = root.join("real");
-    crate::test_support::git(root.as_path(), &["init", "--quiet", "real"]);
-    crate::test_support::git(
+    crate::testing::test_support::git(root.as_path(), &["init", "--quiet", "real"]);
+    crate::testing::test_support::git(
         repository.as_path(),
         &[
             "commit",
@@ -294,7 +296,7 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
             "--no-verify",
         ],
     );
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "--", "-rf"],
     );
@@ -349,7 +351,7 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
         !folder.exists(),
         "the worktree the printed command named is gone"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 //region The control that asks every real shell for every kind of word
@@ -473,8 +475,10 @@ fn version_of(shell: &str) -> Option<String> {
     // ```
     let mut command: Command = Command::new(shell);
     command.arg("--version");
-    let answer =
-        crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING);
+    let answer = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        WORDS_CEILING,
+    );
     // What: the answer, or `None` where the program is not on this machine at all.
     // Why:  a missing shell is a shell to name as skipped, not a finding about the form.
     //
@@ -576,7 +580,7 @@ fn bytes_a_shell_hands_a_program(
     } else {
         command.arg("-c").arg(script.as_str());
     }
-    return crate::captured_child_run_to_its_end::output_of_within_bound(
+    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     );
@@ -593,7 +597,7 @@ fn bytes_a_shell_hands_a_program(
 /// const hexadecimalOf = (bytes: Buffer): string => bytes.toString('hex');
 /// ```
 fn hexadecimal_of(bytes: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

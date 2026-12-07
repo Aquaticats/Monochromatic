@@ -13,20 +13,20 @@
 //! function readOutside(path, label) { const file = open(path); /* compare the name before and after the read */ }
 //! ```
 
-use crate::fs_beneath::open_file_at;
-use crate::worktree_attributes::parse_attribute_lines;
-use crate::worktree_clean_content::ContentJudge;
-use crate::worktree_clean_content::{
+use crate::subvolume::fs_beneath::open_file_at;
+use crate::worktree::worktree_attributes::parse_attribute_lines;
+use crate::worktree::worktree_clean_content::ContentJudge;
+use crate::worktree::worktree_clean_content::{
     ATTRIBUTES_LIMIT,
     CONTENT_LIMIT,
 };
-use crate::worktree_clean_content_attribute_file_identity::{
+use crate::worktree::worktree_clean_content_attribute_file_identity::{
     identity_at_path,
     identity_beneath,
     identity_of,
 };
-use crate::worktree_clean_content_attribute_sources::AttributeFile;
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_clean_content_attribute_sources::AttributeFile;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::ffi::OsStr;
 use std::os::unix::fs::{
     MetadataExt,
@@ -202,7 +202,7 @@ impl<'a> ContentJudge<'a> {
         // if (bounded && !stampIsSettled([metadata.ctime, metadata.ctimeNsec])) return undefined;
         // ```
         if self.budget.is_some()
-            && !crate::worktree_copy_stage_leaf_copying::stamp_is_settled((
+            && !crate::worktree_copying::worktree_copy_stage_leaf_copying::stamp_is_settled((
                 metadata.ctime(),
                 metadata.ctime_nsec(),
             ))

@@ -58,16 +58,11 @@
 //! const removal = clearAfterDroppedBatch(git, repository, seq) // 'removed' | 'left'
 //! ```
 
-use crate::service_journal::{
-    OPEN_EXTENSION,
-    batch_path,
-};
-use crate::service_land_context::LandContext;
-use crate::service_protocol::CommitRequest;
+use crate::landing::service_land_context::LandContext;
 /// What:
 ///  The names and the reader of a reference's value that this file serves,
 /// declared beside it and kept at the paths its callers already name.
-pub(crate) use crate::service_scratch_ref_names_and_values::{
+pub(crate) use crate::landing::service_scratch_ref_names_and_values::{
     RefValue,
     ScratchRefRemoval,
     kept_ref,
@@ -76,11 +71,16 @@ pub(crate) use crate::service_scratch_ref_names_and_values::{
     value_of,
     value_of_awaiting,
 };
-use crate::service_scratch_ref_names_and_values::{
+use crate::landing::service_scratch_ref_names_and_values::{
     left,
     write_ref,
 };
-use crate::transaction_git::{
+use crate::service::service_journal::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_git::{
     GitContext,
     NO_REFLOG_SETTING,
 };
@@ -184,7 +184,7 @@ pub(crate) fn clear_after_dropped_batch(
             crate::service_log!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
-                crate::service_timing::in_the_repository_at(repository)
+                crate::service::service_timing::in_the_repository_at(repository)
             );
         }
     }
@@ -206,7 +206,7 @@ pub(crate) fn clear_after_dropped_batch(
         crate::service_log!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
-            crate::service_timing::in_the_repository_at(repository)
+            crate::service::service_timing::in_the_repository_at(repository)
         );
         return ScratchRefRemoval::Removed;
     }

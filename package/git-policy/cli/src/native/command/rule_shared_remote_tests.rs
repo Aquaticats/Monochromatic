@@ -26,7 +26,7 @@ use super::{
     SharedRemoteWrite,
     shared_remote_write,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_status,
@@ -37,7 +37,7 @@ use crate::command_test_support::{
 };
 /// The refusal text,
 ///  whose words the README has to carry too.
-use crate::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
 /// A linked worktree's shared configuration file is what the real-Git facts below read.
 use std::path::{
     Path,
@@ -557,7 +557,7 @@ fn the_readme_documents_what_the_refusal_recommends() {
 ///  so the refusal is one decision and a shell alias reaches it too.
 #[test]
 fn the_guard_decides_the_shared_remote_write() {
-    use crate::rule_linked_worktree::{
+    use crate::command::rule_linked_worktree::{
         LinkedWorktreeDecision,
         decide_linked_worktree,
     };

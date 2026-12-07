@@ -28,9 +28,9 @@
 //! addedByTheWrapper(admin, worktree)                     // false when no record, or one naming another path
 //! ```
 
-use crate::hooks_path_values::without_the_terminator;
-use crate::private_storage::write_private_file_unsynced;
-use crate::worktree_registration_proof::{
+use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::health::hooks_path_values::without_the_terminator;
+use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     read_record_here,
     registration_of,
@@ -101,7 +101,7 @@ pub fn record_or_log(
     let Err(reason) = record(common_dir, worktree) else {
         return;
     };
-    crate::diagnostic_log::warn(TAG, format!("this worktree is not recorded as one the wrapper made, so no later command removes it by itself: {reason}").as_str());
+    crate::foundation::diagnostic_log::warn(TAG, format!("this worktree is not recorded as one the wrapper made, so no later command removes it by itself: {reason}").as_str());
 }
 
 /// What:

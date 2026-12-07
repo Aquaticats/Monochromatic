@@ -21,7 +21,7 @@ use super::super::the_route_places::TheRoutePlaces;
 /// The read a control judges.
 use super::the_live_boot;
 /// The check a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };

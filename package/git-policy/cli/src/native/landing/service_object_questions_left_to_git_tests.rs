@@ -11,11 +11,11 @@
 //! ```
 
 use super::*;
-use crate::recording_git::{
+use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
@@ -200,7 +200,7 @@ fn commit_bytes_answers_with_the_commit_git_reads() {
             git_output(repo.as_path(), &["cat-file", "commit", older.as_str()]).stdout;
         assert_eq!(
             commit_bytes(
-                &crate::test_support::git_context(),
+                &crate::testing::test_support::git_context(),
                 repo.as_path(),
                 older.as_str()
             ),
@@ -221,7 +221,7 @@ fn commit_bytes_answers_with_the_commit_git_reads() {
         let absent: String = "1".repeat(older.len());
         assert_eq!(
             commit_bytes(
-                &crate::test_support::git_context(),
+                &crate::testing::test_support::git_context(),
                 repo.as_path(),
                 absent.as_str()
             ),
@@ -242,7 +242,7 @@ fn objects_missing_sees_a_blob_a_subtree_names() {
     for (kind, repo) in both_kinds(root.as_path()) {
         let common_dir: PathBuf = repo.join(".git");
         let (tree, blob) = a_tree_with_one_blob(repo.as_path());
-        let context = crate::test_support::git_context();
+        let context = crate::testing::test_support::git_context();
         assert_eq!(
             objects_missing(
                 &context,
@@ -450,7 +450,7 @@ fn object_missing_sees_a_gone_commit_git_built() {
             repo.as_path(),
             &["commit-tree", tree.as_str(), "-m", "built"],
         );
-        let context = crate::test_support::git_context();
+        let context = crate::testing::test_support::git_context();
         assert!(
             !object_missing(&context, repo.as_path(), built.as_str()),
             "{kind}: the commit is present"
@@ -481,7 +481,7 @@ fn built_commits_missing_asks_every_commit() {
     for (kind, repo) in both_kinds(root.as_path()) {
         let (_older, head) = last_two(repo.as_path());
         let absent: String = "2".repeat(head.len());
-        let context = crate::test_support::git_context();
+        let context = crate::testing::test_support::git_context();
         assert!(
             !built_commits_missing(&context, repo.as_path(), &[head.as_str()]),
             "{kind}: the commit is present"
@@ -502,7 +502,7 @@ fn built_commits_missing_asks_every_commit() {
 /// as the service's landing entry begins it:
 /// the bytes a commit read before it are not answered from.
 fn begin_a_landing() {
-    crate::landing_state_carried_by_its_task::forget_the_commits_read_by_an_earlier_landing();
+    crate::landing::landing_state_carried_by_its_task::forget_the_commits_read_by_an_earlier_landing();
 }
 
 /// A landing asks Git once for a commit it reads twice,
@@ -513,7 +513,7 @@ fn a_landing_reads_a_commit_once() {
     let repo: PathBuf = a_declined_repository(root.as_path(), "reftable");
     let (_older, head) = last_two(repo.as_path());
     let (context, log) = recording_context(root.as_path());
-    let answer: Vec<u8> = crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    let answer: Vec<u8> = crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         begin_a_landing();
         let first: Vec<u8> = commit_bytes(&context, repo.as_path(), head.as_str()).expect("read");
         let second: Vec<u8> = commit_bytes(&context, repo.as_path(), head.as_str()).expect("read");
@@ -553,7 +553,7 @@ fn a_landing_does_not_answer_with_the_commits_an_earlier_landing_read() {
     let (_older, head) = last_two(repo.as_path());
     let (context, log) = recording_context(root.as_path());
     // One scope around both landings, which is the one the service's loop enters.
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         begin_a_landing();
         let first: Vec<u8> = commit_bytes(&context, repo.as_path(), head.as_str()).expect("read");
         begin_a_landing();
@@ -596,7 +596,7 @@ fn a_question_whose_input_file_cannot_be_made_is_not_an_answer() {
     // A regular file where the repository's scratch directory belongs: no file can be made there.
     let blocked: PathBuf = root.join("not-a-directory");
     std::fs::write(blocked.as_path(), "x").expect("file");
-    let context = crate::test_support::git_context();
+    let context = crate::testing::test_support::git_context();
     assert_eq!(
         objects_missing(&context, repo.as_path(), blocked.as_path(), TWO_NAMES),
         None,
@@ -618,7 +618,7 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
     let repo: PathBuf = a_declined_repository(root.as_path(), "files");
     // The repository is made here, before the child's file-size limit exists, and the child asks the question in it.
     let status: std::process::ExitStatus =
-        crate::file_size_limit_child_test_support::run_child_under_file_size_limit(
+        crate::testing::file_size_limit_child_test_support::run_child_under_file_size_limit(
             "landing::service_object_questions_left_to_git::tests::child_asks_the_objects_question_under_a_file_size_limit",
             A_CUT_WRITE_LIMIT,
             root.as_path(),
@@ -629,7 +629,7 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
     );
     let scratch: PathBuf = repo
         .join(".git")
-        .join(crate::scratch_location::REPOSITORY_SCRATCH_NAME);
+        .join(crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME);
     let left: Vec<String> = match std::fs::read_dir(scratch.as_path()) {
         Ok(listing) => listing
             .flatten()
@@ -658,12 +658,14 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
 #[ignore = "started as a child process, under a file-size limit, by the control beside it"]
 fn child_asks_the_objects_question_under_a_file_size_limit() {
     let root: PathBuf = PathBuf::from(
-        std::env::var_os(crate::file_size_limit_child_test_support::LIMITED_DIRECTORY_VARIABLE)
-            .expect("directory"),
+        std::env::var_os(
+            crate::testing::file_size_limit_child_test_support::LIMITED_DIRECTORY_VARIABLE,
+        )
+        .expect("directory"),
     );
     let repo: PathBuf = root.join("files");
     let common_dir: PathBuf = repo.join(".git");
-    let context = crate::test_support::git_context();
+    let context = crate::testing::test_support::git_context();
     assert_eq!(
         objects_missing(&context, repo.as_path(), common_dir.as_path(), TWO_NAMES),
         None,

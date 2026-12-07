@@ -19,13 +19,13 @@
 //! ```
 
 /// What the command is handed.
-use crate::commit_command_input::CommitCommand;
+use crate::commit::commit_command_input::CommitCommand;
 /// The `-C` tokens are dropped from the global options Git starts with,
 /// because the directory already holds what they moved.
-use crate::global_arguments::without_directory_changes;
+use crate::invocation::global_arguments::without_directory_changes;
 /// The transaction Git wrapper,
 ///  whose context the directory changes are taken out of.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

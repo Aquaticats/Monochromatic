@@ -26,16 +26,16 @@
 //! const intact = addsOnlyPresentObjects(commitName, tipName); // false: ask Git
 //! ```
 
-use crate::config_snapshot::ConfigSnapshot;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::{
+use crate::config::config_snapshot::ConfigSnapshot;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
     name_length,
     to_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     CommitFields,
     MODE_GITLINK,
     TreeEntry,
@@ -43,7 +43,7 @@ use crate::repo_read_tree::{
     parse_commit,
     parse_tree,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -64,7 +64,7 @@ const TREE_DEPTH_LIMIT: usize = 256;
 /// the release executable counts nothing.
 #[cfg(test)]
 fn note_name_step() {
-    crate::landing_state_carried_by_its_task::with_the_landing_state(|state| {
+    crate::landing::landing_state_carried_by_its_task::with_the_landing_state(|state| {
         state.name_steps.set(state.name_steps.get() + 1)
     });
 }
@@ -76,7 +76,7 @@ fn note_name_step() {}
 /// The name comparisons the proofs of this landing have made so far.
 #[cfg(test)]
 pub(crate) fn name_steps() -> u64 {
-    return crate::landing_state_carried_by_its_task::with_the_landing_state(|state| {
+    return crate::landing::landing_state_carried_by_its_task::with_the_landing_state(|state| {
         return state.name_steps.get();
     });
 }
@@ -320,8 +320,9 @@ fn content_git_reads(
     repository: &Path,
     commit: &str,
 ) -> Option<CommitContent> {
-    let bytes: Vec<u8> =
-        crate::service_object_questions_left_to_git::commit_bytes(git, repository, commit)?;
+    let bytes: Vec<u8> = crate::landing::service_object_questions_left_to_git::commit_bytes(
+        git, repository, commit,
+    )?;
     let fields = parse_commit(bytes.as_slice(), format_of(commit))?;
     return Some(CommitContent {
         parents: hex_of_parents(&fields.parents),

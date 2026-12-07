@@ -19,9 +19,9 @@ use super::{
     check_generated_config,
     generated_config,
 };
-use git_policy_cli::config_parse::parse_config;
-use git_policy_cli::config_schema::CliGitConfig;
-use git_policy_cli::policy_registry::{
+use git_policy_cli::config::config_parse::parse_config;
+use git_policy_cli::config::config_schema::CliGitConfig;
+use git_policy_cli::policy::policy_registry::{
     PolicyId,
     Severity,
 };

@@ -24,7 +24,7 @@
 //! const heldByOlderRelease = await legacyLockIsHeld(admin); // false when absent, free or not a plain file
 //! ```
 
-use crate::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_error::MigrateError;
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::io::AsRawFd;
 use std::path::{
@@ -35,7 +35,7 @@ use std::path::{
 /// The journal's own name,
 /// its shape and its text,
 /// and the clock reading it records.
-pub use crate::worktree_convert_journal_text::{
+pub use crate::worktree::worktree_convert_journal_text::{
     JOURNAL_NAME,
     Journal,
     Phase,
@@ -44,7 +44,7 @@ pub use crate::worktree_convert_journal_text::{
 };
 /// The writing and the reading of the journal file,
 /// and the sweep of a temporary file a killed write left.
-pub use crate::worktree_convert_journal_writes::{
+pub use crate::worktree::worktree_convert_journal_writes::{
     TEMPORARY_PREFIX,
     io_step,
     sweep_temporary_files,

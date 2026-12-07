@@ -22,40 +22,40 @@
 //! await runOrdered({ items: destinations, workers, work: confirmEachDestination, onEvent: keepConfirmedUntilTheFirstFailure });
 //! ```
 
+/// The sink a worker writes a line to.
+use crate::foundation::line_sink::LineSink;
+/// The ordered runner's work and event traits,
+/// and the event it reports.
+use crate::foundation::parallel_runner::{
+    Event,
+    OrderedEvents,
+    OrderedWork,
+};
 /// The probe's Git runner,
 /// its bounded queries and its environment.
-use crate::auto_push_single_flight::PushGit;
-/// The sink a worker writes a line to.
-use crate::line_sink::LineSink;
+use crate::push::auto_push_single_flight::PushGit;
 /// Why a manual push's scope could not be established,
 /// as the cause its hint is chosen by.
-use crate::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_cause::ManualPushCause;
 /// The block Git's own report printed for one destination,
 /// and one update in it.
-use crate::manual_push_porcelain::{
+use crate::push::manual_push_porcelain::{
     PorcelainBlock,
     PorcelainUpdate,
 };
 /// The probe's Git arguments,
 /// and the answer of one query of them.
-use crate::manual_push_probe_arguments::answer;
+use crate::push::manual_push_probe_arguments::answer;
 /// One destination's confirmation,
 /// and the step that confirms it.
-use crate::manual_push_probe_confirmation::{
+use crate::push::manual_push_probe_confirmation::{
     ConfirmedDestination,
     confirm_group,
 };
 /// The probe's failure type and the way a failure is built.
-use crate::manual_push_probe_error::{
+use crate::push::manual_push_probe_error::{
     ManualPushProbeError,
     probe_error,
-};
-/// The ordered runner's work and event traits,
-/// and the event it reports.
-use crate::parallel_runner::{
-    Event,
-    OrderedEvents,
-    OrderedWork,
 };
 /// Owned OS strings for the probe's Git arguments.
 use std::ffi::OsString;

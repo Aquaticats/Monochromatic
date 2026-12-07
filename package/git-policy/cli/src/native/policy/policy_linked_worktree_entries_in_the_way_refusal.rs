@@ -21,23 +21,10 @@
 //! //   => a rejection naming ['b.txt'], or undefined
 //! ```
 
-/// The record of every decision,
-/// and the facts a record may carry.
-use crate::discard_audit::{
-    AuditOutcome,
-    record_audit_with_facts,
-};
-/// The named facts a record of an exemption carries.
-use crate::discard_audit_facts::AuditFact;
-/// The engine's findings and outcomes and the rejection every refusal shares.
-use crate::policy_engine::PolicyOutcome;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_location::RepositoryLocation;
 /// The guarded rule core,
 /// its two texts,
 /// and the tree a form writes.
-use crate::rule_linked_worktree::{
+use crate::command::rule_linked_worktree::{
     GuardedCommand,
     LINKED_WORKTREE_REQUIRED_CODE,
     TargetTree,
@@ -45,7 +32,20 @@ use crate::rule_linked_worktree::{
     ignored_file_message,
     untracked_file_message,
 };
-use crate::the_answers_a_policy_gives;
+/// The record of every decision,
+/// and the facts a record may carry.
+use crate::conflict::discard_audit::{
+    AuditOutcome,
+    record_audit_with_facts,
+};
+/// The named facts a record of an exemption carries.
+use crate::conflict::discard_audit_facts::AuditFact;
+/// The engine's findings and outcomes and the rejection every refusal shares.
+use crate::policy::policy_engine::PolicyOutcome;
+use crate::policy::the_answers_a_policy_gives;
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
 use std::ffi::OsString;
 
 /// What:

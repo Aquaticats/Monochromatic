@@ -8,8 +8,8 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::landing_state_carried_by_its_task::in_a_landing_task;
-use crate::test_support::{
+use crate::landing::landing_state_carried_by_its_task::in_a_landing_task;
+use crate::testing::test_support::{
     fixture,
     git_context,
     open_descriptors,
@@ -32,7 +32,7 @@ fn a_query_awaited_on_the_runtime_gives_gits_answer() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let request: GitRequest = GitRequest::new(repo.as_path(), &["rev-parse", "--show-toplevel"]);
-    let output: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let output: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_awaiting(&context, &request).await;
     })
     .expect("the runtime")
@@ -54,10 +54,11 @@ fn the_synchronous_face_of_the_same_query_is_refused_from_inside_the_runtime() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let request: GitRequest = GitRequest::new(repo.as_path(), &["rev-parse", "--show-toplevel"]);
-    let refused: std::io::Result<GitOutput> = crate::lazy_runtime::run_on_runtime(async {
-        return crate::transaction_git::run_git(&context, &request);
-    })
-    .expect("the runtime");
+    let refused: std::io::Result<GitOutput> =
+        crate::foundation::lazy_runtime::run_on_runtime(async {
+            return crate::transaction::transaction_git::run_git(&context, &request);
+        })
+        .expect("the runtime");
     let error: std::io::Error = refused.expect_err(
         "a step that is ended at its ceiling registers its pipes by entering the runtime",
     );
@@ -79,7 +80,7 @@ fn an_input_awaited_on_the_runtime_reaches_git_and_comes_back_hashed() {
     let mut hashing: GitRequest =
         GitRequest::new(repo.as_path(), &["hash-object", "-w", "--stdin"]);
     hashing.input = Some(b"content\n".to_vec());
-    let hashed: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let hashed: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(&context, &hashing).await;
     })
     .expect("the runtime")
@@ -90,7 +91,7 @@ fn an_input_awaited_on_the_runtime_reaches_git_and_comes_back_hashed() {
     );
     let mut large: GitRequest = GitRequest::new(repo.as_path(), &["hash-object", "--stdin"]);
     large.input = Some(vec![b'x'; 4 * 1024 * 1024]);
-    let big: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let big: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(&context, &large).await;
     })
     .expect("the runtime")
@@ -111,13 +112,13 @@ fn a_failure_awaited_on_the_runtime_names_the_command() {
         repo.as_path(),
         &["rev-parse", "--verify", "--quiet", "refs/heads/none"],
     );
-    let output: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let output: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_awaiting(&context, &missing).await;
     })
     .expect("the runtime")
     .expect("rev-parse runs");
     assert_eq!(output.code, Some(1));
-    let failure: GitFailure = crate::lazy_runtime::run_on_runtime(async {
+    let failure: GitFailure = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(
             &context,
             &GitRequest::new(
@@ -147,7 +148,7 @@ fn a_branch_write_awaited_in_a_landing_task_moves_the_ref() {
     let root: PathBuf = fixture("transaction-git-awaiting-branch-write");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let head: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let head: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(
             &context,
             &GitRequest::new(repo.as_path(), &["rev-parse", "HEAD"]),
@@ -161,7 +162,7 @@ fn a_branch_write_awaited_in_a_landing_task_moves_the_ref() {
         repo.as_path(),
         &["update-ref", "refs/heads/landed-here", commit.as_str()],
     );
-    let written: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let written: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return in_a_landing_task(async {
             return run_git_checked_awaiting(&context, &moving).await;
         })
@@ -170,7 +171,7 @@ fn a_branch_write_awaited_in_a_landing_task_moves_the_ref() {
     .expect("the runtime")
     .expect("update-ref");
     assert!(written.succeeded(), "{}", written.error_text());
-    let moved: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let moved: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(
             &context,
             &GitRequest::new(repo.as_path(), &["rev-parse", "refs/heads/landed-here"]),
@@ -187,12 +188,12 @@ fn a_branch_write_awaited_in_a_landing_task_moves_the_ref() {
 /// which a piped step that was never read would show.
 ///  The table `/proc/self/fd` lists is every thread's,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's thread opens or closes a descriptor beside the count
 /// (issue 6545).
 #[test]
 fn a_run_leaves_no_descriptor_open() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_run_leaves_no_descriptor_open",
         || {
@@ -200,7 +201,7 @@ fn a_run_leaves_no_descriptor_open() {
             let repo: PathBuf = repository(root.as_path(), "repo");
             let context: GitContext = git_context();
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
-            let warm: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+            let warm: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
                 return run_git_awaiting(
                     &context,
                     &GitRequest::new(repo.as_path(), &["status", "--short"]),
@@ -212,7 +213,7 @@ fn a_run_leaves_no_descriptor_open() {
             assert!(warm.succeeded(), "{}", warm.error_text());
             let before: usize = open_descriptors();
             for _run in 0..2 {
-                let status: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+                let status: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
                     return run_git_awaiting(
                         &context,
                         &GitRequest::new(repo.as_path(), &["status", "--short"]),
@@ -252,7 +253,7 @@ fn a_branch_write_of_the_landing_asked_of_the_synchronous_face_inside_the_runtim
     let root: PathBuf = fixture("transaction-git-awaiting-sync-branch-write");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let head: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let head: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(
             &context,
             &GitRequest::new(repo.as_path(), &["rev-parse", "HEAD"]),
@@ -272,16 +273,16 @@ fn a_branch_write_of_the_landing_asked_of_the_synchronous_face_inside_the_runtim
             commit.as_str(),
         ],
     );
-    let written: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let written: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return in_a_landing_task(async {
-            return crate::transaction_git::run_git(&context, &moving);
+            return crate::transaction::transaction_git::run_git(&context, &moving);
         })
         .await;
     })
     .expect("the runtime")
     .expect("the synchronous face of a branch write runs from inside the runtime");
     assert!(written.succeeded(), "{}", written.error_text());
-    let moved: GitOutput = crate::lazy_runtime::run_on_runtime(async {
+    let moved: GitOutput = crate::foundation::lazy_runtime::run_on_runtime(async {
         return run_git_checked_awaiting(
             &context,
             &GitRequest::new(

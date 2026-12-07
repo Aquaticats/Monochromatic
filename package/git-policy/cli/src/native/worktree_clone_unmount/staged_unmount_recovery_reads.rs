@@ -31,8 +31,8 @@ use super::staging_calls::{
     StagingCallRefusal,
     StagingCalls,
 };
-use crate::diagnostic_log::debug;
-use crate::fs_mount_options::MountFacts;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::ffi::OsStr;
 use std::path::Path;
 

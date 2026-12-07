@@ -53,26 +53,26 @@
 //! installTheIndex(admin, seed, cloned.stats, written, hashLength); // throws a reason
 //! ```
 
-use crate::parallel_budget::HostResources;
-use crate::side_by_side_on_the_runtime::AJob;
-use crate::subvolume_index::StatFields;
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clean_stat_verdicts::StatEntry;
-use crate::worktree_clone_entries::clone_with_entries;
-use crate::worktree_clone_entry::{
+use crate::foundation::parallel_budget::HostResources;
+use crate::foundation::side_by_side_on_the_runtime::AJob;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clone_entries::clone_with_entries;
+use crate::worktree::worktree_clone_entry::{
     Seams,
     do_nothing,
 };
 #[cfg(any(test, feature = "measurement-routes"))]
-pub(crate) use crate::worktree_clone_index::install_the_index;
-pub use crate::worktree_clone_paths::Created;
-pub(crate) use crate::worktree_clone_paths::Directories;
-use crate::worktree_clone_slices::{
+pub(crate) use crate::worktree::worktree_clone_index::install_the_index;
+pub use crate::worktree::worktree_clone_paths::Created;
+pub(crate) use crate::worktree::worktree_clone_paths::Directories;
+use crate::worktree::worktree_clone_slices::{
     clone_in_slices,
     clone_worker_count,
 };
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashMap;
 #[cfg(any(test, feature = "measurement-routes"))]
 use std::collections::HashSet;
@@ -222,7 +222,9 @@ pub fn leftover_report(
         "{} entries the clones created stay in {}{example}; the checkout that completes the worktree overwrites the tracked ones, and `git -C {} status` lists any other as untracked",
         created.len(),
         destination.display(),
-        crate::shell_quote::operand_under_a_dot_slash(destination.as_os_str().as_encoded_bytes())
+        crate::worktree::shell_quote::operand_under_a_dot_slash(
+            destination.as_os_str().as_encoded_bytes()
+        )
     );
 }
 

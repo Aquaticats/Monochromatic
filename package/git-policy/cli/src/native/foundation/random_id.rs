@@ -52,7 +52,7 @@ pub fn format_uuid_v4(bytes: [u8; 16]) -> String {
             text.push('-');
         }
         // Each byte is two digits, from the crate's one encoder of bytes as hexadecimal (`hexadecimal_of_bytes.rs`).
-        crate::hexadecimal_of_bytes::write_hexadecimal(&mut text, *byte);
+        crate::foundation::hexadecimal_of_bytes::write_hexadecimal(&mut text, *byte);
     }
     return text;
 }

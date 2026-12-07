@@ -13,18 +13,18 @@
 //! probeArgs({ globalPrefix, args }); await git(['remote', 'get-url', '--push', '--all', remote]);
 //! ```
 
-/// The probe's Git runner and its bounded queries.
-use crate::auto_push_single_flight::{
-    PushGit,
-    run_query,
-};
 /// The push's own reading of its destination.
-use crate::command_options::{
+use crate::command::command_options::{
     Boundary,
     DEFAULT_MODE,
     parse_options,
 };
-use crate::command_push::PUSH_TABLE;
+use crate::command::command_push::PUSH_TABLE;
+/// The probe's Git runner and its bounded queries.
+use crate::push::auto_push_single_flight::{
+    PushGit,
+    run_query,
+};
 /// Owned OS strings for the probe's Git arguments.
 use std::ffi::OsString;
 
@@ -71,7 +71,10 @@ pub fn probe_arguments(
     let insertion = separator.unwrap_or(post_subcommand.len());
     let mut arguments: Vec<OsString> = global_prefix.to_vec();
     for setting in [
-        format!("core.hooksPath={}", crate::hooks_off::NO_HOOKS_DIRECTORY),
+        format!(
+            "core.hooksPath={}",
+            crate::invocation::hooks_off::NO_HOOKS_DIRECTORY
+        ),
         String::from("hook.pre-push.enabled=false"),
         String::from("core.abbrev=no"),
     ] {

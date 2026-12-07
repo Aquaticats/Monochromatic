@@ -18,7 +18,7 @@ fn quiet(line: &str) -> Child {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::test_support::spawn_owned(&mut command).expect("the stand-in starts");
+    return crate::testing::test_support::spawn_owned(&mut command).expect("the stand-in starts");
 }
 
 /// The number this host names one child by,

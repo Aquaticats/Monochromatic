@@ -16,7 +16,7 @@
 //! const isForeign = (instance, gitDir) => instance !== undefined && instanceOf(gitDir) !== instance;
 //! ```
 
-use crate::service_instance::instance_of;
+use crate::service::service_instance::instance_of;
 use std::path::Path;
 
 /// Whether `git_dir` belongs to an instance other than `instance`.

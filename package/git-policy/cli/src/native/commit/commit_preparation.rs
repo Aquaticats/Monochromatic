@@ -21,26 +21,26 @@
 /// Private file write for the journal record.
 /// Journal record shape and its encoder.
 /// Invocation capture facts the shadow was built from.
-use crate::capture_invocation::InvocationCapture;
-use crate::forwarding::git_command;
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::invocation::forwarding::git_command;
 /// The hooks-off value Git is given again after the caller's options.
-use crate::hooks_off::NO_HOOKS_DIRECTORY;
+use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::hooks_off::StartOwner;
+use crate::invocation::hooks_off::StartOwner;
+use crate::process::signal_relay::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
 /// The shadow request every shadow command of the wrapper is made of.
-use crate::shadow_git::{
+use crate::shadow::shadow_git::{
     git_dir_option,
     shadow_request,
 };
-use crate::signal_relay::SignalGuard;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -177,10 +177,12 @@ fn native_commit_arguments(
     //  beside it. The configuration options the caller wrote stay, because they are the person's settings for the commit.
     let own_globals: Vec<OsString> = request.global_args.to_vec();
     let mut arguments: Vec<OsString> =
-        crate::repository_selection::without_repository_selection(own_globals.as_slice());
+        crate::invocation::repository_selection::without_repository_selection(
+            own_globals.as_slice(),
+        );
     arguments.push(git_dir_option(request.shadow));
     let configuration: Vec<OsString> =
-        crate::native_commit_configuration::native_commit_configuration(
+        crate::commit::native_commit_configuration::native_commit_configuration(
             request.capture.layout.config_snapshot.as_ref(),
             request.scratch,
         )
@@ -235,7 +237,7 @@ pub fn run_native_commit(
         context,
         cwd,
         request,
-        crate::native_commit_waiting_notice::scratch_ceiling(),
+        crate::commit::native_commit_waiting_notice::scratch_ceiling(),
     );
 }
 
@@ -276,15 +278,18 @@ pub fn run_native_commit_within(
     }
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
-    let step: String = crate::add_timing::git_step_label(arguments.as_slice());
-    let cadence: crate::wait_progress::Cadence =
-        crate::transaction_git::watch_terms_of(crate::child_class::ChildClass::Object, false)
-            .cadence;
-    let snapshot: Option<&crate::config_snapshot::ConfigSnapshot> =
+    let step: String = crate::worktree::add_timing::git_step_label(arguments.as_slice());
+    let cadence: crate::push::wait_progress::Cadence =
+        crate::transaction::transaction_git::watch_terms_of(
+            crate::push::child_class::ChildClass::Object,
+            false,
+        )
+        .cadence;
+    let snapshot: Option<&crate::config::config_snapshot::ConfigSnapshot> =
         request.capture.layout.config_snapshot.as_ref();
-    let notice: crate::native_commit_waiting_notice::NativeCommitNotice =
-        crate::native_commit_waiting_notice::NativeCommitNotice::start_within(
-            crate::native_commit_waiting_notice::NoticeStart {
+    let notice: crate::commit::native_commit_waiting_notice::NativeCommitNotice =
+        crate::commit::native_commit_waiting_notice::NativeCommitNotice::start_within(
+            crate::commit::native_commit_waiting_notice::NoticeStart {
                 snapshot,
                 commit_arguments: request.commit_args,
                 cadence,
@@ -292,7 +297,9 @@ pub fn run_native_commit_within(
                 // The writer thread this sink belongs to is abandoned when a reader stops draining, so the sink is the
                 //  descriptor itself: `std::io::stderr()` is one lock for the whole process, and the commit's own reports
                 //  would wait behind a notice holding it (`standard_error_descriptor.rs`).
-                sink: Box::new(crate::standard_error_descriptor::StandardErrorDescriptor),
+                sink: Box::new(
+                    crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
+                ),
             },
         );
     let began: std::time::Instant = std::time::Instant::now();
@@ -302,23 +309,28 @@ pub fn run_native_commit_within(
     //  child is the one that waits and says so (`wait_ceilings::SCRATCH_COMMIT_STEP_STALL_CEILING`).
     // The stand-aside is one decision the two share (`scratch_step_stall_decided_once.rs`), so neither can end the step at
     //  the usual ceiling after the other has stood aside, and the words name the bound that really ended it.
-    let duty: crate::signal_relay::CeilingDuty<'_> = crate::signal_relay::CeilingDuty {
-        told: notice.step_number(),
-        bound: notice
-            .ceiling_that_applies()
-            .map(crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of),
-        while_held: notice.lines_for_the_wait(),
-        stall: Some(notice.the_stall_decided_once()),
-    };
+    let duty: crate::process::signal_relay::CeilingDuty<'_> =
+        crate::process::signal_relay::CeilingDuty {
+            told: notice.step_number(),
+            bound: notice.ceiling_that_applies().map(
+                crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings::of,
+            ),
+            while_held: notice.lines_for_the_wait(),
+            stall: Some(notice.the_stall_decided_once()),
+        };
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
-    let the_stall: crate::scratch_step_stall_decided_once::TheStall =
+    let the_stall: crate::commit::scratch_step_stall_decided_once::TheStall =
         notice.the_stall_decided_once().state();
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
     // the signing program ran below the step is there too, so a long step names no work the person's terminal did and no
     // line the notice could not hand to a reader that stopped reading.
-    crate::transaction_step_durations::note_step(step.as_str(), began, began.elapsed());
-    let mut facts: crate::scratch_commit_step::ScratchStepFacts = notice.finish();
+    crate::transaction::transaction_step_durations::note_step(
+        step.as_str(),
+        began,
+        began.elapsed(),
+    );
+    let mut facts: crate::commit::scratch_commit_step::ScratchStepFacts = notice.finish();
     // One record of a stop, whoever ended the step first: the notice's own thread, or the wait that owns the child.
     if let Ok((_outcome, Some(stop))) = &finished
         && facts.stopped_after.is_none()
@@ -333,16 +345,16 @@ pub fn run_native_commit_within(
             facts.stall_ceiling = facts.stall_ceiling.or(Some(stall.bound));
             if matches!(
                 stall.why,
-                crate::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
+                crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
             ) && facts.held_after_ceiling.is_none()
             {
                 facts.held_after_ceiling = Some(stall.stood_aside_after);
             }
         }
     }
-    let the_stop: Option<crate::scratch_step_stop_words::ScratchStepStop> =
-        crate::scratch_step_stop_record::the_stop_of_the_step(
-            crate::scratch_step_stop_record::TheEnforcersOfAStep {
+    let the_stop: Option<crate::commit::scratch_step_stop_words::ScratchStepStop> =
+        crate::commit::scratch_step_stop_record::the_stop_of_the_step(
+            crate::commit::scratch_step_stop_record::TheEnforcersOfAStep {
                 facts: &facts,
                 the_waits_stop: match &finished {
                     Ok((_outcome, stop)) => stop.as_ref(),
@@ -350,17 +362,17 @@ pub fn run_native_commit_within(
                 },
                 the_stall: &the_stall,
                 the_usual_ceiling: ceiling,
-                signs: crate::native_commit_waiting_notice::signs_commit(
+                signs: crate::commit::native_commit_waiting_notice::signs_commit(
                     snapshot,
                     request.commit_args,
                 ),
             },
         );
-    crate::scratch_commit_step::note_scratch_step(facts);
+    crate::commit::scratch_commit_step::note_scratch_step(facts);
     if let Some(stop_of_the_step) = the_stop {
         let bound_that_ended_it: std::time::Duration =
             stop_of_the_step.bound_that_ended_it.the_bound();
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "runNativeCommit",
             format!(
                 "the scratch git commit was stopped after {} ms at the bound of {} ms",
@@ -370,27 +382,27 @@ pub fn run_native_commit_within(
             .as_str(),
         );
         // A step the ceiling ended never exited by itself, so the note carries its name and no status.
-        crate::git_step_failure::note_failed_step(step.as_str(), None);
+        crate::commit::git_step_failure::note_failed_step(step.as_str(), None);
         return Err(PreparationError::Git(GitFailure(
-            crate::scratch_step_stop_words::stop_words(stop_of_the_step),
+            crate::commit::scratch_step_stop_words::stop_words(stop_of_the_step),
         )));
     }
     let (outcome, _no_ceiling): (
-        crate::forwarding::ChildOutcome,
-        Option<crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        crate::invocation::forwarding::ChildOutcome,
+        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ) = match finished {
         Ok(ended) => ended,
         // The step never started, so the note carries its name and no status, as every other step that cannot start does.
         Err(error) => {
-            crate::git_step_failure::note_failed_step(step.as_str(), None);
+            crate::commit::git_step_failure::note_failed_step(step.as_str(), None);
             return Err(error);
         }
     };
-    let code: i32 = crate::forwarding::exit_code(outcome);
+    let code: i32 = crate::invocation::forwarding::exit_code(outcome);
     // Git's own status for a commit it declined is the reason the command stops, and Git printed why to the terminal; the
     //  note keeps the step and that status so the record can name them (`commit_stop_reason.rs`).
     if code != 0 {
-        crate::git_step_failure::note_failed_step(step.as_str(), Some(code));
+        crate::commit::git_step_failure::note_failed_step(step.as_str(), Some(code));
     }
     return Ok(code);
 }
@@ -413,11 +425,11 @@ pub fn run_native_commit_within(
 /// ```
 fn run_guarded_child(
     command: &mut std::process::Command,
-    duty: crate::signal_relay::CeilingDuty<'_>,
+    duty: crate::process::signal_relay::CeilingDuty<'_>,
 ) -> Result<
     (
-        crate::forwarding::ChildOutcome,
-        Option<crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        crate::invocation::forwarding::ChildOutcome,
+        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ),
     PreparationError,
 > {

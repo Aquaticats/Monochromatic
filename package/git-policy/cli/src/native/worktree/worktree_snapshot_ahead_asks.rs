@@ -23,39 +23,39 @@
 //! await wakeTheService({ context, gitDir });
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::iso_time::now_iso;
-use crate::random_id::random_uuid;
-use crate::service_client::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::random_id::random_uuid;
+use crate::landing::service_messages::render;
+use crate::landing::service_route::{
+    Route,
+    route_from_environment,
+};
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+    enqueue,
+};
+use crate::service::service_client::{
     Activation,
     ClientConfig,
     START_WAIT,
     wake,
 };
-use crate::service_messages::render;
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
-    Route,
-    route_from_environment,
-};
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::service_work::work_directory;
-use crate::subvolume_sha::sha256;
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::{
+use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::service::wait_ceilings::{
     ANSWER_CEILING,
     SHORT_EXTRA_WAIT,
     START_CEILING,
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::work_item::{
-    WorkItem,
-    WorkKind,
-    enqueue,
-};
+use crate::subvolume::subvolume_sha::sha256;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::Duration;

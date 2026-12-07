@@ -17,19 +17,19 @@
 
 /// The bytes one read of an index returned,
 /// and the copy a reset follows.
-use crate::commit_index_bytes::{
+use crate::commit::commit_index_bytes::{
     IndexBytes,
     copy_index_failure,
 };
+/// The request built against a private index.
+use crate::commit::private_index_request::indexed_request;
 /// What marks an index carries.
-use crate::index_flags::{
+use crate::index::index_flags::{
     IndexFlags,
     read_index_flags,
 };
-/// The request built against a private index.
-use crate::private_index_request::indexed_request;
 /// The failure a step of the commit reports.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
@@ -113,7 +113,10 @@ pub fn seed_of_index_bytes(bytes: &[u8]) -> PrivateIndexSeed {
     // Finding a mark walks every entry, and an index of a large worktree holds tens of thousands, so the walk is named.
     let began: std::time::Instant = std::time::Instant::now();
     let seed: PrivateIndexSeed = seed_of_flags(read_index_flags(bytes));
-    crate::prepare_work_spans::note_span(crate::prepare_work_spans::INDEX_SEED, began.elapsed());
+    crate::commit::prepare_work_spans::note_span(
+        crate::commit::prepare_work_spans::INDEX_SEED,
+        began.elapsed(),
+    );
     return seed;
 }
 

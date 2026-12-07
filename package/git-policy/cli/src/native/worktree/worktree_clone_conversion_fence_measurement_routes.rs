@@ -22,19 +22,19 @@
 //! const fence = fenceOfTheMeasurementRoute(source); // C, D, or undefined
 //! ```
 
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     StatEntry,
     stored_stats,
 };
-use crate::worktree_clone_conversion_fence::{
+use crate::worktree::worktree_clone_conversion_fence::{
     Fence,
     refuse_untracked_attributes,
 };
-use crate::worktree_clone_conversion_rules::{
+use crate::worktree::worktree_clone_conversion_rules::{
     ConversionRules,
     conversion_rules_from_config,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 
 /// The configuration entries the fence reads its settings from.
 ///
@@ -42,7 +42,7 @@ use crate::worktree_snapshot_source::SnapshotSource;
 /// ```ts
 /// const configOf = (source) => source.config.entries();
 /// ```
-fn config_of(source: &SnapshotSource) -> &[crate::config_snapshot::ConfigEntry] {
+fn config_of(source: &SnapshotSource) -> &[crate::config::config_snapshot::ConfigEntry] {
     return source.config.entries();
 }
 
@@ -73,7 +73,7 @@ fn decline_when_conversion_could_apply(
     let named_attributes: bool = config_of(source)
         .iter()
         .any(|entry| return entry.key == "core.attributesfile");
-    if rules.auto_crlf != crate::worktree_clone_conversion_rules::AutoCrlf::False
+    if rules.auto_crlf != crate::worktree::worktree_clone_conversion_rules::AutoCrlf::False
         || filter_setting
         || shared_attributes
         || named_attributes

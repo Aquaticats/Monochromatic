@@ -2,8 +2,8 @@
 //! which selected paths it names and what the message offers.
 
 use super::*;
-use crate::commit_selection_staging::ITEMS_BYTES_LIMIT;
-use crate::test_support::{
+use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -11,7 +11,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 
 /// A repository with `a.txt`,

@@ -23,31 +23,31 @@
 //! const verdict = theCleanVerdict([tracked, untracked]); // throws the first reason
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-};
-use crate::blocking_job::BlockingJobError;
-use crate::repo_read_index::IndexEntry;
-use crate::repo_read_tree::{
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::repo_read::repo_read_index::IndexEntry;
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
 };
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_clean_stat_verdicts::{
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+};
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_clean_stat_verdicts::{
     ASSUME_VALID,
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
     the_flags_an_entry_carries,
 };
-use crate::worktree_clean_state::{
+use crate::worktree::worktree_clean_state::{
     CleanSource,
     State,
     operation_in_progress,
     read_state,
 };
-use crate::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk::{
     ContentTarget,
     tree_differs_from_index_by_content,
     tree_refusal,

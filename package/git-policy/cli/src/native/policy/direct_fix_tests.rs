@@ -32,58 +32,58 @@ use super::{
     run_direct_fix,
     settled_fix,
 };
-use crate::candidate_object::CandidateMode;
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_test_support::os_arguments;
-use crate::config_schema::PolicyConfig;
-use crate::diagnostics::EngineFailureCode;
+use crate::candidate::candidate_object::CandidateMode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_test_support::os_arguments;
+use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The event form of a pathname.
-use crate::event_path::EventPath;
-use crate::policy_checks::{
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy_content::{
+use crate::policy::policy_content::{
     Correction,
     LifecycleContent,
 };
-use crate::policy_convergence::{
+use crate::policy::policy_convergence::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
     PassResult as ConvergencePass,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     Unavailable,
     pass_exit_code,
 };
-use crate::policy_events::{
+use crate::policy::policy_events::{
     FindingEvent,
     PolicyEvent,
 };
-use crate::policy_pass::PassResult;
-use crate::policy_registry::{
+use crate::policy::policy_pass::PassResult;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
     with_severity,
 };
-use crate::policy_trigger::Trigger;
-use crate::test_support::{
+use crate::policy::policy_trigger::Trigger;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
     remove,
     repository,
 };
-use crate::wrapper_controls::no_controls;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -113,7 +113,7 @@ fn fix_checks(repo: &Path) -> ShippedChecks<ScriptedFacts> {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Direct(vec![OsString::from(":/")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 
@@ -233,7 +233,7 @@ fn passes_propose_apply_and_compare_states() {
 }
 
 /// The pathname of an install change.
-fn change_path(change: crate::direct_fix_install::InstallChange) -> Vec<u8> {
+fn change_path(change: crate::policy::direct_fix_install::InstallChange) -> Vec<u8> {
     return change.path;
 }
 
@@ -342,7 +342,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
     let mut checks: ShippedChecks<ScriptedFacts> = fix_checks(repo.as_path());
     let destination: PathBuf = repo.join("a.txt");
     let git_dir: PathBuf = repo.join(".git");
-    crate::direct_fix_install::AFTER_SWAP.with(|hook| {
+    crate::policy::direct_fix_install::AFTER_SWAP.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move |swapped: &Path| {
             if !swapped.ends_with("a.txt") {
                 return;
@@ -364,7 +364,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
         }));
     });
     let result: PassResult = run_direct_fix(&request, &mut checks, Some(repo.as_path()));
-    crate::direct_fix_install::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
+    crate::policy::direct_fix_install::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
     assert_eq!(result.end, StageEnd::Completed);
     assert_eq!(
         std::fs::read(&destination).expect("a"),
@@ -468,7 +468,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
         os_arguments(&["kept"]),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let mut arguments_kept: PassResult = warned.clone();
     arguments_kept.arguments = os_arguments(&["kept"]);
@@ -483,7 +483,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
             arguments: os_arguments(&["kept"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::policy_events::EngineFailureHint::OfCode,
+                hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                 message: String::from(DIRECT_FIX_CYCLE_MESSAGE),
                 trigger: Some(Trigger::DirectFix),
                 policy: None,
@@ -521,7 +521,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
         os_arguments(&[]),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     corrected.content.apply(vec![Correction {
         path: b"a.txt".to_vec(),
@@ -595,9 +595,11 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
     // The state a kill leaves after the swap: the file holds the correction, and the journal holds the bytes it
     // displaced. The record's writer is then made one no platform can name.
     let git_dir: PathBuf = repo.join(".git");
-    let kept: crate::direct_fix_install_writes::Kept =
-        crate::direct_fix_install_writes::Kept::of(&std::fs::metadata(&destination).expect("a"));
-    let journal: PathBuf = crate::direct_fix_install_journal::open_journal(
+    let kept: crate::policy::direct_fix_install_writes::Kept =
+        crate::policy::direct_fix_install_writes::Kept::of(
+            &std::fs::metadata(&destination).expect("a"),
+        );
+    let journal: PathBuf = crate::policy::direct_fix_install_journal::open_journal(
         git_dir.as_path(),
         destination.as_path(),
         &kept,
@@ -606,11 +608,11 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
     )
     .expect("a journal");
     std::fs::write(
-        crate::direct_fix_install_journal::content_of(journal.as_path()),
+        crate::policy::direct_fix_install_journal::content_of(journal.as_path()),
         b"the person's own bytes",
     )
     .expect("the displaced bytes");
-    crate::direct_fix_install_journal::mark_writer_gone(journal.as_path());
+    crate::policy::direct_fix_install_journal::mark_writer_gone(journal.as_path());
     // Nothing needs correcting now, so this fix installs nothing and must still name the journal.
     let mut again: ShippedChecks<ScriptedFacts> = fix_checks(repo.as_path());
     let reported: PassResult = run_direct_fix(&request, &mut again, Some(repo.as_path()));
@@ -619,8 +621,10 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
         reported.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
-            message: crate::direct_fix_install_journal_sweep::reported_leftover(journal.as_path()),
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            message: crate::policy::direct_fix_install_journal_sweep::reported_leftover(
+                journal.as_path()
+            ),
             trigger: Some(Trigger::DirectFix),
             policy: None,
             path: None,
@@ -650,10 +654,11 @@ fn an_installation_failure_still_names_an_interrupted_fix() {
     let request: StageRequest = fix_request(PolicyConfig::defaults());
     // A dead fix's journal, holding bytes the record does not know.
     let git_dir: PathBuf = repo.join(".git");
-    let kept: crate::direct_fix_install_writes::Kept = crate::direct_fix_install_writes::Kept::of(
-        &std::fs::metadata(repo.join("ok.txt")).expect("ok"),
-    );
-    let journal: PathBuf = crate::direct_fix_install_journal::open_journal(
+    let kept: crate::policy::direct_fix_install_writes::Kept =
+        crate::policy::direct_fix_install_writes::Kept::of(
+            &std::fs::metadata(repo.join("ok.txt")).expect("ok"),
+        );
+    let journal: PathBuf = crate::policy::direct_fix_install_journal::open_journal(
         git_dir.as_path(),
         repo.join("ok.txt").as_path(),
         &kept,
@@ -662,11 +667,11 @@ fn an_installation_failure_still_names_an_interrupted_fix() {
     )
     .expect("a journal");
     std::fs::write(
-        crate::direct_fix_install_journal::content_of(journal.as_path()),
+        crate::policy::direct_fix_install_journal::content_of(journal.as_path()),
         b"the person's own bytes",
     )
     .expect("the displaced bytes");
-    crate::direct_fix_install_journal::mark_writer_gone(journal.as_path());
+    crate::policy::direct_fix_install_journal::mark_writer_gone(journal.as_path());
     // A selected file changes under this fix, so its install fails.
     let mut checks: ShippedChecks<ScriptedFacts> = fix_checks(repo.as_path());
     checks

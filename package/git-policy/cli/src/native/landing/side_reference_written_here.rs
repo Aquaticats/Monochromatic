@@ -33,7 +33,7 @@
 //! if (plan !== 'left-to-git' && writeSideReference(gitDir, name, tip, plan.here) === 'left-to-git') await keepOnTheScratchReference(git, repo, name, tip);
 //! ```
 
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigSnapshot,
     Lookup,
 };

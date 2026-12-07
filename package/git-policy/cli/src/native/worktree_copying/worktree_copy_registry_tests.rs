@@ -1,14 +1,14 @@
 //! Consumer checks of linked-worktree registration observation against real Git.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_prune::Prune;
 
 /// A bare repository with no worktree.
 fn bare(
@@ -303,8 +303,8 @@ fn a_destination_registered_before_is_not_created() {
 fn binding_of(
     common: &Path,
     destination: &Path,
-) -> crate::worktree_add_binding::Binding {
-    return crate::worktree_add_binding::bind_registration(common, destination)
+) -> crate::worktree::worktree_add_binding::Binding {
+    return crate::worktree::worktree_add_binding::bind_registration(common, destination)
         .expect("binding")
         .binding;
 }
@@ -400,7 +400,7 @@ fn worktree_registered_before_failing_hook_is_found() {
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("topic");
-    let output = crate::test_support::git_output(
+    let output = crate::testing::test_support::git_output(
         main.as_path(),
         &[
             "worktree",
@@ -504,7 +504,7 @@ fn a_destination_registered_with_relative_paths_is_found() {
 #[cfg(unix)]
 #[test]
 fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
-    use crate::worktree_add_binding::REGISTRATION_OWNER_NAME;
+    use crate::worktree::worktree_add_binding::REGISTRATION_OWNER_NAME;
     let root: PathBuf = fixture("registry-not-the-reserved-object");
     let main: PathBuf = repository(root.as_path(), "main");
     let common: PathBuf = common_dir_of(main.as_path());
@@ -514,8 +514,8 @@ fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
     let moved: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("moved");
-    let expected: crate::fs_beneath::ObjectId = binding_of(common.as_path(), {
-        crate::test_support::git(
+    let expected: crate::subvolume::fs_beneath::ObjectId = binding_of(common.as_path(), {
+        crate::testing::test_support::git(
             main.as_path(),
             &[
                 "worktree",
@@ -529,7 +529,7 @@ fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
         destination.as_path()
     })
     .destination_id;
-    crate::test_support::git(
+    crate::testing::test_support::git(
         main.as_path(),
         &[
             "worktree",
@@ -538,7 +538,7 @@ fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
             moved.to_str().expect("utf8"),
         ],
     );
-    crate::test_support::git(
+    crate::testing::test_support::git(
         main.as_path(),
         &[
             "worktree",

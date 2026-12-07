@@ -12,14 +12,14 @@
 /// The fixture root,
 ///  the real-Git paths and the isolating overlay.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     isolated_overlay,
 };
 /// The Git context the production runners take.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Borrowed and owned paths.
 use std::path::{
     Path,
@@ -50,7 +50,7 @@ pub(crate) fn recording_context(root: &Path) -> (GitContext, PathBuf) {
         // The in-process readers are off: the recorder exists to see the Git starts of the process path.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read_hook::switch_off())
+            .chain(crate::repo_read::repo_read_hook::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,

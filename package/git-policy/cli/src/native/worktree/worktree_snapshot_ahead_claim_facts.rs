@@ -20,20 +20,20 @@
 //! type Waited = { kind: 'claimed' } | { kind: 'givenUp' } | { kind: 'ceiling' };
 //! ```
 
+/// Import the work item states that say a request was refused for good.
+use crate::landing::work_item::{
+    FAILED,
+    state_directory,
+};
 /// Import the handles and the reads of one name below an open folder.
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     entry_metadata_at,
     identity_at,
     open_root,
 };
-/// Import the work item states that say a request was refused for good.
-use crate::work_item::{
-    FAILED,
-    state_directory,
-};
 /// Import the proof one copy equal to the source's index carries.
-use crate::worktree_snapshot_index_step::Proof;
+use crate::worktree::worktree_snapshot_index_step::Proof;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::path::Path;

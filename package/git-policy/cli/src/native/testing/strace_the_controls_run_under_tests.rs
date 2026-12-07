@@ -24,11 +24,11 @@ use super::strace_the_controls_run_under::{
     decided,
     strace_available_or_acknowledged,
 };
-use crate::child_test_process::{
+use crate::testing::child_test_process::{
     ChildTest,
     finished,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

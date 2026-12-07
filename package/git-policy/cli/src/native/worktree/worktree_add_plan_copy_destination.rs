@@ -23,7 +23,7 @@
 
 /// Import the option table of `git worktree add`,
 /// which says which long and short words take a value.
-use crate::worktree_add_option_table::{
+use crate::worktree::worktree_add_option_table::{
     AddOption,
     LongOption,
     Takes,
@@ -32,7 +32,7 @@ use crate::worktree_add_option_table::{
     take_value,
 };
 /// Import the questions about a path that both destinations ask.
-use crate::worktree_add_plan_path_questions::{
+use crate::worktree::worktree_add_plan_path_questions::{
     is_slash,
     is_symbolic_link,
     nearest_existing_ancestor,

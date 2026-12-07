@@ -21,25 +21,25 @@
 //! removeTheWorktreeOf(given, item, procRoot): Verdict
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::service_work::Verdict;
-use crate::transaction_git::{
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::work_item::WorkItem;
-use crate::worktree_added_by_the_wrapper::added_by_the_wrapper;
-use crate::worktree_removal_held_commits::{
+use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
+use crate::worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
 };
-use crate::worktree_removal_second_look::{
+use crate::worktree::worktree_removal_second_look::{
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-// What:     `use crate::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;`
+// What:     `use crate::worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;`
 //           imports the removal made around a volume this removal did not make.
 // Why:      That answer needs the volume report and the record a person reads, which are
 //           its own file's subject, and this file only decides to ask for it.
@@ -48,25 +48,25 @@ use crate::worktree_removal_second_look::{
 // ```ts
 // import { removeAroundWhatIsNotThisRemovals } from './worktree_remove_hand_over_around_a_foreign_volume';
 // ```
-use crate::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;
-use crate::worktree_remove_hand_over_begun_record::{
+use crate::worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;
+use crate::worktree::worktree_remove_hand_over_begun_record::{
     begun_identity,
     forget_begun,
     record_begun,
 };
-use crate::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
-use crate::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
-use crate::worktree_remove_hand_over_records_beside_the_registration::{
+use crate::worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::{
     compared_with_of,
     identity_standing_there,
     why_this_is_another_worktree,
 };
-use crate::worktree_remove_hand_over_service_git_and_pool::{
+use crate::worktree::worktree_remove_hand_over_service_git_and_pool::{
     the_pool_of,
     the_service_git,
 };
-use crate::worktree_remove_hand_over_subvolume_delete::destroy_the_subvolume_of;
-use crate::worktree_remove_registry::{
+use crate::worktree::worktree_remove_hand_over_subvolume_delete::destroy_the_subvolume_of;
+use crate::worktree::worktree_remove_registry::{
     Registration,
     registered_worktree,
 };
@@ -303,8 +303,10 @@ pub(crate) fn remove_the_worktree_of(
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,
     // and the proofs above were made before such a volume may have appeared. The volume and the directories that lead to it
     // stay, what is left is recorded for the person, and the same check decides it on both routes.
-    if !crate::worktree_removal_goes_around_a_foreign_volume::volumes_below(target.as_path())
-        .is_empty()
+    if !crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
+        target.as_path(),
+    )
+    .is_empty()
     {
         // The Git this attempt already resolved is the one that removal runs, so a second resolution never disagrees
         //  with the first about which Git removes the worktree.
@@ -335,7 +337,7 @@ pub(crate) fn remove_the_worktree_of(
                 kept.said.as_slice(),
             );
         }
-        if !crate::worktree_removal_only_deletions::only_deletions(
+        if !crate::worktree::worktree_removal_only_deletions::only_deletions(
             &context,
             target.as_path(),
             registration.admin.as_path(),
@@ -361,12 +363,14 @@ pub(crate) fn remove_the_worktree_of(
     // The proof was made before this hand-over, and Git's own removal starts here: a commit on a detached `HEAD`, or a
     // file behind an `assume-unchanged` mark, made since that reading is Git work this destroy would delete, so the
     // question is asked once more in the moment the destroy is decided.
-    if let Some(why) = crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-        &context,
-        item.git_dir.as_path(),
-        target.as_path(),
-        registration.admin.as_path(),
-    ) {
+    if let Some(why) =
+        crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            &context,
+            item.git_dir.as_path(),
+            target.as_path(),
+            registration.admin.as_path(),
+        )
+    {
         return keep_the_worktree(
             item,
             target.as_path(),
@@ -410,7 +414,7 @@ pub(crate) fn remove_the_worktree_of(
     // A pool names the worktree it serves in every member's config and sits in the common Git directory, which Git's removal
     //  leaves alone, so the removal that just proved the worktree is gone takes it (`worktree_removal_clears_the_pool.rs`).
     if let Some((common, admin)) = pool {
-        crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree(
+        crate::worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree(
             common.as_path(),
             admin.as_path(),
         );

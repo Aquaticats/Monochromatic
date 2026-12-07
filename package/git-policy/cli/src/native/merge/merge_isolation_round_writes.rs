@@ -24,39 +24,37 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
-/// The number this command is known by in the journal.
-use crate::journald_native::CLIENT_IDENTIFIER;
+use crate::foundation::diagnostic_log::debug;
 /// The merge another command left open in this checkout,
 /// beside which this merge's result is saved instead of applied.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The writing half of an isolated merge,
 /// which moves the checkout.
-use crate::merge_isolation_apply::apply;
+use crate::merge::merge_isolation_apply::apply;
 /// The merge commit this round creates.
-use crate::merge_isolation_apply_commit::commit_merge;
+use crate::merge::merge_isolation_apply_commit::commit_merge;
 /// The person's own work in the paths the merge changes.
-use crate::merge_isolation_carry::capture_work;
+use crate::merge::merge_isolation_carry::capture_work;
 /// The record of that work in the paths the merge changes.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The ref of its own that keeps the capture's objects from `git gc`.
-use crate::merge_isolation_carry_ref::keep_capture;
+use crate::merge::merge_isolation_carry_ref::keep_capture;
 /// The editor a merge opens for its message when the checkout holds the person's own work.
-use crate::merge_isolation_editor::{
+use crate::merge::merge_isolation_editor::{
     EditorPlace,
     EditorRefusal,
     asked_once,
 };
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The merge messages.
-use crate::merge_isolation_message::{
+use crate::merge::merge_isolation_message::{
     clean_message,
     default_merge_message,
 };
 /// The values an isolated merge passes between its steps,
 /// and the ending every early stop of one takes.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     IsolatedMerge,
     IsolatedMergeInput,
@@ -66,18 +64,20 @@ use crate::merge_isolation_run_types::{
     refused,
 };
 /// The command-line reading.
-use crate::merge_options::MergeShape;
+use crate::merge::merge_options::MergeShape;
 /// The word-level second pass over the conflicts of the merge tree.
-use crate::merge_second_pass::Merged;
+use crate::merge::merge_second_pass::Merged;
 /// The block a merge commit's message carries for every part the pass settled.
-use crate::merge_second_pass_message::{
+use crate::merge::merge_second_pass_message::{
     message_with_the_block,
     part_lines_block,
 };
 /// The lines that name the files the word pass merged.
-use crate::merge_second_pass_tree::announce;
+use crate::merge::merge_second_pass_tree::announce;
+/// The number this command is known by in the journal.
+use crate::service::journald_native::CLIENT_IDENTIFIER;
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

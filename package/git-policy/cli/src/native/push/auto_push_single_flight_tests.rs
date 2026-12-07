@@ -1,7 +1,7 @@
 //! Controls for the service's Git queries against real disposable repositories and a Git that never answers.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -31,7 +31,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -122,7 +122,7 @@ fn a_stalled_query_is_reported_instead_of_waited_for() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::bounded_push::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let failure = git_output(&git, &argv(&["rev-parse", "HEAD"])).expect_err("stalls");
@@ -157,7 +157,9 @@ fn the_awaited_query_answers_what_the_synchronous_query_answers() {
         let asked: Vec<OsString> = argv(arguments.as_slice());
         let synchronous = git_output(&git, &asked);
         let (awaited, _ticks): (Result<String, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(&git, &asked));
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+                &git, &asked,
+            ));
         assert_eq!(
             format!("{awaited:?}"),
             format!("{synchronous:?}"),
@@ -176,7 +178,7 @@ fn the_awaited_query_answers_what_the_synchronous_query_answers() {
 fn a_failed_awaited_query_names_its_arguments() {
     let root = repository("sf-query-awaiting-failure");
     let (failure, _ticks): (Result<String, SingleFlightError>, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
             &push_git(&root),
             &argv(&["rev-parse", "--verify", "no-such-ref^{commit}"]),
         ));
@@ -212,11 +214,11 @@ fn a_stalled_awaited_query_is_reported_and_lets_other_tasks_run() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::bounded_push::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let (failure, ticks): (Result<String, SingleFlightError>, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
             &git,
             &argv(&["rev-parse", "HEAD"]),
         ));

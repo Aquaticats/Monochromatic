@@ -17,18 +17,18 @@
 //! const recordName = (branchRef: string, commit: string): string;
 //! ```
 
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+/// Import the data folder's names,
+/// because a record written before the rename carries the earlier spelling of its first line.
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+/// Import the rule that masks the credentials of every URL in a remote's words.
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// Import the reversible key a branch name becomes in a file name,
 /// and the reader that finds a kept name under a Git directory.
-use crate::auto_push_branch_key::{
+use crate::push::auto_push_branch_key::{
     encode_branch_key,
     fnv_hex,
 };
-use crate::kept_names_in_the_git_directories::path_for_reading;
-/// Import the rule that masks the credentials of every URL in a remote's words.
-use crate::lfs_output_mask::mask_url_secrets_text;
-/// Import the data folder's names,
-/// because a record written before the rename carries the earlier spelling of its first line.
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 /// Import the borrowed and owned path types a record's directory is named with.
 use std::path::{
     Path,

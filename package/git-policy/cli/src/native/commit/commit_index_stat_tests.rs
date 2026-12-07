@@ -4,22 +4,22 @@
 //!  and an entry the worktree changed since the real index recorded it does not keep a stale one.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit_index_copying::{
+use crate::commit::commit_index_copying::{
     PrivateIndexSeed,
     seed_of_index_bytes,
 };
-use crate::commit_preparation::{
+use crate::commit::commit_preparation::{
     PreparationError,
     PreparationRequest,
     run_native_commit_within,
 };
-use crate::shadow_create::create_shadow_repository;
-use crate::test_support::{
+use crate::shadow::shadow_create::create_shadow_repository;
+use crate::testing::test_support::{
     REAL_GIT,
     age,
     executable,
@@ -31,7 +31,7 @@ use crate::test_support::{
     renew_inode,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -799,13 +799,13 @@ fn a_private_refresh_the_ceiling_ends_leaves_the_private_index_as_the_copy_made_
     let stale: Stale = stale_fixture(root.as_path());
     let context: GitContext = shim_git_that_answers_the_refresh(root.as_path(), "sleep 30");
     let ceiling: std::time::Duration = std::time::Duration::from_millis(500);
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(ceiling));
     });
     let began: std::time::Instant = std::time::Instant::now();
     prepare_stale_with(&context, &stale);
     let spent: std::time::Duration = began.elapsed();
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     assert!(

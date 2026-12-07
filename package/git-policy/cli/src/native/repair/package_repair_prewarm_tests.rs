@@ -13,24 +13,24 @@ use super::{
     item_of,
     object_name_of,
 };
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_route::Route;
-use crate::service_server::Bind;
-use crate::service_work::work_directory;
-use crate::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-};
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::work_item::{
+use crate::landing::service_route::Route;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     DONE,
     FAILED,
     PENDING,
     WorkItem,
     WorkKind,
     state_directory,
+};
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_server::Bind;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
+    fixture,
+    git,
+    git_context,
+    remove,
 };
 use std::cell::RefCell;
 use std::path::{
@@ -68,8 +68,8 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::service_messages::ClientFailure> {
+    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+) -> Result<(), crate::landing::service_messages::ClientFailure> {
     return Ok(());
 }
 
@@ -245,7 +245,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
     let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
             asked.borrow_mut().push(asked_host.service_binary.clone());
             return Ok(());
         };
@@ -372,8 +372,8 @@ fn the_common_directory_of_a_repository_whose_name_is_not_text_is_gits() {
         &["init", "--quiet", "--initial-branch=main"],
     );
     let context = git_context();
-    let named: PathBuf = crate::lazy_runtime::run_on_runtime(
-        crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+    let named: PathBuf = crate::foundation::lazy_runtime::run_on_runtime(
+        crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
             &context,
             repo.as_path(),
         ),
@@ -428,8 +428,8 @@ fn the_common_directory_of_a_repository_whose_name_ends_in_a_space_is_gits() {
         ],
     );
     let context = git_context();
-    let named: PathBuf = crate::lazy_runtime::run_on_runtime(
-        crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+    let named: PathBuf = crate::foundation::lazy_runtime::run_on_runtime(
+        crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
             &context,
             linked.as_path(),
         ),
@@ -485,7 +485,7 @@ fn records_in(
 fn after_the_clock_moves(moment: &str) {
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(30);
-    while crate::iso_time::now_iso() == moment {
+    while crate::foundation::iso_time::now_iso() == moment {
         assert!(
             std::time::Instant::now() < deadline,
             "the clock did not move past {moment}"

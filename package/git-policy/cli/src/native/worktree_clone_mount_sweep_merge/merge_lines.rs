@@ -18,7 +18,7 @@
 //! console.log(extraPassLine()); // 'another-pass-is-due was there … one more pass, and one more is the most one invocation runs'
 //! ```
 
-use crate::single_owner_claim::BusyOwner;
+use crate::lock::single_owner_claim::BusyOwner;
 
 /// What:
 ///  The line a pass that found the run claim held is written as.

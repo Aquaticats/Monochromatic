@@ -25,18 +25,18 @@ use super::{
     MANAGEMENT_COMMAND,
     plan_invocation,
 };
-use crate::action::{
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::invocation::action::{
     Action,
     with_leading_notice,
 };
-use crate::management_arguments::MANAGEMENT_HELP;
-use crate::real_git::ResolutionInputs;
-use crate::test_support::{
+use crate::invocation::management_arguments::MANAGEMENT_HELP;
+use crate::invocation::real_git::ResolutionInputs;
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
 };
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
 use std::ffi::OsString;
 use std::path::{
     Path,

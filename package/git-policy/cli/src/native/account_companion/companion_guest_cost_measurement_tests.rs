@@ -593,7 +593,7 @@ fn start_the_build(
     // ```ts
     // return spawnOwned(command);
     // ```
-    return crate::test_support::spawn_owned(&mut command)
+    return crate::testing::test_support::spawn_owned(&mut command)
         .expect("the build beside the probe starts");
 }
 
@@ -1049,7 +1049,7 @@ fn the_idle_arm_times_the_shipped_probe_and_it_answers_a_pass() {
     // const root = fixtureWithPrefix('account-companion', 'guest-idle-arm');
     // ```
     let root: PathBuf =
-        crate::test_support::fixture_with_prefix("account-companion", "guest-idle-arm");
+        crate::testing::test_support::fixture_with_prefix("account-companion", "guest-idle-arm");
     // What:     the runtime folder that fixture holds this reading's scratch in.
     // Why:      the probe takes the folder as an input, as the add does.
     //

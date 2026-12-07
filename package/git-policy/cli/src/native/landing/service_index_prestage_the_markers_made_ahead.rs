@@ -18,8 +18,8 @@
 //! const madeAhead: MadeAhead[] = [];
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::lazy_runtime::run_on_runtime;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

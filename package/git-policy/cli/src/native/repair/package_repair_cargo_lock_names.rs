@@ -20,7 +20,7 @@
 //! ```
 
 /// Import a path written into a name as its own bytes.
-use crate::path_bytes_in_records::hex_of_path;
+use crate::foundation::path_bytes_in_records::hex_of_path;
 /// Import the borrowed and owned filesystem paths a name is made for.
 use std::path::{
     Path,

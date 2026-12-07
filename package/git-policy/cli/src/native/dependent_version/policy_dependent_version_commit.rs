@@ -23,26 +23,24 @@
 //! ```
 
 /// The modes and object names a correction keeps and compares.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// The candidate and version types.
-use crate::candidate_version::CandidateVersion;
+use crate::candidate::candidate_version::CandidateVersion;
 /// The planner's modes,
 ///  failures and messages.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     TrackedMode,
     display_path,
 };
 /// The planner's view of the candidate state.
-use crate::dependent_version_lifecycle::LifecycleWorkspace;
+use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
-use crate::dependent_version_plan::ManifestBump;
+use crate::dependent_version::dependent_version_plan::ManifestBump;
 /// The planner's findings.
-use crate::dependent_version_policy::DependentFinding;
-/// The event pathname type a note carries.
-use crate::event_path::EventPath;
+use crate::dependent_version::dependent_version_policy::DependentFinding;
 /// The precondition for a path a lifecycle did not select,
 ///  its reasons and its messages.
-use crate::policy_added_path::{
+use crate::dependent_version::policy_added_path::{
     ADDED_PATH_STAGED_REASON,
     ADDED_PATH_UNSTAGED_REASON,
     CommitAddedPath,
@@ -51,18 +49,20 @@ use crate::policy_added_path::{
     commit_refusal,
     real_index_entries,
 };
+/// The event pathname type a note carries.
+use crate::policy::event_path::EventPath;
 /// The lifecycle's correction.
-use crate::policy_content::Correction;
+use crate::policy::policy_content::Correction;
 /// The finding,
 ///  note and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyNote,
     PolicyOutcome,
 };
 /// The facts interface the real index is listed through.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The repository location the listing names.
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// Borrowed filesystem paths.
@@ -89,7 +89,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
         notes: vec![note_of(
             message,
             None,
-            Some(crate::policy_events::LEFT_ALONE_HINT),
+            Some(crate::policy::policy_events::LEFT_ALONE_HINT),
         )],
     };
 }
@@ -189,9 +189,9 @@ pub fn left_behind(
         ),
     };
     let hint: Option<&'static str> = match left {
-        LeftBehind::Unlisted(_) => Some(crate::policy_events::UNPROVEN_RIPPLE_HINT),
+        LeftBehind::Unlisted(_) => Some(crate::policy::policy_events::UNPROVEN_RIPPLE_HINT),
         LeftBehind::Holds(_) | LeftBehind::Unreadable(_) => {
-            Some(crate::policy_events::LEFT_ALONE_HINT)
+            Some(crate::policy::policy_events::LEFT_ALONE_HINT)
         }
     };
     return note_of(message.as_str(), Some(bump.path.as_slice()), hint);

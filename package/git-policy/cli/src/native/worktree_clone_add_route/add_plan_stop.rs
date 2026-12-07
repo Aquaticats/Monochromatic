@@ -181,7 +181,7 @@ pub fn the_sentence_beside_a_plan(
         command.printed_line(slot)
     );
     if names_the_cancel_command(plan, presence) {
-        sentence.push_str(format!(" A person who wants the worktree kept keeps it: the plan records no destroy, and `git {word} {cancel} {operand_slot}` reports that and restores nothing, so nothing else has to be run and the plan, the clone and the worktree's files stay as they stand.", word = COMMAND_WORD.current, cancel = CANCEL_COMMAND_WORD, operand_slot = crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes())).as_str());
+        sentence.push_str(format!(" A person who wants the worktree kept keeps it: the plan records no destroy, and `git {word} {cancel} {operand_slot}` reports that and restores nothing, so nothing else has to be run and the plan, the clone and the worktree's files stay as they stand.", word = COMMAND_WORD.current, cancel = CANCEL_COMMAND_WORD, operand_slot = crate::worktree::shell_quote::operand_after_the_end_of_options(slot.as_bytes())).as_str());
     }
     return sentence;
 }

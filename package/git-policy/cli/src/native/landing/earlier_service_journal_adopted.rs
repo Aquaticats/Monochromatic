@@ -96,44 +96,44 @@
 //! if (!(await earlierServiceHold(instance))) await recoverInstance(earlierJournal, instance);
 //! ```
 
-use crate::earlier_service_process_look::{
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the backticks that line puts around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+/// The names of the folders.
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::landing::earlier_service_process_look::{
     Holding,
     ServiceLook,
     earlier_service_hold,
     effective_user,
 };
-use crate::earlier_service_unsure_program::UnsureProgram;
-/// The log of the service.
-use crate::journald_native::Priority;
-use crate::service_instance::instance_of;
-/// Paths.
-use crate::service_journal::landed_commits_read_only;
-use crate::service_journal::{
-    OPEN_EXTENSION,
-    batch_path,
-    list_intents_read_only,
-};
+use crate::landing::earlier_service_unsure_program::UnsureProgram;
 /// The context a recovery runs in,
 ///  and the recovery itself.
-use crate::service_land::{
+use crate::landing::service_land::{
     Handled,
     LandContext,
     RecoveryReport,
     recover_instance_without_drops,
 };
-use crate::service_timing::log_entry;
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the backticks that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
+/// The log of the service.
+use crate::service::journald_native::Priority;
+use crate::service::service_instance::instance_of;
+/// Paths.
+use crate::service::service_journal::landed_commits_read_only;
+use crate::service::service_journal::{
+    OPEN_EXTENSION,
+    batch_path,
+    list_intents_read_only,
 };
-use crate::transaction_git::GitContext;
+use crate::service::service_timing::log_entry;
 /// How long that look may take.
-use crate::wait_ceilings::PROCESS_LOOK_CEILING;
-/// The names of the folders.
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,
@@ -494,9 +494,9 @@ pub(crate) fn log_adopted_batches(
             Priority::Warning,
             format!(
                 "{what} {} batch={} decision={} journal={}",
-                crate::service_timing::in_the_repository_at(report.repository.as_path()),
+                crate::service::service_timing::in_the_repository_at(report.repository.as_path()),
                 report.seq,
-                crate::service_server_land_group::decision_word(report.decision),
+                crate::service::service_server_land_group::decision_word(report.decision),
                 journal.display()
             )
             .as_str(),

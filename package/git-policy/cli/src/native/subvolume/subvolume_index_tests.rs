@@ -10,7 +10,7 @@
 //! the lookup is a closure.
 
 use super::*;
-use crate::subvolume_index_files::with_zeroed_stat;
+use crate::subvolume::subvolume_index_files::with_zeroed_stat;
 use std::collections::HashSet;
 
 /// A function-like value with the right shape is a lookup in tests:

@@ -19,8 +19,10 @@ use super::{
     sweep,
 };
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
-use crate::worktree_clone_mount::CloneFolderIdentity;
-use crate::worktree_clone_mount::publish_parent_identity_under_root_control;
+use crate::worktree_clone_mount::{
+    CloneFolderIdentity,
+    publish_parent_identity_under_root_control,
+};
 use crate::worktree_clone_mount::{
     MountIdentity,
     SlotIdentityStore,
@@ -284,7 +286,8 @@ struct Fixture {
 impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
-        let root: PathBuf = crate::test_support::fixture(format!("sweep-run-{name}").as_str());
+        let root: PathBuf =
+            crate::testing::test_support::fixture(format!("sweep-run-{name}").as_str());
         let checkout: PathBuf = root.join("checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         for slot in ["mounting", "quiet", "malformed"] {

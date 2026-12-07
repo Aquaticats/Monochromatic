@@ -44,57 +44,57 @@
 #![cfg(unix)]
 
 /// Import the report and the stage under test.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PushedScope,
 };
 /// Import the settings a stage runs with,
 ///  the shipped checks that answer it,
 ///  and the candidates a lifecycle offers.
-use crate::command_commit::{
+use crate::command::command_commit::{
     CommitRegion,
     parse_commit_region,
 };
-use crate::commit_transaction::decide_selection;
-use crate::config_schema::PolicyConfig;
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::LifecycleContent;
+use crate::commit::commit_transaction::decide_selection;
+use crate::config::config_schema::PolicyConfig;
+use crate::foundation::start_directory::StartDirectory;
+/// Import the record of an invocation that used no wrapper control.
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::LifecycleContent;
 /// Import the stage,
 ///  its request and the renderer of the events it produces.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     StageRequest,
     run_policy_stage,
 };
-use crate::policy_events::render_policy_events;
+use crate::policy::policy_events::render_policy_events;
 /// Import the policy whose hint these controls read,
 ///  its severity,
 ///  and the lifecycle points.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
 /// Import the scripted facts that prepare real candidates in a fixture repository.
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::policy_trigger::Trigger;
-use crate::start_directory::StartDirectory;
+use crate::policy::policy_trigger::Trigger;
 /// Import the fixture helpers every control of this crate shares.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
     repository,
 };
-use crate::transaction_journal::Conclusion;
-/// Import the record of an invocation that used no wrapper control.
-use crate::wrapper_controls::no_controls;
+use crate::transaction::transaction_journal::Conclusion;
 /// Owned operating-system text stands in for the pathspecs,
 ///  and the fixture is a pair of paths.
 use std::ffi::OsString;
@@ -283,7 +283,7 @@ fn rendered_finding(
         facts,
         Vec::<OsString>::new(),
         LifecycleContent::Requested(candidates),
-        Vec::<crate::effective_target::ToolCacheDirectory>::new(),
+        Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
         &StartDirectory::at(scene.repo.as_path()),
     );
     checks.can_apply_patches = can_apply_patches;
@@ -478,7 +478,7 @@ fn a_read_only_selection_of_the_commands_own_words_says_to_edit_and_stage() {
         let rendered: String = rendered_finding(
             &scene,
             Trigger::PreForward,
-            crate::commit_transaction::staged_at_base(
+            crate::commit::commit_transaction::staged_at_base(
                 Some(the_commit_of_the_scene(&scene)),
                 &[THE_FILE.as_bytes().to_vec()],
             ),

@@ -1,24 +1,24 @@
 //! Controls for the wrapper's side of after-commit work.
 
 use super::*;
-use crate::held_push_commit_on_the_remote::OnTheRemote;
-use crate::held_push_holder_and_verdict::{
+use crate::landing::held_push_commit_on_the_remote::OnTheRemote;
+use crate::landing::held_push_holder_and_verdict::{
     Holding,
     Verdict,
     holding_in,
     pid_of,
 };
-use crate::service_client::Activation;
-use crate::service_messages::Platform;
-use crate::service_server::Bind;
-use crate::test_support::{
+use crate::landing::service_messages::Platform;
+use crate::landing::work_item::{
+    PENDING,
+    state_directory,
+};
+use crate::service::service_client::Activation;
+use crate::service::service_server::Bind;
+use crate::testing::test_support::{
     fixture,
     remove,
     spawn_owned,
-};
-use crate::work_item::{
-    PENDING,
-    state_directory,
 };
 use std::time::Duration;
 
@@ -37,15 +37,15 @@ fn handoff(
             heartbeat_silence: Duration::from_secs(1),
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::wait_ceilings::ANSWER_CEILING,
-            withdraw_ceiling: crate::wait_ceilings::WITHDRAW_CEILING,
-            extra_wait: crate::wait_ceilings::SHORT_EXTRA_WAIT,
-            start_ceiling: crate::wait_ceilings::START_CEILING,
+            answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
+            withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
+            extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
+            start_ceiling: crate::service::wait_ceilings::START_CEILING,
             waiting_notice_after: Duration::from_secs(60),
         },
         repository: root.join("worktree"),
         git_dir: root.join("common"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         parent: PARENT.to_string(),
     };
 }
@@ -148,7 +148,7 @@ fn a_review_record_is_left_only_where_the_repository_keeps_a_shadow_log() {
     );
     let log: std::path::PathBuf = handoff
         .repository
-        .join(crate::standards_review_input::TRACKED_LOG_RELATIVE);
+        .join(crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directory");
     std::fs::write(log.as_path(), "").expect("log");
     let _with = hand_over(&handoff, PARENT, &mut sink);
@@ -206,7 +206,7 @@ fn the_on_disk_work_items_never_hold_the_key() {
     );
     let log: std::path::PathBuf = handoff
         .repository
-        .join(crate::standards_review_input::TRACKED_LOG_RELATIVE);
+        .join(crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directory");
     std::fs::write(log.as_path(), "").expect("log");
     let key: ReviewKey = ReviewKey::new(SECRET).expect("a key");
@@ -252,7 +252,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
     );
     config.config.address = Bind::Abstract(name.clone());
     let listener: std::os::unix::net::UnixListener =
-        crate::service_server::bind(&Bind::Abstract(name)).expect("fake service socket");
+        crate::service::service_server::bind(&Bind::Abstract(name)).expect("fake service socket");
     let received: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::clone(&received);
@@ -265,10 +265,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
             };
-            let welcome: String = crate::service_protocol::encode_service(
-                &crate::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service_protocol::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service_protocol::RELEASE)),
+            let welcome: String = crate::service::service_protocol::encode_service(
+                &crate::service::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::service::service_protocol::RELEASE)),
                 },
             );
             let _written = writeln!(stream, "{welcome}");
@@ -289,8 +289,8 @@ fn the_wake_message_carries_the_key_to_the_service() {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert_eq!(lines.len(), 2);
-    match crate::service_protocol::decode_client(lines[0].trim_end()) {
-        Ok(crate::service_protocol::ClientMessage::Work {
+    match crate::service::service_protocol::decode_client(lines[0].trim_end()) {
+        Ok(crate::service::service_protocol::ClientMessage::Work {
             review_key,
             git_dir,
             push_programs,
@@ -307,8 +307,8 @@ fn the_wake_message_carries_the_key_to_the_service() {
         other => panic!("not a work message: {other:?}"),
     }
     assert!(matches!(
-        crate::service_protocol::decode_client(lines[1].trim_end()),
-        Ok(crate::service_protocol::ClientMessage::Work {
+        crate::service::service_protocol::decode_client(lines[1].trim_end()),
+        Ok(crate::service::service_protocol::ClientMessage::Work {
             review_key: None,
             ..
         })
@@ -371,23 +371,23 @@ fn a_blocked_gate_forgets_a_record_an_earlier_release_named() {
         "under both names the records were removed by: {told:?}"
     );
     assert_eq!(
-        crate::work_item::hold(work.as_path(), &item, ""),
+        crate::landing::work_item::hold(work.as_path(), &item, ""),
         Ok(()),
         "a later hold asks nothing of a blocked id"
     );
     assert!(
-        !state_directory(work.as_path(), crate::work_item::HELD)
+        !state_directory(work.as_path(), crate::landing::work_item::HELD)
             .join(item.id())
             .exists(),
         "the blocked verdict stands, so the push is not held again"
     );
     // The verdict keeps the branch and the gate's words, because the next push of that branch reads them to know where it must stop
     //  and every command reads them to say why.
-    let verdicts: Vec<crate::work_item_holding::BlockedVerdict> =
-        crate::work_item_holding::blocked_verdicts(work.as_path());
+    let verdicts: Vec<crate::landing::work_item_holding::BlockedVerdict> =
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path());
     assert_eq!(
         verdicts,
-        vec![crate::work_item_holding::BlockedVerdict {
+        vec![crate::landing::work_item_holding::BlockedVerdict {
             branch_ref: String::from("refs/heads/main"),
             commit: String::from(OID),
             reason: String::from("final-newline: the file does not end with a newline"),
@@ -427,31 +427,34 @@ fn the_verdict_a_commit_records_flushes_nothing() {
     // The positive control: the recorders do report the flushes of the writer that keeps them.
     let probe: std::path::PathBuf = root.join("probe.json");
     std::fs::write(probe.as_path(), b"before\n").expect("a record to replace");
-    crate::private_storage_replacing_a_record::replace_private_file(probe.as_path(), b"after\n")
-        .expect("the synced writer");
+    crate::foundation::private_storage_replacing_a_record::replace_private_file(
+        probe.as_path(),
+        b"after\n",
+    )
+    .expect("the synced writer");
     assert_eq!(
-        crate::private_storage::take_file_syncs(),
+        crate::foundation::private_storage::take_file_syncs(),
         vec![probe.clone()],
         "the synced writer flushes the record"
     );
     assert_eq!(
-        crate::private_storage::take_directory_syncs().len(),
+        crate::foundation::private_storage::take_directory_syncs().len(),
         1,
         "and its directory once"
     );
-    crate::private_storage::take_file_syncs();
-    crate::private_storage::take_directory_syncs();
-    crate::work_item::hold(work.as_path(), &item, "1/2/3").expect("the push is held");
-    crate::private_storage::take_file_syncs();
-    crate::private_storage::take_directory_syncs();
+    crate::foundation::private_storage::take_file_syncs();
+    crate::foundation::private_storage::take_directory_syncs();
+    crate::landing::work_item::hold(work.as_path(), &item, "1/2/3").expect("the push is held");
+    crate::foundation::private_storage::take_file_syncs();
+    crate::foundation::private_storage::take_directory_syncs();
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
-        crate::private_storage::take_file_syncs(),
+        crate::foundation::private_storage::take_file_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "a pass is written without a flush"
     );
     assert_eq!(
-        crate::private_storage::take_directory_syncs(),
+        crate::foundation::private_storage::take_directory_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "and its directory is not flushed either"
     );
@@ -514,7 +517,7 @@ fn a_push_record_no_service_has_taken_is_named_as_queued_once_it_has_waited() {
             .text()
             .expect("a branch name that is text"),
     );
-    crate::work_item::enqueue(work.as_path(), &item).expect("the push record is queued");
+    crate::landing::work_item::enqueue(work.as_path(), &item).expect("the push record is queued");
     let now: std::time::SystemTime = std::time::SystemTime::now();
     assert!(
         queued_push_notices(
@@ -562,7 +565,8 @@ fn a_push_record_no_service_has_taken_is_named_as_queued_once_it_has_waited() {
             .text()
             .expect("a branch name that is text"),
     );
-    crate::work_item::enqueue(work.as_path(), &second).expect("a second push record is queued");
+    crate::landing::work_item::enqueue(work.as_path(), &second)
+        .expect("a second push record is queued");
     age_the_pending_record(work.as_path(), &second, now);
     let more: Vec<String> = queued_push_notices(
         handoff.git_dir.as_path(),
@@ -582,12 +586,13 @@ fn a_push_record_no_service_has_taken_is_named_as_queued_once_it_has_waited() {
         more[1]
     );
     // The line is the record's: a service that takes it leaves nothing to name.
-    let claimed: Option<crate::work_item::Claimed> = crate::work_item::claim_next_of(
-        work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
-        &[WorkKind::Push],
-    )
-    .expect("a claim");
+    let claimed: Option<crate::landing::work_item::Claimed> =
+        crate::landing::work_item::claim_next_of(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read(),
+            &[WorkKind::Push],
+        )
+        .expect("a claim");
     assert!(claimed.is_some(), "the service took the oldest record");
     let taken: Vec<String> = queued_push_notices(
         handoff.git_dir.as_path(),
@@ -635,7 +640,7 @@ fn a_queued_push_the_remote_already_holds_is_settled_and_not_said() {
             .text()
             .expect("a branch name that is text"),
     );
-    crate::work_item::enqueue(work.as_path(), &item).expect("the push record is queued");
+    crate::landing::work_item::enqueue(work.as_path(), &item).expect("the push record is queued");
     let now: std::time::SystemTime = std::time::SystemTime::now();
     age_the_pending_record(work.as_path(), &item, now - Duration::from_secs(1));
     let waited: std::time::SystemTime = now + PUSH_QUEUED_AFTER + Duration::from_secs(1);
@@ -660,7 +665,7 @@ fn a_queued_push_the_remote_already_holds_is_settled_and_not_said() {
     // The person's push made the commit: the record goes where a push that was made is kept, and nothing is said about it.
     let pending: std::path::PathBuf = state_directory(work.as_path(), PENDING).join(item.id());
     let done: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::DONE).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::DONE).join(item.id());
     let settling: Woken = Woken::default();
     assert_eq!(
         queued_push_notices(
@@ -703,14 +708,14 @@ fn a_queued_push_the_remote_already_holds_is_settled_and_not_said() {
 /// The wake a control gives:
 /// a control of the line reaches no service,
 /// and a record it settles stays runnable either way.
-fn the_service_is_not_woken() -> crate::held_push_release_wakes_the_service::NothingWoken {
-    return crate::held_push_release_wakes_the_service::NothingWoken;
+fn the_service_is_not_woken() -> crate::landing::held_push_release_wakes_the_service::NothingWoken {
+    return crate::landing::held_push_release_wakes_the_service::NothingWoken;
 }
 
 /// What a command is told about a held record the repository proves the remote already holds.
 struct TheRemoteHolds(bool);
 
-impl crate::held_push_commit_on_the_remote::RemoteRecord for TheRemoteHolds {
+impl crate::landing::held_push_commit_on_the_remote::RemoteRecord for TheRemoteHolds {
     fn on_the_remote(
         &self,
         _reference: &str,
@@ -742,11 +747,11 @@ fn a_held_push_the_remote_already_holds_is_settled_and_not_said() {
             .text()
             .expect("a branch name that is text"),
     );
-    crate::work_item::hold(work.as_path(), &item, "").expect("the push is held");
+    crate::landing::work_item::hold(work.as_path(), &item, "").expect("the push is held");
     let held: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::HELD).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::HELD).join(item.id());
     let done: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::DONE).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::DONE).join(item.id());
     // The state the record describes: Git's record of the branch's remote does not hold the commit, so the line stands.
     assert_eq!(
         held_push_notices(
@@ -806,12 +811,15 @@ fn a_command_that_has_ended() -> String {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
     let _reaped = child.wait();
-    return format!("{}/{pid}/{birth}", crate::claim_time::current_boot_id());
+    return format!(
+        "{}/{pid}/{birth}",
+        crate::landing::claim_time::current_boot_id()
+    );
 }
 
 /// What:
@@ -836,10 +844,10 @@ fn held_with_verdict(
     );
     let work: std::path::PathBuf = work_directory(handoff.git_dir.as_path());
     let path: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::HELD).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::HELD).join(item.id());
     std::fs::create_dir_all(path.parent().expect("the held directory")).expect("a state directory");
     let record: String =
-        crate::held_push_holder_and_verdict::with_holding(item.encode().as_str(), holding)
+        crate::landing::held_push_holder_and_verdict::with_holding(item.encode().as_str(), holding)
             .expect("one record");
     std::fs::write(path.as_path(), record.as_bytes()).expect("a record a killed command left");
     return (item, path);
@@ -859,7 +867,7 @@ struct Woken(
     std::cell::RefCell<Vec<(std::path::PathBuf, Vec<String>)>>,
 );
 
-impl crate::held_push_release_wakes_the_service::WakeTheService for Woken {
+impl crate::landing::held_push_release_wakes_the_service::WakeTheService for Woken {
     fn wake(
         &self,
         git_dir: &std::path::Path,
@@ -971,11 +979,11 @@ fn a_held_push_whose_command_left_a_refusal_is_settled_into_that_verdict() {
         vec![item.id()],
         "by the id the service holds its values against"
     );
-    let verdicts: Vec<crate::work_item_holding::BlockedVerdict> =
-        crate::work_item_holding::blocked_verdicts(work.as_path());
+    let verdicts: Vec<crate::landing::work_item_holding::BlockedVerdict> =
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path());
     assert_eq!(
         verdicts,
-        vec![crate::work_item_holding::BlockedVerdict {
+        vec![crate::landing::work_item_holding::BlockedVerdict {
             branch_ref: String::from("refs/heads/main"),
             commit: String::from(OID),
             reason: String::from("final-newline: the file does not end with a newline"),
@@ -1065,7 +1073,7 @@ fn a_held_push_whose_command_still_runs_is_left_to_it() {
         Activation::Unsupported(Platform::LinuxWithoutUserServices),
     );
     let holding: Holding = Holding {
-        holder: crate::held_push_holder_and_verdict::this_command(),
+        holder: crate::landing::held_push_holder_and_verdict::this_command(),
         verdict: Verdict::Passed,
         reason: String::new(),
     };
@@ -1123,9 +1131,9 @@ fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
             .expect("a branch name that is text"),
     );
     let held: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::HELD).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::HELD).join(item.id());
     let dead: String = a_command_that_has_ended();
-    crate::work_item::hold(work.as_path(), &item, dead.as_str())
+    crate::landing::work_item::hold(work.as_path(), &item, dead.as_str())
         .expect("the first try's push is held");
     let before: String = std::fs::read_to_string(held.as_path()).expect("the held record");
     assert!(
@@ -1144,7 +1152,7 @@ fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
     );
     assert_eq!(
         holding.holder,
-        crate::held_push_holder_and_verdict::this_command(),
+        crate::landing::held_push_holder_and_verdict::this_command(),
         "and named itself as the command that decided: {after}"
     );
     let written: WorkItem = WorkItem::decode(after.as_str()).expect("the item the record states");
@@ -1182,7 +1190,7 @@ fn a_refusal_whose_verdict_cannot_be_kept_holds_its_record_and_says_so() {
     let (item, held) = held_with_verdict(&handoff, OID, &holding);
     // The one place a durable verdict lives cannot be used: its name is a regular file.
     let blocked: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item_holding::BLOCKED);
+        state_directory(work.as_path(), crate::landing::work_item_holding::BLOCKED);
     std::fs::write(blocked.as_path(), "not a directory")
         .expect("a file in the verdict directory's place");
 
@@ -1198,8 +1206,8 @@ fn a_refusal_whose_verdict_cannot_be_kept_holds_its_record_and_says_so() {
     );
     // The verdict every push reads could not be written, so the refusal the record still states is what stops the next push.
     assert_eq!(
-        crate::work_item_holding::blocked_verdicts(work.as_path()),
-        vec![crate::work_item_holding::BlockedVerdict {
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path()),
+        vec![crate::landing::work_item_holding::BlockedVerdict {
             branch_ref: String::from("refs/heads/main"),
             commit: String::from(OID),
             reason: String::from("final-newline: the file does not end with a newline"),
@@ -1247,7 +1255,7 @@ fn a_refusal_whose_verdict_cannot_be_kept_holds_its_record_and_says_so() {
     );
     assert!(!held.exists(), "the record left the held state");
     assert_eq!(
-        crate::work_item_holding::blocked_verdicts(work.as_path()).len(),
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path()).len(),
         1,
         "the verdict the next push reads is kept"
     );
@@ -1281,13 +1289,14 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
             .text()
             .expect("a branch name that is text"),
     );
-    crate::work_item::hold(work.as_path(), &item, "1/2/3")
+    crate::landing::work_item::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held while the gate decides");
-    let held_dir: std::path::PathBuf = state_directory(work.as_path(), crate::work_item::HELD);
+    let held_dir: std::path::PathBuf =
+        state_directory(work.as_path(), crate::landing::work_item::HELD);
     let blocked_dir: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item_holding::BLOCKED);
-    crate::private_storage::take_file_syncs();
-    crate::private_storage::take_directory_syncs();
+        state_directory(work.as_path(), crate::landing::work_item_holding::BLOCKED);
+    crate::foundation::private_storage::take_file_syncs();
+    crate::foundation::private_storage::take_directory_syncs();
 
     let _reported = forget_the_push(
         &handoff,
@@ -1296,8 +1305,9 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         &Woken::default(),
     );
 
-    let files: Vec<std::path::PathBuf> = crate::private_storage::take_file_syncs();
-    let directories: Vec<std::path::PathBuf> = crate::private_storage::take_directory_syncs();
+    let files: Vec<std::path::PathBuf> = crate::foundation::private_storage::take_file_syncs();
+    let directories: Vec<std::path::PathBuf> =
+        crate::foundation::private_storage::take_directory_syncs();
     assert!(
         files.contains(&held_dir.join(item.id())),
         "the refusal in the record is flushed: {files:?}"
@@ -1319,7 +1329,7 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         "the record went once the verdict was durable"
     );
     assert_eq!(
-        crate::work_item_holding::blocked_verdicts(work.as_path()).len(),
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path()).len(),
         1,
         "and the verdict stands"
     );
@@ -1355,7 +1365,7 @@ fn a_gate_whose_verdict_cannot_be_written_keeps_the_held_record_and_the_refusal(
     );
     let work: std::path::PathBuf = work_directory(handoff.git_dir.as_path());
     let held: std::path::PathBuf =
-        state_directory(work.as_path(), crate::work_item::HELD).join(item.id());
+        state_directory(work.as_path(), crate::landing::work_item::HELD).join(item.id());
     std::fs::create_dir_all(held.parent().expect("the held directory"))
         .expect("the held directory");
     std::fs::write(held.as_path(), item.encode()).expect("the held record the gate's command left");
@@ -1380,8 +1390,8 @@ fn a_gate_whose_verdict_cannot_be_written_keeps_the_held_record_and_the_refusal(
         "a record that stays can still run, so its values are not given up"
     );
     assert_eq!(
-        crate::work_item_holding::blocked_verdicts(work.as_path()),
-        vec![crate::work_item_holding::BlockedVerdict {
+        crate::landing::work_item_holding::blocked_verdicts(work.as_path()),
+        vec![crate::landing::work_item_holding::BlockedVerdict {
             branch_ref: String::from("refs/heads/main"),
             commit: String::from(OID),
             reason: String::from("final-newline: the file does not end with a newline"),
@@ -1407,24 +1417,27 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         Activation::Unsupported(Platform::LinuxWithoutUserServices),
     );
     let work: std::path::PathBuf = work_directory(handoff.git_dir.as_path());
-    let held: std::path::PathBuf = state_directory(work.as_path(), crate::work_item::HELD);
-    crate::private_storage::create_private_directory_all(held.as_path()).expect("held");
+    let held: std::path::PathBuf = state_directory(work.as_path(), crate::landing::work_item::HELD);
+    crate::foundation::private_storage::create_private_directory_all(held.as_path()).expect("held");
     let name: String = format!("{}-{OID}", WorkKind::Push.name());
     let held_pipe: std::path::PathBuf = held.join(name.as_str());
-    crate::subvolume_sync_attrs::make_fifo(held_pipe.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(held_pipe.as_path(), 0o600)
         .expect("a pipe where a held record goes");
     let pending: std::path::PathBuf = state_directory(work.as_path(), PENDING);
-    crate::private_storage::create_private_directory_all(pending.as_path()).expect("pending");
+    crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+        .expect("pending");
     let pending_pipe: std::path::PathBuf =
         pending.join(format!("{}-{PARENT}", WorkKind::Push.name()));
-    crate::subvolume_sync_attrs::make_fifo(pending_pipe.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pending_pipe.as_path(), 0o600)
         .expect("a pipe where a pending record goes");
-    crate::plain_file::open_without_blocking(pending_pipe.as_path())
+    crate::foundation::plain_file::open_without_blocking(pending_pipe.as_path())
         .expect("the pipe opens without a writer")
-        .set_modified(std::time::SystemTime::now() - crate::service_handoff::PUSH_QUEUED_AFTER * 4)
+        .set_modified(
+            std::time::SystemTime::now() - crate::landing::service_handoff::PUSH_QUEUED_AFTER * 4,
+        )
         .expect("an old record");
     let inside: std::path::PathBuf = handoff.git_dir.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         let held_lines: Vec<String> = held_push_notices(
             inside.as_path(),
             &TheRemoteHolds(false),
@@ -1485,9 +1498,13 @@ fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_a
             .expect("a branch name that is text"),
     );
     // The command that wrote it is this test process, which lives for the whole control.
-    let here: String = crate::push_record_waiting_for_its_programs::this_process();
-    crate::work_item::enqueue_waiting_for_its_programs(work.as_path(), &item, here.as_str())
-        .expect("the record is queued as a merge queues it");
+    let here: String = crate::landing::push_record_waiting_for_its_programs::this_process();
+    crate::landing::work_item::enqueue_waiting_for_its_programs(
+        work.as_path(),
+        &item,
+        here.as_str(),
+    )
+    .expect("the record is queued as a merge queues it");
     let waited: std::time::SystemTime =
         std::time::SystemTime::now() + PUSH_QUEUED_AFTER + Duration::from_secs(1);
     age_the_pending_record(work.as_path(), &item, std::time::SystemTime::now());
@@ -1514,10 +1531,11 @@ fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_a
         said[0]
     );
     // The same record, its command proven gone: the queued line, and the wake the command is not there to send.
-    let birth: String = crate::process_identity::current_birth_identity().expect("an identity");
+    let birth: String =
+        crate::process::process_identity::current_birth_identity().expect("an identity");
     let gone: String = format!("an-earlier-boot/{}/{birth}", std::process::id());
     let named_after_a_dead_command: String =
-        crate::push_record_waiting_for_its_programs::with_programs_from(
+        crate::landing::push_record_waiting_for_its_programs::with_programs_from(
             item.encode().as_str(),
             gone.as_str(),
         );

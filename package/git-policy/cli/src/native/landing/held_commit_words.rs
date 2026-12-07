@@ -21,8 +21,8 @@
 //! console.error(heldAnswer(held, commit, waiting)); for (const line of heldNotices(gitDir)) console.error(line);
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::stale_ref_lock_message::shell_quote;
+use crate::landing::held_commit_record::Held;
+use crate::lock::stale_ref_lock_message::shell_quote;
 use std::path::PathBuf;
 
 /// What:
@@ -45,7 +45,7 @@ pub fn counted(count: usize) -> String {
 
 /// The branch as a person reads it,
 /// without the `refs/heads/` every branch carries.
-fn branch_of(reference: &crate::ref_name::RefName) -> String {
+fn branch_of(reference: &crate::foundation::ref_name::RefName) -> String {
     // The words name the branch as a shell word, so a name that is not text is shown in the form a person can type.
     return reference.short().spoken();
 }
@@ -124,7 +124,7 @@ is kept at `{}` either way. {}",
         branch_of(&held.reference),
         locks_named(held.locks.as_slice()),
         removal(held.locks.as_slice()),
-        crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
+        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
         counted(waiting)
     );
 }
@@ -202,8 +202,8 @@ pub fn conflicts(
 The commit is kept at `{}`; nothing was changed. Bring the change onto the branch yourself, then remove the record at `{}`.",
         branch_of(&held.reference),
         named.join(", "),
-        crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
-        crate::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display()
+        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq),
+        crate::landing::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display()
     );
 }
 
@@ -228,7 +228,7 @@ pub fn cannot(
         "the commit {commit} is held: {} has not moved yet, and this command cannot move it, because {because}. The commit is kept at \
 `{}`; nothing was changed.",
         branch_of(&held.reference),
-        crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq)
+        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(held.seq)
     );
 }
 
@@ -281,7 +281,7 @@ pub fn already_there(
     return format!(
         "the held commit {commit} for {} is already on the branch, so nothing waits any more; its record at `{}` is removed.",
         branch_of(&held.reference),
-        crate::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display()
+        crate::landing::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display()
     );
 }
 

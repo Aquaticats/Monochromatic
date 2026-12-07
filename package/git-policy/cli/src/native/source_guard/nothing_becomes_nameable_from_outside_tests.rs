@@ -45,7 +45,7 @@
 //! ```
 
 use super::nameable_items_of_a_source_tree_tests::surface_of;
-use crate::source_scan_tests::source_root;
+use crate::source_guard::source_scan_tests::source_root;
 use std::collections::BTreeSet;
 
 /// The list beside this file,

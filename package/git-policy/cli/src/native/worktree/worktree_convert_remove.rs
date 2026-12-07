@@ -20,7 +20,7 @@
 //! const outcome = await removeRecordedOldTree({ platform, parent, name, oldRoot, installed }); // 'removed' | 'absent' | { kept: reason } | { differs: reason }
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     handle_path,
     identity_at,
@@ -28,11 +28,11 @@ use crate::fs_beneath::{
     open_directory_at,
     remove_at,
 };
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_remove::remove_tree;
-use crate::worktree_convert_compare::first_difference_after;
-use crate::worktree_convert_journal::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_remove::remove_tree;
+use crate::worktree::worktree_convert_compare::first_difference_after;
+use crate::worktree::worktree_convert_journal::{
     io_step,
     is_recorded_object,
 };

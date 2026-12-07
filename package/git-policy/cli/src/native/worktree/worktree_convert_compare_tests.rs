@@ -1,9 +1,9 @@
 //! Controls for the read-only comparison of the old tree with the installed one.
 
 use super::*;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -143,7 +143,7 @@ fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
     let spawned: Arc<std::sync::Mutex<Option<std::thread::JoinHandle<()>>>> = Arc::clone(&writer);
     let (extended, first_extension) = std::sync::mpsc::channel::<()>();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::test_support::finished_within(move || {
+    let comparison = crate::testing::test_support::finished_within(move || {
         watch_contents_opened(Some(Box::new(move |_path: &Path| {
             if once.swap(true, Ordering::SeqCst) {
                 return;
@@ -264,7 +264,8 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
         .expect("open the edited file")
         .set_times(std::fs::FileTimes::new().set_modified(before.modified().expect("modified")))
         .expect("put the time back");
-    let proved_at: i64 = crate::worktree_convert_journal::now_milliseconds() + PROOF_MARGIN_MS;
+    let proved_at: i64 =
+        crate::worktree::worktree_convert_journal::now_milliseconds() + PROOF_MARGIN_MS;
     let difference: String =
         first_difference_after(old.as_path(), installed.as_path(), Some(proved_at))
             .expect("compared")
@@ -281,7 +282,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
     // An edit made after the instant the proof finished is named as one made after the proof, which is what tells a person
     // reading the report whether the copy or the edit came first.
     let proved_before_it: i64 =
-        crate::worktree_convert_journal::now_milliseconds() - PROOF_MARGIN_MS;
+        crate::worktree::worktree_convert_journal::now_milliseconds() - PROOF_MARGIN_MS;
     edited[0] = b'E';
     std::fs::write(&file, &edited).expect("a later edit of the same length");
     std::fs::OpenOptions::new()
@@ -410,9 +411,9 @@ fn a_mode_change_of_the_old_root_is_a_difference() {
 #[test]
 fn a_mode_change_of_a_named_pipe_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-fifo-mode");
-    crate::subvolume_sync_attrs::make_fifo(old.join("queue").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(old.join("queue").as_path(), 0o600)
         .expect("the old queue");
-    crate::subvolume_sync_attrs::make_fifo(installed.join("queue").as_path(), 0o644)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(installed.join("queue").as_path(), 0o644)
         .expect("the installed queue");
     let difference: String = first_difference(old.as_path(), installed.as_path())
         .expect("compared")
@@ -443,13 +444,14 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
     let old_tree: PathBuf = old.clone();
     let installed_tree: PathBuf = installed.clone();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::test_support::finished_within(move || {
+    let comparison = crate::testing::test_support::finished_within(move || {
         watch_contents_open(Some(Box::new(move |path: &Path| {
             if path != planted {
                 return;
             }
             std::fs::remove_file(planted.as_path()).expect("replace the file");
-            crate::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600).expect("a named pipe");
+            crate::subvolume::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600)
+                .expect("a named pipe");
         })));
         let decided = first_difference_after(old_tree.as_path(), installed_tree.as_path(), Some(0));
         watch_contents_open(None);

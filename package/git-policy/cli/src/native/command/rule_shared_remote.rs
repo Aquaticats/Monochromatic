@@ -34,13 +34,13 @@
 /// import { parseConfigRegion, ConfigFile, ConfigWrite } from './command_config.ts';
 /// import { parseRemoteRegion } from './command_remote.ts';
 /// ```
-use crate::command_config::{
+use crate::command::command_config::{
     ConfigFile,
     ConfigRegion,
     ConfigWrite,
     parse_config_region,
 };
-use crate::command_remote::{
+use crate::command::command_remote::{
     RemoteRegion,
     parse_remote_region,
 };

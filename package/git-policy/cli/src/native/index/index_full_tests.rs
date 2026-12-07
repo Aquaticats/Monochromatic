@@ -2,9 +2,9 @@
 //! reading then writing gives Git's bytes back.
 
 use super::*;
-use crate::index_full_write::write_full_index;
-use crate::index_reset_support_probe::index_with_extensions;
-use crate::subvolume_sha::sha1;
+use crate::index::index_full_write::write_full_index;
+use crate::index::index_reset_support_probe::index_with_extensions;
+use crate::subvolume::subvolume_sha::sha1;
 
 /// The checksum of a SHA-1 repository.
 fn checksum(data: &[u8]) -> Vec<u8> {
@@ -29,7 +29,11 @@ fn git_written_indexes_round_trip_in_versions_two_and_four() {
             "the entries carry stat data"
         );
         assert_eq!(
-            write_full_index(&index, &checksum, crate::index_full_write::Trailer::Hashed),
+            write_full_index(
+                &index,
+                &checksum,
+                crate::index::index_full_write::Trailer::Hashed
+            ),
             Some(bytes),
             "version {version}"
         );

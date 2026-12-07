@@ -32,8 +32,8 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::fs_btrfs_ioctl::subvolume_create_at;
-use git_policy_cli::fs_kind::is_subvolume_root;
+use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use git_policy_cli::subvolume::fs_kind::is_subvolume_root;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -236,7 +236,7 @@ fn a_clean_main_checkout_is_snapshotted_and_equals_gits_own_checkout() {
     );
     assert_eq!(
         &wrapped[git_words.len()..],
-        git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE,
+        git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE,
         "a routine hand-over says nothing of its own: {wrapped}"
     );
     assert_eq!(

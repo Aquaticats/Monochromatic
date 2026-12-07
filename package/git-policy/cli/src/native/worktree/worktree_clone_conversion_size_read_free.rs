@@ -20,8 +20,8 @@
 //! freeBesideTheAdd(answered); // a thread of its own drops it; the adding thread only starts that thread
 //! ```
 
-use crate::scoped_start::spawn_named;
-use crate::worktree_clone_conversion_git_reads::BlobSizes;
+use crate::foundation::scoped_start::spawn_named;
+use crate::worktree::worktree_clone_conversion_git_reads::BlobSizes;
 
 /// The name the thread that frees an abandoned answer carries in the process.
 /// Why:

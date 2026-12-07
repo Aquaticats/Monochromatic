@@ -18,24 +18,24 @@
 //! ```
 
 /// The limits of that folder.
-use crate::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 /// The listing of that folder.
-use crate::discarded_prune_listing::list_stamped_below;
+use crate::conflict::discarded_prune_listing::list_stamped_below;
 /// The listing's shape and what could not be read,
 /// which are the pruning pass's.
-use crate::discarded_prune_problems::{
+use crate::conflict::discarded_prune_problems::{
     Listing,
     Problem,
 };
-/// The relative spelling a reader uses for the folder that exists.
-use crate::kept_names_in_the_git_directories::relative_paths_for_reading;
-/// The ceiling of a file system read of the report.
-use crate::wait_ceilings::REPORT_SCAN_CEILING;
 /// The folder of saved copies inside a Git directory.
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+/// The relative spelling a reader uses for the folder that exists.
+use crate::foundation::kept_names_in_the_git_directories::relative_paths_for_reading;
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::work_awaited_within_a_ceiling::work_within;
+use crate::foundation::work_awaited_within_a_ceiling::work_within;
+/// The ceiling of a file system read of the report.
+use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

@@ -283,6 +283,40 @@ export async function getInstance({
 }
 
 /**
+ Reads one instance's answer exactly as OVHcloud sent it, from
+ `GET /cloud/project/{serviceName}/instance/{instanceId}`: the same path
+ {@link getInstance} reads, handed back before any narrowing, so a caller can see
+ which fields an answer carries and which it lacks.
+
+ Nothing in the backend acts on what this returns: {@link getInstance} is the read
+ every caller of the backend uses, and it refuses an answer that is not the
+ instance this backend reads. This one is for a check that has to keep one real
+ answer, such as the state issue 6889 records, where a running body carries no
+ `image` and an `imageId` that is the empty string.
+ 
+ @param instanceId - instance identifier
+ 
+ @returns the answer's body as it arrived and before any narrowing
+ 
+ @throws {@link OvhApiError} when OVHcloud refuses the read
+ 
+ @example
+ ```ts
+ const answer = await readInstanceAnswer({ instanceId: 'abc' });
+ ```
+ */
+export function readInstanceAnswer({
+  instanceId,
+}: {
+  readonly instanceId: string;
+},): Promise<unknown> {
+  return ovhRequest<unknown>({
+    method: 'GET',
+    path: projectPath(`/instance/${encodeURIComponent(instanceId,)}`,),
+  },);
+}
+
+/**
  Creates one instance, from `POST /cloud/project/{serviceName}/instance`.
  
  The body carries `monthlyBilling: false`. The schema marks the field optional

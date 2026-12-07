@@ -5,7 +5,7 @@
 //! which names tools and no path.
 
 use super::*;
-// What:     `use crate::test_support::{fixture, remove, repository, test_support_wait_bounds};`
+// What:     `use crate::testing::test_support::{fixture, remove, repository, test_support_wait_bounds};`
 //           imports the fixture maker and the helper that removes it.
 // Why:      A control writes a real queue and a real worktree, so it takes the same fixture every
 //           control of this crate takes.
@@ -14,7 +14,7 @@ use super::*;
 // ```ts
 // import { fixture, remove, repository } from '../test_support';
 // ```
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
@@ -59,15 +59,15 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
     let repo: PathBuf = a_worktree(root.as_path());
     let worktree: PathBuf = root.join("wt");
     std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
-    let entries: Vec<crate::package_repair_prewarm::PrewarmEntry> = vec![
-        crate::package_repair_prewarm::PrewarmEntry {
+    let entries: Vec<crate::repair::package_repair_prewarm::PrewarmEntry> = vec![
+        crate::repair::package_repair_prewarm::PrewarmEntry {
             root: worktree.join("one"),
             from: Some(root.join("build-of-one")),
             to: worktree.join(".cache/cli-git-cargo-build/one"),
             members: vec![String::from("one")],
             staged_in: None,
         },
-        crate::package_repair_prewarm::PrewarmEntry {
+        crate::repair::package_repair_prewarm::PrewarmEntry {
             root: worktree.join("two"),
             from: None,
             to: worktree.join("target"),
@@ -75,7 +75,7 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
             staged_in: Some(worktree.join("target.cli-git-staged")),
         },
     ];
-    let item: WorkItem = crate::package_repair_prewarm::item_of(
+    let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
         repo.join(".git").as_path(),
         worktree.as_path(),
         entries.as_slice(),
@@ -104,17 +104,17 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
 fn a_relink_s_record_names_no_path_and_answers_nothing() {
     let root: PathBuf = fixture("writer-names-relink");
     let repo: PathBuf = a_worktree(root.as_path());
-    let entry: crate::package_repair_relink::RelinkEntry =
-        crate::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: root.join("wt"),
-            search_path: crate::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         repo.join(".git").as_path(),
         root.join("wt").as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(root.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     )
     .expect("the record a relink is queued as");
     assert_eq!(

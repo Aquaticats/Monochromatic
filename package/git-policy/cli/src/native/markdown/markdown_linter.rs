@@ -28,30 +28,30 @@
 //! // const run = embeddedLinter().lint({ topLevel, options, path, source });
 //! ```
 
-/// Import the conversion of Git's pathname bytes to a path.
-use crate::git_metadata::path_from_git_bytes;
 /// Import the one-rule configuration.
-use crate::markdown_linter_config::one_rule_configuration;
+use crate::markdown::markdown_linter_config::one_rule_configuration;
 /// Import the guarded thread runner.
-use crate::markdown_linter_guard::{
+use crate::markdown::markdown_linter_guard::{
     GuardFailure,
     GuardLimits,
     NoticeSink,
     run_guarded,
 };
 /// Import the reading of one run.
-use crate::markdown_linter_output::{
+use crate::markdown::markdown_linter_output::{
     LintRun,
     explanation,
     interpret_embedded_run,
 };
 /// Import the interface this linter provides.
-use crate::policy_markdown::{
+use crate::markdown::policy_markdown::{
     LintRequest,
     MarkdownLinter,
 };
 /// When a long run prints its notices.
-use crate::wait_progress::Cadence;
+use crate::push::wait_progress::Cadence;
+/// Import the conversion of Git's pathname bytes to a path.
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The linter library's in-process entry and its types.
 use monochromatic_lint::run_embedded::{
     EmbeddedFailure,
@@ -163,9 +163,9 @@ pub fn embedded_linter() -> EmbeddedLinter {
     return EmbeddedLinter {
         fix: fix_source,
         window: LINT_QUIET_WINDOW,
-        ceiling: crate::wait_ceilings::LINT_CEILING,
+        ceiling: crate::service::wait_ceilings::LINT_CEILING,
         cadence: Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         notices: Some(Box::new(std::io::stderr())),
         abandoned: false,
@@ -189,9 +189,9 @@ pub fn embedded_linter_with(
     return EmbeddedLinter {
         fix,
         window,
-        ceiling: crate::wait_ceilings::LINT_CEILING,
+        ceiling: crate::service::wait_ceilings::LINT_CEILING,
         cadence: Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         notices: Some(Box::new(std::io::stderr())),
         abandoned: false,

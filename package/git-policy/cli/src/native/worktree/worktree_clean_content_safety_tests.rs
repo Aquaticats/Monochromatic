@@ -8,25 +8,25 @@
 //! and the bytes that are hashed are the bytes of the one file that was judged.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_index::parse_index;
-use crate::subvolume_test_support::{
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_index::parse_index;
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_test_support::{
     backdate,
     checkout_with_worktree,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     age,
     git,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     check_clean_tracked,
     check_clean_tracked_by_content,
     stored_stats,
 };
-use crate::worktree_convert::inspect;
+use crate::worktree::worktree_convert::inspect;
 use std::os::unix::ffi::OsStrExt;
 
 /// How long a step that must not block may take in a control.
@@ -303,7 +303,7 @@ struct Subject {
     /// The held worktree root.
     root: std::fs::File,
     /// The stat entry.
-    entry: crate::worktree_clean::StatEntry,
+    entry: crate::worktree::worktree_clean::StatEntry,
     /// The blob name the index holds.
     id: Vec<u8>,
     /// The whole seconds of the index file.
@@ -793,8 +793,8 @@ fn a_content_proof_answers_under_each_variable_a_command_names() {
         // SAFETY: this is the child the parent started for one arm, it runs one test (`--test-threads=1`), and every read of
         //  the variable this control makes happens after this line.
         unsafe { std::env::set_var(variable.as_os_str(), value.as_os_str()) };
-        let checked = crate::worktree_clean::check_clean_by_content(
-            &crate::test_support::git_context(),
+        let checked = crate::worktree::worktree_clean::check_clean_by_content(
+            &crate::testing::test_support::git_context(),
             worktree.as_path(),
             found.admin.as_path(),
             found.common.as_path(),
@@ -809,10 +809,10 @@ fn a_content_proof_answers_under_each_variable_a_command_names() {
         // `passed` is the whole assertion: the child proves this worktree's own files under the variable this arm names.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(THE_VARIABLE_CHILD, std::ffi::OsStr::new(variable))];
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "worktree::worktree_clean_content::safety_tests::a_content_proof_answers_under_each_variable_a_command_names",
             environment: environment.as_slice(),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
     }
 }

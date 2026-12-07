@@ -26,27 +26,27 @@ use super::auto_push_trigger_watched_branch::{
 };
 /// Import the configuration listing the branch's upstream is read from,
 /// with the scope a value is resolved in.
-use crate::repo_read_config_list::{
+use crate::repo_read::repo_read_config_list::{
     ListedEntry,
     list_config,
 };
-use crate::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 /// Import the layout the objects and refs are found through,
 /// the object kinds and object names the walk reads,
 /// and the store it reads them from.
-use crate::repo_read_layout::RepoLayout;
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_layout::RepoLayout;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// Import the rule that turns a configured remote and merge into a tracking ref,
 /// and the refs themselves.
-use crate::repo_read_query_refs::tracking_ref;
-use crate::repo_read_refs::Refs;
+use crate::repo_read::repo_read_query_refs::tracking_ref;
+use crate::repo_read::repo_read_refs::Refs;
 /// Import the reader of a commit object's parents,
 /// which is what the walk follows.
-use crate::repo_read_tree::parse_commit;
+use crate::repo_read::repo_read_tree::parse_commit;
 /// Import the queue of object names still to walk and the set of those already walked.
 use std::collections::{
     HashSet,
@@ -112,7 +112,7 @@ fn upstream_tip(
     };
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         watch.variables(),
-        crate::git_system_config::system_default_for(watch.variables()),
+        crate::repo_read::git_system_config::system_default_for(watch.variables()),
     );
     let Some(listed) = list_config(
         watch.layout().common_dir.as_path(),

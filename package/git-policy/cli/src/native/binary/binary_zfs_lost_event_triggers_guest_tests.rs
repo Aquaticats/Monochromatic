@@ -285,7 +285,7 @@ fn file_a_receipt() -> Result<String, String> {
         failed_step: None,
         errno: None,
         boot: boot(),
-        time: git_policy_cli::iso_time::now_iso(),
+        time: git_policy_cli::foundation::iso_time::now_iso(),
     };
     ReceiptsFolder::live()
         .publish(&receipt)

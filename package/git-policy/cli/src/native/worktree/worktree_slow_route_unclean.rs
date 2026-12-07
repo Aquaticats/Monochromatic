@@ -16,14 +16,14 @@
 //! const route = explainUnclean({ context, root, subject, kind, reason });
 //! ```
 
-use crate::transaction_git::GitContext;
-use crate::worktree_clean::CleanRefusalKind;
-use crate::worktree_slow_route_words::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_slow_route_words::{
     LEAD,
     SlowRoute,
     THEN_QUICK,
 };
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source::{
     ChangedPaths,
     changed_paths,
     plain,
@@ -55,7 +55,9 @@ pub(crate) fn status_failed(
         sentence: format!(
             "Git could not list the uncommitted changes of {subject} ({}). Run `git -C {} status` to read its error and fix what it names, or wait if another Git command is running there, {THEN_QUICK}.",
             plain(reason),
-            crate::shell_quote::operand_under_a_dot_slash(root.as_os_str().as_encoded_bytes())
+            crate::worktree::shell_quote::operand_under_a_dot_slash(
+                root.as_os_str().as_encoded_bytes()
+            )
         ),
     };
 }

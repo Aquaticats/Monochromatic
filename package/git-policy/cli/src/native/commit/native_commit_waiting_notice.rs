@@ -109,31 +109,31 @@
 
 /// The ceiling of the step a person sets,
 /// and the seconds it names.
-pub use crate::native_commit_waiting_notice_ceiling::{
+pub use crate::commit::native_commit_waiting_notice_ceiling::{
     SCRATCH_CEILING_VARIABLE,
     scratch_ceiling,
 };
 /// Whether the commit is signed,
 /// read from the configuration and the command line.
-pub use crate::native_commit_waiting_notice_signing::signs_commit;
+pub use crate::commit::native_commit_waiting_notice_signing::signs_commit;
 
-/// The number of the step,
-/// published the moment it starts.
-use crate::child_number_told_at_start::ChildNumber;
-/// The configuration the commit is built under.
-use crate::config_snapshot::ConfigSnapshot;
 /// The thread that watches the step,
 /// and what one watching thread is given.
-use crate::native_commit_waiting_notice_watch::{
+use crate::commit::native_commit_waiting_notice_watch::{
     TheWatch,
     watch_the_step,
 };
 /// The one decision this ceiling shares with the wait that owns the step.
-use crate::scratch_step_stall_decided_once::TheStallDecidedOnce;
+use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
+/// The configuration the commit is built under.
+use crate::config::config_snapshot::ConfigSnapshot;
 /// Whether the commit's arguments open an editor.
-use crate::service_commit_args_editor_opening::opens_editor;
+use crate::landing::service_commit_args_editor_opening::opens_editor;
+/// The number of the step,
+/// published the moment it starts.
+use crate::process::child_number_told_at_start::ChildNumber;
 /// The cadence of the lines.
-use crate::wait_progress::Cadence;
+use crate::push::wait_progress::Cadence;
 /// The notice's sink.
 use std::ffi::OsString;
 use std::io::Write;
@@ -246,7 +246,7 @@ fn a_thread_is_refused_now() -> Option<std::io::Error> {
 ///  Test-only,
 /// so a release build reads no atomic here.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) use crate::native_commit_waiting_notice_watch::the_controls_window;
+pub(crate) use crate::commit::native_commit_waiting_notice_watch::the_controls_window;
 
 /// What a started notice is given.
 pub struct NoticeStart<'a> {
@@ -266,7 +266,7 @@ pub struct NoticeStart<'a> {
 
 /// What the notice saw while the step ran,
 /// and the ledger the commit's timing record takes it from.
-use crate::scratch_commit_step::ScratchStepFacts;
+use crate::commit::scratch_commit_step::ScratchStepFacts;
 
 /// The running notice:
 /// the thread that watches the step,
@@ -431,7 +431,7 @@ impl NativeCommitNotice {
             snapshot,
             commit_arguments,
             cadence,
-            ceiling: crate::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING,
+            ceiling: crate::service::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING,
             sink,
         });
     }

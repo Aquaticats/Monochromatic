@@ -14,12 +14,12 @@
 //! // parseStashRegion(['push', '-m', '--no-enforce-worktree']).hasEscapeHatch === false
 //! ```
 
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     WrapperFlags,
     split_wrapper_flags,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     OptionError,
     OptionErrorKind,
     OptionSpec,
@@ -27,7 +27,7 @@ use crate::command_options_types::{
     ParsedOptions,
     WrapperOccurrence,
 };
-use crate::command_stash_table::{
+use crate::command::command_stash_table::{
     STASH_APPLY_TABLE,
     STASH_DROP_TABLE,
     STASH_EMPTY_TABLE,
@@ -54,7 +54,7 @@ use crate::command_stash_table::{
 /// import { OptionError, OptionErrorKind, OptionSpec, ParseMode, ParsedOptions, WrapperOccurrence } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

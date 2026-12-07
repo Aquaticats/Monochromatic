@@ -15,7 +15,7 @@
 //! stderr.write(finishingNotice(destination, source));
 //! ```
 
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
@@ -127,8 +127,9 @@ pub(crate) fn not_finished_notice(
     reason: &str,
 ) -> String {
     let shown: String = quote(destination.to_string_lossy().as_ref());
-    let commands: String =
-        crate::shell_quote::operand_after_the_end_of_options(destination.as_os_str().as_bytes());
+    let commands: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        destination.as_os_str().as_bytes(),
+    );
     return format!(
         "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {shown} could not be made ({reason}), and nothing in that worktree was changed. `git worktree remove --force {commands}` removes that worktree, and running the same `git worktree add` line again copies the ignored state; this line comes again from every command run in that worktree until it is removed or replaced."
     );

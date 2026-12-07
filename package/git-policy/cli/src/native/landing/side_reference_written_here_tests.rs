@@ -11,7 +11,7 @@
 //! for every shape whose write Git would make differently.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_text,
     repository,

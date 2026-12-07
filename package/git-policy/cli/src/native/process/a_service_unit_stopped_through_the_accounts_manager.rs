@@ -679,7 +679,7 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // const runtime = runtimeDirectory() ?? return undefined;
     // ```
     let runtime: std::path::PathBuf =
-        crate::session_runtime_directory_and_bus_address::runtime_directory()?;
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()?;
     // What: the address this session names, which may name the socket itself.
     // Why:  a session whose bus is elsewhere than the runtime directory's own `bus` file is read from its address.
     //
@@ -687,7 +687,8 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // ```ts
     // const address = busAddress();
     // ```
-    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
+    let address: Option<String> =
+        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
     // What: the socket the two name, in the rule this crate's bus code already holds.
     // Why:  that rule is the one the shipped service commands use, and it refuses a socket that is the machine's
     //  system manager's.

@@ -18,19 +18,19 @@
 //! const out = writeUntracked(cache);
 //! ```
 
-use crate::index_byte_search::{
+use crate::index::index_byte_search::{
     first_index_of_byte,
     has_nonzero_byte,
 };
-use crate::index_ewah::Ewah;
-use crate::index_stat::{
+use crate::index::index_ewah::Ewah;
+use crate::index::index_stat::{
     CACHE_STAT_LENGTH,
     StatData,
     be32,
     decode_varint,
     encode_varint,
 };
-use crate::index_untracked::{
+use crate::index::index_untracked::{
     Untracked,
     UntrackedDir,
 };

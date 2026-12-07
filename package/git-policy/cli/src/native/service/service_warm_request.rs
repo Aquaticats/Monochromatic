@@ -43,27 +43,27 @@
 //! if (serviceRunsWithin(WARM_SCAN_CEILING, instanceOf(gitDir))) { connectWithinFor(Bind.Path(socketFor(runtime, gitDir)), WARM_REQUEST_CONNECT_CEILING).write(encode({ type: 'warm', gitDir, repository })); }
 //! ```
 
+use crate::foundation::work_awaited_within_a_ceiling::work_within;
 #[cfg(unix)]
-use crate::earlier_service_command_line_read::{
+use crate::landing::earlier_service_command_line_read::{
     CommandLine,
     command_line_of,
 };
 #[cfg(unix)]
-use crate::earlier_service_process_look::effective_user;
-use crate::service_address_of_a_worktree::{
+use crate::landing::earlier_service_process_look::effective_user;
+use crate::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use crate::service_client_connect_within_a_bound::connect_within_for;
-use crate::service_instance::instance_of;
-use crate::service_protocol_encode_messages_to_lines::encode_client;
-use crate::service_protocol_messages_and_name_checks::ClientMessage;
-use crate::service_server::Bind;
-use crate::wait_ceilings::{
+use crate::service::service_client_connect_within_a_bound::connect_within_for;
+use crate::service::service_instance::instance_of;
+use crate::service::service_protocol_encode_messages_to_lines::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::ClientMessage;
+use crate::service::service_server::Bind;
+use crate::service::wait_ceilings::{
     WARM_REQUEST_CONNECT_CEILING,
     WARM_SCAN_CEILING,
 };
-use crate::work_awaited_within_a_ceiling::work_within;
 use std::io::Write;
 use std::path::{
     Path,
@@ -244,7 +244,8 @@ pub fn ask_running_service_to_warm(
     // ```ts
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
-    let Some(runtime) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return false;
     };

@@ -53,21 +53,21 @@
 
 /// What a commit stages from the worktree,
 /// which decides whose recorded stat data still matters.
-use crate::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
 /// What the walk found about the index's stat data,
 /// answered without starting Git,
 /// and the paths a refresh has to look at.
-use crate::commit_index_stat_staleness::{
+use crate::commit::commit_index_stat_staleness::{
     StaleStatData,
     stale_stat_data,
 };
 /// A Git request naming one index,
 /// so the step is classed and bounded as the index writer it is.
-use crate::private_index_request::indexed_request;
+use crate::commit::private_index_request::indexed_request;
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -194,7 +194,7 @@ pub fn refresh_named_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "refreshStatData",
             format!(
                 "{} holds the stat data of {} paths now",
@@ -237,7 +237,7 @@ pub fn refresh_stat_data(
         Err(error) => return without_the_refresh(index, error.to_string().as_str()),
     };
     if output.code.is_some_and(keeps_the_refresh) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "refreshStatData",
             format!("{} holds the worktree's stat data now", index.display()).as_str(),
         );
@@ -264,7 +264,7 @@ fn without_the_refresh(
     index: &Path,
     why: &str,
 ) -> bool {
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "refreshStatData",
         format!("the refresh of {} was not kept: {why}", index.display()).as_str(),
     );

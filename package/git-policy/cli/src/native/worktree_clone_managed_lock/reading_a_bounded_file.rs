@@ -22,7 +22,7 @@
 //! const reading = readABoundedFile(path, bound); // { kind: 'absent' } | { kind: 'bytes', bytes } | { kind: 'refused', cause }
 //! ```
 
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };

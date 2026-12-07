@@ -44,38 +44,38 @@
 //! ```
 
 /// The audit record's own path.
-use crate::discard_audit::AUDIT_FILE;
+use crate::conflict::discard_audit::AUDIT_FILE;
 /// The listing of the folder,
 /// and why the folder cannot be used.
-use crate::discarded_prune_listing::{
+use crate::conflict::discarded_prune_listing::{
     list_in,
     unusable,
 };
 /// One chosen directory removed,
 /// and the pass that removes it.
-use crate::discarded_prune_removal::{
+use crate::conflict::discarded_prune_removal::{
     Removal,
     remove_entry,
 };
 /// The folder of saved copies,
 /// opened once without following a link.
-use crate::discarded_store::Store;
-/// Whether the audit record can take the line a removal is about to write.
-use crate::log_lines_appended_without_a_lock::check_appendable;
+use crate::conflict::discarded_store::Store;
 /// The folder of saved copies inside a Git directory.
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+/// Whether the audit record can take the line a removal is about to write.
+use crate::foundation::log_lines_appended_without_a_lock::check_appendable;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
 
-pub use crate::discarded_prune_audit_line::{
+pub use crate::conflict::discarded_prune_audit_line::{
     Removed,
     audit_line,
     prune_line,
 };
-pub use crate::discarded_prune_limits::{
+pub use crate::conflict::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,
     DEFAULT_MAX_BYTES,
     Limits,
@@ -83,26 +83,26 @@ pub use crate::discarded_prune_limits::{
 };
 /// The folder's listing,
 /// which `discarded_report.rs` reads for the doctor's section.
-pub(crate) use crate::discarded_prune_listing::list_stamped_below;
-pub use crate::discarded_prune_plan::{
+pub(crate) use crate::conflict::discarded_prune_listing::list_stamped_below;
+pub use crate::conflict::discarded_prune_plan::{
     Reason,
     plan,
 };
-pub use crate::discarded_prune_problems::{
+pub use crate::conflict::discarded_prune_problems::{
     Listing,
     Problem,
     ProblemKind,
 };
 /// What a pass did,
 /// which its callers and controls read.
-pub use crate::discarded_prune_removal::PruneOutcome;
-pub use crate::discarded_prune_stamps::{
+pub use crate::conflict::discarded_prune_removal::PruneOutcome;
+pub use crate::conflict::discarded_prune_stamps::{
     STAMP_RESOLUTION_MILLISECONDS,
     Stamped,
     YOUNG_FLOOR_MILLISECONDS,
     parse_stamp,
 };
-pub use crate::discarded_store::Identity;
+pub use crate::conflict::discarded_store::Identity;
 
 /// What:
 ///  Every directory of the folder that is named like the wrapper's own,
@@ -277,7 +277,7 @@ pub fn directory_name_of(
 /// What the folder of saved copies holds,
 /// for `git monochromatic-git-policy-cli doctor`,
 /// and the report's own text.
-pub use crate::discarded_report::{
+pub use crate::conflict::discarded_report::{
     Report,
     doctor_section,
     report,

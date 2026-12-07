@@ -4,17 +4,17 @@
 //! and the last hop crosses a mount that a walk refusing the crossing would stop at.
 
 use super::*;
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     identity_of,
     open_root,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::test_support::{
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::testing::standing_slot_mounts::MountedSlot;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::standing_slot_mounts::MountedSlot;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -230,10 +230,10 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
         // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(MOUNT_SIDE_VARIABLE, std::ffi::OsStr::new("1"))];
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "subvolume::fs_beneath_walk_chain::tests::the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own",
             environment: environment.as_slice(),
-            running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -243,7 +243,7 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
                     "private",
                 ],
             }),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
         return;
     }

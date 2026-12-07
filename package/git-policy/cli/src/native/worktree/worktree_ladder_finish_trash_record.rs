@@ -23,13 +23,13 @@
 //! const recordBeforeTheRungReturns = (pending) => { try { recordTheTrash(pending); return pending; } catch (reason) { warn(reason); deleteTrash(pending); return undefined; } };
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::the_names_and_the_manifest_of_the_trash::{
+use crate::foundation::diagnostic_log::warn;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
 };
-use crate::worktree_trash_dispose::delete_trash;
-use crate::worktree_trash_hand_over::{
+use crate::worktree::worktree_trash_dispose::delete_trash;
+use crate::worktree::worktree_trash_hand_over::{
     Recorded,
     record_the_trash,
 };

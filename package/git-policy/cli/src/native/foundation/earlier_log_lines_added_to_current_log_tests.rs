@@ -18,21 +18,21 @@
 //! child.
 
 use super::*;
-use crate::earlier_log_lines_journal_held_and_recorded::{
+use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
     journal_text,
     parse_journal,
 };
+use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 /// Writing the lines a straggling program adds to a log.
 use std::io::Write;
 use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-log-fold", name);
+    return crate::testing::test_support::fixture_with_prefix("native-log-fold", name);
 }
 
 /// A stop that ends the fold when it has been told of `limit` steps,
@@ -178,7 +178,7 @@ fn a_kill_at_any_step_then_a_second_fold_loses_and_repeats_no_line() {
             // The sweep's subject is the steps of the fold and the lines they leave, not what a crash leaves, so its syncs are
             //  no-ops here: one walk of the whole fold made 306 `fsync` calls in its sibling sweep (`earlier_names_folded_into_current_tests.rs`),
             //  and the filesystem's commits decided whether that walk finished inside the run's own bound.
-            crate::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::private_storage::skip_the_durability_syncs_here();
             let expected: String = format!("{CURRENT_LINES}{EARLIER_LINES}");
             let mut limit: usize = 0;
             loop {
@@ -724,7 +724,7 @@ fn a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_l
         "a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_line",
         || {
             // As its sibling above: the steps and the lines are the subject, and the syncs of every step are not.
-            crate::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::private_storage::skip_the_durability_syncs_here();
             let expected: String = format!(
                 "{CURRENT_LINES}{EARLIER_LINES}{}",
                 std::str::from_utf8(LATE_LINE).expect("text")

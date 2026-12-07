@@ -15,8 +15,8 @@ use super::{
     classify_config_loading,
     mutating_long,
 };
-use crate::captured_child_run_to_its_end::output_of_within_bound;
-use crate::test_support::FIXTURE_GIT_BOUND;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::testing::test_support::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 
 /// Build one exact argv vector and classify it without side effects.
@@ -150,7 +150,7 @@ fn git(
 /// Optional --color does not consume a separated branch name in the selected native release.
 #[test]
 fn native_optional_color_flag_still_creates_a_named_branch() {
-    let directory = crate::test_support::fixture("native-color-classification");
+    let directory = crate::testing::test_support::fixture("native-color-classification");
     git(&directory, &["init", "--initial-branch=main"]);
     git(
         &directory,

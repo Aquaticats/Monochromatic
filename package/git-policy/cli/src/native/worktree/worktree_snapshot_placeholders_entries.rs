@@ -20,12 +20,12 @@
 //! const seams: FoldSeams = { beforeTake: () => {}, beforePutBack: () => {} };
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     handle_path,
     open_directory_at,
 };
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::{
     OsStr,
     OsString,
@@ -45,7 +45,7 @@ use std::os::unix::fs::MetadataExt;
 /// ```ts
 /// const STAND_IN_INODE = BTRFS_STAND_IN_INODE;
 /// ```
-pub(crate) const BTRFS_STAND_IN_INODE: u64 = crate::fs_kind::BTRFS_STAND_IN_INODE;
+pub(crate) const BTRFS_STAND_IN_INODE: u64 = crate::subvolume::fs_kind::BTRFS_STAND_IN_INODE;
 
 /// What:
 ///  The names a held folder lists.

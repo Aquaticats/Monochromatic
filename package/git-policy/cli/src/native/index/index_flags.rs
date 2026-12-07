@@ -34,10 +34,10 @@
 //! ```
 
 /// The byte search the extension walk uses.
-use crate::index_byte_search::first_index_of_byte;
+use crate::index::index_byte_search::first_index_of_byte;
 /// Git's varint,
 /// which a version 4 entry writes its strip count in.
-use crate::index_stat::decode_varint;
+use crate::index::index_stat::decode_varint;
 
 /// Bit of the 16-bit entry flags that marks assume-unchanged.
 const ASSUME_VALID: u16 = 0x8000;

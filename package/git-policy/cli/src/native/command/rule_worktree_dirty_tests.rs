@@ -23,7 +23,7 @@ use super::{
     untracked_paths_queries,
     with_ancestors,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     byte_argument,
     fixture,
     git,
@@ -31,7 +31,7 @@ use crate::command_test_support::{
     remove,
     repository,
 };
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::ffi::{
     OsStr,
     OsString,
@@ -172,7 +172,7 @@ fn ask(
     scope: DirtyScope,
 ) -> bool {
     let arguments: Vec<OsString> = dirty_query_arguments(&[], scope);
-    let raw = crate::command_test_support::git_output(repo, arguments.as_slice());
+    let raw = crate::command::command_test_support::git_output(repo, arguments.as_slice());
     let output = output(raw.status.success(), &raw.stdout, &raw.stderr);
     return dirty_from_output(&output).expect("status answers");
 }
@@ -354,7 +354,7 @@ fn real_git_lists_the_ignored_file_the_tree_tracks() {
     std::fs::write(repo.join("ignored/data.bin"), b"the person version\n").expect("ignored file");
     std::fs::write(repo.join("ignored/local.bin"), b"the person other file\n")
         .expect("ignored work");
-    let tree = crate::command_test_support::git_output(
+    let tree = crate::command::command_test_support::git_output(
         repo.as_path(),
         os_arguments(&["ls-tree", "-r", "-z", "--name-only", "tracks"]).as_slice(),
     );
@@ -376,7 +376,8 @@ fn real_git_lists_the_ignored_file_the_tree_tracks() {
     );
     let queries: Vec<Vec<OsString>> = ignored_paths_queries(&[], tracked.as_slice());
     assert_eq!(queries.len(), 1);
-    let listed = crate::command_test_support::git_output(repo.as_path(), queries[0].as_slice());
+    let listed =
+        crate::command::command_test_support::git_output(repo.as_path(), queries[0].as_slice());
     let answer = output(listed.status.success(), &listed.stdout, &listed.stderr);
     assert_eq!(
         ignored_paths_from_answer(&answer),
@@ -384,7 +385,8 @@ fn real_git_lists_the_ignored_file_the_tree_tracks() {
     );
     // A tree path that is ignored but absent from the worktree is not a file the command would replace.
     std::fs::remove_file(repo.join("ignored/data.bin")).expect("drop the ignored file");
-    let remaining = crate::command_test_support::git_output(repo.as_path(), queries[0].as_slice());
+    let remaining =
+        crate::command::command_test_support::git_output(repo.as_path(), queries[0].as_slice());
     let after = output(
         remaining.status.success(),
         &remaining.stdout,

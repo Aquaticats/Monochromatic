@@ -25,7 +25,7 @@
 //! await renameExchange(first, second); // no Node API; the kernel call is renameat2(RENAME_EXCHANGE)
 //! ```
 
-use crate::fs_primitive_error::{
+use crate::subvolume::fs_primitive_error::{
     PrimitiveError,
     c_path,
 };

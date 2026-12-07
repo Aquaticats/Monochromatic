@@ -19,40 +19,40 @@
 /// Import the check under test.
 use super::DependentCheck;
 /// The modes a correction keeps.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// What a lifecycle asks the candidate layer for.
-use crate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_prediction::CandidateRequest;
 /// The registry configuration the generator writes,
 ///  and its repository path.
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_test_support::{
     CONFIG_PATH,
     config_text,
 };
 /// The engine's failure codes.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The finding and outcome types of a check.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// The shared candidates,
 ///  corrections and lifecycle content.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Scripted facts that prepare candidates with real Git.
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
 /// The lifecycle points.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// Shared fixture directories and real Git.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -364,7 +364,10 @@ fn staged_mode(repo: &Path) {
 fn b_patch_conflict(reason: &str) -> PolicyOutcome {
     return PolicyOutcome::Failed {
         code: EngineFailureCode::PatchConflict,
-        message: crate::policy_added_path::added_path_message(&path_of("b"), reason),
+        message: crate::dependent_version::policy_added_path::added_path_message(
+            &path_of("b"),
+            reason,
+        ),
         path: None,
     };
 }
@@ -458,7 +461,7 @@ fn conflict_elsewhere(repo: &Path) {
         repo,
         &["commit", "--quiet", "--message=main", "--", "x.txt"],
     );
-    let _ = crate::test_support::git_output(repo, &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::git_output(repo, &["merge", "--quiet", "side"]);
 }
 
 /// Content the planner cannot use,
@@ -660,13 +663,14 @@ fn commit_naming(
     paths: &[&str],
 ) -> (LifecycleContent, PathBuf) {
     let head: String = String::from_utf8_lossy(
-        crate::test_support::git(repo, &["rev-parse", "HEAD"])
+        crate::testing::test_support::git(repo, &["rev-parse", "HEAD"])
             .stdout
             .as_slice(),
     )
     .trim()
     .to_string();
-    let base = crate::candidate_object::parse_object_id(head.as_bytes()).expect("a commit name");
+    let base = crate::candidate::candidate_object::parse_object_id(head.as_bytes())
+        .expect("a commit name");
     let changed: Vec<Vec<u8>> = paths
         .iter()
         .map(|path: &&str| return path.as_bytes().to_vec())
@@ -757,7 +761,7 @@ fn a_commit_names_the_dependent_it_leaves_behind() {
     assert_eq!(notes[0].path, Some(EventPath::display(&path_of("b"))));
     assert_eq!(
         notes[0].message,
-        crate::policy_added_path::commit_added_path_message(
+        crate::dependent_version::policy_added_path::commit_added_path_message(
             &path_of("b"),
             "@s/b",
             "2.0.0",
@@ -902,7 +906,7 @@ fn a_commit_names_every_dependent_a_failed_listing_left_behind() {
         );
         assert_eq!(
             note.hint,
-            Some(crate::policy_events::UNPROVEN_RIPPLE_HINT),
+            Some(crate::policy::policy_events::UNPROVEN_RIPPLE_HINT),
             "{name}"
         );
     }

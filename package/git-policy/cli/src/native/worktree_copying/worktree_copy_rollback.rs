@@ -12,17 +12,17 @@
 //! const retained = await rollbackCreated({ snapshot, destinationRoot, created });
 //! ```
 
-use crate::worktree_copy_compare::{
+use crate::worktree_copying::worktree_copy_compare::{
     entry_matches,
     lstat_or_absent,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_install_entry::InstalledPath;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
 };
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     filesystem_path,
     shown_repository_path,
 };

@@ -7113,9 +7113,10 @@ The design is decided in `doc/decision/cli-git-zfs-worktree-design.md`
 and built step by step from `doc/planning/cli-git-zfs-worktree-implementation-plan.md`.
 
 State,
-at 2026-12-04T20:22:39-05:00,
-read from `main` at `e04364d80d8f0034a406687483f134145fb56383`,
-with every claim about code read there in this round.
+at 2026-12-07T11:36:15-05:00,
+read from `main` at `78bc14069b04985dd6fee4cba5aef43fdec759ff`,
+with every claim about code,
+a release or an arm read there in this round.
 
 What is whole:
 the route's code,
@@ -7132,34 +7133,52 @@ the sweep's check of the checkout's covered entry before its first attach (merge
 2026-12-04T17:34:34-05:00),
 and the sweep's private propagation first (merge `0902097df3`,
 2026-12-04T18:19:12-05:00).
+All six are carried by the release `monochromatic-git-policy-cli-v0.6.1-alpha.62`,
+`c2a49086ce`,
+2026-12-06T17:48:16Z:
+the command `git tag --contains <commit> --list 'monochromatic-git-policy-cli-*' | sort -V | head -1`,
+run for each of the six,
+answers that tag for each of them.
 Beside those six merges,
 the removal route serves a person's `git worktree remove` of a bound slot in a release,
 first carried by `monochromatic-git-policy-cli-v0.6.1-alpha.53`,
-as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` line 52 records;
+as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` records,
+in "Status and sources",
+its note added 2026-12-04T19:19:00-05:00;
 the order is `worktree_clone_removal_proof_and_plan/removal_command_path.rs:163`,
 called at `worktree_copying/worktree_removal_of_a_bound_clone.rs:430`;
 and the add route's one gate is the checkout's own dataset name,
 `monochromatic-git-checkout`,
 whose leaf name `zfs_mounted_dataset/the_dataset_names_the_design_fixes.rs:41` fixes,
 with the gate at `worktree_clone_add_route/add_route_gate.rs:196` to `:214` and `:273` to `:284`,
-which `worktree_copying/worktree_copy_forward.rs:330` hands a planned add to.
+which `worktree_copying/worktree_copy_forward.rs:347` hands a planned add to.
 So nothing in the code keeps an add off the route once the migration has mounted the checkout from that dataset.
 
 The code still leaves these undone,
 each named by the package's own records and none of them met by a run:
 the skip of the separate ignored-file copy after a successful clone fill,
-which `SPEC.md` line 9446 and `README.md` line 4633 record as not built;
+which `SPEC.md` and `README.md` record as not built,
+under the heading "The clone route's repair and its watches,
+reached by the add's end";
 the backup-coverage arm and Sanoid's comparison that no command calls,
-both of which `doctor` reaches and prints as unknown (`health/doctor_zfs_route/backup_coverage_checks.rs:48` to `:52`,
-`machine_route_facts/the_facts_a_later_step_owns.rs:127` to `:132`);
+both of which `doctor` reaches and prints as unknown of the checks,
+`health/doctor_zfs_route/backup_coverage_checks.rs:48` to `:52`,
+and `machine_route_facts/the_facts_a_later_step_owns.rs:52` and `:105` to `:110`,
+while `sanoid_report`,
+the function that builds the comparison in `src/native/health/sanoid_coverage/`,
+has only its controls as callers,
+and `SPEC.md` names that comparison as the line's source;
 the wrapper reading the handler's progress file to give up early,
-whose `gives_up` has no caller outside its own file (`worktree_clone_forced_removal/the_progress_file_reads.rs:176`);
+whose `gives_up` has no caller outside its own file,
+`worktree_clone_forced_removal/the_progress_file_reads.rs:176`;
 the nudge's gaps,
 where `the_gaps` answers `None` behind the off feature `zfs-lost-event-nudge`,
 in `worktree_clone_mount_protocol/unanswered_requests_nudge.rs:90` to `:92`,
-with the feature off at `Cargo.toml:97`;
+with the feature off at `Cargo.toml:96`;
 and the settle that would destroy what a failed add made,
-which `SPEC.md` line 6022 records as not built.
+which `SPEC.md` records as not built,
+under its heading "The add that registers a ZFS clone before it fills the slot",
+in its sentence "That decline is the interim until plan step 16's settle lands".
 Nobody has met the last three and nothing is lost by them,
 so no round is briefed for them.
 
@@ -7168,16 +7187,19 @@ as of 2026-12-05T01:31:50-05:00:
 the guest arm that reads `doctor` on a migrated checkout (merge `4e86bb2917`,
 2026-12-05T01:27:10-05:00) read the boot setup's line as unknown,
 and it answers unknown whatever stands on the machine,
-because the gather hands the check a constant
-(`machine_route_facts/the_facts_a_later_step_owns.rs:75` and `:111` to `:122`)
-where `SPEC.md:1025` to `:1032` and V7 of
-`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md` say the line reads the gate,
+because the gather hands the check a constant,
+`machine_route_facts/the_facts_a_later_step_owns.rs:75` and `:111` to `:122`,
+moved by `70788a74b5`,
+where `SPEC.md:1025` to `:1032`,
+now under that page's heading "The ZFS route's checks",
+and V7 of `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md` say the line reads the gate,
 the files beside it and the datasets under the checkout.
 A round is briefed for that read and held until two others merge:
 `git-policy-cli-doctors-boot-setup-line-reads-the-plan-s-files-the-key-unit-and-the-datasets-under-the-checkout`.
 The covered entry's line,
 `boot-protection`,
 answers unknown in the same shape against `SPEC.md:1033`,
+now under that page's heading "The ZFS route's checks",
 and no round is briefed for it yet.
 Overtaken since `c0f49c2575`
 (merged 2026-12-06T10:19:46-05:00):
@@ -7187,25 +7209,67 @@ and the account of the folder above the checkout
 (`machine_route_facts/the_covered_entry_read.rs`),
 and a folder above the checkout that cannot be read leaves the check's unknown in the gather's list,
 which the route section prints in the line's place.
-No check of the section reads the checkout record that the boot gate's modes read;
-whether one should is a question in `doc/handover/questions-for-the-owner.md`.
-One control of `machine_route_facts` reads the machine's own mount table and fails where a ZFS checkout is mounted,
-which this workstation becomes at its migration;
-a round for it is queued
-(`git-policy-cli-the-route-gather-hands-in-the-mount-table-it-reads-so-no-control-reads-the-machines-mounts`).
 
-Two guest arms of these pieces no run has shown,
-as a survey round read on `main` at `58c2e03939` (2026-12-04T22:20:57-05:00):
-a real shutdown with an idle clone and with a busy one,
-for which no arm exists;
-and a real boot with a clone standing,
+Note added 2026-12-07T11:36:15-05:00:
+the round the 2026-12-05 note was held for has merged,
+and the round queued for the mount table has too.
+The boot setup line's round merged as `70788a74b5` (2026-12-06T06:14:06-05:00):
+the gather reads `machine_route_facts/the_boot_setup_read.rs` for the plan's files,
+the key unit and the datasets under the checkout,
+and hands that read to the boot setup's check,
+so the line answers the machine in front of it.
+The mount table's round is `4f585a2851` (2026-12-05T01:41:28-05:00),
+which merged as `334c21e0f2`:
+the gather reads the table it is handed,
+so no control of `machine_route_facts` reads this machine's mounts,
+which `machine_route_facts/the_machines_route_facts_tests.rs` states.
+
+`doctor` prints the checkout record the boot gate's modes read on a line of its own:
+`checkout-record`,
+in the order `doctor` lists its checks,
+between `service-unit` and `backup-coverage`,
+as `health/doctor_zfs_route/check_outcome.rs:184` to `:186` names them.
+A record that stands prints pass with its root-owned path,
+the checkout it names,
+its dataset,
+GUID,
+pool and container;
+no record prints a finding at the path with the command that records one;
+a file the reader refuses prints unknown with the reader's own reason.
+The pinned section text of a machine where nothing of the route is configured holds the line,
+`package/git-policy/cli/src/native/machine_route_facts/the_route_section_when_nothing_is_configured_tests.rs`,
+from merge `96625da5c5`,
+2026-12-07T07:26:01-05:00,
+whose feature commits are `33dbdabc55`,
+`096e3ea4c8` and `101592b046`.
+The direction is the owner's V7,
+"doctor prints the whole boot setup",
+recorded in `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
+and the owner-answers record of 2026-11-29 names the owner's choice 6 beside it,
+`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
+with the layout the session took on 2026-12-07,
+under that record's "The session's determinations of 2026-12-07T05:16:33-05:00 from the same gate read (veto open)",
+as `096e3ea4c8`'s own message says of itself.
+The line's seven controls have no red in any log yet,
+as `96625da5c5`'s own message records.
+
+The two guest arms no run had shown at 2026-12-04T22:23:18-05:00 have each run since,
+and each has a page on `main`.
+A real shutdown with an idle clone and with a busy one has its page,
+`package/git-policy/cli/doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md`,
+added as `bd14970ed5`,
+2026-12-05T08:37:26-05:00,
+whose green log reads `STEP19-STOP idle=unmounted`,
+`STEP19-STOP busy=held` and `STEP19-STOP counts=2-1-1-0`.
+A real boot with a clone standing has its page,
+`package/git-policy/cli/doc/the-step-19-boot-arm-reboots-the-guest-and-boots-the-built-openzfs.md`,
+added as `75ef8ed402`,
+2026-12-05T01:25:02-05:00,
 whose arm a run of 2026-11-30 met red by two faults of its own driver,
-a reboot asked without root that answered "Interactive authentication required" and was reported as done
-(`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-zfs-step-19/runs/inside-b3-16-flex-run-1/guest-step19-reboot.log.txt`),
-and a guest that loaded the image's own `spl` module.
-A round is briefed for each since 2026-12-04T22:23:18-05:00,
-the shutdown's after the boot's.
-Three arms a run has shown:
+a reboot asked without root that answered "Interactive authentication required" and was reported as done,
+and a guest that loaded the image's own `spl` module,
+and whose page holds the boot's own `STEP19-BOOT` lines.
+The other three arms a run has shown:
 `doctor` on a checkout this migration made,
 whose reading is
 `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`;
@@ -7214,35 +7278,34 @@ the watch arm of a clone fill (`binary/binary_zfs_step_21_watch_arm.rs`) passed 
 its `arms-passed` column),
 and the propagation step's arm (`checkout_propagation/propagation_guest_arms_tests.rs`) passed in the run that
 `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md` records.
-Every host control of the route has been shown red once by a planted fault,
+Each of the route's fourteen controls was shown red once by a planted fault,
 and what `doctor` prints on a host where the route is not configured is pinned
 (merge `b5bfa38ec5`,
 2026-12-04T21:47:49-05:00;
 `package/git-policy/cli/doc/the-zfs-routes-fourteen-controls-each-shown-red-once-and-doctors-two-arms-pinned.md`).
 
-A release waits for the six pieces:
-the wrapper's next alpha,
-since no `monochromatic-git-policy-cli` tag carries any of them,
-as `git tag --contains <commit> --list 'monochromatic-git-policy-cli-*'` answers none for each;
-the newest tag is `monochromatic-git-policy-cli-v0.6.1-alpha.61`,
-`7ef41e4e31`,
-2026-12-04T06:16:05Z.
-It waits for a round on `main`'s whole suite,
-for Clippy green on `main`,
-which is red since the daily update of 2026-12-04,
-because `rustls` 0.23.48 deprecates the `default_provider` the crate calls,
-at `standards_review/standards_review_client.rs:366`,
-`standards_review/standards_review_client_tests.rs:555`,
-and `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` line 8418,
-as issue 6920 records,
-and for a whole green gate:
-the last one ran on `7ef41e4e31` and ended status 1,
-with its suite cancelled at a signal,
-5 failures in 10,050 tests run and 3,720 never run,
-(`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.61-2026-12-04.md`,
-line 87 and lines 113 to 122).
-Until an alpha carries it,
-a person cannot write the runbook's units with `zfs-root write-boot-units`.
+The release that carries the six pieces is out,
+so a person can write the runbook's units with `zfs-root write-boot-units`:
+`monochromatic-git-policy-cli-v0.6.1-alpha.62`,
+`c2a49086ce`,
+2026-12-06T17:48:16Z.
+The newest tag is `monochromatic-git-policy-cli-v0.6.1-alpha.67`,
+`287ba7dd4d`,
+2026-12-07T14:14:05Z,
+which `git tag --list 'monochromatic-git-policy-cli-v0.6.1-alpha.6*' --sort=-v:refname | head -1` answers.
+Clippy is green on `main`:
+each ring provider call carries an expectation that names the deprecation it meets,
+`standards_review/standards_review_client.rs:366` to `:370`,
+and `standards_review/standards_review_client_tests.rs:555` to `:559`,
+as the page beside it puts it,
+`package/git-policy/cli/doc/a-deprecated-ring-provider-call-carries-an-expectation-until-the-provider-is-decided.md`,
+under "The two calls",
+and no issue stands for it.
+The gate after alpha.67 ended with exit status 0,
+with Clippy 64 s at status 0,
+14,069 tests run and 14,069 passed,
+as `package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.67-2026-12-07.md` reports.
+The newest three gates each ended status 0.
 
 This workstation is not on the route.
 Its path's nearest mount is `/home`,
@@ -7250,9 +7313,9 @@ whose source is `zpcachyos/ROOT/cos/home`,
 and no mount stands at the checkout path:
 `findmnt --target /home/user/Monochromatic` answered that target and source,
 `findmnt --mountpoint /home/user/Monochromatic` answered nothing,
-`git worktree list --porcelain` counted 46 registrations,
-and `ls -A /home/user/Monochromatic/.claude/worktrees` counted 48 folders,
-all at 2026-12-04T20:22:39-05:00.
+`git worktree list --porcelain` counted 53 registrations,
+and `ls -A /home/user/Monochromatic/.claude/worktrees` counted 54 folders,
+all at 2026-12-07T11:28:09-05:00.
 Nothing of the route is installed:
 the two units,
 the checkout record and the root-owned program are each absent,
@@ -7260,23 +7323,30 @@ at `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service`,
 `/etc/systemd/system/checkout-propagation.service`,
 `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`,
 and `/usr/libexec/monochromatic-git-policy-cli`.
-The runbook `doc/runbook/zfs-checkout-migration-and-boot-setup.md` is unrun,
-which it says of itself at line 13,
-and the migration stops every session and needs nothing holding the checkout open,
+The runbook `doc/runbook/zfs-checkout-migration-and-boot-setup.md` is unrun:
+nothing it installs stands on this machine.
+The migration runs while no process has the checkout open,
 by `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
-"The moments everything stops" from line 49.
+"The moments everything stops";
+since that record's "Two answers of 2026-12-07",
+the owner chooses the moment and closes every session,
+the agent runs the migration on the owner's word,
+and the host setup's named commands are the agent's with `sudo --non-interactive`,
+each logged with its output and its undo.
 No session runs a ZFS command on this host without the owner's own words.
 
 The owner decides,
-and none of these has been asked yet:
+and each of these waits on the owner's word:
 
 - the moment of the migration,
-  and whether and when this machine reboots,
-  which the decision record leaves the owner's,
-  in its "The moments everything stops" from line 49;
+  and whether and when this machine reboots:
+  the decision record's "The moments everything stops" has the agent tell the owner the moment is ready,
+  the owner choose it,
+  and a reboot stay the owner's to choose,
+  and the owner's answer of 2026-12-07 has the owner close every session;
 - that the release carrying the six pieces is qualified,
   since only the owner declares a release qualified,
-  as `doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md` line 8 records,
+  as `doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md` says of itself under its title,
   and the run recorded there measured the release of 2026-11-26,
   merged as `0c4064831d`,
   2026-11-26T06:53:52-05:00,
@@ -7284,19 +7354,22 @@ and none of these has been asked yet:
 - whether the propagation service and its drop-in stay,
   which its decision takes provisionally:
   it "is dropped if the guest measurement shows that it misses a replacement typed by hand or that it loops",
-  at line 50 of `doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
-  under "Which triggers the route adds" from line 40;
+  as `doc/decision/cli-git-zfs-checkout-propagation-repair.md` says,
+  under "Which triggers the route adds";
 - and three points no round has put to the owner:
   the gate `zfs-root write-boot-units` writes names no key-loading unit,
   writes no unit for a nested dataset,
   and writes five files in all,
-  as `SPEC.md` line 10682 to line 10691 records;
+  as `SPEC.md` records,
+  under "The boot and shutdown units,
+  and the one root mode that writes them";
   a sweep whose checkout is mounted can only report the covered entry,
   because the flag is read while the checkout is unmounted,
-  as `SPEC.md` line 10615 to line 10623 records;
+  as `SPEC.md` records,
+  under "The checkout's covered entry verified before the first attach";
   and that read takes the account of the folder that holds the entry,
   where no configuration key pins a user id,
-  as `SPEC.md` line 10600 to line 10603 records.
+  as `SPEC.md` records under that same heading.
 
 The session determines the route's values,
 by the owner's instruction of 2026-12-04T08:44:17-05:00,
@@ -7308,9 +7381,11 @@ at `worktree_clone_mount_protocol/mount_request_wait.rs:66`,
 and step 9's unmount has no constant of its own;
 step 22's storage half,
 which runs after the migration,
-as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` line 3130 records,
+as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` records,
+under "Step 22:
+The measurements that size waits and retention",
 and has not run,
-as the survey page records in its sentence "The storage half has not run.";
+as the survey page records under "Step 22" in its sentence "The storage half has not run.";
 and whether the three forced waits stand,
 which are the session's picks with the owner's veto open,
 at `worktree_clone_forced_removal/forced_arm_numbers.rs:66` and `:89` and `:163` and `:195`,
@@ -7323,6 +7398,7 @@ and a number that stays cites a guest measurement beside it.
 
 The order the rest goes in:
 the alpha that carries the six pieces,
+`monochromatic-git-policy-cli-v0.6.1-alpha.62` or newer,
 installed with the root-owned program and the units;
 then step 22's storage half;
 then the migration on the owner's word with every session stopped,
@@ -7333,7 +7409,7 @@ then a person's add.
 
 Held behind the route:
 `gh issue list --label 'blockedBy:zfs-route' --state open --json number --jq length` answered 20,
-at 2026-12-04T20:22:43-05:00,
+at 2026-12-07T11:28:15-05:00,
 and the label's description is "Waits for the Git wrapper ZFS worktree route (owner hold on heavy worktree use,
 2026-11-18)".
 6377 carries no label and its body still reads as held,
@@ -7345,7 +7421,9 @@ and 6370's work is merged as `1be5690f05` while its label stands.
 Where each record is:
 the survey this state replaces is the planning page of 2026-12-04,
 `doc/planning/cli-git-zfs-worktree-route-what-is-left-between-main-and-a-persons-add-2026-12-04.md`,
-whose section 5 holds the shortest order as it stood that morning;
+whose fifth section,
+"The shortest order from today to a person's add taking the route on this machine",
+holds the shortest order as it stood that morning;
 each step's state is `doc/planning/cli-git-zfs-worktree-implementation-plan.md`;
 the design and its decided answers are `doc/decision/cli-git-zfs-worktree-design.md`,
 with the evidence and the open items in `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -7355,7 +7433,7 @@ the behaviour is `package/git-policy/cli/SPEC.md`,
 `package/git-policy/cli/README.md` beside it,
 and the code under `package/git-policy/cli/src/native/`;
 and the gate's own state is the gate page beside the code,
-`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.61-2026-12-04.md`.
+`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.67-2026-12-07.md`.
 No pool,
 dataset,
 unit,

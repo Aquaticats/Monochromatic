@@ -20,7 +20,7 @@
 //! // const refName = { bytes: Buffer.from(printed) }; refName.toString() /* lossy */; shellQuote(refName.bytes)
 //! ```
 
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
@@ -126,7 +126,9 @@ impl RefName {
     /// ```
     pub fn from_hex(hex: &str) -> Option<Self> {
         return Some(Self {
-            os: os_from_path_bytes(crate::path_bytes_in_records::bytes_of_hex(hex)?.as_slice()),
+            os: os_from_path_bytes(
+                crate::foundation::path_bytes_in_records::bytes_of_hex(hex)?.as_slice(),
+            ),
         });
     }
 
@@ -171,7 +173,7 @@ impl RefName {
     /// Buffer.from(refName.os).toString('hex')
     /// ```
     pub fn hex(&self) -> String {
-        return crate::path_bytes_in_records::hex_of_bytes(self.bytes());
+        return crate::foundation::path_bytes_in_records::hex_of_bytes(self.bytes());
     }
 
     /// What:
@@ -237,7 +239,7 @@ impl RefName {
     /// shellQuote(refName.os)
     /// ```
     pub fn spoken(&self) -> String {
-        return crate::shell_quote::shell_quote(self.bytes());
+        return crate::worktree::shell_quote::shell_quote(self.bytes());
     }
 
     /// What:

@@ -32,7 +32,7 @@
 /// ```ts
 /// import { COPY, DELETE /* ... */ } from './command_branch_table.ts';
 /// ```
-use crate::command_branch_table::{
+use crate::command::command_branch_table::{
     COPY,
     COPY_FORCE,
     DELETE,
@@ -54,11 +54,11 @@ use crate::command_branch_table::{
     TRACK,
     UNSET_UPSTREAM,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
 };
-use crate::command_options_types::ParsedOptions;
+use crate::command::command_options_types::ParsedOptions;
 
 /// What:
 ///  Whether the tracking mode ends as the one `--set-upstream` writes.

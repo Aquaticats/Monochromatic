@@ -21,8 +21,8 @@
 //! await emptyAndRemove(parent, 'logs', 'HEAD'); await removeOneBelow(parent, name);
 //! ```
 
-use crate::entries_of_one_open_folder::entry_names;
-use crate::fs_beneath::{
+use crate::foundation::entries_of_one_open_folder::entry_names;
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_directory_at,
     remove_at,
@@ -186,7 +186,7 @@ pub(super) fn pointer_names(
 ) -> bool {
     // Git's own rule for the pointer, so a name Git keeps whole is compared whole.
     let named: Option<PathBuf> =
-        crate::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
+        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
     return named.as_deref() == Some(registration);
 }
 
@@ -201,18 +201,19 @@ pub(super) fn remove_the_slot_pointer(to: &ToClear) -> Result<(), RecipeRefusal>
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(RecipeRefusal::Io(error)),
     };
-    let mut pointer: std::fs::File = match crate::entries_of_one_open_folder::open_entry_for_reading(
-        &slot,
-        OsStr::new(".git"),
-    ) {
-        Ok(opened) => opened,
-        Err(crate::private_storage::ReadRefusal::Missing) => return Ok(()),
-        Err(refusal) => {
-            return Err(RecipeRefusal::Io(std::io::Error::other(format!(
-                "the slot's `.git` could not be read ({refusal:?})"
-            ))));
-        }
-    };
+    let mut pointer: std::fs::File =
+        match crate::foundation::entries_of_one_open_folder::open_entry_for_reading(
+            &slot,
+            OsStr::new(".git"),
+        ) {
+            Ok(opened) => opened,
+            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(()),
+            Err(refusal) => {
+                return Err(RecipeRefusal::Io(std::io::Error::other(format!(
+                    "the slot's `.git` could not be read ({refusal:?})"
+                ))));
+            }
+        };
     let mut bytes: Vec<u8> = Vec::new();
     pointer.read_to_end(&mut bytes).map_err(RecipeRefusal::Io)?;
     if !pointer_names(to.slot, &bytes, to.registration) {

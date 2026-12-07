@@ -60,17 +60,17 @@ pub use super::standards_review_run_options::{
     full_review_requested,
     options_from_environment,
 };
-use crate::iso_time::format_iso_milliseconds;
-use crate::standards_review_append::{
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::standards_review::standards_review_append::{
     deliver,
     names_commit,
 };
-use crate::standards_review_entry::{
+use crate::standards_review::standards_review_entry::{
     ReviewEntry,
     render_review,
     render_skipped,
 };
-use crate::standards_review_input::{
+use crate::standards_review::standards_review_input::{
     ChangedPath,
     LandedCommit,
     Plan,
@@ -78,8 +78,8 @@ use crate::standards_review_input::{
     build_input,
     plan_for,
 };
-use crate::standards_review_request::Judged;
-use crate::standards_review_text::seconds_with_tenth;
+use crate::standards_review::standards_review_request::Judged;
+use crate::standards_review::standards_review_text::seconds_with_tenth;
 /// The two channels the two faces of waiting use.
 use std::sync::mpsc;
 /// How long an extra wait after a job the caller gave up on may take.
@@ -268,7 +268,7 @@ pub fn run_contained_in<T: Send + 'static>(
         });
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
-        return Contained::NoThread(crate::scoped_start::refused_thread_sentence(
+        return Contained::NoThread(crate::foundation::scoped_start::refused_thread_sentence(
             "run the review of a commit",
             &error,
         ));
@@ -338,7 +338,7 @@ pub async fn run_contained_in_awaiting<T: Send + 'static>(
         });
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
-        return Contained::NoThread(crate::scoped_start::refused_thread_sentence(
+        return Contained::NoThread(crate::foundation::scoped_start::refused_thread_sentence(
             "run the review of a commit",
             &error,
         ));

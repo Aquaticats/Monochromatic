@@ -53,15 +53,11 @@
 //! await claim.release();
 //! ```
 
-/// The PID namespace a planted claim names,
-///  which is this process's own.
-#[cfg(test)]
-use crate::pid_namespace::current_pid_namespace;
 /// Every generation of an item's claims,
 ///  the path of one,
 ///  and the three steps that publish,
 ///  read and release one.
-use crate::single_owner_claim_files::{
+use crate::lock::single_owner_claim_files::{
     generations,
     path_of,
     publish_new,
@@ -71,7 +67,7 @@ use crate::single_owner_claim_files::{
 };
 /// Whether the owner a claim names still runs,
 ///  and this process's own record.
-use crate::single_owner_claim_liveness::{
+use crate::lock::single_owner_claim_liveness::{
     forced_act_since_of,
     live_owner,
     own_record,
@@ -80,16 +76,20 @@ use crate::single_owner_claim_liveness::{
 /// The text a claim this command plants is written as,
 ///  which only a control plants.
 #[cfg(test)]
-use crate::single_owner_claim_record::encode;
+use crate::lock::single_owner_claim_record::encode;
 /// The record a claim file holds,
 ///  and the decoder the words of one claim file give it back through.
-pub use crate::single_owner_claim_record::{
+pub use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };
+/// The PID namespace a planted claim names,
+///  which is this process's own.
+#[cfg(test)]
+use crate::process::pid_namespace::current_pid_namespace;
 /// The refusal a claim fails with,
 ///  which names the item and what was being done to it.
-use crate::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_error::MigrateError;
 /// Borrowed file names,
 ///  which the prefix of a claim series is.
 use std::ffi::OsStr;

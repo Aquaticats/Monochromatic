@@ -21,27 +21,27 @@
 //! const examined = examineAndRemove(place, told, registration, registrations, operations);
 //! ```
 
-use crate::subvolume_remove_walk::Boundary;
-use crate::transaction_git::GitContext;
-use crate::work_item::WorkItem;
-use crate::worktree_added_by_the_wrapper::added_by_the_wrapper;
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_landed_registrations::RegisteredWorktree;
-use crate::worktree_landed_removal_records::LandedPlace;
-use crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
-use crate::worktree_removal_second_look::{
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_landed_registrations::RegisteredWorktree;
+use crate::worktree::worktree_landed_removal_records::LandedPlace;
+use crate::worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
+use crate::worktree::worktree_removal_second_look::{
     SecondLook,
     nested_worktree_reason,
     why_the_worktree_stays_and_the_programs_it_went_past,
     worktrees_inside,
 };
-use crate::worktree_remove::{
+use crate::worktree::worktree_remove::{
     RemoveOperations,
     RemoveOutcome,
     RemoveRequest,
     remove_with,
 };
-use crate::worktree_remove_hand_over::hand_over_worktree_removal;
+use crate::worktree::worktree_remove_hand_over::hand_over_worktree_removal;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -129,7 +129,7 @@ fn remove_here_or_hand_over(
     };
     match remove_with(operations, &request) {
         RemoveOutcome::Removed => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 TAG,
                 format!("destroyed the subvolume of {}", one.worktree.display()).as_str(),
             );

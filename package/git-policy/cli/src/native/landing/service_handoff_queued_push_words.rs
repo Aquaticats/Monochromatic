@@ -47,13 +47,14 @@ pub fn queued_push_line(
     commit: &str,
     waited: std::time::Duration,
 ) -> String {
-    let bound: String =
-        crate::kept_reference_words::span_words(crate::service_claim_watch::LOOK_AGAIN_AFTER);
+    let bound: String = crate::kept_references::kept_reference_words::span_words(
+        crate::landing::service_claim_watch::LOOK_AGAIN_AFTER,
+    );
     let from: String = match reference.is_empty() {
         true => String::new(),
         false => format!(" from {reference}"),
     };
-    if waited > crate::service_claim_watch::LOOK_AGAIN_AFTER {
+    if waited > crate::landing::service_claim_watch::LOOK_AGAIN_AFTER {
         return format!(
             "the commit {commit} is queued for its push{from}: the push has not been made yet, and this record has waited {}, longer than the {bound} in \
              which a running commit service looks at this repository's records by itself, so no service has looked at this repository since the \
@@ -86,8 +87,11 @@ fn waited_words(waited: std::time::Duration) -> String {
         return format!(
             "{} {}",
             waited.as_secs(),
-            crate::kept_reference_words::counted(u128::from(waited.as_secs()), "second")
+            crate::kept_references::kept_reference_words::counted(
+                u128::from(waited.as_secs()),
+                "second"
+            )
         );
     }
-    return crate::kept_reference_words::age_words(waited.as_millis());
+    return crate::kept_references::kept_reference_words::age_words(waited.as_millis());
 }

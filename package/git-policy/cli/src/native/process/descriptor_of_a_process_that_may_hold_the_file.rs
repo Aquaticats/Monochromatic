@@ -59,7 +59,7 @@ pub fn descriptor_is_file(
         fd,
         device,
         inode,
-        crate::open_file_of_a_descriptor::opened_file_of,
+        crate::process::open_file_of_a_descriptor::opened_file_of,
     );
 }
 
@@ -86,32 +86,34 @@ pub fn descriptor_is_file_with(
     opened: fn(
         &Path,
         &std::ffi::OsStr,
-    ) -> std::io::Result<crate::the_file_a_descriptor_holds_open::OpenedFile>,
+    )
+        -> std::io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile>,
 ) -> Result<bool, Unread> {
-    let text: String = match crate::descriptor_record::descriptor_record(
+    let text: String = match crate::process::descriptor_record::descriptor_record(
         process,
         fd,
-        crate::descriptor_record::Targeted::RealFile,
+        crate::process::descriptor_record::Targeted::RealFile,
     ) {
         // A pipe, a socket or a kernel anonymous inode cannot be a file of a file system, its record is never opened, and
         //  a descriptor that closed while the scan walked the directory is open in nothing.
-        crate::descriptor_record::Record::NotTheTarget | crate::descriptor_record::Record::Gone => {
+        crate::process::descriptor_record::Record::NotTheTarget
+        | crate::process::descriptor_record::Record::Gone => {
             return Ok(false);
         }
-        crate::descriptor_record::Record::Text(text) => text,
+        crate::process::descriptor_record::Record::Text(text) => text,
         // A record past the bound is one this scan did not read: the descriptor may hold the file, so nothing is concluded.
-        crate::descriptor_record::Record::BeyondBound => {
+        crate::process::descriptor_record::Record::BeyondBound => {
             return Err(Unread::File(format!(
                 "its record is longer than the {} bytes this scan takes, so the descriptor may hold the file",
-                crate::descriptor_record::RECORD_BYTES_AT_MOST
+                crate::process::descriptor_record::RECORD_BYTES_AT_MOST
             )));
         }
-        crate::descriptor_record::Record::Unreadable {
+        crate::process::descriptor_record::Record::Unreadable {
             reason,
             ..
         } => return Err(Unread::Process(reason)),
         // The kind of a descriptor whose link text cannot be read is unknown, so it may be the file.
-        crate::descriptor_record::Record::KindUnknown {
+        crate::process::descriptor_record::Record::KindUnknown {
             reason,
             ..
         } => {
@@ -120,14 +122,15 @@ pub fn descriptor_is_file_with(
             )));
         }
     };
-    let held: Option<u64> = crate::descriptor_record::inode_in(text.as_str());
+    let held: Option<u64> = crate::process::descriptor_record::inode_in(text.as_str());
     if held != Some(inode) {
         return Ok(false);
     }
-    let file: crate::the_file_a_descriptor_holds_open::OpenedFile = match opened(process, fd) {
-        Ok(found) => found,
-        Err(error) => return Err(Unread::File(format!("{error}"))),
-    };
+    let file: crate::process::the_file_a_descriptor_holds_open::OpenedFile =
+        match opened(process, fd) {
+            Ok(found) => found,
+            Err(error) => return Err(Unread::File(format!("{error}"))),
+        };
     return Ok(file.device == device && file.inode == inode);
 }
 
@@ -176,28 +179,29 @@ pub fn mounted_descriptor_is_file(
     mount: u64,
     inode: u64,
 ) -> Result<bool, Unread> {
-    let text: String = match crate::descriptor_record::descriptor_record(
+    let text: String = match crate::process::descriptor_record::descriptor_record(
         process,
         fd,
-        crate::descriptor_record::Targeted::AnonymousFile,
+        crate::process::descriptor_record::Targeted::AnonymousFile,
     ) {
         // A kernel anonymous inode is not a pipe or another named anonymous file, its record is never opened, and a
         //  descriptor that closed while the scan walked the directory is open in nothing.
-        crate::descriptor_record::Record::NotTheTarget | crate::descriptor_record::Record::Gone => {
+        crate::process::descriptor_record::Record::NotTheTarget
+        | crate::process::descriptor_record::Record::Gone => {
             return Ok(false);
         }
-        crate::descriptor_record::Record::Text(text) => text,
-        crate::descriptor_record::Record::BeyondBound => {
+        crate::process::descriptor_record::Record::Text(text) => text,
+        crate::process::descriptor_record::Record::BeyondBound => {
             return Err(Unread::File(format!(
                 "its record is longer than the {} bytes this scan takes, so the descriptor may hold the file",
-                crate::descriptor_record::RECORD_BYTES_AT_MOST
+                crate::process::descriptor_record::RECORD_BYTES_AT_MOST
             )));
         }
-        crate::descriptor_record::Record::Unreadable {
+        crate::process::descriptor_record::Record::Unreadable {
             reason,
             ..
         } => return Err(Unread::Process(reason)),
-        crate::descriptor_record::Record::KindUnknown {
+        crate::process::descriptor_record::Record::KindUnknown {
             reason,
             ..
         } => {
@@ -206,8 +210,8 @@ pub fn mounted_descriptor_is_file(
             )));
         }
     };
-    let reached: Option<u64> = crate::descriptor_record::mount_id_in(text.as_str());
-    let held: Option<u64> = crate::descriptor_record::inode_in(text.as_str());
+    let reached: Option<u64> = crate::process::descriptor_record::mount_id_in(text.as_str());
+    let held: Option<u64> = crate::process::descriptor_record::inode_in(text.as_str());
     return Ok(held == Some(inode) && reached == Some(mount) && mount != 0);
 }
 

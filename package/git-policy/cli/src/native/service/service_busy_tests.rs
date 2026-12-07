@@ -3,15 +3,15 @@
 use super::*;
 /// The record a landing keeps of the write it is inside,
 /// which writes the step file the board's words read.
-use crate::current_step_record::{
+use crate::foundation::current_step_record::{
     CurrentStepRecord,
     detail,
 };
-use crate::service_busy_answers_and_name_checks::{
+use crate::service::service_busy_answers_and_name_checks::{
     LONGEST_ID,
     WITHDRAWN,
 };
-use crate::service_busy_withdrawals_beside_a_stuck_write::WITHDRAWALS_CEILING;
+use crate::service::service_busy_withdrawals_beside_a_stuck_write::WITHDRAWALS_CEILING;
 
 /// A threshold below any step's age,
 /// so a step counts as stuck at once.
@@ -42,7 +42,8 @@ fn step_record_of(record: &Arc<LandingBoard>) -> CurrentStepRecord {
 
 fn board_stuck_after(slow_after: Duration) -> Arc<LandingBoard> {
     return LandingBoard::new(
-        crate::test_support::fixture("service-busy-board").join("journal-that-does-not-exist"),
+        crate::testing::test_support::fixture("service-busy-board")
+            .join("journal-that-does-not-exist"),
         slow_after,
     );
 }
@@ -64,7 +65,7 @@ fn ids(names: &[&str]) -> Vec<String> {
 /// one with a board records the step and forgets it when the guard ends.
 #[test]
 fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         assert!(
             CurrentStepRecord::nothing()
                 .enter("git update-ref --stdin in /repo")
@@ -95,7 +96,7 @@ fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
 /// so a moment taken when the write began would be false by then.
 #[test]
 fn the_words_of_the_write_a_request_is_inside_carry_no_moment() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board_stuck_after(NEVER);
         let steps: CurrentStepRecord = step_record_of(&record);
         assert_eq!(
@@ -133,7 +134,7 @@ fn a_step_younger_than_the_threshold_is_not_described() {
 /// and it is gone when the landing's guard ends.
 #[test]
 fn the_detail_of_a_write_names_the_commit_it_makes_and_ends_with_the_write() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
         {
@@ -170,7 +171,7 @@ fn a_withdrawal_is_queued_while_nothing_is_stuck() {
 /// and when its group begins it is dropped and the others are marked.
 #[test]
 fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -215,7 +216,7 @@ fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
 /// and without it every withdrawal is the landing thread's.
 #[test]
 fn a_withdrawal_after_the_stuck_write_returned_goes_to_the_landing_thread() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -271,7 +272,7 @@ fn an_identity_that_is_not_a_plain_name_is_never_answered_early() {
 #[test]
 fn a_new_board_removes_what_an_earlier_service_left() {
     let journal: std::path::PathBuf =
-        crate::test_support::fixture("service-busy-restart").join("journal");
+        crate::testing::test_support::fixture("service-busy-restart").join("journal");
     let first: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
     assert_eq!(first.begin_group(&ids(&["old"])), GroupAdmission::default());
     assert!(first.is_in_flight("old"));
@@ -288,7 +289,7 @@ fn a_new_board_removes_what_an_earlier_service_left() {
 /// so every marker operation fails.
 #[test]
 fn a_record_that_cannot_be_written_never_answers_withdrawn() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -513,7 +514,7 @@ fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made
 /// and not only the first.
 #[test]
 fn every_copy_of_a_withdrawn_request_is_dropped_not_only_the_first() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -590,11 +591,11 @@ fn record_landed(
     seq: u64,
     id: &str,
 ) {
-    let intent: crate::service_journal::Intent = crate::service_journal::Intent {
+    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
         seq,
         repository: std::path::PathBuf::from("/repo"),
         common_dir: std::path::PathBuf::from("/repo/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: "0".repeat(40),
         new: "1".repeat(40),
         ids: vec![String::from(id)],
@@ -608,8 +609,8 @@ fn record_landed(
         transports: Vec::new(),
         staging_index: None,
     };
-    crate::service_journal::write_intent(journal, &intent).expect("the intent");
-    crate::service_journal::mark_done(journal, seq).expect("the batch is done");
+    crate::service::service_journal::write_intent(journal, &intent).expect("the intent");
+    crate::service::service_journal::mark_done(journal, seq).expect("the batch is done");
 }
 
 /// Withdrawer W1 wins the decision and is stopped before it asks the journal again;
@@ -624,9 +625,9 @@ fn record_landed(
 /// and W2's withdrawal is left to the landing thread.
 #[test]
 fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-two-withdrawers").join("journal");
+            crate::testing::test_support::fixture("service-busy-two-withdrawers").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -642,7 +643,7 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
                         let _told = won.send(());
                         // The control releases this hook once the request has landed, which writes the journal: the wait
                         //  ends on the run's work, never on a stated span, because six such spans expired together once.
-                        let _released: bool = crate::test_support::wait_until(&|| {
+                        let _released: bool = crate::testing::test_support::wait_until(&|| {
                             return wait_for_release.try_recv().is_ok();
                         });
                     }));
@@ -653,7 +654,7 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
         // W1 wins the decision by writing the journal, so the wait ends on the run's work and never on 30 s: a 1,034-test
         //  selection once failed this control at 42.9 s while the journal was still being written.
         assert!(
-            crate::test_support::wait_until(&|| {
+            crate::testing::test_support::wait_until(&|| {
                 return wait_for_won.try_recv().is_ok();
             }),
             "W1 won the decision"
@@ -691,10 +692,10 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
 /// the creator removed a decision another withdrawer had acknowledged).
 #[test]
 fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         use std::os::unix::fs::PermissionsExt;
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-journal-fails").join("journal");
+            crate::testing::test_support::fixture("service-busy-journal-fails").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -710,7 +711,7 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
                         let _told = won.send(());
                         // The control releases this hook once the request has landed, which writes the journal: the wait
                         //  ends on the run's work, never on a stated span, because six such spans expired together once.
-                        let _released: bool = crate::test_support::wait_until(&|| {
+                        let _released: bool = crate::testing::test_support::wait_until(&|| {
                             return wait_for_release.try_recv().is_ok();
                         });
                     }));
@@ -721,7 +722,7 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
         // W1 wins the decision by writing the journal, so the wait ends on the run's work and never on 30 s: a 1,034-test
         //  selection once failed this control at 42.9 s while the journal was still being written.
         assert!(
-            crate::test_support::wait_until(&|| {
+            crate::testing::test_support::wait_until(&|| {
                 return wait_for_won.try_recv().is_ok();
             }),
             "W1 won the decision"
@@ -764,9 +765,10 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
 /// closure of its own).
 #[test]
 fn a_decision_whose_write_fails_leaves_no_temporary_file() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("service-busy-temporary");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("service-busy-temporary");
     let record: Arc<LandingBoard> = LandingBoard::new(directory.join("journal"), AT_ONCE);
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
             return Err(std::io::Error::other(
                 "the write failed after the file was made",
@@ -776,7 +778,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
     for round in 0..5 {
         assert!(record.decide("same", LANDING).is_err(), "round {round}");
     }
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     let leftovers = |board: &LandingBoard| -> usize {
@@ -818,9 +820,10 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
 /// W1 then finds the request landed.
 #[test]
 fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decision() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-stale-confirmation").join("journal");
+            crate::testing::test_support::fixture("service-busy-stale-confirmation")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -877,9 +880,9 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
 /// concurrent pruners from a stale listing).
 #[test]
 fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-stale-listing").join("journal");
+            crate::testing::test_support::fixture("service-busy-stale-listing").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -921,9 +924,9 @@ fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
 /// decision and confirmation together.
 #[test]
 fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-retention").join("journal");
+            crate::testing::test_support::fixture("service-busy-retention").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -968,9 +971,9 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
 /// instead of adding a decision and a confirmation for each.
 #[test]
 fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::test_support::fixture("service-busy-stuck-bound").join("journal");
+            crate::testing::test_support::fixture("service-busy-stuck-bound").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -1036,7 +1039,9 @@ fn a_step_record_that_is_a_named_pipe_is_not_read() {
     use std::os::unix::ffi::OsStrExt as _;
     use std::os::unix::fs::OpenOptionsExt as _;
     let record: Arc<LandingBoard> = board();
-    let step: std::path::PathBuf = record.directory.join(crate::current_step_record::STEP_FILE);
+    let step: std::path::PathBuf = record
+        .directory
+        .join(crate::foundation::current_step_record::STEP_FILE);
     let named: std::ffi::CString =
         std::ffi::CString::new(step.as_os_str().as_bytes()).expect("no NUL in a fixture path");
     // SAFETY: `named` is a NUL-terminated path that outlives the call, and the mode is the record's own.
@@ -1105,7 +1110,7 @@ const TIME_FOR_A_DECISION_TO_COME: Duration = Duration::from_secs(30);
 #[test]
 fn on_a_disk_without_exclusive_publish_the_landing_thread_and_a_connection_thread_never_both_win_a_decision()
  {
-    use crate::private_storage::{
+    use crate::foundation::private_storage::{
         BETWEEN_THE_CHECK_AND_THE_RENAME,
         THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH,
     };

@@ -15,8 +15,8 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::stale_ref_lock_killed_git as killed;
-use crate::stale_ref_lock_killed_git::{
+use crate::lock::stale_ref_lock_killed_git as killed;
+use crate::lock::stale_ref_lock_killed_git::{
     Held,
     Stage,
 };

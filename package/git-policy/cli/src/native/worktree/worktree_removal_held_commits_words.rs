@@ -18,8 +18,8 @@
 //! console.error(wordsOfACommitKept(held, name));
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::held_commit_words::{
+use crate::landing::held_commit_record::Held;
+use crate::landing::held_commit_words::{
     locks_named,
     removal,
 };
@@ -209,7 +209,7 @@ pub(crate) fn removal_commands(holders: &[PathBuf]) -> String {
         if holder.is_dir() {
             commands.push(format!(
                 "`git worktree remove {}`",
-                crate::shell_quote::operand_after_the_end_of_options(
+                crate::worktree::shell_quote::operand_after_the_end_of_options(
                     holder.as_os_str().as_encoded_bytes(),
                 )
             ));

@@ -6,7 +6,7 @@ use super::{
     MOUNT_WAIT,
     the_mount_at,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

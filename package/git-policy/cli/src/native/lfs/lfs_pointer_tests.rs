@@ -208,7 +208,7 @@ fn the_port_agrees_with_the_real_decoder() {
     let Some(program) = real_git_lfs() else {
         return;
     };
-    let root = crate::test_support::fixture("lfs-pointer-oracle");
+    let root = crate::testing::test_support::fixture("lfs-pointer-oracle");
     let canonical: String = pointer("9");
     let big_padding: String = format!("{}{}", "\n".repeat(BLOB_SIZE_CUTOFF), canonical);
     let cases: Vec<Vec<u8>> = vec![
@@ -263,7 +263,7 @@ fn the_port_agrees_with_the_real_decoder() {
             Verdict::Decline => {}
         }
     }
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:

@@ -28,11 +28,11 @@ use super::add_exchange_preparation::{
     EntryFacts,
     read_the_entry,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
 };
-use crate::worktree_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash::TRASH_PARENT;
 use std::ffi::OsStr;
 use std::path::{
     Path,

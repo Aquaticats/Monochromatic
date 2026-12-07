@@ -357,7 +357,7 @@ impl Fixture {
             checkout_state: ReadyState::Ready,
             sweep_nonce: None,
             sweep_state: SweepState::Never,
-            time: git_policy_cli::iso_time::now_iso(),
+            time: git_policy_cli::foundation::iso_time::now_iso(),
         };
         file.publish(&record).expect("the readiness report");
     }

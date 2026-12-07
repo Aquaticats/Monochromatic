@@ -9,7 +9,7 @@
 //! because both run when Git has just failed or is about to be
 //!  started,
 //! and reading a few small files costs nothing.
-//!  The two files are read as plain ones (`crate::plain_file`),
+//!  The two files are read as plain ones (`crate::foundation::plain_file`),
 //! and the `commondir` rule is the one reader of
 //!  `foundation/common_directory_of_a_git_directory.rs`:
 //! the copy that stood here read the file with a call that waits on a named pipe.
@@ -24,11 +24,11 @@
 
 /// The one reader of a Git directory's `commondir` file,
 /// which opens it as a plain file so a named pipe there cannot hold the sweep.
-use crate::common_directory_of_a_git_directory::common_directory_of;
+use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// The reader that cannot wait,
 /// and the bound a `.git` pointer file is read to.
-use crate::plain_file::read_plain_file;
-use crate::worktree_convert_inspection::GIT_FILE_LIMIT;
+use crate::foundation::plain_file::read_plain_file;
+use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
 /// Owned OS strings of a command's environment.
 use std::ffi::OsStr;
 /// Paths of the repository.
@@ -61,7 +61,7 @@ pub fn git_directory_of(start: &Path) -> Option<PathBuf> {
                 let bytes: Vec<u8> = read_plain_file(dot_git.as_path(), GIT_FILE_LIMIT).ok()?;
                 // Git's own rule for the file, so the directory this answers is the one Git uses: the eight bytes
                 //  `gitdir: `, then the rest with only the line ends at the file's end taken off (issue 6411).
-                return crate::git_directory_of_a_pointer_file::directory_named_by(
+                return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
                     directory,
                     bytes.as_slice(),
                 );

@@ -21,15 +21,15 @@ use super::{
     os,
     write,
 };
-use crate::event_hints::finding_hint;
-use crate::event_path::EventPath;
-use crate::policy_engine::PolicyFinding;
-use crate::test_support::{
+use crate::policy::event_hints::finding_hint;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_engine::PolicyFinding;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_catalog_specifier::FindingKind;
 /// Raw bytes of a name.
 use std::ffi::OsString;

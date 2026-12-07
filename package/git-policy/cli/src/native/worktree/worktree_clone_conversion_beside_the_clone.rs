@@ -45,26 +45,26 @@
 //! pending.publish(admin);
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::side_by_side_on_the_runtime::AJob;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_files::with_zeroed_stat;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::{
     begin_work,
     end_work,
 };
-use crate::side_by_side_on_the_runtime::AJob;
-use crate::subvolume_index::StatFields;
-use crate::subvolume_index_files::with_zeroed_stat;
-use crate::transaction_git::GitContext;
 #[cfg(test)]
-use crate::worktree_clone_conversion_fence::fence_the_clone;
-use crate::worktree_clone_conversion_fence::{
+use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
+use crate::worktree::worktree_clone_conversion_fence::{
     AttributeFence,
     Fence,
     decide_the_paths,
 };
-use crate::worktree_clone_index::{
+use crate::worktree::worktree_clone_index::{
     PendingIndex,
     install_the_index_beside_the_write,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::{
     HashMap,
     HashSet,
@@ -139,7 +139,7 @@ pub fn the_fence_of_this_build(
 ) -> Result<CloneFence, String> {
     #[cfg(feature = "measurement-routes")]
     if let Some(decided) =
-        crate::worktree_clone_conversion_fence_measurement_routes::fence_of_the_measurement_route(
+        crate::worktree::worktree_clone_conversion_fence_measurement_routes::fence_of_the_measurement_route(
             source,
         )
     {

@@ -41,38 +41,18 @@
 //! await handOverTrash({ context, trash, reach }); // enqueue the trash item in the common work dir; start(); wake(commonDir)
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::iso_time::now_iso;
-use crate::service_client::{
-    Activation,
-    ClientConfig,
-    wake,
-};
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_messages::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::iso_time::now_iso;
+use crate::landing::service_messages::{
     ClientFailure,
     render,
 };
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
+use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::service_work::work_directory;
-use crate::the_names_and_the_manifest_of_the_trash::{
-    PendingTrash,
-    TRASH_PARENT,
-    TRASH_REFERENCE,
-};
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::{
-    ANSWER_CEILING,
-    HAND_OVER_GREETING_WAIT,
-    SHORT_EXTRA_WAIT,
-    WITHDRAW_CEILING,
-    waiting_notice_after,
-};
-use crate::work_item::{
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     Enqueued,
     FAILED,
     PENDING,
@@ -80,6 +60,26 @@ use crate::work_item::{
     WorkKind,
     enqueue,
     state_directory,
+};
+use crate::service::service_client::{
+    Activation,
+    ClientConfig,
+    wake,
+};
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::wait_ceilings::{
+    ANSWER_CEILING,
+    HAND_OVER_GREETING_WAIT,
+    SHORT_EXTRA_WAIT,
+    WITHDRAW_CEILING,
+    waiting_notice_after,
+};
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+    PendingTrash,
+    TRASH_PARENT,
+    TRASH_REFERENCE,
 };
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt as _;
@@ -175,7 +175,7 @@ pub fn hand_over_to_the_service(
         notices,
         &Reach {
             router: &route_from_environment,
-            starter: &crate::service_server_start_by_the_wrapper::start_the_server_of,
+            starter: &crate::service::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
     );
@@ -484,7 +484,8 @@ fn stays_words(
         .destination
         .join(TRASH_PARENT)
         .join(&trash.manifest.name);
-    let quoted: String = crate::shell_quote::shell_quote(trash_shown.as_os_str().as_bytes());
+    let quoted: String =
+        crate::worktree::shell_quote::shell_quote(trash_shown.as_os_str().as_bytes());
     let empties: String = match next {
         Next::Nobody => String::from("no record names them, so only you will remove them"),
         Next::TheService(path) => format!(

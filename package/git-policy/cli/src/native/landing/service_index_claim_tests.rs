@@ -6,24 +6,24 @@
 //! and a dead claimer never blocks anyone.
 
 use super::*;
-use crate::private_storage::rename_noreplace;
-use crate::service_fault::hooks;
-use crate::service_index_claim::{
+use crate::foundation::private_storage::rename_noreplace;
+use crate::landing::service_index_claim::{
     CLAIM_INFIX,
     claim_key,
     claim_path,
 };
-use crate::service_index_identity::own_identity;
-use crate::service_index_marker::{
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_marker::{
     LOCK_MARKER,
     Marked,
     marker_of_file,
 };
-use crate::test_support::{
+use crate::landing::the_names_of_the_index_lock::notice_every;
+use crate::service::service_fault::hooks;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::the_names_of_the_index_lock::notice_every;
 
 /// A rename that does not replace,
 /// which refuses the names of claims and nothing else.
@@ -51,14 +51,15 @@ pub(super) fn link_unless_claim(
 /// A killed process's marker for batch `seq`:
 /// a holder that is not any running process.
 pub(super) fn gone_marker(seq: u64) -> String {
-    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
     // The format of this release: the claim chain reclaims no other.
     return format!(
         "{LOCK_MARKER}{}{seq} {pid} gone\n",
-        crate::service_index_marker::MARKER_VERSION
+        crate::landing::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -165,7 +166,7 @@ fn a_flock_on_the_stale_lock_does_not_stop_the_reclaim() {
 fn a_landing_takes_a_stale_lock_under_a_claim_without_waiting() {
     let (root, index, _lock) = index_in("claim-landing");
     let platform: Platform = SYSTEM;
-    let ceiling: std::time::Duration = crate::service_index_watch::POLL_PAUSE * 20;
+    let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 20;
     // What the person would have been told while it waited: nothing, because the lock is taken at once.
     // A wall-clock budget cannot carry this claim: one btrfs transaction commit from another session held every test of a
     //  wave for tens of seconds on 2026-11-08, and a test's own fixture writes then cost more than any such budget.
@@ -639,7 +640,7 @@ fn spawn_other_claimer(
 #[test]
 fn a_landing_waits_for_the_reclaimer_that_holds_a_claim() {
     let (root, index, lock) = index_in("claim-landing-busy");
-    let ceiling: std::time::Duration = crate::service_index_watch::POLL_PAUSE * 20;
+    let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 20;
     let (placed_tx, placed_rx) = std::sync::mpsc::channel::<()>();
     let (let_go_tx, let_go_rx) = std::sync::mpsc::channel::<()>();
     let other = spawn_other_claimer(claim_at(&lock, 0), placed_tx, let_go_rx, CLAIMER_GIVE_UP);
@@ -698,7 +699,7 @@ fn a_landing_waits_for_the_reclaimer_that_holds_a_claim() {
 #[test]
 fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
     let (root, index, lock) = index_in("claim-landing-wakes");
-    let ceiling: std::time::Duration = crate::wait_ceilings::LANDING_LOCK_CEILING;
+    let ceiling: std::time::Duration = crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let (placed_tx, placed_rx) = std::sync::mpsc::channel::<()>();
     let (first_tx, first_rx) = std::sync::mpsc::channel::<()>();
     let other = spawn_other_claimer(claim_at(&lock, 0), placed_tx, first_rx, CLAIMER_GIVE_UP);
@@ -710,14 +711,14 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
         ..SYSTEM
     };
     let holders = std::cell::RefCell::new(Vec::<String>::new());
-    let mut notes: crate::service_index_found::WaitNotes =
-        crate::service_index_found::WaitNotes::default();
+    let mut notes: crate::landing::service_index_found::WaitNotes =
+        crate::landing::service_index_found::WaitNotes::default();
     let announce = |note: Announce| {
         if let Announce::Holder(who) = note {
             holders.borrow_mut().push(who);
         }
     };
-    crate::service_index_next_wake::forget_waits_chosen();
+    crate::landing::service_index_next_wake::forget_waits_chosen();
     let taken = acquire_placing(&platform, &index, 9, ceiling, &announce, &mut notes, None)
         .expect("the stale lock is reclaimed in the same acquisition once the claim is dropped");
     assert!(
@@ -730,16 +731,17 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
     );
     // The span the wait asked for, which the clock cannot say: a thread the scheduler holds makes a wait that asked for the poll
     //  pace look slow and one held just after a sleep makes a wait that asked for the notice look quick.
-    let chosen: Vec<Duration> = crate::service_index_next_wake::waits_chosen_by_this_thread();
+    let chosen: Vec<Duration> =
+        crate::landing::service_index_next_wake::waits_chosen_by_this_thread();
     assert!(
         !chosen.is_empty(),
         "the acquisition waited for the claim instead of taking the lock at once"
     );
     assert!(
-        chosen[0] <= crate::service_index_watch::POLL_PAUSE,
+        chosen[0] <= crate::landing::service_index_watch::POLL_PAUSE,
         "the wait that followed the refusal meeting the claim asked for {:?}: a claim's end leaves no event on the lock's name, so the wait looks again at the poll pace ({} ms), not at the notice interval ({:?})",
         chosen[0],
-        crate::service_index_watch::POLL_PAUSE.as_millis(),
+        crate::landing::service_index_watch::POLL_PAUSE.as_millis(),
         notice_every()
     );
     assert!(
@@ -757,29 +759,29 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
 #[test]
 fn a_wait_while_a_claim_stands_asks_for_the_poll_pace() {
     let notice: Duration = notice_every();
-    let ceiling: Duration = crate::wait_ceilings::LANDING_LOCK_CEILING;
+    let ceiling: Duration = crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     assert!(
-        notice > crate::service_index_watch::POLL_PAUSE,
+        notice > crate::landing::service_index_watch::POLL_PAUSE,
         "the notice interval and the poll pace are told apart: {notice:?}"
     );
     // No watch can end a claim, so the wait that met one looks again at the poll pace.
     assert_eq!(
-        crate::service_index_next_wake::until_next_wake(notice, ceiling, false),
-        crate::service_index_watch::POLL_PAUSE
+        crate::landing::service_index_next_wake::until_next_wake(notice, ceiling, false),
+        crate::landing::service_index_watch::POLL_PAUSE
     );
     // A watched wait is the notice itself, which is what makes the cap above the figure that decides.
     assert_eq!(
-        crate::service_index_next_wake::until_next_wake(notice, ceiling, true),
+        crate::landing::service_index_next_wake::until_next_wake(notice, ceiling, true),
         notice
     );
     // The ceiling bounds both.
-    let short: Duration = crate::service_index_watch::POLL_PAUSE / 2;
+    let short: Duration = crate::landing::service_index_watch::POLL_PAUSE / 2;
     assert_eq!(
-        crate::service_index_next_wake::until_next_wake(notice, short, false),
+        crate::landing::service_index_next_wake::until_next_wake(notice, short, false),
         short
     );
     assert_eq!(
-        crate::service_index_next_wake::until_next_wake(notice, short, true),
+        crate::landing::service_index_next_wake::until_next_wake(notice, short, true),
         short
     );
 }
@@ -844,12 +846,13 @@ fn the_claim_name_of_a_marker_without_a_holder_does_not_depend_on_the_file() {
 ///  claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
 #[test]
 fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
-    crate::claim_time::test_machine::inject("0123456789abcdef0123456789abcdef");
+    crate::landing::claim_time::test_machine::inject("0123456789abcdef0123456789abcdef");
     let root: PathBuf = fixture("claim-very-long-name");
     let lock: PathBuf = root.join("i".repeat(LONG_LOCK_NAME) + ".lock");
     // A gone process with a whole identity (boot, namespace and machine), so that the identity is as long as a real one.
-    let scope: &str = crate::service_index_identity::current_pid_scope().expect("a PID namespace");
-    let boot: &str = crate::claim_time::current_boot_id();
+    let scope: &str =
+        crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
+    let boot: &str = crate::landing::claim_time::current_boot_id();
     let text: String = gone_marker(5).replacen(
         "gone",
         &format!("gone#{boot}#{scope}#0123456789abcdef0123456789abcdef"),
@@ -891,10 +894,10 @@ const LONG_LOCK_NAME: usize = 150;
 /// its maker cannot be judged here,
 /// and it is not another machine's.
 fn claim_text_of_an_unjudgeable_maker() -> String {
-    let boot: &str = crate::claim_time::current_boot_id();
+    let boot: &str = crate::landing::claim_time::current_boot_id();
     return format!(
         "{LOCK_MARKER}{}0 4242 linux:1#{boot}#1\n",
-        crate::service_index_marker::MARKER_VERSION
+        crate::landing::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -954,7 +957,7 @@ fn a_landing_names_the_claim_that_cannot_be_judged() {
     let (root, index, lock) = index_in("claim-unjudged-landing");
     let claim: PathBuf = claim_at(&lock, 0);
     std::fs::write(&claim, claim_text_of_an_unjudgeable_maker()).expect("a claim");
-    let ceiling: std::time::Duration = crate::service_index_watch::POLL_PAUSE * 4;
+    let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 4;
     let said = std::cell::RefCell::new(Vec::<String>::new());
     let failure = acquire_within(&SYSTEM, &index, 9, ceiling, &|announce| {
         if let Announce::Waiting(line) = announce {
@@ -980,7 +983,7 @@ fn a_landing_names_the_claim_that_cannot_be_judged() {
 /// instead of meeting a live-looking claim of its own process for ever.
 #[test]
 fn an_abandoned_claim_of_this_thread_is_resolved_by_its_next_attempt() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, _index, lock) = index_in("claim-abandoned");
         let claim: PathBuf = claim_at(&lock, 0);
         let lost = |from: &Path, to: &Path| -> std::io::Result<()> {
@@ -1032,7 +1035,7 @@ fn an_abandoned_claim_of_this_thread_is_resolved_by_its_next_attempt() {
 fn a_stale_lock_of_an_earlier_releases_format_is_left_and_named() {
     let (root, _index, lock) = index_in("claim-legacy");
     let legacy: String =
-        gone_marker(5).replacen(crate::service_index_marker::MARKER_VERSION, "", 1);
+        gone_marker(5).replacen(crate::landing::service_index_marker::MARKER_VERSION, "", 1);
     std::fs::write(&lock, &legacy).expect("a legacy lock");
     match reclaim(&SYSTEM, &lock) {
         Reclaimed::Foreign {

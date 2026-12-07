@@ -23,7 +23,7 @@
 //! const claim = takeTheSlotsClaim(commonDir, slot); // held | busy | refused
 //! ```
 
-use crate::single_owner_claim::BusyOwner;
+use crate::lock::single_owner_claim::BusyOwner;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::{
     ClaimEnd,
     RemovalClaim,

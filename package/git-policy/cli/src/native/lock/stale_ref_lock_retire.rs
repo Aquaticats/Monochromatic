@@ -26,20 +26,20 @@
 //! judgeAndClear(candidate, judge, outcome); // rename(lock, aside); same(aside, judged) ? unlink(aside) : link(aside, lock)
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::private_storage::rename_noreplace;
-use crate::stale_ref_lock_found::{
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::private_storage::rename_noreplace;
+use crate::lock::stale_ref_lock_found::{
     Found,
     Outcome,
     Verdict,
 };
-use crate::stale_ref_lock_judge::{
+use crate::lock::stale_ref_lock_judge::{
     Examined,
     Identity,
     Judge,
     identity_of,
 };
-use crate::stale_ref_lock_walk::{
+use crate::lock::stale_ref_lock_walk::{
     Candidate,
     companions_of,
 };

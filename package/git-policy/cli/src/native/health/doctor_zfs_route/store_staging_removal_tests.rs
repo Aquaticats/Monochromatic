@@ -37,7 +37,7 @@ use std::path::{
 /// both staging forms and one dot name nobody accounts for.
 fn planted_store(name: &str) -> (PathBuf, Vec<u8>, Vec<u8>) {
     use std::io::Write as _;
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
@@ -152,7 +152,7 @@ fn the_parent_record_and_every_slot_record_keep_their_bytes() {
 /// file where it was.
 #[test]
 fn a_store_without_staging_forms_loses_nothing() {
-    let root: PathBuf = crate::test_support::fixture("doctor-staging-removal-none");
+    let root: PathBuf = crate::testing::test_support::fixture("doctor-staging-removal-none");
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {

@@ -30,7 +30,7 @@
 //! const registration = readSlotGitPointer(slotFolder, '/home/user/Monochromatic', 'one'); // '/home/user/Monochromatic/.git/worktrees/one'
 //! ```
 
-use crate::fs_beneath::open_file_at;
+use crate::subvolume::fs_beneath::open_file_at;
 use std::ffi::OsStr;
 use std::io::Read;
 use std::os::unix::fs::FileTypeExt;

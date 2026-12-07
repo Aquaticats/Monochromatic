@@ -26,24 +26,24 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The person's own work a merge captured,
 /// which holds the bytes of a path the take of a carry moved aside.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The change one path of a merge makes,
 /// whose two commits hold the bytes a copy may carry.
-use crate::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_changes::Change;
 /// The private names a take leaves,
 /// which say whether an unfinished merge names one.
-use crate::merge_isolation_take_aside_names::Aside;
+use crate::merge::merge_isolation_take_aside_names::Aside;
 /// The bytes a copy holds,
 /// and the file a path would hold for one of a merge's commits.
-use crate::merge_isolation_take_asides_proof::{
+use crate::merge::merge_isolation_take_asides_proof::{
     raw_bytes_of_awaiting,
     the_file_form_of_awaiting,
 };
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

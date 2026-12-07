@@ -18,12 +18,12 @@
 
 /// `PID <n> (<command>)`,
 /// the one shape a process is named in.
-use crate::index_lock_evidence_words::holder_name;
+use crate::lock::index_lock_evidence_words::holder_name;
 /// One process a scan found holding a file open.
-use crate::index_lock_holders::Holder;
+use crate::lock::index_lock_holders::Holder;
 /// One copy a merge kept,
 /// with the worktree path it belongs to.
-use crate::merge_isolation_kept_copies::KeptCopy;
+use crate::merge::merge_isolation_kept_copies::KeptCopy;
 /// Writing the lines a person reads.
 use std::io::Write;
 
@@ -61,9 +61,9 @@ pub(crate) fn say_the_copy_stays<W: Write + ?Sized>(
     // const quotedAside = shellQuote(aside); const quotedLocation = shellQuote(location);
     // ```
     let quoted_aside: String =
-        crate::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
     let quoted_location: String =
-        crate::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     let _said = out.write_all(
         format!(
             "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds something else, so the copy stays where it is and \
@@ -160,9 +160,9 @@ fn the_copy_stays_sentence(
     ends_when: &str,
 ) -> String {
     let quoted_aside: String =
-        crate::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
     let quoted_location: String =
-        crate::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
+        crate::worktree::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     return format!(
         "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds those same bytes, but {but}, so the copy stays where it is \
          and nothing of yours was removed. `mv -- {quoted_aside} {quoted_location}` puts the copy back over what is there, `rm -- {quoted_aside}` drops the copy, \

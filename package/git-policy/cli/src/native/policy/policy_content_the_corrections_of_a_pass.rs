@@ -18,10 +18,10 @@
 
 /// Import the change a converged fix installs,
 ///  which also records a corrected file.
-use crate::direct_fix_install::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// Import the state these methods attach to,
 ///  and the one correction a policy proposes.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     Correction,
 };

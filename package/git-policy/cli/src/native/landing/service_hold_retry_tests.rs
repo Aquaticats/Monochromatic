@@ -1,11 +1,11 @@
 //! Controls for running a forwarded index writer again when the commit service took the index before its Git did.
 
 use super::*;
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     LOCK_MARKER,
     lock_path_of,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     scratch_environment,
@@ -144,7 +144,8 @@ fn a_hold_that_never_ends_stops_the_reruns_at_the_ceiling() {
     let root: PathBuf = fixture("hold-retry-ceiling");
     let index: PathBuf = root.join("index");
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}1 {} {identity}\n", std::process::id()),

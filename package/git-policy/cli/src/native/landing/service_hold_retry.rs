@@ -24,7 +24,8 @@
 //! for (let attempt = 0; attempt < ATTEMPTS; attempt++) { const run = await runCapturingStderr(git); if (!lostToService(run)) return show(run); await waitForServiceHold(); }
 //! ```
 
-use crate::forwarding::{
+use crate::foundation::scratch_location::scratch_file;
+use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
     git_command,
@@ -33,17 +34,16 @@ use crate::forwarding::{
 };
 /// Who a real-Git start runs for:
 /// this step reruns the command the person typed.
-use crate::hooks_off::StartOwner;
-use crate::scratch_location::scratch_file;
-use crate::service_index_wait::{
+use crate::invocation::hooks_off::StartOwner;
+use crate::landing::service_index_wait::{
     Waited,
     foreign_holds,
     wait_for_service_hold_within,
 };
-use crate::start_retry::RetryStart;
-use crate::wait_ceilings::SERVICE_HOLD_CEILING;
-use crate::wait_progress::Cadence;
-use crate::worktree_copy_forward::ForwardedRun;
+use crate::push::start_retry::RetryStart;
+use crate::push::wait_progress::Cadence;
+use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
+use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
 use std::ffi::OsString;
 use std::io::{
     Read,
@@ -175,7 +175,7 @@ fn run_once(
     command.stderr(Stdio::from(captured));
     let mut child: std::process::Child = command.spawn_retrying()?;
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::lock_holder_records::note_child_started(child.id());
+    crate::lock::lock_holder_records::note_child_started(child.id());
     let status: std::process::ExitStatus = child.wait()?;
     return Ok(outcome_of(status));
 }
@@ -197,25 +197,29 @@ fn run_plainly(
     // const relayed = relayWhenSshCarries(git, argv, env, 'person'); if (relayed?.value) return forwardedRun(relayed.value);
     // ```
     #[cfg(unix)]
-    match crate::typed_network_command_relay::relay_when_ssh_carries(
+    match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
         real_git,
         arguments,
         overlay,
         StartOwner::Person,
     ) {
-        Some(Ok(crate::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code))) => {
+        Some(Ok(
+            crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code),
+        )) => {
             return ForwardedRun::Ran(code);
         }
-        Some(Ok(crate::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
-            signal,
-        ))) => return ForwardedRun::Killed(signal),
+        Some(Ok(
+            crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+                signal,
+            ),
+        )) => return ForwardedRun::Killed(signal),
         Some(Err(error)) => {
             return ForwardedRun::Failed {
                 stderr: format!(
                     "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                     real_git.display()
                 ),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
         None => {}
@@ -228,7 +232,7 @@ fn run_plainly(
                 "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                 real_git.display()
             ),
-            code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+            code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         },
     };
 }
@@ -298,7 +302,7 @@ pub fn run_again_within(
                         "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                         real_git.display()
                     ),
-                    code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                    code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
         };
@@ -324,7 +328,7 @@ pub fn run_again_within(
                 name,
                 ceiling.saturating_sub(began.elapsed()),
                 Cadence::from_environment(
-                    crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+                    crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
                 ),
                 &mut std::io::stderr(),
             );

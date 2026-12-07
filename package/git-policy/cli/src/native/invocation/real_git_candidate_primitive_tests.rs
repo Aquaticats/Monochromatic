@@ -20,7 +20,7 @@ use super::{
     is_native_header,
     same_file,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,

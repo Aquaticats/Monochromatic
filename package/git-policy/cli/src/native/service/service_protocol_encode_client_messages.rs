@@ -14,14 +14,14 @@
 //! socket.write(JSON.stringify(encodeRequest(request)) + '\n');
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_encode_the_commit_line::commit_line;
-use crate::service_protocol_encode_the_fields_of_a_message::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_encode_the_commit_line::commit_line;
+use crate::service::service_protocol_encode_the_fields_of_a_message::{
     object,
     programs_json,
     put,
 };
-use crate::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
 };

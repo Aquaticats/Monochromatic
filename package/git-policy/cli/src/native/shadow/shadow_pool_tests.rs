@@ -5,30 +5,35 @@
 //! and the commits two members build are the same commit.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit_build_part_durations::BuildPartClock;
-use crate::commit_index::{
+use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_index::{
     IndexSelection,
     initialize_commit_index,
 };
-use crate::commit_preparation::{
+use crate::commit::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
     run_native_commit,
 };
-use crate::private_index_request::CaptureIndexes;
-use crate::scratch_location::{
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::foundation::scratch_location::{
     SCRATCH_STALE_AFTER,
     prepare_repository_scratch,
 };
-use crate::shadow_create::take_or_create_shadow;
-use crate::shadow_create_template::ShadowTemplate;
-use crate::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::test_support::{
+use crate::foundation::wrapper_names_old_and_new::{
+    REPOSITORY_SCRATCH,
+    SERVICE_SCRATCH_PREFIX,
+    SHADOW_POOL_FOLDER,
+};
+use crate::shadow::shadow_create::take_or_create_shadow;
+use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -36,13 +41,8 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::TransactionMode;
-use crate::wrapper_names_old_and_new::{
-    REPOSITORY_SCRATCH,
-    SERVICE_SCRATCH_PREFIX,
-    SHADOW_POOL_FOLDER,
-};
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -321,8 +321,10 @@ fn a_link_at_a_members_name_is_refused_and_removed() {
     std::fs::create_dir(scratch.as_path()).expect("scratch");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
     // A socket nothing listens on is no service, so this control makes the commit's own shadow rather than asking for one.
-    let nowhere: crate::service_server_socket_binding::Bind =
-        crate::service_server_socket_binding::Bind::Path(root.join("no-service-here.sock"));
+    let nowhere: crate::service::service_server_socket_binding::Bind =
+        crate::service::service_server_socket_binding::Bind::Path(
+            root.join("no-service-here.sock"),
+        );
     take_or_create_shadow(
         &git_context(),
         repo.as_path(),
@@ -595,8 +597,10 @@ fn the_commit_a_member_builds_is_the_commit_a_creation_builds() {
             let mut clock: BuildPartClock = BuildPartClock::begin("test");
             // A socket nothing listens on is no service, so these controls take the pool's member and make their own
             //  creation exactly as they did before the service could draw one ahead.
-            let nowhere: crate::service_server_socket_binding::Bind =
-                crate::service_server_socket_binding::Bind::Path(root.join("no-service-here.sock"));
+            let nowhere: crate::service::service_server_socket_binding::Bind =
+                crate::service::service_server_socket_binding::Bind::Path(
+                    root.join("no-service-here.sock"),
+                );
             take_or_create_shadow(
                 &context,
                 repo.as_path(),
@@ -1043,7 +1047,7 @@ fn a_folder_the_wrapper_did_not_name_stays() {
 /// `note_refusal`).
 #[test]
 fn a_refused_member_is_named_in_the_build_parts() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_refused_member_is_named_in_the_build_parts",
         || {
@@ -1055,12 +1059,12 @@ fn a_refused_member_is_named_in_the_build_parts() {
                 b"0123456789012345678901234567890123456789\n",
             )
             .expect("state");
-            let _before = crate::commit_build_part_durations::drain_build_parts();
+            let _before = crate::commit::commit_build_part_durations::drain_build_parts();
             assert!(
                 !take(&template, root.join("shadow").as_path()),
                 "a member with state is refused"
             );
-            let (parts, _dropped) = crate::commit_build_part_durations::drain_build_parts();
+            let (parts, _dropped) = crate::commit::commit_build_part_durations::drain_build_parts();
             assert!(
                 parts.iter().any(|part| {
                     return part.name == "shadow pool refused";

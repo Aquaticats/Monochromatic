@@ -36,7 +36,7 @@
 
 /// Text for a record that cannot be made,
 /// which never fails a command.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// OS text,
 /// which a marker and a path both are.
 use std::ffi::OsStr;

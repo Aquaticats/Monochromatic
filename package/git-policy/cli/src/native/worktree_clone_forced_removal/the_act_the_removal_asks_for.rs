@@ -64,13 +64,13 @@
 //! const where = makeTheAct({ slot, dataset, commonDir, datasetGuid, holders, blind, reread, rest, recordsRoot, namespaces });
 //! ```
 
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     WhereTheActWasMade,
-};
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::{
     CallerChain,
@@ -80,11 +80,15 @@ use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
-use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
-use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::process_session_record::{
+    ReadOutcome,
+    read_process_record,
+};
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
-use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
-use crate::worktree_clone_forced_removal::the_childs_act::the_reasons_the_weighing_gave;
+use crate::worktree_clone_forced_removal::the_childs_act::{
+    detach_the_act,
+    the_reasons_the_weighing_gave,
+};
 use crate::worktree_clone_forced_removal::the_never_end_set::{
     SparedBy,
     TheNeverEndSet,

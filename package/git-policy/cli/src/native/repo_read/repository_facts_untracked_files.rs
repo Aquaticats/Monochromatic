@@ -22,18 +22,18 @@
 
 /// The tree reading both facts share.
 use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
-/// The captured-query runner's output type.
-use crate::git_metadata::MetadataOutput;
-/// The provider whose Git,
-///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
 /// The readings of one `git ls-files --others` answer over the asked paths.
-use crate::rule_worktree_dirty::{
+use crate::command::rule_worktree_dirty::{
     nul_separated_paths,
     replaced_answers,
     untracked_paths_queries,
     with_ancestors,
 };
+/// The captured-query runner's output type.
+use crate::repo_read::git_metadata::MetadataOutput;
+/// The provider whose Git,
+///  global options and environment answer the queries.
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 

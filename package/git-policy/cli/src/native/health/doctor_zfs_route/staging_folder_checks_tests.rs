@@ -24,7 +24,6 @@ use super::{
     is_derived_folder_name,
     staging_binds,
 };
-use crate::fs_mount_options::parse_mount_table;
 use crate::health::doctor_zfs_route::handler_checks::{
     PathState,
     ROOT_OWNER,
@@ -34,6 +33,7 @@ use crate::health::doctor_zfs_route::route_test_facts::{
     STAGING_PREFIX,
     path_facts,
 };
+use crate::subvolume::fs_mount_options::parse_mount_table;
 use std::path::PathBuf;
 
 /// A folder name a removal derives,

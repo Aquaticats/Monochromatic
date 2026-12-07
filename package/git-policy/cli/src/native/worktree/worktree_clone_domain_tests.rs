@@ -3,17 +3,17 @@
 //! and the refusal each pair that does not is given.
 
 use super::*;
-use crate::fs_kind::may_clone;
-use crate::test_support::{
+use crate::subvolume::fs_kind::may_clone;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
 };
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source::{
     CloneRungQuestions,
     clone_refusal,
     clone_refusal_asked,

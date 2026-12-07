@@ -19,9 +19,9 @@
 //! ```
 
 /// The date of the index file this entry is written into.
-use crate::index_stat::IndexStamp;
+use crate::index::index_stat::IndexStamp;
 /// The object hash the entry's name is compared in.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The bytes one landing has read so far,
 /// which bound what one landing reads.
 use std::cell::Cell;
@@ -120,7 +120,8 @@ pub struct WorktreeStatRequest<'a> {
     /// The shared Git directory.
     pub common_dir: &'a Path,
     /// The attribute files Git would read.
-    pub environment: &'a crate::worktree_clean_content_attribute_sources::ConversionEnvironment,
+    pub environment:
+        &'a crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment,
     /// The path as the index spells it,
     /// `/` separated.
     pub path: &'a [u8],

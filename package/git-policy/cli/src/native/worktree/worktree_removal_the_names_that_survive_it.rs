@@ -63,7 +63,7 @@ use super::worktree_removal_the_names_that_die_with_the_worktree::files_beneath;
 // import { NAME_RECORD_LIMIT } from './worktree_removal_what_a_record_holds';
 // ```
 use super::worktree_removal_what_a_record_holds::NAME_RECORD_LIMIT;
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references of this repository and its reflog entries are named only by Git, so both questions are put to
 //           it.
@@ -72,7 +72,7 @@ use super::worktree_removal_what_a_record_holds::NAME_RECORD_LIMIT;
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -355,8 +355,10 @@ fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, St
         let Some(reference) = the_reference_a_log_belongs_to(common_dir, path.as_path()) else {
             continue;
         };
-        let Ok(text) = crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT)
-        else {
+        let Ok(text) = crate::foundation::private_storage::read_regular_file(
+            path.as_path(),
+            NAME_RECORD_LIMIT,
+        ) else {
             // A log this cannot read proves nothing, and the caller keeps the worktree: the answer below names none of
             // its objects, which would read as "nothing there".
             return Err(String::from(

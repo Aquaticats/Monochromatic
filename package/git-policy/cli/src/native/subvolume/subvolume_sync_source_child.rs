@@ -18,8 +18,8 @@
 //! await pass.handleChild(directory, relative, metadata, stack);
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_sync_pass_state_and_checks::*;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
 use std::ffi::{
     OsStr,
     OsString,

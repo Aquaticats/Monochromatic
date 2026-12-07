@@ -26,8 +26,8 @@
 /// import { scanLongOption } from './command_options_long.ts';
 /// import { scanShortCluster } from './command_options_short.ts';
 /// ```
-use crate::command_options_long::scan_long_option;
-use crate::command_options_short::scan_short_cluster;
+use crate::command::command_options_long::scan_long_option;
+use crate::command::command_options_short::scan_short_cluster;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -48,14 +48,14 @@ use std::ffi::OsString;
 ///  The shapes the walk fills and hands back,
 ///  re-exported so a caller keeps naming them from the module that reads an option region.
 /// Why:
-///   Every file outside this folder spells `crate::command_options::OptionError` and its siblings,
+///   Every file outside this folder spells `crate::command::command_options::OptionError` and its siblings,
 ///  and those names must keep resolving when the shapes move into a file of the folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export type { Arity, OptionSpec, ParsedOptions } from './command_options_types.ts';
 /// ```
-pub use crate::command_options_types::{
+pub use crate::command::command_options_types::{
     Arity,
     Boundary,
     DEFAULT_MODE,

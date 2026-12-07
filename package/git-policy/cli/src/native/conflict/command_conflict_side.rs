@@ -27,7 +27,7 @@
 //! conflictSideRequest('checkout', ['-f', '--', 'a.rs'])       // undefined
 //! ```
 
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     DETACH,
     FORCE,
@@ -37,14 +37,14 @@ use crate::command_checkout_table::{
     PATCH,
     PATHSPEC_FROM_FILE,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     Boundary,
     DEFAULT_MODE,
     ParsedOptions,
     parse_options,
 };
-use crate::command_options_query::is_stated;
-use crate::diagnostic_log::debug;
+use crate::command::command_options_query::is_stated;
+use crate::foundation::diagnostic_log::debug;
 use std::ffi::OsString;
 
 /// Module tag for diagnostics.

@@ -11,16 +11,16 @@
 
 /// Import the module under test.
 use super::selection_error;
-use crate::config_error::ConfigError;
-use crate::config_schema::PolicyConfig;
-use crate::policy_registry::{
+use crate::config::config_error::ConfigError;
+use crate::config::config_schema::PolicyConfig;
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
     policy_descriptor,
 };
-use crate::policy_test_support::with_severity;
-use crate::policy_trigger::{
+use crate::policy::policy_test_support::with_severity;
+use crate::policy::policy_trigger::{
     Trigger,
     policy_runs_on,
 };
