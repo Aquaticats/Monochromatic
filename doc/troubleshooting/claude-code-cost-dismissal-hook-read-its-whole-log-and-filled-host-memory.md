@@ -140,7 +140,18 @@ The owner gave all of it to this session.
   a line for every event,
   for hits only,
   or a size at which it is rotated.
-  This is a question for the owner and has not been asked.
+  The owner answered on 2026-12-07:
+  hits only,
+  plus a size bound
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "The shadow log keeps only records with a new hit,
+  under a size bound").
+  Both writers now append only a record carrying a new hit and trim the log to
+  its newest whole records past a bound measured from the hits-only rate
+  (`package/claude-code-plugin/cost-dismissal/README.md`,
+  section "What the log keeps").
+  Nothing is turned on yet,
+  so neither writer runs on this machine.
 - Monitoring that needs no session to remember it,
   which the owner asked for in so many words:
   "And you gotta do the automatic monitoring for every session part too."

@@ -1,7 +1,6 @@
 # cost-dismissal
 
-Claude Code hook that shadow-records cost dismissals found in the session's
-thinking blocks,
+Claude Code hook that shadow-records cost dismissals found in the session's thinking blocks,
 at `PreToolUse`,
 `PostToolUse`,
 and `Stop` from one handler.
@@ -15,8 +14,7 @@ so one dismissal can be observed from three angles:
   and it is where a graduated gate could demand a proof first.
 - `PostToolUse` proves the action actually ran,
   since a denial at `PreToolUse` never produces one.
-- `Stop` is the only event that sees turn-ending thinking
-  with no tool call after it.
+- `Stop` is the only event that sees turn-ending thinking with no tool call after it.
 
 Each observation is tagged with its event
 and kept once per event type,
@@ -47,11 +45,10 @@ and never contacts a provider.
 
 ## Where records land
 
-One JSONL line per event at
-`~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
+One JSONL line per recorded hit at `~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
 overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG` for tests.
 Two writers resolve that path in a function named `shadowLogPath`:
-`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:156`
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:157`
 which joins `homedir()`,
 `.local`,
 `state`,
@@ -59,7 +56,7 @@ which joins `homedir()`,
 `cost-dismissal`,
 and `shadow.jsonl`,
 and the same function in the Pi extension:
-`package/pi-plugin/cost-dismissal/src/index.ts:331`
+`package/pi-plugin/cost-dismissal/src/index.ts:333`
 which joins the same six parts.
 
 ### What writes it
@@ -68,24 +65,26 @@ Two writers append to that file,
 and `main` holds the source of both.
 
 - The Claude Code handler writes from `appendShadowRecord`
-  (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:350`),
-  which `mkdir`s the folder at `:359`,
-  `appendFile`s one line at `:392`,
+  (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:357`),
+  which `mkdir`s the folder at `:366`,
+  `appendFile`s one line at `:405` only when a hit in it is new,
+  trims the log at `:412`,
   and runs under the cross-process lock of `log-lock.ts` in the same folder.
   `package/claude-code-plugin/source/src/handler/cost-dismissal/index.ts:186`
   which calls it for every event the handler is given.
   `CostDismissalInput` at `:68` names the three events:
   `PreToolUse`,
   `PostToolUse` and `Stop`,
-  and each record carries the event that produced it (`:167`).
+  and each record carries the event that produced it (`:172`).
 - The Pi extension writes from `createShadowWriter`'s `append`
-  (`package/pi-plugin/cost-dismissal/src/index.ts:422`),
-  which `mkdir`s at `:437`,
-  `appendFile`s at `:441`,
-  and records the events `tool_call` (`:611`),
-  `tool_result` (`:626`),
-  and `turn_end` (`:640`),
-  where `message_end` (`:570`) folds a finished message's prose and writes nothing.
+  (`package/pi-plugin/cost-dismissal/src/index.ts:432`),
+  which `mkdir`s at `:434`,
+  `appendFile`s at `:455` only when a hit in it is new,
+  trims at `:464`,
+  and records the events `tool_call` (`:629`),
+  `tool_result` (`:644`),
+  and `turn_end` (`:658`),
+  where `message_end` (`:588`) folds a finished message's prose and writes nothing.
 
 Claude Code reaches those events itself.
 When the hook is on,
@@ -98,7 +97,7 @@ because `06267488ab` turned the hook off on 2026-12-02 by the owner's word,
 so no event starts the Claude Code writer on this machine today.
 Pi reaches the Pi events the same way:
 `recordCostDismissals`
-(`package/pi-plugin/cost-dismissal/src/index.ts:508`) registers four handlers:
+(`package/pi-plugin/cost-dismissal/src/index.ts:526`) registers four handlers:
 one on `message_end`,
 which folds a message into the session's state and writes nothing,
 and three that write a record,
@@ -106,15 +105,14 @@ on `tool_call`,
 `tool_result` and `turn_end`.
 Pi fires them on the session's own messages,
 tool calls and turn end.
-Its default export `piCostDismissal` at `:673` registers nothing today,
+Its default export `piCostDismissal` at `:691` registers nothing today,
 so turning that writer on is calling `recordCostDismissals` from it.
 
 A third package declares itself a writer of the same file,
 `package/dsh-plugin/cost-dismissal`,
-whose `README.md` says "both write one shared log".
-`main` tracks no implementation of it,
-and neither log counted below holds a record of its events,
-so this record says what it declares and nothing about what it does.
+whose `README.md` says "both write one shared log";
+no implementation of it is tracked,
+and neither log counted below holds a record of its events.
 
 ### What one record costs
 
@@ -212,93 +210,98 @@ for (const path of process.argv.slice(1)) {
   and 8,069 carry none in 1,466,209 bytes,
   99.53 percent of its bytes.
 
-### Nothing rotates or trims it
+### What the log keeps
 
-Each writer only makes the folder and appends.
-A search of the two writers for every call that writes,
-removes,
-renames or truncates,
-finds `mkdir(` and `appendFile(` in each of them,
-and the lock module answers two calls of its own:
-`package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts`
-which makes `<log>.lock` with `mkdir(lockPath)` at `:213`,
-and removes it with `rmdir(lockPath)` at `:155`.
-That directory is the lock,
-never the log.
+Each writer appends a record only when at least one hit in it is new after its
+check against the log's last 512 records.
+The rule is the owner's,
+answered on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The shadow log keeps only records with a new hit,
+under a size bound").
+The record's own bytes are the only thing a hit adds:
+every other field describes an event that a later record overrides,
+and 1,592,019 of the set-aside log's 1,597,436 records carried no hit
+while holding 99.53 percent of its bytes.
+So hits only writes about a hundredth of what the log took before.
+
+Every append also trims the log once it passes its size bound,
+and nothing else writes,
+removes or renames the log:
 
 ```sh
 # run from the repository root
 rg --line-number --no-heading \
   'appendFile\(|mkdir\(|unlink\(|rename\(|truncate\(|copyFile\(|rmdir\(|writeFile\(' \
   package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts \
+  package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts \
   package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts \
-  package/pi-plugin/cost-dismissal/src/index.ts
+  package/pi-plugin/cost-dismissal/src/index.ts \
+  package/pi-plugin/cost-dismissal/src/shadow-log-trim.ts \
+  package/pi-plugin/cost-dismissal/src/shadow-log-lock.ts
 ```
 
-The two readers `main` holds never write to it,
-and the file on disk agrees with both:
-the set-aside log still holds every record the writers appended,
-from 2026-11-17T18:15:57.487Z to 2026-12-03T02:58:18.752Z,
-and the log at the path takes over at that moment.
-A session moved the old file aside by hand,
-nothing had removed a record before that,
-and nothing has removed one since.
+Every hit finds a writer's `mkdir` of the folder and its `appendFile` of one line,
+and each trim writes a temporary file with `writeFile` and puts it in place with `rename`;
+the two lock modules only make and remove `<log>.lock`.
+The bound is in `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`:
 
-### What a trim costs, and the choice that is open
+- `SHADOW_LOG_MAX_BYTES` is 1,450,440 bytes:
+  `MEASURED_HITS_ONLY_BYTES_PER_DAY` times `SHADOW_LOG_KEPT_DAYS + 1`.
+- `MEASURED_HITS_ONLY_BYTES_PER_DAY` is 96,696,
+  measured on 2026-12-07 by one pass over the set-aside log:
+  1,485,513 bytes of records that carry a hit,
+  written over 15.362746 days between 2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z.
+- `SHADOW_LOG_KEPT_DAYS` is `DEFAULT_LOG_MAX_AGE_DAYS`,
+  the two weeks the shared logger keeps its own log trees for
+  (`package/logger/core/src/sink/file-retention-policy.ts`),
+  so one retention rule covers every log this project writes.
 
-Nothing in `main`'s code reads a record older than the last 512.
-The Claude Code reader declares its window here:
+A trim leaves 1,353,744 bytes in place,
+which is 14 days of hit records at the measured rate,
+and the day of headroom above it makes the log hold 14 to 15 days
+and be rewritten about once a day rather than on every append.
+It keeps whole records:
+the record its window cuts through goes entire,
+a line the writer never finished goes too,
+and the file is replaced by a rename of a whole temporary file.
+It runs under the lock the appends take,
+so an append beside a trim is serialized with it and neither loses the other's record.
+What it gives up is the log's history past 14 to 15 days:
+the intent,
+completion and residual views of a hit older than the bound are gone,
+and an event carrying a hit the log no longer holds records it again.
+
+### What the bound costs, measured
+
+The bound's two numbers come from the counts the choice was made on,
+which also say what the rule gives up:
+
+- Retired:
+  a line for every event,
+  the shape before this rule,
+  which put 99.53 percent of the file's bytes in 1,592,019 records carrying no
+  hit that nothing reads past the last 512.
+- Kept:
+  a line for hits only,
+  which leaves 5,417 records holding 1,485,513 bytes,
+  0.47 percent of the set-aside file,
+  and loses the 1,592,019 events that carried no hit,
+  which is the count that says what share of events carries one.
+- Kept,
+  bounded:
+  the trim drops records older than 14 to 15 days at the measured rate,
+  where the file reached 318,906,348 bytes over 1,597,436 records between
+  2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z.
+
+No reader reads a record older than the last 512,
+so the trim costs the hook no de-duplication key:
 `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts`:
-`SHADOW_TAIL_BYTES` at `:61` is one MiB,
-`SEEN_LOG_LINES` at `:51` is 512,
-and `:321` takes the last `SEEN_LOG_LINES` of the lines the tail gave.
+`SHADOW_TAIL_BYTES` at `:62` is one MiB,
+`SEEN_LOG_LINES` at `:52` is 512,
+and `:322` takes the last `SEEN_LOG_LINES` of the lines the tail gave.
 The Pi seed keeps the log's last `SEEN_LOG_BYTES`,
 which `package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts:33` declares to hold that same window.
-So dropping records past the window costs the hook no dedup key.
-
-What such a trim destroys is the dataset the log exists for,
-which "Why three hook events" states:
-"Each observation is tagged with its event
-and kept once per event type,
-so the log holds the intent view,
-the completion view,
-and the residual view of the same hit,
-joinable on the block hash."
-It also lets a hit be recorded twice:
-past the window the writer no longer remembers it,
-so an old transcript re-scanned records it again.
-
-The choice is open and the owner's.
-The incident page's "What is open",
-`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`
-which holds the options and the open question,
-states:
-"The log's growth:
-a line for every event,
-for hits only,
-or a size at which it is rotated.
-This is a question for the owner and has not been asked."
-Each option costs what the count above measured:
-
-- A line for every event,
-  the shape today:
-  99.53 percent of the file's bytes sit in 1,592,019 records that carry no hit,
-  and nothing reads them past the last 512.
-  In the log at the path the same shape holds:
-  99.53 percent of 1,473,163 bytes sit in 8,069 records that carry no hit.
-- A line for hits only:
-  5,417 records holding 1,485,513 bytes would stay,
-  0.47 percent of the set-aside file,
-  and the 1,592,019 events that carried no hit would go,
-  which is the count that says what share of events carries one.
-- A size at which it is rotated:
-  the file reached 318,906,348 bytes over 1,597,436 records,
-  between 2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z,
-  and a cut at any size loses every record older than it,
-  the 5,417 records that carry a hit among them.
-
-This record states what each option costs and picks none of them.
-A bound adopted later cites these numbers (`AGENTS.md` rule `LQM`).
 
 ## Pattern
 
@@ -308,5 +311,4 @@ The vocabularies are calibrated against the two known dismissal blocks of
 session `73f0639e` and an 11-transcript negative sample
 (2 of 2 positives caught,
 128 of 48,252 negative blocks flagged),
-recorded in `doc/handover/superlinear-cost-dismissal-gate.md`
-under `Local calibration, 2026-10-29`.
+recorded in `doc/handover/superlinear-cost-dismissal-gate.md` under `Local calibration, 2026-10-29`.
