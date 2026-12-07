@@ -695,3 +695,43 @@ Corrections-10000's added time fell from run 4's 4,671.8 to 4,888.2 ms to 2,882.
 The margin,
   1,989.4 ms,
   is more than twenty times that shape's own spread.
+
+## 14. Run 6, 2026-12-07: the five shapes measured on the final tip's build
+
+The build the figures come from is the worktree at commit `5493c152e2`,
+  pushed clean (no planted fault in the tree),
+  with `main`'s step 6 of the source layout merged into it.
+Five shapes,
+  three arms,
+  three paired rounds and two spread rounds a shape,
+  one `c3-16-flex` machine.
+
+- `corrections-10000`:
+  added 2,934.4,
+  2,901.4 and 2,869.3 ms against the 5,000.0 floor,
+**inside three rounds of three**,
+  the tightest with 2,065.6 ms to spare,
+and that shape's own spread 1.0078 to 1.0211 of its median (1.0145),
+  about 46 ms;
+- `corrections-20000`:
+  added 6,758.6,
+  6,871.1 and 7,006.2 ms against limits of 6,890.0,
+6,952.2 and 6,831.2,
+  **inside two rounds of three** and outside the third by 175.0 ms,
+with a spread of 0.9939 to 1.0044 (about 45 ms) so the shortfall of that round is real;
+- `edits-20000`:
+  added -30.9,
+  -227.4 and -253.6,
+  **inside three of three**;
+- `new-files-20000`:
+  added -1,557.1,
+  -1,696.6 and -1,617.7,
+  **inside three of three**;
+- `commit-a-4096`:
+  added 455.2,
+  475.3 and 476.2 against the floor,
+  **inside three of three**.
+
+`corrections-20000` moved from outside three of three in run 5 to inside two of three here,
+which the batch packing of the pass's corrected bytes explains:
+  its own `hash-object` start was 2,400 ms of that shape.

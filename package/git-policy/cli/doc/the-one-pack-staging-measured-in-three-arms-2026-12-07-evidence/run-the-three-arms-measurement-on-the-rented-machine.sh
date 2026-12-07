@@ -8,7 +8,7 @@ set -eu
 # after this file was pushed into the machine's /mnt/shared, beside the tree the round's rented call pushed and the
 # archive of main's tip. Every deletion takes a path written out, never a variable.
 
-LOG=/mnt/shared/measured-2026-12-07-run5-the-five-shapes.out
+LOG=/mnt/shared/measured-2026-12-07-run6-the-five-shapes.out
 exec >>"$LOG" 2>&1
 
 export HOME=/home/ubuntu
@@ -20,7 +20,7 @@ ulimit -n "$(ulimit -Hn)"
 # A `sun_path` holds about a hundred bytes, so this directory is short on purpose.
 RUNTIME=/home/ubuntu/rt
 BRANCH_TREE=/home/ubuntu/git-policy-cli-rented/repository
-MAIN_ARCHIVE=/mnt/shared/tree-main-tip-2026-12-07-run5.tar.gz
+MAIN_ARCHIVE=/mnt/shared/tree-main-tip-2026-12-07-run6.tar.gz
 MAIN_TREE=/home/ubuntu/trees/main-tip
 BRANCH_BINARY=/home/ubuntu/bins/branch
 MAIN_BINARY=/home/ubuntu/bins/main-tip
@@ -71,7 +71,7 @@ python3 "$MEASURE" \
   --spread-rounds 1 \
   --paired-rounds 2 \
   --shape corrections-10000,corrections-20000,edits-20000,new-files-20000,commit-a-4096 \
-  --output /mnt/shared/measured-2026-12-07-run5-smoke.json
+  --output /mnt/shared/measured-2026-12-07-run6-smoke.json
 echo "MEASURE: $(date --iso-8601=seconds) ends the smoke run"
 
 echo "MEASURE: $(date --iso-8601=seconds) starts the measurement of the three shapes"
@@ -83,11 +83,11 @@ python3 "$MEASURE" \
   --spread-rounds 2 \
   --paired-rounds 3 \
   --shape corrections-10000,corrections-20000,edits-20000,new-files-20000,commit-a-4096 \
-  --output /mnt/shared/measured-2026-12-07-run5.json
+  --output /mnt/shared/measured-2026-12-07-run6.json
 echo "MEASURE: $(date --iso-8601=seconds) ends the measurement"
 
 echo "MEASURE: $(date --iso-8601=seconds) the three shapes, compact"
-python3 "$SUMMARIZE" /mnt/shared/measured-2026-12-07-run5.json \
+python3 "$SUMMARIZE" /mnt/shared/measured-2026-12-07-run6.json \
   --compact /mnt/shared/kept-samples-2026-12-07-the-one-pack-staging.json
 
 echo "MEASURE: $(date --iso-8601=seconds) the whole run ended"
