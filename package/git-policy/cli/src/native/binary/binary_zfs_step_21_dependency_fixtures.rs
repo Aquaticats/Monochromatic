@@ -49,34 +49,29 @@ pub(super) const MPM_START_LOG: &str = "/root/step21-mpm-start.log";
 pub(super) const ELSEWHERE: &str = "/root/step21-elsewhere";
 
 /// The Node project the pnpm arm adds a worktree of.
-/// Its one dependency is a tarball the fixture makes,
-/// because this guest has no package registry the arm may rely on and because pnpm 12 refuses a store it cannot
-/// hard link into a project on another file system,
-/// which the checkout's dataset and the clone's are.
-const PACKAGE: &str = "{\n  \"name\": \"step21-fixture\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"dependencies\": {\n    \"is-odd-local\": \"file:vendor/is-odd-local-1.0.0.tgz\"\n  }\n}\n";
+/// Its one dependency is a package the npm registry names,
+/// so the bytes an offline install reads are a registry's own,
+/// and the store that holds them is the home store.
+const PACKAGE: &str = "{\n  \"name\": \"step21-fixture\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"dependencies\": {\n    \"is-odd\": \"^3.0.1\"\n  }\n}\n";
 
-/// The manifest of the dependency the fixture packs into that tarball.
-const VENDOR_MANIFEST: &str =
-    "{\"name\":\"is-odd-local\",\"version\":\"1.0.0\",\"main\":\"index.js\"}\n";
-
-/// The one source file of that dependency.
-const VENDOR_SOURCE: &str =
-    "module.exports = function isOdd(n) {\n  return Math.abs(n % 2) === 1;\n};\n";
-
-/// The folder inside the project the tarball is packed from and recorded in.
-pub(super) const VENDOR: &str = "vendor";
-
-/// The tarball's name inside that folder,
-/// which the lockfile names and both arms install from.
-pub(super) const VENDOR_TARBALL: &str = "is-odd-local-1.0.0.tgz";
-
-/// Where the packing writes before the tarball is copied into the project,
-/// so the archive never sits inside the tree it reads.
-pub(super) const VENDOR_PACKED: &str = "/root/step21-is-odd-local.tgz";
+/// What:
+///  The settings the project installs with,
+///  which are the three the repository itself states.
+/// Why:
+///  pnpm keeps its own store inside a project that names no store,
+///  because it cannot hard link out of the home store,
+///  so an arm without these settings measures that store,
+///  which is the state issue 6681 measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const settings = 'packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/pnpm/store\nvirtualStoreType: global\n';
+/// ```
+const PNPM_SETTINGS: &str = "packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/pnpm/store\nvirtualStoreType: global\n";
 
 /// The one dependency the pnpm and queued arms resolve after their install,
 /// so a relink that never ran is a failure and not a silence.
-pub(super) const RESOLVED: &str = "is-odd-local";
+pub(super) const RESOLVED: &str = "is-odd";
 
 /// The folder the design keeps the one pnpm store in,
 /// under the home every install of a round runs with
@@ -280,55 +275,34 @@ pub(super) fn the_installation(
 
 /// What:
 ///  The node project the pnpm and queued arms prepare:
-///  one dependency,
+///  one dependency a registry names,
+///  the settings that put its bytes in the home store,
 ///  its lockfile committed,
-///  its installed `node_modules` kept as the tar both arms of a round start
-///  from.
+///  and its installed `node_modules` kept as the tar,
+///  which both arms of a round start from.
 /// Why:
 ///  The repair relinks a `node_modules` the clone carried,
-///  so the store is warmed in the checkout and the bytes a control starts from
-///  are the same bytes,
+///  so the store is warmed in the checkout by the one install that reads it,
+///  and the bytes a control starts from are the same bytes,
 ///  not a second install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// commit({ 'package.json': manifest }); pnpmInstall(); commit({ 'pnpm-lock.yaml': ... }); tar('node_modules');
+/// commit({ 'package.json': manifest, 'pnpm-workspace.yaml': settings }); pnpmInstall(); commit({ 'pnpm-lock.yaml': lock }); tar('node_modules');
 /// ```
 pub(super) fn the_node_project(fixture: &Fixture) {
-    let packaged: PathBuf = fixture.root().join(VENDOR).join("package");
-    std::fs::create_dir_all(packaged.as_path()).expect("the vendored package's folder");
-    std::fs::write(packaged.join("package.json"), VENDOR_MANIFEST.as_bytes())
-        .expect("the vendored package's manifest");
-    std::fs::write(packaged.join("index.js"), VENDOR_SOURCE.as_bytes())
-        .expect("the vendored package's source");
-    fixture.run(
-        Path::new("/usr/bin/tar"),
-        &[
-            "--create",
-            "--gzip",
-            "--file",
-            VENDOR_PACKED,
-            "--directory",
-            fixture.root().join(VENDOR).to_str().expect("a text path"),
-            "package",
-        ],
-        fixture.root(),
-    );
-    std::fs::copy(
-        Path::new(VENDOR_PACKED),
-        fixture.root().join(VENDOR).join(VENDOR_TARBALL),
-    )
-    .expect("the tarball the lockfile names");
     fixture.commit(
         &[
             ("package.json", PACKAGE),
+            ("pnpm-workspace.yaml", PNPM_SETTINGS),
             ("src/main.txt", "the node project\n"),
         ],
         "the node project",
     );
-    // The store is warmed once, in the checkout, so both arms of every round install offline from it.
+    // The store is warmed once, in the checkout, by the one install that reads the registry, so both arms of every round
+    // install offline from it.
     fixture.run(Path::new(PNPM), &["install"], fixture.root());
-    fixture.commit(&[], "the lockfile and the tarball it names");
+    fixture.commit(&[], "the lockfile the registry answered");
     fixture.run(
         Path::new("/usr/bin/tar"),
         &["--create", "--file", PRISTINE_MODULES, "node_modules"],
