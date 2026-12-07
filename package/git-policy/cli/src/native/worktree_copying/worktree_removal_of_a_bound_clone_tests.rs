@@ -8,6 +8,12 @@
 //! that the command writes no byte and creates no plan.
 
 use super::*;
+/// The routine that sets a file's permission bits outright and the private mode it sets,
+///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
+use crate::foundation::private_storage::{
+    PRIVATE_FILE_MODE,
+    protect_path,
+};
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
@@ -75,6 +81,9 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
     NvList,
 };
 use std::ffi::OsString;
+/// The trait that reads a file's own record, `MetadataExt` adding `mode`,
+///  which is the value the record's reader prints.
+use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
     PathBuf,
@@ -614,7 +623,21 @@ fn a_record_that_cannot_be_read_refuses_the_removal() {
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
-    std::fs::write(home.join("one.binding"), b"not a record\n").expect("the foreign record writes");
+    let record: PathBuf = home.join("one.binding");
+    std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
+    // What: `protect_path` sets the record's permission bits outright, and `PRIVATE_FILE_MODE` is the `0600` the
+    //  crate's own rule states for a record (`worktree_clone_binding_record/registration_home.rs`, "each record mode
+    //  `0600`").
+    // Why: `std::fs::write` takes a new file's mode from the process's file creation mask and from nothing else, so
+    //  this record was `0644` where that mask is `022` and `0664` where it is `002`, and the second of those is refused
+    //  by the reader's group-writable branch instead of by the record's own (issue 6904).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o600); // the crate's rule for a record, not the process's umask
+    // ```
+    protect_path(record.as_path(), PRIVATE_FILE_MODE)
+        .expect("the fixture record's mode, which the crate's rule states");
     let intents: ScriptedIntent = no_intent_asked();
     let sources: SlotReadingSources<'_> = SlotReadingSources {
         mounts: &ATableNoControlReads,
@@ -654,6 +677,91 @@ fn a_record_that_cannot_be_read_refuses_the_removal() {
 /// The pool sentence a control hands in where a refusal must read no pool:
 /// its text in the report would prove the pool was read.
 const NO_POOL_WAS_ASKED: &str = "this control reads no pool";
+
+/// The mode of a record another account could write:
+///  both write bits a person types for a group and for every other account,
+///  with the owner's read and write bits `0666 & ~002` keeps.
+const GROUP_WRITABLE_MODE: u32 = 0o664;
+
+/// What:
+///  A record whose mode lets another account write it refuses the removal,
+///  and the refusal holds the mode the reader found beside the removal's own
+///  advice.
+/// Why:
+///  The reader refuses a record another account may write
+///  (`worktree_clone_binding_record/record_publication.rs`,
+///  `RecordRefusalAtTheFile::WritableByOthers`),
+///  and every reader refusal arrives inside the removal's one sentence,
+///  with the reader's message in the parentheses,
+///  so this arm holds that branch's words beside the advice.
+///  It is not red on `main`:
+///  the one sentence carries either reader refusal,
+///  and the fixture plants its mode instead of taking one from the shell,
+///  so what it adds is the group-writable branch held beside the advice,
+///  not a fault this branch catches (issue 6904).
+#[test]
+fn a_record_another_account_could_write_refuses_the_removal() {
+    let bound: RegisteredSlot = bound_slot("removal-of-a-group-writable-record");
+    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+        bound.common.as_path(),
+    );
+    std::fs::create_dir_all(home.as_path()).expect("the fixture home");
+    let record: PathBuf = home.join("one.binding");
+    std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
+    // What: `protect_path` sets the record's bits to `GROUP_WRITABLE_MODE`, and `metadata().mode()` reads the record's
+    //  own file record back, its file-type bits included, because that is the value the reader prints.
+    // Why: this arm is about the reader's group-writable branch, so the fixture states the mode rather than leaving it
+    //  to whichever mask the machine running the tests carries, and the assertion below reads the value the reader read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o664);
+    // const mode = statSync(record).mode; // the value the reader prints
+    // ```
+    protect_path(record.as_path(), GROUP_WRITABLE_MODE).expect("the fixture record's mode");
+    let mode: u32 = std::fs::metadata(record.as_path())
+        .expect("the fixture record stands")
+        .mode();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &ATableNoControlReads,
+        intents: &intents,
+    };
+    let (target, common): (PathBuf, PathBuf) =
+        the_slot_and_its_common(&facts_of(&bound)).expect("the facts name one removal");
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
+        &a_request(target.as_path(), common.as_path()),
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a record another account could write refuses the removal");
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+    assert!(
+        refusal.stderr.contains("one.binding"),
+        "the refusal names the record it could not read: {}",
+        refusal.stderr
+    );
+    assert!(
+        refusal.stderr.contains("cannot be read"),
+        "{}",
+        refusal.stderr
+    );
+    assert!(
+        refusal.stderr.contains(format!("{mode:04o}").as_str()),
+        "the refusal holds the mode the reader found ({mode:04o}): {}",
+        refusal.stderr
+    );
+    assert!(
+        refusal
+            .stderr
+            .contains(THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ),
+        "the refusal keeps the removal's own advice beside that branch's words: {}",
+        refusal.stderr
+    );
+    remove(bound.root.as_path());
+}
 
 /// What:
 ///  A removal of a slot with no binding record and a mount standing at its path
