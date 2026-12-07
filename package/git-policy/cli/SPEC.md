@@ -15577,14 +15577,28 @@ now inside these bounds:
   however busy its landing is,
   and a service that stopped greets nothing,
   which ends the command at that bound.
-  The beat is written before the note it carries,
-  and a note still unanswered one beat later is left for the next beat
-  (`service_reply.rs`),
+  Each interval of a client's wait asks for its note as it opens and ends with its beat,
+  the words that note's read answers with are written when it answers,
+  the beat is written at its own instant whatever that read is doing,
+  and the first interval keeps the order and the sentences a person already read:
+  its beat is written before the note's words,
+  and the ask that opens it asks only for the words of a write that has already gone past the board's
+  threshold,
+  so the words that say this commit is inside a write are asked at the first beat
+  (`service_reply.rs`,
+  `write_the_interval`;
+  `service_server_connection_handling_the_note_of_a_stuck_landing.rs`,
+  `StuckNotice`),
   because that note is a read of the journal through the blocking pool,
   and a round of the after-commit work holds that pool while it removes a trash:
   a beat written after its note waited 27 to 32 s in the record of 2026-11-10
   (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`),
   and the client gave up on a commit that had landed.
+  An ask made at the interval's end,
+  or words held for the beat behind their read,
+  spends a whole beat of the person's wait on nothing,
+  and a notice of a write that never ends came past its client's ceiling that way
+  (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
   A trash's entry removals take every place of that pool but one (`places_a_round_may_take`,
   `foundation/blocking_jobs_within_the_budget.rs`),
   so the steps that answer a client run beside a round:
@@ -15592,9 +15606,10 @@ now inside these bounds:
   a
   withdrawal's decision,
   and that note.
-  The connection keeps that read (`StuckNotice`,
+  The beat holds its one read (`StuckNotice`,
   `service_server_connection_handling.rs`):
-  the beat behind a slow read waits for the same read and the words it answers with are written then,
+  the beats that pass while that read is out wait for it and keep beating,
+  and the words it answers with are written then,
   so a read that outlives many beats is made once and never queued behind itself,
   and every record that note reads is opened only when it is a regular file
   (`open_regular_file`,

@@ -298,7 +298,11 @@ mechanism the "Fixed" section above removed on two fronts.
 The controls that hold it are the three the "Fixed" section names,
 and `service_reply_tests.rs` adds
 `a_note_that_takes_a_while_is_written_after_the_beat` and
-`a_note_that_outlives_its_beat_is_left_for_the_next_beat`.
+`a_note_that_outlives_its_beat_is_left_for_the_next_beat`
+(the second says in its own words that no beat waits for the note's read,
+and that its words are written when they come,
+which is what the note of 2026-12-06 mends;
+`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
 
 What the person read is now `silent_notice` in
 `package/git-policy/cli/src/native/landing/service_messages_of_a_wait_for_the_service.rs`:
