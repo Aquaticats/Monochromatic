@@ -2253,6 +2253,13 @@ await describe({
           'prompt.md',
         );
         /**
+         The folder the runs' own folders go in, which the launcher reads before it makes anything.
+         */
+        const runs = join(
+          folder.path,
+          'runs',
+        );
+        /**
          The common Git directory the stand-in `git` names, which holds the queue this control seeds: a folder of the test's own, so
          no queue of this machine is read.
          */
@@ -2374,6 +2381,10 @@ await describe({
           checkout,
           { recursive: true, },
         );
+        await mkdir(
+          runs,
+          { recursive: true, },
+        );
         await writeFile(prompt, 'do the work',);
         // One record in each of the queue's four states, each naming the worktree of the run this control launches for it.
         await queueRecord({ state: 'pending', worktree: worktreeOf(NAMED_BY_THE_QUEUE.pending,), created: STAMPED_LATER, },);
@@ -2458,10 +2469,7 @@ await describe({
           const ended = await launch({
             folder: folder.path,
             launcherBin,
-            runs: join(
-              folder.path,
-              'runs',
-            ),
+            runs,
             checkout,
             prompt,
             name,
@@ -2485,9 +2493,10 @@ await describe({
         const printedForNoRecord = await launchWithTheQueueAt({ name: UNNAMED_BY_THE_QUEUE, common: commonDirectory, },);
         const printedForNoQueue = await launchWithTheQueueAt({ name: WITH_NO_QUEUE_IT_CAN_FIND, },);
         // Each launch says the state of its own worktree's record, names the folder it read, and still makes the worktree and
-        // starts the run: reading the queue is no part of the worktree add.
-        expect(printedForPending,).toContain(`relink: pending for this worktree, in the queue at ${workFolder}`,);
+        // starts the run: reading the queue is no part of the worktree add. The add's own line is asserted first, so a launch that
+        // never reached the queue's line fails there rather than passing for a fixture that made nothing.
         expect(printedForPending,).toContain('worktree add: status 0',);
+        expect(printedForPending,).toContain(`relink: pending for this worktree, in the queue at ${workFolder}`,);
         expect(printedForClaimed,).toContain(`relink: claimed for this worktree, in the queue at ${workFolder}`,);
         expect(printedForDone,).toContain(`relink: done for this worktree, in the queue at ${workFolder}`,);
         expect(printedForFailed,).toContain(`relink: failed for this worktree, in the queue at ${workFolder}`,);
