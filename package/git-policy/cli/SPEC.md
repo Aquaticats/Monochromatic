@@ -8972,8 +8972,15 @@ are asked only where the repair reads them
 a `--no-checkout` add's repair answers before it reads either,
 so that add starts no Git process for them,
 and a repair told nothing about a fact it does not read is handed no answer
-(`RepairRequest::manifest_directories`,
-`RepairRequest::common_directory`).
+(`RepairRequest::manifest_directories`).
+The manifest folders are listed before the repair is called,
+because one answer serves the whole repair;
+the common directory travels as `CommonDirectoryAskedAtMostOnce`,
+which the repair asks the first time one of its readers uses the directory and answers every later reader from that
+one ask,
+so an ordinary add whose repair reads no common directory starts no Git process for it,
+and a repair whose Cargo lane and relink hand-over both use it pays one
+(`RepairRequest::common_directory`).
 
 The repairs,
 of which the two that rewrite link layouts in place are the service's work whenever a service answers:

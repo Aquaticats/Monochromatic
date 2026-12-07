@@ -207,17 +207,9 @@ async fn hand_over_the_record(
     entry: &RelinkEntry,
 ) -> Told {
     let began: Instant = begin_work();
-    // The common Git directory, which the caller asked Git for before this repair was called: a record is written
-    //  beside it. A repair that was given none returns before it reaches a hand-over, so the words below are read by
-    //  nobody and no record is queued.
-    let common_dir: Result<PathBuf, String> = match request.common_directory {
-        Some(answer) => answer
-            .map(|named| return named.to_path_buf())
-            .map_err(|reason| return reason.to_owned()),
-        None => Err(String::from(
-            "the repair reads no Git fact, so no record names where its work waits",
-        )),
-    };
+    // The common Git directory, which this repair asks its caller's value for here, once a tool is needed: a record is
+    //  written beside it. It is the same value the Cargo lane asks, so a repair that reads it in both places pays one Git.
+    let common_dir: Result<PathBuf, String> = request.common_directory.named().await;
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
             let state: crate::package_repair_relink::TheHandOver = (

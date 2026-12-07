@@ -62,14 +62,15 @@ pub(super) fn finish_the_add(
     {
         let environment: crate::package_repair::RepairEnvironment =
             crate::package_repair::RepairEnvironment::from_process();
-        // What: the person's switches, read before Git is asked for the repair's facts.
-        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add asks Git for neither and
-        //       starts no process nothing reads an answer from.
+        // What: the person's switches, read before Git is asked for the repair's manifests.
+        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
+        //       and starts no process nothing reads an answer from.
         let switch: crate::package_repair::RepairSwitch =
             crate::package_repair::RepairSwitch::from_arguments(steps.arguments);
-        // The manifests and the common directory are read with Git here, before the repair is called, so no file of
-        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"),
-        //  and only where the repair will read them.
+        // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
+        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
+        //  where the repair will read them. The common directory is the ask below, which starts no process until a
+        //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
         let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> =
             if switch.no_checkout {
                 None
@@ -81,23 +82,37 @@ pub(super) fn finish_the_add(
                     ),
                 )
             };
-        let common_directory: Option<Result<std::path::PathBuf, String>> = if switch.no_checkout {
-            None
-        } else {
-            Some(
-                crate::the_git_facts_a_package_repair_is_given::common_directory(
-                    steps.context,
-                    steps.route.destination.as_path(),
-                ),
-            )
+        // What: the one ask the repair makes for the repository's common Git directory,
+        //       written here because this folder is where the Git call belongs and the repair runs none.
+        // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
+        let common_directory_ask = {
+            let the_git = steps.context.clone();
+            let the_destination: std::path::PathBuf = steps.route.destination.clone();
+            Box::new(move || {
+                let git = the_git.clone();
+                let destination: std::path::PathBuf = the_destination.clone();
+                return Box::pin(async move {
+                    return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                        &git,
+                        destination.as_path(),
+                    )
+                    .await;
+                })
+                    as std::pin::Pin<
+                        Box<
+                            dyn std::future::Future<Output = Result<std::path::PathBuf, String>>
+                                + Send,
+                        >,
+                    >;
+            })
         };
+        let common_directory: crate::package_repair::CommonDirectoryAskedAtMostOnce =
+            crate::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
         let request = crate::package_repair::RepairRequest {
             manifest_directories: crate::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
-            common_directory: crate::package_repair_request::lent_common_directory(
-                &common_directory,
-            ),
+            common_directory: &common_directory,
             git_program: steps.context.real_git.as_path(),
             source: steps.route.source_root.as_path(),
             destination: steps.route.destination.as_path(),
