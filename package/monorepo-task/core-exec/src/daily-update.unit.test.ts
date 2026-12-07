@@ -684,6 +684,19 @@ await describe({
                 // The lock is back at its snapshot text, and the tree is installed from that text.
                 expect(world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,),).toBe('pnpm-lock-before',);
                 expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
+                /**
+                 What the owner was told about the night.
+                 */
+                const told = world.notifications[0]?.body ?? '';
+                // The night says, in a sentence, that the install was brought back to the lock it put back, so a reader of
+                // the notification learns the tree is in step without opening the journal.
+                /**
+                 The sentence a repaired night carries, as `daily-update-run-steps.ts` builds it.
+                 */
+                const repaired = 'The dependencies were installed again from the lock as it was put back, so '
+                  + '`node_modules` holds what `pnpm-lock.yaml` names again.';
+                expect(told,).toContain(repaired,);
+                expect(told,).toContain('"update the pnpm lock" failed and its files were put back',);
               },
             },),
             it({
@@ -737,7 +750,7 @@ await describe({
                      */
                     const told = world.notifications[0]?.body ?? '';
                     expect(told,).toContain('installing again from the lock it just put back failed too',);
-                    // The night does not claim the tree is back in step.
+                    // The night does not claim the tree is back in step: the sentence a repaired night carries is absent.
                     expect(told,).not.toContain('The dependencies were installed again from the lock as it was put back',);
                     // pnpm writes the installed lock before it can fail, so a repair that got that far leaves the two in
                     // step; the run cannot read that from the two files, which is why its sentence is the cautious one.

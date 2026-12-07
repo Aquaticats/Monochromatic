@@ -334,11 +334,17 @@ one where it laid the tree down before it failed,
 so the two lock files are in step and the night still says the tree is not known to be,
 and one where it refused before laying anything down,
 so the two differ and the night says the same.
-Three guards stand beside them and are green on `main`:
+A fifth control holds the sentence a repaired night's notification carries.
+Three guards stand beside them:
 a night whose every step goes through runs exactly the commands it ran before the change,
-a night that first fails in a group that installs none pays no install,
+and a night that first fails in a group that installs none pays no install,
 which is every toolchain night,
-and a dependency night whose failed step laid nothing down pays one install and no other.
+both of them green on `main`'s source,
+and a dependency night whose failed step laid nothing down pays one install and no other,
+which expects the repair and so cannot pass on `main`;
+that one is red there.
+The two tests for a re-install that fails were not run on `main`'s source under their final names;
+their state was read on the branch alone.
 
 The path where a group throws is not covered:
 `daily-update-run.ts:300-330` runs the same restore,
