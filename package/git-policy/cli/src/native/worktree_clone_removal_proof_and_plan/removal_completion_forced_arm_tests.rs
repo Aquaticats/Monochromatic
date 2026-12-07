@@ -3399,7 +3399,7 @@ fn the_refusal_left_the_clone_at_its_slot(
     );
     if the_sentence_carries_the_state {
         for part in [
-            "the worktree stands mounted at",
+            "this removal has unmounted nothing at",
             "no destruction plan was written",
         ] {
             assert!(

@@ -3223,16 +3223,20 @@ which are this command's own process,
 the shell this command was started from,
 a process above it,
 and a job of the unit that asked,
-says the worktree still stands mounted at its slot with no plan written,
+says this removal has unmounted nothing at its slot and read no mount there,
 and prints `git worktree remove --force --force <slot>`
 to run again from a shell whose own working directory is outside the worktree.
-A sentence a read prints before the unmount says the worktree stands mounted at
-its slot with no plan written,
-one a resumed removal prints before its second unmount says the worktree stands
-mounted at its slot and that the destruction plan an earlier run left stands and
-this removal did not rewrite it,
-and one printed after the plan says the clone has left its slot and that the
-plan stands.
+A sentence a read prints before the unmount says the clone,
+its snapshots and the Git registration are as they were,
+that this removal has unmounted nothing at the slot and read no mount there,
+and that no destruction plan was written;
+one a resumed removal prints before its second unmount says the clone and its snapshots stand as this removal found them,
+that the lines of the acts of force the same message carries name what this removal changed,
+that this removal has unmounted nothing at the slot and read no mount there,
+and that the destruction plan an earlier run left stands and this removal did not rewrite it;
+and one printed after the plan says the clone has left its slot and that the plan stands.
+Neither of the two before the unmount says the clone is mounted,
+because a plan an earlier run left stands for a clone a cancellation mounted again and for one a removal left unmounted.
 After the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 it asks `before_the_removal_acts` again,

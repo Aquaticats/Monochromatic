@@ -851,7 +851,7 @@ fn a_note_that_names_no_process_reaches_no_signal() {
         // ```
         let ended: Ended = end_the_service(root.as_path(), "3f9a", None);
         assert!(
-            matches!(ended, Ended::Gone | Ended::Unproven),
+            matches!(ended, Ended::Gone | Ended::Unproven { .. }),
             "a note that names no living process answers gone or unproven, not {ended:?}"
         );
         assert!(
@@ -1012,18 +1012,22 @@ fn a_note_of_another_boot_ends_nothing_and_says_so() {
 ///  A note whose identity is the birth alone,
 ///  as every release before this one wrote it,
 ///  is not taken for this boot's:
-///  no process is ended and the command says the note could not be proven.
+///  no process is ended,
+///  and the command says the note carries no boot identity this host can match.
 /// Why:
 ///  The note carries no boot,
 ///  so the birth identity it holds is the same one a process of this boot has,
 ///  and a reading that trusted it would end a process the note never named.
+///  The clause used to say only that the note was one "this command could not prove",
+///  which leaves a person guessing whether the file is corrupt or simply older than this release
+///  (the second-pass read of `0.6.1-alpha.63`'s finding L8).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextWithNoBoot(service.pid)); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(codeOf(stopped)).toBe(1); expect(stderrOf(stopped)).toContain('could not prove'); expect(stillRunningAfter(service, WINDOW)).toBe(true);
+/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextWithNoBoot(service.pid)); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(codeOf(stopped)).toBe(1); expect(stderrOf(stopped)).toContain('what a note an earlier release wrote'); expect(stillRunningAfter(service, WINDOW)).toBe(true);
 /// ```
 #[test]
-fn a_note_with_no_boot_part_ends_nothing_and_says_it_could_not_be_proven() {
+fn a_note_with_no_boot_part_ends_nothing_and_names_the_boot_identity_it_lacks() {
     let socket: PathBuf = address("no-boot-part");
     // `parent` is the folder the note and the address sit in.
     let directory: PathBuf = socket.parent().expect("the socket's folder").to_path_buf();
@@ -1057,8 +1061,226 @@ fn a_note_with_no_boot_part_ends_nothing_and_says_it_could_not_be_proven() {
         stderr_of(&stopped)
     );
     assert!(
+        stderr_of(&stopped).contains("carries no boot identity this host can match"),
+        "the command names the fact the note lacks: {}",
+        stderr_of(&stopped)
+    );
+    assert!(
+        stderr_of(&stopped).contains("what a note an earlier release wrote"),
+        "the command names the state that writes such a note: {}",
+        stderr_of(&stopped)
+    );
+    assert!(
         still_running_after(&mut service, A_LOOK * 20),
         "the process the note names is of this boot, and no signal reaches it for a note with no boot part"
+    );
+    // `kill` and `wait_within` end the child this control started, and the two removals take its files.
+    let _killed = service.kill();
+    let _ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(service, A_CHILD_ENDS_WITHIN);
+    let _removed: std::io::Result<()> = std::fs::remove_file(note.as_path());
+    let _gone: std::io::Result<()> = std::fs::remove_file(socket.as_path());
+}
+
+/// What:
+///  A listener bound at `address` whose descriptor only a child process holds,
+///  for an address with a path and for an address at an abstract name.
+/// Why:
+///  A service at an abstract name is the state this control is about,
+///  and `a_silent_service_in_a_child` binds a path alone.
+///  The child holds the socket so that ending it frees the address,
+///  and the control that started it ends it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aSilentServiceAt = (address) => { const listener = bind(address); const copy = dup(listener.fd); return spawnOwnedQuiet(new Command('/bin/sleep').arg('120').stdin(copy)); };
+/// ```
+fn a_silent_service_at(address: &Bind) -> Child {
+    // What: the listening socket at the address, which is a path or a name of this control's own.
+    // Why:  a bound socket is the only thing that answers a connection, and the stop's first question is whether one does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listener = bind(address);
+    // ```
+    let listener: UnixListener =
+        crate::service_server::bind(address).expect("the service's address");
+    // What: a copy of the listening descriptor, so the child owns one and this control closes its own.
+    // Why:  `Stdio::from_raw_fd` takes ownership of the number it is given, so the child must be handed a copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = duplicateDescriptor(listener.fd);
+    // ```
+    // SAFETY: `dup` reads one live descriptor of this process and returns a new number, or -1; it touches no memory.
+    let copy: std::os::fd::RawFd = unsafe { libc::dup(listener.as_raw_fd()) };
+    assert!(copy >= 0, "a copy of the listening descriptor");
+    // What: the descriptor as the child's standard input.
+    // Why:  `/bin/sleep` reads no input and holds the descriptor until it ends, so the address stays taken.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handed = stdioFromDescriptor(copy);
+    // ```
+    // SAFETY: `copy` is the descriptor `dup` just made for this child and no other owner holds it.
+    let handed: std::process::Stdio = unsafe { std::process::Stdio::from_raw_fd(copy) };
+    let mut command: std::process::Command = std::process::Command::new("/bin/sleep");
+    command
+        .arg("120")
+        .stdin(handed)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    // `spawn_owned` starts the child as a process of its own, in a group and with the parent-death signal.
+    let process: Child = spawn_owned(&mut command).expect("the process that holds the address");
+    // `drop(listener)` closes this control's own copy, so the child is the only holder.
+    drop(listener);
+    return process;
+}
+
+/// What:
+///  A service at an abstract name is a state this command cannot end,
+///  and the sentence says why:
+///  no note stands beside an abstract name,
+///  rather than that a note names no process.
+/// Why:
+///  An abstract name has no folder a note can sit in,
+///  so the service writes none (`service_server_pid_note_of_an_instance.rs`),
+///  and the command's cause clause said the note "names no process that is still running",
+///  which is a sentence about a note the person cannot find
+///  (the second-pass read of `0.6.1-alpha.63`'s finding L8).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopped = stopAtTheAddress({ abstract: name }, directory, '3f9a'); expect(stderrOf(stopped)).toContain('a service at an abstract name writes no note at all');
+/// ```
+#[test]
+#[cfg(target_os = "linux")]
+fn a_service_at_an_abstract_name_is_told_that_no_note_names_it() {
+    let directory: PathBuf = folder("stop-abstract-no-note");
+    // What: a name of this control's own, so two controls of one test process never share an address.
+    // Why:  an abstract name is process-global, and the state needs one nothing else holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = `cli-git-test-stop-abstract-${process.pid}`;
+    // ```
+    let name: String = format!("cli-git-test-stop-abstract-{}", std::process::id());
+    let mut service: Child = a_silent_service_at(&Bind::Abstract(name.clone()));
+    let stopped: Action =
+        stop_at_the_address(&Bind::Abstract(name.clone()), directory.as_path(), "3f9a");
+    let said: &str = stderr_of(&stopped);
+    assert_eq!(
+        code_of(&stopped),
+        1,
+        "a service at an abstract name is one this command cannot end: stdout [{}] stderr [{said}]",
+        stdout_of(&stopped)
+    );
+    assert!(
+        said.contains("a service at an abstract name writes no note at all"),
+        "the command names the state that left no note: {said}"
+    );
+    assert!(
+        !said.contains("names no process that is still running"),
+        "the command does not claim a note names no process on an address that holds no note: {said}"
+    );
+    assert!(
+        said.contains("end that process yourself"),
+        "the command names the way on: {said}"
+    );
+    assert!(
+        still_running_after(&mut service, A_LOOK * 20),
+        "nothing was sent to the process that holds the address"
+    );
+    // `kill` and `wait_within` end the child this control started.
+    let _killed = service.kill();
+    let _ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(service, A_CHILD_ENDS_WITHIN);
+}
+
+/// What:
+///  A note of this host's own boot,
+///  whose process the kernel refuses a descriptor for,
+///  is told the cause it met:
+///  the handle,
+///  and never the boot the note does carry.
+/// Why:
+///  Every note the ending could not prove used to print one clause:
+///  "because it carries no boot identity this host can match",
+///  and that is false for a note whose boot part is this host's and whose descriptor the kernel refused
+///  (`service_ended_through_a_pinned_handle.rs`,
+///  `process_could_not_be_held`).
+///  The kernel's refusal is injected,
+///  as the door's own control does:
+///  a sandbox that denies `pidfd_open` and permits the `/proc` reads cannot be built on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aSilentServiceInAChild(socket);
+/// writeFileSync(note, noteTextOfThisBoot(service.pid));
+/// refuseTheNextDescriptors(1);
+/// const stopped = stopAtTheAddress(address, folder, '3f9a');
+/// expect(stderrOf(stopped)).toContain('the kernel refused a handle for it');
+/// expect(stderrOf(stopped)).not.toContain('carries no boot identity');
+/// ```
+#[test]
+#[cfg(target_os = "linux")]
+fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
+    let socket: PathBuf = address("unproven-handle");
+    // `parent` is the folder the note and the address sit in.
+    let directory: PathBuf = socket.parent().expect("the socket's folder").to_path_buf();
+    // What: the child holds the listening socket and greets nothing, so the command reaches the ending.
+    // Why:  a command that found nothing accepting at the address would stop before it read any note.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = aSilentServiceInAChild(socket);
+    // ```
+    let mut service: Child = a_silent_service_in_a_child(socket.as_path());
+    // `id()` is the number the note names.
+    let pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the note this release writes for that process, with the boot part this host's.
+    // Why:  the cause this control is about is the one after the boot was proved here, so the note must carry it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pidNote(directory, '3f9a'); writeFileSync(note, textOf(pid).value);
+    // ```
+    let note: PathBuf = pid_note(directory.as_path(), "3f9a");
+    let written: String = crate::service_server_pid_note_of_an_instance::text(pid)
+        .expect("this host reads the process's own identity");
+    std::fs::write(note.as_path(), written).expect("the note of this host's boot");
+    // What: the next descriptor the kernel would make is refused instead, which is the state a descriptor limit leaves.
+    // Why:  the ending makes a handle for the note's process first, so this is the refusal it meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheNextDescriptors(1);
+    // ```
+    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    let stopped: Action =
+        stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
+    let said: &str = stderr_of(&stopped);
+    assert_eq!(
+        code_of(&stopped),
+        1,
+        "a service whose handle the kernel refused is one this command cannot end: stdout [{}] stderr [{said}]",
+        stdout_of(&stopped)
+    );
+    assert!(
+        said.contains("could not prove"),
+        "the command keeps the general claim first: {said}"
+    );
+    assert!(
+        said.contains("the kernel refused a handle for it"),
+        "the command names the cause this ending met: {said}"
+    );
+    assert!(
+        !said.contains("carries no boot identity"),
+        "the command does not name a boot cause for a note of this boot: {said}"
+    );
+    assert!(
+        still_running_after(&mut service, A_LOOK * 20),
+        "nothing was sent to the process the note names"
     );
     // `kill` and `wait_within` end the child this control started, and the two removals take its files.
     let _killed = service.kill();

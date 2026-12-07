@@ -587,7 +587,9 @@ fn a_holder_the_set_spares_is_refused_and_never_signalled() {
         refusal.said
     );
     assert!(
-        refusal.said.contains("the worktree stands mounted at"),
+        refusal
+            .said
+            .contains("this removal has unmounted nothing at"),
         "the pre-plan state names the slot: {}",
         refusal.said
     );
@@ -647,7 +649,9 @@ fn a_holder_whose_end_the_kernel_did_not_notice_is_refused() {
         refusal.said
     );
     assert!(
-        refusal.said.contains("the worktree stands mounted at"),
+        refusal
+            .said
+            .contains("this removal has unmounted nothing at"),
         "the state the removal is still in: {}",
         refusal.said
     );
@@ -1440,7 +1444,7 @@ fn every_kind_of_holder_the_command_may_not_end_is_refused_by_name_with_the_line
             kind,
             "so this command ended nothing",
             "Nothing was changed and nothing was ended",
-            "the worktree stands mounted at 'fix-flaky-test'",
+            "this removal has unmounted nothing at 'fix-flaky-test'",
             "and no destruction plan was written",
             "git worktree remove --force --force 'fix-flaky-test'",
         ] {

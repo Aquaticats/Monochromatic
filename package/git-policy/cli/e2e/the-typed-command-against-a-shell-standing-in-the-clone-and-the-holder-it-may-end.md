@@ -26,6 +26,12 @@ and three arms added to the driver:
 `7e` is a task of this account in a unit of its own,
 and `7f` is a slot nothing holds.
 
+The command's clause below each refusal is the one this release prints,
+and it replaced the run's own wording on 2026-12-06,
+in round `fix/git-policy-cli-the-removal-and-service-sentences-the-alpha-63-read-named-say-what-the-code-does`,
+where that wording said the worktree stood mounted at its slot,
+which the removal never reads.
+
 ## What was built and what ran
 
 The guest is the driver's own throwaway machine,
@@ -83,7 +89,7 @@ and named the holder as the kind its own unit makes it:
 
 ```text
 two forces were given, and process 149738 (sleep) holds the clone at /root/removal-force-arm-13/checkout/.claude/worktrees/fix-flaky-test through its working directory, and it is a job of the unit that asked for this removal, so this command ended nothing.
-Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at 'fix-flaky-test', and no destruction plan was written.
+Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, this removal has unmounted nothing at 'fix-flaky-test' and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there before you work in the slot, and no destruction plan was written.
 Ways forward: this command cannot end a job of the unit that asked for it, so end that job or move it out of the worktree, and start the same line again; then run `git worktree remove --force --force 'fix-flaky-test'` again.
 ```
 
@@ -109,7 +115,7 @@ with the other kind of handle:
 
 ```text
 two forces were given, and process 149827 (sleep) holds the clone at /root/removal-force-arm-14/checkout/.claude/worktrees/fix-flaky-test through an open file, and it is a job of the unit that asked for this removal, so this command ended nothing.
-Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at 'fix-flaky-test', and no destruction plan was written.
+Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, this removal has unmounted nothing at 'fix-flaky-test' and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there before you work in the slot, and no destruction plan was written.
 Ways forward: this command cannot end a job of the unit that asked for it, so end that job or move it out of the worktree, and start the same line again; then run `git worktree remove --force --force 'fix-flaky-test'` again.
 ```
 
@@ -179,7 +185,7 @@ The command's own words:
 
 ```text
 two forces were given, and process 157195 (sh) holds the clone at /root/removal-force-arm-16/checkout/.claude/worktrees/fix-flaky-test through its working directory, and it is the shell this command was started from, so this command ended nothing.
-Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at 'fix-flaky-test', and no destruction plan was written.
+Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, this removal has unmounted nothing at 'fix-flaky-test' and read no mount there, and an earlier run's unmount may have left the clone unmounted, so look at what is mounted there before you work in the slot, and no destruction plan was written.
 Ways forward: this command cannot end the shell it was started from, so leave the worktree in that shell, or close it, and start the same line from a shell outside the worktree; then run `git worktree remove --force --force 'fix-flaky-test'` again.
 ```
 
@@ -192,7 +198,7 @@ the act that frees it,
 and the clause "Nothing was changed and nothing was ended:",
 the shell is alive when the arm reads it,
 the bystander is alive,
-the clone stands mounted at its slot,
+the clone is still mounted at its slot (the arm's own line says `clone-after=stands`),
 the plan folder holds nothing,
 and the act's own line for an ending is `none`.
 

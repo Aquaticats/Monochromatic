@@ -159,6 +159,10 @@ pub struct TheHoldersAForceAsksAbout<'a> {
 ///  The third state the forced folder keeps is that folder's alone:
 ///  it is the state of a removal that has already unmounted the clone and written its plan,
 ///  which no entry that asks this question has reached.
+///  Neither state says whether the clone is mounted:
+///  a removal that stopped after its own unmount leaves the same plan standing that a cancellation leaves while it
+///  mounts the clone again (`the_refusal_sentences.rs`,
+///  `the_state_of_the_slot_and_the_records`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,12 +172,16 @@ pub struct TheHoldersAForceAsksAbout<'a> {
 pub(crate) enum WhatTheRemovalChangedBeforeTheRefusal {
     /// Nothing was unmounted,
     /// no plan was written and no process was ended,
-    /// and this removal made no act of force.
+    /// this removal made no act of force,
+    /// and it read no mount of the slot.
     NothingYet,
-    /// The clone stands mounted at its slot and this removal wrote no destruction plan:
+    /// This removal wrote no destruction plan and unmounted nothing:
     /// either one an earlier run left stands at the clone's plan file,
     /// or this removal made the acts of force its sentence names above,
     /// so a sentence may not claim that nothing was changed.
+    /// It claims no mount and no untouched registration either:
+    /// a plan an earlier run left stands for a mounted clone and for an unmounted one,
+    /// and an act of force may have deleted a lock under the Git registration.
     TheCloneStandsAtItsSlot {
         /// Whether a destruction plan an earlier run left stands at the clone's plan file,
         /// which this removal did not rewrite.

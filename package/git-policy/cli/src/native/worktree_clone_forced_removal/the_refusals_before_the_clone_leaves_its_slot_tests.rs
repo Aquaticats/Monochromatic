@@ -16,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const refusal = theRefusalsOfOneRead({ slot, holders, recordsRoot }, blindRead, statedNamespaces);
-//! expect(refusal.said).toContain('the worktree stands mounted at');
+//! expect(refusal.said).toContain('this removal has unmounted nothing at');
 //! ```
 
 use super::TheReadBeforeTheUnmount;
@@ -161,7 +161,7 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
     .expect_err("a record the kernel refuses refuses the removal");
     for part in [
         "could not be read",
-        "the worktree stands mounted at 'fix-flaky-test'",
+        "this removal has unmounted nothing at 'fix-flaky-test'",
         "no destruction plan was written",
     ] {
         assert!(
@@ -352,7 +352,7 @@ fn a_command_whose_own_group_was_not_read_is_refused_with_the_worktree_still_mou
         "this command's own control-group line could not be read",
         "`/proc/self/cgroup` could not be read (Permission denied (os error 13))",
         "cannot tell which of the holders it must never end",
-        "the worktree stands mounted at 'fix-flaky-test'",
+        "this removal has unmounted nothing at 'fix-flaky-test'",
         "no destruction plan was written",
     ] {
         assert!(

@@ -7692,10 +7692,17 @@ and it ends in place the holders that read passed,
 after the last refusal the removal can make from a read and before it asks for the unmount,
 weighing each holder again from its own record so that nothing a read refused by name is ended,
 and answering the lines the removal's report prints for what it ended.
-A sentence a read prints before the unmount says the worktree stands mounted at its slot with no plan written,
-one a resumed removal prints before its second unmount says the worktree stands mounted at its slot and that the
-destruction plan an earlier run left stands and this removal did not rewrite it,
+A sentence a read prints before the unmount says the clone,
+its snapshots and the Git registration are as they were,
+that this removal has unmounted nothing at the slot and read no mount there,
+and that no destruction plan was written;
+one a resumed removal prints before its second unmount says the clone and its snapshots stand as this removal found them,
+that the lines of the acts of force the same message carries name what this removal changed,
+that this removal has unmounted nothing at the slot and read no mount there,
+and that the destruction plan an earlier run left stands and this removal did not rewrite it;
 and one printed after the plan says the clone has left its slot and that the plan stands.
+Neither of the two before the unmount says the clone is mounted:
+a plan an earlier run left stands for a clone a cancellation mounted again and for one a removal left unmounted.
 A refusal at the read leaves the worktree mounted at its slot,
 a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
@@ -22859,9 +22866,19 @@ so one worktree's state is outside its reach:
 a service listening at an abstract name writes no note,
 because an abstract name has no path for a note to sit beside
 (`service_server_pid_note_of_an_instance.rs`),
-and the command answers that the note names no process that is still running,
-naming the address and the note's path,
+and the command answers that no note stands beside the address,
+naming the address and the path the note would have had,
 and it changes nothing else.
+A note that carries no boot identity this host can match is the other state it cannot end,
+which is what a note an earlier release wrote and what a note of a host that cannot read its own boot identity look like,
+and the command names that cause rather than calling the file unprovable.
+A note of this boot can refuse the ending too,
+and the command names which fact refused it:
+a start time its identity does not spell as the kernel writes one,
+a descriptor the kernel would not make for the process,
+or a signal the kernel refused through that descriptor.
+The ending carries that cause,
+so each state prints its own sentence.
 Such a service is still not silent about itself:
 `git monochromatic-git-policy-cli service status` says whether it answers,
 and a commit whose service is frozen starts a fresh one in its place.
@@ -24115,6 +24132,13 @@ so every question a claim asks is asked of the tree that is handed out.
   or never took,
   leaves the tree to the command,
   which releases it beside itself in the background.
+  That removal serves two folders,
+  and the sweep that reaches what it leaves is the folder's own:
+  the journal line a removal that passed `SCRATCH_REMOVAL_CEILING` writes names the repository scratch
+  directory's sweep for a commit's own tree and this worktree's drawn folder's sweep for a drawn tree,
+  which only `sweep_drawn` reaches
+  (`service_scratch_release_removal.rs`,
+  `shadow_drawn.rs`).
 - A reftable repository and a linked worktree that keeps its own `info` are drawn for by nothing:
   their commit makes its creation,
   and it asks nothing.

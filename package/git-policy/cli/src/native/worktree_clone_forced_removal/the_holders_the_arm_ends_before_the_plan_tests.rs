@@ -585,7 +585,7 @@ fn one_holder_the_command_may_end_beside_one_it_may_not_leaves_both_alive() {
         format!("process {} ", spared.id()).as_str(),
         "a job of the unit that asked for this removal",
         "so this command ended nothing",
-        "the worktree stands mounted at 'fix-flaky-test'",
+        "this removal has unmounted nothing at 'fix-flaky-test'",
         "no destruction plan was written",
         "git worktree remove --force --force 'fix-flaky-test'",
     ] {

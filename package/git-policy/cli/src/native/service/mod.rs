@@ -336,6 +336,9 @@
 //!   the ending of a service through the kernel's own handle for the process its note names,
 //!   the boot a note names that proves nothing here,
 //!   and the service another command started that is left alone.
+//! - `service_stop_clauses_of_a_note_it_could_not_prove.rs`:
+//!   the clauses `service stop` prints for a note it could not act on,
+//!   and the cause each ending carries.
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
@@ -690,6 +693,10 @@ pub mod service_server_pid_note_of_an_instance;
 /// The ending of a service through the kernel's own handle for the process its note names,
 /// which is what keeps a reused process number from being signalled.
 pub mod service_ended_through_a_pinned_handle;
+
+/// The clauses `service stop` prints for a note it could not act on,
+/// and the cause each ending carries.
+pub mod service_stop_clauses_of_a_note_it_could_not_prove;
 
 /// The question the serving loop asks about the worktree whose units are its own.
 pub mod service_server_own_worktree_question;
