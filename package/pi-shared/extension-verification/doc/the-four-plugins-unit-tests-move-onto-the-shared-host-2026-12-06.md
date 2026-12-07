@@ -228,12 +228,15 @@ are the round's `keep/slopo-report-index.md`,
 `keep/scan-clusters.ts` and `keep/scan-two-plugins.ts`;
 the analyse's own log is `keep/slopo-analyze-after-merge-6683d6adf2.log`.
 
-The commit that adds this page is Markdown alone,
+The commits that carry this page are Markdown alone,
 and the index holds no Markdown file at all
 (`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`),
-so it cannot change the report.
-The round ran `mise run slopo:analyze` once more after that commit anyway,
-and its log is `keep/slopo-analyze-final-after-last-commit.log`.
+so they cannot change the report.
+The round ran the three steps once more after its last commit,
+and every one of those runs is kept:
+the `analyze` after the last commit is `keep/slopo-analyze-after-the-last-commit.log`,
+whose `index` step reported `Indexed 0 code units from 13 files`
+and whose `embed` step reported `No new code units to embed.`
 
 ### The four hashes are gone
 
@@ -482,8 +485,9 @@ and the lockfile already held the entry
   not by re-running the earlier rounds' own controls:
   no planted removal was made in another plugin's tree,
   and the earlier rounds' logs were not re-read for their red cases.
-- The analyze ran on the tree of `c6a5a3e55a`,
-  and the run made after this page's commit reads the same index;
-  the index holds no `.md` file at all,
-  so no Markdown commit can move its numbers
+- The analyze whose numbers the section above prints ran on the tree of `c6a5a3e55a`,
+  and the round ran it once more after its last commit;
+  both read the same index and answered the same three numbers.
+  A Markdown commit cannot move them,
+  because the index holds no `.md` file at all
   (`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`).
