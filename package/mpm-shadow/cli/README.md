@@ -3078,8 +3078,9 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the remedy:
   `mpm-shadow: exit status: mpm-shadow exits with 126, ...`,
   built by `src/start_failure.rs` (`exit_status_sentence`),
-  which is the same sentence the shadow mode prints as its own `exit status:` part
-  (see "mpm shadow mode").
+  which is the sentence the shadow mode prints as its own `exit status:` part with the real `mpm` named in it
+  (see "mpm shadow mode"),
+  and which names here the program this launcher could not start.
   It says the number is the shell's convention for a program that was found and not started,
   so the command reports `126` rather than an exit status of the program's own,
   and a reader never takes it for the status of something that ran and failed.
@@ -5342,7 +5343,8 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
 - `126`:
   (shadow mode) the real `mpm` was found but could not be started,
   the shadow refused to start it because the program was or led to a shadow,
-  or the shadow refused to start it because too many shadows were nested.
+  or the shadow refused to start it because too many shadows were nested;
+  (launcher) the program its record names was found and the kernel did not start it.
 - `127`:
   (shadow mode) no real `mpm` on `PATH`,
   or `PATH` is not set at all.
