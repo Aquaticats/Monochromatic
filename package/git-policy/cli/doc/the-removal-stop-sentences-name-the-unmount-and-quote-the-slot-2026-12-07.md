@@ -198,6 +198,19 @@ on the same class.
 Both files leave the class `a-folder-the-layout-rule-closes`,
 which they were on only because the folder could not take the quoter.
 
+## Three controls of the same folder followed the sentence's new words
+
+The first whole-folder run after the change found three controls red,
+because each read a sentence whose command now carries the end-of-options mark.
+Two of them are in `removal_completion_tests.rs`,
+whose command is now `git worktree unlock -- fix-flaky-test`,
+and the third is in `removal_origin_of_an_unproved_clone_tests.rs`,
+whose command is now `git worktree remove --force --force -- <slot>`.
+`0dcf897501` gives each expectation the mark,
+and nothing else about those three controls changes.
+The run that found them answered `316 tests run: 313 passed, 3 failed, 12257 skipped`,
+which is the number the next run of the same filter turned into 316 passed.
+
 ## What did not change
 
 - The stop kind `ThePlanCouldNotHoldTheAnswer` keeps every other producer,
