@@ -2,12 +2,10 @@
 //!  The controls of the record's read:
 //!  a record a recording run wrote is read as it stands,
 //!  a path with no record answers the absent state,
-//!  and a file that is not the record answers the unreadable state with the
-//!  reader's own reason.
+//!  and a file that is not the record answers the unreadable state with the reader's own reason.
 //! Why:
 //!  the report prints three states and only the read can tell them apart,
-//!  so each is proved on a fixture folder rather than on this machine's
-//!  `/var/lib`:
+//!  so each is proved on a fixture folder rather than on this machine's `/var/lib`:
 //!  the reader refuses a folder another account could write,
 //!  a file that is not the record's shape and a path that could not be read,
 //!  and every one of those must reach the line as unknown with its reason.
@@ -102,13 +100,11 @@ fn a_path_with_no_record_answers_the_absent_state() {
 }
 
 /// What:
-///  A file that is not the record answers the unreadable state with the
-///  reader's reason,
+///  A file that is not the record answers the unreadable state with the reader's reason,
 ///  and not with a mode's sentence about what it did not write.
 /// Why:
 ///  the report reads a file and writes nothing,
-///  so a sentence about a write would tell a person about an act the report
-///  never made,
+///  so a sentence about a write would tell a person about an act the report never made,
 ///  and the JSON parser's own words are what they mend.
 ///
 /// In TS you'd write (pseudocode):

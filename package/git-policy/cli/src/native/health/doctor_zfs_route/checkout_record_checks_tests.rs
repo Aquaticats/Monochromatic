@@ -1,8 +1,7 @@
 //! What:
 //!  The controls of the checkout record's line:
 //!  a record that stands prints its path and the checkout it names,
-//!  a record that is not there is a finding carrying the command that records
-//!  one,
+//!  a record that is not there is a finding carrying the command that records one,
 //!  a file that is not the record is unknown with the reader's reason,
 //!  and the command prints a mode word this build's own grammar accepts.
 //! Why:
@@ -170,8 +169,7 @@ fn a_record_that_is_not_there_is_a_finding_carrying_the_command_that_records_one
 ///  and never the words a missing record answers.
 /// Why:
 ///  a file standing at the path is not a record nobody wrote,
-///  and a line that said so would send a person to the recording command with
-///  the file still in the way.
+///  and a line that said so would send a person to the recording command with the file still in the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,8 +208,7 @@ fn a_file_that_is_not_the_record_is_unknown_with_its_reason_and_never_missing() 
 /// What:
 ///  The word the command prints is one this build's grammar accepts.
 /// Why:
-///  a line that printed a word no parse matches would send a person to a
-///  refusal,
+///  a line that printed a word no parse matches would send a person to a refusal,
 ///  and the grammar's own list is where that word lives.
 ///
 /// In TS you'd write (pseudocode):

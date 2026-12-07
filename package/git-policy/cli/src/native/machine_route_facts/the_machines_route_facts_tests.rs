@@ -327,15 +327,14 @@ fn the_gather_leaves_the_clone_group_to_the_sibling_round() {
 }
 
 /// What:
-///  Taking the checkout record away changes exactly the record's own line
-///  of the section `doctor` prints.
+///  Taking the checkout record away changes exactly the record's own line of the section `doctor` prints.
 /// Why:
-///  the guest run of 2026-12-04 removed that record and the section did not
-///  change by a byte,
-///  so the report said nothing of the file the boot gate reads before it
-///  mounts a nested dataset
-///  (`package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`,
-///  "the-record-is-taken-away").
+///  the guest run of 2026-12-04 removed that record and the section did not change by a byte,
+///  so the report said nothing of the file the boot's nested-dataset unit reads,
+///  the unit that refuses with `no-recorded-checkout` where no record stands,
+///  which `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`,
+///  section `the-record-is-taken-away`,
+///  states as "did not change by a byte".
 ///  Every other line must stay where it is,
 ///  so a person reads a record's absence rather than a report that moved.
 ///

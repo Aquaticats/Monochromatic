@@ -4,10 +4,8 @@
 //!  read through the release's own reader of that file,
 //!  and handed on as one of the three states a report keeps apart.
 //! Why:
-//!  the boot gate's `mount-path-descendant` unit mounts a nested dataset only
-//!  under a checkout this record names,
-//!  so the report has to read the same file the gate reads before it prints
-//!  what a boot will do
+//!  the boot gate's `mount-path-descendant` unit mounts a nested dataset only under a checkout this record names,
+//!  so the report has to read the same file the gate reads before it prints what a boot will do,
 //!  (`crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan`,
 //!  which reads it at its own entry;
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
@@ -17,8 +15,7 @@
 //!  with its own refusals for a folder another account could write,
 //!  a file that is not the record's shape and a path that could not be read,
 //!  and this file only puts that answer into the fact the check reads.
-//!  A file that is there and is not the record stays unreadable with the
-//!  reader's reason,
+//!  A file that is there and is not the record stays unreadable with the reader's reason,
 //!  because reporting it as a record nobody wrote would send a person to the
 //!  recording command with a file standing in its way.
 //!
@@ -114,10 +111,9 @@ fn the_state_the_read_answered(
 ///  without the sentence about what a mode did not record.
 /// Why:
 ///  the report reads a file and writes nothing,
-///  so a refusal's own words about "nothing was written" would tell a person
-///  about an act the report never made;
-///  the reason, the path and the remedy the line carries are the facts a
-///  person acts on.
+///  so a refusal's own words about "nothing was written" would tell a person about an act the report never made;
+///  the reason,
+///  the path and the remedy the line carries are the facts a person acts on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

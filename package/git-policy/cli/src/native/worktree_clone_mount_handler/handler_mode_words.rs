@@ -28,12 +28,10 @@ use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
 
 /// What:
-///  The word the mode that records which dataset is the checkout is started
-///  by.
+///  The word the mode that records which dataset is the checkout is started by.
 /// Why:
 ///  `doctor` prints the whole command that records a missing checkout record,
-///  so the word it prints is this constant rather than a second spelling of
-///  the grammar's own word,
+///  so the word it prints is this constant rather than a second spelling of the grammar's own word,
 ///  and the parse matches on the same name.
 ///
 /// In TS you'd write (pseudocode):

@@ -7,23 +7,20 @@
 //!  pool and container it records for that checkout,
 //!  and the words a person types where it is not there.
 //! Why:
-//!  the boot gate's `mount-path-descendant` unit places a nested dataset only
-//!  under a checkout the record names,
+//!  the boot gate's `mount-path-descendant` unit places a nested dataset only under a checkout the record names,
 //!  so a record taken away is a boot that mounts nothing,
 //!  and the guest run of 2026-12-04 found that no line of the report read it
 //!  (`package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`,
 //!  "the-record-is-taken-away";
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "`--checkout` on two modes";
-//!  the owner's choice 6 of
-//!  `doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`
+//!  the owner's choice 6 of `doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
 //!  and the session's determination of 2026-12-07T05:16:33-05:00 in
 //!  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
 //!  The record's own reader decides the three states,
 //!  so a file that is not the record stays unknown with the reader's reason
 //!  and is never reported as a record nobody wrote:
-//!  reporting it as absent would send a person to the recording command with a
-//!  file standing in the way.
+//!  reporting it as absent would send a person to the recording command with a file standing in the way.
 //!  The command a missing record carries is spelled from the install path and
 //!  the mode words this build's own grammar answers,
 //!  so the line a person copies is the command this build accepts.
@@ -95,7 +92,8 @@ pub struct CheckoutRecordFacts {
 ///  and a file that is not the record is a fact nobody could read,
 ///  which has to stay unknown rather than reported as missing
 ///  (`AGENTS.md` rule `WDQ`;
-///  `super::check_outcome`, the three states).
+///  `super::check_outcome`,
+///  the three states).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

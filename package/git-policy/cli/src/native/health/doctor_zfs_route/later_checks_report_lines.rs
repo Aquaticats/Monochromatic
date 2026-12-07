@@ -9,8 +9,7 @@
 //!  the backup coverage,
 //!  and Sanoid's coverage.
 //! Why:
-//!  these six lines follow every clone's group and read facts rather than
-//!  clones,
+//!  these six lines follow every clone's group and read facts rather than clones,
 //!  so they are built here and `route_checks` keeps to its own order
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
