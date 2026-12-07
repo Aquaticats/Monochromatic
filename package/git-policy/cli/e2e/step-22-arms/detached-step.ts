@@ -113,7 +113,7 @@ async function pullFromTheSharedFolder({
  const readers = readersOfOneRun({ home: '/home/somebody' });
  ```
  */
-function readersOfOneRun({ home, }: { readonly home: string },): {
+export function readersOfOneRun({ home, }: { readonly home: string },): {
   readonly lastLine: LastLine;
   readonly pull: Pull;
 } {
