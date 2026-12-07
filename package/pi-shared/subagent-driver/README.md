@@ -3605,6 +3605,86 @@ rules `PX2` and `SGO`).
    The stopgap unit named in step 1 is stopped then,
    and not before.
 
+## The write-and-sync probe of the search for the drive's ceiling
+
+The search for how many agents this machine carries fails a level when a 4 KiB write-and-sync on either
+dataset takes over five seconds twice in a row
+(`doc/handover/agents-at-once-on-this-machine.md`,
+"What counts as the ceiling").
+Nothing here took that reading:
+the level of 2026-11-18 ended at its first one,
+because this host's Node refuses every form of syncing under the permission model every user unit inherits.
+So the reading is a Rust program with no dependencies,
+built by `build-write-four-kibibytes-and-sync-it` into
+`target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it`,
+and a command of this package that holds it.
+The page that records the probe,
+its controls and what its readings cannot show is
+`doc/the-write-and-sync-probe-of-the-search-for-how-many-agents-the-new-drive-carries-2026-12-07.md`.
+
+`hold-the-write-and-sync-probe` takes five arguments,
+each written as `--name=value`:
+
+- `--level`:
+  the level's name,
+  which the readings and the hold unit's name carry.
+- `--hold-seconds`:
+  how long the hold lasts.
+- `--bound-milliseconds`:
+  the bound a level fails on,
+  which defaults to the criterion's own five seconds.
+- `--period-seconds`:
+  how often a reading is taken,
+  which defaults to a minute.
+- `--readings-file`:
+  the file one line a round is written to,
+  which the caller names and owns:
+
+  it is never a path this package keeps.
+
+- `--program`:
+  the built probe.
+- `--home-folder`:
+  the folder on the home dataset the probe writes its file in,
+  which defaults to the readings file's own folder.
+- `--print-the-start-line`:
+  print the command a session holds the probe with,
+  instead of taking readings.
+
+```sh
+mise run //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
+mise run //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+  --level=20 --hold-seconds=28800 --period-seconds=60 \
+  --readings-file=<the session's folder>/probe-readings.jsonl \
+  --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
+  --print-the-start-line
+```
+
+That second line prints the one command a session runs to hold the probe,
+a transient user unit in `agent-work.slice`:
+
+```sh
+systemd-run --user --unit=disk-ceiling-probe-<level>-<time> --collect --slice=agent-work.slice \
+  --expand-environment=no --property=MemoryMax=512M --property=CPUQuota=100% \
+  --property=TasksMax=64 --property=IOWeight=1 --property=RuntimeMaxSec=<hold plus 900> \
+  -- node <the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
+  --level=<level> --hold-seconds=<seconds> --bound-milliseconds=<milliseconds> \
+  --period-seconds=<seconds> --readings-file=<file> --program=<the built probe> \
+  --home-folder=<folder>
+```
+
+The command writes one line a minute holding the round,
+its start,
+both arms of both datasets with their milliseconds,
+`/proc/pressure/io`,
+the load average and the count of `pi-*` units going,
+and keeps each round's hyperfine JSON beside the readings file.
+It ends `3` when a dataset's sync takes over the bound twice in a row,
+and `0` when the hold it was given ran out.
+The arms are timed one call each per round and never interleaved,
+because hyperfine 2.0.0 has no interleave option,
+and the two datasets are found with `findmnt` at start rather than trusted from the page.
+
 ## Reviewing a change
 
 A review of the change `x` is the run `review-x`,
