@@ -8469,3 +8469,270 @@ as the option said:
 and `ccsr`'s check is dropped at 4 seconds of its 5.
 
 So the gate of the build round's step 1 is met by this section.
+
+## The owner's answers of 2026-12-07, read shortly before 2026-12-07T05:16:33-05:00: five questions of the open list
+
+The coordinating session put five questions to the owner in two dialogs,
+after a Claude Sonnet gate read of every open section of `doc/handover/questions-for-the-owner.md`
+(same vendor second pass,
+not independent),
+whose findings were folded into the wording.
+Each question below is quoted as it was asked,
+with the chosen option's text whole.
+
+### The cost-dismissal hook and the Pi extension stay off
+
+The question,
+quoted:
+"May the cost-dismissal hook (Claude Code) and its Pi extension be turned on again?
+You turned both off after the Claude Code hook read its whole log on every tool call and filled host memory.
+Since then each writer reads only the tail of its log (Claude Code 1 MiB,
+Pi 512 KiB),
+and the CPU watcher you switched to ending mode on 2026-12-06 ends a hook run in which nothing moved
+across two of its 2-second checks.
+Still true:
+the Claude Code hook starts two node processes per tool call and one per turn end,
+each peaking near 77 MiB (about 76 MiB of that is node's own start);
+nothing caps a run's memory;
+whether the watcher would end a run waiting up to 10 s for the log's lock is not measured
+(if it does,
+that one record is lost)."
+
+The owner chose "Leave both off".
+The option's text,
+quoted:
+"Nothing changes.
+Pro:
+no cost at all.
+Con:
+no dismissal records anywhere."
+
+So the brief that turns both on again stays held,
+and neither the hook entries nor the Pi extension come back until the owner says so.
+
+### The shadow log keeps only records with a new hit, under a size bound
+
+The question,
+quoted:
+"What bounds the cost-dismissal shadow log's growth?
+Before the hook was turned off,
+its log grew 8.6 to 48.3 MB a day (measured per day,
+2026-11-17 to 2026-12-03),
+and all but 5,417 of its 1,597,436 records carried no new hit:
+the writer's check against the last 512 records had already caught every hit in them."
+
+The owner chose "Hits only,
+plus a size bound".
+The option's text,
+quoted:
+"As hits only,
+and a trim at a size the session measures keeps the newest records.
+Gives up:
+hits older than the trim,
+and a trim nothing measured needs yet."
+"Hits only" was:
+"Each writer appends a record only when at least one hit is new after its check against the last 512 records."
+
+So both writers append only a record with a new hit,
+and a trim keeps the newest records at a size the session determines from a measurement,
+with its source written beside it.
+
+### The 10,000-file commit is built inside the cost rule
+
+The question,
+quoted:
+"A commit through the Git wrapper in which it corrects 10,000 named files adds 7.5 to 7.7 s over native Git:
+outside your rule (the wrapper adds at most the larger of 5 s and twice Git's own time,
+for each commit).
+Measured six of six on a build of 2026-12-04
+(package/git-policy/cli/doc/issue-6358s-three-rounds-measured-together-and-their-three-controls-2026-12-04.md);
+commits of 20,000 edited files,
+20,000 new files,
+and commit -a over 4,096 files are inside the rule.
+No record names a real commit of this shape.
+Cause,
+by that page's reading:
+each corrected file is staged twice (git add,
+then the correction)."
+The session recommended stating the limit.
+
+The owner chose "Build it".
+The option's text,
+quoted:
+"Policies read each named file's worktree bytes before anything is staged;
+git add stages the untouched files and one write stages the corrected ones.
+Room left:
+283 to 500 ms by the measured steps,
+an upper bound nobody has run.
+Gives up (reasoned,
+not measured):
+under a clean filter or end-of-line rule a policy judges other bytes than Git stores,
+and the wrapper works out the changed-path list itself where Git answers it today."
+
+So this answer is the decision update `package/git-policy/cli/SPEC.md` line 14 asks for:
+"Preparation constructs candidate facts from the private index" changes for a commit that names its files,
+and one round builds it and measures the three shapes again.
+
+### A registered worktree inside keeps the outer one
+
+The question,
+quoted:
+"May the last line of your 2026-11-12 removal answer be amended?
+It says a typed `git worktree remove <outer>` without --force deletes and logs the untracked and ignored files
+of a worktree nested inside.
+Since 2026-12-05 the wrapper instead refuses (status 1) when another registered worktree stands inside the one named:
+it names that worktree and real Git's --force,
+and keeps both worktrees whole;
+the two automatic removals already kept the outer one in this state.
+Real Git 2.56.1 on its own,
+measured,
+answers 0 for that unforced removal when the nested worktree has an edited tracked file:
+the edit is gone and the nested registration is left prunable.
+The --force the refusal names is real Git's,
+which deletes what Git would otherwise keep."
+
+The owner chose "Amend:
+keep the refusal (Recommended)".
+The option's text,
+quoted:
+"The answer's last line gains:
+a registered worktree inside keeps the outer one;
+remove the inner first,
+or pass --force.
+Nothing is built:
+main already does this.
+Gives up:
+one command no longer clears an outer worktree that holds another."
+
+So `doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md` carries the amendment under its line,
+and nothing is built.
+
+### `mpm-shadow`'s cleanup unit is one pair per store
+
+The question,
+quoted:
+"mpm-shadow's cleanup unit,
+which removes old tool versions after each install (your answer:
+\"On each install\"):
+the option you chose said \"two unit files per account\" (one service and its path trigger).
+This account has two tool stores,
+the checkout's and the machine-wide one,
+each with its own install marker.
+As built,
+the unit names carry no store,
+so installing the unit for one store replaces the other's,
+and only the store installed last is ever cleaned by it."
+
+The owner chose "One pair per store (Recommended)".
+The option's text,
+quoted:
+"Unit names carry their store:
+four unit files for two stores,
+and each store's install starts its own pass (newest two plus pinned kept).
+Departs from your \"two unit files per account\".
+Pro:
+both stores are cleaned.
+Con:
+two more unit files,
+and old versions in the second store are deleted too."
+
+So this amends the 2026-12-04 answer's "two unit files per account" to one pair per store,
+and one round builds it.
+
+## The session's determinations of 2026-12-07T05:16:33-05:00 from the same gate read (veto open)
+
+Under the owner's instruction for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for
+this session",
+the session took these,
+each non-destructive and inside this machine,
+with the gate read's verdict "not the owner's" or the owner's own earlier answer behind it.
+Unapproved and non-final:
+the owner may undo any of them.
+
+- `mpm-shadow` keeps a tool version it cannot order against another,
+  as built:
+  it deletes nothing it cannot place.
+  The README's sentence becomes "never deletes the newer of two names it cannot tell apart",
+  since it still orders `v2.0.0` against `v1.9.0` and `r-b1001` against `r-b999` wrongly
+  (`package/mpm-shadow/cli/README.md`,
+  the number order paragraph).
+- A process that hides which program it runs keeps every tool version that existed before it started,
+  as the session read the owner's 2026-11-15 answer "Age rule,
+  gap accepted (Recommended)":
+  the README states that effect,
+  and says the reading is the session's,
+  not the owner's words.
+  On 2026-12-07 eight such processes ran here
+  (five from the 2026-11-29 login,
+  three of the screen locker from 2026-12-06T21:36:54-05:00).
+- `mpm-shadow`'s cleanup unit is installed on this machine,
+  for each store,
+  once the one-pair-per-store round is released,
+  with one dry listing taken at that moment.
+- `doctor` prints the checkout record the boot gate reads on a line of its own in its route section,
+  following the owner's choice 6
+  (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`)
+  and the accepted "doctor prints the whole boot setup".
+- The Pi launcher does not wait for a new worktree's relink before it starts a run,
+  and prints the relink's state;
+  the launcher runs no install of its own since 2026-11-27,
+  so what remains is a run's first commands reading `node_modules` while the relink writes.
+- The Garage sync keeps its settle pass:
+  of 848 runs since 2026-12-04T09:20,
+  39 uploaded in the first pass,
+  3 of those uploaded further edits in the second,
+  and a no-change pass takes a median 3.7 s.
+
+## The owner's answers on `playwright.Dockerfile`, read shortly before 2026-12-07T05:24:00-05:00
+
+The file is the owner's own,
+so no round had touched it.
+The coordinating session put two questions in one dialog.
+
+The first,
+quoted:
+"May one round move both pins of your playwright.Dockerfile to the versions the locks hold?
+The daily update's package (package/monorepo-task/core-exec) has two tests red on main:
+one compares the file's BUN_VERSION pin (1.4.4) with toolchain.lock.json's bun row (1.4.5);
+the other compares its Playwright image version (1.65.0) with its lock (1.65.2).
+The file is yours,
+so no round has touched it,
+and neither test turns green without an edit to it.
+A merge that edits it publishes a new image,
+ghcr.io/aquaticats/monochromatic-playwright:<new tag>,
+through the workflow playwright-image.yml."
+
+The owner chose "Move both pins (Recommended)".
+The option's text,
+quoted:
+"One round sets BUN_VERSION to the lock's bun and the Playwright image version to its lock,
+and its merge publishes the new image tag.
+Pro:
+both tests green;
+image on the locked versions.
+Con:
+a new image is published."
+
+The second,
+quoted:
+"Only if you said yes to moving the pins:
+should the daily update write playwright.Dockerfile's BUN_VERSION and its two digests from the lock's bun row
+in the same commit as the lock moves
+(the way it already writes rust-toolchain.toml from the rust row),
+or should that stay a person's edit?"
+
+The owner chose "The daily update writes it (Recommended)".
+The option's text,
+quoted:
+"Each daily update that moves bun also rewrites BUN_VERSION and its two digests in the same commit.
+Pro:
+never drifts.
+Con:
+each such update edits your file,
+and its merge publishes a new image."
+
+So one round moves both pins and the two bun digests,
+and its merge publishes the new image;
+a second round makes the daily update write the bun pin and its digests from the lock's bun row.
+The Playwright image version stays an edit a round makes when its lock moves.

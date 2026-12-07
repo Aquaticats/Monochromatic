@@ -1978,9 +1978,15 @@ so a run whose first commands need `node_modules` may read it while it is being 
 the wrapper's own reading of that cost is in
 `package/git-policy/cli/README.md`,
 "What the hand-over costs you".
-Whether a launcher should wait for the relink is open,
-and the signal it would wait on is part of what issue 6339 records as owed:
-this package waits for no signal it does not have.
+The launcher does not wait for the relink:
+the coordinating session took that choice on 2026-12-07,
+veto open,
+under the owner's instruction to take non-destructive choices
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+its section "The session's determinations of 2026-12-07T05:16:33-05:00").
+It is to print the relink's state once a finished relink gives a signal,
+which is part of what issue 6339 records as owed;
+until then this package waits for no signal it does not have.
 
 Three further cases are open,
 and no record decides them.

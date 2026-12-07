@@ -98,6 +98,12 @@ moved verbatim on 2026-11-23:
     ignored files and whole ignored directories,
     a nested repository even when its commits exist nowhere else,
     the untracked and ignored files of a nested worktree.
+  - Amended by the owner on 2026-12-07
+    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    the section of 2026-12-07):
+    a registered worktree inside keeps the outer one;
+    remove the inner first,
+    or pass `--force`.
   - Unchanged:
     a worktree a live process works in is refused with an opt-out;
     a subvolume or mount the wrapper did not make is removed around.
