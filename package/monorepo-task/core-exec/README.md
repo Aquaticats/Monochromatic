@@ -459,9 +459,10 @@ the update tells the owner what the update broke:
   The journal names the split:
   `checking 266 package checks before the update: 47 rust and 219 typescript`.
 - A TypeScript check whose package reads a file only a build writes,
-  runs that build first,
+  runs its package's own `buildAndLint:types` task,
+  once per pass,
   inside the check's own bound,
-  and its verdict is what the type check says after it:
+  and its verdict is what that one command says:
   a `dist/` file that is old or absent then reads as a build,
   never as a type error
   (`src/daily-update-package-built-file.ts`).
@@ -471,20 +472,29 @@ the update tells the owner what the update broke:
   or imports the package by a name its own `exports` answer with a built file.
   A package publishing only source answers no such name,
   and its check reads source (`AGENTS.md` rule `ST3`).
-  The build task is the first build task the package's own `test` task runs,
-  and otherwise the package's `build`;
-  a package with neither builds nothing.
+  What runs first is the package's own declaration too:
+  when its task listing holds `//<package>:buildAndLint:types`,
+  the update runs `mise run //<package>:buildAndLint:types`,
+  so a first step that builds another package,
+  as two `qwen-token-plan-individual` plugins declare,
+  is the build the type check reads.
+  A package whose listing holds no such task keeps two commands:
+  the first build task its `test` task runs,
+  and otherwise its `build`,
+  and then `mise run //<package>:lint:types`;
+  a package with neither build task still runs its check alone.
   A Rust check is untouched:
   it compiles its own crate.
-  A build that fails,
-  or that runs past the bound,
-  is the result:
-  the check's status is `build-failed`,
-  the check does not run behind it,
-  the journal names the build's command and its own first error,
-  and the issue says the build is what broke.
+  **Unapproved and non-final:**
+  one command cannot say which of its two steps failed,
+  so a check that ran the combined task and exited nonzero has the status `failed`,
+  never `build-failed`,
+  and the journal names that one command and its first error,
+  and the issue names it under "Reproduce";
+  only the two-command fallback can still report `build-failed`,
+  which names the build's command and its own first error and says the build is what broke.
   One limit:
-  the build is the check's own package's,
+  a package that declares no combined task gets a build of its own package only,
   so a check that reads another package's stale built file stays red on that file,
   and that other package's own check is where its build runs.
   What this cost,

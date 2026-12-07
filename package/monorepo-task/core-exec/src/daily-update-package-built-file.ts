@@ -1,5 +1,5 @@
 /**
- Which packages' checks read a file only their own build writes, and the build each of them runs first.
+ Which packages' checks read a file only their own build writes, and which task each of them runs first.
 
  The question is answered from what a package declares and from what its own files import, never from a list of package
  names: a check reads a built file when a file of the package imports a path under a built folder (`dist/`), or when it
@@ -7,9 +7,14 @@
  publishes only source answers no such name, and its check reads source (`AGENTS.md` rule `ST3`,
  `doc/decision/workspace-ts-source-imports.md`).
 
- One limit, stated because a reader will meet it: the build run is the check's own package's, so a package whose check
- reads another package's stale built file stays red on that file, and that other package's own check is where its build
- runs.
+ What runs first is the package's own declaration, read from its task listing: when the package declares
+ `//<package>:buildAndLint:types`, the update runs that one task, whose first step the package chose and which may build
+ another package. A package that declares none is built by the update's own answer, the first build task its `test` task
+ runs and otherwise `build`.
+
+ One limit, stated because a reader will meet it: a package that declares no combined task gets a build of its own
+ package only, so a package whose check reads another package's stale built file stays red on that file, and that other
+ package's own check is where its build runs.
 
  Rationale: `doc/planning/toolchain-always-latest.md` ("Checking every package after the update").
 
@@ -17,6 +22,7 @@
  */
 
 import {
+  BUILD_AND_LINT_TYPES_TASK,
   buildTaskOf,
   NO_BUILD_TASK,
 } from './daily-update-package-check-discovery.ts';
@@ -31,6 +37,11 @@ import type {
  What a package's check reads when it reads no file a build writes.
  */
 export const NO_BUILT_FILE = '';
+
+/**
+ What a package declares when its task listing holds no task that builds and then type checks it.
+ */
+const NO_COMBINED_TASK = '';
 
 /**
  What an import names when the matched form names no specifier, which no import form does.
@@ -418,8 +429,37 @@ function buildDecisionOf({
   return readBuildOf({
     check,
     task,
+    commands,
     checkEffects,
   },);
+}
+
+/**
+ The combined task this check's package declares, or {@link NO_COMBINED_TASK} when its listing holds none.
+
+ @param package - repository-relative package directory
+
+ @param commands - what each task runs, by task name
+
+ @returns the task name the package declares, or nothing
+
+ @example
+ ```ts
+ combinedTaskOf({ package: 'package/a/b', commands, },); // 'buildAndLint:types'
+ ```
+ */
+function combinedTaskOf({
+  package: directory,
+  commands,
+}: {
+  readonly package: string;
+  readonly commands: ReadonlyMap<string, string>;
+},): string {
+  /**
+   The name the combined task would have in this package's listing.
+   */
+  const name = `//${directory}:${BUILD_AND_LINT_TYPES_TASK}`;
+  return commands.has(name,) ? BUILD_AND_LINT_TYPES_TASK : NO_COMBINED_TASK;
 }
 
 /**
@@ -429,33 +469,47 @@ function buildDecisionOf({
 
  @param task - name of the task that builds what the check reads
 
+ @param commands - what each task runs, by task name, which says whether the package declares the combined task
+
  @param checkEffects - the outside world, read for the package's declaration and files
 
  @returns the check with its build, or the check alone when it reads no built file
 
  @example
  ```ts
- const check = await readBuildOf({ check, task: 'build', checkEffects, },);
+ const check = await readBuildOf({ check, task: 'build', commands, checkEffects, },);
  ```
  */
 async function readBuildOf({
   check,
   task,
+  commands,
   checkEffects,
 }: {
   readonly check: PackageCheck;
   readonly task: string;
+  readonly commands: ReadonlyMap<string, string>;
   readonly checkEffects: CheckEffects;
 },): Promise<PackageCheck> {
   /**
    Why the check reads a file that task writes, or nothing when it reads none.
    */
   const reason = builtFileReadBy(await checkEffects.readPackage(check.package,),);
-  return reason === NO_BUILT_FILE ? check : {
+  if (reason === NO_BUILT_FILE)
+    return check;
+  /**
+   The task the package declares to run that build and then this check, or nothing when it declares none.
+   */
+  const combinedTask = combinedTaskOf({
+    package: check.package,
+    commands,
+  },);
+  return {
     ...check,
     build: {
       task,
       reason,
+      ...(combinedTask === NO_COMBINED_TASK ? {} : { combinedTask, }),
     },
   };
 }
