@@ -30,8 +30,7 @@
 //!  and this turn's unmount was the first change a two-force removal made
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
-//!  A removal whose clone carries no force word asks no read and behaves as it
-//!  did before the read existed.
+//!  A removal whose clone carries no force word asks no read and behaves as it did before the read existed.
 //!  The turn keeps the order of a removal in one place;
 //!  the answers it builds,
 //!  the facts it is given and the pair's calls sit in
@@ -89,8 +88,7 @@ pub use super::unmount_turn_request::UnmountRequest;
 ///  (`rust/file-order-in-folder`).
 /// Why:
 ///  The turn asks this once and answers the refusal as its own,
-///  so a forced removal with a holder in another mount namespace stops with the
-///  clone still at its slot,
+///  so a forced removal with a holder in another mount namespace stops with the clone still at its slot,
 ///  no plan and no process ended,
 ///  which is the state the owner's answer of 2026-11-30 asked for.
 ///
