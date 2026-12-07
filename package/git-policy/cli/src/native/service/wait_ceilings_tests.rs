@@ -272,7 +272,7 @@ fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leave
         "and the thread it asks is started at the stop, before the settle bound"
     );
     assert!(
-        shutdown.contains("work_within(WARNING_WRITE_CEILING"),
+        shutdown.contains("work_within(\n            WARNING_WRITE_CEILING,\n"),
         "and every line it writes is waited for no longer than the warnings' own bound"
     );
 }
