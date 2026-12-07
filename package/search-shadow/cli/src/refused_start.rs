@@ -153,7 +153,7 @@ pub enum StartFault {
 /// `impl From<VetRefusal> for StartFault` turns the start check's refusal into the reason this module describes.
 /// Why:
 /// The check refuses in the same two shapes,
-/// so the caller converts once and prints one line for both.
+/// so the caller converts once and prints the same parts for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

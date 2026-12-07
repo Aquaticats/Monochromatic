@@ -47,7 +47,14 @@ and the owner took the choice that read left open on 2026-12-07
 
 ## What the readings leave out
 
-Nothing of the machine that ran them beyond the account and build folders a build prints in its own paths,
+Two values are masked in the readings below:
+each test runner's run ID is `<nextest run id>`,
+and each path under this account's build scratch folder is `<build scratch path>`,
+because neither belongs in a committed file:
+the runner's ID names a run of one machine,
+and the path names a folder of the account's own outside the checkout,
+while the sentence around each one keeps what it proves.
+Nothing else of the machine that ran them is kept beyond the account and build folders a build prints in its own paths,
 and every reading was taken on that machine only.
 No test of this crate read or wrote a folder of the account's own:
 each fixture states the folders it uses.

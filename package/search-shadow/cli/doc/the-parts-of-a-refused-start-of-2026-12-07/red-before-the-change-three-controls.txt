@@ -5,7 +5,7 @@ cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d00
    Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
     Finished `release` profile [optimized] target(s) in 8.83s
 ────────────
- Nextest run ID cc3e2ee1-36b0-4294-bf7e-86a4189caa9f with nextest profile: default
+ Nextest run ID <nextest run id> with nextest profile: default
     Starting 3 tests across 10 binaries (330 tests skipped)
         FAIL [   0.003s] (1/3) monochromatic-search-shadow refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
   stdout ───
@@ -23,7 +23,7 @@ cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d00
   stderr ───
 
     thread 'refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means' (1431639) panicked at src/refused_start_tests.rs:262:5:
-    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/release/build/monochromatic-search-shadow/60e4657dc821c44e/out/search_shadow-60e4657dc821c44e: /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/release/build/monochromatic-search-shadow/60e4657dc821c44e/out/search_shadow-60e4657dc821c44e is or leads to monochromatic-search-shadow 0.2.3-alpha.6, a shadow, so it was not started. Put the real `rg` before the shadows on PATH, or remove the program on PATH that leads back to a shadow
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path> <build scratch path> is or leads to monochromatic-search-shadow 0.2.3-alpha.6, a shadow, so it was not started. Put the real `rg` before the shadows on PATH, or remove the program on PATH that leads back to a shadow
       left: 1
      right: 3
     note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
@@ -44,7 +44,7 @@ cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d00
   stderr ───
 
     thread 'a_program_whose_interpreter_is_missing_says_the_file_is_still_there' (1431643) panicked at tests/shim.rs:1619:5:
-    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/tmp/.tmpRW2LDI/real/rg: No such file or directory (os error 2). `/home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/tmp/.tmpRW2LDI/real/rg` is there, but the interpreter its first line names (`/nonexistent/interpreter`) is not (No such file or directory (os error 2)): a script is started by that program, and this start found nothing to start it with. Install the interpreter its first line names, or install or upgrade `rg` again, which writes the whole file and its first line into place
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path> No such file or directory (os error 2). `<build scratch path>` is there, but the interpreter its first line names (`/nonexistent/interpreter`) is not (No such file or directory (os error 2)): a script is started by that program, and this start found nothing to start it with. Install the interpreter its first line names, or install or upgrade `rg` again, which writes the whole file and its first line into place
 
       left: 1
      right: 3
@@ -66,7 +66,7 @@ cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d00
   stderr ───
 
     thread 'a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126' (1431638) panicked at tests/shim.rs:1542:5:
-    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/tmp/.tmp8Mh0x6/real/rg: Exec format error (os error 8). The kernel refuses this file: it begins with the ELF magic, so it is a program that is cut short, damaged, or built for another machine's processor. Install or upgrade `rg` again, which writes a whole new copy into place; if `/home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/tmp/.tmp8Mh0x6/real/rg` is not a program this tool installs, put the real `rg` back in its place
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path> Exec format error (os error 8). The kernel refuses this file: it begins with the ELF magic, so it is a program that is cut short, damaged, or built for another machine's processor. Install or upgrade `rg` again, which writes a whole new copy into place; if `<build scratch path>` is not a program this tool installs, put the real `rg` back in its place
 
       left: 1
      right: 3

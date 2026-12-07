@@ -5,7 +5,7 @@ cargo-shadow: comparing lockfiles with @{upstream} (183b7b0e436e4656885c3767f6c7
    Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
     Finished `release` profile [optimized] target(s) in 28.96s
 ────────────
- Nextest run ID 6b760d88-d43b-4d03-9598-de28e36e59e7 with nextest profile: default
+ Nextest run ID <nextest run id> with nextest profile: default
     Starting 334 tests across 10 binaries (1 test skipped)
         PASS [   0.003s] (  1/334) monochromatic-search-shadow announce_tests::each_tool_recognizes_exactly_its_own_lone_version_and_help_flags
         PASS [   0.003s] (  2/334) monochromatic-search-shadow announce_tests::a_relative_real_path_is_printed_absolute

@@ -39,7 +39,7 @@ warning: `monochromatic-search-shadow` (lib) generated 3 warnings (3 duplicates)
 warning: `monochromatic-search-shadow` (lib test) generated 3 warnings (3 duplicates)
     Finished `release` profile [optimized] target(s) in 33.12s
 ────────────
- Nextest run ID cadc7ef2-98ca-4583-889c-9a8cad7afbcb with nextest profile: default
+ Nextest run ID <nextest run id> with nextest profile: default
     Starting 1 test across 10 binaries (333 tests skipped)
         FAIL [   0.005s] (1/1) monochromatic-search-shadow refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
   stdout ───
@@ -57,7 +57,7 @@ warning: `monochromatic-search-shadow` (lib test) generated 3 warnings (3 duplic
   stderr ───
 
     thread 'refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line' (1484224) panicked at src/refused_start_tests.rs:567:5:
-    the first part must hold no line break of its own: search-shadow: could not start `rg` at /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/release/build/monochromatic-search-shadow/test-scratch/.tmpwnw8Ew/rg
+    the first part must hold no line break of its own: search-shadow: could not start `rg` at <build scratch path>
     and a second line: No such file or directory (os error 2)
     note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
