@@ -33,6 +33,18 @@ use std::time::{
     Instant,
 };
 
+/// What:
+/// `use cargo_shadow::constants::EXEC_FAILED_EXIT_CODE;` imports the status every refused start ends with.
+/// Why:
+/// The control asserts that status and reads the same number inside the line the shadow printed,
+/// so a crate that returned another number would fail here rather than pass on a copied literal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE } from 'cargo-shadow/constants';
+/// ```
+use cargo_shadow::constants::EXEC_FAILED_EXIT_CODE;
+
 /// The built binary,
 /// which Cargo builds before running these tests.
 const SHADOW_BINARY: &str = env!("CARGO_BIN_EXE_cargo-shadow");
@@ -49,6 +61,22 @@ const FAKE_MARKER: &str = "fake-cargo-ran";
 /// An exit code no default maps to,
 /// so a pass-through is visible.
 const DISTINCT_EXIT_CODE: i32 = 9;
+
+/// What:
+/// `const THE_LINES_OF_A_REFUSED_START: usize = 2;` is how many lines a refused start prints:
+/// the cause,
+/// and what the exit status means
+/// (`usize` is the unsigned integer wide enough to hold a count on this platform;
+/// the siblings `u32` and `u16` hold two too,
+/// and `usize` is what a list's length answers).
+/// Why:
+/// A control that counted one line would pass on the state this crate printed a line short of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LINES_OF_A_REFUSED_START = 2;
+/// ```
+const THE_LINES_OF_A_REFUSED_START: usize = 2;
 
 /// The crate root inside the catalog repository.
 const CRATE_DIR: &str = "package/x/y";
@@ -391,6 +419,156 @@ fn a_missing_real_cargo_is_reported_with_the_not_found_code() {
         .expect("start the shadow");
 
     assert_eq!(output.status.code(), Some(127));
+}
+
+/// What a `cargo` on `PATH` holds when the kernel will not start it:
+/// a first line naming an interpreter nothing answers on,
+/// so `execve` answers `No such file or directory` for the interpreter and not for this file.
+/// Why:
+/// The state under test is a start that does not happen,
+/// so the file has to be one the kernel refuses and the shadow's own check accepts.
+/// It is made up for this control and copies no program's output:
+/// it is a fixture, not a stand-in for another program's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNSTARTABLE_CARGO = '#!/nonexistent-interpreter-for-the-control\n';
+/// ```
+const UNSTARTABLE_CARGO: &str = "#!/nonexistent-interpreter-for-the-control\n";
+
+/// What:
+/// `fn write_a_cargo_the_kernel_will_not_start(world: &World)` puts that file where the search looks,
+/// in place of the fake cargo,
+/// with the execute bits a start needs.
+/// Why:
+/// The search chooses the first `cargo` on `PATH` that is no shadow,
+/// so the refused file is the one the lookup picks and the start then cannot make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeACargoTheKernelWillNotStart(world: World): void {
+///   const fake = path.join(world.fakeDirectory, 'cargo');
+///   fs.writeFileSync(fake, UNSTARTABLE_CARGO);
+///   fs.chmodSync(fake, 0o755);
+/// }
+/// ```
+fn write_a_cargo_the_kernel_will_not_start(world: &World) {
+    // What:     `world.fake_directory.join("cargo")` is the file the lookup finds: the name `cargo`, in the folder
+    //           behind the shadow on `PATH`.
+    // Why:      Replacing the fake cargo keeps the rest of the world as every other control makes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fake: string = path.join(world.fakeDirectory, 'cargo');
+    // ```
+    let fake: PathBuf = world.fake_directory.join("cargo");
+    std::fs::write(&fake, UNSTARTABLE_CARGO).expect("write the cargo the kernel will not start");
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
+        .expect("make it executable");
+}
+
+/// What:
+/// `fn the_exit_status_part() -> String` is the second line a refused start prints,
+/// spelt out here as a person meets it.
+/// Why:
+/// The control compares the whole line the built program wrote,
+/// so a word that changed in the crate shows up here rather than passing on a fragment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theExitStatusPart = (): string => `cargo-shadow: exit status: ...`;
+/// ```
+fn the_exit_status_part() -> String {
+    // What:     The number comes from the crate's own constant, and the words are the line itself.
+    // Why:      A control that read the number from a literal would pass on a crate that returned another status.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: exit status: cargo-shadow exits with ${EXEC_FAILED_EXIT_CODE}, ...`;
+    // ```
+    return format!(
+        "cargo-shadow: exit status: cargo-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of cargo's own, and nothing of cargo ran",
+        EXEC_FAILED_EXIT_CODE = cargo_shadow::constants::EXEC_FAILED_EXIT_CODE
+    );
+}
+
+/// The state this control holds:
+/// the lookup chooses a `cargo` the kernel will not start,
+/// so no cargo ran and the shadow reports that with its own status.
+/// Why it is worth a control:
+/// the line is the only text a person sees for a start that did not happen,
+/// and a status a reader cannot tell apart from cargo's own is what a script acts on.
+#[test]
+fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths() {
+    let world = make_world();
+    write_a_cargo_the_kernel_will_not_start(&world);
+
+    // What:     The exec path: `fmt --check` needs no notice, so the shadow replaces itself with the program it found.
+    // Why:      This is the path a person's own command takes, and the one that used to print the cause alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const execMode = runShadow(world, ['fmt', '--check'], '', 0);
+    // ```
+    let exec_mode = run_shadow(&world, &["fmt", "--check"], "", 0);
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    // What:     `line.lines()` splits what the shadow wrote into the lines a person reads.
+    // Why:      The cause and the part about the status are two lines, and neither may be missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed: string[] = line.split('\n');
+    // ```
+    let printed: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        printed.len(),
+        THE_LINES_OF_A_REFUSED_START,
+        "a refused start prints the cause and what its status means: {line}"
+    );
+    assert_eq!(
+        printed[0],
+        format!(
+            "cargo-shadow: could not start {}: No such file or directory (os error 2)",
+            world.fake_directory.join("cargo").display()
+        ),
+        "the first line names the program the search chose and what the kernel found: {line}"
+    );
+    assert_eq!(
+        printed[1],
+        the_exit_status_part(),
+        "the second line says what the exit status means: {line}"
+    );
+    assert!(
+        exec_mode.stdout.is_empty(),
+        "no cargo ran, so nothing is on standard output: {}",
+        String::from_utf8_lossy(&exec_mode.stdout)
+    );
+
+    // What:     The spawn path: `--version` keeps the shadow alive for the notice, so it starts the program as a child.
+    // Why:      The two paths print one text for one fault, and a part that only one of them printed would be this
+    //           control's defect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spawnMode = runShadow(world, ['--version'], '', 0);
+    // ```
+    let spawn_mode = run_shadow(&world, &["--version"], "", 0);
+    assert_eq!(
+        spawn_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        ": {line}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one text for one fault"
+    );
 }
 
 /// The pound sign byte followed by one that begins no text.
