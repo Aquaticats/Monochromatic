@@ -107,9 +107,9 @@ type World = {
   readonly logLines: string[];
   /**
    One entry per command that laid the dependency tree down, in order: what it was told to run, and the text of the lock
-   it installed from.
+   it installed from, absent where the repository held no lock.
    */
-  readonly installs: { readonly label: string; readonly lock: string | undefined; }[];
+  readonly installs: { readonly label: string; readonly lock?: string; }[];
 };
 
 /**
@@ -178,7 +178,7 @@ function fakeWorld({
         const lockText = world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,);
         world.installs.push({
           label: command.label,
-          lock: lockText,
+          ...(lockText === undefined ? {} : { lock: lockText, }),
         },);
         if (lockText !== undefined)
           world.files.set(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`, lockText,);
@@ -260,10 +260,18 @@ function installsDependencies(command: UpdateCommand,): boolean {
 
  @returns both texts, so one comparison says whether the install is the one the lock names
  */
-function lockAndInstall(world: World,): { readonly installed: string | undefined; readonly lock: string | undefined } {
+function lockAndInstall(world: World,): { readonly installed?: string; readonly lock?: string } {
+  /**
+   The lock pnpm last installed from.
+   */
+  const installed = world.files.get(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`,);
+  /**
+   The lock the repository holds.
+   */
+  const lock = world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,);
   return {
-    installed: world.files.get(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`,),
-    lock: world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,),
+    ...(installed === undefined ? {} : { installed, }),
+    ...(lock === undefined ? {} : { lock, }),
   };
 }
 

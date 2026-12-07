@@ -249,9 +249,10 @@ export async function runSteps({
   const reported = new Set<string>();
   /**
    Whether a command that lays the dependency tree down has run since the group began: every restore after one leaves the
-   install the machine holds ahead of the files it writes back.
+   install the machine holds ahead of the files it writes back. Kept in one field the loop below sets and every restore
+   reads.
    */
-  let installed = false;
+  const install = { hasRun: false, };
   // Steps depend on each other and a hard failure ends the group, so they run one after another, each with its own restore.
   for await (const result of oneAfterAnother({
     items: group.steps,
@@ -298,7 +299,7 @@ export async function runSteps({
       // back: pnpm's record of the lock it installed is no tracked file anyone writes. The group keeps that state from
       // the first such command on, so a later failure that lays nothing down still meets it.
       if (run.installed === true)
-        installed = true;
+        install.hasRun = true;
       // A sentence a command told fails nothing, so it is said whatever the rest of the step does. A family this run has
       // already named is not named again: its sentence is the one a command that holds a family tells.
       if (run.told !== undefined) {
@@ -333,7 +334,7 @@ export async function runSteps({
         /**
          What the night says about the install: the sentence about the install that ran, or about one that failed too.
          */
-        const install = installed ? await installAgainFromTheRestoredLock({
+        const said = install.hasRun ? await installAgainFromTheRestoredLock({
           effects,
           group,
         },) : '';
@@ -342,7 +343,7 @@ export async function runSteps({
             failure: alreadySaid
               ? ''
               : `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${run.problem}`,
-            install,
+            install: said,
           },),
           ended: false,
         };
@@ -354,7 +355,7 @@ export async function runSteps({
       /**
        What the night says about the install: the sentence about the install that ran, or about one that failed too.
        */
-      const install = installed ? await installAgainFromTheRestoredLock({
+      const said = install.hasRun ? await installAgainFromTheRestoredLock({
         effects,
         group,
       },) : '';
@@ -363,7 +364,7 @@ export async function runSteps({
           failure: alreadySaid
             ? ''
             : `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${run.problem}`,
-          install,
+          install: said,
         },),
         ended: true,
       };
