@@ -1023,6 +1023,188 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
     );
 }
 
+/// The start time a stated read gives this machine's first process.
+const A_STATED_FIRST_STARTED: u64 = 7_700;
+
+/// The number a stated read gives the runner that started this process.
+const A_STATED_RUNNER: i32 = 4_242;
+
+/// The start time a stated read gives that runner.
+const A_STATED_RUNNER_STARTED: u64 = 7_701;
+
+/// What:
+///  The two processes a table keeps that no control owns,
+///  as a control states them.
+/// Why:
+///  A control that states a table has to say what this machine's first process
+///  and the runner above this control were,
+///  and one value keeps the two answers together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheTwoProcessesOutside = { first?: [started, letter]; runner?: [pid, started, letter] };
+/// ```
+struct TheTwoProcessesOutside {
+    /// This machine's first process,
+    /// as its start time and the kernel's state letter for it.
+    first: Option<(u64, char)>,
+    /// The runner that started this process,
+    /// as its number,
+    /// its start time and the kernel's state letter for it.
+    runner: Option<(i32, u64, char)>,
+}
+
+/// What:
+///  A table a control states,
+///  with no process below the control and the two processes outside it as stated.
+/// Why:
+///  The comparison is what the control below is about,
+///  so every row of its table is a value the control says rather than one
+///  the machine happened to hold at that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = (seen: TheTwoProcessesOutside) => ({ ours: new Map(), first: seen.first, runner: seen.runner });
+/// ```
+fn a_stated_table(seen: TheTwoProcessesOutside) -> TheTableThisControlReads {
+    return TheTableThisControlReads {
+        ours: BTreeMap::new(),
+        first: seen.first,
+        runner: seen.runner,
+    };
+}
+
+/// What:
+///  A live process's state letter is no change between the table's two reads,
+///  and a process the kernel holds as exited is one.
+/// Why:
+///  The table keeps the letter of the two processes no control owns,
+///  and a letter says what the scheduler is doing with a live process as well as
+///  whether it has ended:
+///  the runner that starts this control is `R` while it takes a neighbour's end
+///  and `S` while it waits for this one,
+///  so a reader that compared the letters reported a change no signal made
+///  (`package/git-policy/cli/doc/a-live-processes-state-letter-is-no-change-between-a-tables-two-reads-2026-12-06.md`).
+///  A reader that stopped reading the letter would pass over a runner a signal ended,
+///  so this states both halves.
+#[test]
+fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
+    // What: the two processes outside this control, as one read shows them while both live.
+    // Why:  each table below differs from this one in one thing only, so each assertion names one change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const still = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
+    // ```
+    let the_two_that_live: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
+        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S')),
+    });
+    // What: the same two processes, with the letter the scheduler moved and nothing else changed.
+    // Why:  another test running beside this one is what moves that letter, and no signal of it reaches a process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moved = table({ first: [A_STATED_FIRST_STARTED, 'R'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'R'] });
+    // ```
+    let the_letter_moved: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
+        first: Some((A_STATED_FIRST_STARTED, 'R')),
+        runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'R')),
+    });
+    // What: what a reader of the two tables says changed.
+    // Why:  this is the answer the control above reads, and a change here is one a person would be told of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moved = whatChangedBetween(still, theLetterMoved, []);
+    // ```
+    let moved: Vec<String> = what_changed_between(&the_two_that_live, &the_letter_moved, &[]);
+    assert!(
+        moved.is_empty(),
+        "a live process's state letter is no change: {moved:?}"
+    );
+    // What: the runner as the kernel holds a process it has exited and not reaped.
+    // Why:  an ended runner is the one thing the letter was read for, and a reader that dropped it would pass over it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endedRunner = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'Z'] });
+    // ```
+    let the_runner_ended: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
+        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'Z')),
+    });
+    // What: what the reader says changed when the runner it was started by has ended.
+    // Why:  the runner that carried the tests is the process whose end says four tests of a run ended with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = whatChangedBetween(still, endedRunner, []);
+    // ```
+    let ended: Vec<String> = what_changed_between(&the_two_that_live, &the_runner_ended, &[]);
+    assert!(
+        ended
+            .iter()
+            .any(|line| return line.contains("the runner that started this process changed")),
+        "the reader names the runner that ended: {ended:?}"
+    );
+    assert!(
+        !ended
+            .iter()
+            .any(|line| return line.contains("this machine's first process")),
+        "the first process of this machine stayed: {ended:?}"
+    );
+    // What: this machine's first process as the kernel holds one it has exited.
+    // Why:  the two processes the table keeps outside the control are judged alike, and this is the other one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endedFirst = table({ first: [A_STATED_FIRST_STARTED, 'Z'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
+    // ```
+    let the_first_ended: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
+        first: Some((A_STATED_FIRST_STARTED, 'Z')),
+        runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S')),
+    });
+    // What: what the reader says changed when this machine's first process has ended.
+    // Why:  a first process that went is the other end a control that names it has to be told of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endedFirst = whatChangedBetween(still, theFirstEnded, []);
+    // ```
+    let first_ended: Vec<String> = what_changed_between(&the_two_that_live, &the_first_ended, &[]);
+    assert!(
+        first_ended
+            .iter()
+            .any(|line| return line.contains("this machine's first process changed")),
+        "the reader names the first process that ended: {first_ended:?}"
+    );
+    // What: the same two reads, with the runner gone from the kernel's table.
+    // Why:  a runner that went rather than stayed a zombie is the other shape its end takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runnerGone = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: undefined });
+    // ```
+    let the_runner_gone: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
+        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        runner: None,
+    });
+    // What: what the reader says changed when the kernel lists no runner at all.
+    // Why:  the reader must not read a number the kernel has dropped as a process it still sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = whatChangedBetween(still, runnerGone, []);
+    // ```
+    let gone: Vec<String> = what_changed_between(&the_two_that_live, &the_runner_gone, &[]);
+    assert!(
+        gone.iter()
+            .any(|line| return line.contains("the runner that started this process changed")),
+        "the reader names the runner that went: {gone:?}"
+    );
+}
+
 /// What:
 ///  A stand-in for the act's whole stop,
 ///  which records whether it was asked and answers one line.
