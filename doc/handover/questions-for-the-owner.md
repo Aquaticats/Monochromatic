@@ -3868,6 +3868,25 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### The wrapper reads root's scan file for its report first, then refuses a destroy without it (taken 2026-12-07T11:23:43-05:00, veto open)
+
+Once the root handler writes the scan file beside its receipt (the round queued at 504),
+nothing in the wrapper reads it yet.
+A read-only round of 2026-12-07 ranked four ways and put the report alone above the report and the refusal together,
+because the second costs another round;
+the session counts that as a cost and not a reason,
+and took both,
+in this order:
+
+- the removal's report and `doctor` name the holders root's scan found,
+  and say when the file is absent or stale;
+- then a destroy refuses where the scan file is missing,
+  as the design's V2 states.
+
+Not taken:
+the refusal alone (a stop that cannot name what the scan found);
+neither (a published file nobody reads).
+
 ### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
 
 Each read-only round drafted options and ranked them;
