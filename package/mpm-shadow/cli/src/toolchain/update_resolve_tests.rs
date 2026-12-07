@@ -726,9 +726,79 @@ fn chosen(
     return picked;
 }
 
+/// What:
+/// The chooser asked about a release whose assets name no C library at all,
+/// the shape `caddy`'s,
+/// `cmake`'s and `opentofu`'s releases have in today's lock.
+/// Why:
+/// A musl platform must have no row rather than a row holding a glibc archive,
+/// because the archive it would be handed cannot start on that machine;
+/// leaving the key out is what makes `install` answer the sentence naming the platform.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(chosen(['tool-1.2.3-linux-x86_64.tar.gz', 'tool-1.2.3-linux-aarch64.tar.gz']))
+///   .toEqual(['tool-1.2.3-linux-aarch64.tar.gz', '-', 'tool-1.2.3-linux-x86_64.tar.gz', '-']);
+/// ```
+#[test]
+fn a_release_that_names_only_the_other_libraries_assets_leaves_both_musl_keys_empty() {
+    // The four keys in the order `LINUX_PLATFORMS` holds them: arm64, arm64-musl, x64, x64-musl.
+    let names = [
+        "tool-1.2.3-linux-x86_64.tar.gz",
+        "tool-1.2.3-linux-aarch64.tar.gz",
+    ];
+    // The gnu keys keep their assets and the two musl keys answer no asset.
+    assert_eq!(
+        chosen(&names, None),
+        vec![
+            "tool-1.2.3-linux-aarch64.tar.gz",
+            "-",
+            "tool-1.2.3-linux-x86_64.tar.gz",
+            "-"
+        ]
+    );
+}
+
+/// What:
+/// The chooser asked about a release that names a static musl build for one CPU and a glibc build for the other,
+/// which is `ripgrep`'s shape.
+/// Why:
+/// Each musl key must hold only a build named for musl,
+/// so the CPU the release ships no musl build for is left out of the lock and refuses at `install`,
+/// while the gnu key the release names no glibc build for still takes the musl build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(chosen(['tool-1.2.3-x86_64-unknown-linux-musl.tar.gz', 'tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz']))
+///   .toEqual(['tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz', '-', 'tool-1.2.3-x86_64-unknown-linux-musl.tar.gz',
+///     'tool-1.2.3-x86_64-unknown-linux-musl.tar.gz']);
+/// ```
+#[test]
+fn a_musl_build_for_one_cpu_fills_that_musl_key_and_leaves_the_other_cpus_musl_key_empty() {
+    // The same four keys in the same order.
+    let names = [
+        "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz",
+        "tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz",
+    ];
+    // arm64 takes the glibc build and arm64-musl has none;
+    // x64 takes the musl build because the release names no glibc x64 build, and x64-musl takes it as its own.
+    assert_eq!(
+        chosen(&names, None),
+        vec![
+            "tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz",
+            "-",
+            "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz",
+            "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz"
+        ]
+    );
+}
+
 #[test]
 fn the_chooser_reproduces_the_assets_of_todays_lock_from_the_usual_naming_conventions() {
     // ripgrep: only a musl build for x86_64, gnu for aarch64.
+    // The aarch64 musl key has no build to take and is left out of the lock,
+    // the two gnu keys keep theirs,
+    // and the x86_64 gnu key takes the musl build because the release names no glibc one.
     assert_eq!(
         chosen(
             &[
@@ -743,7 +813,7 @@ fn the_chooser_reproduces_the_assets_of_todays_lock_from_the_usual_naming_conven
         ),
         vec![
             "ripgrep-15.2.0-aarch64-unknown-linux-gnu.tar.gz",
-            "ripgrep-15.2.0-aarch64-unknown-linux-gnu.tar.gz",
+            "-",
             "ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz",
             "ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz"
         ]
@@ -878,15 +948,11 @@ fn a_gpu_build_is_skipped_unless_the_hint_names_it() {
     ];
     // No hint: every candidate is a GPU build, so there is no asset.
     assert_eq!(chosen(&names, None), vec!["-", "-", "-", "-"]);
-    // The hint names one build; the other platform CPU has none.
+    // The hint names one build, which names no `musl`:
+    // the other CPU has none either, and the two musl keys take it nowhere.
     assert_eq!(
         chosen(&names, Some("llama-*-ubuntu-rocm-gfx110X-x64.zip")),
-        vec![
-            "-",
-            "-",
-            "llama-b1359-ubuntu-rocm-gfx110X-x64.zip",
-            "llama-b1359-ubuntu-rocm-gfx110X-x64.zip"
-        ]
+        vec!["-", "-", "llama-b1359-ubuntu-rocm-gfx110X-x64.zip", "-"]
     );
     // A glob that names two builds is still a tie.
     let assets = assets_of(&names);
@@ -921,9 +987,14 @@ fn a_github_tool_resolves_from_its_repository_alone() {
     );
     let resolution = resolve_github(&rig.context(), &declaration, "o/r", None).expect("resolved");
     assert_eq!(resolution.version, "1.3.0");
-    assert_eq!(platforms(&resolution.artifacts), LINUX_PLATFORMS.to_vec());
+    // The release names no musl build, so the two musl keys are left out of the lock
+    // and the two gnu keys keep their assets.
     assert_eq!(
-        row(&resolution.artifacts, "linux-x64-musl").url,
+        platforms(&resolution.artifacts),
+        vec!["linux-arm64", "linux-x64"]
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64").url,
         "https://github.com/o/r/releases/download/v1.3.0/tool-1.3.0-linux-x64.tar.gz"
     );
     assert_eq!(
@@ -946,8 +1017,8 @@ fn a_github_asset_without_a_digest_is_downloaded_and_hashed() {
     let resolution = resolve_github(&rig.context(), &declaration, "o/r", None).expect("resolved");
     assert_eq!(
         platforms(&resolution.artifacts),
-        vec!["linux-x64", "linux-x64-musl"],
-        "arm64 has no asset and is left out"
+        vec!["linux-x64"],
+        "arm64 has no asset, and the release names no musl build, so three keys are left out"
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").sha256,
@@ -1019,7 +1090,11 @@ fn a_brand_new_downloaded_tool_resolves_with_no_lock_at_all() {
     let resolution =
         resolve_tool(&rig.context(), &declaration, None).expect("no previous lock row is needed");
     assert_eq!(resolution.version, "2.0.0");
-    assert_eq!(resolution.artifacts.len(), LINUX_PLATFORMS.len());
+    // The release names a glibc build per CPU and no musl build, so two of the four keys are recorded.
+    assert_eq!(
+        platforms(&resolution.artifacts),
+        vec!["linux-arm64", "linux-x64"]
+    );
 }
 
 //endregion github
