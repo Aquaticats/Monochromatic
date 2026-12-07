@@ -32,7 +32,8 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 
 extends = "test:unit"
 
 [tasks."verify:extension"]
-run = ["mise run //package/pi-plugin/openai-fast:build:js:node", "node src/host.unit.test.ts"]
+depends = ["build"]
+run = "node src/mise.verify-extension.ts"
 
 [tasks."package:help"]
 description = "Inspect installed pi package-manager command help"
