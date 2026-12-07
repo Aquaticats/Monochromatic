@@ -162,10 +162,23 @@ fn format_score(lower: &str) -> u32 {
     return 1;
 }
 
+/// What:
 /// The score of an asset for a platform,
 /// or `None` when the name rules it out.
 /// `hinted` says the plan's `asset` glob already matched the name,
 /// which lets a GPU build through.
+/// Why:
+/// A higher score is a better candidate,
+/// and a name that does not fit the platform at all is not scored:
+/// a musl platform takes only an asset whose name says `musl`,
+/// because a glibc build cannot start on that machine,
+/// while a gnu platform prefers a name that says no `musl`
+/// and still takes a static `musl` build when the release names nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function score(name: string, platform: string, hinted: boolean): number | undefined
+/// ```
 fn score(
     name: &str,
     platform: &str,
@@ -187,7 +200,24 @@ fn score(
     if !says_linux(&lower) || !says_cpu(&lower, is_arm64(platform)) {
         return None;
     }
-    let libc_matches: bool = lower.contains("musl") == is_musl(platform);
+    // What:     `says_musl` holds whether the lowercased name mentions `musl` at all;
+    //           `is_musl(platform) && !says_musl` is true only for a platform whose id ends `-musl`
+    //           when the name says the other C library or names no C library.
+    // Why:      A glibc archive installed on a musl machine cannot start,
+    //           so the platform is answered no asset and its key is left out of the lock,
+    //           which makes `install` there name the platform instead of placing a program that never runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saysMusl = lower.includes('musl');
+    // if (isMusl(platform) && !saysMusl) return undefined;
+    // ```
+    let says_musl: bool = lower.contains("musl");
+    if is_musl(platform) && !says_musl {
+        // The release offers no build for this platform, so no asset is chosen for it.
+        return None;
+    }
+    let libc_matches: bool = says_musl == is_musl(platform);
     return Some(if libc_matches { 100 } else { 0 } + format_score(&lower));
 }
 

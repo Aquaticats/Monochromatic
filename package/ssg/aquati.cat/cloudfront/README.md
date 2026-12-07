@@ -2,6 +2,14 @@
 
 ## Purpose
 
+Replaced on 2026-12-04:
+the live distribution no longer runs this function;
+see the section headed "The shape after the site update of December 2026".
+This file keeps the function as the record of what the distribution ran from 2026-09-07 to 2026-12-04.
+The function itself still exists,
+read as `UNASSOCIATED` at stage `LIVE` on 2026-12-07T17:06:04-05:00,
+because the runbook's restore item sends back the saved configuration that names it.
+
 `amazon.aquati.cat` must reach the primary origin as `aquati.cat`
 for both HTTP Host and TLS SNI.
 The existing cache and origin-request policies forward the viewer hostname.
@@ -60,6 +68,21 @@ the design's CloudFront side,
 which the owner's runbook step 17 makes
 after the first publish,
 with the throwaway distribution of runbook step 9 read first.
+
+**Applied,
+ 2026-12-04**:
+ runbook step 17 made this shape on the live distribution,
+ recorded in the entry of 2026-12-04T08:15:11-05:00 of
+[`TODO.site-update-decisions-and-open-questions.md`](../TODO.site-update-decisions-and-open-questions.md),
+with the two managed policies that runbook step names:
+`Managed-CachingOptimized` as the cache policy,
+not the `UseOriginCacheControlHeaders` policy this section's list names,
+because that policy puts `host` in the cache key and the S3 origin then answered `NotFound` for every path,
+and `Managed-AllViewerExceptHostHeader` as the origin request policy.
+On 2026-12-07T16:51:07-05:00 both AWS names answered HTTP 200 with `server: AmazonS3`.
+The sentences of this section that call the shape unapplied,
+and that describe the distribution's origin as `https://aquati.cat`,
+keep their original text as the record of the design before the switch.
 
 Today both AWS names are one distribution whose origin is `https://aquati.cat`
 and whose viewer-request function overrides that origin's `Host` and SNI,
