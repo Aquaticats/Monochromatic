@@ -21,11 +21,13 @@ extends = "watch:build:js:node"
 extends = "lint"
 
 [tasks."lint:types"]
-description = "Write the listing core's generated Pi facts, then type-check"
-run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run lint:types:check"]
+description = "Type check the package, which reads the listing core's generated Pi facts"
+run = ["mise run lint:types:check"]
 
 [tasks."buildAndLint:types"]
+description = "Write the listing core's generated Pi facts, then type check the package"
 extends = "buildAndLint:types"
+run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run lint:types"]
 
 [tasks."lint:types:check"]
 extends = "lint:types"
