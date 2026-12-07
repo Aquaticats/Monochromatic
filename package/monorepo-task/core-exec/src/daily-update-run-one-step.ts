@@ -76,10 +76,17 @@ export async function runStep({
    The family the step's commands held back and then went through with, in the order the commands met them.
    */
   const families: NonNullable<CommandRun['hold']>[] = [];
+  /**
+   Whether a command that lays the dependency tree down has started, which is what a restore afterwards leaves ahead of
+   the files it writes back. Kept in one field the loop below sets and the answers below read.
+   */
+  const install = { hasRun: false, };
   // Commands of one step depend on each other, so they run one after another and the first failure stops the rest.
   for await (const run of oneAfterAnother({
     items: step.commands,
     run: async function runOne(command,): Promise<CommandRun> {
+      if (command.installsDependencies === true)
+        install.hasRun = true;
       if (command.holdsTools === true) {
         return await runHoldingTools({
           effects,
@@ -131,6 +138,7 @@ export async function runStep({
         ...(told.length === 0 ? {} : { told, }),
         ...(held.length === 0 ? {} : { held, }),
         ...(heldFamily === undefined ? {} : { hold: heldFamily }),
+        ...(install.hasRun ? { installed: true, } : {}),
       };
     }
   }
@@ -143,6 +151,7 @@ export async function runStep({
     ...(told.length === 0 ? {} : { told, }),
     ...(held.length === 0 ? {} : { held, }),
     ...(heldFamily === undefined ? {} : { hold: heldFamily }),
+    ...(install.hasRun ? { installed: true, } : {}),
   };
 }
 
