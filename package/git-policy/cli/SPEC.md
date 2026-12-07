@@ -7509,10 +7509,14 @@ The arm's own phase,
 makes that state a third time and runs the route's own reads,
 both stages of the act and the stop against it.
 
-Nothing stops anything in this release:
-the wait a stop is given has a value
-and no caller arms a stop with it,
-so the stop is built and measured ahead of its caller.
+A removal whose holders include a locked unit of the account's own user manager stops that unit through that manager,
+spends the stop's wait on the manager's answer,
+and ends the unit's tasks where the stop did not
+(`the_acts_shapes_and_endings.rs` asks the stop,
+`the_stops_the_act_makes.rs` makes it,
+and `forced_arm_numbers.rs`'s `STOP_WAIT` is its wait;
+the act's caller landed on 2026-11-30,
+after this paragraph first said the stop had none).
 
 The destroy the removal reaches after its holders is asked again,
 and it is the last of the act's parts a command reaches.
