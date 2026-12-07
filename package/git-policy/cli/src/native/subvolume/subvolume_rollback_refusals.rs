@@ -17,14 +17,14 @@
 //! const refusals = refusalsOfTheMode(run, mode);
 //! ```
 
-use crate::subvolume_arguments::MigrateMode;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_arguments::MigrateMode;
+use crate::subvolume::subvolume_preflight::{
     Refusal,
     remove_old_refusals,
     rollback_refusals,
 };
-use crate::subvolume_rollback_stage::stage_is_not_a_subvolume;
-use crate::subvolume_run::Run;
+use crate::subvolume::subvolume_rollback_stage::stage_is_not_a_subvolume;
+use crate::subvolume::subvolume_run::Run;
 
 /// Whether an unfinished rollback has already exchanged the trees back:
 /// the journal recorded `rollback-swap` beginning and the checkout is not a subvolume.

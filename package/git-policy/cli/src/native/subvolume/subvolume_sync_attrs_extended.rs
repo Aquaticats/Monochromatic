@@ -18,8 +18,8 @@
 //! for (const name of await listxattr(source)) await setxattr(copy, name, await getxattr(source, name));
 //! ```
 
-use crate::fs_primitive_error::c_path;
-use crate::subvolume_sync_attrs_losses::AttributeLosses;
+use crate::subvolume::fs_primitive_error::c_path;
+use crate::subvolume::subvolume_sync_attrs_losses::AttributeLosses;
 use std::collections::BTreeMap;
 use std::ffi::{
     CStr,

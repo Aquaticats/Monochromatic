@@ -20,7 +20,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
 };
@@ -315,12 +315,12 @@ pub fn raw_lines(
         let old_id: String = if change.old_id.is_empty() {
             zero_id.to_string()
         } else {
-            crate::repo_read_object::to_hex(change.old_id.as_slice())
+            crate::repo_read::repo_read_object::to_hex(change.old_id.as_slice())
         };
         let new_id: String = if change.new_id.is_empty() {
             zero_id.to_string()
         } else {
-            crate::repo_read_object::to_hex(change.new_id.as_slice())
+            crate::repo_read::repo_read_object::to_hex(change.new_id.as_slice())
         };
         out.extend_from_slice(
             format!(

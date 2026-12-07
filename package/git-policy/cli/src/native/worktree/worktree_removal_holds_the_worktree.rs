@@ -24,7 +24,7 @@
 //! confirm(held, registration);              // throws the reason the names are not the proven objects any more
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     handle_path,
     identity_at,
@@ -33,8 +33,8 @@ use crate::fs_beneath::{
     open_file_at,
     open_root,
 };
-use crate::worktree_path_failure_message::path_failure;
-use crate::worktree_remove_registry::Registration;
+use crate::worktree::worktree_path_failure_message::path_failure;
+use crate::worktree::worktree_remove_registry::Registration;
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::Read;

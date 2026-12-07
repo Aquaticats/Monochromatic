@@ -20,7 +20,7 @@ use super::fixtures::{
     dead_owner,
     place,
 };
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     WorktreeState,
     file_identity,
     worktree_path,
@@ -28,8 +28,8 @@ use crate::merge_isolation_changes::{
 };
 /// The judgement of one path,
 /// for the controls that build a changed path of their own.
-use crate::merge_isolation_recovery_steps::standing;
-use crate::test_support::{
+use crate::merge::merge_isolation_recovery_steps::standing;
+use crate::testing::test_support::{
     git,
     git_text,
 };
@@ -104,7 +104,7 @@ pub(super) fn judged_changes(world: &World) -> (Vec<Change>, Vec<Judged>) {
     let changes: Vec<Change> =
         merge_changes(&place, world.repo.as_path(), &intent).expect("the merge's changes");
     let records_file_modes: bool =
-        crate::merge_isolation_changes::the_repository_records_file_modes(
+        crate::merge::merge_isolation_changes::the_repository_records_file_modes(
             &place.git,
             world.repo.as_path(),
         );

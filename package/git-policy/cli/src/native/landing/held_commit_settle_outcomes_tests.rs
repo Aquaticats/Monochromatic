@@ -17,7 +17,7 @@ use super::{
     Settled,
     settled_words,
 };
-use crate::held_commit_record::Held;
+use crate::landing::held_commit_record::Held;
 use std::path::{
     Path,
     PathBuf,
@@ -49,7 +49,7 @@ fn held() -> Held {
         repository: PathBuf::from(REPOSITORY),
         common_dir: PathBuf::from("/home/a person/repo/.git"),
         git_dir: PathBuf::from("/home/a person/repo/.git"),
-        reference: crate::ref_name::RefName::from_text(BRANCH),
+        reference: crate::foundation::ref_name::RefName::from_text(BRANCH),
         old: String::from("28eee868fd46048086fa119276660a6900226510"),
         new: String::from(COMMIT),
         commits: vec![String::from(COMMIT)],

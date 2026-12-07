@@ -15,45 +15,45 @@
 //! await changesOf(...); configNeedsNative(snapshot); await pathspecFileFor(...); await normalized(...)
 //! ```
 
-use crate::capture_invocation::InvocationCapture;
-use crate::command_commit::CommitRegion;
-use crate::commit_conclusion::events_with_summary;
-use crate::commit_no_change::{
+use crate::command::command_commit::CommitRegion;
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_conclusion::events_with_summary;
+use crate::commit::commit_no_change::{
     NO_CHANGE_CODE,
     NO_CHANGE_CORE_ID,
     no_change_message,
 };
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
     failed,
 };
-use crate::config_snapshot::ConfigSnapshot;
-use crate::policy_events::PolicyEvent;
-use crate::private_index_request::{
+use crate::commit::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
-use crate::private_storage::write_private_file;
-use crate::service_land_follow::{
+use crate::config::config_snapshot::ConfigSnapshot;
+use crate::foundation::private_storage::write_private_file;
+use crate::landing::service_land_follow::{
     IndexPaths,
     update_index,
 };
-use crate::service_prepare_ready_shapes::Prepared;
-use crate::service_protocol::{
+use crate::landing::service_prepare_ready_shapes::Prepared;
+use crate::policy::policy_events::PolicyEvent;
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     MAX_CHANGES,
     is_object_name,
     is_plain_path,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     run_git_checked,
 };
-use crate::transaction_journal::AddedPath;
-use crate::worktree_completion::install_added_worktree_files;
+use crate::transaction::transaction_journal::AddedPath;
+use crate::worktree::worktree_completion::install_added_worktree_files;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -120,7 +120,7 @@ pub fn changes_of(
         } else {
             u32::from_str_radix(new_mode, 8).unwrap_or(0)
         };
-        let path: PathBuf = PathBuf::from(crate::path_bytes::os_from_path_bytes(named));
+        let path: PathBuf = PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(named));
         if !is_plain_path(path.as_path())
             || !ALLOWED_MODES.contains(&mode)
             || (!deletion && !is_object_name(new_name))
@@ -198,7 +198,7 @@ pub fn config_needs_native(snapshot: Option<&ConfigSnapshot>) -> bool {
             }
             continue;
         }
-        if crate::native_commit_configuration::is_native_commit_key(entry.key.as_str()) {
+        if crate::commit::native_commit_configuration::is_native_commit_key(entry.key.as_str()) {
             return true;
         }
     }
@@ -237,7 +237,7 @@ pub(crate) fn pathspec_file_for(
             cwd.join(named)
         }));
     }
-    let snapshot: PathBuf = scratch.join(crate::commit_index::PATHSPEC_INPUT_NAME);
+    let snapshot: PathBuf = scratch.join(crate::commit::commit_index::PATHSPEC_INPUT_NAME);
     write_private_file(snapshot.as_path(), standard_input.unwrap_or_default())?;
     return Ok(Some(snapshot));
 }
@@ -255,10 +255,10 @@ pub(crate) fn pathspec_file_for(
 /// ```
 fn names_a_file(
     arguments: &[OsString],
-    value: crate::command_options::OptionValue,
+    value: crate::command::command_options::OptionValue,
 ) -> PathBuf {
-    let bytes: &[u8] = crate::command_options_query::value_bytes(arguments, value);
-    return PathBuf::from(crate::path_bytes::os_from_path_bytes(bytes));
+    let bytes: &[u8] = crate::command::command_options_query::value_bytes(arguments, value);
+    return PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(bytes));
 }
 
 /// What:
@@ -291,7 +291,7 @@ pub(crate) fn the_pathspec_file(
     }
     return match pathspec_file_for(scratch, cwd, source.as_deref(), standard_input) {
         Ok(made) => Ok(made),
-        Err(error) => Err(crate::commit_transaction::failed(format!(
+        Err(error) => Err(crate::commit::commit_transaction::failed(format!(
             "reading the pathspec file failed: {error}"
         ))),
     };

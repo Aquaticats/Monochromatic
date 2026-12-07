@@ -12,7 +12,7 @@
 //! readAdd({ region: ['-b', 'feat/x', '../x'] }); // { branch: 'feat/x', operands: ['../x'] }
 //! ```
 
-use crate::rule_name_description_text::text_of;
+use crate::command::rule_name_description_text::text_of;
 use std::ffi::OsString;
 
 /// What:

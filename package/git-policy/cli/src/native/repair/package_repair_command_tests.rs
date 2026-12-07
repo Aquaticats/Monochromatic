@@ -9,8 +9,8 @@
 //! run in the named directory with the added variables.
 
 use super::*;
-use crate::test_support::executable;
-use crate::test_support::{
+use crate::testing::test_support::executable;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -55,7 +55,7 @@ fn finds_the_first_executable_in_search_order() {
         find_program(
             "tool",
             Some(search.as_os_str()),
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         Some(first.join("tool"))
     );
@@ -79,7 +79,7 @@ fn a_relative_search_entry_names_the_file_the_lookup_found() {
     let found: Option<PathBuf> = find_program(
         "tool",
         Some(std::ffi::OsStr::new("bin")),
-        &crate::start_directory::StartDirectory::at(root.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     );
     let named: PathBuf = found.expect("the program the relative entry names");
     assert!(
@@ -102,7 +102,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "absent",
             Some(search.as_os_str()),
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );
@@ -110,7 +110,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             Some(search.as_os_str()),
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );
@@ -118,7 +118,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             None,
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
         ),
         None
     );
@@ -642,7 +642,7 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
 fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
+    let child: Child = crate::testing::test_support::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let began: Instant = Instant::now();
     assert!(
@@ -670,7 +670,7 @@ fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
 #[test]
 fn a_leader_that_ends_is_reaped_within_the_budget() {
     let mut command: Command = Command::new("true");
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
+    let child: Child = crate::testing::test_support::spawn_owned(&mut command).expect("the leader");
     assert!(
         run_on_runtime(reap_within(child, Duration::from_secs(10)))
             .expect("the runtime runs the reaping")
@@ -689,7 +689,7 @@ fn a_leader_that_ends_is_reaped_within_the_budget() {
 fn output_past_the_snapshot_is_disclosed_to_the_person() {
     let root: PathBuf = fixture("runs-output-past-the-limit");
     let program: PathBuf = root.join("tool");
-    let too_much: usize = crate::output_capture::STEP_OUTPUT_LIMIT + 1024;
+    let too_much: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1024;
     executable(program.as_path(), format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\necho the-reason >&2\nexit {FAILING_STATUS}\n").as_bytes());
     let command: ToolCommand = ToolCommand {
         arguments: Vec::new(),
@@ -877,7 +877,7 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
         set: Vec::new(),
     };
     let (run, ticks): (ToolRun, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
             program.as_path(),
             &command,
             ToolLimits {
@@ -902,9 +902,9 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
 fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
+    let child: Child = crate::testing::test_support::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
-    let (reaped, ticks): (bool, u32) = crate::ticker_beside_a_wait::with_a_ticker_beside(
+    let (reaped, ticks): (bool, u32) = crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
         reap_within(child, Duration::from_millis(300)),
     );
     assert!(!reaped, "the leader had not ended");
@@ -1086,7 +1086,8 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
+    crate::repair::package_repair_start::HOLD_BEFORE_EXEC
+        .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let began: Instant = Instant::now();
     let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
         program.as_path(),
@@ -1100,7 +1101,7 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
     ))
     .expect("the runtime runs the tool");
     let waited: Duration = began.elapsed();
-    crate::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
+    crate::repair::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
     // The held child is this process's own, so the control can see it leave once the hold ends and the child execs.
     let held: Vec<i32> = children_of_this_process();
     assert!(
@@ -1179,7 +1180,8 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
+    crate::repair::package_repair_start::HOLD_BEFORE_EXEC
+        .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
         program.as_path(),
         &command,
@@ -1191,7 +1193,7 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
-    crate::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
+    crate::repair::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
     let ToolEnd::Failed(text) = &run.end else {
         panic!(
             "a start that gave no answer is a failure of the start, not {:?}",
@@ -1277,10 +1279,10 @@ fn a_child_the_run_never_took_is_stopped_with_the_group_it_leads() {
     let mut command: Command = Command::new(program.as_path());
     command.current_dir(&root).stdin(Stdio::null());
     let started: Child =
-        crate::test_support::spawn_owned(&mut command).expect("the fixture starts");
+        crate::testing::test_support::spawn_owned(&mut command).expect("the fixture starts");
     let leader: i32 = i32::try_from(started.id()).expect("a child number");
-    let kept: crate::package_repair_start::AChildNotYetTaken =
-        crate::package_repair_start::AChildNotYetTaken::new(started);
+    let kept: crate::repair::package_repair_start::AChildNotYetTaken =
+        crate::repair::package_repair_start::AChildNotYetTaken::new(started);
     let helper_pid: i32 = read_a_pid_within(helper.as_path());
     drop(kept);
     assert!(
@@ -1332,7 +1334,7 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::package_repair_start::HOLD_AFTER_THE_LET_GO
+    crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO
         .with(|seam| seam.set(Some(HELD_AFTER_THE_LET_GO)));
     let began: Instant = Instant::now();
     let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
@@ -1347,7 +1349,7 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
     ))
     .expect("the runtime runs the tool");
     let waited: Duration = began.elapsed();
-    crate::package_repair_start::HOLD_AFTER_THE_LET_GO.with(|seam| seam.set(None));
+    crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO.with(|seam| seam.set(None));
     assert!(
         waited < HELD_AFTER_THE_LET_GO,
         "the run waited {waited:?} for a start it bounds at {BRIEF_START:?}"
@@ -1451,11 +1453,11 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::package_repair_start::HOLD_AFTER_THE_START
+    crate::repair::package_repair_start::HOLD_AFTER_THE_START
         .with(|seam| seam.set(Some(AUDIT_HOLD_AFTER_THE_START)));
     // The tool writes its own number first, and the run does not give up on the child before that write landed: what the
     // control checks below is the scene it names, and never which of the two won a race.
-    crate::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
+    crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
         .with(|seam| *seam.borrow_mut() = Some(recorded.clone()));
     let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
         program.as_path(),
@@ -1468,8 +1470,9 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
-    crate::package_repair_start::HOLD_AFTER_THE_START.with(|seam| seam.set(None));
-    crate::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER.with(|seam| *seam.borrow_mut() = None);
+    crate::repair::package_repair_start::HOLD_AFTER_THE_START.with(|seam| seam.set(None));
+    crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
+        .with(|seam| *seam.borrow_mut() = None);
     let ToolEnd::Failed(text) = &run.end else {
         panic!(
             "a start that gave no answer is a failure of the start, not {:?}",

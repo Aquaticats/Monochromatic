@@ -25,7 +25,7 @@
 //! export const notHandedOver = (failure: ClientFailure): ClientFailure => ...;
 //! ```
 
-use crate::service_messages::ClientFailure;
+use crate::landing::service_messages::ClientFailure;
 
 /// What:
 ///  The failure for work that could not be handed to the commit service after the commit landed.
@@ -41,7 +41,7 @@ use crate::service_messages::ClientFailure;
 /// ```
 pub(crate) fn not_handed_over(failure: ClientFailure) -> ClientFailure {
     if let Some(worded) =
-        crate::service_messages_of_a_start_the_manager_did_not_finish::work_not_handed_over(
+        crate::landing::service_messages_of_a_start_the_manager_did_not_finish::work_not_handed_over(
             &failure,
         )
     {

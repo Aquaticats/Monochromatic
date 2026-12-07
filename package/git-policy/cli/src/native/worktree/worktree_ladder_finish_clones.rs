@@ -15,43 +15,43 @@
 //! const line = serveClones(source, fence, plan, bound, runGit, context); // throws the reason
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::parallel_budget::HostResources;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::diagnostic_log::warn;
-use crate::parallel_budget::HostResources;
-use crate::transaction_git::GitContext;
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,
 };
 #[cfg(feature = "measurement-routes")]
-use crate::worktree_clone::{
+use crate::worktree::worktree_clone::{
     Cloned,
     clone_tracked_files,
 };
-use crate::worktree_clone::{
+use crate::worktree::worktree_clone::{
     ClonedBytes,
     clone_tracked_bytes_beside,
     leftover_report,
 };
-use crate::worktree_clone_conversion_beside_the_clone::{
+use crate::worktree::worktree_clone_conversion_beside_the_clone::{
     fence_beside_the_clone,
     install_beside_the_clone,
 };
-use crate::worktree_clone_index::PendingIndex;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::{
-    GitRunner,
-    GitStatus,
-};
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_clone_index::PendingIndex;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_ladder_target::{
     Target,
     apply_difference_with_index,
     prepare_target,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
+};
 use std::path::Path;
 
 /// Import the tag every line of this folder's ladder work carries.
@@ -88,18 +88,18 @@ use crate::worktree::worktree_ladder_finish_binding::TAG;
 /// ```
 pub(super) fn serve_clones(
     source: &SnapshotSource,
-    fence: crate::worktree_clone_conversion_beside_the_clone::CloneFence,
+    fence: crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence,
     plan: &AddPlan,
     bound: &Bound,
     run_git: &mut dyn GitRunner,
     context: &GitContext,
-    entries: Option<Vec<crate::worktree_clean::StatEntry>>,
+    entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
 ) -> Result<String, String> {
     verify_association(bound)?;
     let target: Target = prepare_target(source, plan, context, bound)?;
     let (created, decided, pending): (
-        Vec<crate::worktree_clone::Created>,
-        crate::worktree_clone_conversion_fence::Fence,
+        Vec<crate::worktree::worktree_clone::Created>,
+        crate::worktree::worktree_clone_conversion_fence::Fence,
         Option<PendingIndex>,
     ) = clone_with_the_fence((
         source,
@@ -136,11 +136,12 @@ pub(super) fn serve_clones(
             // fallback runs against that file and removes what the target tree lacks by itself.
             return Err(reason);
         };
-        let settled: GitStatus = crate::worktree_ladder_finish_git_checkout::checkout_like_git_with(
-            (plan, bound, run_git),
-            Some(waits.path_in()),
-            true,
-        );
+        let settled: GitStatus =
+            crate::worktree::worktree_ladder_finish_git_checkout::checkout_like_git_with(
+                (plan, bound, run_git),
+                Some(waits.path_in()),
+                true,
+            );
         if !settled.succeeded() {
             warn(
                 TAG,
@@ -160,14 +161,14 @@ pub(super) fn serve_clones(
         let write_entered: bool = begin_step("writeConversions");
         let written: Result<(), String> = match pending.as_ref().map(|held| return held.path_in()) {
             Some(index) => {
-                crate::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+                crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
                     (target.admin.as_path(), plan.destination.as_path(), context),
                     index,
                     decided.git_writes.as_slice(),
                     source.clean.hash_length,
                 )
             }
-            None => crate::worktree_clone_conversion_fence::write_through_git(
+            None => crate::worktree::worktree_clone_conversion_fence::write_through_git(
                 target.admin.as_path(),
                 plan.destination.as_path(),
                 context,
@@ -217,27 +218,29 @@ pub(super) fn serve_clones(
 pub(super) fn clone_with_the_fence(
     (source, fence, admin_path, bound, context, entries): (
         &SnapshotSource,
-        crate::worktree_clone_conversion_beside_the_clone::CloneFence,
+        crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence,
         &Path,
         &Bound,
         &GitContext,
-        Option<Vec<crate::worktree_clean::StatEntry>>,
+        Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
     )
 ) -> Result<
     (
-        Vec<crate::worktree_clone::Created>,
-        crate::worktree_clone_conversion_fence::Fence,
+        Vec<crate::worktree::worktree_clone::Created>,
+        crate::worktree::worktree_clone_conversion_fence::Fence,
         Option<PendingIndex>,
     ),
     String,
 > {
     return match fence {
         #[cfg(feature = "measurement-routes")]
-        crate::worktree_clone_conversion_beside_the_clone::CloneFence::BeforeTheClone(decided) => {
+        crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence::BeforeTheClone(
+            decided,
+        ) => {
             let cloned: Cloned = clone_tracked_files(source, &bound.destination, &bound.admin)?;
             Ok((cloned.into_created(), decided, None))
         }
-        crate::worktree_clone_conversion_beside_the_clone::CloneFence::Beside(held) => {
+        crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence::Beside(held) => {
             // What:
             //  A source with uncommitted changes clones the paths its proof settles and lets Git write the rest.
             // Why:
@@ -245,8 +248,8 @@ pub(super) fn clone_with_the_fence(
             //  installs it under the fence's waiting name itself; the copies, the fence beside them and the write step
             //  after the tree difference are the whole rung's own.
             if source.dirty.is_some() {
-                let part = crate::worktree_clone_partial::clone_the_unchanged(
-                    crate::worktree_clone_partial::PartialClone {
+                let part = crate::worktree::worktree_clone_partial::clone_the_unchanged(
+                    crate::worktree::worktree_clone_partial::PartialClone {
                         context,
                         source,
                         entries,
@@ -258,8 +261,8 @@ pub(super) fn clone_with_the_fence(
                     },
                 );
                 let (cloned, decided, pending): (
-                    crate::worktree_clone_partial::PartCloned,
-                    crate::worktree_clone_conversion_fence::Fence,
+                    crate::worktree::worktree_clone_partial::PartCloned,
+                    crate::worktree::worktree_clone_conversion_fence::Fence,
                     PendingIndex,
                 ) = part?;
                 return Ok((cloned.created, decided, Some(pending)));
@@ -267,7 +270,7 @@ pub(super) fn clone_with_the_fence(
             let beside_entered: bool = begin_step("conversionBesideTheClone");
             let (cloned, answered): (
                 ClonedBytes,
-                Option<Result<crate::worktree_clone_conversion_fence::Fence, String>>,
+                Option<Result<crate::worktree::worktree_clone_conversion_fence::Fence, String>>,
             ) = clone_tracked_bytes_beside(
                 source,
                 entries,
@@ -277,7 +280,7 @@ pub(super) fn clone_with_the_fence(
             end_step(beside_entered);
             // A fence's reason, or a pool that would not run it, ends the rung here before any index exists: Git's own
             // checkout writes the worktree.
-            let decided: crate::worktree_clone_conversion_fence::Fence = match answered {
+            let decided: crate::worktree::worktree_clone_conversion_fence::Fence = match answered {
                 Some(Ok(decided)) => decided,
                 Some(Err(reason)) => return Err(reason),
                 None => return Err(String::from("the fence beside the copies answered nothing")),

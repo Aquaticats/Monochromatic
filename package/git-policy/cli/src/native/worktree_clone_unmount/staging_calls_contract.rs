@@ -17,7 +17,7 @@
 //! ```
 
 use super::staging_call_words::StagingCallRefusal;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

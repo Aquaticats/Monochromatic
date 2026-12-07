@@ -21,30 +21,30 @@
 
 /// How the command ended,
 ///  which a stop names the route of.
-use crate::commit_command_input::CommitEnding;
+use crate::commit::commit_command_input::CommitEnding;
 /// Why the commit did not land,
 /// by the route that stopped it.
-use crate::commit_stop_reason::reason_of_stop;
+use crate::commit::commit_stop_reason::reason_of_stop;
 /// The record of where the commit spent its time,
 ///  which a stop states its reason in.
-use crate::commit_timing::CommitTiming;
+use crate::commit::commit_timing::CommitTiming;
 /// What a transaction stopped with.
-use crate::commit_transaction::TransactionStop;
-use crate::policy_events::{
+use crate::commit::commit_transaction::TransactionStop;
+/// Standard error as a stream whose whole lines a thread of their own writes,
+/// and the writer that counts the time they took.
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
+use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
+/// The sentences a refused request is rendered with.
+use crate::landing::service_messages::render;
+use crate::policy::policy_events::{
     EngineFailureHint,
     PolicyEvent,
     render_policy_events,
 };
-use crate::policy_trigger::Trigger;
-/// The sentences a refused request is rendered with.
-use crate::service_messages::render;
-/// Standard error as a stream whose whole lines a thread of their own writes,
-/// and the writer that counts the time they took.
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
-};
-use crate::time_spent_outside_the_phases::MeasuredStandardError;
+use crate::policy::policy_trigger::Trigger;
 /// `Write` is the trait whose `write_all` and `flush` the counted stream answers.
 use std::io::Write;
 
@@ -114,7 +114,7 @@ pub(crate) fn report_stop(
     //  did not land names the route that stopped it and not only the status it returned (`commit_stop_reason.rs`).
     timing.stop = Some(reason_of_stop(
         &stop,
-        crate::git_step_failure::drain_failed_step(),
+        crate::commit::git_step_failure::drain_failed_step(),
     ));
     match stop {
         TransactionStop::NativeExit(code) => {
@@ -152,7 +152,7 @@ pub(crate) fn report_stop(
         } => {
             write_stderr(format!("{message}\n").as_str());
             return CommitEnding {
-                code: crate::forwarding::SIGNAL_EXIT_BASE + signal,
+                code: crate::invocation::forwarding::SIGNAL_EXIT_BASE + signal,
                 signal: Some(signal),
             };
         }

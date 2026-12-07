@@ -29,11 +29,11 @@
 
 /// Where the plain push goes,
 /// as `auto_push_destination` decides it.
-use crate::auto_push_destination::Destination;
+use crate::push::auto_push_destination::Destination;
 /// The push's own status and text,
 /// which a reconcile run answers with,
 /// and the failures a run can stop on.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     SingleFlightError,
 };
@@ -132,7 +132,8 @@ pub(crate) struct Wording {
 /// ```
 pub(crate) fn wording_of(plan: &Reconcile) -> Wording {
     let label: &str = plan.label.as_str();
-    let line_prefix: String = crate::auto_push_reconcile_basics_and_limits::run_line_prefix(label);
+    let line_prefix: String =
+        crate::push::auto_push_reconcile_basics_and_limits::run_line_prefix(label);
     let failed_prefix: String = format!("{line_prefix}not published: ");
     let short: String = plan
         .destination

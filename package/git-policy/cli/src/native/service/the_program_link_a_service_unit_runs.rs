@@ -36,8 +36,8 @@
 //! pointItAtThisRelease(server); // the link is server.runtimeDir's program link, pointed at server.program
 //! ```
 
-use crate::service_instance::program_link;
-use crate::service_server_start_what_a_start_needs::ServerToStart;
+use crate::service::service_instance::program_link;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use std::path::{
     Path,
     PathBuf,
@@ -121,7 +121,7 @@ pub(crate) fn point_the_program_link_at(
     return match point_it(link.as_path(), program) {
         Ok(()) => Some(link),
         Err(refused) => {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!(
                     "the program link {} that a commit service unit's ExecStart= names cannot be pointed at this release's \
@@ -175,7 +175,7 @@ fn point_it(
 ) -> std::io::Result<()> {
     let beside: PathBuf = link.with_file_name(format!(
         ".{}.{}",
-        crate::service_instance::PROGRAM_LINK,
+        crate::service::service_instance::PROGRAM_LINK,
         std::process::id()
     ));
     std::os::unix::fs::symlink(program, beside.as_path())?;

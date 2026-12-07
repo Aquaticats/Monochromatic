@@ -6,13 +6,13 @@
 //! and a command line that cannot be read names its process.
 
 use super::*;
-use crate::scan_awaited_under_a_ceiling::scan_under_ceiling;
-use crate::test_support::{
+use crate::landing::scan_awaited_under_a_ceiling::scan_under_ceiling;
+use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::ticker_beside_a_wait::with_a_ticker_beside;
-use crate::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 
 /// How long the scan of a control takes.
 const SLOW_SCAN: Duration = Duration::from_millis(150);

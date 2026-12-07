@@ -14,21 +14,21 @@
 //! including the container gate's tmpfs fixture root.
 
 use super::*;
-use crate::fs_kind::FilesystemKind;
-use crate::subvolume_arguments::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::subvolume_arguments::{
     MIGRATE_RISK_NOTICE,
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight::{
     Layout,
     layout_of,
 };
-use crate::subvolume_run::Run;
-use crate::subvolume_sync_attrs::make_fifo;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_run::Run;
+use crate::subvolume::subvolume_sync_attrs::make_fifo;
+use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,
     checkout_with_worktree,
@@ -37,7 +37,7 @@ use crate::subvolume_test_support::{
     migrate_arguments,
     run_command,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_text,
     remove,
@@ -562,7 +562,7 @@ fn the_nested_worktree_switch_keeps_worktrees_ordinary() {
 #[test]
 fn a_process_inside_the_checkout_is_named_in_the_warning() {
     let (parent, root) = checkout_with_worktree("migrate-process-warning");
-    let mut child: std::process::Child = crate::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sleep")
             .arg("60")
             .current_dir(root.as_path()),
@@ -767,7 +767,7 @@ fn a_run_says_the_risk_once_before_it_changes_anything() {
     assert_eq!(
         said(
             lines.as_slice(),
-            crate::worktree_convert_arguments::RISK_NOTICE
+            crate::worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "the conversion's notice is not this command's: {lines:#?}"
@@ -841,7 +841,7 @@ fn the_deleting_modes_say_the_risk_once() {
     assert_eq!(
         said(
             rollback_lines.as_slice(),
-            crate::worktree_convert_arguments::RISK_NOTICE
+            crate::worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "{rollback_lines:#?}"
@@ -871,7 +871,7 @@ fn the_deleting_modes_say_the_risk_once() {
     assert_eq!(
         said(
             remove_lines.as_slice(),
-            crate::worktree_convert_arguments::RISK_NOTICE
+            crate::worktree::worktree_convert_arguments::RISK_NOTICE
         ),
         0,
         "{remove_lines:#?}"
@@ -895,7 +895,7 @@ fn a_named_pipe_where_the_unreadable_list_belongs_ends_the_run_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let layout: Layout = layout_of(root.as_path()).expect("layout");
     make_fifo(layout.unreadable_path.as_path(), 0o600).expect("named pipe");
-    let read = crate::test_support::finished_within(move || {
+    let read = crate::testing::test_support::finished_within(move || {
         let inside: Layout = layout_of(root.as_path()).expect("layout");
         let platform: PlainPlatform = PlainPlatform::new();
         let mut say = |_text: &str| {};
@@ -991,7 +991,7 @@ fn record_the_creation_without_the_stage(journal: &Path) {
         .get_mut("values")
         .and_then(serde_json::Value::as_object_mut)
         .expect("the journal records values");
-    let identity = values.remove(crate::subvolume_journal::STAGE_ROOT);
+    let identity = values.remove(crate::subvolume::subvolume_journal::STAGE_ROOT);
     assert!(
         identity.is_some(),
         "the control starts from a journal that records the stage"

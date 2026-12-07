@@ -50,11 +50,11 @@
 //! const theNote = noteForTheNextServiceWithin(ceiling, store, instance, gitDir);
 //! ```
 
-use crate::service_claim_watch::note_for_the_next_service;
-use crate::work_awaited_within_a_ceiling::{
+use crate::foundation::work_awaited_within_a_ceiling::{
     TheAnswerOfAThreadOfWork,
     work_within_reporting,
 };
+use crate::landing::service_claim_watch::note_for_the_next_service;
 use std::path::{
     Path,
     PathBuf,

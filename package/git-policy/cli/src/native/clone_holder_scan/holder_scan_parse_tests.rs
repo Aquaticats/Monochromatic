@@ -22,8 +22,10 @@
 use super::super::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
 use super::super::holder_scan_refusals::HolderScanRefusal;
-use super::super::incomplete_reads::IncompleteRead;
-use super::super::incomplete_reads::REFUSED_LINKS_PAST_THE_BOUND_WORD;
+use super::super::incomplete_reads::{
+    IncompleteRead,
+    REFUSED_LINKS_PAST_THE_BOUND_WORD,
+};
 use super::super::namespace_holder::NamespaceHolder;
 use super::parse_holder_scan;
 use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;

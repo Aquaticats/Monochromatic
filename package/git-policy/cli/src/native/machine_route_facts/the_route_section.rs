@@ -40,14 +40,14 @@ use super::the_machines_route_facts::{
 use super::the_route_places::TheRoutePlaces;
 /// One check and its answer,
 /// which `line` spells as the report prints it.
-use crate::doctor_zfs_route::check_outcome::CheckReport;
+use crate::health::doctor_zfs_route::check_outcome::CheckReport;
 /// Every check's answer from one set of facts,
 /// in the order the design prints them.
-use crate::doctor_zfs_route::route_checks::route_checks;
+use crate::health::doctor_zfs_route::route_checks::route_checks;
 /// The removal of the two known staging forms,
 /// its request,
 /// its answer and its refusal.
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     StagingRemoval,
     StagingRemovalRefusal,
     StagingRemovalRequest,

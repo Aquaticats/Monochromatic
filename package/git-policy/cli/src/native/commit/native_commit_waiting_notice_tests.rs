@@ -7,18 +7,18 @@
 //! prints nothing.
 
 use super::*;
-use crate::native_commit_waiting_notice_watch::LOOK_INTERVAL;
-use crate::process_tree::ProcessUse;
-use crate::scratch_step_ceiling_stop::{
+use crate::commit::native_commit_waiting_notice_watch::LOOK_INTERVAL;
+use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,
     ceiling_came,
 };
-use crate::scratch_step_look_below::look_below;
-use crate::scratch_step_programs_below::{
+use crate::commit::scratch_step_look_below::look_below;
+use crate::commit::scratch_step_programs_below::{
     SeenBelow,
     credit_between_looks,
     seen_below,
 };
+use crate::process::process_tree::ProcessUse;
 
 /// The words of a command line as the notice reads them.
 fn words(text: &[&str]) -> Vec<OsString> {
@@ -72,7 +72,7 @@ fn take_the_windows_a_notice_control_reads() -> (
     std::sync::MutexGuard<'static, ()>,
 ) {
     let looks: std::sync::MutexGuard<'static, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let notice: std::sync::MutexGuard<'static, ()> = the_controls_window::take_the_window();
     // The look's guard is held by the answer, so it is let go only when the answer is.
     return (looks, notice);
@@ -144,8 +144,10 @@ fn a_commit_that_opens_an_editor_prints_nothing() {
 /// which stands for the `git commit` of the step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("120"))
-        .expect("a long-running child");
+    return crate::testing::test_support::spawn_owned(
+        std::process::Command::new("sleep").arg("120"),
+    )
+    .expect("a long-running child");
 }
 
 /// The number of a child,
@@ -319,9 +321,9 @@ fn a_step_that_appeared_after_the_ceiling_look_is_still_stopped() {
 /// The entry the notice kept for the program `name`,
 /// or a failure that names what it kept instead.
 fn kept_below<'kept>(
-    below: &'kept [crate::scratch_commit_step::SeenProgram],
+    below: &'kept [crate::commit::scratch_commit_step::SeenProgram],
     name: &str,
-) -> &'kept crate::scratch_commit_step::SeenProgram {
+) -> &'kept crate::commit::scratch_commit_step::SeenProgram {
     for program in below {
         if program.name == name {
             return program;
@@ -417,7 +419,7 @@ fn the_notice_reports_the_programs_that_ran_below_the_step() {
          {A_STATE_BOUND:?}: {seen:?}"
     );
     assert_eq!(seen.stopped_after, None, "the ceiling never came: {seen:?}");
-    let found: &crate::scratch_commit_step::SeenProgram =
+    let found: &crate::commit::scratch_commit_step::SeenProgram =
         kept_below(seen.below.as_slice(), "sleep");
     // What: The intervals the record's own counts prove it watched the sleep for.
     // Why:  Every interval between two looks is at least `LOOK_INTERVAL` and the stretch planted above,
@@ -478,7 +480,7 @@ fn the_same_program_must_be_seen_at_both_looks_to_be_credited() {
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::scratch_commit_step::SeenProgram =
+    let kept: &crate::commit::scratch_commit_step::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,
@@ -507,7 +509,7 @@ fn a_program_that_takes_another_place_between_looks_is_credited_only_from_its_ow
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::scratch_commit_step::SeenProgram =
+    let kept: &crate::commit::scratch_commit_step::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,
@@ -536,7 +538,7 @@ fn a_program_seen_once_is_kept_with_a_zero_lower_bound() {
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::scratch_commit_step::SeenProgram =
+    let kept: &crate::commit::scratch_commit_step::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,
@@ -560,25 +562,26 @@ fn a_program_seen_once_is_kept_with_a_zero_lower_bound() {
 /// and no other test of the run opens under it.
 #[test]
 fn a_look_that_could_not_be_made_keeps_the_ceiling_armed() {
-    if !crate::descriptor_limit_child_test_support::this_process_is_the_child() {
-        crate::descriptor_limit_child_test_support::started_this_test_in_a_child(
+    if !crate::testing::descriptor_limit_child_test_support::this_process_is_the_child() {
+        crate::testing::descriptor_limit_child_test_support::started_this_test_in_a_child(
             module_path!(),
             "a_look_that_could_not_be_made_keeps_the_ceiling_armed",
             None,
         );
         return;
     }
-    let baseline: usize = crate::test_support::open_descriptors();
-    let before: rustix::process::Rlimit =
-        crate::test_support::set_soft_limit(u64::try_from(baseline).expect("a count") + 16);
-    let held: Vec<std::fs::File> = crate::test_support::leave_free(0);
+    let baseline: usize = crate::testing::test_support::open_descriptors();
+    let before: rustix::process::Rlimit = crate::testing::test_support::set_soft_limit(
+        u64::try_from(baseline).expect("a count") + 16,
+    );
+    let held: Vec<std::fs::File> = crate::testing::test_support::leave_free(0);
     let own: i32 = i32::try_from(std::process::id()).unwrap_or(0);
     let look: Option<Vec<(i32, ProcessUse)>> = look_below(own);
     let watched: ChildNumber = ChildNumber::not_started_pinned();
     watched.publish(own);
     let came: CeilingCame = ceiling_came(&watched).came;
     drop(held);
-    crate::test_support::restore_limit(before);
+    crate::testing::test_support::restore_limit(before);
     assert!(
         look.is_none(),
         "the look was made with no descriptor left free: {look:?}"
@@ -639,8 +642,8 @@ const A_CEILING_ALREADY_COME: Duration = Duration::from_millis(1);
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 fn a_step_is_still_stopped_after_a_look_that_could_not_be_made() {
-    if !crate::descriptor_limit_child_test_support::this_process_is_the_child() {
-        crate::descriptor_limit_child_test_support::started_this_test_in_a_child(
+    if !crate::testing::descriptor_limit_child_test_support::this_process_is_the_child() {
+        crate::testing::descriptor_limit_child_test_support::started_this_test_in_a_child(
             module_path!(),
             "a_step_is_still_stopped_after_a_look_that_could_not_be_made",
             None,
@@ -667,10 +670,11 @@ fn a_step_is_still_stopped_after_a_look_that_could_not_be_made() {
         "no look found the step within {A_STATE_BOUND:?}, so the ceiling was never armed"
     );
     // The ceiling comes now, and `/proc` cannot be read at all, so the look that carries it out fails.
-    let baseline: usize = crate::test_support::open_descriptors();
-    let before: rustix::process::Rlimit =
-        crate::test_support::set_soft_limit(u64::try_from(baseline).expect("a count") + 16);
-    let held: Vec<std::fs::File> = crate::test_support::leave_free(0);
+    let baseline: usize = crate::testing::test_support::open_descriptors();
+    let before: rustix::process::Rlimit = crate::testing::test_support::set_soft_limit(
+        u64::try_from(baseline).expect("a count") + 16,
+    );
+    let held: Vec<std::fs::File> = crate::testing::test_support::leave_free(0);
     assert!(
         std::fs::read_dir("/proc").is_err(),
         "the window this control makes is not blind: `/proc` was read with no descriptor left free"
@@ -678,7 +682,7 @@ fn a_step_is_still_stopped_after_a_look_that_could_not_be_made() {
     the_controls_window::plant_the_ceiling(A_CEILING_ALREADY_COME);
     let ended: Option<i32> = ended_by_signal(&mut step);
     drop(held);
-    crate::test_support::restore_limit(before);
+    crate::testing::test_support::restore_limit(before);
     let seen: ScratchStepFacts = notice.finish();
     if step.try_wait().expect("status").is_none() {
         step.kill().expect("cleanup");
@@ -730,7 +734,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 /// A child of this process that is nobody's step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn a_process_beside_the_step() -> std::process::Child {
-    return crate::test_support::spawn_owned(
+    return crate::testing::test_support::spawn_owned(
         std::process::Command::new("sleep")
             .arg("600")
             .stdin(std::process::Stdio::null()),
@@ -1126,7 +1130,7 @@ fn the_ceiling_stands_aside_for_a_step_the_kernel_holds() {
         ceiling: A_CEILING_A_STEP_OUTLASTS,
         sink: Box::new(sink.clone()),
     });
-    crate::scratch_step_look_below::the_controls_window::the_kernel_holds(
+    crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
         step_number(&step),
         "git",
     );
@@ -1195,7 +1199,7 @@ fn the_ceiling_that_stood_aside_prints_no_line_of_its_own() {
         ceiling: A_CEILING_A_STEP_OUTLASTS,
         sink: Box::new(sink.clone()),
     });
-    crate::scratch_step_look_below::the_controls_window::the_kernel_holds(
+    crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
         step_number(&step),
         "git",
     );

@@ -20,23 +20,23 @@
 
 /// What:
 ///  The one Git start of a private-index step.
-use crate::commit_index_private_git::private_git;
+use crate::commit::commit_index_private_git::private_git;
 /// The failure this file's refusal is,
 /// with the words a person reads at its end.
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
 /// One required Git start,
 /// its request builder and the failure text.
-use crate::private_index_request::indexed_request;
+use crate::commit::private_index_request::indexed_request;
 /// The sentence a failure says about the person's own work when nothing in the repository changed.
-use crate::service_messages::NOTHING_CHANGED_AND_THE_STAGED_WORK;
+use crate::landing::service_messages::NOTHING_CHANGED_AND_THE_STAGED_WORK;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the failure it reports,
 ///  the output it prints and the start that requires success.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

@@ -17,31 +17,36 @@
 //! ```
 #![cfg(unix)]
 
-use crate::bounded_push::{
-    Patience,
-    STOPPED_EXIT_CODE,
-    run_bounded_push,
-};
-use crate::child_watch::WatchTerms;
-use crate::child_watch_one_shot_run::output_watched;
-use crate::child_watch_step_bounds_and_errors::StepBound;
-use crate::process_tree::TreeMember;
-use crate::push_limit_held_for_an_ordering::{
-    LimitHeldForAnOrdering,
-    LimitHoldGuard,
-    hold_limit_for_an_ordering,
-};
-use crate::stale_ref_lock_names::{
+use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
 };
-use crate::stop_waits_while_a_member_cannot_be_interrupted::{
+use crate::process::process_tree::TreeMember;
+use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
     ControlRules,
     RulesGuard,
     STOP_CEILING,
     rules_for_this_thread,
 };
-use crate::test_support::{
+use crate::push::bounded_push::{
+    Patience,
+    STOPPED_EXIT_CODE,
+    run_bounded_push,
+};
+use crate::push::child_watch::WatchTerms;
+use crate::push::child_watch_one_shot_run::output_watched;
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use crate::push::push_limit_held_for_an_ordering::{
+    LimitHeldForAnOrdering,
+    LimitHoldGuard,
+    hold_limit_for_an_ordering,
+};
+use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::strace_the_controls_run_under::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
@@ -50,11 +55,6 @@ use crate::test_support::{
     scratch_environment,
     while_test_lives,
 };
-use crate::testing::strace_the_controls_run_under::{
-    strace_available_or_acknowledged,
-    strace_program,
-};
-use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::cell::Cell;
 use std::os::unix::process::CommandExt;
 use std::path::{
@@ -511,8 +511,9 @@ fn held_before_the_pid_file_goes(
     hold: Duration,
 ) -> String {
     let microseconds: u128 = hold.as_micros();
-    let quoted: String =
-        crate::shell_quote::shell_quote(crate::path_bytes::argument_bytes(tracer.as_os_str()));
+    let quoted: String = crate::worktree::shell_quote::shell_quote(
+        crate::policy::path_bytes::argument_bytes(tracer.as_os_str()),
+    );
     return format!(
         "{quoted} -f -o /dev/null --kill-on-exit -P \"$PID_FILE\" -e trace=unlink,unlinkat \
          -e inject=unlink:delay_exit={microseconds}:when=1 -e inject=unlinkat:delay_exit={microseconds}:when=1 /usr/bin/git"
@@ -579,7 +580,7 @@ fn holder(
     //  (`a_stall_stop_of_an_unresponsive_holder_leaves_the_lock_it_cannot_prove`, measured 2026-11-11).
     let lives: String = while_test_lives(stage.root.as_path());
     let watcher: PathBuf = stage.root.join("hold-the-pipe-open.sh");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         watcher.as_path(),
         format!("#!/bin/sh\nwhile {lives}; do sleep 0.1; done\n").as_bytes(),
     );
@@ -589,7 +590,7 @@ fn holder(
         }
         Holder::HeldPastTheStopGrace => held_before_the_pid_file_goes(
             the_tracer().as_path(),
-            2 * crate::bounded_push::STOP_GRACE,
+            2 * crate::push::bounded_push::STOP_GRACE,
         ),
         Holder::Responsive | Holder::Unresponsive => String::from("/usr/bin/git"),
     };
@@ -928,14 +929,14 @@ fn watched_step(
     let mut command: Command = holder(&stage, kind);
     let terms: WatchTerms = WatchTerms {
         limit: HOLD_DEADLINE,
-        cadence: crate::wait_progress::Cadence {
+        cadence: crate::push::wait_progress::Cadence {
             grace: HOLD_DEADLINE,
             interval: HOLD_DEADLINE,
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
     };
     let ended = output_watched(
         &mut command,
@@ -1176,14 +1177,14 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         .env("MARKER", marker.as_os_str());
     let terms: WatchTerms = WatchTerms {
         limit: Duration::from_millis(500),
-        cadence: crate::wait_progress::Cadence {
+        cadence: crate::push::wait_progress::Cadence {
             grace: Duration::from_millis(500),
             interval: Duration::from_millis(500),
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
     };
     let ended = output_watched(
         &mut command,

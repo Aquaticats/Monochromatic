@@ -16,12 +16,12 @@
 //! // worktree-copy/repository-path.ts: the byte-level path rules of the copy.
 //! ```
 
-use crate::json_record::quote;
-use crate::path_bytes::{
+use crate::foundation::json_record::quote;
+use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_message_text,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::cmp::Ordering;
 use std::path::{
     Path,

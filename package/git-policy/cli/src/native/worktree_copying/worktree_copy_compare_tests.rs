@@ -1,17 +1,17 @@
 //! Entry comparison and source-stability checks on real filesystem trees.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     collect_entry_manifest,
     retained_mode,
     stamp_of,
 };
-use crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
 
 /// A file length that spans two comparison chunks with a short last chunk.
 const LARGE_LENGTH: usize = 64 * 1_024 + 17;
@@ -23,9 +23,10 @@ fn entry_of(
     kind: EntryKind,
     relative_path: &[u8],
 ) -> WorktreeCopyEntry {
-    let metadata: std::fs::Metadata =
-        std::fs::symlink_metadata(root.join(crate::path_bytes::os_from_path_bytes(relative_path)))
-            .expect("metadata");
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(
+        root.join(crate::policy::path_bytes::os_from_path_bytes(relative_path)),
+    )
+    .expect("metadata");
     return WorktreeCopyEntry {
         kind,
         mode: retained_mode(&metadata),
@@ -174,7 +175,7 @@ fn unchanged_source_passes_final_check() {
 /// issue 6477).
 #[test]
 fn the_source_walk_takes_a_place_of_the_processs_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_source_walk_takes_a_place_of_the_processs_bound",
         || {
@@ -186,7 +187,7 @@ fn the_source_walk_takes_a_place_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::parallel_test_support::hold_the_only_place();
+            ) = crate::testing::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("compare-the-bound");
             let source: PathBuf = root.join("source");
             std::fs::create_dir_all(source.join("cache")).expect("cache");
@@ -208,7 +209,7 @@ fn the_source_walk_takes_a_place_of_the_processs_bound() {
             .expect("unchanged");
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  source's walk reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so the source's walk took no place of the process's bound"
@@ -520,7 +521,7 @@ fn a_replaced_source_file_fails_the_final_check() {
 /// a child that is refused every thread.
 #[test]
 fn the_final_check_where_no_thread_can_start_walks_in_turn() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "the_final_check_where_no_thread_can_start_walks_in_turn",
         || {
@@ -589,8 +590,8 @@ fn a_pipe_that_replaces_a_source_file_is_a_difference_not_a_wait() {
     let compared_stage: PathBuf = stage.clone();
     let compared_entry: WorktreeCopyEntry = staged.clone();
     let answered: Option<Result<bool, WorktreeCopyError>> =
-        crate::parallel_test_support::finished_within_at(
-            crate::parallel_test_support::PATIENCE,
+        crate::testing::parallel_test_support::finished_within_at(
+            crate::testing::parallel_test_support::PATIENCE,
             move || {
                 return entry_matches(
                     compared_source.as_path(),

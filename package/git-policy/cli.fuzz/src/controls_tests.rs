@@ -44,13 +44,13 @@ use crate::control_tables::{
     CONTROL_TOKENS,
     WRAPPER_SPELLINGS,
 };
-use git_policy_cli::policy_registry::POLICY_REGISTRY;
-use git_policy_cli::wrapper_controls::{
+use git_policy_cli::policy::policy_registry::POLICY_REGISTRY;
+use git_policy_cli::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,
     control_meaning,
     is_escaped,
 };
-use git_policy_cli::wrapper_invocation::{
+use git_policy_cli::invocation::wrapper_invocation::{
     RegionReading,
     StrippedInvocation,
     strip_wrapper_controls,

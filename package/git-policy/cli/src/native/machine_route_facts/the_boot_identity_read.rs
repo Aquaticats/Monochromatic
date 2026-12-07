@@ -26,7 +26,7 @@ use super::the_route_places::TheRoutePlaces;
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };

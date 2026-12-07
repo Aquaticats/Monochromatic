@@ -16,9 +16,9 @@
 //! ```ts
 //! type LandTiming = { lockWait: number; objects: number; journal: number; refUpdate: number; indexUpdate: number; attempts: number; readsSplit: ReadSplit };
 //! ```
-use crate::service_durable_syncs::SyncFigure;
-use crate::service_index_found::WaitNotes;
-use crate::transaction_step_durations::StepFigure;
+use crate::landing::service_durable_syncs::SyncFigure;
+use crate::landing::service_index_found::WaitNotes;
+use crate::transaction::transaction_step_durations::StepFigure;
 use std::path::Path;
 use std::time::{
     Duration,

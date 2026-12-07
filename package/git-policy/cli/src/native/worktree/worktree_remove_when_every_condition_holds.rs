@@ -25,7 +25,7 @@
 //! async function removeWith(operations: RemoveOperations, request: RemoveRequest): Promise<RemoveOutcome>;
 //! ```
 
-// What:     `use crate::diagnostic_log::{debug, warn};` imports the two log sinks
+// What:     `use crate::foundation::diagnostic_log::{debug, warn};` imports the two log sinks
 //           this file writes to.
 // Why:      A check that leaves the removal to Git is a debug line, and a report the
 //           person must read is a warning.
@@ -34,11 +34,11 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-// What:     `use crate::fs_beneath::handle_path;` imports the path of a directory this
+// What:     `use crate::subvolume::fs_beneath::handle_path;` imports the path of a directory this
 //           removal holds open, taken from the descriptor rather than from a name.
 // Why:      The clear of the pools ahead of an add acts on the held administrative
 //           directory, so it cannot be pointed at another one by a rename.
@@ -47,8 +47,8 @@ use crate::diagnostic_log::{
 // ```ts
 // import { handlePath } from '../fs_beneath';
 // ```
-use crate::fs_beneath::handle_path;
-// What:     `use crate::subvolume_remove_walk::Boundary;` imports the record of one
+use crate::subvolume::fs_beneath::handle_path;
+// What:     `use crate::subvolume::subvolume_remove_walk::Boundary;` imports the record of one
 //           subvolume or mount point found below a directory.
 // Why:      A volume this program did not make below the worktree decides whether the
 //           removal goes around it.
@@ -57,8 +57,8 @@ use crate::fs_beneath::handle_path;
 // ```ts
 // import { type Boundary } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume_remove_walk::Boundary;
-// What:     `use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
+use crate::subvolume::subvolume_remove_walk::Boundary;
+// What:     `use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
 //           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this removal empties after the
 //           destroy, so they go first.
@@ -67,8 +67,8 @@ use crate::subvolume_remove_walk::Boundary;
 // ```ts
 // import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
-use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
-// What:     `use crate::worktree_removal_goes_around_a_foreign_volume::volumes_below;`
+use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
+// What:     `use crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;`
 //           imports the walk for the volumes below a worktree that this program did
 //           not make.
 // Why:      A tree that holds one is never given to Git, whose removal would delete
@@ -78,8 +78,8 @@ use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_wo
 // ```ts
 // import { volumesBelow } from './worktree_removal_goes_around_a_foreign_volume';
 // ```
-use crate::worktree_removal_goes_around_a_foreign_volume::volumes_below;
-// What:     `use crate::worktree_removal_holds_the_worktree::{Held, hold};` imports the
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+// What:     `use crate::worktree::worktree_removal_holds_the_worktree::{Held, hold};` imports the
 //           directories one removal holds open, and the hold that opens them.
 // Why:      The hold is what makes every later destroy and proof answer for the directories
 //           that were proved.
@@ -88,11 +88,11 @@ use crate::worktree_removal_goes_around_a_foreign_volume::volumes_below;
 // ```ts
 // import { hold, type Held } from './worktree_removal_holds_the_worktree';
 // ```
-use crate::worktree_removal_holds_the_worktree::{
+use crate::worktree::worktree_removal_holds_the_worktree::{
     Held,
     hold,
 };
-// What:     `use crate::worktree_removal_interrupted_destroy::{forget_destroy, record_destroy, record_destroyed};`
+// What:     `use crate::worktree::worktree_removal_interrupted_destroy::{forget_destroy, record_destroy, record_destroyed};`
 //           imports the record a destroy leaves before the kernel call, the line that
 //           said the files left their path, and the removal of that record.
 // Why:      A command killed between the destroy and the removal of the registration
@@ -103,12 +103,12 @@ use crate::worktree_removal_holds_the_worktree::{
 // ```ts
 // import { forgetDestroy, recordDestroy, recordDestroyed } from './worktree_removal_interrupted_destroy';
 // ```
-use crate::worktree_removal_interrupted_destroy::{
+use crate::worktree::worktree_removal_interrupted_destroy::{
     forget_destroy,
     record_destroy,
     record_destroyed,
 };
-// What:     `use crate::worktree_removal_takes_its_pending_deletions::{VolumesBelow, take_the_pending_deletions_below};`
+// What:     `use crate::worktree::worktree_removal_takes_its_pending_deletions::{VolumesBelow, take_the_pending_deletions_below};`
 //           imports the move of the subvolumes this program left inside a worktree, and
 //           the three answers it gives: clear, foreign volumes found, or unreadable.
 // Why:      What this program left goes out before the destroy, and what another
@@ -118,11 +118,11 @@ use crate::worktree_removal_interrupted_destroy::{
 // ```ts
 // import { takeThePendingDeletionsBelow, type VolumesBelow } from './worktree_removal_takes_its_pending_deletions';
 // ```
-use crate::worktree_removal_takes_its_pending_deletions::{
+use crate::worktree::worktree_removal_takes_its_pending_deletions::{
     VolumesBelow,
     take_the_pending_deletions_below,
 };
-// What:     `use crate::worktree_remove_operations::{RemoveOperations, REMOVAL_OPTION};`
+// What:     `use crate::worktree::worktree_remove_operations::{RemoveOperations, REMOVAL_OPTION};`
 //           imports the seam the checks are answered through, and the name of the
 //           mount option that lets a regular user destroy a subvolume.
 // Why:      Every check here is asked of the operations it was handed, so a control
@@ -133,11 +133,11 @@ use crate::worktree_removal_takes_its_pending_deletions::{
 // ```ts
 // import { REMOVAL_OPTION, type RemoveOperations } from './worktree_remove_operations';
 // ```
-use crate::worktree_remove_operations::{
+use crate::worktree::worktree_remove_operations::{
     REMOVAL_OPTION,
     RemoveOperations,
 };
-// What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings a
+// What:     `use crate::worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a
 //           removal answers with.
 // Why:      This file produces every one of them, and its caller reads which happened.
 //
@@ -145,8 +145,8 @@ use crate::worktree_remove_operations::{
 // ```ts
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
-use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_registry::Registration;` imports the record of which
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+// What:     `use crate::worktree::worktree_remove_registry::Registration;` imports the record of which
 //           worktree registration a directory belongs to.
 // Why:      Everything this file does is done for one registration and no other, and the first
 //           condition below reads it.
@@ -155,8 +155,8 @@ use crate::worktree_remove_outcome::RemoveOutcome;
 // ```ts
 // import type { Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::Registration;
-// What:     `use crate::worktree_remove_the_conditions_before_the_destroy::{...};` imports the one
+use crate::worktree::worktree_remove_registry::Registration;
+// What:     `use crate::worktree::worktree_remove_the_conditions_before_the_destroy::{...};` imports the one
 //           function that answers each condition a removal asks before its destroy.
 // Why:      Each answer is a subject of its own, and this file reads the order they are asked in
 //           (`worktree_remove_the_conditions_before_the_destroy.rs`).
@@ -165,7 +165,7 @@ use crate::worktree_remove_registry::Registration;
 // ```ts
 // import { aRegistrationThatIsServedAndUnlocked, noConversionRecordStandsBesideIt, noGitWorkIsLeftNamedByNothing, noGitWorkWasStrandedAfterTheProof, noProcessWorksInTheWorktree, noSubmoduleRepositoryStandsInTheRegistration, noWorktreeIsRegisteredInsideIt, noWorktreeWasAddedInsideItAfterTheProof, theNamesAndTheLockStillHold } from './worktree_remove_the_conditions_before_the_destroy';
 // ```
-use crate::worktree_remove_the_conditions_before_the_destroy::{
+use crate::worktree::worktree_remove_the_conditions_before_the_destroy::{
     a_registration_that_is_served_and_unlocked,
     no_conversion_record_stands_beside_it,
     no_git_work_is_left_named_by_nothing,
@@ -176,7 +176,7 @@ use crate::worktree_remove_the_conditions_before_the_destroy::{
     no_worktree_was_added_inside_it_after_the_proof,
     the_names_and_the_lock_still_hold,
 };
-// What:     `use crate::worktree_remove_clears_the_registration::finish;` imports the step
+// What:     `use crate::worktree::worktree_remove_clears_the_registration::finish;` imports the step
 //           that clears a registration once the subvolume is gone.
 // Why:      This file destroys the subvolume and hands the rest to that step, which the
 //           around pass finishes a removal with too.
@@ -185,8 +185,8 @@ use crate::worktree_remove_the_conditions_before_the_destroy::{
 // ```ts
 // import { finish } from './worktree_remove_clears_the_registration';
 // ```
-use crate::worktree_remove_clears_the_registration::finish;
-// What:     `use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;`
+use crate::worktree::worktree_remove_clears_the_registration::finish;
+// What:     `use crate::worktree::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;`
 //           imports the ending a removal of a subvolume worktree reports once its registration is
 //           cleared.
 // Why:      The name it freed is proved free there, because a program of this wrapper may be writing
@@ -196,8 +196,8 @@ use crate::worktree_remove_clears_the_registration::finish;
 // ```ts
 // import { theEndingOfAFinishedRemoval } from './worktree_removal_the_folder_a_removal_left';
 // ```
-use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;
-// What:     `use crate::worktree_remove_reports::{pending_deletion_report, snapshots_ahead_report};`
+use crate::worktree::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;
+// What:     `use crate::worktree::worktree_remove_reports::{pending_deletion_report, snapshots_ahead_report};`
 //           imports the words a removal ends with for the pending deletions, and for the
 //           snapshots ahead of an add.
 // Why:      A refusal is read by the person who asked for the removal, so its words are
@@ -207,11 +207,11 @@ use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_
 // ```ts
 // import { pendingDeletionReport, snapshotsAheadReport } from './worktree_remove_reports';
 // ```
-use crate::worktree_remove_reports::{
+use crate::worktree::worktree_remove_reports::{
     pending_deletion_report,
     snapshots_ahead_report,
 };
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
 // Why:      Every check is answered for the plan the person named, and every line of
 //           this subject writes the same tag.
@@ -220,7 +220,7 @@ use crate::worktree_remove_reports::{
 // ```ts
 // import { TAG, type RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::{
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
@@ -332,8 +332,8 @@ pub fn remove_with(
     // A removal of this very worktree that was cut short inside its pass is finished by the same unforced command, and a tree
     // a pass left is refused in words that match it: both answers come from the record an earlier pass wrote and from what Git
     // reports about the tree.
-    let continuation: crate::worktree_remove_around::Continuation =
-        crate::worktree_remove_around::continuation_of(
+    let continuation: crate::worktree::worktree_remove_around::Continuation =
+        crate::worktree::worktree_remove_around::continuation_of(
             request,
             target,
             &registration,
@@ -367,7 +367,7 @@ pub fn remove_with(
         match operations.check_clean_by_content(request, registration.admin.as_path(), request.common_dir) {
             Ok(()) => debug(TAG, format!("the stat fields of {} proved nothing and its files are the ones the index names; the proof holds by content", target.display()).as_str()),
             Err(by_content) => {
-                return crate::worktree_remove_around::refusal_beside_a_volume(request, target, &registration, foreign.as_slice(), continuation, by_content.as_str());
+                return crate::worktree::worktree_remove_around::refusal_beside_a_volume(request, target, &registration, foreign.as_slice(), continuation, by_content.as_str());
             }
         }
     }
@@ -430,7 +430,7 @@ pub fn remove_with(
     // Nothing this program does not own stands in the registration it is about to empty
     // (`worktree_removal_goes_around_a_foreign_volume.rs`).
     if let Err(report) =
-        crate::worktree_removal_goes_around_a_foreign_volume::a_volume_it_cannot_take(
+        crate::worktree::worktree_removal_goes_around_a_foreign_volume::a_volume_it_cannot_take(
             target,
             &registration,
             &held,
@@ -469,14 +469,14 @@ pub fn remove_with(
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
     // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the
     // removal could say it. The list is Git's own, so what the record names is what this removal takes.
-    crate::worktree_removal_deletions::record_the_entries_a_removal_takes(
+    crate::worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
         request.context,
         request.common_dir,
         registration.admin.as_path(),
         target,
     );
     if goes_around {
-        return crate::worktree_remove_around::go_around(request, &held, &registration);
+        return crate::worktree::worktree_remove_around::go_around(request, &held, &registration);
     }
     // What is about to be destroyed is recorded before the kernel call, so a command killed between the destroy and the
     // removal of the registration leaves a state the next command can finish instead of one only `git worktree prune`
@@ -530,7 +530,7 @@ pub fn remove_with(
                 // it was before this proof existed.
                 match take_the_pending_deletions_below(request.common_dir, &held, target) {
                     Ok(VolumesBelow::Foreign(_found)) => {
-                        return crate::worktree_remove_around::go_around(
+                        return crate::worktree::worktree_remove_around::go_around(
                             request,
                             &held,
                             &registration,

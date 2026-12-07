@@ -49,7 +49,7 @@ use super::support::{
     observe,
     spawn_owned,
 };
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
     Path,

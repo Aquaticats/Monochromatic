@@ -38,9 +38,9 @@ fn both_hops_reach_the_slot() {
     let uncrossed: std::fs::File = LiveSlotWalk
         .open_the_slot_uncrossed(root.as_path(), "one")
         .expect("the refusing hop reaches the slot when nothing covers it");
-    let first: u64 = crate::fs_beneath_mount_facts::mount_id_of(&crossed)
+    let first: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&crossed)
         .expect("the crossing handle's mount is read");
-    let second: u64 = crate::fs_beneath_mount_facts::mount_id_of(&uncrossed)
+    let second: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&uncrossed)
         .expect("the refusing handle's mount is read");
     assert_eq!(first, second);
     assert_eq!(LiveSlotWalk.look_again(root.as_path(), "one"), Ok(first));

@@ -121,7 +121,10 @@ pub(super) fn run_the_check(
         }
     };
     let mut mount_table: Vec<u8> =
-        vec![0; usize::try_from(crate::plain_file::MOUNT_TABLE_LIMIT).unwrap_or(1 << 22)];
+        vec![
+            0;
+            usize::try_from(crate::foundation::plain_file::MOUNT_TABLE_LIMIT).unwrap_or(1 << 22)
+        ];
     let child: libc::pid_t =
         match start_the_child(&buffers, &writing, switch, mount_table.as_mut_slice()) {
             Ok(pid) => pid,
@@ -217,7 +220,7 @@ fn wait_for_the_child(
         let ended: Exit = reap_now(child).unwrap_or(Exit::StillRunning);
         if ended == Exit::StillRunning {
             // The crate's own reaper collects a child the kernel has not released, whenever it does.
-            crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid(child);
+            crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid(child);
             return CompanionVerdict::Refused {
                 refusal: Refusal::Deadline {
                     deadline: bound,

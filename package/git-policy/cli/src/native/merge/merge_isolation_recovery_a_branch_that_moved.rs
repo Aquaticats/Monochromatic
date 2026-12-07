@@ -24,34 +24,34 @@
 //! const action = await aBranchThatMoved({ place, record, intent, head, began, out });
 //! ```
 
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The settling of a merge whose branch moved while it was prepared or applied.
-use crate::merge_isolation_moved::settle_moved_branch_awaiting;
+use crate::merge::merge_isolation_moved::settle_moved_branch_awaiting;
 /// The person's own work a merge carries,
 /// the keeping of the ref that holds it,
 /// and the dropping of both once it is back.
-use crate::merge_isolation_recovery_carry::{
+use crate::merge::merge_isolation_recovery_carry::{
     carry_onto_awaiting,
     drop_the_records_refs_then_the_record_or_say,
     restore_the_capture_awaiting,
 };
 /// Which of a record's refs go when it is dropped.
-use crate::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the merge's commit is behind the head the branch moved to.
-use crate::merge_isolation_recovery_reads::is_ancestor_awaiting;
+use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     MergeRecoveryAction,
     MergeRefusal,
 };
 /// The merging of a saved merge again on the head the branch moved to.
-use crate::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting;
+use crate::merge::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting;
 /// The fail-closed recovery failure.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.

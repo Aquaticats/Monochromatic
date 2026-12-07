@@ -12,7 +12,7 @@ const LOOPBACK_NAME: &str = "localhost";
 /// A name is looked up and gives addresses.
 #[test]
 fn a_name_is_looked_up_on_the_blocking_pool() {
-    let found = crate::lazy_runtime::run_on_runtime(async {
+    let found = crate::foundation::lazy_runtime::run_on_runtime(async {
         let name: Name = Name::from_str(LOOPBACK_NAME).expect("a name");
         return PoolResolver.call(name).await;
     })
@@ -26,11 +26,11 @@ fn a_name_is_looked_up_on_the_blocking_pool() {
 /// and tokio's own panic of `spawn_blocking` is never reached.
 #[test]
 fn where_no_thread_can_start_the_lookup_is_an_error_and_not_a_panic() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_lookup_is_an_error_and_not_a_panic",
         || {
-            let outcome = crate::lazy_runtime::run_on_runtime(async {
+            let outcome = crate::foundation::lazy_runtime::run_on_runtime(async {
                 let name: Name = Name::from_str(LOOPBACK_NAME).expect("a name");
                 return PoolResolver.call(name).await;
             })

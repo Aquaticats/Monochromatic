@@ -35,7 +35,7 @@ use super::{
 };
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
@@ -98,7 +98,7 @@ fn this_uid() -> u32 {
 ///  and opens no store or device of it.
 fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
     let root: PathBuf =
-        crate::test_support::fixture(format!("shutdown-unmount-mode-{name}").as_str());
+        crate::testing::test_support::fixture(format!("shutdown-unmount-mode-{name}").as_str());
     let checkout: PathBuf = root.join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the fixture checkout is made");
     let places: ShutdownUnmountPlaces = ShutdownUnmountPlaces {
@@ -318,7 +318,7 @@ fn a_configuration_that_cannot_be_used_is_the_modes_refusal() {
 ///  and it is the mask every other control of this file has run under.
 #[test]
 fn a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass",
         0o022,
@@ -338,7 +338,7 @@ fn a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass() {
 ///  (`package/git-policy/cli/doc/the-zfs-routes-fourteen-controls-each-shown-red-once-and-doctors-two-arms-pinned.md`).
 #[test]
 fn a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass",
         0o002,

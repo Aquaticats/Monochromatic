@@ -32,12 +32,12 @@ use super::{
     parse_options,
     row,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     positional_tokens,
     value_bytes,
     without_tokens,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     ALL,
     AMEND,
     MESSAGE,
@@ -355,7 +355,7 @@ fn finds_wrapper_flags_in_option_position_only() {
 #[cfg(unix)]
 #[test]
 fn keeps_non_utf8_bytes_in_values_and_paths() {
-    use crate::command_test_support::byte_argument;
+    use crate::command::command_test_support::byte_argument;
     let arguments: Vec<OsString> = vec![
         byte_argument(b"-m\xff\xfe"),
         byte_argument(b"--message=\xff"),

@@ -20,7 +20,7 @@
 //! expect(answer.removedTheRegistration).toBe(true);
 //! ```
 
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file,
 };

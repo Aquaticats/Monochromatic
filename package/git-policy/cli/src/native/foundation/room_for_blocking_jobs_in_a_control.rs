@@ -41,7 +41,7 @@ static ROOM: AtomicUsize = AtomicUsize::new(0);
 ///  so a later call changes nothing.
 pub(crate) fn for_a_control(jobs: usize) -> usize {
     #[cfg(test)]
-    crate::process_wide_state_child_test_support::refuse_outside_the_child(
+    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
         "the room a control gives this process for blocking jobs",
     );
     ROOM.store(jobs.max(1), Ordering::SeqCst);

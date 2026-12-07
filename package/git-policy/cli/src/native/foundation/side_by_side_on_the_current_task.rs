@@ -39,7 +39,7 @@
 //! for await (const [at, answer] of answersAsTheyCome(futures)) settle(at, answer);
 //! ```
 
-use crate::a_panic_that_ends_one_item::keep_a_panic_awaiting;
+use crate::foundation::a_panic_that_ends_one_item::keep_a_panic_awaiting;
 use std::future::Future;
 use std::pin::Pin;
 use std::task::Poll;

@@ -25,22 +25,22 @@
 //! const decisions = await captureOrderOfEachAwaiting(site, captured, tip, shared); // Map<path, 'prepared' | 'landed' | 'unordered'>
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::replay_capture_order::CaptureOrderDecision;
-use crate::replay_shared_paths::SharedPath;
-use crate::service_protocol::LandedCapture;
-use crate::service_replay_the_captured_change::{
+use crate::landing::service_replay_the_captured_change::{
     Captured,
     MergeSite,
 };
-use crate::transaction_git::{
+use crate::service::service_protocol::LandedCapture;
+use crate::shadow::replay_capture_order::CaptureOrderDecision;
+use crate::shadow::replay_shared_paths::SharedPath;
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::collections::{
     BTreeMap,
     HashMap,
@@ -161,7 +161,7 @@ fn fold(
 fn stamps_by_commit(landed: &[LandedCapture]) -> HashMap<&str, u64> {
     let mut stamps: HashMap<&str, u64> = HashMap::with_capacity(landed.len());
     for entry in landed {
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         stamps.insert(entry.commit.as_str(), entry.captured);
     }
     return stamps;
@@ -273,7 +273,7 @@ fn note_history(
         rest = after;
         if path_next {
             path_next = false;
-            crate::collected_elements_looked_at::note_looked_at(1);
+            crate::foundation::collected_elements_looked_at::note_looked_at(1);
             if let Some(state) = states.get_mut(field) {
                 let Some(known) = commit else {
                     state.unknown = true;
@@ -484,7 +484,7 @@ pub async fn capture_order_of_each_awaiting(
 fn decisions(states: &BTreeMap<Vec<u8>, OrderSoFar>) -> BTreeMap<Vec<u8>, CaptureOrderDecision> {
     let mut decided: BTreeMap<Vec<u8>, CaptureOrderDecision> = BTreeMap::new();
     for (path, state) in states {
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         decided.insert(path.clone(), decide(*state));
     }
     return decided;

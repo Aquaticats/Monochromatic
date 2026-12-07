@@ -19,8 +19,10 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A child of this test process that is nobody's step.
 fn a_sleeper() -> Child {
-    return crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-        .expect("a long-running child");
+    return crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a long-running child");
 }
 
 /// The member a look would have read for `child`.
@@ -28,7 +30,7 @@ fn a_sleeper() -> Child {
 fn member_of_the_sleeper(child: &Child) -> TreeMember {
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let (started, _zombie): (u64, bool) =
-        crate::process_tree::identity_of(pid).expect("the sleeper is read");
+        crate::process::process_tree::identity_of(pid).expect("the sleeper is read");
     return TreeMember {
         pid,
         started,

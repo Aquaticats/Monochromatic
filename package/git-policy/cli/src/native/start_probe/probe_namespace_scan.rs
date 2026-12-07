@@ -28,7 +28,6 @@
 //! expectExactly(['mnt:[4026531840]', 'mnt:[4026532001]'], mentioned);
 //! ```
 
-use crate::fs_mount_options::MountFacts;
 use crate::mount_namespace_scan::{
     ListingRequest,
     MOUNT_TABLE_FILE,
@@ -38,6 +37,7 @@ use crate::mount_namespace_scan::{
     read_one_namespace,
     threads_by_mount_namespace,
 };
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::{
     Path,
     PathBuf,

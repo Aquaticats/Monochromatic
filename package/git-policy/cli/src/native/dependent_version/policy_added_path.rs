@@ -29,20 +29,20 @@
 //! ```
 
 /// The modes and object names the precondition compares.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     mode_from_git,
     parse_object_id,
 };
-/// The pathname conversion the worktree copy is found through.
-use crate::git_metadata::path_from_git_bytes;
 /// The exact path bytes a Git command is given.
-use crate::path_bytes::os_from_path_bytes;
+use crate::policy::path_bytes::os_from_path_bytes;
+/// The pathname conversion the worktree copy is found through.
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The repository location Git answered for the invocation the listing serves.
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The Git context and request the real index is listed in.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -50,7 +50,7 @@ use crate::transaction_git::{
     run_git_checked,
 };
 /// The worktree top the listing runs in.
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Path` is a borrowed filesystem path.
@@ -431,7 +431,8 @@ pub fn real_index_entries(
     }
     // The listing is the caller's own pathspecs, and the caller's pathspec mode would read them as file names.
     request.without_prefix = true;
-    request.repository_selection = crate::repository_selection::of_identity(&location.identity);
+    request.repository_selection =
+        crate::invocation::repository_selection::of_identity(&location.identity);
     request.index = Some(index.to_path_buf());
     let output: GitOutput = run_git_checked(context, &request).map_err(git_failure_message)?;
     let mut entries: BTreeMap<Vec<u8>, Entry> = BTreeMap::new();

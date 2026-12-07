@@ -8,7 +8,7 @@
 //! the level every waiter reads and the count of unfinished work
 //! belong to the whole process,
 //! so each control here runs its body in a child of its own
-//! (`crate::process_wide_state_child_test_support`),
+//! (`crate::testing::process_wide_state_child_test_support`),
 //! as issue 6530 found:
 //! a threaded run of this module answered
 //! `test result: FAILED. 2 passed; 8 failed`,
@@ -17,7 +17,7 @@
 //! so the gate never showed it.
 
 use super::*;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 
 /// The stop signal the controls record.
 const SIGNAL: libc::c_int = libc::SIGTERM;
@@ -34,7 +34,7 @@ const SHORT_BOUND: Duration = Duration::from_millis(100);
 /// whatever was recorded.
 #[test]
 fn a_process_that_never_prepared_counts_nothing_and_refuses_nothing() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_process_that_never_prepared_counts_nothing_and_refuses_nothing",
         || {
@@ -50,7 +50,7 @@ fn a_process_that_never_prepared_counts_nothing_and_refuses_nothing() {
 /// Work is counted from its start to its drop.
 #[test]
 fn work_is_counted_from_its_start_to_its_drop() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "work_is_counted_from_its_start_to_its_drop",
         || {
@@ -70,7 +70,7 @@ fn work_is_counted_from_its_start_to_its_drop() {
 /// and a second is told apart from it.
 #[test]
 fn only_the_first_stop_signal_is_recorded() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "only_the_first_stop_signal_is_recorded",
         || {
@@ -89,7 +89,7 @@ fn only_the_first_stop_signal_is_recorded() {
 /// and work that must finish is counted and has no arm.
 #[test]
 fn a_stop_refuses_new_work_unless_it_must_finish_and_the_refusal_is_not_counted() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stop_refuses_new_work_unless_it_must_finish_and_the_refusal_is_not_counted",
         || {
@@ -119,7 +119,7 @@ fn a_stop_refuses_new_work_unless_it_must_finish_and_the_refusal_is_not_counted(
 /// the handler's last line is out first.
 #[test]
 fn the_arm_of_work_begun_before_the_stop_resolves_when_the_shutdown_tells_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_arm_of_work_begun_before_the_stop_resolves_when_the_shutdown_tells_it",
         || {
@@ -151,7 +151,7 @@ fn the_arm_of_work_begun_before_the_stop_resolves_when_the_shutdown_tells_it() {
 /// and says which.
 #[test]
 fn the_shutdown_gives_up_at_its_bound_with_work_in_flight() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_shutdown_gives_up_at_its_bound_with_work_in_flight",
         || {
@@ -171,7 +171,7 @@ fn the_shutdown_gives_up_at_its_bound_with_work_in_flight() {
 /// With nothing in flight the shutdown settles at once.
 #[test]
 fn the_shutdown_settles_at_once_with_nothing_in_flight() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_shutdown_settles_at_once_with_nothing_in_flight",
         || {
@@ -206,7 +206,7 @@ fn the_settle_ceiling_is_below_the_last_resort_alarm() {
 /// so it falls back to ending the process.
 #[test]
 fn without_a_pipe_the_handler_has_nothing_to_wake() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "without_a_pipe_the_handler_has_nothing_to_wake",
         || {
@@ -219,7 +219,7 @@ fn without_a_pipe_the_handler_has_nothing_to_wake() {
 /// so a control that serves on a thread of its own is never ended by a shutdown it did not ask for.
 #[test]
 fn a_process_notices_a_stop_only_once_it_has_prepared() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_process_notices_a_stop_only_once_it_has_prepared",
         || {

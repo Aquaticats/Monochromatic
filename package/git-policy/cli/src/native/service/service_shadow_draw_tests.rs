@@ -6,19 +6,19 @@
 //! is controlled where a connection is (`service_server_connection_handling_tests.rs`).
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::shadow_create::ShadowTemplate;
-use crate::shadow_drawn::drawn_root_for;
-use crate::shadow_pool::{
+use crate::shadow::shadow_create::ShadowTemplate;
+use crate::shadow::shadow_drawn::drawn_root_for;
+use crate::shadow::shadow_pool::{
     fill,
     members,
     pool_root_for,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

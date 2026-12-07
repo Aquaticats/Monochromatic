@@ -19,7 +19,7 @@
 //! ```
 
 /// The two bounds one tool runs under.
-use crate::package_repair_command::ToolLimits;
+use crate::repair::package_repair_command::ToolLimits;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{
@@ -255,7 +255,7 @@ pub struct RepairEnvironment {
     ///  read once there;
     ///  a relative search path entry of a tool names a directory of it.
     ///  A control names the fixture its repair happens in.
-    pub start_directory: crate::start_directory::StartDirectory,
+    pub start_directory: crate::foundation::start_directory::StartDirectory,
 }
 
 impl RepairEnvironment {
@@ -277,7 +277,8 @@ impl RepairEnvironment {
             quiet_window: TOOL_QUIET_WINDOW,
             ceiling: REPAIR_TOOL_CEILING,
             workers: workers_for(available),
-            start_directory: crate::start_directory::StartDirectory::read_from_the_process(),
+            start_directory:
+                crate::foundation::start_directory::StartDirectory::read_from_the_process(),
         };
     }
 

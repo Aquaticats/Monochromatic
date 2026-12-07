@@ -27,8 +27,8 @@
 //! keepTheLineInTheJournal(line, fields); // one datagram, and nothing waits for it
 //! ```
 
-use crate::client_journal::record_entry;
-use crate::journald_native::Priority;
+use crate::service::client_journal::record_entry;
+use crate::service::journald_native::Priority;
 
 /// What:
 ///  Send one printed line as one journal entry of the wrapper's own identifier,

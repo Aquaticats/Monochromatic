@@ -5,15 +5,19 @@
 //! and a file read nobody answered is the answer an unreadable file gives.
 
 use super::*;
-use crate::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::command::command_commit::CommitRegion;
+use crate::command::command_options_query::WrapperFlags;
+use crate::config::config_schema::CliGitConfig;
+use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
-use crate::command_commit::CommitRegion;
-use crate::command_options_query::WrapperFlags;
-use crate::config_schema::CliGitConfig;
-use crate::service_commit_args::parse_service_commit;
-use crate::test_support::{
+use crate::invocation::wrapper_controls::{
+    Controls,
+    no_controls,
+};
+use crate::landing::service_commit_args::parse_service_commit;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -21,10 +25,6 @@ use crate::test_support::{
     git_text,
     remove,
     repository,
-};
-use crate::wrapper_controls::{
-    Controls,
-    no_controls,
 };
 use std::ffi::OsString;
 use std::sync::Arc;
@@ -325,7 +325,7 @@ fn the_awaited_message_answers_what_the_synchronous_one_answers() {
             &controls,
         );
         let synchronous = build_message(&invocation, &args, COMMITTER, previous);
-        let awaited = crate::lazy_runtime::run_on_runtime(build_message_awaiting(
+        let awaited = crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
             &invocation,
             &args,
             COMMITTER,
@@ -348,10 +348,14 @@ fn the_awaited_message_answers_what_the_synchronous_one_answers() {
         &config,
         &controls,
     );
-    let asked: Result<Option<Built>, TransactionStop> = crate::lazy_runtime::run_on_runtime(
-        build_message_awaiting(&invocation, &args, COMMITTER, None),
-    )
-    .expect("the runtime");
+    let asked: Result<Option<Built>, TransactionStop> =
+        crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+            &invocation,
+            &args,
+            COMMITTER,
+            None,
+        ))
+        .expect("the runtime");
     let built: Built = asked
         .expect("the awaited face makes the message of the file")
         .expect("a message");
@@ -486,20 +490,28 @@ fn a_message_file_no_look_answered_is_answered_as_an_unreadable_file() {
     );
     for answer in [AStatesAnswer::NotRun, AStatesAnswer::NoAnswer] {
         let stated = state_the_answer(answer);
-        let built: Result<Option<Built>, TransactionStop> = crate::lazy_runtime::run_on_runtime(
-            build_message_awaiting(&invocation, &args, COMMITTER, None),
-        )
-        .expect("the runtime");
+        let built: Result<Option<Built>, TransactionStop> =
+            crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+                &invocation,
+                &args,
+                COMMITTER,
+                None,
+            ))
+            .expect("the runtime");
         drop(stated);
         assert!(
             matches!(built, Ok(None)),
             "a message file no look answered is the answer an unreadable file gives, so native Git builds the line"
         );
     }
-    let asked: Result<Option<Built>, TransactionStop> = crate::lazy_runtime::run_on_runtime(
-        build_message_awaiting(&invocation, &args, COMMITTER, None),
-    )
-    .expect("the runtime");
+    let asked: Result<Option<Built>, TransactionStop> =
+        crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+            &invocation,
+            &args,
+            COMMITTER,
+            None,
+        ))
+        .expect("the runtime");
     let read: Built = asked
         .expect("the awaited face reads the file")
         .expect("a message");
@@ -552,7 +564,7 @@ fn the_awaited_identity_answers_what_the_synchronous_one_answers() {
         ("GIT_AUTHOR_IDENT", unreadable),
     ] {
         let synchronous = identity(&context, repository.as_path(), variable, given.as_slice());
-        let awaited = crate::lazy_runtime::run_on_runtime(identity_awaiting(
+        let awaited = crate::foundation::lazy_runtime::run_on_runtime(identity_awaiting(
             &context,
             repository.as_path(),
             variable,

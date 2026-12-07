@@ -20,17 +20,17 @@
 //! const paths = [...statusPaths, ...ignoredUntrackedAmong];
 //! ```
 
-/// Names and sets of unsaved work.
-use crate::auto_push_dirty_paths::status_paths;
 /// One run of Git under the command's own configuration.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The ignored untracked files of the person's that stand at the paths a merge writes,
 /// which `git status` never lists.
-use crate::merge_isolation_ignored_paths::ignored_untracked_among;
+use crate::merge::merge_isolation_ignored_paths::ignored_untracked_among;
 /// The failure a command hands back to native Git.
-use crate::merge_isolation_run_types::Bail;
+use crate::merge::merge_isolation_run_types::Bail;
+/// Names and sets of unsaved work.
+use crate::push::auto_push_dirty_paths::status_paths;
 /// What a Git start wrote.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 /// Owned operating-system text (sibling `&OsStr` borrows it),
 /// which a Git start's arguments are.
 use std::ffi::OsString;

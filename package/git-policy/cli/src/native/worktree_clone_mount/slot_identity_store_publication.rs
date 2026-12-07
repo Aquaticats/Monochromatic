@@ -48,8 +48,8 @@ use super::slot_identity_store_refusals::{
     write_refusal,
 };
 use super::slot_name::slot_name_refusal;
-use crate::diagnostic_log::debug;
-use crate::publishing_entries_in_one_open_folder::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::publishing_entries_in_one_open_folder::{
     rename_entry_replacing,
     sync_folder,
 };

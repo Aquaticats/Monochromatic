@@ -14,8 +14,8 @@
 //! // parseAddRegion(postSubcommandArgs): AddRegion  (throws OptionError)
 //! ```
 
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     WrapperFlags,
     is_enabled,
     last_occurrence,
@@ -33,7 +33,7 @@ use crate::command_options_query::{
 /// import { Arity, DEFAULT_MODE, Occurrence, OptionError, OptionSpec, ParsedOptions, UNREAD, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     Occurrence,
@@ -402,7 +402,7 @@ pub fn literal_pathspecs_enabled(
     variable: Option<&OsStr>,
 ) -> bool {
     let mut from_options: Option<bool> = None;
-    for option in crate::global_arguments::option_tokens(global_prefix) {
+    for option in crate::invocation::global_arguments::option_tokens(global_prefix) {
         let spelling: &[u8] = option.as_encoded_bytes();
         if spelling == LITERAL_OPTIONS[0] {
             from_options = Some(true);
@@ -422,7 +422,8 @@ pub fn literal_pathspecs_enabled(
 /// Why:
 ///  A named function keeps the check out of a closure the linter cannot keep.
 fn read_as_true(value: &OsStr) -> bool {
-    return crate::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes())) == Some(true);
+    return crate::repo_read::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes()))
+        == Some(true);
 }
 
 /// What:
@@ -437,7 +438,8 @@ fn read_as_true(value: &OsStr) -> bool {
 /// const callerGlobalPrefix = (args: string[]) => args.slice(0, globalLayout(args).prefixLen);
 /// ```
 pub fn caller_global_prefix(arguments: &[OsString]) -> &[OsString] {
-    let prefix_len: usize = crate::global_arguments::global_layout(arguments).prefix_len;
+    let prefix_len: usize =
+        crate::invocation::global_arguments::global_layout(arguments).prefix_len;
     return arguments.get(..prefix_len).unwrap_or_default();
 }
 

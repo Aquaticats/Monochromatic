@@ -20,12 +20,12 @@
 //! ```
 #![cfg(unix)]
 
-use crate::bounded_push::{
+use crate::push::bounded_push::{
     Patience,
     StopCause,
     StopWindow,
 };
-use crate::push_progress::{
+use crate::push::push_progress::{
     Clock,
     Meter,
     SAMPLE_INTERVAL,
@@ -161,15 +161,17 @@ fn spawn_named_child(subcommand: &str) -> Child {
         (MODE_VARIABLE, std::ffi::OsStr::new("idle")),
     ];
     let arguments: [&str; 1] = [subcommand];
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: PROBE_NAME,
-        environment: environment.as_slice(),
-        arguments_before_the_test_name: arguments.as_slice(),
-        program_name: Some("git"),
-        standard_output: Stdio::null(),
-        standard_error: Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: PROBE_NAME,
+            environment: environment.as_slice(),
+            arguments_before_the_test_name: arguments.as_slice(),
+            program_name: Some("git"),
+            standard_output: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// Start the probe against a listener's port,
@@ -189,13 +191,13 @@ fn start_probe(
         environment.push((CHILD_VARIABLE, std::ffi::OsStr::new(subcommand)));
     }
     // The probe connects and holds; nothing it prints is read, so its streams answer nothing.
-    return Owned(crate::child_test_process::started(
-        crate::child_test_process::ChildTest {
+    return Owned(crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
             exact_test: PROBE_NAME,
             environment: environment.as_slice(),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         },
     ));
 }
@@ -406,8 +408,10 @@ fn a_connected_push_is_not_stopped_for_time_however_long_it_waits() {
 #[test]
 fn a_tree_with_no_connection_is_a_stall() {
     let owned: Owned = Owned(
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("sleep"),
+        crate::testing::test_support::spawn_owned(
+            Command::new("sleep").arg("600").stdin(Stdio::null()),
+        )
+        .expect("sleep"),
     );
     let mut clock: Clock = push_clock(owned.pid());
     let began: Instant = Instant::now();

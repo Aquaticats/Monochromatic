@@ -12,7 +12,7 @@
 //! ```
 
 use super::*;
-// What:     `use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
+// What:     `use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
 //           imports the finish these controls drive.
 // Why:      The finish is the subject of a file of its own, and these controls used to
 //           reach it through the record file's re-export.
@@ -21,21 +21,21 @@ use super::*;
 // ```ts
 // import { finishInterruptedDestroys } from './worktree_removal_finishes_an_interrupted_destroy';
 // ```
-use crate::fs_beneath::identity_of;
-use crate::fs_btrfs_ioctl::{
+use crate::subvolume::fs_beneath::identity_of;
+use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_destroy_at,
 };
-use crate::fs_btrfs_test_support::{
+use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     remove,
     repository,
 };
-use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
+use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
 use std::fs::File;
 use std::path::PathBuf;
 
@@ -55,7 +55,7 @@ use std::path::PathBuf;
 /// ```
 struct Answer(Option<String>);
 
-impl crate::worktree_remove_hand_over::ToldOfHandOver for Answer {
+impl crate::worktree::worktree_remove_hand_over::ToldOfHandOver for Answer {
     fn told(
         &self,
         _common_dir: &Path,
@@ -104,7 +104,7 @@ fn btrfs_a_recorded_destroy_is_finished_when_the_snapshots_ahead_are_the_only_th
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     // The pool the commit service fills for a worktree an add copies from, with one finished snapshot in it.
-    let pool: PathBuf = crate::worktree_snapshot_ahead::pool_folder(admin.as_path());
+    let pool: PathBuf = crate::worktree::worktree_snapshot_ahead::pool_folder(admin.as_path());
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the snapshots ahead");
     let member: PathBuf = pool.join(".cli-git-worktree-ahead-0123456789abcdef-000001a1cae683dc-0123456789abcdef0123456789abcdef");
     subvolume_create_at(member.as_path()).expect("a snapshot the wrapper made ahead of an add");
@@ -222,7 +222,7 @@ fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_o
 ///  which is what a record of a running removal must say.
 #[test]
 fn a_record_left_by_an_earlier_removal_is_replaced_and_never_read_as_this_removals_proof() {
-    let root: PathBuf = crate::test_support::fixture("recorded-destroy-stale");
+    let root: PathBuf = crate::testing::test_support::fixture("recorded-destroy-stale");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -387,14 +387,14 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::fs_beneath::open_root(parent_path.as_path())
+    let parent: File = crate::subvolume::fs_beneath::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
-    let id: u64 = crate::fs_btrfs_ioctl::subvolume_id(
+    let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         worktree.as_path(),
     )
     .expect("the id of its subvolume");
-    let handed = crate::worktree_remove_hand_over::hand_over_with(
+    let handed = crate::worktree::worktree_remove_hand_over::hand_over_with(
         common_dir.as_path(),
         &parent,
         parent_path.as_path(),
@@ -408,7 +408,9 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
     );
     handed.expect("the record, the place and the rename are the hand-over's own steps");
     // The kill lands here, between the rename and the mark.
-    let leaving: PathBuf = parent_path.join(crate::worktree_remove_hand_over::deleting_name(id));
+    let leaving: PathBuf = parent_path.join(
+        crate::worktree::worktree_remove_hand_over::deleting_name(id),
+    );
     assert!(
         leaving.is_dir(),
         "the subvolume stands where the record says it will"
@@ -465,14 +467,14 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::fs_beneath::open_root(parent_path.as_path())
+    let parent: File = crate::subvolume::fs_beneath::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
-    let id: u64 = crate::fs_btrfs_ioctl::subvolume_id(
+    let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         worktree.as_path(),
     )
     .expect("the id of its subvolume");
-    crate::worktree_remove_hand_over::hand_over_with(
+    crate::worktree::worktree_remove_hand_over::hand_over_with(
         common_dir.as_path(),
         &parent,
         parent_path.as_path(),

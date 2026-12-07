@@ -22,35 +22,35 @@
 //! return await holdABatch({ ...landing, locks }) // one held outcome per request, or the failure that names the lock
 //! ```
 
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     Holding,
     hold,
     list,
 };
-use crate::held_commit_words::{
+use crate::landing::held_commit_words::{
     answer,
     waiting,
 };
-use crate::landed_summary::short_name;
-use crate::service_index_lock::{
+use crate::landing::landed_summary::short_name;
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_journal::{
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     batch_path,
     remove_start,
 };
-use crate::service_land_context::LandContext;
-use crate::service_land_outcomes::Outcome;
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::service_server_land_group::forget_what_a_batch_owes;
-use crate::service_timing::LandTiming;
-use crate::transaction_git::GitContext;
+use crate::service::service_server_land_group::forget_what_a_batch_owes;
+use crate::service::service_timing::LandTiming;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -129,7 +129,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
         seq: refused.seq,
         intent: refused.intent,
         locks: refused.locks,
-        reflog: crate::path_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
+        reflog: crate::policy::path_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
     };
     match hold(holding) {
         Ok(held_batch) => {
@@ -143,7 +143,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
                 "batch {} {} is held: the commit {} is kept, and {} has not moved yet because a reference lock stands in the way of its write. \
 The branch moves as soon as the lock is gone. {}",
                 refused.seq,
-                crate::service_timing::in_the_repository_at(refused.repository),
+                crate::service::service_timing::in_the_repository_at(refused.repository),
                 refused.new,
                 refused.first.reference,
                 refused.words
@@ -178,7 +178,7 @@ The branch moves as soon as the lock is gone. {}",
                 "batch {} {} could not be held: the record that keeps its commit cannot be written ({error}), so the branch did not move and \
 its commit is not kept; {} Run the commit again once the journal at {} can be written",
                 refused.seq,
-                crate::service_timing::in_the_repository_at(refused.repository),
+                crate::service::service_timing::in_the_repository_at(refused.repository),
                 refused.words,
                 refused.context.journal.display()
             );
@@ -224,7 +224,7 @@ its commit is not kept; {} Run the commit again once the journal at {} can be wr
 pub(crate) fn say_it_waits(
     seq: u64,
     repository: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     old: &str,
     within_bound: bool,
 ) {
@@ -236,9 +236,9 @@ pub(crate) fn say_it_waits(
 stands in the way. The commit is kept, and this landing keeps trying for {} seconds from its first try: if the lock goes before that, \
 this command moves the branch before it answers, and otherwise the next command in that worktree moves it. Nothing is needed from you \
 unless no Git process is using that repository, and then removing the lock lets the commit land.",
-        crate::service_timing::in_the_repository_at(repository),
+        crate::service::service_timing::in_the_repository_at(repository),
         reference.spoken(),
-        crate::wait_ceilings::REFERENCE_LOCK_WAIT.as_secs()
+        crate::service::wait_ceilings::REFERENCE_LOCK_WAIT.as_secs()
     );
 }
 
@@ -259,7 +259,7 @@ pub struct GivenUp<'a> {
     pub scratch: &'a str,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: &'a crate::ref_name::RefName,
+    pub reference: &'a crate::foundation::ref_name::RefName,
     /// What Git said when it refused the write.
     pub stderr: &'a [u8],
     /// The clients of the batch.
@@ -287,8 +287,8 @@ pub(crate) fn end_a_batch_that_will_not_land(
     announce: &dyn Announcer,
 ) {
     let new: &str = drop.intent.new.as_str();
-    let kept: crate::service_land_side_reference_write::AKeptCommit =
-        crate::service_land_side_reference_write::keep_an_unlanded_commit(
+    let kept: crate::landing::service_land_side_reference_write::AKeptCommit =
+        crate::landing::service_land_side_reference_write::keep_an_unlanded_commit(
             drop.git,
             drop.repository,
             drop.seq,
@@ -299,7 +299,7 @@ pub(crate) fn end_a_batch_that_will_not_land(
     forget_the_batch_that_will_not_land(drop);
     if kept.named {
         let _let_go =
-            crate::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+            crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
                 drop.git,
                 drop.repository,
                 drop.scratch,
@@ -326,7 +326,7 @@ pub(crate) fn give_up(given: &GivenUp<'_>) -> FailureCode {
     crate::service_error!(
         "batch {} {} could not move {}: {said}",
         given.seq,
-        crate::service_timing::in_the_repository_at(given.repository),
+        crate::service::service_timing::in_the_repository_at(given.repository),
         given.reference
     );
     given.announce.announce(Announce::Holder(format!(
@@ -386,7 +386,7 @@ pub struct DropTheBatch<'a> {
 pub(crate) fn drop_the_batch(drop: &DropTheBatch<'_>) {
     forget_the_batch_that_will_not_land(drop);
     let _let_go =
-        crate::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+        crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
             drop.git,
             drop.repository,
             drop.scratch,

@@ -14,7 +14,7 @@
 //! const workers = conversionWorkers(lanes, cap, host);
 //! ```
 
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,

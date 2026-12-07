@@ -5,8 +5,8 @@
 //! so a writer that held its thread while it waited for a beat would leave the client no turn to read and the counter none to count.
 
 use super::*;
-use crate::service_protocol::decode_service;
-use crate::ticker_beside_a_wait::with_a_ticker_beside;
+use crate::service::service_protocol::decode_service;
+use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 use tokio::io::{
     AsyncBufReadExt,
     BufReader,

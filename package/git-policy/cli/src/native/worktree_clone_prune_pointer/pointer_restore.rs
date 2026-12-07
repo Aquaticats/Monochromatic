@@ -24,16 +24,16 @@
 //! const outcome = restoreTheSlotPointer(slot, site, record.pointer); // { kind: 'written', bytes }
 //! ```
 
-use crate::fs_beneath::{
-    entry_metadata_at,
-    open_root,
-};
-use crate::publishing_entries_in_one_open_folder::{
+use crate::foundation::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     remove_entry,
     rename_entry_replacing,
     sync_folder,
+};
+use crate::subvolume::fs_beneath::{
+    entry_metadata_at,
+    open_root,
 };
 use crate::worktree_clone_prune_pointer::pointer_state::PointerSite;
 use std::ffi::OsStr;

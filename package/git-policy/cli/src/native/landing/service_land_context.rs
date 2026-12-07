@@ -13,7 +13,7 @@
 //! type LandContext = { git: GitContext; journal: string; onObjectsWritten?: () => void; lockCeiling: number };
 //! ```
 
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -65,7 +65,9 @@ impl LandContext {
         // The selection comes after whatever the service already ran its Git with, so an absolute path it names wins over a
         //  relative one an earlier option wrote.
         let mut prefix: Vec<std::ffi::OsString> = self.git.global_prefix.clone();
-        prefix.extend(crate::repository_selection::of_paths(git_dir, work_tree));
+        prefix.extend(crate::invocation::repository_selection::of_paths(
+            git_dir, work_tree,
+        ));
         return LandContext {
             git: GitContext {
                 global_prefix: prefix,

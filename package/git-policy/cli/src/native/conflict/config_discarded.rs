@@ -21,15 +21,15 @@
 //! const limits = parseDiscardedCopies({ maxAgeDays: 90, maxSize: '256m' }); // { maxAgeDays: 90, maxBytes: 268435456 }
 //! ```
 
-use crate::config_error::ConfigError;
-use crate::config_values::{
+use crate::config::config_error::ConfigError;
+use crate::config::config_values::{
     member_keys,
     member_path,
     safe_integer,
     text,
     wrong_kind,
 };
-use crate::discarded_prune::{
+use crate::conflict::discarded_prune::{
     Limits,
     parse_size,
 };

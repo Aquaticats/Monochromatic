@@ -23,12 +23,13 @@
 //! export function wasRejectedAsStale(output: string): boolean;
 //! ```
 
-use crate::auto_push_destination::Destination;
+use crate::foundation::diagnostic_log::debug;
+use crate::push::auto_push_destination::Destination;
 /// The synchronous reading of a start's output,
 /// which only the controls that compare the two faces still ask.
 #[cfg(test)]
-use crate::auto_push_single_flight::git_output;
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::git_output;
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     PushGit,
     SingleFlightError,
@@ -40,19 +41,18 @@ use crate::auto_push_single_flight::{
 /// The synchronous push of the fetch,
 /// which only the control that compares the two faces still asks.
 #[cfg(test)]
-use crate::bounded_push::run_bounded_push;
-use crate::bounded_push::{
+use crate::push::bounded_push::run_bounded_push;
+use crate::push::bounded_push::{
     STOP_GRACE,
     run_bounded_push_awaiting,
 };
-use crate::bounded_query::QueryOutput;
-use crate::diagnostic_log::debug;
-use crate::inner_git_words::record_text;
-use crate::journald_native::{
+use crate::push::bounded_query::QueryOutput;
+use crate::push::push_progress::push_patience;
+use crate::service::journald_native::{
     CLIENT_IDENTIFIER,
     IDENTIFIER,
 };
-use crate::push_progress::push_patience;
+use crate::worktree::inner_git_words::record_text;
 use std::ffi::OsString;
 /// Tag used for diagnostics from this module.
 pub(crate) const TAG: &str = "monochromatic-git-policy-cli";
@@ -296,7 +296,7 @@ pub(crate) fn process_is_alive(pid: u64) -> bool {
     let Ok(number) = i64::try_from(pid) else {
         return false;
     };
-    return crate::process_identity::signal_probe(number).unwrap_or(true);
+    return crate::process::process_identity::signal_probe(number).unwrap_or(true);
 }
 
 /// What:

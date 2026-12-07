@@ -37,30 +37,30 @@ use super::index_reset_worktree_stat_request::{
 };
 /// The trait a proof implements for the reset's writer.
 use super::index_reset_worktree_stat_source::WorktreeStatSource;
+/// The stat fields and the index file's date.
+use crate::index::index_stat::{
+    IndexStamp,
+    StatData,
+};
+/// The object hash of the repository.
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The held directories,
 /// the files opened below them and the components of one path.
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_file_at,
     plain_components,
 };
 /// The directory opened below the held root without following a link.
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-/// The stat fields and the index file's date.
-use crate::index_stat::{
-    IndexStamp,
-    StatData,
-};
-/// The object hash of the repository.
-use crate::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 /// The content decision's judge and the bytes one landing may read.
-use crate::worktree_clean_content::{
+use crate::worktree::worktree_clean_content::{
     CONTENT_LIMIT,
     ContentJudge,
 };
 /// The worktree,
 /// its Git directories and the attributes Git would apply.
-use crate::worktree_clean_tree_walk::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk::ContentTarget;
 /// The attribute files a landing reads,
 /// and the read budget it charges them to.
 use std::cell::{

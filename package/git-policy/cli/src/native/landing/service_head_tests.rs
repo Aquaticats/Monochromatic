@@ -43,7 +43,7 @@ fn the_reftable_placeholder_and_an_empty_file_cannot_answer() {
 /// so a `HEAD` file there is never read.
 #[test]
 fn a_directory_of_another_repository_is_not_trusted() {
-    let root = crate::test_support::fixture("head-foreign");
+    let root = crate::testing::test_support::fixture("head-foreign");
     let ours = root.join("ours");
     let theirs = root.join("theirs");
     std::fs::create_dir_all(&ours).expect("ours");
@@ -55,7 +55,7 @@ fn a_directory_of_another_repository_is_not_trusted() {
         belongs_to(theirs.as_path(), ours.as_path()),
         "a linked worktree points back to its common directory"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A `commondir` that is a named pipe names no worktree of the repository,
@@ -64,15 +64,16 @@ fn a_directory_of_another_repository_is_not_trusted() {
 /// which held the head question before the file was read as a plain one.
 #[test]
 fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
-    let root: std::path::PathBuf = crate::test_support::fixture("head-commondir-named-pipe");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("head-commondir-named-pipe");
     let ours: std::path::PathBuf = root.join("ours");
     let linked: std::path::PathBuf = root.join("linked");
     std::fs::create_dir_all(ours.as_path()).expect("the common Git directory");
     std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
-    crate::subvolume_sync_attrs::make_fifo(linked.join("commondir").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(linked.join("commondir").as_path(), 0o600)
         .expect("a named pipe where a commondir goes");
     let inside: std::path::PathBuf = linked.clone();
-    let asked = crate::test_support::finished_within(move || {
+    let asked = crate::testing::test_support::finished_within(move || {
         return belongs_to(inside.as_path(), ours.as_path());
     });
     let Some(belongs) = asked else {
@@ -82,7 +83,7 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
         !belongs,
         "a directory whose `commondir` is a pipe is no worktree of this repository"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A `HEAD` that is a named pipe is a head this command cannot read,
@@ -91,13 +92,13 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
 /// opening a named pipe for reading waits for a writer that may never come.
 #[test]
 fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
-    let root: std::path::PathBuf = crate::test_support::fixture("head-named-pipe");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    crate::subvolume_sync_attrs::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
         .expect("a named pipe where HEAD goes");
     let inside: std::path::PathBuf = git_dir.clone();
-    let asked = crate::test_support::finished_within(move || {
+    let asked = crate::testing::test_support::finished_within(move || {
         return head_file(inside.as_path(), inside.as_path());
     });
     let Some(answer) = asked else {
@@ -110,12 +111,13 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
     );
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
     let head: std::path::PathBuf = git_dir.join("HEAD");
-    let waited = crate::test_support::finished_within(move || return std::fs::read(head).ok());
+    let waited =
+        crate::testing::test_support::finished_within(move || return std::fs::read(head).ok());
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A detached head is what a commit on `HEAD` needs and a branch is what a commit on that branch needs;
@@ -124,7 +126,7 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
 /// and the other answer is the opposite.
 #[test]
 fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
-    use crate::test_support::{
+    use crate::testing::test_support::{
         fixture,
         git,
         git_context,
@@ -170,7 +172,7 @@ fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
 /// branch is never taken for the linked worktree's.
 #[test]
 fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
-    use crate::test_support::{
+    use crate::testing::test_support::{
         fixture,
         git,
         git_context,
@@ -201,7 +203,7 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
             linked.as_path(),
             own_git_dir.as_path(),
             common.as_path(),
-            &crate::ref_name::RefName::from_text("refs/heads/linked-branch")
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/linked-branch")
         ),
         Ok(true)
     );
@@ -211,7 +213,7 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
             linked.as_path(),
             own_git_dir.as_path(),
             common.as_path(),
-            &crate::ref_name::RefName::from_text("refs/heads/main")
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main")
         ),
         Ok(false)
     );

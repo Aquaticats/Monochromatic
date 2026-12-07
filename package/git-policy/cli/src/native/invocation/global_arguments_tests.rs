@@ -16,12 +16,12 @@ use super::{
     global_layout,
     unread_global_words,
 };
-use crate::git_version::{
+use crate::invocation::git_version::{
     MINIMUM_GIT_VERSION,
     parse_git_version,
 };
-use crate::global_arguments_pathspec_modes::without_pathspec_mode_options;
-use crate::test_support::{
+use crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options;
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     QueryAnswer,
     QueryEnding,
@@ -320,12 +320,14 @@ fn command_tokens_split_after_the_global_options() {
 #[test]
 fn a_directory_change_and_its_directory_leave_the_prefix() {
     let kept = |values: &[&str]| -> Vec<String> {
-        return crate::global_arguments::without_directory_changes(arguments(values).as_slice())
-            .iter()
-            .map(|token| {
-                return token.to_string_lossy().into_owned();
-            })
-            .collect();
+        return crate::invocation::global_arguments::without_directory_changes(
+            arguments(values).as_slice(),
+        )
+        .iter()
+        .map(|token| {
+            return token.to_string_lossy().into_owned();
+        })
+        .collect();
     };
     assert_eq!(kept(&[]), Vec::<String>::new());
     assert_eq!(kept(&["-C", ".."]), Vec::<String>::new());

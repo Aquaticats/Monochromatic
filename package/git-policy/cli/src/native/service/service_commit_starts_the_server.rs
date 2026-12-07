@@ -24,19 +24,19 @@
 //! provisioned = makeTheServiceExist(the.host, provisioned, timing);
 //! ```
 
-use crate::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_messages::ClientFailure;
-use crate::service_server::Bind;
-use crate::service_server_start_by_the_wrapper::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_server::Bind;
+use crate::service::service_server_start_by_the_wrapper::{
     start_the_server_of,
     start_within,
 };
-use crate::service_server_start_greeting::{
+use crate::service::service_server_start_greeting::{
     GREETING_POLL,
     accepts,
 };
-use crate::service_server_start_what_a_start_needs::{
+use crate::service::service_server_start_what_a_start_needs::{
     ServerToStart,
     StartAttempt,
 };
@@ -61,7 +61,7 @@ pub(crate) fn make_the_service_exist(
     host: Option<&ServiceHost>,
     provisioned: bool,
     timing: &mut std::time::Duration,
-) -> Result<bool, crate::commit_transaction::TransactionStop> {
+) -> Result<bool, crate::commit::commit_transaction::TransactionStop> {
     if provisioned {
         return Ok(true);
     }
@@ -77,7 +77,7 @@ pub(crate) fn make_the_service_exist(
     *timing += began.elapsed();
     return match made {
         Ok(()) => Ok(true),
-        Err(failure) => Err(crate::commit_transaction::client_stop(failure)),
+        Err(failure) => Err(crate::commit::commit_transaction::client_stop(failure)),
     };
 }
 
@@ -111,8 +111,8 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
     // ```ts
     // const ended = endTheService(server.directory, server.instance, undefined);
     // ```
-    let ended: crate::service_ended_through_a_pinned_handle::Ended =
-        crate::service_ended_through_a_pinned_handle::end_the_service(
+    let ended: crate::service::service_ended_through_a_pinned_handle::Ended =
+        crate::service::service_ended_through_a_pinned_handle::end_the_service(
             server.directory().as_path(),
             server.instance.as_str(),
             None,
@@ -128,7 +128,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
     // ```
     if matches!(
         ended,
-        crate::service_ended_through_a_pinned_handle::Ended::AnotherBoot
+        crate::service::service_ended_through_a_pinned_handle::Ended::AnotherBoot
     ) {
         // What: the note's own path, which is the file a person looks at to see the boot it names.
         // Why:  the line names what the boot was read out of, and not a folder a reader would have to search.
@@ -137,7 +137,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
         // ```ts
         // const note = pidNote(server.directory, server.instance);
         // ```
-        let note: std::path::PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        let note: std::path::PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
             server.directory().as_path(),
             server.instance.as_str(),
         );
@@ -157,7 +157,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
     // ```
     if !matches!(
         ended,
-        crate::service_ended_through_a_pinned_handle::Ended::Sent
+        crate::service::service_ended_through_a_pinned_handle::Ended::Sent
     ) {
         return false;
     }

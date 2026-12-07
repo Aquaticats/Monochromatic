@@ -1,9 +1,9 @@
 //! Controls for the isolated merge's intent record.
 
 use super::*;
-use crate::merge_isolation_carry_parts as carry_parts;
-use crate::private_storage::take_file_syncs;
-use crate::test_support::{
+use crate::foundation::private_storage::take_file_syncs;
+use crate::merge::merge_isolation_carry_parts as carry_parts;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -86,7 +86,7 @@ fn a_malformed_intent_is_refused() {
     let good: String = encode_merge_intent(&intent(None, Some("refs/heads/main")));
     // The bytes of the root the record holds beside its plain text.
     let bytes: String =
-        crate::path_bytes_in_records::hex_of_path(Path::new("/work/tree \"quoted\""));
+        crate::foundation::path_bytes_in_records::hex_of_path(Path::new("/work/tree \"quoted\""));
     for broken in [
         String::new(),
         String::from("[]"),
@@ -141,11 +141,11 @@ fn a_record_that_ended_is_removed_without_flushing_its_directory() {
         write_merge_intent(git_dir.as_path(), &intent(None, Some("refs/heads/main")))
             .expect("the record");
     // The write's own flushes are the price of "the record survives a crash before Git starts".
-    let _written: Vec<PathBuf> = crate::private_storage::take_directory_syncs();
+    let _written: Vec<PathBuf> = crate::foundation::private_storage::take_directory_syncs();
     take_file_syncs();
     remove_merge_intent(path.as_path()).expect("removed");
     assert!(!path.exists(), "the record is gone from the directory");
-    let flushed: Vec<PathBuf> = crate::private_storage::take_directory_syncs();
+    let flushed: Vec<PathBuf> = crate::foundation::private_storage::take_directory_syncs();
     assert!(
         flushed.is_empty(),
         "the removal is not flushed: a record that comes back after a power loss is settled by the next command, so nothing waits on this flush: {flushed:?}"

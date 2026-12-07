@@ -23,12 +23,12 @@ use super::{
     settle_kept_names_within,
 };
 /// The steps a fold reports through when nothing stops it.
-use crate::earlier_log_lines_added_to_current_log::NeverStopped;
-use crate::earlier_name_moved_to_current_in_place::place_kept_name;
+use crate::foundation::earlier_log_lines_added_to_current_log::NeverStopped;
+use crate::foundation::earlier_name_moved_to_current_in_place::place_kept_name;
 /// The surroundings the controls give the fold,
 /// which name no process and no state folder of this host.
-use crate::earlier_names_folded_into_current::FoldSurroundings;
-use crate::wrapper_names_old_and_new::{
+use crate::foundation::earlier_names_folded_into_current::FoldSurroundings;
+use crate::foundation::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     DISCARD_AUDIT_LOG,
@@ -45,7 +45,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-kept-names", name);
+    return crate::testing::test_support::fixture_with_prefix("native-kept-names", name);
 }
 
 /// What:
@@ -66,7 +66,7 @@ fn settle_within(
     common_dir: &Path,
 ) {
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
-    let proc_root: PathBuf = crate::test_support::fixture_root();
+    let proc_root: PathBuf = crate::testing::test_support::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
         state_dir: None,
         proc_root,

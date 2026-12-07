@@ -22,29 +22,29 @@
 //! await removeOldTree(run, { discardUnreadable });
 //! ```
 
-use crate::fs_beneath::handle_path;
-use crate::subvolume_arguments::MIGRATE_RISK_NOTICE;
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_preflight::{
+use crate::subvolume::fs_beneath::handle_path;
+use crate::subvolume::subvolume_arguments::MIGRATE_RISK_NOTICE;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_preflight::{
     Refusal,
     remove_old_refusals,
 };
-use crate::subvolume_remove::remove_tree;
-use crate::subvolume_rollback_carry_back::carry_late_writes;
-use crate::subvolume_rollback_identity::{
+use crate::subvolume::subvolume_remove::remove_tree;
+use crate::subvolume::subvolume_rollback_carry_back::carry_late_writes;
+use crate::subvolume::subvolume_rollback_identity::{
     PinnedRoot,
     pin_root,
     pinned_root_moved,
     uncarried_cause,
     uncarried_remedy,
 };
-use crate::subvolume_rollback_refusals::{
+use crate::subvolume::subvolume_rollback_refusals::{
     old_tree_is_a_link,
     unreadable_only_in_the_old_tree,
 };
-use crate::subvolume_rollback_subvolume_removal::remove_if_present;
-use crate::subvolume_run::Run;
-use crate::subvolume_what_a_deletion_keeps::{
+use crate::subvolume::subvolume_rollback_subvolume_removal::remove_if_present;
+use crate::subvolume::subvolume_run::Run;
+use crate::subvolume::subvolume_what_a_deletion_keeps::{
     keep_what_the_deletion_does_not_prove,
     refusal_of_entries_that_could_not_be_kept,
     what_was_kept,

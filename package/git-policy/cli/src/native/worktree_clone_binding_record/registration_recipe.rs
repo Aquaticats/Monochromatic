@@ -42,7 +42,7 @@ pub use super::registration_removals::{
     RecipeRefusal,
     ToClear,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     remove_at,
 };

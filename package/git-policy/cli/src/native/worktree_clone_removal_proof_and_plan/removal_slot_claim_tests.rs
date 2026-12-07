@@ -26,7 +26,7 @@
 //! expect(liveOwnerOf(home, prefix)).toBeUndefined(); first.release();
 //! ```
 
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     ClaimOutcome,
     ClaimRecord,
     decode,

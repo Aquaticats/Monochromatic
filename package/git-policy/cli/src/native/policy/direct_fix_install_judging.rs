@@ -23,14 +23,14 @@
 
 /// The attributes themselves,
 ///  read from the file each judgement is about.
-use crate::direct_fix_install_attributes::attributes_of;
+use crate::policy::direct_fix_install_attributes::attributes_of;
 /// The journal that holds what a swap displaced.
-use crate::direct_fix_install_journal::content_of;
+use crate::policy::direct_fix_install_journal::content_of;
 /// The site a judgement is about.
-use crate::direct_fix_install_records::Prepared;
+use crate::policy::direct_fix_install_records::Prepared;
 /// The permission bits,
 ///  owner and extended attributes a file carries.
-use crate::direct_fix_install_writes::Kept;
+use crate::policy::direct_fix_install_writes::Kept;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -208,7 +208,7 @@ pub(crate) fn holds_digest(
     if !carried.same_as(kept) {
         return Ok(false);
     }
-    return Ok(crate::direct_fix_install_journal::digest_of(held.as_slice()) == digest);
+    return Ok(crate::policy::direct_fix_install_journal::digest_of(held.as_slice()) == digest);
 }
 
 /// What:

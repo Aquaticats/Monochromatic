@@ -34,20 +34,20 @@
 
 /// What a pass over the locks found,
 /// and how one of them was judged.
-use crate::stale_ref_lock_found::Outcome;
-use crate::stale_ref_lock_judge::Verdict;
+use crate::lock::stale_ref_lock_found::Outcome;
+use crate::lock::stale_ref_lock_judge::Verdict;
 /// The shell quoting the notice gives the command that clears a lock.
-use crate::stale_ref_lock_message::shell_quote;
+use crate::lock::stale_ref_lock_message::shell_quote;
 /// The files that are candidates at all,
 /// so a wait knows whether anything stands,
 /// and which of them a caller names when it knows what can refuse its own write.
-use crate::stale_ref_lock_walk::{
+use crate::lock::stale_ref_lock_walk::{
     Candidate,
     ref_lock_candidates,
 };
 /// The reference locks of the repository,
 /// judged and cleared by the one module that owns the proofs.
-use crate::stale_ref_locks::{
+use crate::lock::stale_ref_locks::{
     Judge,
     clear_stale_ref_locks,
     clear_stale_ref_locks_of,
@@ -277,7 +277,7 @@ fn words_of(
 
 /// The lock a candidate names,
 /// for the walks that collect them.
-fn the_lock_of(candidate: crate::stale_ref_lock_walk::Candidate) -> PathBuf {
+fn the_lock_of(candidate: crate::lock::stale_ref_lock_walk::Candidate) -> PathBuf {
     return candidate.lock;
 }
 

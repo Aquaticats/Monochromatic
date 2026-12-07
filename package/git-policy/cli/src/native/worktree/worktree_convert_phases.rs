@@ -22,33 +22,33 @@
 //! await copyPhase(platform, job, interrupt, say);
 //! ```
 
-use crate::line_sink::LineSink;
-use crate::subvolume_error::{
+use crate::foundation::line_sink::LineSink;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_pass_report::what_a_pass_could_not_carry;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_sync::{
+use crate::subvolume::subvolume_pass_report::what_a_pass_could_not_carry;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_sync::{
     SyncOptions,
     SyncStats,
     sync_tree,
 };
-use crate::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
 /// One conversion's job,
 /// its stage container and its index lock,
 /// re-exported so every caller of these phases names them here.
-pub use crate::worktree_convert_job::{
+pub use crate::worktree::worktree_convert_job::{
     Job,
     ensure_stage,
     hold_index_lock,
     release_index_lock,
 };
-use crate::worktree_convert_journal::Phase;
+use crate::worktree::worktree_convert_journal::Phase;
 /// The identity of the object at a name,
 /// and the directory held open to ask it,
 /// re-exported so every caller of these phases names them here.
-pub use crate::worktree_convert_stage_identity::{
+pub use crate::worktree::worktree_convert_stage_identity::{
     held_parent,
     identity_of_path,
     stage_free_identity,
@@ -58,7 +58,7 @@ pub use crate::worktree_convert_stage_identity::{
 /// the index refresh and the removal of the old tree,
 /// and where the old tree stands,
 /// re-exported so every caller of these phases names them here.
-pub use crate::worktree_convert_swap_and_removal::{
+pub use crate::worktree::worktree_convert_swap_and_removal::{
     Where,
     finish,
     index_phase,
@@ -189,7 +189,7 @@ pub fn copy_phase(
     // The proof: a second pass that must find nothing to copy or delete, so the copy equals the original at this instant.
     // The instant the removal compares change times against is taken before the pass, not after it: an edit made while the
     // pass runs can land after the pass examined that entry, and it carries a change time before the pass ends.
-    let proof_started_ms: i64 = crate::worktree_convert_journal::now_milliseconds();
+    let proof_started_ms: i64 = crate::worktree::worktree_convert_journal::now_milliseconds();
     let second: SyncStats = sync_tree(
         platform,
         job.candidate.path.as_path(),

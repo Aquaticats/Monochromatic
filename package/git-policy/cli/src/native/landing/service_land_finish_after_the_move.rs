@@ -16,21 +16,21 @@
 //! const done = finishAfterMove(git, intent, lock, journal, followsMove) // true: every obligation of the batch is settled
 //! ```
 
-use crate::autostash_carry::carry_stages;
-use crate::service_index_lock::{
+use crate::conflict::autostash_carry::carry_stages;
+use crate::landing::service_index_lock::{
     IndexLock,
     Record,
 };
-use crate::service_journal::{
-    Intent,
-    mark_indexed,
-};
-use crate::service_land_follow::{
+use crate::landing::service_land_follow::{
     IndexPaths,
     build_index,
 };
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::GitContext;
+use crate::service::service_journal::{
+    Intent,
+    mark_indexed,
+};
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// The index entries a batch's intent names.
@@ -86,8 +86,9 @@ pub fn follow_up(
     lock: IndexLock,
     journal: &Path,
 ) -> bool {
-    let cleaned: bool = crate::service_land_follow::cleanup_done(git, repository, intent, journal);
-    if crate::service_fault::fails("build-index") {
+    let cleaned: bool =
+        crate::landing::service_land_follow::cleanup_done(git, repository, intent, journal);
+    if crate::service::service_fault::fails("build-index") {
         return false;
     }
     // The new index is built beside the real one and installed by the release of the lock the landing holds.
@@ -113,7 +114,7 @@ pub fn follow_up(
     }
     // Every writer of the copy is done, so it takes the live index's times for the last time before it is installed:
     // an index newer than the stat data it holds hides a same-second edit from Git (`PrivateCopy::keep_the_live_times`).
-    crate::service_land_follow::put_the_live_times_back(&built);
+    crate::landing::service_land_follow::put_the_live_times_back(&built);
     let recorded: RecordIndexed<'_> = RecordIndexed {
         journal,
         intent,
@@ -124,7 +125,7 @@ pub fn follow_up(
     if installed {
         // The index holds the commit now, so nothing is owed any more; the record goes by a rename, so a kill here leaves either
         //  an owed record or none, never a settled obligation that still looks owed.
-        crate::owed_index_update::settle(intent.git_dir.as_path(), intent.seq);
+        crate::landing::owed_index_update::settle(intent.git_dir.as_path(), intent.seq);
     }
     return installed && cleaned;
 }
@@ -162,7 +163,7 @@ pub fn finish_after_move(
     return match follows_move {
         Ok(false) if own_index => {
             drop(lock);
-            crate::service_land_follow::cleanup_done(git, repository, intent, journal)
+            crate::landing::service_land_follow::cleanup_done(git, repository, intent, journal)
         }
         Ok(_) => follow_up(git, repository, intent, lock, journal),
         Err(code) => {
@@ -170,7 +171,7 @@ pub fn finish_after_move(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service_timing::in_the_repository_at(repository)
+                crate::service::service_timing::in_the_repository_at(repository)
             );
             false
         }

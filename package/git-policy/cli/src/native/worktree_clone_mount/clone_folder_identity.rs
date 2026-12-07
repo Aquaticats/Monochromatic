@@ -31,7 +31,7 @@ use super::clone_folder_identity_acl::{
     acl_words,
     read_acl,
 };
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use std::os::unix::fs::MetadataExt;
 
 /// Module tag for diagnostics.

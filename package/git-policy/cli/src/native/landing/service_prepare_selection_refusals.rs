@@ -17,28 +17,28 @@
 //! const ending = namedIgnoredEnding(...) ?? stagedDeletionEnding(...) ?? pathspecMatchingNothingEnding(...);
 //! ```
 
-use crate::commit_index_selection::IndexSelection;
-use crate::commit_named_ignored_files::{
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::commit::commit_named_ignored_files::{
     NAMED_IGNORED_CODE,
     NAMED_IGNORED_CORE_ID,
     named_ignored_files,
     named_ignored_message,
 };
-use crate::commit_pathspec_matching_nothing::{
+use crate::commit::commit_pathspec_matching_nothing::{
     PATHSPEC_MATCHING_NOTHING_CODE,
     PATHSPEC_MATCHING_NOTHING_CORE_ID,
     pathspec_matching_nothing_message,
 };
-use crate::commit_selection_staging::selection_elements;
-use crate::commit_staged_deletions::{
+use crate::commit::commit_selection_staging::selection_elements;
+use crate::commit::commit_staged_deletions::{
     STAGED_DELETION_CODE,
     STAGED_DELETION_CORE_ID,
     staged_deletion_message,
     staged_deletions_present_on_disk,
 };
-use crate::commit_transaction::TransactionResult;
-use crate::policy_events::PolicyEvent;
-use crate::transaction_git::{
+use crate::commit::commit_transaction::TransactionResult;
+use crate::policy::policy_events::PolicyEvent;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

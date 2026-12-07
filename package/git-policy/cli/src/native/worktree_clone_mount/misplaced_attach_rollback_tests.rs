@@ -4,23 +4,23 @@
 //! and a retained mount is reported with both paths and the administrator's way forward.
 
 use super::*;
-use crate::attach_post_check::{
-    MisplacedAttach,
-    MisplacedReason,
-};
-use crate::attached_mount_identity::MountIdentity;
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_of,
     open_root,
 };
-use crate::fs_beneath_mount_facts::{
+use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
+use crate::worktree_clone_mount::attach_post_check::{
+    MisplacedAttach,
+    MisplacedReason,
+};
+use crate::worktree_clone_mount::attached_mount_identity::MountIdentity;
 use std::path::{
     Path,
     PathBuf,
@@ -105,7 +105,8 @@ fn the_plan_names_the_mount_and_carries_the_target_descriptor() {
     let misplaced: MisplacedAttach = misplaced(root.as_path(), attached);
     let target: std::fs::File = a_held_target(root.as_path(), "moved-one");
     let expected: PathBuf = observed_path(&target).expect("the target's path");
-    let target_identity: crate::fs_beneath::ObjectId = identity_of(&target).expect("identity");
+    let target_identity: crate::subvolume::fs_beneath::ObjectId =
+        identity_of(&target).expect("identity");
     let plan: RollbackPlan =
         plan_rollback(&misplaced, target, parent).expect("a mount with its own number is planned");
     assert_eq!(plan.attached_mount_id, attached);
@@ -174,7 +175,7 @@ fn the_plan_refuses_an_identity_that_proves_no_mount_and_a_place_it_cannot_name(
     assert!(
         unnameable
             .message()
-            .contains(crate::fs_mount_options::MOUNTINFO_PATH),
+            .contains(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
         "the table is named: {}",
         unnameable.message()
     );

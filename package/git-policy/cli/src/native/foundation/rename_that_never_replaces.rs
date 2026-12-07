@@ -22,13 +22,13 @@
 
 /// The pool a rename of a user's file goes to,
 /// so the directory write it makes never holds a worker of the runtime.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// One job of the blocking pool,
 /// under the process's own bound on them.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The rename that never replaces the name it lands on,
 /// which the private-file primitives keep beside the rest of their publishing rules.
-use crate::private_storage::rename_noreplace;
+use crate::foundation::private_storage::rename_noreplace;
 /// A borrowed `Path`,
 /// and an owned `PathBuf` for the job that outlives the caller's borrow.
 use std::path::{

@@ -19,11 +19,11 @@
 //! const askRelink = (handlers, item) => async () => { const t0 = now(); const v = await handlers.relink(item); if (v.done) log(t0); return v }
 //! ```
 
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     Verdict,
     WorkHandlers,
 };
-use crate::work_item::WorkItem;
+use crate::landing::work_item::WorkItem;
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Instant;

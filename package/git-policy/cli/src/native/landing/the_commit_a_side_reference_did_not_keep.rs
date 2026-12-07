@@ -26,30 +26,30 @@
 //! const kept = keepAnUnlandedCommit(git, repository, seq, held, tip, announce);
 //! ```
 
-use crate::landing_state_carried_by_its_task::{
+use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_land_context::LandContext;
-use crate::service_protocol::CommitRequest;
-use crate::service_scratch_ref_of_a_dropped_batch::kept_ref;
-use crate::the_answer_of_one_git_step_of_a_side_reference::{
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref;
+use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,
 };
-use crate::the_side_references_a_commit_is_kept_on::{
+use crate::landing::the_side_references_a_commit_is_kept_on::{
     keep_the_batches_commit,
     keep_the_batches_commit_awaiting,
 };
-use crate::the_write_of_a_side_reference::{
+use crate::landing::the_write_of_a_side_reference::{
     the_batch_reference_names,
     the_reference_itself_names_awaiting,
 };
-use crate::transaction_git::{
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     NO_REFLOG_SETTING,
@@ -113,16 +113,16 @@ pub(crate) fn keep_unlanded(
             named: true,
             line: format!(
                 "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
-                quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
+                quoted_name = crate::worktree::shell_quote::shell_quote(name.as_bytes())
             ),
         };
     };
     let stays: String = match the_batch_reference_names(git, repository, held, tip) {
         true => format!(
             "so it stays at {held} (see it with `git log {quoted_held}`)",
-            quoted_held = crate::shell_quote::shell_quote(held.as_bytes())
+            quoted_held = crate::worktree::shell_quote::shell_quote(held.as_bytes())
         ),
-        false => crate::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
+        false => crate::landing::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
     return AKeptCommit {
         named: false,
@@ -167,16 +167,16 @@ pub(crate) async fn keep_unlanded_awaiting(
             named: true,
             line: format!(
                 "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
-                quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
+                quoted_name = crate::worktree::shell_quote::shell_quote(name.as_bytes())
             ),
         };
     };
     let stays: String = match the_reference_itself_names_awaiting(git, repository, held, tip).await {
         true => format!(
             "so it stays at {held} (see it with `git log {quoted_held}`)",
-            quoted_held = crate::shell_quote::shell_quote(held.as_bytes())
+            quoted_held = crate::worktree::shell_quote::shell_quote(held.as_bytes())
         ),
-        false => crate::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
+        false => crate::landing::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
     return AKeptCommit {
         named: false,
@@ -225,7 +225,7 @@ pub(crate) fn keep_an_unlanded_commit(
     }
     crate::service_warn!(
         "batch {seq} {}: the commit {tip} is kept, and its scratch reference {held} was left as it is: it does not name that commit any more, or it could not be removed",
-        crate::service_timing::in_the_repository_at(repository)
+        crate::service::service_timing::in_the_repository_at(repository)
     );
     return kept;
 }
@@ -384,11 +384,11 @@ fn keep_the_tip_a_side_reference_did_not_hold(
     let Some(words) = refused else {
         return format!(
             "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again.\n",
-            quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
+            quoted_name = crate::worktree::shell_quote::shell_quote(name.as_bytes())
         );
     };
     return format!(
         "monochromatic-git-policy-cli: the commit built for you, {tip}, could not be kept on a side reference either ({words}), and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {quoted_tip}`, and your staged changes and your worktree are as they were. Run the commit again.\n",
-        quoted_tip = crate::shell_quote::shell_quote(tip.as_bytes())
+        quoted_tip = crate::worktree::shell_quote::shell_quote(tip.as_bytes())
     );
 }

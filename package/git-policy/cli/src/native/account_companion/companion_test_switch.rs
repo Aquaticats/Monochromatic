@@ -184,7 +184,7 @@ fn errno_number(word: &str) -> Option<i32> {
 /// which a release build never reads.
 pub fn from_environment() -> Switch {
     // The switch a control set, or nothing in every shipped build.
-    let word: Option<String> = crate::test_only_switches::text(TEST_SWITCH_VARIABLE);
+    let word: Option<String> = crate::foundation::test_only_switches::text(TEST_SWITCH_VARIABLE);
     return parse(word.as_deref());
 }
 

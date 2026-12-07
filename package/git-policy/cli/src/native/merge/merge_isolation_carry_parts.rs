@@ -290,7 +290,7 @@ pub fn encode(capture: &Capture) -> String {
         );
         path.insert(
             String::from("pathHex"),
-            Value::String(crate::path_bytes_in_records::hex_of_bytes(
+            Value::String(crate::foundation::path_bytes_in_records::hex_of_bytes(
                 entry.path.as_slice(),
             )),
         );
@@ -346,8 +346,8 @@ pub fn decode(value: &Value) -> Option<Capture> {
     for item in map.get("paths")?.as_array()? {
         let entry: &Map<String, Value> = item.as_object()?;
         let decoded: std::path::PathBuf =
-            crate::path_bytes_in_records::path_of_hex(field(entry, "pathHex")?)?;
-        let path: Vec<u8> = crate::path_bytes::path_bytes_of(decoded.as_path()).to_vec();
+            crate::foundation::path_bytes_in_records::path_of_hex(field(entry, "pathHex")?)?;
+        let path: Vec<u8> = crate::policy::path_bytes::path_bytes_of(decoded.as_path()).to_vec();
         let worktree: Option<CapturedFile> = match object(entry, "worktree") {
             Some(file) => Some(CapturedFile {
                 mode: String::from(field(file, "mode")?),

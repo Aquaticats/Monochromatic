@@ -19,18 +19,18 @@
 //! const task = runtime.spawn(() => workLoopAwaiting(wakes, handlers, busy, retries, watch));
 //! if (task === undefined) { log(noWorkerWords('the after-commit work')); process.exit(4); }
 //! ```
-use crate::push_retry::PushRetries;
-use crate::service_claim_watch::ClaimWatch;
-use crate::service_runtime_build_report::{
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::landing::service_work::{
+    GitHandlers,
+    Wake,
+};
+use crate::push::push_retry::PushRetries;
+use crate::service::service_runtime_build_report::{
     EXIT_NO_WORKER,
     no_worker_words,
     start_what_the_service_cannot_serve_without,
 };
-use crate::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::service_work::{
-    GitHandlers,
-    Wake,
-};
+use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use tokio::sync::mpsc::UnboundedReceiver;

@@ -97,8 +97,8 @@ fn subjects_join_the_first_paragraph() {
 /// and each used to read all of it again.
 #[test]
 fn a_tree_listed_before_is_not_read_again() {
-    use crate::repo_read_object::from_hex;
-    use crate::test_support::{
+    use crate::repo_read::repo_read_object::from_hex;
+    use crate::testing::test_support::{
         fixture,
         git,
         git_output,

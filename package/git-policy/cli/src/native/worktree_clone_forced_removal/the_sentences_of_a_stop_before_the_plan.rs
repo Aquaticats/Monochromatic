@@ -32,11 +32,11 @@
 //! const stop = theStop(unweighed, theSentenceOfAnEndingThatDidNotFinish(...));   // AHolderItCannotEnd
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;

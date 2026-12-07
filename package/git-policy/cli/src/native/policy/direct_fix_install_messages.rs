@@ -14,12 +14,12 @@
 //! ```
 
 /// The journal a prepared site keeps its bytes in.
-use crate::direct_fix_install_journal::{
+use crate::policy::direct_fix_install_journal::{
     JournalFailure,
     content_of,
 };
 /// The site a message is about.
-use crate::direct_fix_install_records::Prepared;
+use crate::policy::direct_fix_install_records::Prepared;
 
 /// The start of every installation failure message.
 pub(crate) const INSTALL_FAILED: &str =

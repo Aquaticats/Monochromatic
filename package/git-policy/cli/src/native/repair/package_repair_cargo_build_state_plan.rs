@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the Cargo workspace whose build state is planned.
-use crate::package_repair_cargo_workspaces::Workspace;
+use crate::repair::package_repair_cargo_workspaces::Workspace;
 /// Import the borrowed and owned filesystem paths a plan names.
 use std::path::{
     Path,

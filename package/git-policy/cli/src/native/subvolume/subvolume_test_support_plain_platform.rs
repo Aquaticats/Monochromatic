@@ -20,10 +20,10 @@
 //! class PlainPlatform implements Platform { subvolumes = new Set<string>(); ... }
 //! ```
 
-use crate::fs_clone_exchange::exchange_paths;
-use crate::fs_kind::FilesystemKind;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::subvolume_platform::Platform;
+use crate::subvolume::fs_clone_exchange::exchange_paths;
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_platform::Platform;
 use std::collections::HashSet;
 use std::fs::File;
 use std::os::unix::fs::MetadataExt;
@@ -89,14 +89,16 @@ impl PlainPlatform {
 
 /// The five operations on plain directories.
 impl Platform for PlainPlatform {
-    fn conversion_environment(&self) -> crate::worktree_clean_content::ConversionEnvironment {
-        return crate::worktree_clean_content::ConversionEnvironment {
-            scope: crate::repo_read_config_scan::ScopeEnvironment {
+    fn conversion_environment(
+        &self
+    ) -> crate::worktree::worktree_clean_content::ConversionEnvironment {
+        return crate::worktree::worktree_clean_content::ConversionEnvironment {
+            scope: crate::repo_read::repo_read_config_scan::ScopeEnvironment {
                 no_system: true,
-                ..crate::repo_read_config_scan::ScopeEnvironment::default()
+                ..crate::repo_read::repo_read_config_scan::ScopeEnvironment::default()
             },
             variables: Vec::new(),
-            system_attributes: crate::worktree_clean_content::SystemAttributes::Disabled,
+            system_attributes: crate::worktree::worktree_clean_content::SystemAttributes::Disabled,
             alternate_attribute_source: None,
         };
     }
@@ -105,7 +107,7 @@ impl Platform for PlainPlatform {
         &self,
         path: &Path,
     ) -> Result<(FilesystemKind, u64), PrimitiveError> {
-        let (_, real_free) = crate::fs_kind::filesystem_facts(path)?;
+        let (_, real_free) = crate::subvolume::fs_kind::filesystem_facts(path)?;
         return Ok((self.kind, self.free.unwrap_or(real_free)));
     }
 
@@ -192,7 +194,7 @@ impl Platform for PlainPlatform {
         path: &Path,
     ) -> Result<(), PrimitiveError> {
         if self.real_clone {
-            return crate::fs_clone_exchange::clone_file(source, destination, path);
+            return crate::subvolume::fs_clone_exchange::clone_file(source, destination, path);
         }
         return Err(PrimitiveError {
             operation: "FICLONE",

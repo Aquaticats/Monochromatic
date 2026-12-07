@@ -8,10 +8,6 @@
 //! that the command writes no byte and creates no plan.
 
 use super::*;
-use crate::test_support::{
-    git,
-    remove,
-};
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
@@ -22,10 +18,19 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::worktree_clean::{
+use crate::testing::test_support::{
+    git,
+    remove,
+};
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanRefusalKind,
 };
+use crate::worktree::worktree_command_facts::{
+    CopyFacts,
+    RemovePlan,
+};
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
@@ -57,14 +62,9 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
     CloneIntentReads,
     SlotReadingSources,
 };
-use crate::worktree_command_facts::{
-    CopyFacts,
-    RemovePlan,
-};
 /// The way forward the unreadable record's sentence prints,
 ///  which this file's control asserts rather than spelling its words again.
 use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
-use crate::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     MountHoldingAPath,
     MountedDatasetInstance,
@@ -1402,17 +1402,17 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     .iter()
     .map(|word| return OsString::from(word))
     .collect();
-    let run: crate::worktree_copy_forward::ForwardedRun =
-        crate::worktree_copy_forward::run_forwarded_git(
-            Path::new(crate::test_support::REAL_GIT),
+    let run: crate::worktree_copying::worktree_copy_forward::ForwardedRun =
+        crate::worktree_copying::worktree_copy_forward::run_forwarded_git(
+            Path::new(crate::testing::test_support::REAL_GIT),
             words.as_slice(),
-            crate::test_support::isolated_overlay().as_slice(),
+            crate::testing::test_support::isolated_overlay().as_slice(),
             Some(&facts),
             &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         );
     assert_eq!(
         run,
-        crate::worktree_copy_forward::ForwardedRun::Ran(0),
+        crate::worktree_copying::worktree_copy_forward::ForwardedRun::Ran(0),
         "Git's own removal ends well once no record proves the slot"
     );
     assert!(!bound.slot.exists(), "Git removed the slot folder");

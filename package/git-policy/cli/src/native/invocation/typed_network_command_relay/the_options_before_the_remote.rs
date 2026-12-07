@@ -32,7 +32,7 @@ use std::ffi::OsString;
 // ```ts
 // type OptionSpec = { short?: string; long?: string; arity: 'none' | 'required' | 'optional' };
 // ```
-use crate::command_options::{
+use crate::command::command_options::{
     Arity,
     DEFAULT_MODE,
     OptionSpec,
@@ -114,7 +114,7 @@ fn table_of(command: TypedNetworkCommand) -> &'static [OptionSpec] {
         TypedNetworkCommand::Fetch => FETCH_TABLE,
         TypedNetworkCommand::Pull => PULL_TABLE,
         // The push table is the one the policy already reads, so one table serves both.
-        TypedNetworkCommand::Push => crate::command_push::PUSH_TABLE,
+        TypedNetworkCommand::Push => crate::command::command_push::PUSH_TABLE,
     };
 }
 
@@ -135,7 +135,7 @@ const fn row(
     arity: Arity,
 ) -> OptionSpec {
     return OptionSpec {
-        id: crate::command_options::UNREAD,
+        id: crate::command::command_options::UNREAD,
         short,
         long,
         arity,

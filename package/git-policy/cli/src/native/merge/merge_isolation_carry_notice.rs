@@ -26,7 +26,7 @@
 //! for (const line of reportLines('feature', report)) stderr.write(`${line}\n`);
 //! ```
 
-use crate::merge_isolation_carry_kept_path::{
+use crate::merge::merge_isolation_carry_kept_path::{
     Kept,
     Staged,
     kept_line,
@@ -216,7 +216,7 @@ pub(crate) fn note_left_alone<W: std::io::Write + ?Sized>(
 /// const text = (path: Uint8Array) => pathMessageText(path);
 /// ```
 fn text(path: &[u8]) -> String {
-    return crate::path_bytes::path_message_text(path);
+    return crate::policy::path_bytes::path_message_text(path);
 }
 
 /// What:
@@ -225,7 +225,7 @@ fn text(path: &[u8]) -> String {
 /// Why:
 ///   The person copies the command out of the line,
 /// and a name with a space reaches the program as several arguments otherwise
-///  (`crate::shell_quote`,
+///  (`crate::worktree::shell_quote`,
 /// the one owner of that spelling).
 ///
 /// In TS you'd write (pseudocode):
@@ -233,7 +233,7 @@ fn text(path: &[u8]) -> String {
 /// const quoted = (path: Uint8Array) => shellQuote(path);
 /// ```
 fn quoted(path: &[u8]) -> String {
-    return crate::shell_quote::shell_quote(path);
+    return crate::worktree::shell_quote::shell_quote(path);
 }
 
 /// The words a carry adds.
@@ -256,9 +256,9 @@ mod tests;
 /// ```
 pub(crate) fn add_to_the_report(
     report: &mut Report,
-    entry: &crate::merge_isolation_carry_parts::CapturedPath,
-    change: &crate::merge_isolation_changes::Change,
-    note: crate::merge_isolation_carry_plans::Note,
+    entry: &crate::merge::merge_isolation_carry_parts::CapturedPath,
+    change: &crate::merge::merge_isolation_changes::Change,
+    note: crate::merge::merge_isolation_carry_plans::Note,
     staged: Staged,
     written: bool,
 ) {
@@ -269,13 +269,15 @@ pub(crate) fn add_to_the_report(
         return;
     }
     match note {
-        crate::merge_isolation_carry_plans::Note::Merged => report.merged.push(entry.path.clone()),
-        crate::merge_isolation_carry_plans::Note::Conflict => {
+        crate::merge::merge_isolation_carry_plans::Note::Merged => {
+            report.merged.push(entry.path.clone())
+        }
+        crate::merge::merge_isolation_carry_plans::Note::Conflict => {
             report.conflicts.push(entry.path.clone())
         }
-        crate::merge_isolation_carry_plans::Note::Kept(why) => {
+        crate::merge::merge_isolation_carry_plans::Note::Kept(why) => {
             report.kept.push(kept_path(entry, change, why, staged))
         }
-        crate::merge_isolation_carry_plans::Note::None => {}
+        crate::merge::merge_isolation_carry_plans::Note::None => {}
     }
 }

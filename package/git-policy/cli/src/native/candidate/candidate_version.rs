@@ -17,12 +17,12 @@
 //! ```
 
 /// Import the validated object name and the candidate modes.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
 /// Import the parsed listing records and their change kinds.
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateChange,
     CandidateRecord,
 };

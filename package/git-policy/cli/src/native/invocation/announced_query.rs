@@ -23,9 +23,9 @@
 ///  which decides whether the wrapper adds text.
 /// Why:
 ///   Only a child that ended with exit code 0 answered the question.
-use crate::forwarding::ChildOutcome;
+use crate::invocation::forwarding::ChildOutcome;
 /// The result of the global-option scan that says where the query token sits.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
 };

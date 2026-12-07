@@ -32,42 +32,42 @@
 //! ```
 
 /// The `git checkout` table and its row for the spelling that writes skip-worktree entries.
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     IGNORE_SKIP_WORKTREE_BITS as CHECKOUT_IGNORE_SKIP_WORKTREE_BITS,
 };
 /// The `git read-tree` table and its `-u` row.
-use crate::command_discard::{
+use crate::command::command_discard::{
     READ_TREE_TABLE,
     UPDATE,
     spells_long,
 };
 /// The `git checkout-index` table,
 ///  its `--prefix` row and the one spelling that writes skip-worktree entries.
-use crate::command_discard_written_paths::{
+use crate::command::command_discard_written_paths::{
     CHECKOUT_INDEX_TABLE,
     IGNORE_SKIP_WORKTREE_BITS,
     PREFIX,
 };
 /// The parse of one command's own option table.
-use crate::command_options::parse_options;
+use crate::command::command_options::parse_options;
 /// The final-state questions over a tokenized region.
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     is_enabled,
     value_bytes,
 };
 /// The shapes the tokenizer answers with.
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     ParsedOptions,
 };
 /// The `git reset` mode.
-use crate::command_reset::{
+use crate::command::command_reset::{
     ResetMode,
     parse_reset_region,
 };
 /// The forms the policy guards.
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsString;
 
 /// What:

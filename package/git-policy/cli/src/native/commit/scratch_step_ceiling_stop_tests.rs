@@ -19,8 +19,10 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A child of this test process that stands for the `git commit` of the step.
 fn a_step() -> Child {
-    return crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-        .expect("a long-running child");
+    return crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a long-running child");
 }
 
 /// Whether `child` ended within the bound,
@@ -63,13 +65,13 @@ fn a_program_the_ceiling_could_not_end_is_recorded_in_the_stop() {
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
     let mut step: Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a step with a helper");
     let helper: i32 = a_number_below(&mut step);
     let pid: i32 = i32::try_from(step.id()).expect("a process number");
     let watched: ChildNumber = ChildNumber::not_started_pinned();
     watched.publish(pid);
     // The step is signalled through the descriptor its start gave it, so the refusal falls on the helper's.
-    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let the_ceiling: TheCeiling = ceiling_came(&watched);
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     assert_eq!(
@@ -110,7 +112,8 @@ fn a_number_below(step: &mut Child) -> i32 {
 /// Whether a process number names no process any more.
 #[cfg(target_os = "linux")]
 fn went_away(number: i32) -> bool {
-    return crate::process_tree::member_read(number) == crate::process_tree::MemberRead::Gone;
+    return crate::process::process_tree::member_read(number)
+        == crate::process::process_tree::MemberRead::Gone;
 }
 
 /// What:
@@ -133,7 +136,7 @@ fn a_step_whose_record_could_not_be_read_keeps_the_ceiling_armed() {
     // A start whose descriptor the kernel refused, and a record that answers until the pin reads it.
     let watched: ChildNumber = ChildNumber::not_started();
     watched.publish(pid);
-    crate::process_tree::unreadable_after_the_next_reads(pid, 1);
+    crate::process::process_tree::unreadable_after_the_next_reads(pid, 1);
     let came: CeilingCame = ceiling_came(&watched).came;
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
@@ -191,7 +194,7 @@ fn the_ceiling_takes_the_step_from_its_start_and_never_from_a_read_of_its_number
     let pid: i32 = i32::try_from(step.id()).expect("a process number");
     let watched: ChildNumber = ChildNumber::not_started_pinned();
     watched.publish(pid);
-    crate::process_tree::unreadable_after_the_next_reads(pid, 0);
+    crate::process::process_tree::unreadable_after_the_next_reads(pid, 0);
     let came: CeilingCame = ceiling_came(&watched).came;
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
@@ -309,9 +312,9 @@ fn a_walk_whose_step_ended_signals_nothing() {
     watched.publish(i32::try_from(step.id()).expect("a process number"));
     let mut never_the_steps_child: Child = a_step();
     let planted_pid: i32 = i32::try_from(never_the_steps_child.id()).expect("a process number");
-    let planted: crate::process_tree::TreeMember =
-        match crate::process_tree::member_read(planted_pid) {
-            crate::process_tree::MemberRead::Found {
+    let planted: crate::process::process_tree::TreeMember =
+        match crate::process::process_tree::member_read(planted_pid) {
+            crate::process::process_tree::MemberRead::Found {
                 member,
                 ..
             } => member,
@@ -349,7 +352,7 @@ fn a_refused_signal_that_is_not_no_such_process_keeps_the_ceiling_armed() {
     let mut step: Child = a_step();
     let watched: ChildNumber = ChildNumber::not_started_pinned();
     watched.publish(i32::try_from(step.id()).expect("a process number"));
-    crate::member_signalled_through_its_pidfd::refuse_the_next_signal_with(libc::EPERM);
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_signal_with(libc::EPERM);
     let came: CeilingCame = ceiling_came(&watched).came;
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {

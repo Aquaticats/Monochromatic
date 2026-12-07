@@ -21,43 +21,43 @@ use super::{
     policies_of_kind,
     run_policy_pass,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_test_support::os_arguments;
-use crate::config_schema::PolicyConfig;
-use crate::diagnostics::EngineFailureCode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_test_support::os_arguments;
+use crate::commit::rule_commit_only_message::ALL_FLAG_MESSAGE;
+use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
-use crate::policy_checks::{
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::{
+    Controls,
+    no_controls,
+};
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
-use crate::policy_events::{
+use crate::policy::policy_events::{
     FindingEvent,
     PolicyEvent,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
     with_severity,
 };
-use crate::policy_trigger::Trigger;
-use crate::rule_commit_only_message::ALL_FLAG_MESSAGE;
-use crate::wrapper_controls::{
-    Controls,
-    no_controls,
-};
+use crate::policy::policy_trigger::Trigger;
 
 /// A request for `trigger` with default severities and the given controls.
 fn request(
@@ -97,7 +97,7 @@ fn pass(
         os_arguments(values),
         candidates,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let result: PassResult = run_policy_pass(stage, &mut checks);
     // The pass never changes the arguments the checks read.
@@ -331,7 +331,7 @@ fn a_transform_rejection_or_failure_ends_the_pass() {
                 arguments: os_arguments(&["commit", "-m", "x"]),
                 events: vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::CoreIncomplete,
-                    hint: crate::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message: String::from("no sequencer answer"),
                     trigger: None,
                     policy: None,
@@ -388,7 +388,7 @@ fn content_policies_read_fail_or_refuse_in_registry_order() {
             arguments: os_arguments(&["add", "file"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::ContentUnavailable,
-                hint: crate::policy_events::EngineFailureHint::OfCode,
+                hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                 message: String::from("the scripted facts prepare no candidates"),
                 trigger: Some(Trigger::PreForward),
                 policy: Some(PolicyId::FinalNewline),

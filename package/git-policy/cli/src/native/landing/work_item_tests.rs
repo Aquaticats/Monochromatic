@@ -7,28 +7,28 @@
 //! and refusal of bad records.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::private_storage::create_private_directory_all;
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::work_item_recovery::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::work_item_recovery::{
     ClaimExpiry,
     STRAY_TEMPORARY_AGE,
     TEMPORARY_SUFFIX,
     requeue_with,
 };
-use crate::work_item_recovery::{
+use crate::landing::work_item_recovery::{
     Recovered,
     next_claim_expiry,
     requeue_expired,
     requeue_expired_reporting,
 };
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     NAME_SEPARATOR,
     take_listings,
+};
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
+    fixture,
+    remove,
 };
 use std::path::{
     Path,
@@ -128,7 +128,7 @@ fn a_record_round_trips() {
             WorkKind::Push => format!(
                 "{}-abc-{}",
                 kind.name(),
-                crate::work_item_ids_and_names::branch_digest("refs/heads/main")
+                crate::landing::work_item_ids_and_names::branch_digest("refs/heads/main")
             ),
             other => format!("{}-abc", other.name()),
         };
@@ -1363,11 +1363,11 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     let queued: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
     std::fs::remove_file(queued.as_path()).expect("the record the enqueue wrote");
     // The permission bits of a queue entry: read and write for its owner alone, and nothing for anyone else.
-    crate::subvolume_sync_attrs::make_fifo(queued.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(queued.as_path(), 0o600)
         .expect("a named pipe where the record went");
     let id: String = waiting.id();
     let inside: PathBuf = work.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return claim_next_stamped(
             inside.as_path(),
             &clock(),
@@ -1392,8 +1392,9 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     assert_eq!(claimed.len(), 1, "the claim was taken: {claimed:?}");
     // The read the bound above guards, made the plain way on the same name, so the bound is shown to see a wait.
     let pointer: PathBuf = state_directory(work.as_path(), CLAIMED).join(&claimed[0]);
-    let waited =
-        crate::test_support::finished_within(move || return std::fs::read_to_string(pointer).ok());
+    let waited = crate::testing::test_support::finished_within(move || {
+        return std::fs::read_to_string(pointer).ok();
+    });
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"
@@ -1833,7 +1834,7 @@ fn the_notice_of_a_given_up_push_is_made_before_the_record_is_failed() {
         id: &'a str,
         told: &'a std::cell::RefCell<Vec<bool>>,
     }
-    impl crate::work_item_recovery::GivenUpNotice for Watching<'_> {
+    impl crate::landing::work_item_recovery::GivenUpNotice for Watching<'_> {
         fn tell(
             &self,
             given_up: &WorkItem,
@@ -1849,13 +1850,14 @@ fn the_notice_of_a_given_up_push_is_made_before_the_record_is_failed() {
         id: wanted.as_str(),
         told: &told,
     };
-    let recovered: Recovered = crate::work_item_recovery::requeue_expired_reporting_telling(
-        work.as_path(),
-        &clock().advanced(LEASE * 2),
-        LEASE,
-        MAX_TRIES,
-        &watching,
-    );
+    let recovered: Recovered =
+        crate::landing::work_item_recovery::requeue_expired_reporting_telling(
+            work.as_path(),
+            &clock().advanced(LEASE * 2),
+            LEASE,
+            MAX_TRIES,
+            &watching,
+        );
     assert_eq!(
         recovered
             .given_up
@@ -1901,7 +1903,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         .expect("claim")
         .expect("item");
     struct Refusing;
-    impl crate::work_item_recovery::GivenUpNotice for Refusing {
+    impl crate::landing::work_item_recovery::GivenUpNotice for Refusing {
         fn tell(
             &self,
             _given_up: &WorkItem,
@@ -1909,7 +1911,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
             return false;
         }
     }
-    let refused: Recovered = crate::work_item_recovery::requeue_expired_reporting_telling(
+    let refused: Recovered = crate::landing::work_item_recovery::requeue_expired_reporting_telling(
         work.as_path(),
         &clock().advanced(LEASE * 2),
         LEASE,
@@ -1934,7 +1936,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         "it stays this instance's, to be settled once the notice is written"
     );
     struct Telling;
-    impl crate::work_item_recovery::GivenUpNotice for Telling {
+    impl crate::landing::work_item_recovery::GivenUpNotice for Telling {
         fn tell(
             &self,
             _given_up: &WorkItem,
@@ -1942,7 +1944,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
             return true;
         }
     }
-    let settled: Recovered = crate::work_item_recovery::requeue_expired_reporting_telling(
+    let settled: Recovered = crate::landing::work_item_recovery::requeue_expired_reporting_telling(
         work.as_path(),
         &clock().advanced(LEASE * 4),
         LEASE,
@@ -1970,11 +1972,12 @@ fn a_queued_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("pending");
     let waiting: WorkItem = item(WorkKind::Push, "ppp");
     let entry: PathBuf = state_directory(work.as_path(), PENDING).join(waiting.id());
-    crate::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a record goes");
     let inside: PathBuf = work.clone();
-    let answered =
-        crate::test_support::finished_within(move || return claim_next(inside.as_path(), &clock()));
+    let answered = crate::testing::test_support::finished_within(move || {
+        return claim_next(inside.as_path(), &clock());
+    });
     let Some(claimed) = answered else {
         panic!("the claim step waited on a named pipe instead of answering")
     };
@@ -2005,10 +2008,10 @@ fn a_recovering_claim_that_is_a_named_pipe_is_answered_at_once() {
         .expect("recovering");
     let name: String = claim_file_name("push-ppq", "0123456789abcdef0123456789abcdef", &clock());
     let claim: PathBuf = state_directory(work.as_path(), RECOVERING).join(name);
-    crate::subvolume_sync_attrs::make_fifo(claim.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(claim.as_path(), 0o600)
         .expect("a named pipe where a claim goes");
     let inside: PathBuf = work.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return requeue_expired(
             inside.as_path(),
             &clock().advanced(LEASE * 2),

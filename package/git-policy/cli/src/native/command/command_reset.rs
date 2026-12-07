@@ -14,12 +14,12 @@
 //! // resetChangesWorktree(parseResetRegion(['--har', 'HEAD~1'])) === true
 //! ```
 
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     WrapperFlags,
     split_wrapper_flags,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionError,
@@ -41,7 +41,7 @@ use crate::command_options_types::{
 /// import { Arity, DEFAULT_MODE, OptionError, OptionSpec, ParsedOptions, UNREAD, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

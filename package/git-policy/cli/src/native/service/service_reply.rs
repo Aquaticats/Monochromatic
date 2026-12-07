@@ -23,7 +23,7 @@
 //! const [reply, messages] = makeReply(); queue.push({ request, reply }); await writeUntilAnswered(socket, messages, HEARTBEAT_EVERY);
 //! ```
 
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ServiceMessage,
     encode_service,
 };
@@ -159,7 +159,7 @@ async fn write_line<Stream: AsyncWrite + Unpin>(
     // ```
     let wrote: std::io::Result<()> = stream.write_all(line.as_bytes()).await;
     if let Err(error) = &wrote {
-        crate::service_step_instants::note_a_close(
+        crate::service::service_step_instants::note_a_close(
             format!("service-write/{:?} {error}", error.kind()).as_str(),
         );
     }

@@ -20,20 +20,20 @@
 //! ```
 
 /// Reading an environment value.
-use crate::child_environment::environment_with_overlay;
+use crate::invocation::child_environment::environment_with_overlay;
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The refusal findings.
-use crate::merge_isolation_report::conflict_finding;
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_report::conflict_finding;
+use crate::merge::merge_isolation_run_types::{
     Bail,
     refused,
 };
 /// The command-line reading.
-use crate::merge_options::MergeShape;
+use crate::merge::merge_options::MergeShape;
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the attribute tree it reads.
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     ContextRunner,
     GitReply,
     GitRunner,
@@ -41,14 +41,14 @@ use crate::merge_second_pass::{
     config_options,
     conflicts_of_merge_tree,
 };
-use crate::merge_second_pass_tree::{
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables,
     resolve_tree,
 };
-use crate::path_bytes::path_message_text;
+use crate::policy::path_bytes::path_message_text;
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
@@ -87,7 +87,7 @@ pub fn merge_tree(
     staged_work: bool,
     carrying: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
-    return match crate::lazy_runtime::run_on_runtime(merge_tree_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(merge_tree_awaiting(
         session,
         shape,
         ends,

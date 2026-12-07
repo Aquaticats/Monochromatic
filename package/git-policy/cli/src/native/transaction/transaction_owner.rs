@@ -17,7 +17,7 @@
 
 /// Record field readers,
 ///  the fatal decoder and the ordered writer.
-use crate::json_record::{
+use crate::foundation::json_record::{
     ObjectWriter,
     decode_fatal,
     number_equals,
@@ -26,13 +26,13 @@ use crate::json_record::{
     string_field,
 };
 /// The namespace an owner record names and the rule for an owner of another one.
-use crate::pid_namespace::{
+use crate::process::pid_namespace::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
 };
 /// Birth identities and the existence probe.
-use crate::process_identity::{
+use crate::process::process_identity::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
@@ -221,7 +221,8 @@ pub fn parse_transaction_owner(bytes: &[u8]) -> Option<TransactionOwner> {
 fn process_exists(pid: i64) -> Result<bool, OwnerLivenessError> {
     #[cfg(unix)]
     {
-        return crate::process_identity::signal_probe(pid).map_err(OwnerLivenessError::Probe);
+        return crate::process::process_identity::signal_probe(pid)
+            .map_err(OwnerLivenessError::Probe);
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(unix))]

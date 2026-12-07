@@ -1,27 +1,23 @@
 //! Controls of the words a kind that answers with words is settled with:
 //! what each verdict leaves behind in the queue.
 
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_work::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_work::{
     CLAIM_LEASE,
     SERVICE_KINDS,
     Verdict,
 };
-use crate::service_work_drain_pending_claims::drain_pending_awaiting;
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     MAX_TRIES,
     Replanning,
     WorkHandlers,
     tell_about_given_up,
     work_directory,
 };
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
@@ -31,8 +27,12 @@ use crate::work_item::{
     id_of_entry,
     state_directory,
 };
-use crate::work_item_recovery::requeue_expired;
-use crate::worktree_remove_hand_over::removal_item;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::testing::test_support::{
+    fixture,
+    remove,
+};
+use crate::worktree::worktree_remove_hand_over::removal_item;
 use std::path::{
     Path,
     PathBuf,
@@ -144,7 +144,7 @@ fn drained(queued: &Queued) {
         changes: Vec::new(),
         plans: None,
     };
-    crate::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         queued.common.as_path(),
         &queued.handlers,
         &ClaimTime::read(),
@@ -152,7 +152,7 @@ fn drained(queued: &Queued) {
         Renewal::Timed,
         &mut replanning,
         SERVICE_KINDS,
-        crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+        crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
         TheHostOfABatch::TheMachinesOwn,
     ))
     .expect("the pending drain runs");
@@ -345,24 +345,25 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
     let git_dir: PathBuf = root.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
     let worktree: PathBuf = root.join("the worktree");
-    let entry: crate::package_repair_relink::RelinkEntry =
-        crate::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     assert!(
         tell_about_given_up(git_dir.as_path(), std::slice::from_ref(&item)),
         "the person was not told"
     );
-    let lines: Vec<String> = crate::package_repair_relink_notice::take_notices(git_dir.as_path());
+    let lines: Vec<String> =
+        crate::repair::package_repair_relink_notice::take_notices(git_dir.as_path());
     assert_eq!(
         lines.len(),
         1,
@@ -421,7 +422,7 @@ fn drained_once(
         changes: Vec::new(),
         plans: None,
     };
-    crate::lazy_runtime::run_on_runtime(drain_pending_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(drain_pending_awaiting(
         common,
         handlers,
         &ClaimTime::read(),
@@ -429,7 +430,7 @@ fn drained_once(
         Renewal::Timed,
         &mut replanning,
         SERVICE_KINDS,
-        crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+        crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
         TheHostOfABatch::TheMachinesOwn,
     ))
     .expect("the pending drain runs");
@@ -474,17 +475,17 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::package_repair_relink::RelinkEntry =
-        crate::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());
@@ -498,12 +499,14 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     for _attempt in 1..=MAX_TRIES {
         drained_once(common.as_path(), &handlers);
         let after_the_lease: ClaimTime = ClaimTime::read().advanced(CLAIM_LEASE * 2);
-        let recovered = crate::work_item_recovery::requeue_expired_reporting_telling(
+        let recovered = crate::landing::work_item_recovery::requeue_expired_reporting_telling(
             work.as_path(),
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::service_work_handlers_replanning_and_acceptance::SkipNotice(common.as_path()),
+            &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
+                common.as_path(),
+            ),
         );
         given_up.extend(recovered.given_up);
     }
@@ -512,7 +515,8 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         1,
         "the record whose tries ran out is given up on once"
     );
-    let notices: Vec<String> = crate::package_repair_relink_notice::take_notices(admin.as_path());
+    let notices: Vec<String> =
+        crate::repair::package_repair_relink_notice::take_notices(admin.as_path());
     assert_eq!(
         notices.len(),
         1,
@@ -524,7 +528,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         "the notice does not quote the reason: {notices:?}"
     );
     assert!(
-        crate::package_repair_relink_notice::take_notices(common.as_path()).is_empty(),
+        crate::repair::package_repair_relink_notice::take_notices(common.as_path()).is_empty(),
         "the notice was left in the Git directory of the worktree whose command added it"
     );
     // The reason the notice quoted is not kept once the record it belongs to has settled.
@@ -565,7 +569,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
     std::fs::create_dir_all(root.join("worktree").as_path()).expect("worktree");
     let work: PathBuf = work_directory(common.as_path());
     let last_try: WorkItem = WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.join("worktree"),
         git_dir: common.clone(),
         branch_ref: String::from("refs/heads/main"),
@@ -576,19 +580,19 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         transport: true,
     };
     enqueue(work.as_path(), &last_try).expect("the record is queued");
-    let _claimed = crate::work_item::claim_next(work.as_path(), &ClaimTime::read())
+    let _claimed = crate::landing::work_item::claim_next(work.as_path(), &ClaimTime::read())
         .expect("a claim")
         .expect("the record");
-    crate::service_push_programs_held_in_memory::remember(
+    crate::service::service_push_programs_held_in_memory::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
-        crate::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]),
     );
     assert!(
-        crate::service_push_programs_held_in_memory::held(
+        crate::service::service_push_programs_held_in_memory::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         )
@@ -596,12 +600,14 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         "the positive control: the record was given the values of the command that asked for its push"
     );
     let after_the_lease: ClaimTime = ClaimTime::read().advanced(CLAIM_LEASE * 2);
-    let recovered = crate::work_item_recovery::requeue_expired_reporting_telling(
+    let recovered = crate::landing::work_item_recovery::requeue_expired_reporting_telling(
         work.as_path(),
         &after_the_lease,
         CLAIM_LEASE,
         MAX_TRIES,
-        &crate::service_work_handlers_replanning_and_acceptance::SkipNotice(common.as_path()),
+        &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
+            common.as_path(),
+        ),
     );
     assert_eq!(
         recovered
@@ -613,14 +619,14 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         "the recovery gave the record up"
     );
     assert_eq!(
-        crate::service_push_programs_held_in_memory::held(
+        crate::service::service_push_programs_held_in_memory::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         ),
         None,
         "a record nothing will run again keeps no value of the command that asked for its push"
     );
-    crate::service_push_programs_held_in_memory::forget_every(common.as_path());
+    crate::service::service_push_programs_held_in_memory::forget_every(common.as_path());
     remove(root.as_path());
 }
 
@@ -692,17 +698,17 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::package_repair_relink::RelinkEntry =
-        crate::package_repair_relink::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::package_repair_relink::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::package_repair_relink::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::package_repair_relink::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());
@@ -723,17 +729,17 @@ impl RelinkScene {
     fn attempt(
         &self,
         handlers: &RelinkRetries,
-    ) -> crate::work_item_recovery::Recovered {
+    ) -> crate::landing::work_item_recovery::Recovered {
         drained_once(self.common.as_path(), handlers);
         let passes: u32 = self.passes.get() + 1;
         self.passes.set(passes);
         let after_the_lease: ClaimTime = ClaimTime::read().advanced(CLAIM_LEASE * 2 * passes);
-        return crate::work_item_recovery::requeue_expired_reporting_telling(
+        return crate::landing::work_item_recovery::requeue_expired_reporting_telling(
             self.work.as_path(),
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::service_work_handlers_replanning_and_acceptance::SkipNotice(
+            &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
                 self.common.as_path(),
             ),
         );
@@ -746,7 +752,7 @@ impl RelinkScene {
         handlers: &RelinkRetries,
     ) {
         for _attempt in 1..MAX_TRIES {
-            let recovered: crate::work_item_recovery::Recovered = self.attempt(handlers);
+            let recovered: crate::landing::work_item_recovery::Recovered = self.attempt(handlers);
             assert!(
                 recovered.given_up.is_empty(),
                 "the record is not given up on before its last try"
@@ -781,7 +787,7 @@ impl RelinkScene {
     /// The reason kept beside the record,
     /// as a command asks for it.
     fn kept_reason(&self) -> Option<String> {
-        return crate::package_repair_relink_failure::recall(
+        return crate::repair::package_repair_relink_failure::recall(
             self.item.git_dir.as_path(),
             self.item.id().as_str(),
         );
@@ -790,7 +796,7 @@ impl RelinkScene {
     /// The notices a command in the worktree would read now,
     /// taken as it takes them.
     fn notices(&self) -> Vec<String> {
-        return crate::package_repair_relink_notice::take_notices(self.admin.as_path());
+        return crate::repair::package_repair_relink_notice::take_notices(self.admin.as_path());
     }
 }
 
@@ -823,10 +829,10 @@ fn a_give_up_killed_between_the_words_and_the_move_settles_on_the_next_pass_with
     scene.drive_to_the_last_claim(&handlers);
     // The kill this control makes: the pass writes the words and stops before the move, which is the state a process
     //  killed at that instruction leaves.
-    crate::work_item_recovery::KILLED_AFTER_THE_WORDS
+    crate::landing::work_item_recovery::KILLED_AFTER_THE_WORDS
         .with(|flag: &std::cell::Cell<bool>| flag.set(true));
-    let interrupted: crate::work_item_recovery::Recovered = scene.attempt(&handlers);
-    crate::work_item_recovery::KILLED_AFTER_THE_WORDS
+    let interrupted: crate::landing::work_item_recovery::Recovered = scene.attempt(&handlers);
+    crate::landing::work_item_recovery::KILLED_AFTER_THE_WORDS
         .with(|flag: &std::cell::Cell<bool>| flag.set(false));
     assert_eq!(interrupted.moved, 0, "the killed pass moved nothing");
     assert!(
@@ -854,7 +860,7 @@ fn a_give_up_killed_between_the_words_and_the_move_settles_on_the_next_pass_with
         "the first notice quotes the reason: {first:?}"
     );
     // The next pass, which is the one the recovery promises.
-    let settled: crate::work_item_recovery::Recovered = scene.attempt(&handlers);
+    let settled: crate::landing::work_item_recovery::Recovered = scene.attempt(&handlers);
     assert_eq!(
         settled.moved, 1,
         "the pass after the kill settles the record"
@@ -905,7 +911,7 @@ fn a_give_up_whose_move_to_failed_fails_settles_on_the_next_pass_with_the_same_w
     //  behind and what a full disk does to the record that would have moved.
     std::fs::remove_dir(state_directory(scene.work.as_path(), FAILED))
         .expect("the failed directory is taken away");
-    let failed_move: crate::work_item_recovery::Recovered = scene.attempt(&handlers);
+    let failed_move: crate::landing::work_item_recovery::Recovered = scene.attempt(&handlers);
     assert_eq!(failed_move.moved, 0, "a move that fails settles nothing");
     assert_eq!(
         scene.state(),
@@ -920,7 +926,7 @@ fn a_give_up_whose_move_to_failed_fails_settles_on_the_next_pass_with_the_same_w
     // What a later pass has once the disk can take the record again.
     std::fs::create_dir_all(state_directory(scene.work.as_path(), FAILED))
         .expect("the failed directory is back");
-    let settled: crate::work_item_recovery::Recovered = scene.attempt(&handlers);
+    let settled: crate::landing::work_item_recovery::Recovered = scene.attempt(&handlers);
     assert_eq!(
         settled.moved, 1,
         "the pass after the failed move settles the record"

@@ -37,33 +37,33 @@
 //! const fence = fenceTheCloneWithTheReadBesideTheCheck(source, context, started); // takes it, or reads here
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::transaction_git::GitContext;
+use crate::foundation::diagnostic_log::debug;
+use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
-use crate::transaction_git::GitRequest;
-use crate::worktree_clone_conversion_fence::{
+use crate::transaction::transaction_git::GitRequest;
+use crate::worktree::worktree_clone_conversion_fence::{
     AttributeFence,
     Fence,
     decide_the_paths_with_sizes,
     fence_the_attributes,
 };
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     blob_sizes,
 };
-pub use crate::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
-use crate::worktree_clone_conversion_size_read_answer::TAG;
+pub use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
+use crate::worktree::worktree_clone_conversion_size_read_answer::TAG;
 #[cfg(test)]
-use crate::worktree_clone_conversion_size_read_answer::{
+use crate::worktree::worktree_clone_conversion_size_read_answer::{
     ReadAnswer,
     WORK,
 };
 #[cfg(test)]
-use crate::worktree_clone_conversion_size_read_git_read::the_early_read_request;
-pub use crate::worktree_clone_conversion_size_read_start::start_beside_the_check;
+use crate::worktree::worktree_clone_conversion_size_read_git_read::the_early_read_request;
+pub use crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check;
 #[cfg(test)]
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 #[cfg(test)]
 use std::ffi::OsString;
 #[cfg(test)]
@@ -178,14 +178,14 @@ fn sizes_of_the_paths(
 }
 
 #[cfg(test)]
-pub(crate) use crate::worktree_clone_conversion_size_read_answer::deadline::a_control_shortens_the_deadline_to;
+pub(crate) use crate::worktree::worktree_clone_conversion_size_read_answer::deadline::a_control_shortens_the_deadline_to;
 #[cfg(test)]
-pub(crate) use crate::worktree_clone_conversion_size_read_answer::free::{
+pub(crate) use crate::worktree::worktree_clone_conversion_size_read_answer::free::{
     answered_maps_freed_for_a_control,
     the_answer_was_sent_for_a_control,
 };
 #[cfg(test)]
-pub(crate) use crate::worktree_clone_conversion_size_read_seams::{
+pub(crate) use crate::worktree::worktree_clone_conversion_size_read_seams::{
     a_control_holds_the_read,
     a_control_holds_the_sizes_after_the_wait,
     a_control_makes_the_read_die,

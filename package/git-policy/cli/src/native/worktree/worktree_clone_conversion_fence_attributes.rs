@@ -22,33 +22,33 @@
 //! refuseUntrackedAttributes(source); // the same refusal, decided before anything is read
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
 /// The change a rung cannot serve,
 /// and why,
 /// re-exported so every caller of this fence names it here.
-pub use crate::worktree_change_a_rung_cannot_serve::{
+pub use crate::worktree::worktree_change_a_rung_cannot_serve::{
     ChangeNotServed,
     WhyNotServed,
 };
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     StatEntry,
     stored_stats,
 };
-use crate::worktree_clone_conversion_decline::{
+use crate::worktree::worktree_clone_conversion_decline::{
     MODE_SYMLINK,
     MODE_TYPE_MASK,
     converting_paths,
     declines,
 };
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     run_in,
     run_reason,
     words,
 };
-use crate::worktree_clone_conversion_rules::{
+use crate::worktree::worktree_clone_conversion_rules::{
     ConversionRules,
     PathAttributes,
     apply_attribute,
@@ -56,7 +56,7 @@ use crate::worktree_clone_conversion_rules::{
     conversion_rules_from_config,
     needs_blob_size,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::{
     HashMap,
     HashSet,

@@ -23,11 +23,11 @@ use super::look_figures::Look;
 use super::one_look::look;
 /// A thread registered as a reader while it looks.
 use super::readers::Reading;
-/// How often a run is looked at.
-use crate::push_progress::SAMPLE_INTERVAL;
 /// The kernel's number for the calling thread,
 /// which a look leaves out so its own reading never counts as the run's work.
-use crate::thread_quiet::current_thread_id;
+use crate::process::thread_quiet::current_thread_id;
+/// How often a run is looked at.
+use crate::push::push_progress::SAMPLE_INTERVAL;
 /// Writing the report on standard error,
 /// whose failure is ignored so the ending always runs.
 use std::io::Write as _;

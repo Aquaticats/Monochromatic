@@ -18,12 +18,12 @@
 //! await preserveOnDescriptor(source, copy, metadata, true, losses);
 //! ```
 
-use crate::fs_primitive_error::c_path;
-use crate::subvolume_sync_attrs_extended::{
+use crate::subvolume::fs_primitive_error::c_path;
+use crate::subvolume::subvolume_sync_attrs_extended::{
     Handle,
     copy_extended_attributes,
 };
-use crate::subvolume_sync_attrs_losses::{
+use crate::subvolume::subvolume_sync_attrs_losses::{
     AttributeFailure,
     AttributeLosses,
 };

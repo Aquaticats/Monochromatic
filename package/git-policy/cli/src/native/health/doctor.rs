@@ -43,15 +43,21 @@
 //! process.exitCode = hooks.length === 0 ? 0 : 1;
 //! ```
 
-/// What a command that only finishes hands back.
-use crate::a_finished_command::Finished;
-/// The status of a wrapper failure that is not a finding.
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-/// How the checkout the section describes is laid out.
-use crate::checkout_layout::CheckoutLayout;
 /// Configured external hooks and the retired `hooks` key.
-use crate::discarded_prune::doctor_section;
-use crate::doctor_config::{
+use crate::conflict::discarded_prune::doctor_section;
+/// What a command that only finishes hands back.
+use crate::foundation::a_finished_command::Finished;
+/// The status of a wrapper failure that is not a finding.
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// The process's one runtime,
+/// which the doctor's report is built on.
+use crate::foundation::lazy_runtime::run_on_runtime;
+/// The job of such a read,
+/// run on a thread of its own.
+use crate::foundation::work_awaited_within_a_ceiling::work_within;
+/// How the checkout the section describes is laid out.
+use crate::health::checkout_layout::CheckoutLayout;
+use crate::health::doctor_config::{
     ConfigFindings,
     config_findings,
     render_hook_lines,
@@ -59,10 +65,10 @@ use crate::doctor_config::{
 };
 /// Whether Git's own fsmonitor is off,
 /// or which setting turns it on.
-use crate::doctor_fsmonitor::fsmonitor_report;
+use crate::health::doctor_fsmonitor::fsmonitor_report;
 /// The entries of a hooks directory the report lists,
 /// and the bytes it prints them as.
-pub use crate::doctor_hook_entries::{
+pub use crate::health::doctor_hook_entries::{
     EntryListing,
     find_traditional_hooks,
     is_hook_entry,
@@ -70,21 +76,15 @@ pub use crate::doctor_hook_entries::{
     scan_hooks_directory,
     scan_hooks_directory_with,
 };
-/// The process's one runtime,
-/// which the doctor's report is built on.
-use crate::lazy_runtime::run_on_runtime;
+/// The ceiling of each file system read of the report.
+use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// One required Git start with the caller's context.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
 /// The same Git start awaited by a task of the runtime.
-use crate::transaction_git_awaiting::run_git_awaiting;
-/// The ceiling of each file system read of the report.
-use crate::wait_ceilings::REPORT_SCAN_CEILING;
-/// The job of such a read,
-/// run on a thread of its own.
-use crate::work_awaited_within_a_ceiling::work_within;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -418,14 +418,14 @@ pub async fn locate_hooks(
 
 /// The bytes Git prints for a pathname,
 /// and the values of `core.hooksPath`.
-use crate::hooks_path_values::{
+use crate::health::hooks_path_values::{
     configured_hooks_directory,
     path_answer,
     without_the_terminator,
 };
 /// The Git LFS shims a repository holds,
 /// recognized by name and by the exact bytes git-lfs writes.
-pub use crate::lfs_shims::{
+pub use crate::health::lfs_shims::{
     is_lfs_shim,
     lfs_shim_text,
     render_lfs_shims,
@@ -617,7 +617,7 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // What: whether this checkout is where the ZFS clone route can serve an add.
     // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
     let the_route_applies: bool =
-        crate::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+        crate::health::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     return host_route_section_with(
         &crate::machine_route_facts::the_machines_route_section,
         the_route_applies,

@@ -33,7 +33,7 @@
 //! ```
 
 /// The shapes of a finding and of the outcome of one clearing.
-pub use crate::stale_ref_lock_found::{
+pub use crate::lock::stale_ref_lock_found::{
     Found,
     Outcome,
     PidFile,
@@ -41,11 +41,11 @@ pub use crate::stale_ref_lock_found::{
     Verdict,
 };
 /// How a candidate is judged.
-pub use crate::stale_ref_lock_judge::Judge;
+pub use crate::lock::stale_ref_lock_judge::Judge;
 /// Judging and removing one candidate.
-use crate::stale_ref_lock_retire::judge_and_clear;
+use crate::lock::stale_ref_lock_retire::judge_and_clear;
 /// Candidates are found here.
-use crate::stale_ref_lock_walk::ref_lock_candidates;
+use crate::lock::stale_ref_lock_walk::ref_lock_candidates;
 
 /// What:
 ///  Judge every reference lock below the given Git directories,
@@ -85,7 +85,7 @@ pub fn clear_stale_ref_locks(
 /// function clearStaleRefLocksOf(candidates: Candidate[], judge: Judge): Outcome;
 /// ```
 pub fn clear_stale_ref_locks_of(
-    candidates: &[crate::stale_ref_lock_walk::Candidate],
+    candidates: &[crate::lock::stale_ref_lock_walk::Candidate],
     judge: &Judge,
 ) -> Outcome {
     let mut outcome: Outcome = Outcome::default();

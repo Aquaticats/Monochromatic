@@ -20,27 +20,27 @@
 //! const count = await refreshAllIndexes(root, lock, references, say);
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::lazy_runtime::run_on_runtime;
-use crate::line_sink::LineSink;
-use crate::parallel_budget::{
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::parallel_runner::{
+use crate::foundation::parallel_runner::{
     Event,
     OrderedEvents,
 };
-use crate::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::parallel_runner_on_the_runtime_awaiting::{
+use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_index_files::{
     IndexLock,
     RefreshOptions,
     linked_worktrees_inside,
@@ -258,8 +258,8 @@ impl OrderedAwaitingWork<IndexTarget, String> for RewriteEachIndex {
                 run_blocking_job_within_the_budget(move || {
                     // The platform's answer about the disk travels with the job: this thread is not the caller's, so a call that
                     //  keeps its writes in memory must say so here for the index it installs as well.
-                    let _flushes: crate::subvolume_file_write_steps::WritesKeptInMemory =
-                        crate::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
+                    let _flushes: crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory =
+                        crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
                             flushes_to_disk,
                         );
                     return (rewrite)(

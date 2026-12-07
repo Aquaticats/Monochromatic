@@ -4,12 +4,12 @@
 //! and what each end is called.
 
 use super::*;
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Outcome,
     Tool,
 };
-use crate::test_support::executable;
-use crate::test_support::{
+use crate::testing::test_support::executable;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -35,7 +35,7 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
         workers: 1,
-        start_directory: crate::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     };
     return (root, destination, bin, environment);
 }

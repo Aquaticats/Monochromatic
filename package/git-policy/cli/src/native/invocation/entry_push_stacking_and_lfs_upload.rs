@@ -13,37 +13,39 @@
 //! // stackIfPush(action, env): Action; needsLfsUpload(command, realGit, overlay): [boolean, string, settings?]
 //! ```
 
-use crate::action::{
-    Action,
-    PushForward,
+use crate::command::command_push::{
+    parse_push_region,
+    stackable_option_tokens,
 };
-use crate::child_environment::environment_value;
-use crate::command_push::parse_push_region;
-use crate::command_push::stackable_option_tokens;
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
 /// Import the sibling modules the decision combines.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::external_hooks::external_hooks_warning;
-use crate::forwarded_command::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::health::external_hooks::external_hooks_warning;
+use crate::invocation::action::{
+    Action,
+    PushForward,
+};
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     resolve_forwarded_command,
 };
-use crate::forwarded_lock_notice::{
+/// The branches the push's discovery already read from its destination.
+use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+/// Whether this repository asks for the upload at all.
+use crate::lfs::lfs_pre_push::uses_lfs;
+use crate::lfs::lfs_upload_plan::settings_from_snapshot;
+use crate::lock::forwarded_lock_notice::{
     forwarded_lock_notice,
     is_covered,
 };
-/// The branches the push's discovery already read from its destination.
-use crate::lfs_destination_confirms_tracking_refs::DestinationHeads;
-/// Whether this repository asks for the upload at all.
-use crate::lfs_pre_push::uses_lfs;
-use crate::lfs_upload_plan::settings_from_snapshot;
-use crate::push_stacking::STACKED_PUSH_MARKER;
-use crate::stale_ref_lock_judge::Judge;
-use crate::transaction_git::GitContext;
+use crate::lock::stale_ref_lock_judge::Judge;
+use crate::push::push_stacking::STACKED_PUSH_MARKER;
+use crate::transaction::transaction_git::GitContext;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -85,7 +87,7 @@ fn needs_lfs_upload(
     command: &ResolvedCommand,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> (bool, String, Option<Vec<(String, String)>>) {
     if command.word() != b"push" {
         return (false, String::new(), None);
@@ -148,7 +150,7 @@ pub(crate) fn stack_if_push(
     action: Action,
     environment: &[(OsString, OsString)],
     push_destination: Option<DestinationHeads>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     let (real_git, arguments, overlay, copy, stderr) = match action {
         Action::Forward {

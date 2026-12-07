@@ -34,8 +34,8 @@
 //! const holding = holdingIn(recordText); const gone = provenGone(holding.holder);
 //! ```
 
-use crate::claim_time::current_boot_id;
-use crate::process_identity::{
+use crate::landing::claim_time::current_boot_id;
+use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };

@@ -207,10 +207,11 @@ pub(crate) struct RegisteredSlot {
 /// const made = aRegisteredSlot(name);
 /// ```
 pub(crate) fn a_registered_slot(name: &str) -> RegisteredSlot {
-    let root: PathBuf = crate::test_support::fixture(name);
-    let repository: PathBuf = crate::test_support::repository(root.as_path(), "repository");
+    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let repository: PathBuf =
+        crate::testing::test_support::repository(root.as_path(), "repository");
     let slot: PathBuf = root.join(SLOT_LAST_NAME);
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repository.as_path(),
         &[
             "worktree",

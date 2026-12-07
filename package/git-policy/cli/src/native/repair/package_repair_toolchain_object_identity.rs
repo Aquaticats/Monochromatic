@@ -35,10 +35,10 @@ use super::names_and_bounds::{
     TAG,
 };
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the bounded,
 /// non-blocking read of a plain file.
-use crate::plain_file::read_plain_text_at;
+use crate::foundation::plain_file::read_plain_text_at;
 /// Import native paths.
 use std::path::{
     Path,

@@ -39,13 +39,13 @@
 //! const reading = await readTheKeptReferences(git, commonDir); // { kept, bytesOnlyTheyReach }
 //! ```
 
-use crate::kept_reference_name::batch_and_rescued_of;
-use crate::transaction_git::{
+use crate::kept_references::kept_reference_name::batch_and_rescued_of;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -175,14 +175,14 @@ async fn answered_as_text(
         Err(error) => {
             return Err(format!(
                 "Git could not be run ({}): {error}",
-                crate::transaction_git::command_text(request.arguments.as_slice())
+                crate::transaction::transaction_git::command_text(request.arguments.as_slice())
             ));
         }
     };
     if output.code != Some(0) {
         return Err(format!(
             "`{}` answered {}: {}",
-            crate::transaction_git::command_text(request.arguments.as_slice()),
+            crate::transaction::transaction_git::command_text(request.arguments.as_slice()),
             exit_status_words(output.code),
             String::from_utf8_lossy(output.stderr.as_slice()).trim()
         ));

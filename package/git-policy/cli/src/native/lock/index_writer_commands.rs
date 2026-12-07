@@ -30,12 +30,12 @@
 
 /// Git's own `reset` table,
 ///  for the mode a region ends in.
-use crate::command_reset::{
+use crate::command::command_reset::{
     ResetMode,
     parse_reset_region,
 };
 /// The resolved command.
-use crate::forwarded_command::ResolvedCommand;
+use crate::invocation::forwarded_command::ResolvedCommand;
 
 /// Commands that write the index in every form.
 pub const ALWAYS_WRITING_COMMANDS: [&[u8]; 15] = [

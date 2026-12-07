@@ -14,7 +14,7 @@
 //! const same = recordedDestination(admin, recordedGitdirLine) === join(destination, '.git');
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     open_file_at,
     open_root,
@@ -36,7 +36,7 @@ use std::path::{
 /// this asks the path.
 pub fn path_identity(path: &Path) -> Option<ObjectId> {
     let parent: File = open_root(path.parent()?).ok()?;
-    return crate::fs_beneath::identity_at(&parent, path.file_name()?).ok();
+    return crate::subvolume::fs_beneath::identity_at(&parent, path.file_name()?).ok();
 }
 
 /// The message for a pointer whose target reaches the registration through a link or by a non-canonical path.

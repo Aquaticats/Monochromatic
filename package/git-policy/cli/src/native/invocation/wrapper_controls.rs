@@ -33,19 +33,19 @@
 /// import { withoutTokens } from './command_options_query.ts';
 /// import { globalLayout } from './global_arguments.ts';
 /// ```
-use crate::command_add::ADD_ESCAPE_HATCH;
-use crate::command_options_query::without_tokens;
-use crate::escape_hatch::{
+use crate::command::command_add::ADD_ESCAPE_HATCH;
+use crate::command::command_options_query::without_tokens;
+use crate::invocation::escape_hatch::{
     BRANCH_WORKTREE_ESCAPE_HATCH,
     WORKTREE_COPY_ESCAPE_HATCH,
     WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
 };
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
 };
-use crate::policy_registry::PolicyId;
+use crate::policy::policy_registry::PolicyId;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

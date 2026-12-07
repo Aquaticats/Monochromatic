@@ -20,13 +20,13 @@ use super::{
     StashSubcommand,
     parse_stash_region,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     OptionError,
     OptionErrorKind,
     OptionSpec,
     WrapperOccurrence,
 };
-use crate::command_stash_table::{
+use crate::command::command_stash_table::{
     STASH_APPLY_TABLE,
     STASH_DROP_TABLE,
     STASH_EMPTY_TABLE,
@@ -37,11 +37,11 @@ use crate::command_stash_table::{
     STASH_SHOW_TABLE,
     STASH_STORE_TABLE,
 };
-use crate::command_test_completion::{
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     git,
     git_status,
@@ -50,7 +50,7 @@ use crate::command_test_support::{
     remove,
     repository_with_tracked_file,
 };
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::path::PathBuf;
 use std::process::Output;
 

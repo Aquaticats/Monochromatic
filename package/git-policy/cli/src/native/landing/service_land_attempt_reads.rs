@@ -20,27 +20,27 @@
 //! }
 //! ```
 
-use crate::service_built_checks::{
+use crate::landing::service_built_checks::{
     BuiltCommit,
     read_commit,
 };
-use crate::service_head::still_checked_out;
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_git_steps_and_import_stream::{
+use crate::landing::service_head::still_checked_out;
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_git_steps_and_import_stream::{
     checked,
     requests_that_land,
 };
-use crate::service_land_outcomes::Outcome;
-use crate::service_land_requests_whose_client_is_gone::{
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_requests_whose_client_is_gone::{
     Wanted,
     places_still_wanted,
     take,
 };
-use crate::service_protocol::{
+use crate::landing::service_pruned::batch_content_missing;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::service_pruned::batch_content_missing;
 use std::time::Instant;
 
 /// What the reads of one attempt came to.
@@ -84,7 +84,9 @@ pub(crate) fn read_what_the_branch_holds(
     //  starts no Git; for a branch, which only ever names a commit, the answer is the same as for the bare name.
     let branch_began: Instant = Instant::now();
     let branch_value: [std::ffi::OsString; 4] =
-        crate::service_land_branch_move_transaction::branch_commit_question(&the.first.reference);
+        crate::landing::service_land_branch_move_transaction::branch_commit_question(
+            &the.first.reference,
+        );
     let old: String = match checked(&the.git, the.repository, &branch_value, None) {
         Ok(found) => found,
         Err(_) if the.unborn => the.first.base.clone(),

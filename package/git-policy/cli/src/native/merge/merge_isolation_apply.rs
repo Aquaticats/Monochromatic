@@ -19,50 +19,48 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
-/// Where Git's words about the wrapper's own fast-forward go now that the run carries no `--quiet`.
-use crate::inner_git_words::record_streams;
+use crate::foundation::diagnostic_log::debug;
 /// The refusal findings.
-use crate::merge_isolation_apply_findings::failure_text;
+use crate::merge::merge_isolation_apply_findings::failure_text;
 /// The words a merge that could not be finished now prints,
 /// which its own file holds so this one stays inside the code-line limit.
-use crate::merge_isolation_apply_findings::{
+use crate::merge::merge_isolation_apply_findings::{
     WhyTheMergeIsSaved,
     a_refused_cleanup,
 };
 /// The carry of a merge that landed,
 /// its lines,
 /// and what a branch that moved under it does about them.
-use crate::merge_isolation_apply_moved::{
+use crate::merge::merge_isolation_apply_moved::{
     CarryEnding,
     carry_and_settle,
 };
 /// What a merge wrote before any byte of the checkout changed,
 /// and the marker phase a crash control arms.
-use crate::merge_isolation_apply_record::{
+use crate::merge::merge_isolation_apply_record::{
     TheRecordAndTheLockLook,
     reach_phase,
     write_the_record_and_look_at_the_index,
 };
 /// The save of a merge that met the index lock for a later command,
 /// kept in a file of its own so this one stays inside the code-line limit.
-use crate::merge_isolation_apply_save::{
+use crate::merge::merge_isolation_apply_save::{
     WhatHeldTheCheckout,
     save_behind_an_open_merge,
     save_for_a_later_finish,
 };
-use crate::merge_isolation_apply_stops::{
+use crate::merge::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
     the_end_of_a_failed_step,
 };
-use crate::merge_isolation_carry_apply::{
+use crate::merge::merge_isolation_carry_apply::{
     LockWait,
     changes_between,
     clear,
 };
 /// What Git's own update left at each path,
 /// and the read of it.
-use crate::merge_isolation_carry_landed::{
+use crate::merge::merge_isolation_carry_landed::{
     LandedFile,
     landed_of,
     write_landed_record,
@@ -71,21 +69,21 @@ use crate::merge_isolation_carry_landed::{
 /// the clear before Git's update,
 /// the carry after it,
 /// and the ref that keeps their bytes.
-use crate::merge_isolation_carry_ref::drop_capture_ref;
-use crate::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_ref::drop_capture_ref;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The raw differences between the two commits of the merge.
-use crate::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_changes::Change;
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The intent record,
 /// and its removing once the merge has ended.
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
 };
 /// Recovery of records.
-use crate::merge_isolation_recovery::RecoveryPlace;
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_run_types::{
     Bail,
     IsolatedMerge,
     IsolatedMergeInput,
@@ -93,14 +91,16 @@ use crate::merge_isolation_run_types::{
     TAG,
 };
 /// The command-line reading.
-use crate::merge_options::MergeShape;
+use crate::merge::merge_options::MergeShape;
 /// Real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
 /// The marker phases a crash control arms.
-use crate::transaction_phase::Phase;
+use crate::transaction::transaction_phase::Phase;
+/// Where Git's words about the wrapper's own fast-forward go now that the run carries no `--quiet`.
+use crate::worktree::inner_git_words::record_streams;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -111,7 +111,7 @@ use std::path::{
 
 /// The merge tree of an isolated merge and the pass over its conflicts,
 /// which moved to a file of their own and keep their names here.
-pub use crate::merge_isolation_merge_tree::{
+pub use crate::merge::merge_isolation_merge_tree::{
     merge_tree,
     merge_tree_awaiting,
 };
@@ -325,7 +325,7 @@ pub fn apply(
         //  dropped already or still there (`merge_isolation_journal.rs`, `mark_carry_finished`).
         let finish_recorded: bool = match plan.carried {
             Some(_) => {
-                match crate::merge_isolation_journal::mark_carry_finished(record.as_path()) {
+                match crate::merge::merge_isolation_journal::mark_carry_finished(record.as_path()) {
                     Ok(()) => true,
                     Err(error) => {
                         debug(TAG, format!("the finish of the merge's carried work could not be recorded: {error}").as_str());

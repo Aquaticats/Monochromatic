@@ -25,17 +25,17 @@ impl<Read: Fn(&[ChangedPath]) -> Result<LandedCommit, String>> LandedCommitReade
         return self(files);
     }
 }
-use crate::standards_review_client::SCRIPT_QUIET_WINDOW;
-use crate::standards_review_entry::{
+use crate::standards_review::standards_review_client::SCRIPT_QUIET_WINDOW;
+use crate::standards_review::standards_review_entry::{
     SHORT_SHA_LENGTH,
     receipt_line,
 };
-use crate::standards_review_input::{
+use crate::standards_review::standards_review_input::{
     CODE_SUFFIXES,
     SHARED_LOG_RELATIVE,
     TRACKED_LOG_RELATIVE,
 };
-use crate::standards_review_mock::{
+use crate::standards_review::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     CONTROL_CEILING,
@@ -43,16 +43,16 @@ use crate::standards_review_mock::{
     SILENT_AT_MOST,
     http_reply,
 };
-use crate::standards_review_request::{
+use crate::standards_review::standards_review_request::{
     ENDPOINT,
     request_body,
 };
-use crate::standards_review_run_containment::{
+use crate::standards_review::standards_review_run_containment::{
     ABANDONED,
     IDLE,
     RUNNING,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -868,7 +868,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     static OWN: Containment = Containment::new();
     let roomy: Duration = Duration::from_secs(3600);
     let synchronous_value: Contained<u8> = run_contained_in(&OWN, || return 7_u8, roomy);
-    let awaited_value: Contained<u8> = crate::merge_second_pass::tests::await_it(
+    let awaited_value: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || return 7_u8, roomy),
     );
     assert_eq!(
@@ -878,7 +878,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     assert_eq!(awaited_value, Contained::Finished(7));
     let synchronous_panic: Contained<u8> =
         run_contained_in(&OWN, || -> u8 { panic!("job failure") }, roomy);
-    let awaited_panic: Contained<u8> = crate::merge_second_pass::tests::await_it(
+    let awaited_panic: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || -> u8 { panic!("job failure") }, roomy),
     );
     assert_eq!(
@@ -890,7 +890,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     let ceiling: Duration = Duration::from_millis(400);
     let (release, blocked) = mpsc::channel::<()>();
     let awaited_ceiling: Contained<u8> =
-        crate::merge_second_pass::tests::await_it(run_contained_in_awaiting(
+        crate::merge::merge_second_pass::tests::await_it(run_contained_in_awaiting(
             &OWN,
             move || {
                 let _ = blocked.recv();
@@ -919,7 +919,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     }
     // A runner whose one job is running admits nothing, whichever face asks.
     let admitted: u64 = OWN.admit().expect("an idle runner admits");
-    let awaited_busy: Contained<u8> = crate::merge_second_pass::tests::await_it(
+    let awaited_busy: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || return 2_u8, roomy),
     );
     assert_eq!(
@@ -929,7 +929,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     );
     assert!(OWN.change(admitted, RUNNING, IDLE));
     assert_eq!(
-        crate::merge_second_pass::tests::await_it(run_contained_in_awaiting(
+        crate::merge::merge_second_pass::tests::await_it(run_contained_in_awaiting(
             &OWN,
             || return 3_u8,
             roomy
@@ -948,7 +948,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
 #[test]
 fn the_synchronous_wait_answers_from_inside_the_runtime() {
     static OWN: Containment = Containment::new();
-    let answered: Contained<u8> = crate::merge_second_pass::tests::await_it(async {
+    let answered: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(async {
         return run_contained_in(&OWN, || return 4_u8, Duration::from_secs(60));
     });
     assert_eq!(

@@ -27,7 +27,7 @@ use super::add_route_steps::{
     Steps,
     write_the_record,
 };
-use crate::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
@@ -43,14 +43,16 @@ use std::path::Path;
 /// neither fails the add.
 pub(super) fn finish_the_add(
     steps: &Steps<'_>,
-    trash: Option<crate::worktree_trash::PendingTrash>,
+    trash: Option<crate::worktree::worktree_trash::PendingTrash>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
     if let Some(pending) = trash {
         let mut notices = std::io::stderr();
-        if let Err(reason) =
-            crate::worktree_trash::hand_over_to_the_service(steps.context, &pending, &mut notices)
-        {
+        if let Err(reason) = crate::worktree::worktree_trash::hand_over_to_the_service(
+            steps.context,
+            &pending,
+            &mut notices,
+        ) {
             let _written: std::io::Result<()> = writeln!(
                 std::io::stderr(),
                 "monochromatic-git-policy-cli: the trash of {} could not be handed to the service ({reason}); its record still names it",
@@ -60,13 +62,13 @@ pub(super) fn finish_the_add(
     }
     #[cfg(target_os = "linux")]
     {
-        let environment: crate::package_repair::RepairEnvironment =
-            crate::package_repair::RepairEnvironment::from_process();
+        let environment: crate::repair::package_repair::RepairEnvironment =
+            crate::repair::package_repair::RepairEnvironment::from_process();
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
-        let switch: crate::package_repair::RepairSwitch =
-            crate::package_repair::RepairSwitch::from_arguments(steps.arguments);
+        let switch: crate::repair::package_repair::RepairSwitch =
+            crate::repair::package_repair::RepairSwitch::from_arguments(steps.arguments);
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -76,11 +78,11 @@ pub(super) fn finish_the_add(
                 None
             } else {
                 Some(
-                    crate::the_git_facts_a_package_repair_is_given::manifest_directories(
-                        steps.context,
-                        steps.route.destination.as_path(),
-                    ),
-                )
+                crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
+                    steps.context,
+                    steps.route.destination.as_path(),
+                ),
+            )
             };
         // What: the one ask the repair makes for the repository's common Git directory,
         //       written here because this folder is where the Git call belongs and the repair runs none.
@@ -92,7 +94,7 @@ pub(super) fn finish_the_add(
                 let git = the_git.clone();
                 let destination: std::path::PathBuf = the_destination.clone();
                 return Box::pin(async move {
-                    return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                    return crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                         &git,
                         destination.as_path(),
                     )
@@ -106,10 +108,10 @@ pub(super) fn finish_the_add(
                     >;
             })
         };
-        let common_directory: crate::package_repair::CommonDirectoryAskedAtMostOnce =
-            crate::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request = crate::package_repair::RepairRequest {
-            manifest_directories: crate::package_repair_request::lent_manifest_directories(
+        let common_directory: crate::repair::package_repair::CommonDirectoryAskedAtMostOnce =
+            crate::repair::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+        let request = crate::repair::package_repair::RepairRequest {
+            manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
             common_directory: &common_directory,
@@ -127,8 +129,8 @@ pub(super) fn finish_the_add(
         //  answered nothing, so `note_work` keeps nothing here and a control of that record cannot read this call. The
         //  call stays because the repair measures the steps whatever route serves the add, and a recording begun here
         //  one day would then hold the names it always did.
-        crate::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-            crate::package_repair::repair_copied_folder(&request, &mut findings),
+        crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+            crate::repair::package_repair::repair_copied_folder(&request, &mut findings),
         );
     }
     // What:

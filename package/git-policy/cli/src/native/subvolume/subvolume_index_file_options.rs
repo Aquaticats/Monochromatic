@@ -13,7 +13,7 @@
 //! const options: RefreshOptions = { lock: 'acquire', references: [], hashLength: repositoryHashLength(gitDir) };
 //! ```
 
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

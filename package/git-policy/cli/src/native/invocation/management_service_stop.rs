@@ -35,43 +35,43 @@
 //! const action = planServiceStop(globalArguments, environment, realGit); // { code, stdout, stderr }
 //! ```
 
-use crate::action::Action;
-use crate::child_environment::environment_value;
-use crate::management_service_repository_selection::{
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::service_address_of_a_worktree::socket_address_of;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::service::service_address_of_a_worktree::socket_address_of;
+use crate::service::service_client_listen_and_ask_to_retire::{
     START_WAIT,
     ask_to_retire,
 };
-use crate::service_ended_through_a_pinned_handle::{
+use crate::service::service_ended_through_a_pinned_handle::{
     Ended,
     end_the_service,
 };
-use crate::service_host_of_a_worktree::runtime_directory;
-use crate::service_instance::{
+use crate::service::service_host_of_a_worktree::runtime_directory;
+use crate::service::service_instance::{
     socket_path,
     try_instance_of,
 };
-use crate::service_server::{
+use crate::service::service_server::{
     Bind,
     address_text,
 };
-use crate::service_server_pid_note_of_an_instance::{
+use crate::service::service_server_pid_note_of_an_instance::{
     ServerProcess,
     path as pid_note,
     read as read_note,
 };
-use crate::service_server_start_greeting::{
+use crate::service::service_server_start_greeting::{
     GREETING_POLL,
     accepts,
     answered,
 };
 /// The clauses a note this command could not prove is given,
 /// and the cause that chooses one.
-use crate::service_stop_clauses_of_a_note_it_could_not_prove::{
+use crate::service::service_stop_clauses_of_a_note_it_could_not_prove::{
     ANOTHER_BOOT,
     NO_LIVING_PROCESS,
     NO_NOTE,
@@ -803,7 +803,7 @@ pub(crate) fn stop_the_worktrees_service(
     // const named = sessionRuntimeDirectory();
     // ```
     let named: Option<PathBuf> =
-        crate::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
     // What: `environment_value(environment, "HOME")` is the place an account has of its own when a session names no
     //      runtime directory.
     // Why:  A container, a service's own child and a cron job set no `XDG_RUNTIME_DIR`, and a commit lands there.

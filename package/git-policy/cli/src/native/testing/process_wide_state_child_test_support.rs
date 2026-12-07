@@ -101,7 +101,7 @@ pub(crate) fn refuse_outside_the_child(state: &str) {
         this_process_is_the_child(),
         "{state} belongs to the whole process, and `cargo test` runs a crate's tests as threads of one process, so \
          setting it here reaches every other test of that run: set it in a child of the control's own, which \
-         `crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own` starts"
+         `crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own` starts"
     );
 }
 
@@ -394,7 +394,7 @@ pub(crate) fn run_the_measurement_in_a_child_of_its_own(
 /// ```
 pub(crate) fn hold_the_blocking_jobs_to(places: usize) {
     refuse_outside_the_child("the bound on blocking jobs");
-    crate::blocking_jobs_within_the_budget::hold_blocking_jobs_to(places);
+    crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(places);
 }
 
 /// The controls of the refusal and of the child's own answer;

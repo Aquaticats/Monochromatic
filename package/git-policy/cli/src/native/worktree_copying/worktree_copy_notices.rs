@@ -26,11 +26,11 @@
 //! const ownership = ownershipOf(reserved); stderr.write(notThisCommandsDestinationNotice({ destination, ownership }));
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_selection::shown_repository_path;
-use crate::worktree_copy_stage_left_out::StagedLeftOut;
-use crate::worktree_subvolume::Reservation;
+use crate::foundation::json_record::quote;
+use crate::worktree::worktree_subvolume::Reservation;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
+use crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut;
 use std::path::Path;
 
 /// What:
@@ -90,7 +90,7 @@ pub(crate) fn ownership_of(
         // establishes.
         Reservation::Mine(made) => match made.identity {
             Some(identity)
-                if crate::worktree_add_binding::path_identity(made.path.as_path())
+                if crate::worktree::worktree_add_binding::path_identity(made.path.as_path())
                     == Some(identity) =>
             {
                 DestinationOwnership::Mine
@@ -102,7 +102,8 @@ pub(crate) fn ownership_of(
         // A different object is another command's replacement, which this command's ignored state is not written into.
         Reservation::Anothers(identity) => match identity {
             Some(seen)
-                if crate::worktree_add_binding::path_identity(destination) != Some(*seen) =>
+                if crate::worktree::worktree_add_binding::path_identity(destination)
+                    != Some(*seen) =>
             {
                 DestinationOwnership::MadeAgain
             }
@@ -226,7 +227,10 @@ pub(crate) fn registration_changed(
     let message: String = format!(
         "monochromatic-git-policy-cli: the ignored state for {shown} was not copied: {reason}. Nothing in that worktree was changed; `git worktree list` shows what is registered there now, and a `git worktree add` into the same path copies the ignored state afresh."
     );
-    return crate::worktree_copy_error::failure_with_cause(message.as_str(), None);
+    return crate::worktree_copying::worktree_copy_error::failure_with_cause(
+        message.as_str(),
+        None,
+    );
 }
 
 /// How many unreadable paths the notice names before it says how many more there are.
@@ -564,10 +568,11 @@ pub(crate) fn registered_by_another_notice(
     other: &str,
 ) -> String {
     let shown: String = quote(destination.to_string_lossy().as_ref());
-    let owner: String = match crate::worktree_copy_owner::CopyOwner::from_token(other) {
-        Some(found) => format!("process {}", found.pid),
-        None => String::from("another command"),
-    };
+    let owner: String =
+        match crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(other) {
+            Some(found) => format!("process {}", found.pid),
+            None => String::from("another command"),
+        };
     return format!(
         "monochromatic-git-policy-cli: {shown} was registered by another `git worktree add` ({owner}) while this one ran, so this command copied nothing into it. `git worktree list` shows the worktrees of this repository.\n"
     );

@@ -36,14 +36,14 @@ use super::slot_identity_store_refusals::{
     write_refusal,
 };
 use super::slot_name::slot_name_refusal;
-use crate::diagnostic_log::debug;
-use crate::entries_of_one_open_folder::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::entries_of_one_open_folder::{
     entry_names,
     open_entry_for_reading,
     read_entry_bytes,
 };
-use crate::private_storage::ReadRefusal;
-use crate::publishing_entries_in_one_open_folder::{
+use crate::foundation::private_storage::ReadRefusal;
+use crate::foundation::publishing_entries_in_one_open_folder::{
     remove_entry,
     sync_folder,
 };

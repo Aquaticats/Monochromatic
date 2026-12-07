@@ -4,8 +4,8 @@
 //! and a mount the table does not list is refused rather than guessed.
 
 use super::*;
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::test_support::{
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

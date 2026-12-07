@@ -16,7 +16,7 @@
 
 #![cfg(unix)]
 
-use crate::object_abbreviation_byte_and_prefix_checks::is_nul;
+use crate::repo_read::object_abbreviation_byte_and_prefix_checks::is_nul;
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 use std::path::{

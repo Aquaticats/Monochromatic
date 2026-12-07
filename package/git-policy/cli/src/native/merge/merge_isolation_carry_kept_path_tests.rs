@@ -4,7 +4,7 @@
 //! and the command that reaches it.
 
 use super::*;
-use crate::merge_isolation_carry_parts::CapturedFile;
+use crate::merge::merge_isolation_carry_parts::CapturedFile;
 
 /// A captured worktree entry of one path,
 /// as the capture records it.

@@ -21,29 +21,29 @@
 //! const manifest = handOver.finish();
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     make_directory_at,
     open_directory_at,
 };
-use crate::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_placeholders_entries::{
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_placeholders_entries::{
     FoldSeams,
     entries_of,
     holds_only_empty_stand_ins,
     is_an_empty_stand_in,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_trash_manifest::{
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };
-use crate::worktree_trash_set_aside::{
+use crate::worktree::worktree_trash_set_aside::{
     Trash,
     make_trash,
     reopen_trash,
@@ -435,9 +435,9 @@ impl HandOver {
                 );
                 // A folder that is not held in a trash is one this step never set aside, so nothing of it is kept.
                 let keeping: Result<Option<PathBuf>, String> = match self.held.as_ref() {
-                    Some(trash) => {
-                        crate::worktree_kept_folders::keep_the_folder(trash, to, moved, shown)
-                    }
+                    Some(trash) => crate::worktree::worktree_kept_folders::keep_the_folder(
+                        trash, to, moved, shown,
+                    ),
                     None => Ok(None),
                 };
                 match keeping {

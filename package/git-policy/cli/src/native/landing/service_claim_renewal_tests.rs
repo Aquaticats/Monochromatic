@@ -6,7 +6,7 @@
 //! the thread stops.
 
 use super::*;
-use crate::service_claim_renewal_running::{
+use crate::landing::service_claim_renewal_running::{
     ClaimRenewal,
     Control,
     DrivenRenewal,
@@ -15,12 +15,8 @@ use crate::service_claim_renewal_running::{
     TASKS_STARTED,
     TaskEndings,
 };
-use crate::service_work::MAX_TRIES;
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::service_work::MAX_TRIES;
+use crate::landing::work_item::{
     CLAIMED,
     DONE,
     WorkItem,
@@ -30,7 +26,11 @@ use crate::work_item::{
     find_claim,
     state_directory,
 };
-use crate::work_item_recovery::requeue_expired;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::testing::test_support::{
+    fixture,
+    remove,
+};
 use std::path::Path;
 
 /// The bound that ends a control which waits for a renewal thread to run:
@@ -325,8 +325,8 @@ fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     // The stop says whether it waited for the task or only for its ceiling, and the task says it returned, so no clock is
     //  asked whether anything can rename after this line.
     let ended_before: usize = endings.count();
-    let stopped = crate::service_timing::capture::entries_of(|| {
-        crate::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
+    let stopped = crate::service::service_timing::capture::entries_of(|| {
+        crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
             .expect("the runtime runs the stop");
     });
     assert!(
@@ -548,12 +548,12 @@ fn wait_for_starts(
 /// (Issue 6526 is this module's other read of a figure like this one.)
 #[test]
 fn renewals_running_at_once_start_no_thread_each() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "renewals_running_at_once_start_no_thread_each",
         || {
             // The runtime's own workers are started by the first use, and are not the renewals' threads.
-            crate::lazy_runtime::run_on_runtime(async {}).expect("the runtime starts");
+            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime starts");
             let before: usize = threads_of_this_process();
             let started_before: usize = TASKS_STARTED.load(std::sync::atomic::Ordering::SeqCst);
             let mut running: Vec<ClaimRenewal> = Vec::new();
@@ -605,8 +605,8 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
     let renewal: ClaimRenewal =
         ClaimRenewal::driven_with_stop_ceiling(renewer, &driver, SHORT_STOP_CEILING);
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
-    let workers: usize = match crate::lazy_runtime::built_flavor() {
-        Some(crate::lazy_runtime::BuiltFlavor::MultiThread {
+    let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
+        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
@@ -616,7 +616,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
         std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let busy = {
         let counting = std::sync::Arc::clone(&finished);
-        crate::lazy_runtime::spawn_on_runtime(async move {
+        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
             for _ in 0..jobs {
                 let each = std::sync::Arc::clone(&counting);
                 drop(tokio::task::spawn_blocking(move || {
@@ -630,7 +630,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
     std::thread::sleep(Duration::from_millis(100));
     let _asked = renewal.control.send(Control::Renew(clock(), None));
     let began: std::time::Instant = std::time::Instant::now();
-    crate::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
+    crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
         .expect("the runtime runs the stop");
     let waited: Duration = began.elapsed();
     let done: usize = finished.load(std::sync::atomic::Ordering::SeqCst);
@@ -666,15 +666,15 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     // The count of the endings of this renewal's own task: nothing else in this process counts on it.
     let endings: TaskEndings = renewal.endings();
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
-    let workers: usize = match crate::lazy_runtime::built_flavor() {
-        Some(crate::lazy_runtime::BuiltFlavor::MultiThread {
+    let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
+        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
     };
     let jobs: usize = workers * 2 + 2;
     let busy = {
-        crate::lazy_runtime::spawn_on_runtime(async move {
+        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
             for _ in 0..jobs {
                 drop(tokio::task::spawn_blocking(move || {
                     std::thread::sleep(POOL_BUSY_FOR);
@@ -688,7 +688,7 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     let ended_before: usize = endings.count();
     let began: std::time::Instant = std::time::Instant::now();
     // The drop runs inside a task, which is where a drain that is a task would drop one.
-    crate::lazy_runtime::run_on_runtime(async move {
+    crate::foundation::lazy_runtime::run_on_runtime(async move {
         drop(renewal);
     })
     .expect("the runtime runs the drop");

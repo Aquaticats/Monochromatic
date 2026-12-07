@@ -21,10 +21,12 @@
 //! git diff-index --cached --raw --no-abbrev -z --diff-filter=A <base> -- <pathspecs>
 //! ```
 
-use crate::path_bytes::os_from_path_bytes;
-use crate::private_index_request::caller_pathspec_request;
-use crate::private_index_request::indexed_request;
-use crate::transaction_git::{
+use crate::commit::private_index_request::{
+    caller_pathspec_request,
+    indexed_request,
+};
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

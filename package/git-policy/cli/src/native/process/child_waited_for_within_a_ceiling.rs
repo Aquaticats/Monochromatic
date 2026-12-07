@@ -24,7 +24,7 @@
 //! const status = await withDeadline(child.exited, ceiling) ?? (child.kill(), await child.exited, throw ceilingReached());
 //! ```
 
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     ExitStatus,
@@ -219,7 +219,7 @@ pub fn wait_within(
         if grace.elapsed() >= STOP_GRACE {
             // Nothing here can end it: it is in a call the kernel has not returned from. A thread of this command reaps it when
             //  the kernel lets it go, and keeps it if the system refuses that thread, so the child is never lost.
-            crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
+            crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
             return Err(std::io::Error::new(
                 std::io::ErrorKind::TimedOut,
                 AtTheCeiling {

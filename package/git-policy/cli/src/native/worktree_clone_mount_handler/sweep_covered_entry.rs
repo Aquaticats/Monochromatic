@@ -62,7 +62,7 @@ use crate::checkout_underlay_entry::underlay_entry_verdict::{
     UnprotectedReason,
     verify,
 };
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };

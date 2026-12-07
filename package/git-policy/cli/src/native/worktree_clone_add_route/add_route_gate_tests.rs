@@ -7,7 +7,7 @@ use super::{
     destination_is_the_routes_slot,
     the_routes_add,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     MountHoldingAPath,
     MountedDatasetInstance,
@@ -231,7 +231,7 @@ impl MountedDatasets for ATableNoControlReads {
 ///  on this host's ZFS root it fails before the fix.
 #[test]
 fn an_add_outside_the_routes_slot_reads_no_mount_table() {
-    let root: PathBuf = crate::test_support::fixture("route-gate-outside-the-slot");
+    let root: PathBuf = crate::testing::test_support::fixture("route-gate-outside-the-slot");
     let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: root.join(".git"),
         git_dir: root.join(".git"),
@@ -244,5 +244,5 @@ fn an_add_outside_the_routes_slot_reads_no_mount_table() {
         None,
         "an add outside the route's slot is no add of this route"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

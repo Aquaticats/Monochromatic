@@ -19,8 +19,8 @@
 //! const begun = begunIdentity(commonDir, id); // string | undefined
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::private_storage::write_private_file_unsynced;
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::private_storage::write_private_file_unsynced;
 use std::path::{
     Path,
     PathBuf,
@@ -75,7 +75,9 @@ pub(crate) fn record_begun(
     identity: &str,
 ) {
     let folder: PathBuf = common_dir.join(BEGUN_FOLDER);
-    if let Err(error) = crate::private_storage::create_private_directory_all(folder.as_path()) {
+    if let Err(error) =
+        crate::foundation::private_storage::create_private_directory_all(folder.as_path())
+    {
         warn(TAG, format!("the removal of {id} is not recorded as begun, so a service killed in it leaves a worktree Git refuses: {error}").as_str());
         return;
     }
@@ -121,7 +123,8 @@ pub(crate) fn begun_identity(
 ) -> Option<String> {
     // The begun record is this program's own, so a name that holds a named pipe answers as no record at once.
     let text: String =
-        crate::plain_file::read_plain_text(&common_dir.join(BEGUN_FOLDER).join(id)).ok()?;
+        crate::foundation::plain_file::read_plain_text(&common_dir.join(BEGUN_FOLDER).join(id))
+            .ok()?;
     let identity: &str = text.trim_end();
     return (!identity.is_empty()).then(|| return identity.to_owned());
 }

@@ -17,11 +17,11 @@
 //! await pass.visit(relative, stack); // delete extras, then handle each source child
 //! ```
 
-use crate::path_bytes::path_bytes_of;
-use crate::subvolume_anchor::Anchor;
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_sync_pass_state_and_checks::*;
-use crate::worktree_copy_prune::{
+use crate::policy::path_bytes::path_bytes_of;
+use crate::subvolume::subvolume_anchor::Anchor;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
+use crate::worktree_copying::worktree_copy_prune::{
     holds_only_private_stages,
     names_a_private_stage,
 };

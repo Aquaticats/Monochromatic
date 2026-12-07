@@ -63,13 +63,13 @@
 
 /// The current time in `toISOString` form,
 /// which the notice about a stopped reader is stamped with.
-use crate::iso_time::now_iso;
+use crate::foundation::iso_time::now_iso;
 /// The bounded queue,
 /// its thread,
 /// the reader's own state,
 /// and its control hooks,
 /// which this file gives the diagnostics' words and rules.
-use crate::lines_written_by_a_thread::{
+use crate::foundation::lines_written_by_a_thread::{
     HandedOver,
     QueuePolicy,
     SharedQueue,
@@ -82,30 +82,30 @@ use crate::lines_written_by_a_thread::{
 /// and the one reader of its state,
 /// which only a control reads.
 #[cfg(test)]
-use crate::lines_written_by_a_thread::{
+use crate::foundation::lines_written_by_a_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,
     the_reader_stopped as queue_the_reader_stopped,
 };
 /// The stream that is this process's standard error without the shared lock.
-use crate::standard_error_descriptor::StandardErrorDescriptor;
+use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
 /// The record of the lines this thread wrote,
 /// which every line said here is remembered in.
 #[cfg(test)]
-use crate::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::remember_the_line;
+use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::remember_the_line;
 /// The words of a diagnostic line,
 /// the switch a debug record answers to,
 /// and the notice the queue says when its reader stopped,
 /// which are written below this file.
-use crate::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
+use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
     diagnostic_line,
     the_reader_stopped_sentence,
     verbose_enabled,
 };
 /// The bound of one write,
 /// measured beside that constant.
-use crate::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;

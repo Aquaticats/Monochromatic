@@ -17,16 +17,16 @@
 //! const present = stagedDeletions.filter((path) => existsSync(join(repositoryRoot, path)));
 //! ```
 
-use crate::commit_selection_staging::{
+use crate::commit::commit_selection_staging::{
     ITEMS_BYTES_LIMIT,
     excludes_paths,
 };
-use crate::path_bytes::{
+use crate::commit::private_index_request::caller_pathspec_request;
+use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_message_text,
 };
-use crate::private_index_request::caller_pathspec_request;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -80,7 +80,7 @@ pub fn staged_deletions_present_on_disk(
     //  page measured; a list that names anything but single files is Git's to match, and each such element falls back.
     let named: Vec<&OsString> = elements.iter().collect();
     if !named.is_empty()
-        && crate::commit_index_entries_at_named_paths::every_named_path_is_held(
+        && crate::commit::commit_index_entries_at_named_paths::every_named_path_is_held(
             context,
             cwd,
             real_index,

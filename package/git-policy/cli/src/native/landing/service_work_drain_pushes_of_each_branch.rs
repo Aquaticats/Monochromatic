@@ -19,29 +19,29 @@
 //! const pushed = await pushTheBranchesAwaiting(held, workDir, gitDir, handlers, pushes, host, replanning) // HeldClaims | null
 //! ```
 
-use crate::journald_native::Priority;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_timing::log_entry;
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::foundation::side_by_side_on_the_current_task::{
+    AnAnswer,
+    AnswersAsTheyCome,
+};
+use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     Replanning,
     Verdict,
     WorkHandlers,
 };
-use crate::service_work_items_side_by_side::{
+use crate::landing::service_work_items_side_by_side::{
     pushes_side_by_side,
     waves_of,
 };
-use crate::service_work_settling_a_verdict::settle_after_the_push;
-use crate::service_work_storage_awaited::still_held_awaiting;
-use crate::side_by_side_on_the_current_task::{
-    AnAnswer,
-    AnswersAsTheyCome,
-};
-use crate::work_item::{
+use crate::landing::service_work_settling_a_verdict::settle_after_the_push;
+use crate::landing::service_work_storage_awaited::still_held_awaiting;
+use crate::landing::work_item::{
     Claimed,
     WorkItem,
 };
+use crate::service::journald_native::Priority;
+use crate::service::service_timing::log_entry;
 use std::future::Future;
 use std::path::{
     Path,

@@ -3,7 +3,7 @@
 //! and when the plan is the current-thread runtime.
 
 use super::*;
-use crate::parallel_budget::cpu_margin;
+use crate::foundation::parallel_budget::cpu_margin;
 
 /// A host with this many threads,
 /// memory not limiting.
@@ -56,7 +56,7 @@ const ROOM_FOR_THE_CONTROL: usize = 3;
 /// ```
 #[test]
 fn a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gives() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gives",
         || {
@@ -69,7 +69,7 @@ fn a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gi
                 "this process plans with the room its control gave it"
             );
             assert_eq!(
-                crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ROOM_FOR_THE_CONTROL,
                 "the bound on blocking jobs takes the same room the runtime plans with"
             );

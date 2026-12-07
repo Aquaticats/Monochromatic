@@ -14,12 +14,12 @@
 
 /// The failure a case may end in,
 /// and the modes a fixture names.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     PlanError,
     TrackedMode,
 };
 /// The fixture reader.
-use crate::dependent_version_fixture_json::{
+use crate::dependent_version::dependent_version_fixture_json::{
     array,
     elements,
     field,
@@ -34,49 +34,49 @@ use crate::dependent_version_fixture_json::{
 };
 /// The canonical renderings of failures,
 /// plans and findings.
-use crate::dependent_version_fixture_output::{
+use crate::dependent_version::dependent_version_fixture_output::{
     failed,
     plan_output,
     policy_output,
 };
 /// The dependency walk under test.
-use crate::dependent_version_graph::{
+use crate::dependent_version::dependent_version_graph::{
     PlannedBump,
     WorkspaceNode,
     plan_dependent_bumps,
 };
 /// The specifier scan under test.
-use crate::dependent_version_imports::imports_package;
+use crate::dependent_version::dependent_version_imports::imports_package;
 /// The manifest reader under test.
-use crate::dependent_version_manifest::read_manifest_facts;
+use crate::dependent_version::dependent_version_manifest::read_manifest_facts;
 /// The source path rule under test.
-use crate::dependent_version_paths::is_non_test_source_path;
+use crate::dependent_version::dependent_version_paths::is_non_test_source_path;
 /// The workspace plan under test.
-use crate::dependent_version_plan::plan_workspace_bumps;
+use crate::dependent_version::dependent_version_plan::plan_workspace_bumps;
 /// The policy under test and its request.
-use crate::dependent_version_policy::{
+use crate::dependent_version::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentRequest,
     find_dependent_bumps,
 };
 /// The configuration reader under test.
-use crate::dependent_version_publishable::read_publishable_names;
+use crate::dependent_version::dependent_version_publishable::read_publishable_names;
 /// The release bump under test and the incumbent's quoting.
-use crate::dependent_version_release::{
+use crate::dependent_version::dependent_version_release::{
     json_quote_units,
     patch_bump_version,
     unsupported_message,
 };
 /// The in-memory workspace the cases read.
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_test_support::{
     MemoryFile,
     MemoryWorkspace,
 };
 /// The version rewrite under test.
-use crate::dependent_version_text::replace_manifest_version;
+use crate::dependent_version::dependent_version_text::replace_manifest_version;
 /// The lifecycle point a workspace case names.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// The parsed fixture value.
 use monochromatic_jsonc_edit::JsoncValue;
 

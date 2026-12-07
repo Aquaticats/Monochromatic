@@ -4,7 +4,7 @@
 //! and the listing against real repositories.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -260,7 +260,7 @@ fn listing_shared_paths_reads_each_change_once() {
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=landed"]);
     let current: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let shared: Vec<SharedPath> = list_shared_paths(
         &git_context(),
         repo.join(".git").as_path(),
@@ -270,7 +270,7 @@ fn listing_shared_paths_reads_each_change_once() {
         prepared.as_str(),
     )
     .expect("shared paths");
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         shared.len(),
         width,

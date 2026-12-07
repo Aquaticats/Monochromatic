@@ -88,12 +88,12 @@ fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
     let host: ServiceHost = a_host(root.as_path());
     let log: PathBuf = host.server().log();
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
-    let refused: crate::commit_transaction::TransactionStop =
+    let refused: crate::commit::commit_transaction::TransactionStop =
         make_the_service_exist(Some(&host), false, &mut timing)
             .expect_err("a server that never greets fails the commit");
     let said: String = match refused {
-        crate::commit_transaction::TransactionStop::Client(failure) => {
-            crate::service_messages::render(&failure)
+        crate::commit::commit_transaction::TransactionStop::Client(failure) => {
+            crate::landing::service_messages::render(&failure)
         }
         other => {
             panic!("a start that did not greet stops the commit with a client failure: {other:?}")
@@ -170,9 +170,10 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     let server: ServerToStart = host.server();
     std::fs::create_dir_all(server.directory().as_path()).expect("the instance's folder");
     // `spawn_owned_quiet` starts a child this thread's fixtures end, with the three streams nobody reads.
-    let mut service: std::process::Child =
-        crate::test_support::spawn_owned_quiet(std::process::Command::new("/bin/sleep").arg("120"))
-            .expect("a process to name");
+    let mut service: std::process::Child = crate::testing::test_support::spawn_owned_quiet(
+        std::process::Command::new("/bin/sleep").arg("120"),
+    )
+    .expect("a process to name");
     // `id()` is the number the note names, and `try_from` keeps it in the width a note is written in.
     let pid: i32 = i32::try_from(service.id()).expect("a process number");
     // What: the birth identity the kernel reports for that process now.
@@ -182,7 +183,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // ```ts
     // const birth = processBirthIdentity(pid); // 'linux:8423337'
     // ```
-    let birth: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
     // What: the note of this instance, beside the address, naming a live process of this boot in another boot.
@@ -192,7 +193,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // ```ts
     // const note = pidNote(server.directory, '3f9a'); writeFileSync(note, `${pid} ${birth}#${ANOTHER_BOOT}\n`);
     // ```
-    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         server.directory().as_path(),
         server.instance.as_str(),
     );
@@ -209,7 +210,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // let replaced; const entries = captureEntries(() => { replaced = replaceTheStoppedService(server); });
     // ```
     let mut replaced: Option<bool> = None;
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         replaced = Some(replace_the_stopped_service(&server));
     });
     assert_eq!(
@@ -230,8 +231,9 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // ```ts
     // expect(processBirthIdentity(pid)).toBe(birth);
     // ```
-    let born: Option<String> = crate::process_identity::process_birth_identity(i64::from(pid))
-        .expect("a readable process record");
+    let born: Option<String> =
+        crate::process::process_identity::process_birth_identity(i64::from(pid))
+            .expect("a readable process record");
     assert_eq!(
         born,
         Some(birth),

@@ -13,13 +13,13 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::bounded_push::STOP_GRACE;
-use crate::stale_ref_lock_killed_git as killed;
-use crate::stale_ref_lock_killed_git::{
+use crate::lock::stale_ref_lock_killed_git as killed;
+use crate::lock::stale_ref_lock_killed_git::{
     Held,
     Stage,
 };
-use crate::test_support::scratch_environment;
+use crate::push::bounded_push::STOP_GRACE;
+use crate::testing::test_support::scratch_environment;
 use std::time::Duration;
 
 /// The patience of a run that is never meant to be stopped.

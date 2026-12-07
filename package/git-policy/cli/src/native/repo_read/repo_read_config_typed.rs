@@ -36,23 +36,23 @@
 //! const ok: boolean | undefined = everyTypedValueIsAccepted({ entries, scope }); // undefined: ask Git
 //! ```
 
-use crate::repo_read_config_scan::{
+use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     include_target,
     is_include_key,
     last_variable,
     read_following,
 };
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_text::{
     ConfigEntry,
     parse_config_text,
 };
-use crate::repo_read_config_typed_value_spellings::is_accepted;
+use crate::repo_read::repo_read_config_typed_value_spellings::is_accepted;
 #[cfg(test)]
-use crate::repo_read_config_typed_value_spellings::number_of;
+use crate::repo_read::repo_read_config_typed_value_spellings::number_of;
 #[cfg(test)]
-use crate::repo_read_config_value_kinds::Kind;
-use crate::repo_read_config_value_kinds::kind_of;
+use crate::repo_read::repo_read_config_value_kinds::Kind;
+use crate::repo_read::repo_read_config_value_kinds::kind_of;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -180,7 +180,9 @@ pub fn environment_is_accepted(variables: &[(OsString, OsString)]) -> bool {
     let Some(count_text) = last_variable(variables, "GIT_CONFIG_COUNT") else {
         return true;
     };
-    let Some(count) = crate::child_environment::parse_config_count(count_text.as_os_str()) else {
+    let Some(count) =
+        crate::invocation::child_environment::parse_config_count(count_text.as_os_str())
+    else {
         return false;
     };
     if count > ENV_ENTRY_LIMIT {

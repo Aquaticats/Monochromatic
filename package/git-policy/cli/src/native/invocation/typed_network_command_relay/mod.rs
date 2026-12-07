@@ -88,12 +88,12 @@ use std::ffi::OsString;
 // What: `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
 // What: Who a real-Git start runs for, which decides the monitor setting the child gets.
-use crate::hooks_off::StartOwner;
+use crate::invocation::hooks_off::StartOwner;
 // What: The start of a real Git, with the marker and the hooks-off prefix every start carries.
-use crate::forwarding::git_command;
+use crate::invocation::forwarding::git_command;
 // What: The guard that owns this process's relaying handlers, and how the child ended.
-use crate::forwarding::ChildOutcome;
-use crate::signal_relay::SignalGuard;
+use crate::invocation::forwarding::ChildOutcome;
+use crate::process::signal_relay::SignalGuard;
 // What: The two halves of the error-stream relay, and the shape K2 decides between.
 use git_error_stream_relayed_as_it_arrives::{
     ErrorStreamShape,
@@ -167,7 +167,7 @@ impl TypedNetworkCommandEnding {
         return match self {
             TypedNetworkCommandEnding::Ran(code) => code,
             TypedNetworkCommandEnding::Signalled(signal) => {
-                crate::forwarding::end_as_git_ended(signal)
+                crate::invocation::forwarding::end_as_git_ended(signal)
             }
         };
     }
@@ -216,7 +216,7 @@ pub fn relay_when_ssh_carries(
             // debug('typedNetworkCommandRelay', 'not one of the four network commands'); return undefined;
             // ```
             None => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "typedNetworkCommandRelay",
                     "not one of the four typed network commands, so the process replacement it has stays",
                 );
@@ -233,7 +233,7 @@ pub fn relay_when_ssh_carries(
     let read: RemoteRead<'_> = match remote_read_for(command, region) {
         Some(named) => named,
         None => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "typedNetworkCommandRelay",
                 "the command's remote could not be read from its words, so the process replacement it has stays",
             );
@@ -250,19 +250,19 @@ pub fn relay_when_ssh_carries(
     let url: String = match remote_url(command, &read, prefix, real_git, overlay) {
         Some(read_url) => read_url,
         None => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "typedNetworkCommandRelay",
                 "Git answered no URL for this command's remote, so the process replacement it has stays",
             );
             return None;
         }
     };
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "typedNetworkCommandRelay",
         format!("the remote is {url}").as_str(),
     );
     if !ssh_carries(url.as_str()) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "typedNetworkCommandRelay",
             "ssh does not carry this remote, so the process replacement it has stays",
         );
@@ -278,7 +278,7 @@ pub fn relay_when_ssh_carries(
     let target: Target = match target_of(url.as_str()) {
         Some(named) => named,
         None => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "typedNetworkCommandRelay",
                 "the remote names no host a sentence may print, so the process replacement it has stays",
             );
@@ -296,7 +296,7 @@ pub fn relay_when_ssh_carries(
     let guard: SignalGuard = match SignalGuard::install() {
         Ok(installed) => installed,
         Err(error) => {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 "typedNetworkCommandRelay",
                 format!("no signal relay could be installed ({error}), so this command keeps the process replacement it had").as_str(),
             );
@@ -346,7 +346,7 @@ pub fn relay_when_ssh_carries(
         Err(error) => return Some(Err(error)),
     };
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::lock_holder_records::note_child_started(relayed.child_number);
+    crate::lock::lock_holder_records::note_child_started(relayed.child_number);
     // What: `match` picks by variant: a code passes through and a signal is kept for the caller to end by.
     // Why:   The sentence is printed for every non-zero end before the caller decides how to end.
     //
@@ -359,7 +359,7 @@ pub fn relay_when_ssh_carries(
     let (ended_with, ending): (i32, TypedNetworkCommandEnding) = match relayed.outcome {
         ChildOutcome::Exited(code) => (code, TypedNetworkCommandEnding::Ran(code)),
         ChildOutcome::Signaled(signal) => (
-            crate::forwarding::SIGNAL_EXIT_BASE.saturating_add(signal),
+            crate::invocation::forwarding::SIGNAL_EXIT_BASE.saturating_add(signal),
             TypedNetworkCommandEnding::Signalled(signal),
         ),
     };

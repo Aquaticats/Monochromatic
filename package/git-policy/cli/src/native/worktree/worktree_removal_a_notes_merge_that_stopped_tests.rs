@@ -19,15 +19,15 @@
 //! ```
 
 use super::notes_merge_names;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     git_output,
     repository,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use std::path::{
     Path,
     PathBuf,

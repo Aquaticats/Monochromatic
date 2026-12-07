@@ -17,14 +17,14 @@
 //! ```
 
 /// Import the candidate layer's closed list of causes.
-use crate::candidate_error::CandidateFailure;
+use crate::candidate::candidate_error::CandidateFailure;
+/// Import the adapter's closed list of causes.
+use crate::candidate::scanner_adapter::ScannerFailure;
+/// Import the failure of a whole scan pass.
+use crate::candidate::scanner_run::ScanRunError;
 /// Import the engine's failure codes;
 ///  this module only chooses among them.
-use crate::diagnostics::EngineFailureCode;
-/// Import the adapter's closed list of causes.
-use crate::scanner_adapter::ScannerFailure;
-/// Import the failure of a whole scan pass.
-use crate::scanner_run::ScanRunError;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The scanner library's per-match result,
 ///  which also carries its fail-closed notices.
 use forbidden_strings::ScanFinding;

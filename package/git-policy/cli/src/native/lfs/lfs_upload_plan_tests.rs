@@ -4,8 +4,8 @@
 use super::*;
 /// The same plan,
 /// worked out with every wait on the runtime.
-use crate::lfs_upload_plan_awaiting::plan_upload_awaiting;
-use crate::test_support::{
+use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     remove,
@@ -1240,7 +1240,7 @@ fn submodule_pushes_are_marked_and_bypasses_plan_nothing() {
 ///  The keys are written to a file and read back with `git config --get-regexp`.
 #[test]
 fn the_query_pattern_selects_every_key_the_plan_reads() {
-    let root: PathBuf = crate::test_support::fixture("lfs-upload-settings-pattern");
+    let root: PathBuf = crate::testing::test_support::fixture("lfs-upload-settings-pattern");
     let file: PathBuf = root.join("settings.gitconfig");
     std::fs::write(
         file.as_path(),
@@ -1268,7 +1268,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "--file",
             file.to_str().expect("a UTF-8 path"),
             "--get-regexp",
-            crate::lfs_upload_settings::SETTINGS_REGEXP,
+            crate::lfs::lfs_upload_settings::SETTINGS_REGEXP,
         ])
         .output()
         .expect("real Git answers");
@@ -1308,7 +1308,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the pattern misses {key}: {listed:?}"
         );
         assert!(
-            crate::lfs_upload_settings::wanted_key(key),
+            crate::lfs::lfs_upload_settings::wanted_key(key),
             "the snapshot filter refuses {key}"
         );
     }
@@ -1320,11 +1320,11 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the pattern takes {key}: {listed:?}"
         );
         assert!(
-            !crate::lfs_upload_settings::wanted_key(key),
+            !crate::lfs::lfs_upload_settings::wanted_key(key),
             "the snapshot filter takes {key}"
         );
     }
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The snapshot's keys are filtered to the ones the plan reads,
@@ -1347,7 +1347,7 @@ fn only_the_keys_the_plan_reads_are_taken_from_a_snapshot() {
         "remote.origin.lfsurl",
         "remote.origin.lfspushurl",
     ] {
-        assert!(crate::lfs_upload_settings::wanted_key(key), "{key}");
+        assert!(crate::lfs::lfs_upload_settings::wanted_key(key), "{key}");
     }
     for key in [
         "remote.origin.fetch",
@@ -1356,7 +1356,7 @@ fn only_the_keys_the_plan_reads_are_taken_from_a_snapshot() {
         "core.bare",
         "remote.origin.tagopt",
     ] {
-        assert!(!crate::lfs_upload_settings::wanted_key(key), "{key}");
+        assert!(!crate::lfs::lfs_upload_settings::wanted_key(key), "{key}");
     }
 }
 
@@ -1427,7 +1427,7 @@ fn plan_in_awaiting(
         asked: 0,
     };
     let (planned, _ticks): (Result<Option<UploadPlan>, PlanError>, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
             words(global_prefix).as_slice(),
             words(region).as_slice(),
             environment,
@@ -1608,7 +1608,8 @@ fn the_plan_names_the_lfs_server_of_its_destination() {
         failing: &[],
     };
     let directory = Path::new("/work");
-    let environment: Vec<(OsString, OsString)> = crate::test_support::scratch_environment();
+    let environment: Vec<(OsString, OsString)> =
+        crate::testing::test_support::scratch_environment();
     let push_url: &str = "http://git-remote-host.invalid:9/some/repository.git";
     for (case, pairs, region, wanted) in [
         (

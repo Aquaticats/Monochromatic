@@ -18,19 +18,19 @@
 //! const stageTheCheckout = (directory: string, lock: string, checkout: Uint8Array) => string;
 //! ```
 
-/// Import the names a copy of one lock is written under.
-use crate::package_repair_cargo_lock_names::{
-    LOCK_FILE,
-    a_free_staging_name,
-    copies_directory,
-};
 /// Import exclusive,
 /// synced,
 /// private files and directories.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     sync_directory,
     write_exclusive_synced,
+};
+/// Import the names a copy of one lock is written under.
+use crate::repair::package_repair_cargo_lock_names::{
+    LOCK_FILE,
+    a_free_staging_name,
+    copies_directory,
 };
 /// Import the borrowed and owned filesystem paths a copy is made for.
 use std::path::{

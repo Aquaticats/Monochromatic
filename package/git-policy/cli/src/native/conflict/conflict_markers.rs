@@ -20,7 +20,7 @@
 //! ```
 
 /// Running real Git for the committed blobs and the attribute.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

@@ -19,11 +19,11 @@
 //! ```
 
 /// The code a check reports when a repository fact could not be read.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The engine's check interface:
 ///  one finding,
 ///  and what a check answers with.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };

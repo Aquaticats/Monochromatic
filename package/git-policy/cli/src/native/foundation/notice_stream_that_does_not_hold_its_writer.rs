@@ -16,8 +16,8 @@
 //! const notices = new NoticeStreamThatDoesNotHoldItsWriter(sink); notices.write(line); notices.finish();
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::foundation::diagnostic_log::debug;
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use std::io::Write;
 use std::sync::mpsc::{
     Receiver,

@@ -14,20 +14,20 @@ use super::{
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::service_index_lock::Announce;
-use crate::service_journal::{
+use crate::landing::service_index_lock::Announce;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
+    kept_ref,
+    scratch_ref,
+};
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     batch_path,
     write_intent,
 };
-use crate::service_land_context::LandContext;
-use crate::service_protocol::FailureCode;
-use crate::service_scratch_ref_of_a_dropped_batch::{
-    kept_ref,
-    scratch_ref,
-};
-use crate::test_support::{
+use crate::service::service_protocol::FailureCode;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -113,7 +113,7 @@ fn end_the_batch(
         seq: THE_BATCH,
         repository: repo.clone(),
         common_dir: repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: built,
         ids: vec![String::from("request-1")],
@@ -132,11 +132,11 @@ fn end_the_batch(
         git: git_context(),
         journal: journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     let said: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let announce = |note: Announce| {
-        if let crate::service_index_lock::Announce::Waiting(text) = note {
+        if let crate::landing::service_index_lock::Announce::Waiting(text) = note {
             said.lock().expect("lock").push(text);
         }
     };
@@ -334,7 +334,7 @@ fn a_dropped_batch_does_not_remove_a_scratch_reference_another_command_wrote() {
         seq: THE_BATCH,
         repository: repo.clone(),
         common_dir: repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: built,
         ids: vec![String::from("request-1")],
@@ -353,7 +353,7 @@ fn a_dropped_batch_does_not_remove_a_scratch_reference_another_command_wrote() {
         git: git_context(),
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     let drop: DropTheBatch<'_> = DropTheBatch {
         git: &context.git,

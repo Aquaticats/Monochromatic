@@ -109,7 +109,7 @@ where
             let _sent = sender.send(value);
         });
     if started.is_err() {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "workWithin",
             "the system refused a thread for the job, so it did not run",
         );
@@ -118,7 +118,7 @@ where
     return match receiver.recv_timeout(ceiling) {
         Ok(value) => TheAnswerOfAThreadOfWork::Ran(value),
         Err(RecvTimeoutError::Timeout) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "workWithin",
                 format!("the job gave no answer within {ceiling:?} and is left behind").as_str(),
             );

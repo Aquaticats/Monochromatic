@@ -25,7 +25,7 @@
 //! finishOnePlan(pass, plan, planPath, lines);
 //! ```
 
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use crate::worktree_clone_binding_record::registration_home::slot_of;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::pass_done_lines::{

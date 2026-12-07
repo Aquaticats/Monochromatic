@@ -36,21 +36,21 @@ use super::{
 };
 /// Every check's answer,
 /// which a control compares the section's lines with.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
     unknown,
 };
 /// The checks over the healthy facts,
 /// so a control knows the lines the section should hold without spelling them.
-use crate::doctor_zfs_route::route_checks::route_checks;
+use crate::health::doctor_zfs_route::route_checks::route_checks;
 /// The checkout's path,
 /// which the rebuilt dataset names as its mount point.
-use crate::doctor_zfs_route::route_test_facts::CHECKOUT;
+use crate::health::doctor_zfs_route::route_test_facts::CHECKOUT;
 /// One healthy dataset of each role,
 /// one managed clone,
 /// and the whole fact set every control starts from.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     DatasetBuilder,
     dataset,
     healthy_clone,
@@ -58,14 +58,14 @@ use crate::doctor_zfs_route::route_test_facts::{
 };
 /// A dataset's role and the snapshot directory's own words,
 /// which the command a finding carries is built from.
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     DatasetRole,
     SNAPDIR_HIDDEN,
     SNAPDIR_PROPERTY,
 };
 /// The removal's answer and its refusal,
 /// which the line about it spells.
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     StagingRemoval,
     StagingRemovalRefusal,
 };

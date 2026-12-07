@@ -17,18 +17,18 @@ use super::{
     deletion_facts,
     merged_into_head,
 };
+use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::discard_audit_facts::AuditFact;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     isolated_overlay,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::{
     OsStr,
     OsString,
@@ -41,7 +41,7 @@ fn context(repo: &std::path::Path) -> GitContext {
         vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     global_prefix.shrink_to_fit();
     return GitContext {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix,
         common_dir: None,
@@ -404,7 +404,7 @@ fn real_git_records_a_branch_name_that_is_not_utf8() {
     reference_bytes.extend_from_slice(b"lost-\xff");
     assert_eq!(
         value(&facts, "referenceHex"),
-        crate::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
+        crate::foundation::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
     );
     // The text field beside it holds replacement characters, so it is no name to restore from.
     assert_eq!(value(&facts, "reference"), "refs/heads/lost-\u{fffd}");

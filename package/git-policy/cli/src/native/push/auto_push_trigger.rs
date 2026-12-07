@@ -47,42 +47,42 @@ pub use super::auto_push_trigger_watched_branch::{
     try_watch_tip,
     watch_tip,
 };
-use crate::push_record_of_a_moved_branch::{
+use crate::landing::push_record_of_a_moved_branch::{
     hand_over_push,
     write_push_record,
+};
+use crate::landing::service_handoff::ServiceHandoff;
+/// Import the rendering of a client's failure.
+use crate::landing::service_messages::render;
+use crate::landing::service_route::{
+    Route,
+    route_from_environment,
 };
 /// Import the push record's shape,
 /// how a hand-over ended,
 /// and the log it is written to.
-use crate::push_trigger_log::{
+use crate::push::push_trigger_log::{
     Decision,
     Outcome,
     record_decision,
 };
 /// Import the object store the controls' own walk reads with.
 #[cfg(test)]
-use crate::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// Import the client a hand-over is made with,
 /// and the hand-over of the commit service,
 /// which writes the record and wakes the service.
-use crate::service_client::{
+use crate::service::service_client::{
     Activation,
     ClientConfig,
 };
-use crate::service_handoff::ServiceHandoff;
-/// Import the rendering of a client's failure.
-use crate::service_messages::render;
 /// Import the silence a heartbeat may leave,
 /// and the route to the service.
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
-    Route,
-    route_from_environment,
-};
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
 /// Import the one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.
-use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import the environment and path types the controls write their own calls in.
 #[cfg(test)]
 use std::ffi::OsString;
@@ -151,7 +151,7 @@ pub fn hand_over_if_ahead(
     if let Err(failure) = write_push_record(
         watch.layout().worktree_root.as_path(),
         watch.layout().git_dir.as_path(),
-        &crate::ref_name::RefName::from_text(branch),
+        &crate::foundation::ref_name::RefName::from_text(branch),
         tip.as_str(),
         watch.tip_before(),
     ) {
@@ -170,8 +170,8 @@ pub fn hand_over_if_ahead(
     // Why:  A control of what a running service does with the record in that window stands at this instant
     //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and an unarmed marker costs one
     //  environment lookup.
-    let _reached = crate::transaction_phase::reach_transaction_phase(
-        crate::transaction_phase::Phase::PushRecordWritten,
+    let _reached = crate::transaction::transaction_phase::reach_transaction_phase(
+        crate::transaction::transaction_phase::Phase::PushRecordWritten,
         None,
     );
     // What: The push's hand-over starts this worktree's service where no address answers, and then wakes it.
@@ -228,15 +228,15 @@ pub fn hand_over_if_ahead(
             // Why:  The start above waited for the service's greeting itself.
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::wait_ceilings::ANSWER_CEILING,
-            withdraw_ceiling: crate::wait_ceilings::WITHDRAW_CEILING,
-            extra_wait: crate::wait_ceilings::SHORT_EXTRA_WAIT,
+            answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
+            withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
+            extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
             start_ceiling: HAND_OVER_GREETING_WAIT,
-            waiting_notice_after: crate::wait_ceilings::waiting_notice_after(),
+            waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after(),
         },
         repository: watch.layout().worktree_root.clone(),
         git_dir: watch.layout().git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text(watch.branch_ref()),
+        reference: crate::foundation::ref_name::RefName::from_text(watch.branch_ref()),
         parent: watch.tip_before().to_owned(),
     };
     if let Err(failure) = hand_over_push(&handoff, tip.as_str(), stderr) {

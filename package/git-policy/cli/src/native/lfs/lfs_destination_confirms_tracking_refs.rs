@@ -39,10 +39,10 @@
 //! ```
 
 /// The debug line a decision is recorded on.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The read-only Git questions,
 /// and the answers their callers read.
-use crate::lfs_upload_settings::{
+use crate::lfs::lfs_upload_settings::{
     Query,
     QueryAwaiting,
 };

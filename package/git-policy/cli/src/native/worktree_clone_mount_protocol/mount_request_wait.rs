@@ -391,7 +391,7 @@ pub async fn wait_for_answer(
             Ok(Some(receipt)) => match standing_of(request, &receipt) {
                 ReceiptStanding::Answer(answer) => return Ok(answer),
                 ReceiptStanding::Stale(reason) => {
-                    crate::diagnostic_log::debug(
+                    crate::foundation::diagnostic_log::debug(
                         TAG,
                         format!(
                             "the receipt for dataset {} is stale: {}",

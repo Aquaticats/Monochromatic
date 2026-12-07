@@ -32,7 +32,7 @@
 //! ```
 
 use super::the_file_a_descriptor_holds_open::OpenedFile;
-use crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid;
+use crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid;
 /// `CString` and `CStr` are the names a system call takes.
 use std::ffi::{
     CStr,

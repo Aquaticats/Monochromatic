@@ -24,41 +24,41 @@
 //! await applyDifference(source, target, workTree, runGit);
 //! ```
 
-use crate::config_snapshot::read_config_snapshot;
-use crate::forwarding::NoChildRecorded;
-use crate::fs_beneath::handle_path;
-use crate::landed_summary::short_name;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::from_hex;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::config::config_snapshot::read_config_snapshot;
+use crate::invocation::forwarding::NoChildRecorded;
+use crate::landing::landed_summary::short_name;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::from_hex;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     parse_commit,
     subject_of,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_add_binding::{
+use crate::subvolume::fs_beneath::handle_path;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_add_binding::{
     Bound,
     path_identity,
 };
-use crate::worktree_clean::head_commit;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::{
-    GitRunner,
-    GitStatus,
-    GitStep,
-};
+use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_command_facts::AddPlan;
 #[cfg(test)]
-use crate::worktree_ladder_target_conversion_agreement::{
+use crate::worktree::worktree_ladder_target_conversion_agreement::{
     LFS_FILTER,
     filters_named,
 };
-use crate::worktree_ladder_target_conversion_agreement::{
+use crate::worktree::worktree_ladder_target_conversion_agreement::{
     attributes_agree,
     conversion_agrees,
     external_conversion_refusal,
     untracked_attribute_texts,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -16,19 +16,19 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Real Git,
 /// on the runtime that may already be entered.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// One run of Git whose arguments carry bytes that need not be text.
-use crate::merge_isolation_carry_objects::run_bytes_awaiting;
+use crate::merge::merge_isolation_carry_objects::run_bytes_awaiting;
 /// The captured work,
 /// and the slots that keep it.
-use crate::merge_isolation_carry_parts::{
+use crate::merge::merge_isolation_carry_parts::{
     Capture,
     slots,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
@@ -239,7 +239,7 @@ pub(crate) fn another_record_still_needs_the_capture(
     let Some(reference) = capture.reference.as_deref() else {
         return false;
     };
-    let Ok(records) = crate::merge_isolation_journal::list_merge_intents(git_dir) else {
+    let Ok(records) = crate::merge::merge_isolation_journal::list_merge_intents(git_dir) else {
         return true;
     };
     for record in records {
@@ -249,18 +249,19 @@ pub(crate) fn another_record_still_needs_the_capture(
             continue;
         }
         // A record whose carry has finished needs nothing from the capture, so it is no claim on the ref.
-        if crate::merge_isolation_journal::carry_finished(record.as_path()) {
+        if crate::merge::merge_isolation_journal::carry_finished(record.as_path()) {
             continue;
         }
         // A record that is a pipe is no record this command can read, so it is no claim on the ref and the
-        //  read answers at once rather than waiting for a writer (`crate::plain_file`).
-        let Ok(bytes) = crate::plain_file::read_plain_file(
+        //  read answers at once rather than waiting for a writer (`crate::foundation::plain_file`).
+        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
             record.as_path(),
-            crate::plain_file::SMALL_FILE_LIMIT,
+            crate::foundation::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };
-        let Some(intent) = crate::merge_isolation_journal::parse_merge_intent(bytes.as_slice())
+        let Some(intent) =
+            crate::merge::merge_isolation_journal::parse_merge_intent(bytes.as_slice())
         else {
             continue;
         };

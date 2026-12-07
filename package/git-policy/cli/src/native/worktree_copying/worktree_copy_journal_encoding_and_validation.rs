@@ -14,9 +14,8 @@
 //! const journal = parseJournal(text, path, journalRoot); // throws when any field is not what the encoder writes
 //! ```
 
-use crate::json_record::quote;
-use crate::path_bytes::path_bytes_of;
-use crate::path_bytes_in_records::{
+use crate::foundation::json_record::quote;
+use crate::foundation::path_bytes_in_records::{
     HEX_SUFFIX,
     field_fragment,
     hex_of_path,
@@ -25,14 +24,15 @@ use crate::path_bytes_in_records::{
     read_path_field,
     read_path_list,
 };
-use crate::worktree_copy_error::{
+use crate::policy::path_bytes::path_bytes_of;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 /// The journal's names and shapes,
 /// re-exported so every reader of a journal keeps this module's path.
-pub use crate::worktree_copy_journal_names_and_shapes::{
+pub use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     JOURNAL_PARENT_NAME,
     JOURNAL_SUFFIX,
     JOURNAL_VERSION_NAME,
@@ -42,7 +42,7 @@ pub use crate::worktree_copy_journal_names_and_shapes::{
     TEMPORARY_SUFFIX,
     owner_token_of,
 };
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     STAGE_PREFIX,
     assert_safe_repository_path,
 };

@@ -14,7 +14,7 @@
 //! and one byte each past them is refused.
 
 use super::*;
-use crate::service_instance::{
+use crate::service::service_instance::{
     INSTANCE_LENGTH,
     LONGEST_SOCKET_PATH,
     SOCKET_ADDRESS_BYTES,
@@ -23,7 +23,7 @@ use crate::service_instance::{
     socket_path,
     socket_path_suffix_bytes,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -49,9 +49,10 @@ fn runtime_directory_of_length(
     tag: &str,
 ) -> PathBuf {
     let longest_parent: usize =
-        length.saturating_sub(1 + crate::test_support::room_a_runtime_name_needs(tag));
-    let parent: PathBuf = crate::test_support::runtime_directory_parent("sa", longest_parent);
-    return crate::test_support::runtime_directory_under(parent.as_path(), length, tag);
+        length.saturating_sub(1 + crate::testing::test_support::room_a_runtime_name_needs(tag));
+    let parent: PathBuf =
+        crate::testing::test_support::runtime_directory_parent("sa", longest_parent);
+    return crate::testing::test_support::runtime_directory_under(parent.as_path(), length, tag);
 }
 
 /// A runtime directory whose socket path still fits one address,
@@ -168,7 +169,7 @@ fn two_spellings_of_one_directory_are_one_name_and_a_directory_to_be_made_keeps_
         .join("link-to-the-runtime-directory");
     std::os::unix::fs::symlink(runtime.as_path(), &linked)
         .expect("a link to the runtime directory");
-    crate::test_support::track_for_this_thread(linked.as_path());
+    crate::testing::test_support::track_for_this_thread(linked.as_path());
     let dotted: PathBuf = runtime
         .join("..")
         .join(runtime.file_name().expect("a name"));

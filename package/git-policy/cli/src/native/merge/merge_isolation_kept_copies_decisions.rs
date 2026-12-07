@@ -38,19 +38,19 @@
 
 /// The one job of the blocking pool that makes a step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The person's own work a merge captured,
 /// which holds the bytes of a path the take of a carry moved aside.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The change one path of a merge makes,
 /// and the reading of the bytes of a file through Git.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     file_identity,
 };
 /// The copies a merge kept,
 /// and the record of each.
-use crate::merge_isolation_kept_copies::{
+use crate::merge::merge_isolation_kept_copies::{
     KeptCopy,
     forget_the_copy,
     keep_the_copy,
@@ -58,7 +58,7 @@ use crate::merge_isolation_kept_copies::{
 /// Whether an unfinished merge names one copy,
 /// where else the bytes of a copy are kept,
 /// and whether the file at its path holds them again in the same form.
-use crate::merge_isolation_kept_copies_decisions_evidence::{
+use crate::merge::merge_isolation_kept_copies_decisions_evidence::{
     Held,
     an_unfinished_merge_names_it_of,
     the_bytes_the_merge_holds_awaiting,
@@ -68,30 +68,30 @@ use crate::merge_isolation_kept_copies_decisions_evidence::{
 };
 /// What one decision does about a copy,
 /// and the line each of the three prints.
-use crate::merge_isolation_kept_copies_decisions_outcomes::{
+use crate::merge::merge_isolation_kept_copies_decisions_outcomes::{
     put_the_copy_back_awaiting,
     remove_the_copy_because_git_holds_it_awaiting,
     remove_the_copy_because_the_file_holds_it_awaiting,
 };
 /// The lines a copy earns,
 /// which say what stands at its path and what ends it.
-use crate::merge_isolation_kept_copies_words::{
+use crate::merge::merge_isolation_kept_copies_words::{
     say_the_copy_stays,
     say_the_copy_stays_because,
     say_the_copy_stays_held_open,
 };
 /// The private names a take leaves,
 /// which say whether an unfinished merge names one.
-use crate::merge_isolation_take_aside_names::Aside;
+use crate::merge::merge_isolation_take_aside_names::Aside;
 /// The proof that no program can write into a file whose last name is about to go,
 /// and the last look a kept copy's removal is decided by.
-use crate::merge_isolation_take_asides_proof::{
+use crate::merge::merge_isolation_take_asides_proof::{
     CopyRemoval,
     ProofNothingCanWrite,
     may_remove_the_copy_awaiting,
 };
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -126,7 +126,7 @@ enum Fate {
     /// The bytes at the path are the copy's own,
     /// and programs a scan this command made can read hold the copy open,
     /// so the copy stays and is named with each of them.
-    HeldOpen(Vec<crate::index_lock_holders::Holder>),
+    HeldOpen(Vec<crate::lock::index_lock_holders::Holder>),
 }
 
 /// What:
@@ -170,7 +170,7 @@ pub(crate) async fn settle_kept_copy_awaiting<W: Write + ?Sized>(
         Ok(answers) => answers,
         // A look the pool never made cannot say the copy is gone, so it is kept and named instead of forgotten.
         Err(refused) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "settleKeptCopy",
                 format!(
                     "{} could not be looked at, so it stays where it is: {refused}",

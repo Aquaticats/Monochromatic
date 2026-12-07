@@ -33,7 +33,7 @@
 //! const reported = gitStatusOf({ context, worktree, admin, volumes }); // 'nothing' | 'only-deletions' | 'something'
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -138,7 +138,7 @@ pub(crate) fn reported_outside(
             .map(OsString::from)
             .to_vec(),
         without_prefix: true,
-        environment: crate::worktree_ladder_target::checkout_environment(admin, worktree),
+        environment: crate::worktree::worktree_ladder_target::checkout_environment(admin, worktree),
         ..GitRequest::default()
     };
     // A Git that cannot answer proves nothing, and nothing is what it then says: a caller may not read it as a shape of the

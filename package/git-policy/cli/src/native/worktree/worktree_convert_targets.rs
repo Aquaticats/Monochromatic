@@ -12,12 +12,12 @@
 //! const { found, lanes } = findTheTargetsAndLanes(arguments, cwd);
 //! ```
 
-use crate::subvolume_command::main_checkout_root;
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_command::main_checkout_root;
+use crate::subvolume::subvolume_index_files::{
     LinkedWorktreeScan,
     scan_linked_worktrees,
 };
-use crate::worktree_convert_arguments::ConvertArguments;
+use crate::worktree::worktree_convert_arguments::ConvertArguments;
 use std::collections::HashMap;
 use std::path::{
     Path,

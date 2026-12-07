@@ -25,7 +25,7 @@
 //! removeTheRecordAnEarlierBranchWrote(gitDir); // unlink <gitDir>/monochromatic-git-policy-cli/push-programs.json and .push-programs.json.*.partial
 //! ```
 
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use std::path::{
     Path,
     PathBuf,

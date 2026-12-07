@@ -22,8 +22,8 @@ use super::{
     attach_with,
     unmount_through_descriptor,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::fs_mount_options::parse_mount_table;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_mount_options::parse_mount_table;
 use crate::worktree_clone_mount::ATTACH_MOUNT_FLAGS;
 
 /// A filesystem type this kernel does not have,
@@ -47,7 +47,9 @@ impl Fixture {
     /// named so two controls of one process never share it.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::test_support::fixture(format!("attach-the-clone-{name}").as_str()),
+            path: crate::testing::test_support::fixture(
+                format!("attach-the-clone-{name}").as_str(),
+            ),
         };
     }
 
@@ -132,7 +134,7 @@ fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
     ) {
         return;
     }
-    let root: std::path::PathBuf = crate::test_support::fixture("attach-take-down");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("attach-take-down");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =
@@ -255,7 +257,7 @@ fn the_attributes_a_caller_hands_reach_fsmount() {
         attributes, ATTACH_FSMOUNT_ATTRIBUTES,
         "the control's pair is not the clone's, so a build that ignores the parameter answers other options"
     );
-    let root: std::path::PathBuf = crate::test_support::fixture("attach-attributes");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("attach-attributes");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =

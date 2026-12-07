@@ -17,18 +17,18 @@
 //! const untracked = await untrackedFileAwaiting(context, root); // the first name no ignore rule covers
 //! ```
 
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::worktree::add_timing::{
+    begin_work,
+    end_work,
+};
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
 use std::path::Path;
 
 /// What:

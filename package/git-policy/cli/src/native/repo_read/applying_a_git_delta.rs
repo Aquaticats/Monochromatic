@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_object::{
     OBJECT_SIZE_LIMIT,
     RawObject,
 };

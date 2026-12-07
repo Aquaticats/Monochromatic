@@ -25,7 +25,7 @@
 //! const reasons = hiddenEditsBeneath(context, places, commonDir); // string[], or the reason nothing was proven
 //! ```
 
-// What:     `use crate::repo_read_index::{IndexEntry, parse_index};` imports one parsed index entry and the reader of
+// What:     `use crate::repo_read::repo_read_index::{IndexEntry, parse_index};` imports one parsed index entry and the reader of
 //           an index file.
 // Why:      The mark and the blob each entry names are read from the worktree's own index.
 //
@@ -33,19 +33,19 @@
 // ```ts
 // import { parseIndex, type IndexEntry } from '../repo_read/repo_read_index';
 // ```
-use crate::repo_read_index::{
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-// What:     `use crate::repo_read_layout::ObjectFormat;` imports the two object-name lengths a repository can have.
+// What:     `use crate::repo_read::repo_read_layout::ObjectFormat;` imports the two object-name lengths a repository can have.
 // Why:      An index file is written for one of them, and its entries cannot be read without knowing which.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { ObjectFormat } from '../repo_read/repo_read_layout';
 // ```
-use crate::repo_read_layout::ObjectFormat;
-// What:     `use crate::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
+use crate::repo_read::repo_read_layout::ObjectFormat;
+// What:     `use crate::subvolume::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
 //           object format out of its configuration.
 // Why:      The index does not say which format it was written in, and the configuration does.
 //
@@ -53,8 +53,8 @@ use crate::repo_read_layout::ObjectFormat;
 // ```ts
 // import { repositoryHashLength } from '../subvolume/subvolume_index_files';
 // ```
-use crate::subvolume_index_files::repository_hash_length;
-// What:     `use crate::worktree_clean_content_attribute_sources::for_context;` imports the environment Git's own
+use crate::subvolume::subvolume_index_files::repository_hash_length;
+// What:     `use crate::worktree::worktree_clean_content_attribute_sources::for_context;` imports the environment Git's own
 //           attributes are read from.
 // Why:      A file's bytes are judged under the attributes Git would apply to it, and the caller's context names them.
 //
@@ -62,8 +62,8 @@ use crate::subvolume_index_files::repository_hash_length;
 // ```ts
 // import { for_context } from './worktree_clean_content_attribute_sources';
 // ```
-use crate::worktree_clean_content_attribute_sources::for_context;
-// What:     `use crate::worktree_clean_stat_verdicts::{ASSUME_VALID, StatEntry};` imports the bit that marks an
+use crate::worktree::worktree_clean_content_attribute_sources::for_context;
+// What:     `use crate::worktree::worktree_clean_stat_verdicts::{ASSUME_VALID, StatEntry};` imports the bit that marks an
 //           `assume-unchanged` entry and the stat fields an index entry records.
 // Why:      The bit is one of the two marks, and the walk that compares files with their entries reads the fields.
 //
@@ -71,11 +71,11 @@ use crate::worktree_clean_content_attribute_sources::for_context;
 // ```ts
 // import { ASSUME_VALID, type StatEntry } from './worktree_clean_stat_verdicts';
 // ```
-use crate::worktree_clean_stat_verdicts::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     ASSUME_VALID,
     StatEntry,
 };
-// What:     `use crate::worktree_clean_state::stored_stats;` imports the reader of the stat fields an index file
+// What:     `use crate::worktree::worktree_clean_state::stored_stats;` imports the reader of the stat fields an index file
 //           records beside its entries.
 // Why:      `parse_index` leaves them out, and the content walk needs one row per parsed entry.
 //
@@ -83,8 +83,8 @@ use crate::worktree_clean_stat_verdicts::{
 // ```ts
 // import { stored_stats } from './worktree_clean_state';
 // ```
-use crate::worktree_clean_state::stored_stats;
-// What:     `use crate::worktree_clean_tree_walk::{ContentTarget, paths_whose_content_differs};` imports the walk that
+use crate::worktree::worktree_clean_state::stored_stats;
+// What:     `use crate::worktree::worktree_clean_tree_walk::{ContentTarget, paths_whose_content_differs};` imports the walk that
 //           names the files whose bytes are not the ones their index entries name.
 // Why:      Its answer is the one question this file asks: which marked entries hold an edit.
 //
@@ -92,11 +92,11 @@ use crate::worktree_clean_state::stored_stats;
 // ```ts
 // import { paths_whose_content_differs, type ContentTarget } from './worktree_clean_tree_walk';
 // ```
-use crate::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk::{
     ContentTarget,
     paths_whose_content_differs,
 };
-// What:     `use crate::worktree_removal_keeps_git_work::Taken;` imports the list of worktrees a removal takes.
+// What:     `use crate::worktree::worktree_removal_keeps_git_work::Taken;` imports the list of worktrees a removal takes.
 // Why:      A removal of an outer worktree takes the checkouts of the worktrees registered inside it,
 //           so their hidden edits are asked about too.
 //
@@ -104,7 +104,7 @@ use crate::worktree_clean_tree_walk::{
 // ```ts
 // import type { Taken } from './worktree_removal_keeps_git_work';
 // ```
-use crate::worktree_removal_keeps_git_work::Taken;
+use crate::worktree::worktree_removal_keeps_git_work::Taken;
 // What:     `use std::os::unix::fs::MetadataExt;` imports the reading of a file's times from its own metadata.
 // Why:      The index file's modification time is what tells the walk whether an entry's stat data can be believed.
 //
@@ -185,7 +185,7 @@ const SHA256_HASH_LENGTH: usize = 32;
 /// The words for an index or a file this cannot read,
 /// which leaves the worktree kept rather than read as clear.
 pub(crate) fn hidden_edits_beneath(
-    context: &crate::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     places: &[Taken],
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
@@ -210,7 +210,7 @@ pub(crate) fn hidden_edits_beneath(
 /// hiddenEditsInOne(context, worktree, admin, commonDir) // string[]; throws the reason
 /// ```
 fn hidden_edits_in_one(
-    context: &crate::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,
@@ -229,7 +229,7 @@ fn hidden_edits_in_one(
     };
     // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
     let index_path: std::path::PathBuf = admin.join("index");
-    let index_file: std::fs::File = crate::private_storage::open_regular_file(index_path.as_path())
+    let index_file: std::fs::File = crate::foundation::private_storage::open_regular_file(index_path.as_path())
         .map_err(|refusal| {
             return format!(
                 "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
@@ -280,7 +280,8 @@ fn hidden_edits_in_one(
     if marked.is_empty() {
         return Ok(Vec::new());
     }
-    let environment: crate::worktree_clean_content::ConversionEnvironment = for_context(context);
+    let environment: crate::worktree::worktree_clean_content::ConversionEnvironment =
+        for_context(context);
     let target: ContentTarget<'_> = ContentTarget {
         root: worktree,
         git_dir: admin,
@@ -327,16 +328,18 @@ fn hidden_edits_in_one(
 /// ```ts
 /// function refusalWords(refusal): string;
 /// ```
-fn refusal_words(refusal: &crate::private_storage::ReadRefusal) -> String {
+fn refusal_words(refusal: &crate::foundation::private_storage::ReadRefusal) -> String {
     return match refusal {
-        crate::private_storage::ReadRefusal::Missing => String::from("nothing exists at that name"),
-        crate::private_storage::ReadRefusal::NotRegular => {
+        crate::foundation::private_storage::ReadRefusal::Missing => {
+            String::from("nothing exists at that name")
+        }
+        crate::foundation::private_storage::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::private_storage::ReadRefusal::TooLarge => {
+        crate::foundation::private_storage::ReadRefusal::TooLarge => {
             format!("it holds more than {INDEX_LIMIT} bytes")
         }
-        crate::private_storage::ReadRefusal::Io(error) => {
+        crate::foundation::private_storage::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };
@@ -367,7 +370,7 @@ fn sentence(
     let inside: String = worktree.display().to_string();
     // The path is quoted where it enters the commands the person copies: a name with a space, a quote, a dollar sign
     // or a line break otherwise turns one of them into another one.
-    let quoted: String = crate::shell_quote::shell_quote(path);
+    let quoted: String = crate::worktree::shell_quote::shell_quote(path);
     return format!(
         "the tracked file {shown} in {inside} is marked assume-unchanged or skip-worktree, and its bytes are not the \
          ones its index entry names, so no command of Git sees that edit. Commit it, move it somewhere else, or remove \

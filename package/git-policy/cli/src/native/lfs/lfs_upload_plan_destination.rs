@@ -19,12 +19,12 @@
 
 /// The host a URL names,
 /// with any userinfo left out.
-use crate::lfs_output_mask::host_of;
+use crate::lfs::lfs_output_mask::host_of;
 /// The one test of a colon,
 /// which the destination of an upload reads too.
-use crate::lfs_upload_refspecs::is_colon_byte;
+use crate::lfs::lfs_upload_refspecs::is_colon_byte;
 /// One setting of the configuration the plan reads.
-use crate::lfs_upload_settings::setting;
+use crate::lfs::lfs_upload_settings::setting;
 /// Owned OS text for arguments.
 use std::ffi::{
     OsStr,

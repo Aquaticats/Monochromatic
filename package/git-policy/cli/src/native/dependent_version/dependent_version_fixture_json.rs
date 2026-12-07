@@ -18,7 +18,7 @@
 //! ```
 
 /// Quoting that matches the incumbent's.
-use crate::dependent_version_release::json_quote_units;
+use crate::dependent_version::dependent_version_release::json_quote_units;
 /// The crate's JSONC parser reads fixtures.
 use monochromatic_jsonc_edit::{
     JsoncKind,
@@ -123,7 +123,7 @@ pub fn quote(value: &str) -> String {
 pub fn quote_hex(bytes: &[u8]) -> String {
     return format!(
         "\"{}\"",
-        crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
+        crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
     );
 }
 

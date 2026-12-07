@@ -18,8 +18,8 @@
 
 /// The reading this file's controls hold to its answers.
 use super::the_ref_the_person_typed;
-use crate::merge_isolation_git_reads::Session;
-use crate::test_support::{
+use crate::merge::merge_isolation_git_reads::Session;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -29,7 +29,7 @@ use crate::test_support::{
 };
 /// Real Git with the repository a control names,
 /// as an attempt names it.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Owned operating-system text,
 /// which a global option is.
 use std::ffi::OsString;

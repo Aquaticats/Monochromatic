@@ -16,9 +16,9 @@
 //! const held = worktreeObject(repository, name);
 //! ```
 
-use crate::owed_index_entries::names_in;
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::landing::owed_index_entries::names_in;
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

@@ -13,7 +13,7 @@
 //! ```
 
 /// Zero-context hunks and base lines from `replay_patch`.
-use crate::replay_patch::PatchHunk;
+use crate::shadow::replay_patch::PatchHunk;
 
 /// What:
 ///  One zero-context hunk in base line coordinates:
@@ -208,10 +208,10 @@ pub fn contains_landed_change(
         while prepared_index < prepared_changes.len()
             && ends_before(&prepared_changes[prepared_index], &change)
         {
-            crate::collected_elements_looked_at::note_looked_at(1);
+            crate::foundation::collected_elements_looked_at::note_looked_at(1);
             prepared_index += 1;
         }
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         let cover: Option<usize> = match prepared_changes.get(prepared_index) {
             Some(candidate) if candidate.start <= change.start && change.end <= candidate.end => {
                 Some(prepared_index)

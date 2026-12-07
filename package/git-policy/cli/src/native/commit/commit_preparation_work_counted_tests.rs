@@ -21,30 +21,30 @@
 //! ```
 #![cfg(unix)]
 
-use crate::candidate_prediction::CandidateRequest;
-use crate::candidate_reader;
-use crate::commit_index_checks::carry_selected_staged_additions;
-use crate::commit_index_selection::IndexSelection;
-use crate::commit_named_ignored_files::named_ignored_files;
-use crate::commit_selection_staging::add_selected_paths;
-use crate::commit_staged_deletions::staged_deletions_present_on_disk;
-use crate::policy_content::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_reader;
+use crate::commit::commit_index_checks::carry_selected_staged_additions;
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::commit::commit_named_ignored_files::named_ignored_files;
+use crate::commit::commit_selection_staging::add_selected_paths;
+use crate::commit::commit_staged_deletions::staged_deletions_present_on_disk;
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
-use crate::policy_engine::PolicyOutcome;
-use crate::policy_final_newline::check_final_newline;
-use crate::policy_test_support::{
+use crate::policy::policy_engine::PolicyOutcome;
+use crate::policy::policy_final_newline::check_final_newline;
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::policy_trigger::Trigger;
-use crate::private_index_request::CaptureIndexes;
-use crate::recording_git::{
+use crate::policy::policy_trigger::Trigger;
+use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
@@ -52,8 +52,8 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -358,7 +358,7 @@ fn a_second_pass_over_the_same_objects_reads_no_bytes_again() {
         specs.push(OsString::from(path.as_str()));
     }
     let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
-    crate::policy_final_newline_canonical_objects::forget_every_judged_object();
+    crate::policy::policy_final_newline_canonical_objects::forget_every_judged_object();
     candidate_reader::reset_blobs_read();
     let first: PolicyOutcome = check_final_newline(
         &mut ContentState::new(),
@@ -422,7 +422,7 @@ fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
         specs.push(OsString::from(path.as_str()));
     }
     let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
-    crate::policy_final_newline_canonical_objects::forget_every_judged_object();
+    crate::policy::policy_final_newline_canonical_objects::forget_every_judged_object();
     candidate_reader::reset_blobs_read();
     candidate_reader::reset_turns();
     let outcome: PolicyOutcome = check_final_newline(
@@ -487,21 +487,21 @@ fn the_carry_of_named_additions_starts_no_update_index() {
         commit_index: repo.join(".git").join("carried.index"),
         object_directory: repo.join(".git").join("objects"),
     };
-    crate::commit_index_bytes::copy_index_with_timestamps(
+    crate::commit::commit_index_bytes::copy_index_with_timestamps(
         real_index.as_path(),
         indexes.captured_index.as_path(),
     )
     .expect("a copy of the real index");
-    crate::commit_index_bytes::copy_index_with_timestamps(
+    crate::commit::commit_index_bytes::copy_index_with_timestamps(
         real_index.as_path(),
         indexes.commit_index.as_path(),
     )
     .expect("the private copy the reset follows from");
     // The private index is reset to the base first, as `stage_into_the_private_index` resets it: every addition is then a
     // path only the real index holds, which is the state the carry writes into.
-    crate::transaction_git::run_git_checked(
+    crate::transaction::transaction_git::run_git_checked(
         &context,
-        &crate::private_index_request::indexed_request(
+        &crate::commit::private_index_request::indexed_request(
             &context,
             repo.as_path(),
             &["read-tree", "--reset", base.as_str()],
@@ -517,7 +517,7 @@ fn the_carry_of_named_additions_starts_no_update_index() {
         Vec::<String>::new(),
         "the carry of the staged additions must start no update-index"
     );
-    let changed: Vec<Vec<u8>> = crate::commit_index::list_changed_index_paths(
+    let changed: Vec<Vec<u8>> = crate::commit::commit_index::list_changed_index_paths(
         &context,
         repo.as_path(),
         indexes.commit_index.as_path(),

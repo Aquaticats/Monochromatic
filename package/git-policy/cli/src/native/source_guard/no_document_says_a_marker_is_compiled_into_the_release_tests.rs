@@ -22,7 +22,7 @@
 //!  and what it does not:
 //!  every Rust source the build reaches,
 //!  test-only ones included
-//!  (`crate::source_scan_tests::classified_sources`),
+//!  (`crate::source_guard::source_scan_tests::classified_sources`),
 //!  less this control's own file,
 //!  which writes the wording as the needle it searches for
 //!  and as the sentence it plants;
@@ -46,7 +46,7 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -492,7 +492,7 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
 ///  so the control plants the wording where it belongs and reads the line it lands on.
 #[test]
 fn the_scan_finds_a_planted_sentence() {
-    let root: PathBuf = crate::test_support::fixture("source-guard-marker-compiled-in");
+    let root: PathBuf = crate::testing::test_support::fixture("source-guard-marker-compiled-in");
     write_tree(
         root.as_path(),
         &[
@@ -512,5 +512,5 @@ fn the_scan_finds_a_planted_sentence() {
         vec![String::from("markers.rs:2")],
         "the planted sentence was not found on its own line, or the file the scan excuses was read"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

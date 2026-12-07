@@ -75,9 +75,11 @@ use super::add_route_steps::{
 };
 use super::add_zfs::TheLiveDevice;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::subvolume_command::REFUSED_EXIT_CODE;
-use crate::transaction_git::GitContext;
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_binding_record::record_publication::{
@@ -93,9 +95,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_remo
     end_the_record,
     the_line_of_a_handed_on_removal,
 };
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_copy_forward::ForwardedRun;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::ffi::OsString;
 use std::io::Write as _;
@@ -135,7 +135,7 @@ pub fn run_a_zfs_add(
         return None;
     };
     let destination: &std::path::Path = facts.destination.as_deref()?;
-    let plan: &crate::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
+    let plan: &crate::worktree::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
     let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
     {
         Ok(None) => return None,
@@ -198,7 +198,7 @@ pub fn run_a_zfs_add(
 ///  carrying the line the entry point prints for it.
 fn run_the_route(
     route: &RouteFacts,
-    plan: &crate::worktree_command_facts::AddPlan,
+    plan: &crate::worktree::worktree_command_facts::AddPlan,
     context: &GitContext,
     real_git: &std::path::Path,
     arguments: &[OsString],
@@ -276,7 +276,7 @@ fn run_the_route(
         return Err(StepRefusal::refused(format!(
             "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
             route.destination.display(),
-            crate::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes())
+            crate::worktree::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes())
         )));
     }
     let names: AddNames = AddNames {
@@ -374,10 +374,10 @@ fn run_the_route(
 pub(crate) fn take_the_claim(
     home: &std::path::Path,
     slot: &str,
-) -> Result<crate::single_owner_claim::OwnerClaim, StepRefusal> {
-    return match crate::single_owner_claim::take_claim(home, claim_prefix(slot).as_os_str()) {
-        Ok(crate::single_owner_claim::ClaimOutcome::Held(claim)) => Ok(claim),
-        Ok(crate::single_owner_claim::ClaimOutcome::Busy(owner)) => {
+) -> Result<crate::lock::single_owner_claim::OwnerClaim, StepRefusal> {
+    return match crate::lock::single_owner_claim::take_claim(home, claim_prefix(slot).as_os_str()) {
+        Ok(crate::lock::single_owner_claim::ClaimOutcome::Held(claim)) => Ok(claim),
+        Ok(crate::lock::single_owner_claim::ClaimOutcome::Busy(owner)) => {
             Err(StepRefusal::refused(format!(
                 "another command holds the claim on {slot} (process {}), so this add changed nothing. Ways forward: wait for that command to end, or stop it if it is not running",
                 owner.pid

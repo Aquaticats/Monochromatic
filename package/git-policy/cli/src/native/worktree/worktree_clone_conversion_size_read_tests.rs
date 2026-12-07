@@ -5,34 +5,34 @@
 //! and the cost an add states for a read it never used.
 
 use super::*;
-use crate::add_timing::{
-    ADD_TIMING_FILE,
-    begin as begin_timing,
-    finish as finish_timing,
-};
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     git,
     git_context,
     git_output,
     remove,
     repository,
 };
-use crate::worktree_clone_conversion_fence::fence_the_clone;
-use crate::worktree_copy::{
-    GitStatus,
-    GitStep,
+use crate::worktree::add_timing::{
+    ADD_TIMING_FILE,
+    begin as begin_timing,
+    finish as finish_timing,
 };
-use crate::worktree_ladder_run::{
+use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
+use crate::worktree::worktree_ladder_run::{
     Ladder,
     Rung,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     tracked,
 };
-use crate::worktree_snapshot_source::source_refusal;
+use crate::worktree::worktree_snapshot_source::source_refusal;
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -46,7 +46,8 @@ use std::path::{
 /// const root = mkdtemp(join(fixtureRoot(), 'size-read-settled'));
 /// ```
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf = crate::test_support::fixture_root().join(format!("size-read-{name}"));
+    let root: PathBuf =
+        crate::testing::test_support::fixture_root().join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;
@@ -82,8 +83,12 @@ fn a_clean_source(
 /// ```ts
 /// const noRunner = () => { throw new Error('no Git run is expected'); };
 /// ```
-fn no_runner()
--> impl FnMut(&GitStep<'_>) -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> {
+fn no_runner() -> impl FnMut(
+    &GitStep<'_>,
+) -> Result<
+    GitStatus,
+    crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+> {
     return |_step: &GitStep<'_>| {
         panic!("this add never runs Git here");
     };
@@ -654,7 +659,7 @@ fn age_every_file(root: &Path) {
             }
             continue;
         }
-        crate::test_support::age(path.as_path());
+        crate::testing::test_support::age(path.as_path());
     }
 }
 
@@ -684,7 +689,7 @@ fn the_read_beside_the_check_leaves_another_steps_note_alone() {
         || {
             let root: PathBuf = fixture("note");
             let repo: PathBuf = a_clean_source(root.as_path(), "note");
-            crate::git_step_failure::note_failed_step("git add", Some(1));
+            crate::commit::git_step_failure::note_failed_step("git add", Some(1));
             let sizes: BlobSizes =
                 start_beside_the_check(&git_context(), &main_identity(repo.as_path()))
                     .expect("a read starts")
@@ -692,8 +697,8 @@ fn the_read_beside_the_check_leaves_another_steps_note_alone() {
                     .expect("the sizes");
             assert_eq!(sizes.len(), 2, "both tracked paths have a size");
             assert_eq!(
-                crate::git_step_failure::drain_failed_step(),
-                Some(crate::git_step_failure::FailedStep {
+                crate::commit::git_step_failure::drain_failed_step(),
+                Some(crate::commit::git_step_failure::FailedStep {
                     name: String::from("git add"),
                     status: Some(1)
                 }),
@@ -792,7 +797,7 @@ fn no_process_wide_slot_holds_the_read_beside_the_check() {
     // The field is read without its blanks, so the type rustfmt puts on the next line reads as the same field.
     let ladder_code: String = ladder.split_whitespace().collect();
     assert!(
-        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>"),
+        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>"),
         "the add owns its read"
     );
 }
@@ -1436,7 +1441,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             let root: PathBuf = fixture("abandon");
             let repo: PathBuf = a_clean_source(root.as_path(), "abandon");
             // The repository's per-process record names every Git this process starts, so arm it before the read.
-            crate::lock_holder_records::remember_repository(repo.join(".git").as_path());
+            crate::lock::lock_holder_records::remember_repository(repo.join(".git").as_path());
             let fake: PathBuf = root.join("git-that-holds-the-size-read");
             let wrote: PathBuf = root.join("size-read-started");
             std::fs::write(fake.as_path(), a_git_whose_size_read_holds(wrote.as_path()))
@@ -1448,7 +1453,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             .expect("an executable");
             // The positive control: this test starts the fake itself, and the probe finds it alive. The fake is owned
             //  like every other helper, so a failing assertion before the kill leaves nothing holding the run's output.
-            let mut held = crate::test_support::spawn_owned(
+            let mut held = crate::testing::test_support::spawn_owned(
                 std::process::Command::new(fake.as_path()).args(["ls-tree", "HEAD"]),
             )
             .expect("the fake starts");
@@ -1478,7 +1483,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             //  read had not reached yet (issue 6535).
             wait_for_the_record_naming(common.as_path(), child, THE_RECORD_NAMES_THE_CHILD_WITHIN);
             // The sweep is the pass every command that may meet a lock runs; a record it can no longer explain goes.
-            crate::lock_holder_record_reads::sweep(common.as_path(), &[]);
+            crate::lock::lock_holder_record_reads::sweep(common.as_path(), &[]);
             assert!(
                 !the_record_folder_exists(&common),
                 "the line a killed read's child left is swept once every holder it names is gone"
@@ -1519,7 +1524,7 @@ fn wait_for_the_record_naming(
     child: i32,
     within: Duration,
 ) {
-    let folder: PathBuf = crate::lock_holder_records::folder_of(common);
+    let folder: PathBuf = crate::lock::lock_holder_records::folder_of(common);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         let text: String = the_records_that_are_there(folder.as_path());
@@ -1571,7 +1576,7 @@ fn the_records_that_are_there(folder: &Path) -> String {
 /// const held = (common) => existsSync(folderOf(common)) && readdirSync(folderOf(common)).length > 0;
 /// ```
 fn the_record_folder_exists(common: &Path) -> bool {
-    let folder: PathBuf = crate::lock_holder_records::folder_of(common);
+    let folder: PathBuf = crate::lock::lock_holder_records::folder_of(common);
     return std::fs::read_dir(folder.as_path())
         .is_ok_and(|entries| return entries.flatten().next().is_some());
 }
@@ -1931,7 +1936,7 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
                 std::os::unix::fs::PermissionsExt::from_mode(0o755),
             )
             .expect("an executable");
-            let hold = crate::child_watch_one_shot_run::a_control_holds_the_clear();
+            let hold = crate::push::child_watch_one_shot_run::a_control_holds_the_clear();
             let started: SizeReadBesideTheCheck = start_beside_the_check(
                 &a_context_whose_git_holds_the_read(fake.as_path()),
                 &main_identity(repo.as_path()),
@@ -1940,13 +1945,13 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             let cell: std::sync::Arc<std::sync::atomic::AtomicI32> =
                 started.child_cell_for_a_control();
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
-            while !crate::child_watch_one_shot_run::the_clear_hold_was_reached()
+            while !crate::push::child_watch_one_shot_run::the_clear_hold_was_reached()
                 && std::time::Instant::now() < deadline
             {
                 std::thread::sleep(Duration::from_millis(5));
             }
             assert!(
-                crate::child_watch_one_shot_run::the_clear_hold_was_reached(),
+                crate::push::child_watch_one_shot_run::the_clear_hold_was_reached(),
                 "the runner reached the seam before its clear"
             );
             let published: i32 = cell.load(std::sync::atomic::Ordering::SeqCst);
@@ -1958,14 +1963,14 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             started.abandon();
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the abandon wrote its marker while the runner was held"
             );
             drop(hold);
             std::thread::sleep(Duration::from_millis(200));
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the runner's clear left the abandon marker alone"
             );
             remove(root.as_path());
@@ -2040,7 +2045,7 @@ fn a_refused_thread_start_reads_where_it_stands() {
             let repo: PathBuf = a_clean_source(root.as_path(), "refused-start");
             let context: GitContext = git_context();
             let identity: WorktreeIdentity = main_identity(repo.as_path());
-            let refused = crate::scoped_start::RefusedStarts::here();
+            let refused = crate::foundation::scoped_start::RefusedStarts::here();
             let started: Option<SizeReadBesideTheCheck> =
                 start_beside_the_check(&context, &identity);
             assert!(
@@ -2127,8 +2132,8 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
                 "the stand-in decides the same paths"
             );
             assert_eq!(
-                crate::lazy_runtime::built_flavor(),
-                Some(crate::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline),
+                crate::foundation::lazy_runtime::built_flavor(),
+                Some(crate::foundation::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline),
                 "the process ran on the stand-in"
             );
             remove(root.as_path());

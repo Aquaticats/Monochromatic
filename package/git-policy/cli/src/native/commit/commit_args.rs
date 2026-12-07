@@ -38,7 +38,7 @@ use std::ffi::{
 const PATHSPEC_SEPARATOR: &str = "--";
 /// The byte-level readings of one token:
 /// an option's name and a cluster's letters and values.
-use crate::commit_args_token_bytes::{
+use crate::commit::commit_args_token_bytes::{
     OPTIONAL_VALUE_LETTERS,
     cluster_letters,
     is_a_short_cluster,
@@ -49,12 +49,12 @@ use crate::commit_args_token_bytes::{
     normalise_inline_short,
 };
 /// One token of a command line as bytes.
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 
 /// What:
 ///  Bring Git's own table of `git commit` long options and its abbreviation rules into this file.
@@ -67,8 +67,8 @@ use crate::transaction_journal::TransactionMode;
 /// import { COMMIT_TABLE } from './command_commit_table.ts';
 /// import { longOptionTakesNextToken } from './command_options_long_resolution.ts';
 /// ```
-use crate::command_commit_table::COMMIT_TABLE;
-use crate::command_options_long_resolution::long_option_takes_next_token;
+use crate::command::command_commit_table::COMMIT_TABLE;
+use crate::command::command_options_long_resolution::long_option_takes_next_token;
 
 /// Global options that redirect native Git away from the shadow repository,
 /// so they are dropped.

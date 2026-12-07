@@ -1,7 +1,7 @@
 //! Controls for the lines a tree pass says about what it could not carry.
 
 use super::*;
-use crate::subvolume_sync_attrs::AttributeLosses;
+use crate::subvolume::subvolume_sync_attrs::AttributeLosses;
 use std::path::PathBuf;
 
 /// A pass that found nothing to say says nothing.

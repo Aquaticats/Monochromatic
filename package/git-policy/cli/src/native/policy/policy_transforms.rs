@@ -41,26 +41,26 @@
 /// ```ts
 /// import { atomicPush } from '../rule/atomic-push.ts';
 /// ```
-use crate::command_options::OptionError;
-use crate::diagnostics::EngineFailureCode;
-use crate::policy_events::PolicyEvent;
-use crate::repository_facts::RepositoryFacts;
-use crate::rule_argument_rewrite::ArgumentRewrite;
-use crate::rule_atomic_push::atomic_push;
-use crate::rule_clean_interactive_nested_repositories::{
+use crate::command::command_options::OptionError;
+use crate::command::rule_argument_rewrite::ArgumentRewrite;
+use crate::command::rule_atomic_push::atomic_push;
+use crate::command::rule_clean_interactive_nested_repositories::{
     CapDecision,
     keep_nested_repositories_out_of_an_interactive_menu,
 };
-use crate::rule_commit_only::{
+use crate::command::rule_keep_ignored_files::keep_ignored_files;
+use crate::command::rule_linked_worktree_nested_repository_messages::kept_out_of_an_interactive_menu_notice;
+use crate::command::rule_status_hints::status_hints_off;
+use crate::commit::rule_commit_only::{
     CommitOnlyDecision,
     decide_commit_only,
     resolve_index_state,
     resolve_sequencer_state,
     violation_code_text,
 };
-use crate::rule_keep_ignored_files::keep_ignored_files;
-use crate::rule_linked_worktree_nested_repository_messages::kept_out_of_an_interactive_menu_notice;
-use crate::rule_status_hints::status_hints_off;
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_events::PolicyEvent;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -142,7 +142,7 @@ fn incomplete(
         // `vec![...]` is a macro building an owned list from literal items.
         events: vec![PolicyEvent::EngineFailure {
             code: EngineFailureCode::CoreIncomplete,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
             message,
             // `None` is the "absent" case of `Option`.
             trigger: None,

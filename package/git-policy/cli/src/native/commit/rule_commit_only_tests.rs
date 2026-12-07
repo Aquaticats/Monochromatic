@@ -24,9 +24,9 @@ use super::{
     resolve_index_state,
     resolve_sequencer_state,
 };
-use crate::command_test_support::os_arguments;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_sequencer::SequencerState;
+use crate::command::command_test_support::os_arguments;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_sequencer::SequencerState;
 use std::ffi::OsString;
 
 /// Decide from arguments alone;

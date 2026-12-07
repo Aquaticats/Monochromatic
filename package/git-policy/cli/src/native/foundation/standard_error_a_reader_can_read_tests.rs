@@ -27,7 +27,8 @@ use std::os::fd::FromRawFd;
 /// ```
 #[test]
 fn the_null_device_carries_no_word_and_every_other_stream_carries_them() {
-    let root: std::path::PathBuf = crate::test_support::fixture("standard-error-a-reader-can-read");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("standard-error-a-reader-can-read");
     let null_device: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .open("/dev/null")
@@ -56,7 +57,7 @@ fn the_null_device_carries_no_word_and_every_other_stream_carries_them() {
         carries_its_words(&terminal),
         "a terminal is where a person reads the words"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:

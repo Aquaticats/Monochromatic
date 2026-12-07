@@ -12,22 +12,22 @@
 //! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-use crate::package_repair_prewarm::{
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::landing::service_work::work_directory;
+use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
     hand_over_in_a_job,
 };
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
-use crate::package_repair_request::RepairRequest;
+use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::package_repair_step_times::StepTimesMeasured;
-use crate::service_work::work_directory;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 use std::path::{
     Path,
     PathBuf,

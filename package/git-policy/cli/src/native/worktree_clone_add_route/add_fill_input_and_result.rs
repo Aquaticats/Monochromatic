@@ -20,10 +20,10 @@
 //! ```
 
 use super::add_capture::Capture;
-use crate::transaction_git::GitContext;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_trash::PendingTrash;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_trash::PendingTrash;
 use std::ffi::OsString;
 use std::path::Path;
 

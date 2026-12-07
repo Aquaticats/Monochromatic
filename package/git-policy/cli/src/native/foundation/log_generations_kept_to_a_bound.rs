@@ -34,7 +34,7 @@
 //! await trimGenerations(target, retention);
 //! ```
 
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use std::collections::BTreeSet;
 use std::os::unix::fs::MetadataExt;
 use std::path::{

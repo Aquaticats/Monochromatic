@@ -24,8 +24,8 @@
 //! removalRefusal(commonDir, worktree, oldTree);
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::worktree_copy_stages_being_filled::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::worktree_copying::worktree_copy_stages_being_filled::{
     FilledStage,
     filled_stages_below,
 };

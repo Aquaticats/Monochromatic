@@ -19,17 +19,17 @@
 //! class Run { platform; layout; journal; interrupt; say(line); async pass(label, source, destination, options) { ... } }
 //! ```
 
-use crate::subvolume_error::{
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_file_write_steps::write_beside_then_rename;
-use crate::subvolume_journal::Journal;
-use crate::subvolume_lock::relative_lock_paths;
-use crate::subvolume_pass_report::what_a_pass_could_not_carry;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight::Layout;
-use crate::subvolume_sync::{
+use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
+use crate::subvolume::subvolume_journal::Journal;
+use crate::subvolume::subvolume_lock::relative_lock_paths;
+use crate::subvolume::subvolume_pass_report::what_a_pass_could_not_carry;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight::Layout;
+use crate::subvolume::subvolume_sync::{
     SyncOptions,
     SyncStats,
     sync_tree,
@@ -78,7 +78,7 @@ pub const INDEX_LOCK: &str = ".git/index.lock";
 /// const folder = folderOf('.git'); // '.git/cli-git-lock-holders'
 /// ```
 fn own_record_folder() -> PathBuf {
-    return crate::lock_holder_records::folder_of(Path::new(".git"));
+    return crate::lock::lock_holder_records::folder_of(Path::new(".git"));
 }
 
 /// What:
@@ -102,7 +102,7 @@ fn own_record_folder() -> PathBuf {
 /// async function readUnreadableList(path: string): Promise<Set<string>>;
 /// ```
 fn read_unreadable_list(path: &Path) -> std::io::Result<BTreeSet<PathBuf>> {
-    let file: std::fs::File = crate::plain_file::open_plain_file(path)?;
+    let file: std::fs::File = crate::foundation::plain_file::open_plain_file(path)?;
     let mut reader: std::io::BufReader<std::fs::File> = std::io::BufReader::new(file);
     let mut listed: BTreeSet<PathBuf> = BTreeSet::new();
     let mut line: Vec<u8> = Vec::new();
@@ -465,7 +465,7 @@ impl Run<'_> {
             text.push('\n');
         }
         return MigrateError::from_io_result(
-            crate::private_storage_replacing_a_record::replace_private_file(
+            crate::foundation::private_storage_replacing_a_record::replace_private_file(
                 &self.layout.unreadable_path,
                 text.as_bytes(),
             ),

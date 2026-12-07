@@ -24,7 +24,7 @@
 /// ```ts
 /// import { Arity, OptionSpec, UNREAD, row } from './command_options_types.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     OptionSpec,
     UNREAD,

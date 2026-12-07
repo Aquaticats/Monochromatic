@@ -41,10 +41,10 @@
 //! await endTheServicesOfRemovedWorktrees({ runtimeDir, stateDir })
 //! ```
 
-use crate::action::Action;
-use crate::child_environment::environment_value;
-use crate::management_service_settle_earlier_batches::state_dir_of;
-use crate::service_units_of_removed_worktrees::{
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::management_service_settle_earlier_batches::state_dir_of;
+use crate::service::service_units_of_removed_worktrees::{
     SweepOutcome,
     UnitFolders,
     UnitWorktree,
@@ -381,7 +381,8 @@ pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
 /// planStopUnitsOfRemovedWorktrees(environment) // the state folder from the environment, both session places from the one file
 /// ```
 pub(crate) fn plan_stop_units_of_removed_worktrees(environment: &[(OsString, OsString)]) -> Action {
-    let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime_dir) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return refused(
             "XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; run it from a login session",

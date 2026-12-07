@@ -13,7 +13,7 @@
 //! const boot = bootTime(); const newest = newestTime(born, identity);
 //! ```
 
-use crate::stale_ref_lock_identity::Identity;
+use crate::lock::stale_ref_lock_identity::Identity;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -61,9 +61,11 @@ const SYSTEM_STAT_BYTES_AT_MOST: u64 = 4 << 20;
 /// the `btime` line of `/proc/stat`,
 /// in whole seconds since the epoch.
 pub fn boot_time() -> Option<SystemTime> {
-    let text: String =
-        crate::plain_file::read_plain_text_at(Path::new("/proc/stat"), SYSTEM_STAT_BYTES_AT_MOST)
-            .ok()?;
+    let text: String = crate::foundation::plain_file::read_plain_text_at(
+        Path::new("/proc/stat"),
+        SYSTEM_STAT_BYTES_AT_MOST,
+    )
+    .ok()?;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("btime ")
             && let Ok(seconds) = rest.trim().parse::<u64>()

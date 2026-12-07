@@ -34,7 +34,7 @@ use super::*;
 /// so a reader sees the work in the order the preparation did it.
 #[test]
 fn runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted",
         || {
@@ -79,7 +79,7 @@ fn runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted() {
 /// so a reader never tells "it did not run" from "it was fast".
 #[test]
 fn a_step_of_no_measurable_time_is_stated_as_one_call() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_of_no_measurable_time_is_stated_as_one_call",
         || {
@@ -105,7 +105,7 @@ fn a_step_of_no_measurable_time_is_stated_as_one_call() {
 /// so a record never grows with the work.
 #[test]
 fn names_after_the_bound_are_counted_and_not_kept() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "names_after_the_bound_are_counted_and_not_kept",
         || {
@@ -157,7 +157,7 @@ fn the_record_states_the_list_and_escapes_a_name() {
 /// which spends the gate's milliseconds and not the preparation's.
 #[test]
 fn a_policy_span_names_the_policy_and_the_lifecycle_point() {
-    use crate::policy_trigger::Trigger;
+    use crate::policy::policy_trigger::Trigger;
     assert_eq!(
         policy_span_name("security/forbidden-strings", Trigger::PreForward),
         "policy security/forbidden-strings at pre-forward"

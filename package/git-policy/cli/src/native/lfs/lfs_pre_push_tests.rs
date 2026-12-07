@@ -9,13 +9,13 @@ use super::*;
 /// The list,
 /// its sources and the refusal that names them,
 /// which the sibling file holds.
-use crate::lfs_program_search::{
+use crate::lfs::lfs_program_search::{
     PUSH_FROM_SERVICE,
     PUSH_FROM_THE_REQUEST,
     ProgramSearch,
     missing_program_message,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
@@ -419,7 +419,7 @@ fn the_missing_program_message_names_the_list_the_command_that_asked_gave() {
     ]);
     assert_eq!(
         from_the_request.source,
-        crate::lfs_program_search::ProgramSearchSource::TheCommandThatAsked,
+        crate::lfs::lfs_program_search::ProgramSearchSource::TheCommandThatAsked,
         "the request's list is the one named"
     );
     let message: String = missing_program_message(&from_the_request);

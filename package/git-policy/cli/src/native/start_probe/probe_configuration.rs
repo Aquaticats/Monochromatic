@@ -47,7 +47,7 @@ use super::probe_source_name::{
     ProbeSource,
     check_dataset_name,
 };
-use crate::jsonc_member_text::{
+use crate::foundation::jsonc_member_text::{
     MemberReading,
     text_of_member,
 };
@@ -68,10 +68,10 @@ use std::path::{
 /// checkout for either program
 /// (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 /// "Four further answers on the look-up with no configuration file").
-pub const CLONE_MOUNTS_KEY: &str = crate::handler_configuration_keys::CLONE_MOUNTS_KEY;
+pub const CLONE_MOUNTS_KEY: &str = crate::foundation::handler_configuration_keys::CLONE_MOUNTS_KEY;
 
 /// The key naming the clone container this run uses.
-pub const PARENT_KEY: &str = crate::handler_configuration_keys::PARENT_KEY;
+pub const PARENT_KEY: &str = crate::foundation::handler_configuration_keys::PARENT_KEY;
 
 /// What:
 ///  One configuration document's text value at one key inside `startProbe`.
@@ -128,13 +128,13 @@ fn clone_container_in_use(document: &str) -> Option<String> {
 ///  The probe runs as root and the file names the datasets the route acts on,
 ///  so it is opened without following a link and refused unless this program's
 ///  own account owns it and no group or other write bit is set
-///  (`crate::file_only_root_may_write`).
+///  (`crate::foundation::file_only_root_may_write`).
 ///
 /// # Errors
 /// The file is there and unreadable,
 /// or it is not one this program alone may write.
 pub fn read_configuration(path: &Path) -> Result<Option<String>, SourceRefusal> {
-    return match crate::file_only_root_may_write::read_file_only_root_may_write(path) {
+    return match crate::foundation::file_only_root_may_write::read_file_only_root_may_write(path) {
         // A file that is there and holds nothing is refused rather than read as a file that names nothing:
         // the project's answer of 2026-11-22 says an empty file is not the same as no file.
         Ok(Some(text)) if text.trim().is_empty() => Err(SourceRefusal::ConfigurationEmpty {
@@ -144,7 +144,7 @@ pub fn read_configuration(path: &Path) -> Result<Option<String>, SourceRefusal> 
         // A file that could not be opened or read at all is a read failure and keeps that word; a file that is there
         // and fails a term of root control answers which term, so a record never says one for the other.
         Err(
-            refusal @ crate::file_only_root_may_write::FileControlRefusal::Open {
+            refusal @ crate::foundation::file_only_root_may_write::FileControlRefusal::Open {
                 ..
             },
         ) => Err(SourceRefusal::ConfigurationUnreadable {

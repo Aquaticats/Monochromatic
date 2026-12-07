@@ -6,7 +6,7 @@
 //! never reported as a failed start.
 
 use super::*;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 use std::process::{
     Command,
     Stdio,
@@ -31,7 +31,7 @@ fn sleeper(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::test_support::spawn_owned(&mut command).expect("the shell starts");
+    return crate::testing::test_support::spawn_owned(&mut command).expect("the shell starts");
 }
 
 /// Whether a process with this id still exists (a zombie still does).

@@ -4,8 +4,8 @@
 //! Each control that needs objects runs real Git in a disposable repository.
 
 use super::*;
-use crate::merge_second_pass::ContextRunner;
-use crate::test_support::{
+use crate::merge::merge_second_pass::ContextRunner;
+use crate::testing::test_support::{
     fixture,
     git_context,
     git_text,
@@ -22,7 +22,8 @@ use std::path::{
 fn place(name: &str) -> (PathBuf, PathBuf, ContextRunner<'static>) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let context: &'static crate::transaction_git::GitContext = Box::leak(Box::new(git_context()));
+    let context: &'static crate::transaction::transaction_git::GitContext =
+        Box::leak(Box::new(git_context()));
     let cwd: &'static Path = Box::leak(repo.clone().into_boxed_path());
     let runner: ContextRunner<'static> = ContextRunner {
         context,
@@ -218,7 +219,7 @@ fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
     let base: String = blob(repo.as_path(), "a.txt", b"one\ntwo\nthree\n");
     let ours: String = blob(repo.as_path(), "b.txt", b"ONE\ntwo\nthree\n");
     let theirs: String = blob(repo.as_path(), "c.txt", b"one\ntwo\nTHREE\n");
-    let clean: Decision = crate::lazy_runtime::run_on_runtime(decide(
+    let clean: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"a.txt",
         &Layer {
@@ -239,7 +240,7 @@ fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
     );
     let same_line: String = blob(repo.as_path(), "d.txt", b"one\nTWO-by-the-person\nthree\n");
     let other_line: String = blob(repo.as_path(), "e.txt", b"one\nTWO-by-the-merge\nthree\n");
-    let conflicted: Decision = crate::lazy_runtime::run_on_runtime(decide(
+    let conflicted: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"a.txt",
         &Layer {
@@ -281,7 +282,7 @@ fn a_binary_both_sides_changed_is_kept_and_named() {
     let base: String = blob(repo.as_path(), "b.bin", b"\x00\x01\x02base");
     let ours: String = blob(repo.as_path(), "c.bin", b"\x00\x01\x02the-person");
     let theirs: String = blob(repo.as_path(), "d.bin", b"\x00\x01\x02the-merge");
-    let decided: Decision = crate::lazy_runtime::run_on_runtime(decide(
+    let decided: Decision = crate::foundation::lazy_runtime::run_on_runtime(decide(
         &runner,
         b"b.bin",
         &Layer {
@@ -333,9 +334,10 @@ fn a_merge_side_link_keeps_the_persons_regular_file_and_its_mode() {
         ours: side(&ours),
         theirs: link(&theirs),
     };
-    let decided: Decision = crate::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
-        .expect("the runtime")
-        .expect("the layer is decided");
+    let decided: Decision =
+        crate::foundation::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
+            .expect("the runtime")
+            .expect("the layer is decided");
     assert_eq!(decided.outcome, Outcome::Kept(NOT_TEXT));
     assert_eq!(
         decided.mode.as_deref(),
@@ -395,9 +397,10 @@ fn two_added_links_keep_the_persons_link() {
         ours: link(&ours),
         theirs: link(&theirs),
     };
-    let decided: Decision = crate::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
-        .expect("the runtime")
-        .expect("the layer is decided");
+    let decided: Decision =
+        crate::foundation::lazy_runtime::run_on_runtime(decide(&runner, b"a.txt", &layer))
+            .expect("the runtime")
+            .expect("the layer is decided");
     assert_eq!(decided.outcome, Outcome::Kept(NOT_TEXT));
     assert_eq!(decided.mode.as_deref(), Some("120000"));
     let Outcome::Kept(_) = decided.outcome else {

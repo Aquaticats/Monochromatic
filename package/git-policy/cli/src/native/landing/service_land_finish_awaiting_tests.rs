@@ -11,7 +11,7 @@
 /// in the file the restart's branch questions are kept in.
 use super::branch_questions::decision_for_awaiting;
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -46,7 +46,7 @@ fn an_intent(
         seq: 1,
         repository: repository.to_path_buf(),
         common_dir: common.clone(),
-        reference: crate::ref_name::RefName::from_text(reference),
+        reference: crate::foundation::ref_name::RefName::from_text(reference),
         old: old.to_string(),
         new: new.to_string(),
         ids: Vec::new(),
@@ -69,7 +69,7 @@ fn both_decisions(
 ) -> (Option<Recovery>, Option<Recovery>) {
     let synchronous: Option<Recovery> = decision_for(git, intent);
     let awaited: Option<Recovery> =
-        crate::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
+        crate::foundation::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
             .expect("the runtime");
     return (synchronous, awaited);
 }

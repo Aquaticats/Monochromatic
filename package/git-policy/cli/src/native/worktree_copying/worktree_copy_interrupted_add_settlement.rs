@@ -18,19 +18,19 @@
 //! const whole = !exists(destination) || (exists(join(admin, 'index')) && !exists(join(admin, 'index.lock')) && (entryCount(index) === 0 || entries(destination).length > 1))
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_add_binding::{
+use crate::foundation::json_record::quote;
+use crate::worktree::worktree_add_binding::{
     Recorded,
     decode_record,
 };
 /// What proves the checkout whole or gone,
 /// re-exported so a reader and a control of the proof keep this module's path.
-pub(crate) use crate::worktree_copy_interrupted_add_settlement_checkout_proof::{
+pub(crate) use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::{
     INDEX,
     INDEX_LOCK,
     add_is_finished,
 };
-use crate::worktree_copy_stage_claim::COMPLETE_SUFFIX;
+use crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -170,7 +170,7 @@ fn the_snapshot_is_in_place(
     destination: &Path,
 ) -> bool {
     let claim: PathBuf = record.with_extension("stage");
-    if !crate::worktree_copy_stage_made_object::the_made_object_stands_at(
+    if !crate::worktree_copying::worktree_copy_stage_made_object::the_made_object_stands_at(
         claim.as_path(),
         destination,
     ) {
@@ -244,13 +244,14 @@ fn unfinished_copy_notice(
 pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     // Git's own reader, on bytes (`worktree_add_binding::pointer_target`): the rest of the file after the prefix, with only
     //  its trailing newlines removed, so a path holding a newline is whole and the remedy never names another repository.
-    let pointer: Vec<u8> = crate::plain_file::read_plain_file(
+    let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         destination.join(POINTER).as_path(),
-        crate::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
     )
     .ok()?;
     let resolved: PathBuf =
-        crate::worktree_add_binding::pointer_target(destination, pointer.as_slice()).ok()?;
+        crate::worktree::worktree_add_binding::pointer_target(destination, pointer.as_slice())
+            .ok()?;
     return resolved.is_dir().then_some(resolved);
 }
 
@@ -310,13 +311,14 @@ pub(crate) fn finish_instructions(
     let lock: PathBuf = admin.join(INDEX_LOCK);
     // The commands name the worktree guard's hatch: a checkout that never ran reads as uncommitted changes, so the guard
     //  refuses a hard reset in that worktree unless it is told.
-    let finish: String = crate::worktree_finish_commands::finish_or_remove_sentence(destination);
+    let finish: String =
+        crate::worktree::worktree_finish_commands::finish_or_remove_sentence(destination);
     if !lock.exists() {
         return finish;
     }
-    let lock_shown: String = crate::shell_quote::shell_quote(lock.as_os_str().as_bytes());
+    let lock_shown: String = crate::worktree::shell_quote::shell_quote(lock.as_os_str().as_bytes());
     let lock_operand: String =
-        crate::shell_quote::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
     return format!(
         "Its Git directory holds the lock {lock_shown} that a Git killed inside the index install left, and every Git write to the worktree fails while it stands: once no Git command is running there, `rm {lock_operand}` removes it, and then {finish}"
     );
@@ -460,10 +462,12 @@ pub fn settle_text(
         },
         Some(Recorded::Planned(destination)) => {
             // The path is printed inside commands the person runs, so it is quoted for the shell.
-            let shown: String = crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
-            let shown_operand: String = crate::shell_quote::operand_after_the_end_of_options(
-                destination.as_os_str().as_bytes(),
-            );
+            let shown: String =
+                crate::worktree::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+            let shown_operand: String =
+                crate::worktree::shell_quote::operand_after_the_end_of_options(
+                    destination.as_os_str().as_bytes(),
+                );
             // Nothing at the path, or nothing Git's pointer there: the add made nothing that is left to finish. A lookup that
             //  fails otherwise is no answer: a directory the person or another process holds closed for a moment must not read
             //  as "no pointer" and take the record of a worktree that is still registered. And a destination that is absent is
@@ -480,7 +484,8 @@ pub fn settle_text(
                     };
                 }
                 PointerPresence::Absent => {
-                    let Some(child) = crate::worktree_add_binding::running_child_of(text.as_str())
+                    let Some(child) =
+                        crate::worktree::worktree_add_binding::running_child_of(text.as_str())
                     else {
                         return unnamed_child_settlement(record);
                     };
@@ -522,7 +527,7 @@ pub fn settle_text(
                 clear_the_waiting_index(admin.as_path());
             }
             let owes_a_copy: bool =
-                crate::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
+                crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
             if let Some(admin) = registered.as_ref()
                 && add_is_finished(destination.as_path(), admin.as_path())
             {
@@ -555,11 +560,13 @@ pub fn settle_text(
             }
         }
         Some(Recorded::Registered(binding)) => {
-            let shown: String =
-                crate::shell_quote::shell_quote(binding.destination.as_os_str().as_bytes());
-            let shown_operand: String = crate::shell_quote::operand_after_the_end_of_options(
+            let shown: String = crate::worktree::shell_quote::shell_quote(
                 binding.destination.as_os_str().as_bytes(),
             );
+            let shown_operand: String =
+                crate::worktree::shell_quote::operand_after_the_end_of_options(
+                    binding.destination.as_os_str().as_bytes(),
+                );
             // A destination that is gone holds nothing to finish, and one whose Git checkout is whole is named for the copy
             //  that recorded no completion; everything else keeps its record so the next command says the same again,
             //  because nothing else names the worktree, the stage or what finishes them.
@@ -579,7 +586,7 @@ pub fn settle_text(
             // As above: the rung's waiting index names nothing a person needs once the add is reported.
             clear_the_waiting_index(binding.admin.as_path());
             let owes_a_copy: bool =
-                crate::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
+                crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
             if add_is_finished(binding.destination.as_path(), binding.admin.as_path()) {
                 // As above: a record that names the copy still owed stays, because a command in that worktree can make it.
                 return Settlement {

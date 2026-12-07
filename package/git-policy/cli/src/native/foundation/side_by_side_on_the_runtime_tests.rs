@@ -6,8 +6,8 @@
 //! and where no thread can start every item runs in turn.
 
 use super::*;
-use crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
-use crate::parallel_test_support::Rendezvous;
+use crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
+use crate::testing::parallel_test_support::Rendezvous;
 use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -70,7 +70,8 @@ fn arrive_at_the_point(point: Arc<Rendezvous>) -> bool {
 /// const answer = runOnRuntime(run());
 /// ```
 fn on_the_runtime<F: Future>(run: F) -> F::Output {
-    return crate::lazy_runtime::run_on_runtime(run).expect("this process can build its runtime");
+    return crate::foundation::lazy_runtime::run_on_runtime(run)
+        .expect("this process can build its runtime");
 }
 
 /// What:
@@ -119,12 +120,14 @@ fn every_state_runs_once_and_answers_keep_their_order() {
 /// which a run that did them one after another could never pass.
 #[test]
 fn the_items_run_at_the_same_time() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_items_run_at_the_same_time",
         || {
-            let room: usize =
-                crate::parallel_test_support::room_for("the items run at the same time", ITEMS);
+            let room: usize = crate::testing::parallel_test_support::room_for(
+                "the items run at the same time",
+                ITEMS,
+            );
             let point: Arc<Rendezvous> = Arc::new(Rendezvous::new(ITEMS.min(room)));
             let states: Vec<Arc<Rendezvous>> = (0..ITEMS.min(room))
                 .map(|_index| {

@@ -3,7 +3,7 @@
 //! and that a reading survives a file name.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -337,8 +337,8 @@ fn a_stamp_an_earlier_release_wrote_with_a_machine_id_of_any_case_still_decodes_
         let name: String = format!(
             "item~0123456789abcdef0123456789abcdef~00112233445566778899aabbccddeeff~5000~1700000000~{stored}"
         );
-        let (_, stamp) =
-            crate::work_item::parse_claim_name(name.as_str()).expect("the name still parses");
+        let (_, stamp) = crate::landing::work_item::parse_claim_name(name.as_str())
+            .expect("the name still parses");
         let now: ClaimTime = ClaimTime::from_parts(
             "ffeeddccbbaa99887766554433221100",
             Duration::from_secs(9),

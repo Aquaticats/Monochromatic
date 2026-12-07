@@ -26,23 +26,23 @@
 //! const identity = recordedIdentity(commonDir, pid); const gone = provenGone(commonDir, pid); sweep(commonDir, pidsInUse);
 //! ```
 
+/// Reading a small file without following a link and without waiting on a pipe.
+use crate::foundation::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
+use crate::landing::service_index_identity::{
+    HolderState,
+    holder_state,
+};
 /// The record files and their lines.
-use crate::lock_holder_records::{
+use crate::lock::lock_holder_records::{
     CHILD_KIND,
     SELF_KIND,
     folder_of,
 };
-/// Reading a small file without following a link and without waiting on a pipe.
-use crate::plain_file::{
-    SMALL_FILE_LIMIT,
-    read_plain_file,
-};
 /// The one judgement of a holder the commit service's marker also uses.
-use crate::process_identity::process_birth_identity;
-use crate::service_index_identity::{
-    HolderState,
-    holder_state,
-};
+use crate::process::process_identity::process_birth_identity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

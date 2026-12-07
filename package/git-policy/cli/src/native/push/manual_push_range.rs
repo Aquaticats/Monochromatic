@@ -18,10 +18,10 @@
 /// The Git runner,
 /// and the update,
 /// its failure and the batch query a scope is read with.
-use crate::auto_push_single_flight::PushGit;
-use crate::manual_push_cause::ManualPushCause;
-use crate::manual_push_range_published_tips::peel_commits;
-use crate::manual_push_update_and_query_limits::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_range_published_tips::peel_commits;
+use crate::push::manual_push_update_and_query_limits::{
     ManualPushRangeError,
     PushUpdate,
     lines_of,
