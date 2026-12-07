@@ -534,6 +534,8 @@ await describe({
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
                   edits: { 'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-after', }, },
+                  // The stand-in throws where the real command would lay the tree down and then fail, which is the
+                  // state the throw path can leave: the file goes back and no install follows the restore.
                   throwing: ['mise exec -- cargo-shadow update',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
@@ -543,6 +545,10 @@ await describe({
                 expect(world.commits,).toEqual([],);
                 expect(world.notifications[0]?.body,).toContain('dependency locks',);
                 expect(world.notifications[0]?.body,).toContain('threw',);
+                // The pair is not in step, and nothing the night says claims it is: the two locks the group's first step
+                // wrote and installed from, then put back, are what the machine still stands on.
+                expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-after', lock: 'pnpm-lock-before', },);
+                expect(world.notifications[0]?.body,).not.toContain('The dependencies were installed again',);
               },
             },),
           ],
