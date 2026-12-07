@@ -2676,6 +2676,27 @@ mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- checks zh-r
 mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- destroy zh-r1
 ```
 
+A whole gate's call ends with the status of three parts,
+and zero means all three answered zero:
+the gate's own program,
+the four controls of a PID namespace its suite's container cannot run,
+and the package's three TypeScript checks.
+Each check's answer is the mark its own subshell writes as it ends,
+so a check that ended non-zero,
+one the deadline stopped,
+or one that left no mark is printed by name,
+as `check test:unit: exit 1, so this gate is not green`,
+and leaves the call red
+(`bin/native-rented-gate-verdict.ts`).
+A call's report prints the run's status whenever the log holds the end mark the script stamped,
+and otherwise names the log's last line and the last step the timeline marked,
+so a call that stopped early says what ended it,
+as `gateStatusLineOf` in `bin/native-rented-gate-summary.ts` reads it.
+The four files a call reads are copied off the machine with `mvm pull`:
+one command's standard output is captured with a bound on it,
+and a gate's log is the largest of the four
+(`doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`).
+
 Every step gives the round's own prefix with `--prefix <word>`,
 and the machine's name begins with it.
 The prefix is a word of the call and never a constant of a source file,

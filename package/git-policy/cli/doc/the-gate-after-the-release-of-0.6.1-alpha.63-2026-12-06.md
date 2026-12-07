@@ -52,6 +52,8 @@ and it prints the three TypeScript checks without counting them
 its `main`);
 one of them failed,
 as "What the three TypeScript checks answered" says.
+Both faults this run shows are recorded with their mend in
+`doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`.
 
 ## Each stage's status
 
