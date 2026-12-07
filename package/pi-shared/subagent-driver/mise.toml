@@ -83,6 +83,10 @@ run = "node src/start-pi-run-when-a-pool-has-room.ts"
 description = "Make a run's worktree with its branch started at the commit or branch the run names, leave its copied node_modules to the wrapper's relink, start the driver as a capped unit, and remove the worktree once the run has finished with it"
 run = "node src/start-pi-run-in-a-worktree.ts"
 
+[tasks."check-a-start-after-a-merge-to-the-drivers-source"]
+description = "Start this package's launcher and the driver it hands the unit against a stand-in for Pi, in a throwaway repository and a runs folder of its own, and exit non-zero when no round started: --never-answers starts a stand-in Pi that never answers, which must be refused, and --keep keeps the scratch folder of a passing check"
+run = "node src/check-a-start-after-a-merge-to-the-drivers-source.ts"
+
 [tasks."retry-pi-run-start-until-a-pool-has-room"]
 description = "Ask the pool gate for a slot until it starts the run or the deadline passes: --deadline-seconds and --period-seconds, then -- and the pool gate's words"
 run = "node src/retry-pi-run-start-until-a-pool-has-room.ts"

@@ -106,34 +106,61 @@ export function removedClauseOf({ count, }: { readonly count: number },): string
   return (count === 0) ? 'nothing was removed' : `${entriesTextOf({ count, })} removed`;
 }
 
+/**
+ Reads what the clearing kept for the run's report, in words for a reader: the files the report names that were moved into the folder
+ that stays, which is the evidence a reader of the report was promised.
+
+ @param count - how many files the report names were moved into the kept folder
+
+ @returns the clause the line carries, which is empty text when it kept none
+
+ @example
+ ```ts
+ const clause = keptClauseOf({ count: 1 });
+ ```
+ */
+export function keptClauseOf({ count, }: { readonly count: number },): string {
+  if (count === 0) {
+    return '';
+  }
+  return (count === 1)
+    ? ', and 1 file the report names was moved into the kept folder'
+    : `, and ${String(count,)} files the report names were moved into the kept folder`;
+}
+
 //endregion Counting
 
 //region What the line carries after its count
 
 /**
  Reads the sentences the launcher's line carries after its count: the folder's own mode when it stands as it is, what a removal that
- went had given back, and what was tried of each entry that stayed.
+ went had given back, what was tried of each entry that stayed, and what became of every path the run's report names.
 
  @param ownModeStands - why the folder's own mode stands as it is, which is empty when it does not
 
  @param removals - what the removal of each entry came to, in the order the folder lists its entries
 
+ @param reportSentences - what became of each path the report names, and why a report could not be read
+
  @returns the text that follows the count, which begins with a full stop or is empty when no entry needs a word
 
  @example
  ```ts
- const detail = detailOfTheLine({ ownModeStands: '', removals });
+ const detail = detailOfTheLine({ ownModeStands: '', removals, reportSentences: [] });
  ```
  */
 export function detailOfTheLine({
   ownModeStands,
   removals,
+  reportSentences,
 }: {
   readonly ownModeStands: string;
   readonly removals: readonly RemovalOfAnEntry[];
+  readonly reportSentences: readonly string[];
 },): string {
   /**
-   The sentence of each removal, and the folder's own mode when it stands, in the order a reader needs them.
+   The sentence of each removal, the folder's own mode when it stands, and what became of the paths the report names, in the order a
+   reader needs them.
    */
   const sentences = [
     ...((ownModeStands === '') ? [] : [`the folder's own mode stands: ${ownModeStands}`,]),
@@ -142,6 +169,7 @@ export function detailOfTheLine({
         return sentence !== '';
       },);
     },),
+    ...reportSentences,
   ];
   return (sentences.length === 0) ? '' : `. ${sentences.join('. ',)}`;
 }
