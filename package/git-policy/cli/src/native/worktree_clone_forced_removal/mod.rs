@@ -98,6 +98,11 @@
 //!   the second root-owned file beside the receipt,
 //!   read under the request's own GUID and nonce,
 //!   and the refusal a missing file is.
+//! - `holder_scan_file_publish.rs`:
+//!   the write of one scan's own text beside the receipt:
+//!   the staging name,
+//!   the bytes,
+//!   and the rename over the dataset's own name.
 //! - `receiver_closure.rs`:
 //!   the mounts that receive an unmount's propagation,
 //!   the kept receivers that have a mount at the slot,

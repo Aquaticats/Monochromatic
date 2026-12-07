@@ -77,12 +77,12 @@
 //!   the live check both the wrapper and the handler run.
 //! - `unmount_turn_answers.rs`:
 //!   what one turn answered and the refusals it builds.
-//! - `unmount_turn_request.rs`:
-//!   the facts and seams one turn reads and acts on.
 //! - `unmount_turn_preflight.rs`:
 //!   the read a forced removal makes over every holder namespace before the
 //!   turn's first mount call,
 //!   and the seam it asks the forced arm through.
+//! - `unmount_turn_request.rs`:
+//!   the facts and seams one turn reads and acts on.
 //! - `unmount_record.rs`:
 //!   the pre-bind shape checks and the record's write.
 //! - `staged_unmount_held.rs`:

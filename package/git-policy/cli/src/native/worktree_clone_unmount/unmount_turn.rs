@@ -61,6 +61,10 @@ use super::unmount_turn_answers::{
     call_refused,
     refused,
 };
+use super::unmount_turn_preflight::{
+    ThePreflightBeforeTheBind,
+    TheSlotTheBindIsAbout,
+};
 use super::user_cache_pin::check_live_pin;
 use crate::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
@@ -75,6 +79,51 @@ pub use super::unmount_turn_answers::ReattachCause;
 
 /// Everything one unmount turn reads and acts on.
 pub use super::unmount_turn_request::UnmountRequest;
+
+/// What:
+///  The refusal one turn is answered with before its first mount call,
+///  or nothing when the removal may go on.
+///  Why this stands here rather than beside the seam:
+///  the function reads one turn's request and the seam is one of its fields,
+///  so a file holding both would use its own user in a loop
+///  (`rust/file-order-in-folder`).
+/// Why:
+///  The turn asks this once and answers the refusal as its own,
+///  so a forced removal with a holder in another mount namespace stops with the
+///  clone still at its slot,
+///  no plan and no process ended,
+///  which is the state the owner's answer of 2026-11-30 asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = thePreflightBeforeTheFirstMountCall(request);
+/// if (refused) return refused;
+/// ```
+fn the_preflight_before_the_first_mount_call(
+    request: &UnmountRequest<'_>
+) -> Option<UnmountOutcome> {
+    let preflight: &dyn ThePreflightBeforeTheBind = request.preflight?;
+    // What: the force word the clone carries, which is the trigger of the whole read: a removal whose property is
+    //       absent, or whose nonce is not this request's, asks nothing and behaves as it did before this read existed.
+    // Why:  the property and the intent are one request's only when their nonces agree, so a stale property left on a
+    //       clone must not put a read, a scan file or a refusal behind an ordinary removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request.force?.nonce !== request.nonce) return undefined;
+    // ```
+    if request.force.map(|force| return force.as_str()) != Some(request.nonce) {
+        return None;
+    }
+    let at: TheSlotTheBindIsAbout<'_> = TheSlotTheBindIsAbout {
+        slot_path: request.expected.canonical_slot.as_path(),
+        dataset: request.expected.guid,
+        dataset_name: request.expected.source.as_str(),
+        force: request.force?,
+        mount_id: request.expected.mount_id,
+    };
+    return preflight.before_the_first_mount_call(&at);
+}
 
 /// One slot refusal as a refused outcome.
 fn slot_refused(refusal: SlotRefusal) -> UnmountOutcome {
@@ -113,9 +162,7 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
     // ```ts
     // const refused = thePreflightBeforeTheFirstMountCall(request); if (refused) return refused;
     // ```
-    if let Some(refusal) =
-        super::unmount_turn_preflight::the_preflight_before_the_first_mount_call(request)
-    {
+    if let Some(refusal) = the_preflight_before_the_first_mount_call(request) {
         return refusal;
     }
     let checked: CheckedSlot = match verify_the_slot(

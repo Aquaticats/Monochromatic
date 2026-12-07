@@ -304,6 +304,24 @@ pub(super) fn bounded_reason(reason: &str) -> String {
 }
 
 /// What:
+///  The identity of this machine's own root,
+///  which every table of a scan of the live machine is rendered from.
+/// Why:
+///  A scan tells a namespace whose threads stand at this root from one whose
+///  threads disagree,
+///  and the root is the kernel's own pair of device and inode rather than a
+///  path a caller could spell differently,
+///  so the one place that answers it stands beside the scan that asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = theMachinesOwnRoot();   // { device, inode } of '/'
+/// ```
+pub(crate) fn the_machines_own_root() -> Option<RootIdentity> {
+    return RootIdentity::of(Path::new("/"));
+}
+
+/// What:
 ///  Read every namespace of one `/proc` root,
 ///  and answer the dataset's holders and every read that could not be
 ///  completed.

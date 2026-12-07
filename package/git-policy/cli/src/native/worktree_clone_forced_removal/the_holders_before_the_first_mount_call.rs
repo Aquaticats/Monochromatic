@@ -85,6 +85,7 @@ use crate::clone_holder_scan::holder_scan::{
     HolderScan,
     HolderScanRequest,
     scan_holders,
+    the_machines_own_root,
 };
 use crate::foundation::iso_time::now_iso;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
@@ -215,7 +216,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
             proc_root: self.proc_root.as_path(),
             source: at.dataset_name,
             own_namespace: own_namespace.as_deref(),
-            readers_root: crate::mount_namespace_scan::RootIdentity::of(Path::new("/")),
+            readers_root: the_machines_own_root(),
             dataset: at.dataset,
             nonce: at.force,
             time: now_iso(),
