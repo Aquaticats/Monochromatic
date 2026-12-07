@@ -144,12 +144,9 @@ fn an_absent_guid_is_destroyed_and_a_live_one_is_intact() {
     let pool: ScriptedPool = fixture.healthy_pool();
     let (_folder, mut plan) = an_entered(&fixture, &pool);
     let live: Vec<LiveObject> = vec![a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG)];
-    let settled: Vec<String> = settle_the_recorded_names(
-        &mut plan,
-        live.as_slice(),
-        WhatBecameOfTheClone::Standing,
-    )
-    .expect("the live set settles");
+    let settled: Vec<String> =
+        settle_the_recorded_names(&mut plan, live.as_slice(), WhatBecameOfTheClone::Standing)
+            .expect("the live set settles");
     assert_eq!(settled.len(), 1, "one name is proved gone");
     let own: String = format!("{CLONE}@{OWN_SNAPSHOT}");
     let sanoid: String = format!("{CLONE}@{SANOID_SNAPSHOT}");
@@ -180,12 +177,9 @@ fn a_live_guid_in_another_group_refuses_and_writes_nothing_for_that_name() {
         a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG + 1),
         a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG),
     ];
-    let stop: RemovalStop = settle_the_recorded_names(
-        &mut plan,
-        live.as_slice(),
-        WhatBecameOfTheClone::Standing,
-    )
-    .expect_err("another group is another object");
+    let stop: RemovalStop =
+        settle_the_recorded_names(&mut plan, live.as_slice(), WhatBecameOfTheClone::Standing)
+            .expect_err("another group is another object");
     match &stop {
         RemovalStop::ASnapshotIsNotTheRecordedOne {
             recorded_txg,
@@ -212,12 +206,9 @@ fn a_live_guid_under_another_name_refuses() {
     let pool: ScriptedPool = fixture.healthy_pool();
     let (_folder, mut plan) = an_entered(&fixture, &pool);
     let live: Vec<LiveObject> = vec![a_live("renamed", OWN_GUID, OWN_CREATETXG)];
-    let stop: RemovalStop = settle_the_recorded_names(
-        &mut plan,
-        live.as_slice(),
-        WhatBecameOfTheClone::Standing,
-    )
-    .expect_err("a renamed snapshot is not settled by its name");
+    let stop: RemovalStop =
+        settle_the_recorded_names(&mut plan, live.as_slice(), WhatBecameOfTheClone::Standing)
+            .expect_err("a renamed snapshot is not settled by its name");
     assert!(matches!(
         stop,
         RemovalStop::ASnapshotIsNotTheRecordedOne { .. }

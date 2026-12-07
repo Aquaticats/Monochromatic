@@ -766,5 +766,8 @@ fn a_stop_after_the_unmount_says_the_clone_left_its_slot_and_the_way_back() {
     // expect(after.afterTheUnmount(slot).message()).toBe(after.message());
     // ```
     let twice: String = after.clone().after_the_unmount(slot).message();
-    assert_eq!(twice, said_after, "the clause stands once however often it is added");
+    assert_eq!(
+        twice, said_after,
+        "the clause stands once however often it is added"
+    );
 }

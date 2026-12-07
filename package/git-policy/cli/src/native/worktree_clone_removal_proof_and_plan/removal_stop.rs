@@ -764,17 +764,11 @@ impl RemovalStop {
         // ```
         let without_the_slot: bool = matches!(
             &self,
-            RemovalStop::DoesNotAnswer {
-                ..
-            } | RemovalStop::IdentityDiffers {
-                ..
-            } | RemovalStop::NoRunNonce {
-                ..
-            } | RemovalStop::NoOwnerIdentity {
-                ..
-            } | RemovalStop::ASnapshotIsNotTheRecordedOne {
-                ..
-            }
+            RemovalStop::DoesNotAnswer { .. }
+                | RemovalStop::IdentityDiffers { .. }
+                | RemovalStop::NoRunNonce { .. }
+                | RemovalStop::NoOwnerIdentity { .. }
+                | RemovalStop::ASnapshotIsNotTheRecordedOne { .. }
         );
         if !without_the_slot {
             return self;

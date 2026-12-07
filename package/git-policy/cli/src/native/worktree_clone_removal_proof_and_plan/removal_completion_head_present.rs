@@ -190,7 +190,12 @@ fn the_path_while_the_clone_stands(
         amend_the_plan(&mut plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
         plan.facts.run = input.clock.run()?;
     }
-    publish_the_plan(&folder, &plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
+    publish_the_plan(
+        &folder,
+        &plan,
+        input.entry.slot,
+        WhatBecameOfTheClone::Standing,
+    )?;
     if amended {
         // The own snapshot appeared after this run's first enumeration, so every check runs again and
         // the amendment is submitted once. Every name the first request left keeps its line.
@@ -213,7 +218,12 @@ fn the_path_while_the_clone_stands(
             after_the_amendment.as_slice(),
             WhatBecameOfTheClone::Standing,
         )?;
-        publish_the_plan(&folder, &plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
+        publish_the_plan(
+            &folder,
+            &plan,
+            input.entry.slot,
+            WhatBecameOfTheClone::Standing,
+        )?;
     }
     let remaining: Vec<String> = the_names_not_destroyed(&plan);
     if !remaining.is_empty() {
@@ -381,7 +391,12 @@ fn send_the_remaining(
         amend_the_plan(plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
         plan.facts.run = input.clock.run()?;
     }
-    publish_the_plan(folder, plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
+    publish_the_plan(
+        folder,
+        plan,
+        input.entry.slot,
+        WhatBecameOfTheClone::Standing,
+    )?;
     let remaining: Vec<String> = the_names_not_destroyed(plan);
     if remaining.is_empty() {
         return Ok(());
@@ -421,7 +436,12 @@ fn send_the_remaining(
             input.entry.slot,
             WhatBecameOfTheClone::Standing,
         )?;
-        publish_the_plan(folder, plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
+        publish_the_plan(
+            folder,
+            plan,
+            input.entry.slot,
+            WhatBecameOfTheClone::Standing,
+        )?;
         requests.push(outcome);
     }
     return Ok(());
