@@ -66,6 +66,7 @@ import {
   unitStateNow,
 } from './the-line-a-launcher-ends-with.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
+import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
 import { makeScratchFolderOfAStart, } from './making-the-scratch-folder-of-a-run.ts';
 import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
 
@@ -323,14 +324,19 @@ if (!readOnlyInMain) {
    The wrapper's two quiet windows, which are the add's bound: the wrapper's own figures, or the one figure its variable names.
    */
   const silenceWindows = quietWindowsOf({ environment: env, },);
-  console.log(await makeWorktree({
+  /**
+   What this start asks about the worktree it makes, which the queue's line is read from too: both name the same `git` and the same
+   worktree, and the answer about a worktree's package state is asked of the worktree the add was given.
+   */
+  const worktreeRequest = {
     git,
     checkoutFolder: options.checkoutFolder,
     worktree,
     branch: options.branch,
     base: options.base,
     windows: silenceWindows,
-  },),);
+  };
+  console.log(await makeWorktree(worktreeRequest,),);
   // Nothing is installed here. The wrapper's `git worktree add` copies the checkout's ignored files, `node_modules` among
   // them, and relinks that copy: the commit service does it after the add returns, and the add itself does it where no service
   // answers (`package/git-policy/cli/README.md`, "Package-manager state in a new worktree"). A second install started in that
@@ -340,6 +346,11 @@ if (!readOnlyInMain) {
   // command's own `PATH`, so all of that rests on that program being the wrapper; `README.md` names what is open about it, and
   // about a checkout that held no `node_modules` and a worktree that was already there.
   console.log('dependencies: the worktree add copies node_modules and relinks it; this launcher installs nothing (issue 6339)',);
+  // Which of the queue's four states that relink is in, read once beside the line above: the wrapper hands the relinking over as a
+  // record in the repository's work directory, whose own `repository` field names this worktree, and the state folder holding it
+  // answers whether the relinking has finished (`package/git-policy/cli/README.md`, "What the hand-over costs you"). This reads
+  // and prints; it never waits for the relink and installs nothing, which is the session's determination of 2026-12-07.
+  console.log(await relinkQueueLineOf(worktreeRequest,),);
 }
 
 /**
