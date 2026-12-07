@@ -637,4 +637,5 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   each lint run's whole output,
   the linter probe,
   the listing of the scopes the run started and that none stands,
-  and the four renders.
+  and the renders of each file this run wrote,
+  one for every version of a page that was read.
