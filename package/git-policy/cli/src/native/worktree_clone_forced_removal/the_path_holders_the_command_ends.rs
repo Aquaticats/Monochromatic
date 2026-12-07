@@ -27,7 +27,7 @@
 //!  the set's two halves decide what may be ended,
 //!  and a holder this removal may not end stops the act with the act's own sentence and the state the removal is in at that position,
 //!  before anything is signalled:
-//!  the worktree stands mounted at its slot,
+//!  this removal has unmounted nothing at the slot and read no mount there,
 //!  with no plan this removal wrote and no process ended,
 //!  and the acts of force that sentence names above
 //!  where the position came after a person's lock was answered.

@@ -335,7 +335,7 @@ fn a_command_no_manager_started_is_refused_where_its_own_group_was_not_read() {
     for (changed, part) in [
         (
             WhatTheRemovalHasChanged::NothingYet,
-            "the worktree stands mounted at 'fix-flaky-test'",
+            "this removal has unmounted nothing at 'fix-flaky-test'",
         ),
         (
             WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,

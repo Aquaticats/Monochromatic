@@ -22,8 +22,14 @@
 ///  A person who typed the word must know which word was refused,
 ///  what it was read against,
 ///  and how to write the path so the guard can read it,
-///  and the sentence says what real Git does there too,
-///  so the refusal does not read as a fault of the worktree.
+///  and the sentence says what this reading does that another reading of the same word would not,
+///  so a person whose path the worktree does hold knows why this command refused it.
+///  The reading is lexical (`word_below_the_top`):
+///  it resolves no symbolic link,
+///  and an absolute word of a worktree whose top is the filesystem root has no top to be read against,
+///  so the sentence names those two states rather than promising what Git would do at the word.
+///  What Git itself does at such a word is another program's behaviour,
+///  and this sentence claims none of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,8 +50,11 @@ pub(crate) fn names_no_path_below(
     // Why:  the caller passes it on as the refusal's message.
     return format!(
         "monochromatic-git-policy-cli: the word `{named}` names no path below the worktree at `{top}`, and a `git \
-         checkout-index` or a `git mv` writes only paths below that top, so this command was not run. Real Git \
-         writes nothing at such a word either. Name the path as it stands from the top of the worktree."
+         checkout-index` or a `git mv` writes only paths below that top, so this command was not run and nothing \
+         was written. This reading compares the word with the top as text and follows no symbolic link: a word \
+         spelled through a link that names the top is refused here although the path it names lies inside the \
+         worktree, and a worktree whose top is the filesystem root leaves an absolute word nothing to be read \
+         against, so every absolute word is refused there. Name the path as it stands from the top of the worktree."
     );
 }
 

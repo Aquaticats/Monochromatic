@@ -29,8 +29,9 @@
 //!  and the endings in place stand after the last refusal this entry can make from a read
 //!  and before it asks the handler for the unmount a second time.
 //!  A refusal of either position names the state it leaves,
-//!  which at this entry says the clone stands mounted at its slot with the plan an earlier run left
-//!  standing and not rewritten.
+//!  which at this entry says the clone and its snapshots stand as this removal found them,
+//!  that this removal has unmounted nothing at the slot and read no mount there,
+//!  and that the plan an earlier run left stands and this removal did not rewrite it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -305,9 +306,11 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     let entry: &RemovalEntry<'_> = request.entry;
     // What: the first of this entry's two positions: the read of this account's holders and every refusal it makes, which
     //       stands before the preparation rewrites anything, a person's lock included.
-    // Why:  a refusal here is the state a person can walk away from: the worktree stands mounted at its slot, the person's
-    //  lock stands where they wrote it, the plan an earlier run left is not rewritten and no process is ended. The
-    //  clone's own record is read for it because the scan is made for the clone that record names, and the preparation
+    // Why:  a refusal here is the state a person can walk away from: this removal has unmounted nothing at the slot and
+    //  read no mount there, the person's lock stands where they wrote it, the plan an earlier run left is not rewritten
+    //  and no process is ended.
+    //  The clone's own record is read for it because the scan is made for the clone that record names, and the
+    //  preparation
     //  below reads the same record again with the proofs it makes over it.
     //
     // In TS you'd write (pseudocode):

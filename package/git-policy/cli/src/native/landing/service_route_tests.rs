@@ -921,3 +921,151 @@ fn the_route_reads_the_runtime_directory_a_control_hands_in() {
     remove(inherited.as_path());
     remove(handed_in.as_path());
 }
+
+/// What:
+///  A listener that takes every connection at `socket` and writes nothing,
+///  as a service that has stopped inside itself does,
+///  with the flag and the thread that end it.
+/// Why:
+///  The status reads a greeting within `HAND_OVER_GREETING_WAIT`
+///  (`service_route_what_the_status_answers.rs`),
+///  so the state this control is about needs an address something took and never greeted,
+///  and the thread must be ended by the control that started it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const silent = aSilentServiceAt(socket);   // ... silent.stop();
+/// ```
+struct SilentService {
+    /// Whether the control has stopped serving.
+    stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// The thread that takes a connection and writes nothing.
+    taking: std::thread::JoinHandle<()>,
+}
+
+impl SilentService {
+    /// What:
+    ///  Take every connection at `socket` from now until `stop` is called,
+    ///  and write nothing on any of them.
+    /// Why:
+    ///  The status connects once and waits for a greeting,
+    ///  so the connection must be taken for the state to be "running and silent" rather than "nothing listens".
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static at(socket) { const listener = listen(socket); listener.unref(); ... }
+    /// ```
+    fn at(socket: &Path) -> Self {
+        // What: the listening socket itself, bound at a path this control's own folder holds.
+        // Why:  a bound socket is the only thing that answers a connection, and the status asks by connecting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listener = createServer().listen(socket);
+        // ```
+        let listener: std::os::unix::net::UnixListener =
+            std::os::unix::net::UnixListener::bind(socket).expect("the fixture's service socket");
+        listener
+            .set_nonblocking(true)
+            .expect("a listener the control polls");
+        // What: the flag the serving thread reads between two looks for a connection.
+        // Why:  the control ends the thread it started, and a shared flag is how a thread in `accept` learns to stop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stopped = { value: false };
+        // ```
+        let stopped: std::sync::Arc<std::sync::atomic::AtomicBool> =
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let seen: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stopped);
+        // What: the thread that takes each connection and holds it open without writing a byte.
+        // Why:  a service frozen inside itself takes the connection and says nothing, and the status reads exactly that.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const taking = spawn(() => { while (!seen.value) { const c = listener.accept(); } });
+        // ```
+        let taking: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+            let mut held: Vec<std::os::unix::net::UnixStream> = Vec::new();
+            while !seen.load(std::sync::atomic::Ordering::SeqCst) {
+                let Ok((stream, _address)) = listener.accept() else {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                    continue;
+                };
+                held.push(stream);
+            }
+        });
+        return Self {
+            stopped,
+            taking,
+        };
+    }
+
+    /// Stop taking connections and wait for the thread.
+    fn stop(self) {
+        self.stopped
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let _joined = self.taking.join();
+    }
+}
+
+/// What:
+///  The status of a service that took a connection and sent nothing names `service stop`,
+///  and says that command ends nothing where the note it proves is missing,
+///  with the three states where that happens.
+/// Why:
+///  This is the answer the second-pass read of `0.6.1-alpha.63`'s finding L8 names:
+///  it gave one remedy,
+///  and that remedy ends nothing for a note an earlier release wrote,
+///  for a service at an abstract name,
+///  and for a host whose boot identity cannot be read.
+///  A person whose service is frozen is the person this answer is for,
+///  so it has to say when the command it names leaves the process to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = serviceStatus(runtime, gitDir); expect(report.stderr).toContain('abstract address writes no note');
+/// ```
+#[test]
+fn the_status_of_a_service_that_said_nothing_names_the_command_and_the_states_it_ends_nothing() {
+    let machine: Machine = machine("route-status-said-nothing");
+    let socket: PathBuf = socket_for(machine.runtime.as_path(), machine.git_dir.as_path());
+    std::fs::create_dir_all(socket.parent().expect("the socket's folder"))
+        .expect("the folder of the runtime directory's sockets");
+    let service: SilentService = SilentService::at(socket.as_path());
+    let report: StatusReport = service_status(
+        Some(machine.runtime.as_path()),
+        Some(machine.git_dir.as_path()),
+    );
+    service.stop();
+    assert_eq!(
+        report.code, 1,
+        "a service that greets nothing is a failure of the status: {}{}",
+        report.stdout, report.stderr
+    );
+    assert!(
+        report.stderr.contains("took a connection and sent nothing"),
+        "the status names the state it found: {}",
+        report.stderr
+    );
+    assert!(
+        report
+            .stderr
+            .contains("End it with `git monochromatic-git-policy-cli service stop`"),
+        "the status names the command that ends it: {}",
+        report.stderr
+    );
+    for state in [
+        "a note an earlier release wrote carries no boot identity this release matches",
+        "a service at an abstract address writes no note at all",
+        "a host that cannot read its own boot identity writes a note that holds none either",
+        "asks you to end that process yourself",
+    ] {
+        assert!(
+            report.stderr.contains(state),
+            "the status says {state}: {}",
+            report.stderr
+        );
+    }
+    remove(machine.root.as_path());
+}

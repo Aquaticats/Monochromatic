@@ -110,7 +110,7 @@ pub(super) fn the_request_it_could_not_serve(
 ///  the act after the plan,
 ///  where the clone has left its slot,
 ///  and the act that ends the path holders of the command's own namespace before the plan,
-///  where it still stands mounted.
+///  where this removal has unmounted nothing and read no mount.
 ///  The words are one sentence and the state is the caller's,
 ///  so a person never reads a state the removal is not in.
 ///  The command word is another program's text,
