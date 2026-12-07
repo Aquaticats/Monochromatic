@@ -568,7 +568,7 @@ fn the_stops_that_print_a_slot(
         ),
         (
             RemovalStop::ThePlanCouldNotHoldTheAnswer {
-                slot: String::from(slot),
+                slot: Some(String::from(slot)),
                 path: PathBuf::from("/repo/.git/plans/1"),
                 said: String::from("the filesystem refused the write"),
                 what_became_of_the_clone: WhatBecameOfTheClone::Standing,

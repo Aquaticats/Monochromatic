@@ -549,9 +549,9 @@ fn settle_the_head(
     // if (head === 'gone' && failed.error) return thePlanWriteStop(request.slot, failed.error, 'destroyed');
     // return { head, settled, errno, asks, waited, said, theWriteThatFailed: failed.error };
     // ```
-    let failed: Option<ThePlanWriteThatFailed> = the_plan_write(request).err();
+    let the_write: Option<ThePlanWriteThatFailed> = the_plan_write(request).err();
     if head == HeadWord::Gone {
-        let Some(failed) = failed.as_ref() else {
+        let Some(refused) = the_write.as_ref() else {
             return Ok(HeadDestroyed {
                 head,
                 settled,
@@ -564,7 +564,7 @@ fn settle_the_head(
         };
         return Err(the_plan_write_stop(
             request.slot,
-            failed,
+            refused,
             WhatBecameOfTheClone::Destroyed,
         ));
     }
@@ -575,7 +575,7 @@ fn settle_the_head(
         asks: asked.asks,
         waited: asked.waited,
         said: asked.said.clone(),
-        the_write_that_failed: failed,
+        the_write_that_failed: the_write,
     });
 }
 

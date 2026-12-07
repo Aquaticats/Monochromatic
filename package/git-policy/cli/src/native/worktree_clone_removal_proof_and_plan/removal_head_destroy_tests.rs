@@ -1019,7 +1019,16 @@ fn a_plan_write_that_refuses_after_the_pool_proved_the_clone_gone_says_the_clone
         2,
         "the `requested` line landed and the write after the proof is the one that refused"
     );
-    let slot: &str = fixture.recorded().slot.as_str();
+    // What: the binding the entry wrote, held so the slot it names outlives the sentence this control reads.
+    // Why:  `fixture.recorded()` answers a value, and a borrow of its field would not outlive the statement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = fixture.recorded(); const slot = recorded.slot;
+    // ```
+    let recorded: crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding =
+        fixture.recorded();
+    let slot: &str = recorded.slot.as_str();
     let said: String = stop.message();
     let expected: Vec<String> = vec![
         String::from("unmounted the clone from its slot"),

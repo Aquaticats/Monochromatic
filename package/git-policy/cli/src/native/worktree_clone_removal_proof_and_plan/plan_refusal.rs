@@ -159,7 +159,9 @@ impl PlanRefusalCause {
             | PlanRefusalCause::NotARegularFile
             | PlanRefusalCause::Unreadable
             | PlanRefusalCause::FolderMode
-            | PlanRefusalCause::WrongOwner => false,
+            | PlanRefusalCause::WrongOwner
+            | PlanRefusalCause::MissingErrno
+            | PlanRefusalCause::ErrnoOnAnotherLine => false,
         };
     }
 

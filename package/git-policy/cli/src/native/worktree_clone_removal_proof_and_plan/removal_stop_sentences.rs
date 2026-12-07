@@ -189,12 +189,12 @@ impl RemovalStop {
                 // const [theSlot, cancelled] = slot === undefined ? ['', 'cancel-worktree-removal -- <slot>'] : [` \`${slot}\``, `cancel-worktree-removal -- ${shellQuote(slot)}`];
                 // ```
                 let (the_slot, cancelled): (String, String) = match slot {
-                    Some(slot) => {
+                    Some(named) => {
                         let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(
-                            std::path::Path::new(slot.as_str()),
+                            std::path::Path::new(named.as_str()),
                         );
                         (
-                            format!(" `{slot}`"),
+                            format!(" `{named}`"),
                             format!(
                                 "`git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}`"
                             ),
