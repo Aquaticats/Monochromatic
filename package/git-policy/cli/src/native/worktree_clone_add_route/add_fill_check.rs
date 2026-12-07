@@ -47,9 +47,9 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
     }
     // The pointer is read as a plain file and to a bound, so a name swapped for a named pipe after the look above is
     //  refused at once and the fill is reported as not landed (`add_fill_tests`).
-    let pointer: Vec<u8> = crate::plain_file::read_plain_file(
+    let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         git.as_path(),
-        crate::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
     )
     .map_err(|error| return format!("the filled worktree's .git cannot be read ({error})"))?;
     if pointer != input.pointer {
@@ -57,8 +57,10 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
             "the filled worktree's .git is not the pointer this add saved, so the fill is not the worktree the record names",
         ));
     }
-    let registration: PathBuf =
-        crate::worktree_add_binding::pointer_target(input.clone_root, pointer.as_slice())?;
+    let registration: PathBuf = crate::worktree::worktree_add_binding::pointer_target(
+        input.clone_root,
+        pointer.as_slice(),
+    )?;
     if registration != input.admin_path {
         return Err(format!(
             "the filled worktree's pointer names {}, and this add's registration is {}",
@@ -69,7 +71,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
     // The one reader of `commondir` (`foundation/common_directory_of_a_git_directory.rs`) opens the file as a plain one, so a
     //  named pipe there is a fill that cannot be verified rather than a wait.
     let commondir: Vec<u8> =
-        crate::common_directory_of_a_git_directory::bytes_named(registration.as_path())
+        crate::foundation::common_directory_of_a_git_directory::bytes_named(registration.as_path())
             .map_err(|error| {
                 return format!("the registration's commondir cannot be read ({error})");
             })?
@@ -78,7 +80,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
                     "the registration's commondir is not there, so the fill is not whole",
                 );
             })?;
-    let resolved: PathBuf = crate::worktree_add_binding::resolve_lexically(
+    let resolved: PathBuf = crate::worktree::worktree_add_binding::resolve_lexically(
         registration.as_path(),
         commondir
             .strip_suffix(b"\n")

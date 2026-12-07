@@ -14,14 +14,14 @@
 //! // statusGitDir(globalArguments, environment, realGit): Selection
 //! ```
 
-use crate::git_system_config::with_real_git;
 /// One pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::hooks_path_values::{
+use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
-use crate::repo_read_layout::read_layout_after_success_for;
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_layout::read_layout_after_success_for;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -137,13 +137,13 @@ pub(crate) fn status_git_dir(
     asking.env("LC_ALL", "C").stdin(std::process::Stdio::null());
     // This start of the real Git says so too, like every other (`started_as_git.rs`), and it is a start of the wrapper's own
     //  reading: nothing of the person's runs under it.
-    crate::started_as_git::mark_real_git_start(
+    crate::invocation::started_as_git::mark_real_git_start(
         &mut asking,
-        crate::started_as_git::StartMode::Query,
+        crate::invocation::started_as_git::StartMode::Query,
     );
-    let asked = crate::captured_child_run_to_its_end::output_of_within_bound(
+    let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
         &mut asking,
-        crate::wait_ceilings::PLUMBING_STEP_CEILING,
+        crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
     );
     let output = match asked {
         Ok(found) => found,

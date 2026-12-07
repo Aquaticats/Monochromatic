@@ -5,9 +5,9 @@
 //! and a system that refuses every thread gives an error value.
 
 use super::*;
-use crate::lazy_runtime::run_on_runtime;
-use crate::parallel_test_support::ONE_PLACE;
-use crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::testing::parallel_test_support::ONE_PLACE;
+use crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
 use std::sync::atomic::AtomicUsize;
 use std::sync::{
     Condvar,
@@ -180,12 +180,12 @@ fn a_job_gives_its_value() {
 /// The budget is the process's own and says how many places it holds.
 #[test]
 fn the_budget_is_at_least_one_place_and_a_cap_holds_it_lower() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_is_at_least_one_place_and_a_cap_holds_it_lower",
         || {
             // The cap only lowers what the CPUs allow, so the control gives the process room for the bound it measures.
-            let _room: usize = crate::parallel_test_support::room_for(
+            let _room: usize = crate::testing::parallel_test_support::room_for(
                 "the_budget_is_at_least_one_place_and_a_cap_holds_it_lower",
                 BOUND_HELD_TO,
             );
@@ -227,12 +227,12 @@ fn holding_the_bound_outside_a_child_of_its_own_is_refused() {
 /// so the peak below is the peak of the whole burst and not its arrival order.
 #[test]
 fn no_more_jobs_run_at_once_than_the_budget_allows() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "no_more_jobs_run_at_once_than_the_budget_allows",
         || {
             // Two of the burst's jobs must really run at once, so the balance of places must be as wide as the number of places.
-            let _room: usize = crate::parallel_test_support::room_for(
+            let _room: usize = crate::testing::parallel_test_support::room_for(
                 "no_more_jobs_run_at_once_than_the_budget_allows",
                 BOUND_HELD_TO,
             );
@@ -288,7 +288,7 @@ fn no_more_jobs_run_at_once_than_the_budget_allows() {
 /// so the next job does not wait for a place that nothing holds.
 #[test]
 fn a_job_that_panics_gives_its_place_back() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_job_that_panics_gives_its_place_back",
         || {
@@ -326,11 +326,11 @@ fn a_job_that_panics_gives_its_place_back() {
 ///  thread leaves it queued with nothing to run it.
 #[test]
 fn where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back",
         || {
-            crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back",
                 || {
@@ -395,17 +395,17 @@ const POOL_THREADS_FOR_THE_CONTROL: usize = 8;
 /// because only a refused thread start queues a job this way.
 #[test]
 fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_job_the_pool_queued_after_a_refusal_does_not_run",
         || {
-            crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_job_the_pool_queued_after_a_refusal_does_not_run",
                 || {
                     hold_the_blocking_jobs_to(BOUND_HELD_TO);
                     // A runtime with a pool deep enough for the jobs below, built while a thread may start.
-                    crate::no_threads_child_test_support::let_threads_start_again()
+                    crate::testing::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises");
                     let runtime = tokio::runtime::Builder::new_multi_thread()
                         .worker_threads(2)
@@ -414,7 +414,7 @@ fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
                         .build()
                         .expect("a runtime with a deep pool");
                     // Every thread is refused: the first job is queued, and its frame is told it did not start.
-                    crate::no_threads_child_test_support::refuse_threads_again()
+                    crate::testing::no_threads_child_test_support::refuse_threads_again()
                         .expect("the process limit falls");
                     let ran: Arc<std::sync::atomic::AtomicBool> =
                         Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -435,7 +435,7 @@ fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
                         "the first job had not run when the refusal was reported"
                     );
                     // A thread may start again, and the pool's first new thread runs what it queued before anything else.
-                    crate::no_threads_child_test_support::let_threads_start_again()
+                    crate::testing::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises again");
                     let kicked = runtime.block_on(async {
                         return run_blocking_job_within_the_budget(|| ()).await;
@@ -476,15 +476,15 @@ const AFTER_THE_CANCEL: Duration = Duration::from_secs(2);
 ///  and then lets the pool run.
 #[test]
 fn a_job_whose_caller_stopped_waiting_does_not_run_afterwards() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_job_whose_caller_stopped_waiting_does_not_run_afterwards",
         || {
-            crate::lazy_runtime::cap_workers(ONE_PLACE);
+            crate::foundation::lazy_runtime::cap_workers(ONE_PLACE);
             hold_the_blocking_jobs_to(BOUND_HELD_TO);
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::lazy_runtime::spawn_on_runtime(async move {
+            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome = run_blocking_job_within_the_budget(move || {
                     let _told = holding.send(());
                     let _ = waiting.recv();
@@ -570,8 +570,8 @@ fn a_refused_thread_start_says_whether_the_step_will_run_or_already_has() {
             .expect("the place is free");
         (semaphore, taken)
     };
-    let held: Arc<crate::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
-        crate::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(taken);
+    let held: Arc<crate::foundation::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
+        crate::foundation::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(taken);
     let will_not_run: BlockingJobError = a_refused_thread_start(
         BlockingJobError::MayStillRunAfterItsThreadWasRefused,
         &never,
@@ -603,8 +603,8 @@ fn a_refused_thread_start_says_whether_the_step_will_run_or_already_has() {
             .expect("the place is free");
         (semaphore, other_taken)
     };
-    let other: Arc<crate::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
-        crate::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(other_taken);
+    let other: Arc<crate::foundation::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
+        crate::foundation::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(other_taken);
     let started: BlockingJobError = a_refused_thread_start(
         BlockingJobError::MayStillRunAfterItsThreadWasRefused,
         &would_run,
@@ -648,7 +648,7 @@ fn count_the_run(state: Arc<AtomicUsize>) -> usize {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_job_refused_a_thread_runs_in_turn() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_job_refused_a_thread_runs_in_turn",
         || {
@@ -713,25 +713,25 @@ fn tell_and_wait_inside(
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_fallback_that_runs_in_turn_holds_a_place_of_the_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_fallback_that_runs_in_turn_holds_a_place_of_the_bound",
         || {
-            crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_fallback_that_runs_in_turn_holds_a_place_of_the_bound",
                 || {
                     hold_the_blocking_jobs_to(ONE_PLACE);
                     // The runtime is built while a thread may start,
                     // because the workers the control reads the bound beside are threads too.
-                    crate::no_threads_child_test_support::let_threads_start_again()
+                    crate::testing::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises");
                     let runtime = tokio::runtime::Builder::new_multi_thread()
                         .worker_threads(2)
                         .enable_all()
                         .build()
                         .expect("a runtime of two workers");
-                    crate::no_threads_child_test_support::refuse_threads_again()
+                    crate::testing::no_threads_child_test_support::refuse_threads_again()
                         .expect("the process limit falls");
                     assert_eq!(
                         budget().places.available_permits(),
@@ -813,14 +813,14 @@ const SLOW_JOB_PATIENCE: Duration = Duration::from_secs(2);
 /// ```
 #[test]
 fn a_reserved_place_keeps_the_work_a_person_waits_for_out_of_a_queue_of_slow_jobs() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_reserved_place_keeps_the_work_a_person_waits_for_out_of_a_queue_of_slow_jobs",
         || {
             hold_the_blocking_jobs_to(TWO_PLACES);
             let (inside, has_inside) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let slow = crate::lazy_runtime::spawn_on_runtime(async move {
+            let slow = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 let _held: Result<(), BlockingJobError> =
                     run_a_slow_job_within_the_budget(move || {
                         let _told = inside.send(());
@@ -852,7 +852,7 @@ fn a_reserved_place_keeps_the_work_a_person_waits_for_out_of_a_queue_of_slow_job
             let started: Arc<std::sync::atomic::AtomicBool> =
                 Arc::new(std::sync::atomic::AtomicBool::new(false));
             let told: Arc<std::sync::atomic::AtomicBool> = Arc::clone(&started);
-            let second = crate::lazy_runtime::spawn_on_runtime(async move {
+            let second = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 let _held: Result<(), BlockingJobError> =
                     run_a_slow_job_within_the_budget(move || {
                         told.store(true, Ordering::SeqCst);

@@ -26,7 +26,7 @@
 //! expect(standing.standingMountOf(request, 'pool/clones/one')).toBeDefined();
 //! ```
 
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_handler::sweep_one_clone::{
     LiveMountTableSource,
     LiveStandingMounts,
@@ -116,7 +116,7 @@ impl MountedSlot {
             std::io::Error::last_os_error()
         );
         let folder: std::fs::File = std::fs::File::open(path).expect("the mounted folder opens");
-        let id: u64 = crate::fs_beneath_mount_facts::mount_id_of(&folder)
+        let id: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&folder)
             .expect("the mounted folder's own mount reads");
         return Self {
             at: path.to_path_buf(),

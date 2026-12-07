@@ -19,25 +19,25 @@
 //! const taken: IndexLock | undefined = tryAcquire(index, seq);
 //! ```
 
-use crate::service_index_hold::IndexLock;
-use crate::service_index_marker::marker_text;
-use crate::service_index_placement::{
+use crate::landing::service_index_hold::IndexLock;
+use crate::landing::service_index_marker::marker_text;
+use crate::landing::service_index_placement::{
     Placed,
     Platform,
     SYSTEM,
     log_placement_failure,
     place_lock,
 };
-use crate::service_index_reclaim::{
+use crate::landing::service_index_reclaim::{
     Reclaimed,
     reclaim,
 };
-use crate::service_index_staging::{
+use crate::landing::service_index_staging::{
     refresh_age,
     remove_dead_staging,
     stage_marker_synced,
 };
-use crate::the_names_of_the_index_lock::lock_path_of;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use std::path::{
     Path,
     PathBuf,

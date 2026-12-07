@@ -36,8 +36,8 @@ use super::slot_identity_store_records::{
 };
 use super::slot_identity_store_refusals::StoreRefusal;
 use super::slot_name::slot_name_refusal;
-use crate::diagnostic_log::debug;
-use crate::entries_of_one_open_folder::open_folder;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::entries_of_one_open_folder::open_folder;
 use std::path::Path;
 use std::path::PathBuf;
 

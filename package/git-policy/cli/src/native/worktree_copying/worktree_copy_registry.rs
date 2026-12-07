@@ -22,28 +22,28 @@
 //! const { created, registeredRoots } = await findCreatedWorktree({ observation, destination, registeredBefore, gitPath });
 //! ```
 
-use crate::git_metadata::path_from_git_bytes;
-use crate::json_record::quote;
-use crate::transaction_git::{
+use crate::foundation::json_record::quote;
+use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
 };
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Binding,
     Bound,
     RegistrationOwner,
     bind_registration,
     claim_registration,
 };
-use crate::worktree_copy_error::{
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 use std::path::{
     Path,
     PathBuf,
@@ -356,7 +356,7 @@ pub fn find_created_worktree(
     destination: &Path,
     registered_before: bool,
     mine: &str,
-    expected: Option<crate::fs_beneath::ObjectId>,
+    expected: Option<crate::subvolume::fs_beneath::ObjectId>,
 ) -> Result<CreatedWorktrees, WorktreeCopyError> {
     if registered_before {
         return Ok(nothing_created(None));
@@ -434,9 +434,9 @@ pub fn registered_by_another(
     let Ok(bound) = bind_registration(common_dir, destination) else {
         return Ok(false);
     };
-    let Ok(mut proof) = crate::fs_beneath::open_file_at(
+    let Ok(mut proof) = crate::subvolume::fs_beneath::open_file_at(
         &bound.admin,
-        std::ffi::OsStr::new(crate::worktree_add_binding::REGISTRATION_OWNER_NAME),
+        std::ffi::OsStr::new(crate::worktree::worktree_add_binding::REGISTRATION_OWNER_NAME),
     ) else {
         return Ok(false);
     };
@@ -473,20 +473,22 @@ pub(crate) fn command_token(
 ) -> Result<String, WorktreeCopyError> {
     let name: String = match recorded {
         Some(claim) => claim.identifier(),
-        None => match crate::random_id::random_uuid() {
+        None => match crate::foundation::random_id::random_uuid() {
             Ok(made) => made,
             Err(error) => {
                 let message: String = format!(
                     "monochromatic-git-policy-cli: could not name the worktree add of {}.",
                     quote(destination.to_string_lossy().as_ref())
                 );
-                return Err(crate::worktree_copy_error::failure_with_cause(
-                    message.as_str(),
-                    Some(&error.0),
-                ));
+                return Err(
+                    crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                        message.as_str(),
+                        Some(&error.0),
+                    ),
+                );
             }
         },
     };
-    let owner: String = crate::worktree_copy_owner::current_copy_owner()?.token();
+    let owner: String = crate::worktree_copying::worktree_copy_owner::current_copy_owner()?.token();
     return Ok(format!("{name}\n{owner}"));
 }

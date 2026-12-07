@@ -25,18 +25,18 @@ use super::fixtures::{
     record_with_a_capture,
     world,
 };
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     intent_path,
     write_merge_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
 };
 use std::path::PathBuf;
 
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
 ///  A branch another program moved away from the merge is settled,
 ///  and the person's captured edit comes back into its file.
@@ -63,12 +63,12 @@ fn a_branch_another_program_moved_away_from_the_merge_is_not_a_refusal() {
     let id: &str = "2a2a2a2a-0000-4000-8000-0000000000a2";
     let person: &[u8] = b"f.txt base\nthe person's line\n";
     std::fs::write(world.repo.join("f.txt"), person).expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture: crate::merge_isolation_carry_parts::Capture =
-        crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
             &context,
             world.repo.as_path(),
-            &crate::merge_isolation_carry::capture_work(
+            &crate::merge::merge_isolation_carry::capture_work(
                 &context,
                 world.repo.as_path(),
                 &[b"f.txt".to_vec()],
@@ -140,12 +140,13 @@ fn a_branch_another_program_moved_away_from_the_merge_is_not_a_refusal() {
 fn a_private_name_a_killed_carry_left_is_removed_when_the_merge_finishes() {
     let world: World = world("merge-recovery-carry-name-left");
     let id: &str = "2b2b2b2b-0000-4000-8000-0000000000b2";
-    let _capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
-    let record: PathBuf = crate::merge_isolation_journal::intent_path(world.git_dir.as_path(), id);
+    let _capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let record: PathBuf =
+        crate::merge::merge_isolation_journal::intent_path(world.git_dir.as_path(), id);
     let left: PathBuf = world.repo.join(format!(
         ".cli-git-carry-{}-{}-{}-0-1",
-        crate::merge_isolation_take_aside_names::name_key("f.txt"),
-        crate::merge_isolation_take_aside_names::name_key(id),
+        crate::merge::merge_isolation_take_aside_names::name_key("f.txt"),
+        crate::merge::merge_isolation_take_aside_names::name_key(id),
         std::process::id()
     ));
     std::fs::write(left.as_path(), b"f.txt feature\nthe person's line\n")
@@ -206,12 +207,12 @@ fn a_saved_merge_over_the_persons_kept_edits_is_installed_and_carries_them() {
     let side_ref: &str = "refs/cli-git/kept/9";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture: crate::merge_isolation_carry_parts::Capture =
-        crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
             &context,
             world.repo.as_path(),
-            &crate::merge_isolation_carry::capture_work(
+            &crate::merge::merge_isolation_carry::capture_work(
                 &context,
                 world.repo.as_path(),
                 &[b"f.txt".to_vec()],
@@ -298,12 +299,12 @@ fn a_saved_merge_whose_paths_hold_edits_newer_than_its_capture_settles_and_names
     let person: &[u8] = b"f.txt base\nthe person's line\ntheir later line\n";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture: crate::merge_isolation_carry_parts::Capture =
-        crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
             &context,
             world.repo.as_path(),
-            &crate::merge_isolation_carry::capture_work(
+            &crate::merge::merge_isolation_carry::capture_work(
                 &context,
                 world.repo.as_path(),
                 &[b"f.txt".to_vec()],
@@ -383,9 +384,11 @@ fn a_merge_built_on_after_it_landed_carries_the_persons_edit_onto_the_moved_head
     let world: World = world("merge-recovery-carry-onto-stale-landed");
     let id: &str = "61616161-0000-4000-8000-000000000061";
     let _capture = half_carried(&world, id);
-    let landed =
-        crate::merge_isolation_carry_landed::landed_of(world.repo.as_path(), &[b"f.txt".to_vec()]);
-    crate::merge_isolation_carry_landed::write_landed_record(
+    let landed = crate::merge::merge_isolation_carry_landed::landed_of(
+        world.repo.as_path(),
+        &[b"f.txt".to_vec()],
+    );
+    crate::merge::merge_isolation_carry_landed::write_landed_record(
         world.git_dir.as_path(),
         id,
         landed.as_slice(),
@@ -441,13 +444,13 @@ fn a_save_at_the_copys_path_during_the_scan_keeps_the_copy() {
     let unique: &[u8] = b"uncommitted bytes held only in these two entries\n";
     std::fs::write(location.as_path(), unique).expect("the location");
     std::fs::write(aside.as_path(), unique).expect("the copy");
-    crate::merge_isolation_kept_copies::keep_the_copy(
+    crate::merge::merge_isolation_kept_copies::keep_the_copy(
         world.git_dir.as_path(),
         location.as_path(),
         aside.as_path(),
     );
     let saved: PathBuf = location.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "copy-scanned",
         std::rc::Rc::new(move || {
             std::fs::write(saved.as_path(), b"a newer save made during recovery\n")
@@ -456,7 +459,7 @@ fn a_save_at_the_copys_path_during_the_scan_keeps_the_copy() {
     );
     let attempted =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new());
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     attempted.expect("recovery");
     let after = std::fs::read(location.as_path()).expect("the newer save");
     assert!(
@@ -486,11 +489,11 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
     let side_ref: &str = "refs/cli-git/kept/63";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the captured edit");
-    let context = crate::test_support::git_context();
-    let capture = crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture = crate::merge::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
-        &crate::merge_isolation_carry::capture_work(
+        &crate::merge::merge_isolation_carry::capture_work(
             &context,
             world.repo.as_path(),
             &[b"f.txt".to_vec()],

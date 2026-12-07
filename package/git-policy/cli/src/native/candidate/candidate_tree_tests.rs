@@ -16,12 +16,12 @@ use super::{
     parse_tree_records,
 };
 /// The failure causes the parser reports.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The modes and object names records carry.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,

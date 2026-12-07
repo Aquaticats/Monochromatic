@@ -19,13 +19,13 @@
 //! embedded = embeddedThatFits(embedded, ready, inputs, id, tree); // undefined when Git must build the commit
 //! ```
 
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
-use crate::service_commit_requests_and_landing_report::request_for_embedded;
-use crate::service_prepare::{
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_commit_requests_and_landing_report::request_for_embedded;
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::commit_request_fits;
+use crate::service::service_protocol::commit_request_fits;
 
 /// What:
 ///  The commit the embedded route may ask the service to make:

@@ -20,41 +20,41 @@
 //! const { stats, beside } = cloneInSlices({ source, entries, destination, created, workers, beside });
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-    note,
-};
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::open_root;
-use crate::parallel_budget::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::parallel_budget::{
     HostResources,
     PARALLEL_BREAK_EVEN_ENTRIES,
     sliced_workers,
 };
-use crate::side_by_side_on_the_runtime::{
+use crate::foundation::side_by_side_on_the_runtime::{
     AJob,
     run_all_side_by_side_on_the_runtime,
 };
-use crate::subvolume_index::StatFields;
-use crate::worktree_clean::StatEntry;
-use crate::worktree_clone_entries::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+    note,
+};
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clone_entries::{
     ClonedEntries,
     EntriesToClone,
     clone_the_entries,
     clone_with_entries,
 };
-use crate::worktree_clone_entry::{
+use crate::worktree::worktree_clone_entry::{
     Seams,
     do_nothing,
 };
-use crate::worktree_clone_paths::{
+use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,
 };
-use crate::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
 use std::collections::HashMap;
 use std::fs::File;
 use std::sync::Arc;
@@ -190,7 +190,7 @@ async fn clone_the_slices(states: Vec<SliceOfClones>) -> Vec<Result<ClonedEntrie
     for answer in run_all_side_by_side_on_the_runtime(states, clone_a_slice).await {
         answers.push(match answer {
             Ok(cloned) => Ok(cloned),
-            Err(crate::blocking_job::BlockingJobError::Panicked) => {
+            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => {
                 Err(String::from("a clone worker panicked"))
             }
             Err(refused) => Err(format!("a clone worker did not run ({refused})")),
@@ -330,17 +330,17 @@ where
     // ```
     let started: Result<
         tokio::task::JoinHandle<Vec<Result<ClonedEntries, String>>>,
-        crate::lazy_runtime::RuntimeError,
+        crate::foundation::lazy_runtime::RuntimeError,
     > = match the_slices_are_refused_by_a_control() {
-        true => Err(crate::lazy_runtime::RuntimeError::Nested),
-        false => crate::lazy_runtime::run_on_runtime(async move {
+        true => Err(crate::foundation::lazy_runtime::RuntimeError::Nested),
+        false => crate::foundation::lazy_runtime::run_on_runtime(async move {
             return tokio::spawn(clone_the_slices(states));
         }),
     };
     let beside_answer: Option<T> = beside.take().map(|(state, work)| return work(state));
     let entries_entered: bool = begin_step("cloneEntries");
     let ran = match started {
-        Ok(handle) => crate::lazy_runtime::run_on_runtime(handle)
+        Ok(handle) => crate::foundation::lazy_runtime::run_on_runtime(handle)
             .map_err(|refusal| return refusal.to_string())
             .and_then(|joined| {
                 return joined.map_err(|error| {

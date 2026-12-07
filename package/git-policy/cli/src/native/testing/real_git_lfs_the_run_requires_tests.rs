@@ -20,11 +20,11 @@ use super::real_git_lfs_the_run_requires::{
     REQUIRED_VARIABLE,
     required,
 };
-use crate::child_test_process::{
+use crate::testing::child_test_process::{
     ChildTest,
     finished,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -64,7 +64,7 @@ const CHILD_VARIABLE: &str = "CLI_GIT_REAL_GIT_LFS_CONTROL_CHILD";
 fn the_program_the_controls_look_for_is_the_one_the_wrapper_runs() {
     assert_eq!(
         PROGRAM,
-        crate::lfs_pre_push::LFS_PROGRAM,
+        crate::lfs::lfs_pre_push::LFS_PROGRAM,
         "the test support names the program the wrapper runs"
     );
 }

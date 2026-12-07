@@ -49,17 +49,17 @@ use super::wait_notice::{
     Watched,
     watch_notices,
 };
-use git_policy_cli::commit_timing::TIMING_FILE;
+use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
-use git_policy_cli::service_client::ask_to_retire;
-use git_policy_cli::service_client_listen_and_ask_to_retire::START_WAIT;
-use git_policy_cli::service_instance::{
+use git_policy_cli::service::service_client::ask_to_retire;
+use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
 };
-use git_policy_cli::service_protocol::RELEASE;
-use git_policy_cli::service_server::Bind;
-use git_policy_cli::wait_ceilings::WARM_REQUEST_CONNECT_CEILING;
+use git_policy_cli::service::service_protocol::RELEASE;
+use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::wait_ceilings::WARM_REQUEST_CONNECT_CEILING;
 use std::ffi::OsStr;
 use std::io::BufRead as _;
 use std::os::fd::{
@@ -242,7 +242,10 @@ fn lines_of(
     word: &str,
 ) -> Vec<String> {
     let text: String = std::fs::read_to_string(log).expect("service log");
-    let prefix: String = format!("{}{word}", git_policy_cli::service_timing::LOG_PREFIX);
+    let prefix: String = format!(
+        "{}{word}",
+        git_policy_cli::service::service_timing::LOG_PREFIX
+    );
     return text
         .lines()
         .filter(|line| {
@@ -719,7 +722,7 @@ const BEYOND_THE_CEILING_SECONDS: u64 = 60;
 /// (`native_commit_waiting_notice.rs`),
 /// so the sleep ended first and the commit landed.
 const BEYOND_THE_PRODUCTION_CEILING_SECONDS: u64 =
-    git_policy_cli::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING.as_secs() * 2;
+    git_policy_cli::service::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING.as_secs() * 2;
 
 /// A commit whose message came with the command and whose scratch `git commit` outlasts the ceiling
 /// the step really runs under (`wait_ceilings.rs`,
@@ -815,7 +818,7 @@ fn a_slow_build_step_is_named_in_the_record_with_its_duration() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -1119,7 +1122,7 @@ fn a_build_stopped_in_its_scratch_commit_still_states_its_time() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
         STOP_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -1288,7 +1291,7 @@ fn a_commit_refused_by_a_policy_states_the_policy() {
     std::fs::create_dir(repo.join("rules")).expect("rules directory");
     std::fs::write(repo.join("rules/private.txt"), format!("{needle}\n")).expect("rules");
     std::fs::write(
-        repo.join(git_policy_cli::config_file::CONFIG_FILE_NAME),
+        repo.join(git_policy_cli::config::config_file::CONFIG_FILE_NAME),
         "{ \"policies\": { \"security/forbidden-strings\": [\"error\", { \"builtinRules\": false, \"rulesFile\": \"rules/private.txt\" }] } }\n",
     )
     .expect("configuration");
@@ -1781,7 +1784,7 @@ fn every_service_line_states_the_time_of_its_event() {
     let name: String = format!("timing-stamps-{}", std::process::id());
     let places: Places = places_for(&fixture, name.as_str(), &repo);
     let instance: String = instance_argument(&repo);
-    let before: u128 = git_policy_cli::service_timing::wall_millis();
+    let before: u128 = git_policy_cli::service::service_timing::wall_millis();
     let _service: Held = spawn_service(
         fixture.root.as_path(),
         &places,
@@ -1795,13 +1798,13 @@ fn every_service_line_states_the_time_of_its_event() {
         "{}",
         String::from_utf8_lossy(&served.stderr)
     );
-    let after: u128 = git_policy_cli::service_timing::wall_millis();
+    let after: u128 = git_policy_cli::service::service_timing::wall_millis();
     let text: String = std::fs::read_to_string(&places.log).expect("service log");
-    let read_at: u128 = git_policy_cli::service_timing::wall_millis();
+    let read_at: u128 = git_policy_cli::service::service_timing::wall_millis();
     let lines: Vec<&str> = text
         .lines()
         .filter(|line| {
-            return line.starts_with(git_policy_cli::service_timing::LOG_PREFIX);
+            return line.starts_with(git_policy_cli::service::service_timing::LOG_PREFIX);
         })
         .collect();
     assert!(lines.len() >= 3, "started, ready, answered: {text}");
@@ -1818,7 +1821,7 @@ fn every_service_line_states_the_time_of_its_event() {
             "{stamp} is not between {before} and the read at {read_at}: {line}"
         );
         let event: &str = line
-            .strip_prefix(git_policy_cli::service_timing::LOG_PREFIX)
+            .strip_prefix(git_policy_cli::service::service_timing::LOG_PREFIX)
             .unwrap_or(line);
         if event.starts_with("answered ") {
             answers += 1;
@@ -2335,7 +2338,7 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
     let status: std::process::ExitStatus = exit_of(&mut service, PATIENCE);
     let took: Duration = stopped_at.elapsed();
     let last_resort: Duration =
-        git_policy_cli::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
+        git_policy_cli::process::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
     let log: String = std::fs::read_to_string(&places.log).expect("service log");
     println!("SERVICE LOG (removal given up): {log}");
     assert_eq!(
@@ -2575,11 +2578,11 @@ fn native_journal(
     let log = std::fs::metadata(&places.log).expect("log metadata");
     let environment: Vec<(&'static str, String)> = vec![
         (
-            git_policy_cli::journald_native::STREAM_VARIABLE,
+            git_policy_cli::service::journald_native::STREAM_VARIABLE,
             format!("{}:{}", log.dev(), log.ino()),
         ),
         (
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             format!("@{abstract_name}"),
         ),
     ];
@@ -2657,7 +2660,7 @@ fn a_service_on_the_journal_stream_sends_native_entries_that_join_the_clients_re
     let places: Places = places_for(&fixture, name.as_str(), &repo);
     let instance: String = instance_argument(&repo);
     let (journal, environment) = native_journal(&places, "send");
-    let before: u128 = git_policy_cli::service_timing::wall_millis();
+    let before: u128 = git_policy_cli::service::service_timing::wall_millis();
     let _service: Held = spawn_service_with_environment(
         fixture.root.as_path(),
         &places,
@@ -2672,7 +2675,7 @@ fn a_service_on_the_journal_stream_sends_native_entries_that_join_the_clients_re
         "{}",
         String::from_utf8_lossy(&served.stderr)
     );
-    let after: u128 = git_policy_cli::service_timing::wall_millis();
+    let after: u128 = git_policy_cli::service::service_timing::wall_millis();
     let entries = journal.received(|found| {
         return found.iter().any(|entry| {
             return entry.get("MESSAGE").is_some_and(|message| {
@@ -2758,7 +2761,7 @@ fn a_service_stopped_by_a_signal_sends_its_exit_on_the_native_socket() {
         environment.as_slice(),
     );
     let pid: libc::pid_t = libc::pid_t::try_from(service.0.id()).expect("a process number");
-    let before: u128 = git_policy_cli::service_timing::wall_millis();
+    let before: u128 = git_policy_cli::service::service_timing::wall_millis();
     // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
     assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
     let status = exit_of(&mut service, PATIENCE);
@@ -2785,7 +2788,7 @@ fn a_service_stopped_by_a_signal_sends_its_exit_on_the_native_socket() {
     assert_eq!(exit["PRIORITY"], "6");
     let stamp: u128 = exit["CLI_GIT_AT_MS"].parse().expect("a number");
     assert!(
-        stamp >= before && stamp <= git_policy_cli::service_timing::wall_millis(),
+        stamp >= before && stamp <= git_policy_cli::service::service_timing::wall_millis(),
         "{stamp} against {before}"
     );
     assert!(
@@ -2830,7 +2833,7 @@ fn a_service_whose_error_is_a_file_keeps_its_exit_beside_the_journal_entry() {
     let without_the_stream: Vec<(&'static str, String)> = environment
         .into_iter()
         .filter(|(variable, _value)| {
-            return *variable != git_policy_cli::journald_native::STREAM_VARIABLE;
+            return *variable != git_policy_cli::service::journald_native::STREAM_VARIABLE;
         })
         .collect();
     let mut service: Held = spawn_service_with_environment(
@@ -2842,7 +2845,7 @@ fn a_service_whose_error_is_a_file_keeps_its_exit_beside_the_journal_entry() {
     );
     // The socket answers once the service binds it, and `ready` follows, so the file holds the service's own start before
     //  the stop, and what the control reads after it is the exit line beside the lines already there.
-    let prefix: &str = git_policy_cli::service_timing::LOG_PREFIX;
+    let prefix: &str = git_policy_cli::service::service_timing::LOG_PREFIX;
     let ready: String = format!("{prefix}ready");
     let before: String = log_until(&places.log, ready.as_str());
     assert!(
@@ -2910,10 +2913,10 @@ fn a_journal_that_is_gone_leaves_the_lines_on_standard_error_with_their_priority
     // The abstract name is free again once the stand-in and its reading thread are gone, so the service finds nobody to send to.
     drop(journal);
     environment.retain(|(variable, _)| {
-        return *variable != git_policy_cli::journald_native::TEST_SOCKET_VARIABLE;
+        return *variable != git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE;
     });
     environment.push((
-        git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
         format!("@cli-git-test-journal-nobody-{}", std::process::id()),
     ));
     let _service: Held = spawn_service_with_environment(
@@ -3040,12 +3043,12 @@ fn stopped_with_a_full_pipe(
             0
         );
         environment.push((
-            git_policy_cli::journald_native::STREAM_VARIABLE,
+            git_policy_cli::service::journald_native::STREAM_VARIABLE,
             format!("{}:{}", status.st_dev, status.st_ino),
         ));
         // Nobody listens there, so the handler's datagram fails and the line falls back to the pipe.
         environment.push((
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             format!("@cli-git-test-journal-nobody-{unique}"),
         ));
     }
@@ -3151,7 +3154,7 @@ fn commit_noticing(
         .env("CLI_GIT_WAIT_NOTICE_SECONDS", "1")
         .env("GIT_EDITOR", "/usr/bin/true");
     command.env(
-        git_policy_cli::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::commit::native_commit_waiting_notice::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     if slow_git {
@@ -3367,7 +3370,7 @@ fn a_warm_message_makes_the_running_service_compile_the_rules() {
     let git_dir: String = repo.join(".git").display().to_string();
     let line: String = format!(
         "{{\"type\":\"warm\",\"version\":{},\"gitDir\":{git_dir:?},\"repository\":{:?}}}\n",
-        git_policy_cli::service_protocol::PROTOCOL_VERSION,
+        git_policy_cli::service::service_protocol::PROTOCOL_VERSION,
         repo.display().to_string()
     );
     let mut connection =
@@ -3878,7 +3881,7 @@ fn a_commit_whose_look_at_the_processes_does_not_answer_gives_the_request_up_and
         a_process_that_looks_like_the_service(instance_argument(repo.as_path()).as_str());
     let held: HeldLook = HeldLook::named(&fixture, "the-look-is-held");
     let armed: [(&str, String); 1] = [(
-        git_policy_cli::service_warm_request_control_window::PARK_VARIABLE,
+        git_policy_cli::service::service_warm_request_control_window::PARK_VARIABLE,
         held.armed(),
     )];
     let refusal: Refusal = refusing_commit_with(
@@ -3983,7 +3986,7 @@ fn a_service_killed_between_the_look_and_the_connection_is_started_by_the_connec
     });
     let held: HeldLook = HeldLook::named(&fixture, "the-look-is-held");
     let armed: [(&str, String); 1] = [(
-        git_policy_cli::service_warm_request_control_window::PARK_VARIABLE,
+        git_policy_cli::service::service_warm_request_control_window::PARK_VARIABLE,
         held.armed(),
     )];
     let refusal: Refusal = std::thread::scope(|scope| {
@@ -4026,8 +4029,8 @@ fn a_service_killed_between_the_look_and_the_connection_is_started_by_the_connec
         line,
         format!(
             "{}\n",
-            git_policy_cli::service_protocol_encode_messages_to_lines::encode_client(
-                &git_policy_cli::service_protocol_messages_and_name_checks::ClientMessage::Warm {
+            git_policy_cli::service::service_protocol_encode_messages_to_lines::encode_client(
+                &git_policy_cli::service::service_protocol_messages_and_name_checks::ClientMessage::Warm {
                     git_dir: repo.join(".git"),
                     repository: repo.clone()
                 }
@@ -4103,11 +4106,11 @@ fn a_stand_in_ends_by_itself_when_the_process_that_held_its_input_is_gone() {
 enum StandInAnswer {
     /// Answer a commit with the failure code given,
     /// which is the answer a real service gives without landing anything.
-    Fail(git_policy_cli::service_protocol::FailureCode),
+    Fail(git_policy_cli::service::service_protocol::FailureCode),
     /// Answer a commit with that failure after waiting,
     /// so a control can send a signal into the wait and see whether the request is still the service's when it answers.
     FailAfter {
-        code: git_policy_cli::service_protocol::FailureCode,
+        code: git_policy_cli::service::service_protocol::FailureCode,
         after: Duration,
     },
     /// Answer a commit with nothing,
@@ -4187,10 +4190,12 @@ fn stand_in(
                 continue;
             };
             let _nonblocking = stream.set_nonblocking(false);
-            let mut greeting: String = git_policy_cli::service_protocol::encode_service(
-                &git_policy_cli::service_protocol::ServiceMessage::Welcome {
-                    version: git_policy_cli::service_protocol::PROTOCOL_VERSION,
-                    release: Some(String::from(git_policy_cli::service_protocol::RELEASE)),
+            let mut greeting: String = git_policy_cli::service::service_protocol::encode_service(
+                &git_policy_cli::service::service_protocol::ServiceMessage::Welcome {
+                    version: git_policy_cli::service::service_protocol::PROTOCOL_VERSION,
+                    release: Some(String::from(
+                        git_policy_cli::service::service_protocol::RELEASE,
+                    )),
                 },
             );
             greeting.push('\n');
@@ -4207,8 +4212,8 @@ fn stand_in(
                 let _written = std::fs::write(&marker, b"the stand-in read a commit");
                 match answer {
                     StandInAnswer::Fail(code) => {
-                        reply = git_policy_cli::service_protocol::encode_service(
-                            &git_policy_cli::service_protocol::ServiceMessage::Failed {
+                        reply = git_policy_cli::service::service_protocol::encode_service(
+                            &git_policy_cli::service::service_protocol::ServiceMessage::Failed {
                                 id: String::new(),
                                 code,
                                 cause: None,
@@ -4226,8 +4231,8 @@ fn stand_in(
                         std::thread::spawn(move || {
                             std::thread::sleep(after);
                             let mut answering: String =
-                                git_policy_cli::service_protocol::encode_service(
-                                    &git_policy_cli::service_protocol::ServiceMessage::Failed {
+                                git_policy_cli::service::service_protocol::encode_service(
+                                    &git_policy_cli::service::service_protocol::ServiceMessage::Failed {
                                         id: String::new(),
                                         code,
                                         cause: None,
@@ -4241,8 +4246,8 @@ fn stand_in(
                     StandInAnswer::Hold => keep = true,
                 }
             } else if line.contains("\"type\":\"withdraw\"") {
-                reply = git_policy_cli::service_protocol::encode_service(
-                    &git_policy_cli::service_protocol::ServiceMessage::Withdrawn {
+                reply = git_policy_cli::service::service_protocol::encode_service(
+                    &git_policy_cli::service::service_protocol::ServiceMessage::Withdrawn {
                         id: String::new(),
                     },
                 );
@@ -4283,7 +4288,7 @@ fn a_commit_the_service_answers_with_a_failure_states_what_the_answer_was() {
     let _stand_in: StandIn = stand_in(
         &places,
         &fixture.root.join("saw-commit"),
-        StandInAnswer::Fail(git_policy_cli::service_protocol::FailureCode::Rejected),
+        StandInAnswer::Fail(git_policy_cli::service::service_protocol::FailureCode::Rejected),
     );
     let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
     let served = commit_a(&fixture, &repo, runtime_for(name.as_str()).as_path());
@@ -4834,7 +4839,7 @@ fn shielded_and_answered(
         &places,
         saw.as_path(),
         StandInAnswer::FailAfter {
-            code: git_policy_cli::service_protocol::FailureCode::Rejected,
+            code: git_policy_cli::service::service_protocol::FailureCode::Rejected,
             after: Duration::from_millis(1_200),
         },
     );
@@ -4985,7 +4990,10 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
         "what was staged is still staged"
     );
     // Nothing is left for a restart to finish: the intents of the landing are gone.
-    let intents: String = format!(".{}", git_policy_cli::service_journal::OPEN_EXTENSION);
+    let intents: String = format!(
+        ".{}",
+        git_policy_cli::service::service_journal::OPEN_EXTENSION
+    );
     let left: Vec<String> = std::fs::read_dir(fixture.root.join("journal"))
         .map(|entries| {
             return entries

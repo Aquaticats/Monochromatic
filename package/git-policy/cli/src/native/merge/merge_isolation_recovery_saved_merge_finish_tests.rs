@@ -34,12 +34,12 @@ use super::readings::{
     judged_changes,
     snapshot,
 };
-use crate::merge_isolation_changes::file_identity;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_changes::file_identity;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes.
-use crate::merge_isolation_recovery_steps::install_entries;
-use crate::test_support::{
+use crate::merge::merge_isolation_recovery_steps::install_entries;
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -261,7 +261,7 @@ fn a_file_whose_name_is_at_the_file_systems_limit_is_taken_and_finished() {
     let (mut changes, mut judgements): (Vec<Change>, Vec<Judged>) = judged_changes(&world);
     let long: String = format!("{}.txt", "l".repeat(240));
     std::fs::write(world.repo.join(long.as_str()), b"old long\n").expect("a valid long file name");
-    let identity: Option<crate::merge_isolation_changes::FileIdentity> =
+    let identity: Option<crate::merge::merge_isolation_changes::FileIdentity> =
         file_identity(world.repo.join(long.as_str()).as_path());
     let old_oid: String = git_text(
         world.repo.as_path(),

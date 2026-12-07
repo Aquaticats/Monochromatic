@@ -36,7 +36,7 @@
 /// ```ts
 /// import { WhatMakesAPolicyCheckIncomplete, displayPath } from './dependent_version_content.ts';
 /// ```
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     WhatMakesAPolicyCheckIncomplete,
     display_path,
 };

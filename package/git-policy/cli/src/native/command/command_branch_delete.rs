@@ -14,19 +14,19 @@
 //! // branchDeletions(['-D', 'gone']) === ['gone']
 //! ```
 
-use crate::command_branch_table::{
+use crate::command::command_branch_table::{
     BRANCH_TABLE,
     DELETE,
     DELETE_FORCE,
     REMOTES,
 };
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     positional_tokens,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     ParsedOptions,
 };

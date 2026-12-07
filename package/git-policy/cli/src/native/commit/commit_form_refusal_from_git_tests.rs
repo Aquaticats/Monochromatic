@@ -199,7 +199,7 @@ fn a_message_named_dashdash_is_asked_as_a_dry_run_and_changes_nothing() {
     let repo: PathBuf = a_repository_with_a_staged_change("commit-question-dashdash");
     std::fs::write(repo.join("-i"), "dash-i\n").expect("file");
     git(repo.as_path(), &["add", "--", "-i"]);
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let before: (String, String, Vec<u8>, String) = (
         git_text(repo.as_path(), &["rev-parse", "HEAD"]),
         git_text(

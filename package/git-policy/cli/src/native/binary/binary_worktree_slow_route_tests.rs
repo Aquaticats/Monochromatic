@@ -73,7 +73,7 @@ fn add(
     return observe(
         wrapped(fixture)
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 format!("@cli-git-test-journal-nobody-{}", std::process::id()),
             )
             .current_dir(repo)
@@ -210,7 +210,8 @@ fn a_snapshot_and_a_failed_add_print_no_slow_route_line() {
         stderr_of(&snapshotted)
     );
     assert!(
-        stderr_of(&snapshotted).contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        stderr_of(&snapshotted)
+            .contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "positive control: a snapshot served it: {}",
         stderr_of(&snapshotted)
     );
@@ -251,7 +252,7 @@ fn the_journal_receives_the_slow_route_entry_even_when_quiet() {
     let created: Observed = observe(
         wrapped(&fixture)
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(linked.as_path())

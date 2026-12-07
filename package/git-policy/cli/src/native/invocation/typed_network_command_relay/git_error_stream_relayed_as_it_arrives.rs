@@ -44,10 +44,10 @@ use std::process::{
     Stdio,
 };
 // What: How the child ended, with the exit-code mapping the wrapper's exit uses.
-use crate::forwarding::ChildOutcome;
+use crate::invocation::forwarding::ChildOutcome;
 // What: The guard whose handlers a started child is published to, and the token that points them at it.
-use crate::signal_relay::SignalGuard;
-use crate::signal_relay_relayed_child::RelayedChild;
+use crate::process::signal_relay::SignalGuard;
+use crate::process::signal_relay_relayed_child::RelayedChild;
 // What: The three readings this file's halves are finished by: the terminal the child writes to, the bytes relayed from it, and
 //       the descriptor flags the relay needs.
 // Why:  The wait, the terminal and the copy each keep their own file under the package's length limit (`rust/max-lines`).
@@ -283,7 +283,7 @@ pub fn start_relaying(
         // (await spawnRetrying(command), undefined)
         // ```
         None => (
-            crate::start_retry::RetryStart::spawn_retrying(&mut command)?,
+            crate::push::start_retry::RetryStart::spawn_retrying(&mut command)?,
             None,
         ),
     };
@@ -469,7 +469,7 @@ fn finish(
     // ```ts
     // const outcome = status.code() !== null ? { exited: status.code() } : { signaled: status.signal() };
     // ```
-    let outcome: ChildOutcome = crate::forwarding::outcome_of(status);
+    let outcome: ChildOutcome = crate::invocation::forwarding::outcome_of(status);
     // What: `Ok(..)` is the success variant of the result, carrying what the caller reads.
     // Why:  A non-zero Git status is Git's answer and not an error of this function.
     //

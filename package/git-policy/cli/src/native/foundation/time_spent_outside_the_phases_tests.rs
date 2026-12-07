@@ -74,7 +74,7 @@ impl Write for Slow {
 /// and one that never finished is counted apart.
 #[test]
 fn every_removal_adds_its_span_and_an_unfinished_one_is_counted() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "every_removal_adds_its_span_and_an_unfinished_one_is_counted",
         || {
@@ -97,7 +97,7 @@ fn every_removal_adds_its_span_and_an_unfinished_one_is_counted() {
 /// and the bytes still reach the stream underneath.
 #[test]
 fn a_write_and_a_flush_add_the_time_they_took() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_write_and_a_flush_add_the_time_they_took",
         || {
@@ -123,7 +123,7 @@ fn a_write_and_a_flush_add_the_time_they_took() {
 /// A span the counter cannot hold is held at its end instead of wrapping around it.
 #[test]
 fn a_span_larger_than_the_counter_is_held_at_its_end() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_span_larger_than_the_counter_is_held_at_its_end",
         || {

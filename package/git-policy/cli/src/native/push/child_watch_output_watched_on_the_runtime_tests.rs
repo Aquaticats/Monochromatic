@@ -7,8 +7,8 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::output_capture::STEP_OUTPUT_LIMIT;
-use crate::test_support::{
+use crate::process::output_capture::STEP_OUTPUT_LIMIT;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -22,7 +22,10 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return crate::transaction_git::watch_terms_of(crate::child_class::ChildClass::Object, false);
+    return crate::transaction::transaction_git::watch_terms_of(
+        crate::push::child_class::ChildClass::Object,
+        false,
+    );
 }
 
 /// A shell command line as a command with no input.
@@ -48,8 +51,8 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
     let line: String = format!(
         "head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' a; head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' b >&2; exit 3"
     );
-    let bound: StepBound = StepBound::EndAt(crate::wait_ceilings::OBJECT_STEP_CEILING);
-    let output: Output = crate::lazy_runtime::run_on_runtime(async {
+    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let output: Output = crate::foundation::lazy_runtime::run_on_runtime(async {
         return output_watched_within_for_a_stop_awaiting(
             &mut shell(line.as_str()),
             "a loud step",
@@ -92,9 +95,9 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
 ///  one it claims.
 #[test]
 fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
-    let bound: StepBound = StepBound::EndAt(crate::wait_ceilings::OBJECT_STEP_CEILING);
-    let refused: std::io::Result<Output> = crate::lazy_runtime::run_on_runtime(async {
-        return crate::child_watch_one_shot_run::output_watched_within_for_a_stop(
+    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let refused: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
+        return crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
             &mut shell("exit 0"),
             "a step",
             "a step",
@@ -118,7 +121,7 @@ fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
 ///  into the captured files.
 #[test]
 fn a_step_that_is_never_ended_is_awaited_to_its_own_end() {
-    let output: Output = crate::lazy_runtime::run_on_runtime(async {
+    let output: Output = crate::foundation::lazy_runtime::run_on_runtime(async {
         return output_watched_within_for_a_stop_awaiting(
             &mut shell("printf landed; exit 0"),
             "a landing step",
@@ -142,18 +145,19 @@ fn a_step_that_is_never_ended_is_awaited_to_its_own_end() {
 ///  the end of the output.
 ///  The table `/proc/self/fd` lists is every thread's,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's thread opens or closes a descriptor beside the count
 /// (issue 6511).
 #[test]
 fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_awaited_on_the_runtime_leaves_no_descriptor_open",
         || {
-            let bound: StepBound = StepBound::EndAt(crate::wait_ceilings::OBJECT_STEP_CEILING);
+            let bound: StepBound =
+                StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
-            crate::lazy_runtime::run_on_runtime(async {
+            crate::foundation::lazy_runtime::run_on_runtime(async {
                 return output_watched_within_for_a_stop_awaiting(
                     &mut shell("exit 0"),
                     "the warm-up",
@@ -170,7 +174,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
             .expect("the warm-up ran");
             let before: usize = open_descriptors();
             for _run in 0..2 {
-                let output: Output = crate::lazy_runtime::run_on_runtime(async {
+                let output: Output = crate::foundation::lazy_runtime::run_on_runtime(async {
                     return output_watched_within_for_a_stop_awaiting(
                         &mut shell("exit 0"),
                         "a dull step",
@@ -206,11 +210,11 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
 fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
     let root: PathBuf = fixture("child-watch-awaiting-unstartable");
     let marker: PathBuf = root.join("started");
-    let bound: StepBound = StepBound::EndAt(crate::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
     let line: String = format!("touch '{}'", marker.display());
     let mut command: Command = Command::new("/bin/sh");
     command.arg("-c").arg(line.as_str()).stdin(Stdio::null());
-    let refused: std::io::Result<Output> = crate::lazy_runtime::run_on_runtime(async {
+    let refused: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
         return output_watched_within_for_a_stop_awaiting(
             &mut command,
             "a step on a temporary directory",
@@ -285,7 +289,7 @@ async fn a_step_left_running_released_and_collected(
         .parse()
         .expect("a process number");
     // The start time proves which process the number names, so a number that passed to another one is not read as the step.
-    let started: u64 = crate::process_tree::use_of(pid)
+    let started: u64 = crate::process::process_tree::use_of(pid)
         .expect("the step runs as it waits")
         .started;
     // The step ends now, and whoever was given it must collect that end.
@@ -293,7 +297,7 @@ async fn a_step_left_running_released_and_collected(
     let mut collected: bool = false;
     let mut looked: u32 = 0;
     while !collected && looked < 500 {
-        match crate::process_tree::use_of(pid) {
+        match crate::process::process_tree::use_of(pid) {
             // The step is gone, or its number names a process that started later: this one's end was collected.
             None => collected = true,
             Some(seen) if seen.started != started => collected = true,
@@ -327,37 +331,39 @@ async fn a_step_left_running_released_and_collected(
 ///  (`a_control_stands_in_for_a_late_runtime`).
 ///  The stand-in that makes `built_flavor` answer a late build belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control reads the flavour it stands in for
 /// (issue 6511).
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_on_the_runtime_is_collected_where_the_build_of_the_runtime_was_late() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_left_running_on_the_runtime_is_collected_where_the_build_of_the_runtime_was_late",
         || {
-            let late: crate::lazy_runtime::LateRuntimeForTheControl =
-                crate::lazy_runtime::a_control_stands_in_for_a_late_runtime();
+            let late: crate::foundation::lazy_runtime::LateRuntimeForTheControl =
+                crate::foundation::lazy_runtime::a_control_stands_in_for_a_late_runtime();
             assert!(
                 matches!(
-                    crate::lazy_runtime::built_flavor(),
-                    Some(crate::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline)
+                    crate::foundation::lazy_runtime::built_flavor(),
+                    Some(crate::foundation::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline)
                 ),
                 "the control stands in for a build that missed its deadline"
             );
             assert!(
-                crate::lazy_runtime::tasks_can_run(),
+                crate::foundation::lazy_runtime::tasks_can_run(),
                 "the runtime this process built can run a task, so the late build has workers"
             );
             let (failure, collected): (std::io::Error, bool) =
-                crate::lazy_runtime::run_on_runtime(a_step_left_running_released_and_collected(
-                    "child-watch-late-runtime",
-                    StepBound::LeaveRunning {
-                        after: Duration::from_millis(300),
-                        extra: Duration::from_millis(200),
-                    },
-                ))
+                crate::foundation::lazy_runtime::run_on_runtime(
+                    a_step_left_running_released_and_collected(
+                        "child-watch-late-runtime",
+                        StepBound::LeaveRunning {
+                            after: Duration::from_millis(300),
+                            extra: Duration::from_millis(200),
+                        },
+                    ),
+                )
                 .expect("the runtime");
             drop(late);
             assert!(
@@ -384,30 +390,32 @@ fn a_step_left_running_on_the_runtime_is_collected_where_the_build_of_the_runtim
 /// at the branch this control takes).
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's watcher is refused with it
 /// (issue 6511).
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_where_no_task_can_run_is_collected_by_a_reaper() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_left_running_where_no_task_can_run_is_collected_by_a_reaper",
         || {
-            let refused: crate::lazy_runtime::RefusalForTheControl =
-                crate::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
+                crate::foundation::lazy_runtime::a_control_refuses_every_task();
             assert!(
-                !crate::lazy_runtime::tasks_can_run(),
+                !crate::foundation::lazy_runtime::tasks_can_run(),
                 "the control stands in for a system that can run no task of this process"
             );
             let (failure, collected): (std::io::Error, bool) =
-                crate::lazy_runtime::run_on_runtime(a_step_left_running_released_and_collected(
-                    "child-watch-no-task-to-wait",
-                    StepBound::LeaveRunning {
-                        after: Duration::from_millis(300),
-                        extra: Duration::from_millis(200),
-                    },
-                ))
+                crate::foundation::lazy_runtime::run_on_runtime(
+                    a_step_left_running_released_and_collected(
+                        "child-watch-no-task-to-wait",
+                        StepBound::LeaveRunning {
+                            after: Duration::from_millis(300),
+                            extra: Duration::from_millis(200),
+                        },
+                    ),
+                )
                 .expect("the runtime");
             drop(refused);
             assert!(

@@ -17,14 +17,15 @@
 //! keptEntryOf(journal, now) // { name, reason, forAReader } or undefined
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::push_retry::PLAN_DIRECTORY;
-use crate::service_claim_watch::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_watch::{
     WATCH_DIRECTORY,
     WatchedRepositories,
     watched_repositories,
 };
-use crate::service_journal::{
+use crate::landing::service_rules_precompile::is_the_remembered_repository;
+use crate::push::push_retry::PLAN_DIRECTORY;
+use crate::service::service_journal::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,
     DONE_EXTENSION,
@@ -34,12 +35,11 @@ use crate::service_journal::{
     START_EXTENSION,
     TEMPORARY_EXTENSION,
 };
-use crate::service_journal_record_age::{
+use crate::service::service_journal_record_age::{
     a_client_may_still_read,
     a_client_may_still_read_finished_batch,
     modified_time_of,
 };
-use crate::service_rules_precompile::is_the_remembered_repository;
 use std::path::{
     Path,
     PathBuf,

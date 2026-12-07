@@ -16,7 +16,7 @@
 //! const sizes = parseSizes(output.stdout);
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,

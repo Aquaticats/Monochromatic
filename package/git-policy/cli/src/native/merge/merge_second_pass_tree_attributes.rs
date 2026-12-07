@@ -20,20 +20,20 @@
 //! const source = await mergeAttributeSource(tree, conflicts, probe); // 'invocation' | 'unknown' | { tree }
 //! ```
 
-use crate::child_environment::environment_value;
-use crate::diagnostic_log::debug;
-use crate::merge_second_pass::{
+use crate::foundation::diagnostic_log::debug;
+use crate::invocation::child_environment::environment_value;
+use crate::merge::merge_second_pass::{
     AttributeSource,
     Conflict,
     GitRunner,
     is_attributes_path,
 };
-use crate::repo_read_config_list::{
+use crate::repo_read::repo_read_config_list::{
     canonical_key,
     list_config,
 };
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_layout::read_layout_after_success_with;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_layout::read_layout_after_success_with;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -83,7 +83,7 @@ pub struct AttributeProbe<'a> {
 async fn configured_attribute_tree(probe: &AttributeProbe<'_>) -> Option<Option<String>> {
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         probe.variables,
-        crate::git_system_config::system_default_for(probe.variables),
+        crate::repo_read::git_system_config::system_default_for(probe.variables),
     );
     let listed = match read_layout_after_success_with(probe.directory, probe.variables, &scope) {
         Some(layout) => list_config(
@@ -362,10 +362,12 @@ pub fn attribute_tree_variables_on_the_runtime(
     tip: &str,
     probe: &AttributeProbe<'_>,
 ) -> Vec<(OsString, OsString)> {
-    return match crate::lazy_runtime::run_on_runtime(attribute_tree_variables(tip, probe)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(attribute_tree_variables(
+        tip, probe,
+    )) {
         Ok(found) => found,
         Err(refusal) => {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!("the attribute tree could not be read, so none is named: {refusal}")
                     .as_str(),

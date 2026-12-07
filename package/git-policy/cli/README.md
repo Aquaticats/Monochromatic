@@ -11320,18 +11320,15 @@ each with its sidecar test file.
 #### How a module is reached
 
 - `lib.rs` is the map.
-  It declares each folder (`pub mod command;`) and re-exports the folder's modules with a glob (`pub use command::*;`).
+  It declares each folder (`pub mod command;`) and re-exports nothing.
 - Each folder's `mod.rs` declares the modules inside it with one documented line each.
-- The glob re-export keeps every module at its old path,
-  so `crate::command_options` and
-  `git_policy_cli::command_options` still resolve.
-  The fuzz crate,
-  the executable and the integration tests name modules that way and needed no change.
-- A glob re-export loses to an item written in `lib.rs`,
-  so no folder may share its name with a module.
+- A path names the folder and then the module,
+  as `crate::command::command_options` does.
+- From another crate the same module is `git_policy_cli::command::command_options`.
+  The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
   not the crate root.
-  Write `use crate::module_name` to reach a module of another folder.
+  Write `use crate::folder::module_name` to reach a module of another folder.
 - Library test names now start with the folder:
   `command::command_options::tests::name`.
   The integration test roots (`native_binary`,

@@ -10,12 +10,12 @@ use super::tests::{
     index_behind,
 };
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     git_context,
     git_output,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::PathBuf;
 
 /// What:
@@ -69,7 +69,7 @@ fn the_awaited_reset_installs_what_the_synchronous_one_installs() {
         "the index starts behind the commit"
     );
     let awaited: Result<(), FailureCode> =
-        crate::lazy_runtime::run_on_runtime(reset_entries_awaiting(
+        crate::foundation::lazy_runtime::run_on_runtime(reset_entries_awaiting(
             &git_context(),
             awaited_repo.as_path(),
             Some(awaited_repo.join(".git/index").as_path()),
@@ -121,12 +121,9 @@ fn the_awaited_derived_names_are_the_ones_the_synchronous_face_reads() {
         let synchronous: Vec<u8> =
             derived_names(&git_context(), repo.as_path(), old, second.as_str())
                 .expect("the names the batch changed");
-        let awaited: Vec<u8> = crate::lazy_runtime::run_on_runtime(derived_names_awaiting(
-            &git_context(),
-            repo.as_path(),
-            old,
-            second.as_str(),
-        ))
+        let awaited: Vec<u8> = crate::foundation::lazy_runtime::run_on_runtime(
+            derived_names_awaiting(&git_context(), repo.as_path(), old, second.as_str()),
+        )
         .expect("the runtime")
         .expect("the names the batch changed");
         assert_eq!(
@@ -167,7 +164,7 @@ fn a_refused_reset_is_classified_as_the_synchronous_face_classifies_it() {
         names.as_slice(),
     );
     let awaited: Result<(), FailureCode> =
-        crate::lazy_runtime::run_on_runtime(reset_entries_awaiting(
+        crate::foundation::lazy_runtime::run_on_runtime(reset_entries_awaiting(
             &context,
             repo.as_path(),
             Some(repo.join(".git/index").as_path()),

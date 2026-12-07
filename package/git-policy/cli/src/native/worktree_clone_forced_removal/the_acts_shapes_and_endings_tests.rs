@@ -47,15 +47,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::journald_native::{
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::service::journald_native::{
     CLIENT_IDENTIFIER,
     Priority,
     TEST_SOCKET_VARIABLE,
-};
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::test_support::{
-    fixture,
-    spawn_owned,
 };
 use crate::testing::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
@@ -66,6 +62,10 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_socket_of_the_entry,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::{
+    fixture,
+    spawn_owned,
+};
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;

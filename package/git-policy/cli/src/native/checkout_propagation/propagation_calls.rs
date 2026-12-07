@@ -31,7 +31,7 @@ use crate::checkout_propagation::mount_descriptor_read::{
     MountReadFailure,
     read_the_mount,
 };
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_file,
 };

@@ -26,15 +26,15 @@
 //! const mark = markRulesText(command, identity); await runGit(); mark?.askIfChanged();
 //! ```
 
-use crate::config_file::load_repository_config;
-use crate::forwarded_command::ResolvedCommand;
-use crate::plain_file::{
+use crate::candidate::scanner_selection::rules_source;
+use crate::config::config_file::load_repository_config;
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file_through_links,
 };
-use crate::scanner_selection::rules_source;
-use crate::service_warm_request::ask_running_service_to_warm;
-use crate::worktree_identity::{
+use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::service::service_warm_request::ask_running_service_to_warm;
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     git_directory,
     worktree_root,

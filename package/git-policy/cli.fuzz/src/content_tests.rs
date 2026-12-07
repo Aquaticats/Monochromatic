@@ -22,17 +22,17 @@ use super::{
     generated_text,
     render_stage_records,
 };
-use git_policy_cli::candidate_error::CandidateFailure;
-use git_policy_cli::candidate_stage::{
+use git_policy_cli::candidate::candidate_error::CandidateFailure;
+use git_policy_cli::candidate::candidate_stage::{
     StageRecord,
     parse_stage_records,
     staged_delta,
 };
-use git_policy_cli::config_rules_file::{
+use git_policy_cli::config::config_rules_file::{
     RulesFileRefusal,
     check_rules_file,
 };
-use git_policy_cli::policy_final_newline::normalized_final_newline;
+use git_policy_cli::policy::policy_final_newline::normalized_final_newline;
 
 /// Every input of two bytes,
 ///  then a sample of longer ones,
@@ -131,7 +131,7 @@ fn holds_path(
 }
 
 /// The pathname of a changed path.
-fn changed_path(path: git_policy_cli::candidate_stage::ChangedPath) -> Vec<u8> {
+fn changed_path(path: git_policy_cli::candidate::candidate_stage::ChangedPath) -> Vec<u8> {
     return path.path;
 }
 

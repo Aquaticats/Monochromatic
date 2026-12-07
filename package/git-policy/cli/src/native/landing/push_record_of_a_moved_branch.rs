@@ -24,21 +24,21 @@
 //! const record = pushRecordItem(repo, gitDir, 'refs/heads/main', tip, parent); enqueueWaitingForItsPrograms(workDir, record, thisProcess()); await wake({ pushPrograms: [[record.id, programsOfThisProcess()]] });
 //! ```
 
-use crate::iso_time::now_iso;
-use crate::push_record_waiting_for_its_programs::this_process;
-use crate::service_client::wake;
-use crate::service_handoff::{
+use crate::foundation::iso_time::now_iso;
+use crate::landing::push_record_waiting_for_its_programs::this_process;
+use crate::landing::service_handoff::{
     ServiceHandoff,
     unqueued_branch_note,
 };
-use crate::service_messages::ClientFailure;
-use crate::service_messages_of_a_work_that_was_not_handed_over::not_handed_over;
-use crate::service_work::work_directory;
-use crate::work_item::{
+use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_of_a_work_that_was_not_handed_over::not_handed_over;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
     enqueue_waiting_for_its_programs,
 };
+use crate::service::service_client::wake;
 use std::io::Write;
 
 /// What:
@@ -77,7 +77,8 @@ pub(crate) fn push_record_item(
         parent: parent.to_string(),
         created: now_iso(),
         tries: 0,
-        transport: crate::service_push_programs_held_in_memory::of_this_process().transport,
+        transport: crate::service::service_push_programs_held_in_memory::of_this_process()
+            .transport,
     };
 }
 
@@ -110,7 +111,7 @@ pub(crate) fn push_record_item(
 pub fn write_push_record(
     repository: &std::path::Path,
     git_dir: &std::path::Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     tip: &str,
     parent: &str,
 ) -> Result<Option<String>, ClientFailure> {
@@ -119,7 +120,7 @@ pub fn write_push_record(
     let Some(name) = reference.text() else {
         return Ok(None);
     };
-    let item: WorkItem = crate::push_record_of_a_moved_branch::push_record_item(
+    let item: WorkItem = crate::landing::push_record_of_a_moved_branch::push_record_item(
         repository, git_dir, name, tip, parent,
     );
     let id: String = item.id();
@@ -169,11 +170,11 @@ pub fn hand_over_push(
     //  in its memory alone (`service_push_programs_held_in_memory`).
     let programs: Vec<(
         String,
-        crate::service_push_programs_held_in_memory::PushPrograms,
+        crate::service::service_push_programs_held_in_memory::PushPrograms,
     )> = match record {
         Some(id) => vec![(
             id,
-            crate::service_push_programs_held_in_memory::of_this_process(),
+            crate::service::service_push_programs_held_in_memory::of_this_process(),
         )],
         None => Vec::new(),
     };

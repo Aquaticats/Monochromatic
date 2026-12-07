@@ -33,12 +33,12 @@ use super::the_machines_pool_answers::TheMachinesPool;
 use super::the_route_places::TheRoutePlaces;
 /// The device's facts,
 /// with the path a finding names.
-use crate::doctor_zfs_route::zfs_checks::DeviceFacts;
+use crate::health::doctor_zfs_route::zfs_checks::DeviceFacts;
 /// The pool's name and what a read of the pool itself answered.
-use crate::doctor_zfs_route::zfs_checks::PoolFacts;
+use crate::health::doctor_zfs_route::zfs_checks::PoolFacts;
 /// What one dataset's read answered,
 /// which the pool's own identity is read through.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The three names the route's layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 

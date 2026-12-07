@@ -17,8 +17,10 @@
 
 use super::super::probe_arms::ProbeStep;
 use super::super::probe_fingerprint::ProbeFingerprint;
-use super::super::probe_report::ProbeReport;
-use super::super::probe_report::ProbeVerdict;
+use super::super::probe_report::{
+    ProbeReport,
+    ProbeVerdict,
+};
 use super::super::probe_status_line::StepLine;
 use super::{
     ProbeRecord,

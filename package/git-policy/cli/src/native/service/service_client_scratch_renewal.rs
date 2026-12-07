@@ -10,7 +10,7 @@
 //! if (settings.keepFresh && (lastRenewed === undefined || elapsed(lastRenewed) >= settings.keepFresh.every)) { renew(settings.keepFresh.path); lastRenewed = now(); }
 //! ```
 
-use crate::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_settings_and_watches::ClientConfig;
 use std::time::Instant;
 /// What:
 ///  Renews the modification time of the command's scratch directory when it is due:
@@ -37,7 +37,7 @@ pub(crate) fn renew_scratch(
         None => true,
     };
     if due {
-        crate::scratch_location::renew(fresh.path.as_path());
+        crate::foundation::scratch_location::renew(fresh.path.as_path());
         *last_renewed = Some(Instant::now());
     }
 }

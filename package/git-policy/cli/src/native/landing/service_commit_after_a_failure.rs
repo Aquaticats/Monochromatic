@@ -20,27 +20,27 @@
 //! return answerAfterFailure({ failure, sent, ready, invocation, ... }) // the commit the journal names, or the failure's own words
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::policy_events::PolicyEvent;
-use crate::service_amend_replayed::AmendedCommit;
-use crate::service_client::ClientConfig;
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
-use crate::service_commit_looking_for_what_landed::journal_of_request;
-use crate::service_landed_aftermath::ServiceCommit;
-use crate::service_landed_aftermath::{
+use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_commit_looking_for_what_landed::journal_of_request;
+use crate::landing::service_landed_aftermath::ServiceCommit;
+use crate::landing::service_landed_aftermath::{
     LandedAftermath,
     after_a_silent_or_failed_service,
 };
-use crate::service_messages::ClientFailure;
-use crate::service_prepare::{
+use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::CommitRequest;
-use crate::service_pruned::the_objects_it_names_are_gone;
+use crate::landing::service_pruned::the_objects_it_names_are_gone;
+use crate::policy::policy_events::PolicyEvent;
+use crate::service::service_client::ClientConfig;
+use crate::service::service_protocol::CommitRequest;
 use std::path::{
     Path,
     PathBuf,
@@ -91,7 +91,7 @@ pub(crate) struct FailedAttempt<'a> {
 /// throw new TransactionStop(render(ClientFailure.ContentPruned))
 /// ```
 pub(crate) fn content_was_pruned() -> TransactionStop {
-    return crate::commit_transaction::client_stop(ClientFailure::ContentPruned);
+    return crate::commit::commit_transaction::client_stop(ClientFailure::ContentPruned);
 }
 
 /// What:
@@ -128,7 +128,7 @@ pub(crate) fn answer_after_a_failure(
             cause,
         } => ClientFailure::Unavailable {
             built: Some(
-                crate::service_commit_requests_and_landing_report::abbreviated_name(
+                crate::landing::service_commit_requests_and_landing_report::abbreviated_name(
                     attempt.invocation,
                     attempt.native_inputs,
                     commit.as_str(),

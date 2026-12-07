@@ -31,7 +31,7 @@
 /// ```ts
 /// import { signalProbe } from './process_identity.js';
 /// ```
-use crate::process_identity::signal_probe;
+use crate::process::process_identity::signal_probe;
 /// What:
 ///  `connect` makes one connection within its own ceiling,
 ///  `listen` reads one greeting line,
@@ -44,7 +44,7 @@ use crate::process_identity::signal_probe;
 /// ```ts
 /// import { connect, listen, Heard } from './service_client_listen_and_ask_to_retire.js';
 /// ```
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     connect,
     listen,
@@ -61,7 +61,7 @@ use crate::service_client_listen_and_ask_to_retire::{
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 /// What:
 ///  `BufReader` reads a stream's lines through a buffer,
 ///  and `UnixStream` is one connection to a socket file.
@@ -181,7 +181,7 @@ pub(crate) fn answered(address: &Bind) -> bool {
     let mut reader: BufReader<std::os::unix::net::UnixStream> = BufReader::new(stream);
     return matches!(
         listen(&mut reader),
-        Heard::Message(crate::service_protocol::ServiceMessage::Welcome { .. })
+        Heard::Message(crate::service::service_protocol::ServiceMessage::Welcome { .. })
     );
 }
 

@@ -31,8 +31,8 @@ use super::support::{
     repository,
     start_fixture_service,
 };
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     WorkItem,
     WorkKind,
     enqueue,

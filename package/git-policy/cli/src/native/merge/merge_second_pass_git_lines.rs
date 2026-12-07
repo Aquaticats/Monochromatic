@@ -35,14 +35,14 @@
 //! ```
 
 /// The conflicted file one candidate is asked about.
-use crate::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_conflicts::Conflict;
 /// How the pass starts Git,
 /// and what a start answers.
-use crate::merge_second_pass_git_runner::{
+use crate::merge::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
 };
-use crate::merge_second_pass_line_regions::{
+use crate::merge::merge_second_pass_line_regions::{
     Cut,
     MarkerLabels,
     Region,
@@ -50,8 +50,8 @@ use crate::merge_second_pass_line_regions::{
 };
 /// Where a line sits in one stage,
 /// and the lines counted between two places.
-use crate::merge_second_pass_stage_line_places::lines_between;
-use crate::word_merge::{
+use crate::merge::merge_second_pass_stage_line_places::lines_between;
+use crate::merge::word_merge::{
     LineSpan,
     MergedPart,
     WordMerge,
@@ -108,7 +108,7 @@ pub(super) async fn merge_with_git_lines(
     // The labels are made unguessable for every merge, because Git does not escape the markers it writes: a line of the
     // file that looks like a marker of its own cannot be told from a region by the count alone, and Git's status stops
     // counting at `CONFLICT_STATUS_CEILING`.
-    let nonce: String = match crate::random_id::random_uuid() {
+    let nonce: String = match crate::foundation::random_id::random_uuid() {
         Ok(made) => made,
         Err(error) => {
             return Err(format!(

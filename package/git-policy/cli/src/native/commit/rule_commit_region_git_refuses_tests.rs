@@ -16,7 +16,7 @@ use super::{
     GitRefusedForm,
     form_git_refuses,
 };
-use crate::command_commit::{
+use crate::command::command_commit::{
     CommitRegion,
     FixupKind,
 };
@@ -37,7 +37,7 @@ fn quiet() -> CommitRegion {
         pathspec_from_file: None,
         pathspec_file_nul: false,
         pathspecs: Vec::new(),
-        wrapper: crate::command_options_query::WrapperFlags {
+        wrapper: crate::command::command_options_query::WrapperFlags {
             escape: Vec::new(),
             other: Vec::new(),
         },
@@ -140,7 +140,7 @@ fn rewording_refuses_a_path_or_a_selection_and_the_other_fixups_do_not() {
 #[test]
 fn a_pathspec_file_refuses_paths_all_and_interactive_and_accepts_itself() {
     let mut with_paths: CommitRegion = naming_a_path();
-    with_paths.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
+    with_paths.pathspec_from_file = Some(crate::command::command_options::OptionValue::Detached {
         token: 1,
     });
     assert_eq!(
@@ -149,7 +149,7 @@ fn a_pathspec_file_refuses_paths_all_and_interactive_and_accepts_itself() {
     );
 
     let mut with_all: CommitRegion = quiet();
-    with_all.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
+    with_all.pathspec_from_file = Some(crate::command::command_options::OptionValue::Detached {
         token: 1,
     });
     with_all.all = true;
@@ -159,9 +159,10 @@ fn a_pathspec_file_refuses_paths_all_and_interactive_and_accepts_itself() {
     );
 
     let mut with_interactive: CommitRegion = quiet();
-    with_interactive.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
-        token: 1,
-    });
+    with_interactive.pathspec_from_file =
+        Some(crate::command::command_options::OptionValue::Detached {
+            token: 1,
+        });
     with_interactive.interactive = true;
     assert_eq!(
         form_git_refuses(&with_interactive),
@@ -169,7 +170,7 @@ fn a_pathspec_file_refuses_paths_all_and_interactive_and_accepts_itself() {
     );
 
     let mut alone: CommitRegion = quiet();
-    alone.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
+    alone.pathspec_from_file = Some(crate::command::command_options::OptionValue::Detached {
         token: 1,
     });
     assert_eq!(form_git_refuses(&alone), None);
@@ -199,9 +200,10 @@ fn all_with_a_path_and_a_nul_file_alone_are_refused() {
 
     let mut nul_with_file: CommitRegion = quiet();
     nul_with_file.pathspec_file_nul = true;
-    nul_with_file.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
-        token: 1,
-    });
+    nul_with_file.pathspec_from_file =
+        Some(crate::command::command_options::OptionValue::Detached {
+            token: 1,
+        });
     assert_eq!(form_git_refuses(&nul_with_file), None);
 }
 
@@ -252,7 +254,7 @@ fn a_pathless_selection_is_refused_except_where_git_allows_an_empty_change() {
     // With a pathspec file the count of paths is Git's to read, so this file stays silent.
     let mut from_file: CommitRegion = quiet();
     from_file.only = Some(true);
-    from_file.pathspec_from_file = Some(crate::command_options::OptionValue::Detached {
+    from_file.pathspec_from_file = Some(crate::command::command_options::OptionValue::Detached {
         token: 1,
     });
     assert_eq!(form_git_refuses(&from_file), None);

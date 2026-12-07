@@ -20,9 +20,9 @@
 //! ```
 
 /// Bounded no-follow reading of a regular file.
-use crate::private_storage::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 /// The ref storage backend and the symbolic `HEAD` answer.
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     RefFormat,
     SymbolicHead,
 };
@@ -242,9 +242,9 @@ pub fn read_symbolic_head(layout: &RefFilesLayout<'_>) -> Option<SymbolicHead> {
     let line: &str = text.strip_suffix('\n')?;
     if let Some(name) = line.strip_prefix("ref: ") {
         if is_plain_branch_name(name) && loose_branch_is_plain(layout, name, length) {
-            return Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-                name,
-            )));
+            return Some(SymbolicHead::Branch(
+                crate::foundation::ref_name::RefName::from_text(name),
+            ));
         }
         return None;
     }

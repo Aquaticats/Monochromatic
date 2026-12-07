@@ -17,49 +17,15 @@
 //! // recordEscapeUse(checks); showPushFailures(stripped, checks); snapshotBeforeWorktreeRemoval(stripped, checks); prepareManualPush(...)
 //! ```
 
-use crate::auto_push_single_flight::PushGit;
-/// The questions about a branch's history that decide whether a verdict holds it back,
-/// and the lines a command prints from the answers.
-use crate::blocked_commit_questions::{
-    ContextHistory,
-    held_back_lines,
-};
 /// `git add` asks for what it would stage.
-use crate::candidate_prediction::CandidateRequest;
-use crate::child_environment::environment_with_overlay;
-use crate::discard_audit::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
+use crate::conflict::discard_audit::{
     AuditOutcome,
     record_audit_with_facts,
 };
 /// The form word an audit line carries.
-use crate::discard_audit_record::DecidedForm;
-/// The expansion an alias names,
-///  which the guard decided on.
-use crate::guarded_forwarded_command::GuardedForwarded;
-use crate::held_push_commit_on_the_remote::GitRemoteRecord;
-use crate::landed_summary::short_name;
-use crate::manual_push_cause::ManualPushCause;
-use crate::manual_push_lifecycle::manual_push_scope_with_destination;
-/// The two forms that are recorded and never refused.
-use crate::policy_audited::record_audited;
-use crate::policy_checks::ShippedChecks;
-/// The guarded decision about the command Git will run,
-///  resolved once with the guard and the transforms.
-use crate::policy_checks::guarded_forwarded;
-/// What the command offers its content policies.
-use crate::policy_content::LifecycleContent;
-use crate::policy_registry::PolicyId;
-use crate::push_failure_notice::{
-    CommitNamer,
-    Notice,
-    ORPHAN_NOTICE_DIRECTORY,
-    is_machine_read,
-    notice_directory,
-    orphaned_push_failures,
-    push_failures_for,
-};
-use crate::repository_facts::RepositoryFacts;
-use crate::rule_linked_worktree::LinkedWorktreeDecision;
+use crate::conflict::discard_audit_record::DecidedForm;
 /// Standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
 /// Why:
@@ -75,17 +41,51 @@ use crate::rule_linked_worktree::LinkedWorktreeDecision;
 /// ```ts
 /// const notices = new StandardErrorOffTheCallingThread();
 /// ```
-use crate::standard_error_off_the_calling_thread::{
+use crate::foundation::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_identity::{
+use crate::invocation::child_environment::environment_with_overlay;
+/// The expansion an alias names,
+///  which the guard decided on.
+use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::landing::held_push_commit_on_the_remote::GitRemoteRecord;
+use crate::landing::landed_summary::short_name;
+/// The two forms that are recorded and never refused.
+use crate::policy::policy_audited::record_audited;
+use crate::policy::policy_checks::ShippedChecks;
+/// The guarded decision about the command Git will run,
+///  resolved once with the guard and the transforms.
+use crate::policy::policy_checks::guarded_forwarded;
+/// What the command offers its content policies.
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_registry::PolicyId;
+use crate::push::auto_push_single_flight::PushGit;
+/// The questions about a branch's history that decide whether a verdict holds it back,
+/// and the lines a command prints from the answers.
+use crate::push::blocked_commit_questions::{
+    ContextHistory,
+    held_back_lines,
+};
+use crate::push::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_lifecycle::manual_push_scope_with_destination;
+use crate::push::push_failure_notice::{
+    CommitNamer,
+    Notice,
+    ORPHAN_NOTICE_DIRECTORY,
+    is_machine_read,
+    notice_directory,
+    orphaned_push_failures,
+    push_failures_for,
+};
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     common_directory,
     worktree_root,
 };
-// What:     `use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
+// What:     `use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
 //           imports the finish of a removal a command killed once its destroy happened.
 // Why:      The finish stands in the file that owns it; the record of the destroy names it
 //           no longer, so every caller names it there.
@@ -94,18 +94,18 @@ use crate::worktree_identity::{
 // ```ts
 // import { finishInterruptedDestroys } from '../worktree/worktree_removal_finishes_an_interrupted_destroy';
 // ```
-use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
-use crate::worktree_removal_rescue::{
-    settle_removals,
-    snapshot_linked_worktrees,
-};
-use crate::worktree_trash_unaccounted::name_unaccounted_trash;
-use crate::wrapper_controls::is_escaped;
-use crate::wrapper_invocation::{
+use crate::invocation::wrapper_controls::is_escaped;
+use crate::invocation::wrapper_invocation::{
     StrippedInvocation,
     command_region,
     command_word,
 };
+use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
+use crate::worktree::worktree_removal_rescue::{
+    settle_removals,
+    snapshot_linked_worktrees,
+};
+use crate::worktree::worktree_trash_unaccounted::name_unaccounted_trash;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -221,14 +221,16 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // Why:  Nothing writes or reads it any more (`earlier_push_programs_record`), so removing it is the only way it leaves the disk;
     //  a command whose output a program reads removes it all the same, because a value another program can read is no notice.
     if let Some(git_dir) = checks.facts.known_git_dir() {
-        crate::earlier_push_programs_record::remove_what_an_earlier_branch_wrote(git_dir.as_path());
+        crate::foundation::earlier_push_programs_record::remove_what_an_earlier_branch_wrote(
+            git_dir.as_path(),
+        );
     }
     // A notice is the person's, so a command whose output a program reads shows none and takes none, and neither does a
     //  command whose standard error goes nowhere: a prompt's `status --short --branch 2>/dev/null` takes a record whose
     //  words the kernel threw away, and the record is the person's only statement that the commit is not on the remote.
     //  The held records are not a notice, and the state they settle is not the command's to keep from the repository.
     let silent: bool = is_machine_read(command_word(stripped), command_region(stripped))
-        || !crate::standard_error_a_reader_can_read::standard_error_carries_its_words();
+        || !crate::foundation::standard_error_a_reader_can_read::standard_error_carries_its_words();
     // The records are the worktree's own, so a notice shows in the worktree whose push failed.
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;
@@ -279,12 +281,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  that settled that record before the rename, a destroy the kernel refused, and a command killed between the rename and
     //  its repair all leave the directory standing with nothing else naming its delete. This is the command that queues it
     //  again, says why it could not, and stops queueing once the attempts a record may cost have run out.
-    let leavings: crate::worktree_removal_leavings_a_command_queues_again::Leavings =
-        crate::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
+    let leavings: crate::worktree::worktree_removal_leavings_a_command_queues_again::Leavings =
+        crate::worktree::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
     if leavings.queued {
         // The wake is the hand-over's own: a record this command queued must not wait for a command nobody runs.
         let _woken: Result<(), String> =
-            crate::worktree_remove_hand_over::wake_the_service(&context, common_dir.as_path());
+            crate::worktree::worktree_remove_hand_over::wake_the_service(
+                &context,
+                common_dir.as_path(),
+            );
     }
     for line in leavings.said {
         // A closed terminal is not a reason to stop the command the person asked for.
@@ -294,12 +299,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // because that service could not read the record and nothing else would ever look at it again. The wake is the one
     // a hand-over makes: a record this command queued must not wait for a command nobody runs.
     let requeued: Vec<String> =
-        crate::worktree_remove_hand_over::requeue_removals_an_earlier_release_refused(
+        crate::worktree::worktree_remove_hand_over::requeue_removals_an_earlier_release_refused(
             common_dir.as_path(),
         );
     if !requeued.is_empty() {
         let _woken: Result<(), String> =
-            crate::worktree_remove_hand_over::wake_the_service(&context, common_dir.as_path());
+            crate::worktree::worktree_remove_hand_over::wake_the_service(
+                &context,
+                common_dir.as_path(),
+            );
     }
     for line in requeued {
         // A closed terminal is not a reason to stop the command the person asked for.
@@ -311,13 +319,14 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // A record that scan writes is work only a woken service looks at, so the scan tells the service exactly as a
     //  hand-over does, once for the command.
     if let Ok(location) = checks.facts.location()
-        && let Some(worktree) = crate::worktree_identity::worktree_root(&location.identity)
+        && let Some(worktree) =
+            crate::worktree::worktree_identity::worktree_root(&location.identity)
     {
         name_unaccounted_trash(
             common_dir.as_path(),
             worktree,
             &mut notes,
-            &crate::held_push_release_wakes_the_service::AskTheService {
+            &crate::landing::held_push_release_wakes_the_service::AskTheService {
                 context: &context,
             },
         );
@@ -349,11 +358,11 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         context: &context,
         cwd: cwd.as_path(),
     };
-    for line in crate::service_handoff::queued_push_notices(
+    for line in crate::landing::service_handoff::queued_push_notices(
         git_dir.as_path(),
         std::time::SystemTime::now(),
         &record,
-        &crate::held_push_release_wakes_the_service::AskTheService {
+        &crate::landing::held_push_release_wakes_the_service::AskTheService {
             context: &context,
         },
     ) {
@@ -362,7 +371,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     }
     // A relink the commit service gave up on is read here next: its record reached `failed`, which nothing scans, and the
     //  worktree's links still name the checkout the copy came from. The line names the commands that finish it by hand.
-    for line in crate::package_repair_relink_notice::take_notices(git_dir.as_path()) {
+    for line in crate::repair::package_repair_relink_notice::take_notices(git_dir.as_path()) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
@@ -382,7 +391,9 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  remove it was taken by a merge that has ended: the record is the only thing left that says so, and this is the
     //  command that shows it. It lives in the common Git directory because the worktree it names is still registered, and
     //  a person may never run anything in that worktree again.
-    for notice in &crate::worktree_kept_notices::kept_worktree_notices(common_dir.as_path()) {
+    for notice in
+        &crate::worktree::worktree_kept_notices::kept_worktree_notices(common_dir.as_path())
+    {
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
@@ -390,9 +401,11 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // A worktree a removal went around is gone from Git's records while what someone else put inside it still stands at the
     //  path, so no later command in that worktree would ever show anything: the record is the only thing that says the path is
     //  still taken and what frees it, and this is the command that shows it.
-    for notice in &crate::worktree_removal_goes_around_a_foreign_volume::left_in_place_notices(
-        common_dir.as_path(),
-    ) {
+    for notice in
+        &crate::worktree::worktree_removal_goes_around_a_foreign_volume::left_in_place_notices(
+            common_dir.as_path(),
+        )
+    {
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
@@ -423,10 +436,10 @@ fn held_push_lines(
         context,
         cwd,
     };
-    return crate::service_handoff::held_push_notices(
+    return crate::landing::service_handoff::held_push_notices(
         git_dir,
         &record,
-        &crate::held_push_release_wakes_the_service::AskTheService {
+        &crate::landing::held_push_release_wakes_the_service::AskTheService {
             context,
         },
     );
@@ -463,10 +476,10 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
         return;
     };
     let context: GitContext = checks.facts.transaction_context();
-    let (settled, damaged) = crate::held_commit_settle::all(
+    let (settled, damaged) = crate::landing::held_commit_settle::all(
         &context,
         git_dir.as_path(),
-        crate::held_commit_settle::Clearing::Never,
+        crate::landing::held_commit_settle::Clearing::Never,
     );
     if settled.is_empty() && damaged.is_empty() {
         return;
@@ -476,36 +489,42 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
     let mut waiting: Vec<String> = Vec::new();
     for (held, outcome) in &settled {
         match outcome {
-            crate::held_commit_settle::Settled::Landed {
+            crate::landing::held_commit_settle::Settled::Landed {
                 commit,
-            } => lines.push(crate::held_commit_words::landed(held, commit, false)),
-            crate::held_commit_settle::Settled::LandedTheIndexWaits {
+            } => lines.push(crate::landing::held_commit_words::landed(
+                held, commit, false,
+            )),
+            crate::landing::held_commit_settle::Settled::LandedTheIndexWaits {
                 commit,
-            } => lines.push(crate::held_commit_words::landed(held, commit, true)),
-            crate::held_commit_settle::Settled::AlreadyThere {
+            } => lines.push(crate::landing::held_commit_words::landed(
+                held, commit, true,
+            )),
+            crate::landing::held_commit_settle::Settled::AlreadyThere {
                 commit,
-            } => lines.push(crate::held_commit_words::already_there(held, commit)),
-            crate::held_commit_settle::Settled::WaitsForLocks(standing) => {
+            } => lines.push(crate::landing::held_commit_words::already_there(
+                held, commit,
+            )),
+            crate::landing::held_commit_settle::Settled::WaitsForLocks(standing) => {
                 // The settlement names the locks that stand now and can refuse this batch's branch write: a line worded from the
                 //  record would name the lock that held the commit, which is often gone by the time this command prints it.
-                waiting.push(crate::held_commit_words::waiting(
+                waiting.push(crate::landing::held_commit_words::waiting(
                     held,
                     commit_name_of(&context, held).as_str(),
                     standing.as_slice(),
                 ));
             }
-            crate::held_commit_settle::Settled::Conflicts {
+            crate::landing::held_commit_settle::Settled::Conflicts {
                 commit,
                 paths,
-            } => waiting.push(crate::held_commit_words::conflicts(
+            } => waiting.push(crate::landing::held_commit_words::conflicts(
                 held,
                 commit,
                 paths.as_slice(),
             )),
-            crate::held_commit_settle::Settled::Cannot {
+            crate::landing::held_commit_settle::Settled::Cannot {
                 commit,
                 because,
-            } => waiting.push(crate::held_commit_words::cannot(
+            } => waiting.push(crate::landing::held_commit_words::cannot(
                 held,
                 commit,
                 because.as_str(),
@@ -513,11 +532,13 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
         }
     }
     if !waiting.is_empty() {
-        lines.push(crate::held_commit_words::heading(waiting.len()));
+        lines.push(crate::landing::held_commit_words::heading(waiting.len()));
         lines.extend(waiting);
     }
     if !damaged.is_empty() {
-        lines.push(crate::held_commit_words::unreadable(damaged.as_slice()));
+        lines.push(crate::landing::held_commit_words::unreadable(
+            damaged.as_slice(),
+        ));
     }
     if silent {
         return;
@@ -531,7 +552,7 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
         let _written = writeln!(
             notes,
             "{}: {line}",
-            crate::wrapper_names_old_and_new::PROGRAM.current
+            crate::foundation::wrapper_names_old_and_new::PROGRAM.current
         );
     }
     let _flushed = notes.flush();
@@ -540,10 +561,10 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
 /// The name Git gives the held commit in this repository as it is now.
 fn commit_name_of(
     context: &GitContext,
-    held: &crate::held_commit_record::Held,
+    held: &crate::landing::held_commit_record::Held,
 ) -> String {
     let objects: std::path::PathBuf = held.common_dir.join("objects");
-    return crate::landed_summary::short_name(
+    return crate::landing::landed_summary::short_name(
         context,
         held.repository.as_path(),
         objects.as_path(),
@@ -661,13 +682,16 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
         //  per-worktree reference, both of which the removal deletes; it is kept where a removal cannot reach it, and the person
         //  is told, before Git runs (`worktree_removal_held_commits.rs`).
         let context: GitContext = checks.facts.transaction_context();
-        let kept: crate::worktree_removal_held_commits::KeptCommits =
-            crate::worktree_removal_held_commits::keep_held_commits(common_dir.as_path(), &context);
+        let kept: crate::worktree::worktree_removal_held_commits::KeptCommits =
+            crate::worktree::worktree_removal_held_commits::keep_held_commits(
+                common_dir.as_path(),
+                &context,
+            );
         for said in kept.said {
             let _written = writeln!(
                 notes,
                 "{}: {said}",
-                crate::wrapper_names_old_and_new::PROGRAM.current
+                crate::foundation::wrapper_names_old_and_new::PROGRAM.current
             );
         }
         let _flushed = notes.flush();
@@ -678,7 +702,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
                 stderr.push_str(
                     format!(
                         "{}: {refused}\n",
-                        crate::wrapper_names_old_and_new::PROGRAM.current
+                        crate::foundation::wrapper_names_old_and_new::PROGRAM.current
                     )
                     .as_str(),
                 );
@@ -720,13 +744,16 @@ pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
     let Some(common_dir) = checks.facts.known_common_dir() else {
         return;
     };
-    let _removed: Vec<PathBuf> = crate::shadow_pool::sweep_gone_worktrees(common_dir.as_path());
+    let _removed: Vec<PathBuf> =
+        crate::shadow::shadow_pool::sweep_gone_worktrees(common_dir.as_path());
     // What: The finished shadows the service drew ahead of commits and nothing renewed are collected by their age.
     // Why:  A command killed after it was handed one leaves a tree no other rule reaches: a drawn tree is used where it
     //       stands, and the pool's own removal takes the pool's folder and never this one. The command is the named event
     //       that collects it, and a command whose repository has none pays one `read_dir` that finds nothing.
-    let _swept: Vec<PathBuf> =
-        crate::shadow_drawn::sweep_drawn(common_dir.as_path(), std::time::SystemTime::now());
+    let _swept: Vec<PathBuf> = crate::shadow::shadow_drawn::sweep_drawn(
+        common_dir.as_path(),
+        std::time::SystemTime::now(),
+    );
 }
 
 /// What:
@@ -775,11 +802,11 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
     checks: &mut ShippedChecks<F>,
     environment: &[(OsString, OsString)],
     post_subcommand: &[OsString],
-) -> Result<(), crate::manual_push_lifecycle::ManualPushFailure> {
+) -> Result<(), crate::push::manual_push_lifecycle::ManualPushFailure> {
     let repository: Option<PathBuf> = match checks.facts.location() {
         Ok(location) => manual_push_directory(&location.identity).map(Path::to_path_buf),
         Err(message) => {
-            return Err(crate::manual_push_lifecycle::ManualPushFailure::step(
+            return Err(crate::push::manual_push_lifecycle::ManualPushFailure::step(
                 ManualPushCause::SelfExplained,
                 message,
             ));
@@ -791,7 +818,7 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
         None => match checks.start_directory.path() {
             Some(directory) => directory.to_path_buf(),
             None => {
-                return Err(crate::manual_push_lifecycle::ManualPushFailure::step(
+                return Err(crate::push::manual_push_lifecycle::ManualPushFailure::step(
                     ManualPushCause::SelfExplained,
                     format!(
                         "the working directory could not be read: {}",

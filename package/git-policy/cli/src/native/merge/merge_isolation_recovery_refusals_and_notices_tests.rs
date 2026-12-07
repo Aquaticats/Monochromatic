@@ -21,16 +21,18 @@ use super::fixtures::{
     world,
 };
 use super::readings::snapshot;
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
 };
-use crate::transaction_owner::TransactionOwner;
+use crate::transaction::transaction_owner::TransactionOwner;
 use std::path::PathBuf;
 
-use crate::merge_isolation_recovery_records::merge_intents_to_recover;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::{
+    merge_intents_to_recover,
+    recover_interrupted_merges,
+};
 /// A record whose owner is in another PID namespace and older than the patience is neither alive nor dead (owner,
 /// 2026-11-04,
 /// "Refuse and name it (Recommended)"):
@@ -56,7 +58,7 @@ fn an_old_record_of_another_namespace_is_refused_and_named_and_nothing_changes()
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age the record");
@@ -118,7 +120,7 @@ fn an_old_record_of_another_namespace_after_a_dead_one_stops_recovery_before_the
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age the record");

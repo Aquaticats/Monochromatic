@@ -5,7 +5,7 @@ use super::*;
 /// The threshold of a control:
 /// the shipped one is measured in `wait_ceilings.rs`,
 /// and its value plays no part in what a batch says.
-const THRESHOLD: Duration = crate::wait_ceilings::WAITING_NOTICE_AFTER;
+const THRESHOLD: Duration = crate::service::wait_ceilings::WAITING_NOTICE_AFTER;
 
 /// A batch of one whose request waited says it is next,
 /// which is the place `positions` never held in the incident this answers:

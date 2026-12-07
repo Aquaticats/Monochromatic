@@ -34,7 +34,6 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::journald_native::TEST_SOCKET_VARIABLE;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     TheUnitsStateAfterTheLastSignal,
@@ -43,8 +42,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     the_state_a_read_answered,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::test_process_owner::own_group;
-use crate::test_support::spawn_owned_quiet;
+use crate::service::journald_native::TEST_SOCKET_VARIABLE;
 use crate::testing::a_journal_socket_of_a_control::{
     a_socket_name,
     nothing_more_arrived,
@@ -52,6 +50,8 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_socket_of_the_entry,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_process_owner::own_group;
+use crate::testing::test_support::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::blocker_end::Blocker;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
@@ -1479,7 +1479,7 @@ fn the_act<'a>(common: &'a Path) -> TheActTheArmMakes<'a> {
 /// The folder one control's act is asked over,
 /// which the act names and never writes.
 fn a_fixture_folder(name: &str) -> PathBuf {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     return root;
 }
 

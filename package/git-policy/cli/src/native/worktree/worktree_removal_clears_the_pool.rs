@@ -46,13 +46,13 @@
 //! clearThePoolOfARemovedWorktree({ commonDir, gitDir }); // never throws
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::private_storage::remove_tree;
-use crate::service_units_of_removed_worktrees::worktree_is_gone;
-use crate::shadow_pool::pool_root_for;
+use crate::foundation::private_storage::remove_tree;
+use crate::service::service_units_of_removed_worktrees::worktree_is_gone;
+use crate::shadow::shadow_pool::pool_root_for;
 use std::path::{
     Path,
     PathBuf,
@@ -160,7 +160,7 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
     // The path is the wrapper's own or the removal takes nothing:
     // the tree this finds is renamed out of its name and deleted,
     // so a link there would delete whatever tree it names.
-    if !crate::shadow_pool::the_pool_path_is_the_wrappers_own(pool.as_path()) {
+    if !crate::shadow::shadow_pool::the_pool_path_is_the_wrappers_own(pool.as_path()) {
         debug(
             TAG,
             format!(
@@ -194,8 +194,11 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
     // The drawn folder of the same worktree is swept entry by entry and never taken out of its name: a tree a commit is
     //  running in is used where it stands, and the removal of the worktree must leave it for that commit's own Git.
     //  Nothing renews a tree whose command stopped, so the age rule is what collects those.
-    let drawn: Vec<PathBuf> =
-        crate::shadow_drawn::sweep_drawn_of(common_dir, git_dir, std::time::SystemTime::now());
+    let drawn: Vec<PathBuf> = crate::shadow::shadow_drawn::sweep_drawn_of(
+        common_dir,
+        git_dir,
+        std::time::SystemTime::now(),
+    );
     if !drawn.is_empty() {
         debug(
             TAG,
@@ -273,7 +276,7 @@ pub(crate) fn take_the_pool_out_of_its_name(
     }
     let taken: PathBuf = folder.join(format!(
         "{prefix}{}",
-        crate::random_id::random_uuid().unwrap_or_default()
+        crate::foundation::random_id::random_uuid().unwrap_or_default()
     ));
     return match std::fs::rename(pool, taken.as_path()) {
         Ok(()) => Ok(Some(taken)),

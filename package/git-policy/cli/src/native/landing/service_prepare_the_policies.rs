@@ -16,14 +16,14 @@
 //! ```
 
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit_convergence::{
+use crate::commit::commit_convergence::{
     CommitConvergence,
     CommitConvergenceInput,
     converge_commit_policies,
 };
-use crate::commit_facts::PrivateIndexFacts;
-use crate::commit_index_named_worktree_entries::StagedNamedFiles;
-use crate::commit_transaction::{
+use crate::commit::commit_facts::PrivateIndexFacts;
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     base_object,
@@ -31,15 +31,15 @@ use crate::commit_transaction::{
     settled_passes,
     staged_at_base,
 };
-use crate::policy_checks::ShippedChecks;
-use crate::policy_engine::StageRequest;
-use crate::policy_pass::{
+use crate::commit::private_index_stage::PrivateStage;
+use crate::policy::policy_checks::ShippedChecks;
+use crate::policy::policy_engine::StageRequest;
+use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::private_index_stage::PrivateStage;
-use crate::repository_facts::RepositoryFacts;
-use crate::transaction_git::GitContext;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:

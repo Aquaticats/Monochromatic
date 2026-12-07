@@ -31,28 +31,28 @@
 //! await writeOwed({ gitDir, index, old, new, paths }); const left = await leftovers(owed, realIndex); await reset(left);
 //! ```
 
-use crate::capture_invocation::InvocationCapture;
-use crate::commit_transaction::TransactionStop;
-pub use crate::owed_index_repair::{
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_transaction::TransactionStop;
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::foundation::private_storage::{
+    create_private_directory_all,
+    write_private_file_unsynced,
+};
+pub use crate::landing::owed_index_repair::{
     exclude_what_a_landed_commit_left,
     exclude_with_note,
     excluded_notice,
     unreadable_notice,
 };
-use crate::private_index_request::CaptureIndexes;
-use crate::private_storage::{
-    create_private_directory_all,
-    write_private_file_unsynced,
-};
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,
     PathBuf,
 };
 
-use crate::the_record_of_an_owed_index_update::encode;
-pub use crate::the_record_of_an_owed_index_update::{
+use crate::landing::the_record_of_an_owed_index_update::encode;
+pub use crate::landing::the_record_of_an_owed_index_update::{
     OWED_EXTENSION,
     OWED_VERSION,
     Owed,
@@ -90,7 +90,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
         crate::service_error!(
             "batch {} {}: the record of its owed index update cannot be made in {} ({error})",
             owed.seq,
-            crate::service_timing::in_the_repository_at(owed.repository.as_path()),
+            crate::service::service_timing::in_the_repository_at(owed.repository.as_path()),
             folder.display()
         );
         return None;
@@ -99,7 +99,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
     //  identical record is left as it is and anything else goes before the new one is published.
     let text: String = encode(owed);
     // A record that is a named pipe is not the record this batch wrote, and it answers at once rather than waiting on.
-    let unchanged: bool = match crate::plain_file::read_plain_text(path.as_path()) {
+    let unchanged: bool = match crate::foundation::plain_file::read_plain_text(path.as_path()) {
         Ok(existing) => existing == text,
         Err(_) => false,
     };
@@ -113,7 +113,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
             crate::service_error!(
                 "batch {} {}: the record of its owed index update cannot be written in {} ({error})",
                 owed.seq,
-                crate::service_timing::in_the_repository_at(owed.repository.as_path()),
+                crate::service::service_timing::in_the_repository_at(owed.repository.as_path()),
                 path.display()
             );
             None
@@ -187,10 +187,10 @@ pub fn exclude_or_stop(
     capture: &InvocationCapture,
     indexes: &CaptureIndexes,
     mode: TransactionMode,
-    captured: &crate::service_land_start::IndexWitness,
+    captured: &crate::landing::service_land_start::IndexWitness,
 ) -> Result<(Vec<String>, Option<String>), TransactionStop> {
     let mut note: Option<String> = None;
-    let repair: Result<Vec<String>, String> = crate::owed_index_update::exclude_with_note(
+    let repair: Result<Vec<String>, String> = crate::landing::owed_index_update::exclude_with_note(
         context,
         capture.layout.repository_root.as_path(),
         capture.layout.git_dir.as_path(),
@@ -205,6 +205,6 @@ pub fn exclude_or_stop(
     );
     return match repair {
         Ok(excluded) => Ok((excluded, note)),
-        Err(reason) => Err(crate::commit_transaction::failed(reason)),
+        Err(reason) => Err(crate::commit::commit_transaction::failed(reason)),
     };
 }

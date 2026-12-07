@@ -86,7 +86,7 @@ pub(super) fn repair_of(
     // ```ts
     // const quotedSlot = shellQuote(slot);
     // ```
-    let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
+    let quoted_slot: String = crate::worktree::shell_quote::shell_quote(slot.as_bytes());
     // What: the same slot as the operand part of a `git worktree remove` or a `cancel-worktree-removal`.
     // Why:  Git reads a slot beginning with a dash as an option without the word that ends its options.
     //
@@ -95,7 +95,7 @@ pub(super) fn repair_of(
     // const operandSlot = operandAfterTheEndOfOptions(slot);
     // ```
     let operand_slot: String =
-        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
     return match stopped_by {
         ProofStoppedBy::AMountNoRecordNames => String::from(
             "If the mount at the slot belongs to a managed clone, restore that clone's binding record; if a person mounted it, unmount it; then run the removal again.",
@@ -173,7 +173,7 @@ pub(super) fn unproved_slot_sentence(
 /// ```
 pub(super) fn an_unmounted_clones_sentence(slot: &str) -> String {
     let operand_slot: String =
-        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
         "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force {operand_slot}`, which destroys the clone with whatever its dataset holds: one force passes this refusal."
     );

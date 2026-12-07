@@ -13,7 +13,7 @@
 /// Import the parser under test,
 ///  the typed settings and the registry identities.
 use super::parse_config;
-use crate::config_schema::{
+use crate::config::config_schema::{
     CliGitConfig,
     ForbiddenStringsOptions,
     MarkdownAutofixOptions,
@@ -22,7 +22,7 @@ use crate::config_schema::{
     RulesFileEntry,
     unlisted_severity,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
@@ -260,11 +260,11 @@ fn optional_policies_run_only_when_listed() {
         // Listed at the severity the incumbent definition declares as its default.
         let source: String = format!(
             r#"{{ "policies": {{ "{name}": "{}" }} }}"#,
-            crate::policy_registry::severity_name(default_severity)
+            crate::policy::policy_registry::severity_name(default_severity)
         );
         let config: CliGitConfig = parse_config(source.as_str()).expect(source.as_str());
         assert_eq!(
-            crate::policy_registry::policy_descriptor(listed).default_severity,
+            crate::policy::policy_registry::policy_descriptor(listed).default_severity,
             default_severity,
             "{name}"
         );

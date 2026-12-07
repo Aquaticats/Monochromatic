@@ -19,36 +19,36 @@
 //! ```
 
 /// Import the cause a candidate preparation may fail with.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// Import what a content policy reads and the candidates prepared for it.
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
 };
-/// Import the location a policy asks for once.
-use crate::repository_location::RepositoryLocation;
 /// Import the operation an abort form ends and how it ends it.
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
 /// Import what one `git add` selects.
-use crate::rule_add_explicit::StagedSelection;
+use crate::command::rule_add_explicit::StagedSelection;
+/// Import the command a rule guards before it runs.
+use crate::command::rule_linked_worktree::GuardedCommand;
+/// Import the scope of uncommitted state a question asks about.
+use crate::command::rule_worktree_dirty::DirtyScope;
+/// Import which index marks one form writes over.
+use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// Import whether the index differs from `HEAD`.
-use crate::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_index::IndexVsHead;
 /// Import the state of a merge,
 ///  a cherry-pick or a revert that waits for its concluding commit.
-use crate::rule_commit_sequencer::SequencerState;
-/// Import the command a rule guards before it runs.
-use crate::rule_linked_worktree::GuardedCommand;
-/// Import the scope of uncommitted state a question asks about.
-use crate::rule_worktree_dirty::DirtyScope;
-/// Import which index marks one form writes over.
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::commit::rule_commit_sequencer::SequencerState;
+/// Import the location a policy asks for once.
+use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the transaction Git context the interface hands to recovery work.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Import how a location's identity names its common and its own Git directory.
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     common_directory,
     git_directory,
 };

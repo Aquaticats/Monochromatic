@@ -70,16 +70,16 @@ pub(crate) use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
     own_worktree_state,
     stop_own_socket_when_the_worktree_is_gone,
 };
-use crate::diagnostic_log::warn;
-use crate::service_instance::SOCKET_DIRECTORY;
-use crate::service_is_gone_after_a_stop::service_is_gone;
+use crate::foundation::diagnostic_log::warn;
+use crate::service::service_instance::SOCKET_DIRECTORY;
+use crate::service::service_is_gone_after_a_stop::service_is_gone;
 use std::path::PathBuf;
 
 //region The pieces the survey and the sweep read from their own modules
 
 /// What:
 ///  `pub use` names each piece of this module under the one path its callers already write,
-///  `crate::service_units_of_removed_worktrees::name`.
+///  `crate::service::service_units_of_removed_worktrees::name`.
 /// Why:
 ///   The module was split into sibling files so each one stays a size a reader can hold,
 /// and the re-export keeps every caller and the sidecar's `use super::*` unchanged.
@@ -113,7 +113,7 @@ const TAG: &str = "serviceUnitsOfRemovedWorktrees";
 
 /// The journal folder of an instance and the state folder that holds it,
 /// which the service's `--journal` names.
-pub use crate::service_journal_folder_of_an_instance::{
+pub use crate::service::service_journal_folder_of_an_instance::{
     JOURNAL_FOLDER,
     journal_of,
     state_dir_of_journal,
@@ -122,7 +122,7 @@ pub use crate::service_journal_folder_of_an_instance::{
 /// What an instance keeps beside its socket and in its journal,
 /// read and written by the code here and by the command that starts a service
 /// (`service_files_of_a_stopped_instance.rs`).
-pub use crate::service_files_of_a_stopped_instance::{
+pub use crate::service::service_files_of_a_stopped_instance::{
     JournalAfterStop,
     KeptJournal,
     NOTE_ENDING,
@@ -137,13 +137,13 @@ pub use crate::service_files_of_a_stopped_instance::{
 
 /// The removal of the files a gone instance's service left,
 /// which the sweep runs once that service is gone.
-pub use crate::service_files_a_gone_instance_left::forget_stopped_instance;
+pub use crate::service::service_files_a_gone_instance_left::forget_stopped_instance;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its service is ended
 /// (`the_earlier_releases_unit_files_and_their_markers.rs`;
 /// round D2a of the commit service rebuild deletes it with the provisioning that writes it).
-use crate::the_earlier_releases_unit_files_and_their_markers::forget_loaded_unit_texts;
+use crate::service::the_earlier_releases_unit_files_and_their_markers::forget_loaded_unit_texts;
 
 /// What a stop of the services of gone worktrees did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -194,10 +194,11 @@ pub fn stop_units(
     // ```ts
     // const ended = endTheServiceTheNoteNames(socketDirectory, instance);
     // ```
-    let ended: bool = crate::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
-        socket_directory.as_path(),
-        instance,
-    );
+    let ended: bool =
+        crate::service::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
+            socket_directory.as_path(),
+            instance,
+        );
     if !ended {
         return Err(String::from(
             "no note of this instance names a process this command could end, so nothing was ended",

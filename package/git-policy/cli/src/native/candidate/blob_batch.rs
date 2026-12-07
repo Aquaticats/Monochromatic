@@ -14,7 +14,7 @@
 //! ```
 
 /// Running real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -63,7 +63,7 @@ pub fn parse_batch_header(header: &str) -> Result<(String, usize), String> {
         None
     };
     if let Some(found) = parsed
-        && found <= crate::json_record::MAX_SAFE_INTEGER
+        && found <= crate::foundation::json_record::MAX_SAFE_INTEGER
         && let Ok(size) = usize::try_from(found)
     {
         return Ok((String::from(oid), size));
@@ -177,7 +177,7 @@ fn requested_object_names(oids: &[String]) -> Vec<String> {
     let mut requested: Vec<String> = Vec::with_capacity(oids.len());
     let mut seen: HashSet<&str> = HashSet::with_capacity(oids.len());
     for oid in oids {
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         if seen.insert(oid.as_str()) {
             requested.push(oid.clone());
         }

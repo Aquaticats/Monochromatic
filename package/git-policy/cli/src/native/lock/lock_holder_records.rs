@@ -36,20 +36,20 @@
 /// its birth,
 /// the boot,
 /// the PID namespace and the machine.
-use crate::claim_time::{
+use crate::landing::claim_time::{
     current_boot_id,
     current_machine_id,
     is_machine_id,
 };
-/// The birth identity the platform reports for a process.
-use crate::process_identity::process_birth_identity;
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
-use crate::service_index_identity::{
+use crate::landing::service_index_identity::{
     BOOT_SEPARATOR,
     current_pid_scope,
     own_identity,
 };
+/// The birth identity the platform reports for a process.
+use crate::process::process_identity::process_birth_identity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -289,7 +289,7 @@ pub fn record_line(
 /// ```
 fn record_file_of_this_process(folder: &Path) -> Option<PathBuf> {
     let identity: String = own_identity().ok()?;
-    let digest: String = crate::service_instance::digest_of_bytes(identity.as_bytes());
+    let digest: String = crate::service::service_instance::digest_of_bytes(identity.as_bytes());
     return Some(folder.join(format!("{}.{digest}", std::process::id())));
 }
 

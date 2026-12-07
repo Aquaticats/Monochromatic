@@ -30,26 +30,26 @@
 //! wakeTheService(gitDir); // route from the environment, start, wake; a failure is not the command's
 //! ```
 
-use crate::service_client::{
+use crate::landing::service_route::{
+    Route,
+    route_from_environment,
+};
+use crate::service::service_client::{
     Activation,
     ClientConfig,
     wake,
 };
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
-    Route,
-    route_from_environment,
-};
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::{
+use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::service::wait_ceilings::{
     ANSWER_CEILING,
     HAND_OVER_GREETING_WAIT,
     SHORT_EXTRA_WAIT,
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -160,12 +160,12 @@ fn forget_programs_through(
         return;
     }
     let config: ClientConfig = client_config(route);
-    if !crate::service_client_wake::a_service_is_running(&config) {
+    if !crate::service::service_client_wake::a_service_is_running(&config) {
         return;
     }
     // The service asked above is the one told, so nothing here waits for a start or reports one.
-    let _forgotten: Result<(), crate::service_messages::ClientFailure> =
-        crate::service_client_wake::forget_programs(&config, git_dir, records);
+    let _forgotten: Result<(), crate::landing::service_messages::ClientFailure> =
+        crate::service::service_client_wake::forget_programs(&config, git_dir, records);
 }
 
 impl WakeTheService for AskTheService<'_> {
@@ -184,7 +184,7 @@ impl WakeTheService for AskTheService<'_> {
         let config: ClientConfig = client_config(&route);
         // The wake's own lines are not the command's report, and a service that cannot be reached is not its failure.
         let mut silent: std::io::Sink = std::io::sink();
-        let _woken: Result<(), crate::service_messages::ClientFailure> =
+        let _woken: Result<(), crate::landing::service_messages::ClientFailure> =
             wake(&config, git_dir, None, &[], &mut silent);
     }
 

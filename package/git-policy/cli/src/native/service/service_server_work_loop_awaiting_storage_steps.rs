@@ -23,13 +23,13 @@
 //! const [watch, found] = await retryAwaiting(watch); // each step gives its value back
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::push_retry::PushRetries;
-use crate::service_claim_watch::ClaimWatch;
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::push::push_retry::PushRetries;
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,

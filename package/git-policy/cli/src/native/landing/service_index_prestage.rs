@@ -40,18 +40,18 @@
 //! prestage.start(index, seq + 1); /* idle */ const ready = await prestage.take(index, seq); // undefined: stage cold
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::landing_state_carried_by_its_task::{
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::lazy_runtime::spawn_on_runtime;
-use crate::process_identity::ProcessIdentityError;
-use crate::service_index_identity::own_identity;
-use crate::service_index_marker::marker_text;
-use crate::service_index_placement::sync_file;
-use crate::service_index_staging::stage_marker;
-use crate::the_names_of_the_index_lock::lock_path_of;
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_marker::marker_text;
+use crate::landing::service_index_placement::sync_file;
+use crate::landing::service_index_staging::stage_marker;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::process::process_identity::ProcessIdentityError;
 use std::path::{
     Path,
     PathBuf,
@@ -62,13 +62,13 @@ use std::sync::atomic::{
 };
 
 #[cfg(test)]
-pub use crate::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
+pub use crate::landing::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
 /// The marker this service keeps made ahead is declared beside this file
 /// (`service_index_prestage_the_markers_made_ahead.rs`),
 /// because the making and the taking are at their line bound.
-pub use crate::service_index_prestage_the_markers_made_ahead::Prestaged;
-pub(crate) use crate::service_index_prestage_the_markers_made_ahead::Slot;
-use crate::service_index_prestage_the_markers_made_ahead::{
+pub use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
+pub(crate) use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
+use crate::landing::service_index_prestage_the_markers_made_ahead::{
     MADE_AHEAD,
     MadeAhead,
     SERVICE_ENDS,
@@ -133,7 +133,7 @@ fn make_and_record(
     // The one instant a control may hold, and it is this step: the sweep of the service's end takes the same one, so a control
     //  that holds it here makes the sweep wait exactly as a disk that does not answer does
     //  (`service_index_prestage_making_control_window.rs`).
-    crate::service_index_prestage_making_control_window::the_making_waits_where_a_control_says();
+    crate::landing::service_index_prestage_making_control_window::the_making_waits_where_a_control_says();
     if !wanted.load(Ordering::SeqCst) || SERVICE_ENDS.load(Ordering::SeqCst) {
         return Ok(None);
     }
@@ -324,7 +324,7 @@ pub fn start_with(
     let spawned = spawn_on_runtime(run_blocking_job(move || -> std::io::Result<Prestaged> {
         // The three points of the marker's own life, where a control kills the service: before its file exists, with the
         //  file recorded and its flush not yet asked for, and with the file complete and its flush asked for.
-        crate::service_fault::reach(crate::service_fault::PRESTAGE_START);
+        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_START);
         let marker: String = marker_text(seq, &own_identity).map_err(identity_error)?;
         // The file is made and recorded in one step, before the flush, because a stop or a batch that will not use this
         //  marker must find the file to remove it, and the landing thread must wait for neither.
@@ -338,13 +338,13 @@ pub fn start_with(
             // The marker was let go, or the service stopped keeping them: nothing is made and nothing waits for it.
             return Err(no_longer_wanted());
         };
-        crate::service_fault::reach(crate::service_fault::PRESTAGE_STAGED);
+        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_STAGED);
         if let Err(error) = sync(&made.held) {
             // A flush that failed leaves no file of the service's own: its own pathname goes with it.
             remove_if_ours(made);
             return Err(error);
         }
-        crate::service_fault::reach(crate::service_fault::PRESTAGE_FLUSHED);
+        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_FLUSHED);
         return Ok(made);
     }));
     // No worker to make it on is no marker made ahead: the commit stages its own.
@@ -478,7 +478,7 @@ pub fn take(
 /// a file appears in the directory before its text is written.
 #[cfg(test)]
 pub fn finished_markers() -> usize {
-    return crate::landing_state_carried_by_its_task::with_the_landing_state(|state| {
+    return crate::landing::landing_state_carried_by_its_task::with_the_landing_state(|state| {
         return state
             .prestaged_markers
             .borrow()

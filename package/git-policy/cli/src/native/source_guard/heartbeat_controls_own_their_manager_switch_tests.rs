@@ -20,7 +20,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -128,7 +128,8 @@ fn no_heartbeat_control_reads_a_value_the_whole_process_shares() {
 /// so a check that stopped reading would fail here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_static() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-heartbeat-static");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-heartbeat-static");
     write_tree(
         root.as_path(),
         &[
@@ -144,7 +145,9 @@ fn the_scan_finds_a_planted_static() {
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
     )
     .expect("the fixture sources");
     assert_eq!(
@@ -152,5 +155,5 @@ fn the_scan_finds_a_planted_static() {
         vec![String::from("binary/binary_service_heartbeat_tests.rs:5")],
         "the planted static was not found"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

@@ -5,18 +5,18 @@
 //! and the index lock held only from the proving pass to the end of the index rewrite.
 
 use super::*;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::subvolume_lock::acquire;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_lock::acquire;
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,
     checkout_with_worktree,
 };
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree_convert_journal::CLAIM_PREFIX;
+use crate::worktree::worktree_convert_journal::CLAIM_PREFIX;
 
 /// The options of a real run.
 const RUN: ConvertOptions = ConvertOptions {
@@ -341,17 +341,17 @@ fn a_conversion_held_by_an_older_release_is_not_started_twice() {
 /// and a live process's claim does.
 #[test]
 fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion() {
-    use crate::process_identity::process_birth_identity;
-    use crate::single_owner_claim::{
+    use crate::lock::single_owner_claim::{
         plant_claim_for_tests,
         unused_pid_for_tests,
     };
+    use crate::process::process_identity::process_birth_identity;
     let (parent, _root, worktree) = quiet_worktree("ownership-claims");
     let platform: PlainPlatform = PlainPlatform::new();
     let admin: PathBuf = admin_of(worktree.as_path());
     let prefix: &std::ffi::OsStr = std::ffi::OsStr::new(CLAIM_PREFIX);
     let mut other: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("sleep");
     let other_pid: i64 = i64::from(other.id());
     let birth: String = process_birth_identity(other_pid)
@@ -401,7 +401,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
 /// nothing needs it.
 #[test]
 fn a_failed_proof_gives_the_index_lock_back() {
-    use crate::subvolume_test_support::Hooked;
+    use crate::subvolume::subvolume_test_support::Hooked;
     let (parent, _root, worktree) = quiet_worktree("ownership-failed-proof");
     let watched: PathBuf = worktree.clone();
     let platform: Hooked = Hooked::new(Box::new(move |call: u32| {
@@ -463,9 +463,9 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 /// and writes nothing.
 #[test]
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
-    use crate::process_identity::process_birth_identity;
-    use crate::single_owner_claim::plant_claim_for_tests;
-    use crate::subvolume_preflight::layout_of;
+    use crate::lock::single_owner_claim::plant_claim_for_tests;
+    use crate::process::process_identity::process_birth_identity;
+    use crate::subvolume::subvolume_preflight::layout_of;
     let (parent, root, worktree) = quiet_worktree("ownership-migration-running");
     let platform: PlainPlatform = PlainPlatform::new();
     let layout = layout_of(root.as_path()).expect("layout");
@@ -473,7 +473,7 @@ fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     // at it, and a stand-in that has ended by then makes the claim stale, so the conversion is not refused. Five minutes is
     // six times the longest run seen on a loaded host, and the process group is ended with the test thread anyway.
     let mut migration: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("300"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("300"))
             .expect("sleep");
     let pid: i64 = i64::from(migration.id());
     let birth: String = process_birth_identity(pid)

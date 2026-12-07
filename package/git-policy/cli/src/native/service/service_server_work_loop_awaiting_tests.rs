@@ -9,7 +9,7 @@
 //! ```
 
 use super::*;
-use crate::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
@@ -43,7 +43,8 @@ fn run(noted: impl std::future::Future<Output = ClaimWatch>) -> ClaimWatch {
 fn a_note_given_no_answer_is_tried_again_after_the_loops_pause() {
     // A journal directory this person may not write in, so the write itself fails: the review's own case is a note the started
     //  job could not write, which the caller's copy of the watch has no way to record.
-    let note_directory: std::path::PathBuf = crate::test_support::fixture("a-note-given-no-answer");
+    let note_directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("a-note-given-no-answer");
     std::fs::set_permissions(
         note_directory.as_path(),
         std::fs::Permissions::from_mode(0o500),
@@ -81,11 +82,11 @@ fn run_any<Awaited: std::future::Future>(awaited: Awaited) -> Awaited::Output {
 
 /// A plan file of one branch of one Git directory,
 /// as the worker that promised the try published it.
-fn a_saved_plan() -> crate::push_retry_store::StoredPlan {
-    return crate::push_retry_store::StoredPlan {
+fn a_saved_plan() -> crate::push::push_retry_store::StoredPlan {
+    return crate::push::push_retry_store::StoredPlan {
         git_dir: PathBuf::from("/srv/repo/.git"),
-        item: crate::work_item::WorkItem {
-            kind: crate::work_item::WorkKind::Push,
+        item: crate::landing::work_item::WorkItem {
+            kind: crate::landing::work_item::WorkKind::Push,
             repository: PathBuf::from("/srv/repo"),
             git_dir: PathBuf::from("/srv/repo/.git"),
             branch_ref: String::from("refs/heads/main"),
@@ -116,9 +117,9 @@ fn a_saved_plan() -> crate::push_retry_store::StoredPlan {
 /// ```
 #[test]
 fn a_plan_a_start_could_not_read_is_read_again_and_tried() {
-    let root: PathBuf = crate::test_support::fixture("a-plan-read-again");
-    let saved: crate::push_retry_store::StoredPlan = a_saved_plan();
-    crate::push_retry_store::save(root.as_path(), &saved)
+    let root: PathBuf = crate::testing::test_support::fixture("a-plan-read-again");
+    let saved: crate::push::push_retry_store::StoredPlan = a_saved_plan();
+    crate::push::push_retry_store::save(root.as_path(), &saved)
         .expect("the plan an earlier service promised");
     let unread: PushRetries = PushRetries::unread(Duration::from_secs(10), root.as_path());
     assert!(
@@ -140,7 +141,7 @@ fn a_plan_a_start_could_not_read_is_read_again_and_tried() {
             .is_some(),
         "and the push an earlier service promised is tried"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -157,7 +158,7 @@ fn a_plan_a_start_could_not_read_is_read_again_and_tried() {
 /// ```
 #[test]
 fn a_plan_given_no_thread_for_its_second_read_keeps_its_read_pending() {
-    let root: PathBuf = crate::test_support::fixture("a-plan-given-no-thread");
+    let root: PathBuf = crate::testing::test_support::fixture("a-plan-given-no-thread");
     let unread: PushRetries = PushRetries::unread(Duration::from_secs(10), root.as_path());
     let _refused = state_the_answer(AStatesAnswer::NotRun);
     let (kept, found): (PushRetries, Vec<PathBuf>) = run_any(restore_the_plan(unread));
@@ -174,7 +175,7 @@ fn a_plan_given_no_thread_for_its_second_read_keeps_its_read_pending() {
         Duration::from_secs(10),
         "a refusal that promises nothing ran does not grow the pause"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -193,7 +194,7 @@ fn a_plan_given_no_thread_for_its_second_read_keeps_its_read_pending() {
 /// ```
 #[test]
 fn a_note_retry_that_outlasted_its_ceiling_is_owed_again_after_a_longer_pause() {
-    let root: PathBuf = crate::test_support::fixture("a-note-retry-outlasted");
+    let root: PathBuf = crate::testing::test_support::fixture("a-note-retry-outlasted");
     std::fs::create_dir_all(root.as_path()).expect("the journal directory");
     let first: Duration = Duration::from_secs(10);
     let watch: ClaimWatch = ClaimWatch::unread(root.as_path(), None);
@@ -230,5 +231,5 @@ fn a_note_retry_that_outlasted_its_ceiling_is_owed_again_after_a_longer_pause() 
         first,
         "a refusal that promises nothing ran does not grow the pause"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

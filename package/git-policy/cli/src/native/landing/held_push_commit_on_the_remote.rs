@@ -30,7 +30,7 @@
 //! const there = onTheRemote(git, cwd, 'refs/heads/main', commit); // 'there' | 'not-there' | 'unknown'
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

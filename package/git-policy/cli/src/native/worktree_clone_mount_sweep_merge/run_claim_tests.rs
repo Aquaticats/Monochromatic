@@ -24,7 +24,7 @@ use super::{
     SweepsFolder,
     take_the_run_claim,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use std::path::PathBuf;
 
 /// This test's folder,

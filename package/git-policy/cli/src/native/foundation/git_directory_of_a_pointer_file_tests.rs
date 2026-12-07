@@ -23,7 +23,7 @@ use super::{
     directory_named_by,
     the_bytes_it_names,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

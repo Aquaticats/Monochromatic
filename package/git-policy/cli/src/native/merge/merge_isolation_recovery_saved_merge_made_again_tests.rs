@@ -29,10 +29,12 @@ use super::fixtures::{
     saved_beside_an_open_merge_of,
     world,
 };
-use crate::merge_isolation_journal::MergeIntent;
-use crate::merge_isolation_journal::write_merge_intent;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
-use crate::test_support::{
+use crate::merge::merge_isolation_journal::{
+    MergeIntent,
+    write_merge_intent,
+};
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -83,7 +85,7 @@ fn a_conclusion_on(
 /// const recordsLeft = (world) => readdir(world.gitDir + '/monochromatic-git-policy-cli-merges').filter((n) => n.endsWith('.json'));
 /// ```
 fn records_left(world: &World) -> Vec<PathBuf> {
-    return crate::merge_isolation_journal::list_merge_intents(world.git_dir.as_path())
+    return crate::merge::merge_isolation_journal::list_merge_intents(world.git_dir.as_path())
         .expect("the record folder");
 }
 
@@ -378,14 +380,15 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-capture");
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");
-    let capture: crate::merge_isolation_carry_parts::Capture =
-        crate::merge_isolation_carry_ref::keep_capture(
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
             &context,
             world.repo.as_path(),
-            &crate::merge_isolation_carry::capture_work(
+            &crate::merge::merge_isolation_carry::capture_work(
                 &context,
                 world.repo.as_path(),
                 &[b"f.txt".to_vec()],

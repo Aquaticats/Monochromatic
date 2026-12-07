@@ -17,7 +17,7 @@
 
 /// The nine fields an entry records,
 /// which a source answers with.
-use crate::index_stat::StatData;
+use crate::index::index_stat::StatData;
 
 /// What:
 ///  A source of the stat data an entry the reset makes records:

@@ -153,9 +153,9 @@ fn the_shipped_bound_holds_with_the_test_variable_set() {
         (THE_DEADLINE_CHILD, std::ffi::OsStr::new("1")),
         (DEADLINE_SWITCH_VARIABLE, std::ffi::OsStr::new("900000")),
     ];
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: "start_probe::probe_deadline::tests::the_shipped_bound_holds_with_the_test_variable_set",
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
 }

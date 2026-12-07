@@ -21,19 +21,19 @@
 
 /// The facts a forwarded invocation carries,
 /// whose remove plan says that this command is a `git worktree remove` the wrapper serves.
-use crate::worktree_command_facts::{
+use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
 /// How one forwarded run ended,
 /// and the two directories a repository's removals read.
-use crate::worktree_copy_forward_outcome::{
+use crate::worktree_copying::worktree_copy_forward_outcome::{
     ForwardedRun,
     common_directory,
 };
 /// What a served invocation answered,
 /// and whether the caller still owes a look at the name a removal freed.
-use crate::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;
+use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;
 /// The writing of one line to this command's standard error.
 use std::io::Write;
 /// A borrowed file-system path,
@@ -89,7 +89,7 @@ fn no_registration_names(
     // return aRegistrationNamesExactly(commonDir, target) === false;
     // ```
     return matches!(
-        crate::worktree_remove_registry::a_registration_names_exactly(common_dir, target),
+        crate::worktree::worktree_remove_registry::a_registration_names_exactly(common_dir, target),
         Ok(false)
     );
 }

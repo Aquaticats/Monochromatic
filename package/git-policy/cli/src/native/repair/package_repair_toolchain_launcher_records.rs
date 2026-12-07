@@ -35,9 +35,9 @@ use super::object_identity::{
     identity_of,
 };
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the bounded read of the worktree's own lock through any link of the person's.
-use crate::plain_file::read_plain_file_through_links;
+use crate::foundation::plain_file::read_plain_file_through_links;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.

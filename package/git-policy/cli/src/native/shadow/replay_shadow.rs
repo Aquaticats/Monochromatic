@@ -15,8 +15,8 @@
 //! ```
 
 /// Shadow selection and the transaction Git runner.
-use crate::shadow_git::shadow_request;
-use crate::transaction_git::{
+use crate::shadow::shadow_git::shadow_request;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

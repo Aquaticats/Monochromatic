@@ -10,14 +10,21 @@ not approved,
 not final.
 The five corrections are marked **Corrected 2026-11-27** beside the step they change,
 and each names what the guest did rather than what the page assumed.
-Nothing in this page has been applied to this machine,
-and no round applies it:
+Nothing in this page has been applied to this machine.
+Every act here is the agent's to run,
+on the owner's answers of two records:
+`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
+section "Who runs the checkout migration",
+where the owner's words are "You run it whenever you feel convenient.",
+and `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+sections "The host setup" and "Two answers of 2026-12-07".
+The acts:
 the migration,
-the units and the property changes are the owner's acts,
-on the owner's authorisation recorded in
-`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`
-("The root recording command choice 1's answer E",
-and the migration paragraph after it).
+each property change on an existing dataset,
+the immutable flag,
+and the units.
+The owner chooses the moment,
+and the reboot stays the owner's own to choose.
 
 The pieces this page installs are built in
 `package/git-policy/cli/src/native/checkout_boot_units/`
@@ -56,14 +63,32 @@ write `sanoid.conf`,
 set `zfs allow`,
 change any other dataset,
 or reboot.
-Those stay the owner's acts and plan steps 20 and 21 name them.
+Writing `sanoid.conf`,
+setting `zfs allow`,
+and changing a property on any other dataset are host-setup commands the agent runs,
+by the owner's answer "You apply,
+logged (Recommended)",
+with the command's output and its undo in that step's record,
+in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+section "The host setup".
+Enabling ZED is a command that record does not name,
+so who runs it is still the owner's to say.
+A reboot is the owner's,
+who chooses the moment before one,
+by the same record's section "The moments everything stops".
 
 ## Before anything
 
 Run every step below as root,
 in one session,
 with no other session working in the checkout.
-Every Claude Code and Pi session works inside the checkout this page moves.
+Every Claude Code and Pi session works inside the checkout this page moves,
+and for that reason the owner closes each session,
+the agent confirms that no process holds the checkout,
+and runs it then;
+the host-setup commands run as `sudo --non-interactive`,
+each logged with its output and its undo,
+in the record's section "Two answers of 2026-12-07".
 
 1.  Confirm no process holds the checkout:
 
@@ -435,7 +460,17 @@ which runs the gate's stop pass and unmounts every
 attached clone.
 
 Each nested dataset also carries `canmount=noauto`,
-which is the owner's act on an existing dataset
+which the agent sets on an existing dataset,
+itself with sudo,
+in the moment the owner picks for the migration:
+the record's section "Who runs the checkout migration",
+`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
+said "at a time it chooses",
+and the later record's section "The moments everything stops",
+`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+gives that moment to the owner
+("You pick,
+I prepare"),
 and what keeps `zfs mount -a` from mounting it before the gate proved the checkout.
 The one this page was written for,
 `zpcachyos/nosnap/vm-builder-output`,
@@ -461,10 +496,15 @@ sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_
 Its `--print` answers the same texts and writes nothing,
 and it refuses a file another writer left unless `--replace` is passed.
 It loads nothing and enables nothing,
-so the two commands of this section stay your own acts
-(`package/git-policy/cli/README.md`,
+which is the README's own account of the mode,
+and so the two commands below are not its acts,
+and the host setup's record makes them the agent's too,
+because its list names the boot and shutdown units,
+in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+section "The host setup",
+and in `package/git-policy/cli/README.md`,
 "The boot and shutdown units,
-and the one root mode that writes them").
+and the one root mode that writes them".
 
 Load the units and enable the gate:
 
@@ -501,7 +541,10 @@ Any other line is a finding.
 ## After the boot
 
 A reboot is the owner's act,
-never this page's.
+never this page's,
+because it ends every session and the desktop
+(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+"The moments everything stops").
 After one,
 read the order and the two records:
 
@@ -533,13 +576,11 @@ on a real dataset,
 with the account's own refused rename and removal beside it;
 the `snapdir=disabled` set on both datasets and the clone that inherits it;
 and a reboot of the guest with the plan installed,
-an idle managed clone attached again by the gate,
 and three boots whose import,
 key and checkout mount did not happen,
 where nothing attached and no mountpoint folder appeared in the home underlay.
 
-What the boot arms showed,
-and what they still owe:
+What the boot arms showed:
 
 - The plan's files written where systemd reads them,
   the gate enabled and the
@@ -562,27 +603,33 @@ and what they still owe:
 - The same boot also ran `ExecStopPost`'s `shutdown-unmount`,
   which refuses in words that name plan step 19,
   so the journal of one boot carries both an undone start and an undone stop.
-- The arm that expects an idle clone attached again after a reboot did not
-  run:
-  the guest of the Ubuntu recipe boots with its own packaged ZFS module
+- `zfs-root shutdown-unmount` runs its built pass in this release,
+  and `worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass` there,
+  so a real shutdown read it:
+  one guest booted,
+  then shut down under a live manager with two clones,
+  an idle one and one a process still held,
+  and the reading stands at:
+  `package/git-policy/cli/doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md`,
+  merged `26ab6378ac` (2026-12-06T05:50:12-05:00):
+  `STEP19-STOP stop-lines=3` counts the stop lines that ran,
+  `STEP19-STOP idle=unmounted` and `STEP19-STOP busy=held` say what each clone did,
+  and `STEP19-STOP counts=2-1-1-0` totals them.
+- The arm that expects an idle clone attached again after a reboot has run.
+  The guest of the Ubuntu recipe boots its own packaged ZFS module
   (2.2.2),
-  because `modprobe` searches `kernel/` before the `extra/` folder the
-  recipe installs the release it built into,
-  so the route's compatibility gate refuses that boot and nothing is attached.
-  What it waits for is a guest that boots the module the route's releases are
-  built against:
-  plan step 23's template carries one,
-  and this page's own boot arm needs it.
+  because `modprobe` searches `kernel/` before the `extra/` folder
+  which the recipe installs the release it built into,
+  so the route's compatibility gate refuses that boot and nothing attaches.
+  The module the arm waited for is the one the route's releases are built against,
+  and one guest booted it:
+  `package/git-policy/cli/doc/the-step-19-boot-arm-reboots-the-guest-and-boots-the-built-openzfs.md`,
+  merged `13328452d3` (2026-12-05T02:29:10-05:00).
+  Its line `STEP19-BOOT clone-attached=…` follows a boot that read `expect=healthy`,
+  and there the gate attached the idle clone at the slot the driver named.
 
 Still owed:
 
-- `zfs-root shutdown-unmount` runs its built pass in this release
-  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass`),
-  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is half run:
-  the boot half passed,
-  and the shutdown half is unrun:
-  no guest has booted a unit whose stop line reaches that mode,
-  so a real shutdown with an idle clone and with a busy one is unshown.
 - The propagation step (`checkout_propagation`) is built,
   and it is called at the head of `boot-reconcile` and of the default sweep
   (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
@@ -597,20 +644,26 @@ Still owed:
   driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),
   which is also the measurement the accepted design asks of the provisional systemd trigger:
   whether it sees a replacement typed by hand and whether it loops.
-  That measurement's numbers,
-  and whether the trigger stays,
-  are recorded in the round's report and in the commit that carries the arm,
-  and neither is a decision of this page.
-- `doctor` prints the route's report now,
+  That measurement's numbers are recorded,
+  in `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`,
+  and whether the trigger stays is still the project's to decide,
+  which neither that page nor this one does.
+- `doctor`'s `checkout-record` line on a real checkout:
+  `doctor` prints the route's report now,
   a marker line and one line per check,
   the checkout's own dataset,
   the boot setup's plan and files,
   the boot findings and the immutable covered entry among them
   (`package/git-policy/cli/src/native/machine_route_facts/`,
   `SPEC.md`,
-  "The ZFS route's checks").
-  What no run has shown is that report on a checkout this page's own acts migrated,
-  because they have not run here.
+  "The ZFS route's checks"),
+  and the record's line came in `96625da5c5` (2026-12-07T07:26:01-05:00).
+  A run read the report on a checkout this page's migration made,
+  in `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`
+  (merged `4e86bb2917`,
+  2026-12-05T01:27:10-05:00),
+  and that reading is older than the line:
+  no run has read `checkout-record` on a checkout the migration made.
 - The ZED half of this page:
   the zedlet's install,
   its AppArmor rules in `/etc/apparmor.d/local/zed`,
@@ -619,10 +672,10 @@ Still owed:
   concurrent zedlets,
   stale receipts and a pending unmount across a restart) belong to the
   lost-event rounds and run nowhere yet.
-- This page has not been run on the owner's machine:
-  the migration,
+- This page has not been run on this machine:
+  the owner chooses the moment,
+  and the migration,
   the property changes,
-  the flag and the units are the owner's
-  acts,
-  on the owner's authorisation,
-  at a moment the owner chooses.
+  the flag and the units wait on that moment,
+  then the agent runs them,
+  by the answers the Status section cites.

@@ -15,34 +15,34 @@
 //! const readInProcess = (context, cwd, index, staging) => { const bytes = readIndex(index); ... };
 //! ```
 
-use crate::commit_index_stat_staleness_left_to_git::restaged_paths;
-use crate::commit_index_stat_staleness_staging::WorktreeStaging;
-use crate::commit_index_stat_staleness_walk::{
+use crate::commit::commit_index_stat_staleness_left_to_git::restaged_paths;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_walk::{
     EntrySlice,
     StaleStatData,
     stale_paths_in_slice,
     walk_in_slices,
     workers_for,
 };
-/// The whole parsed index,
-///  and the entries it holds.
-use crate::index_full::{
-    FullIndex,
-    parse_full_index,
-};
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
+/// The whole parsed index,
+///  and the entries it holds.
+use crate::index::index_full::{
+    FullIndex,
+    parse_full_index,
+};
 /// The worktree layout the walk reads,
 ///  and the repository's object hash length.
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_in,
 };
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// The context the reading runs in.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -108,7 +108,7 @@ pub(crate) fn read_in_process(
     // const overlay = withRealGit(context.overlay, context.realGit);
     // ```
     let overlay: Vec<(std::ffi::OsString, std::ffi::OsString)> =
-        crate::git_system_config::with_real_git(
+        crate::repo_read::git_system_config::with_real_git(
             context.overlay.as_slice(),
             context.real_git.as_path(),
         );

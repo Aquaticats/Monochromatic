@@ -1,13 +1,13 @@
 //! Tests of the registration scan that answers which administrative directory names a destination.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// A repository with one linked worktree at `root/topic`,
 /// and its canonical common directory.
@@ -228,8 +228,9 @@ fn a_registration_whose_worktree_is_gone_names_nothing() {
 fn a_moved_worktree_is_found_by_the_object_its_record_captured() {
     let root: PathBuf = fixture("registration-naming-moved-object");
     let (source, common, topic) = repository_with_a_linked_worktree(root.as_path(), "repo");
-    let identity: crate::fs_beneath::ObjectId =
-        crate::worktree_add_binding::path_identity(topic.as_path()).expect("the topic's identity");
+    let identity: crate::subvolume::fs_beneath::ObjectId =
+        crate::worktree::worktree_add_binding::path_identity(topic.as_path())
+            .expect("the topic's identity");
     let moved: PathBuf = root.join("moved");
     git(
         source.as_path(),
@@ -256,8 +257,8 @@ fn an_object_no_registration_holds_is_answered_as_none() {
     let (_source, common, _topic) = repository_with_a_linked_worktree(root.as_path(), "repo");
     let stranger: PathBuf = root.join("stranger");
     std::fs::create_dir(stranger.as_path()).expect("a directory nobody registered");
-    let stranger_identity: crate::fs_beneath::ObjectId =
-        crate::worktree_add_binding::path_identity(stranger.as_path())
+    let stranger_identity: crate::subvolume::fs_beneath::ObjectId =
+        crate::worktree::worktree_add_binding::path_identity(stranger.as_path())
             .expect("the stranger's identity");
     assert!(matches!(
         registered_object(common.as_path(), stranger_identity),
@@ -283,8 +284,9 @@ fn an_object_no_registration_holds_is_answered_as_none() {
 fn a_registration_whose_gitdir_is_gone_proves_nothing_about_an_object() {
     let root: PathBuf = fixture("registration-naming-gitdir-gone-object");
     let (_source, common, topic) = repository_with_a_linked_worktree(root.as_path(), "repo");
-    let identity: crate::fs_beneath::ObjectId =
-        crate::worktree_add_binding::path_identity(topic.as_path()).expect("the topic's identity");
+    let identity: crate::subvolume::fs_beneath::ObjectId =
+        crate::worktree::worktree_add_binding::path_identity(topic.as_path())
+            .expect("the topic's identity");
     let admin: PathBuf = match registration_naming(common.as_path(), topic.as_path()) {
         NamedRegistration::Named(admin) => admin,
         other => panic!("the registration is there: {other:?}"),

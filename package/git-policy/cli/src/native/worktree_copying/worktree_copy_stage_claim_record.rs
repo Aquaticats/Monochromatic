@@ -18,18 +18,18 @@
 //! const claim = claimFileReading(claimPath); // a claim this release reads, or the reason it is not one
 //! ```
 
-use crate::json_record::quote;
-use crate::path_bytes_in_records::path_of_the_two_fields;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::foundation::path_bytes_in_records::path_of_the_two_fields;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copy_selection::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,

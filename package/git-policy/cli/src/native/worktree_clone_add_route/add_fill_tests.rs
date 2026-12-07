@@ -10,17 +10,17 @@ use super::{
     the_restore_still_runs,
     the_trash_of_a_filled_clone,
 };
-use crate::fs_beneath::identity_at;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::identity_at;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_trash::{
+use crate::worktree::worktree_trash::{
     TRASH_PARENT,
     TrashManifest,
     is_trash_name,
 };
-use crate::worktree_trash_own_manifest;
+use crate::worktree::worktree_trash_own_manifest;
 use std::path::PathBuf;
 
 /// What:

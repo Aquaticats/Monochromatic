@@ -15,7 +15,7 @@
 
 /// The global-option parser,
 ///  to find where the caller's options end and the command word starts.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

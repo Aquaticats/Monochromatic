@@ -29,7 +29,7 @@ use super::{
     resolve_linked_worktree,
     target_tree,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_status,
@@ -37,14 +37,14 @@ use crate::command_test_support::{
     remove,
     repository,
 };
-use crate::effective_target::EffectiveTarget;
 /// The dirty refusal,
 ///  which moved into a sibling file of its own so the texts' module stays inside the linter's limit.
-use crate::rule_linked_worktree_dirty_refusal::{
+use crate::command::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
-use crate::rule_worktree_dirty::DirtyScope;
+use crate::command::rule_worktree_dirty::DirtyScope;
+use crate::invocation::effective_target::EffectiveTarget;
 use std::ffi::OsString;
 use std::path::{
     Path,

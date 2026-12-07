@@ -20,13 +20,13 @@ use super::{
     FixupKind,
     parse_commit_region,
 };
-use crate::command_commit_table::COMMIT_TABLE;
-use crate::command_options::OptionErrorKind;
-use crate::command_test_completion::{
+use crate::command::command_commit_table::COMMIT_TABLE;
+use crate::command::command_options::OptionErrorKind;
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     git,
     git_status,

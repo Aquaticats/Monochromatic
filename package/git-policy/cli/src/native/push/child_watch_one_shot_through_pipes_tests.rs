@@ -8,11 +8,11 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::child_class::ChildClass;
-use crate::child_watch_one_shot_run::output_watched;
-use crate::child_watch_step_bounds_and_errors::StepBound;
-use crate::output_capture::STEP_OUTPUT_LIMIT;
-use crate::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::process::output_capture::STEP_OUTPUT_LIMIT;
+use crate::push::child_class::ChildClass;
+use crate::push::child_watch_one_shot_run::output_watched;
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use std::process::{
     Command,
     Output,
@@ -26,7 +26,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return crate::transaction_git::watch_terms_of(ChildClass::Object, false);
+    return crate::transaction::transaction_git::watch_terms_of(ChildClass::Object, false);
 }
 
 /// A shell command line as a command with no input.
@@ -85,10 +85,10 @@ fn a_step_that_writes_far_more_than_the_kept_tail_returns_every_byte_of_both_str
 #[test]
 fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("child-watch-refused-inside-the-runtime");
+        crate::testing::test_support::fixture("child-watch-refused-inside-the-runtime");
     let marker: std::path::PathBuf = root.join("started");
     let line: String = format!("touch '{}'", marker.display());
-    let inner: std::io::Result<Output> = crate::lazy_runtime::run_on_runtime(async {
+    let inner: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
         return output_watched(
             &mut shell(line.as_str()),
             "a step started from inside the runtime",
@@ -98,7 +98,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
     })
     .expect("the runtime");
     let started: bool = marker.exists();
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
     assert!(
         inner.is_err(),
         "a call from inside the runtime must be refused"
@@ -113,12 +113,12 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
 ///  open here would keep the reader from ever seeing the end of the output.
 ///  The table `/proc/self/fd` lists is every thread's,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's thread opens or closes a descriptor beside the count
 /// (issue 6511).
 #[test]
 fn a_run_leaves_no_descriptor_open() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_run_leaves_no_descriptor_open",
         || {
@@ -140,17 +140,18 @@ fn a_run_leaves_no_descriptor_open() {
                 )
                 .expect("the run");
             }
-            let sink: crate::test_support::SharedSink = crate::test_support::SharedSink::default();
+            let sink: crate::testing::test_support::SharedSink =
+                crate::testing::test_support::SharedSink::default();
             let terms: WatchTerms = WatchTerms {
                 limit: Duration::from_millis(300),
-                cadence: crate::wait_progress::Cadence {
+                cadence: crate::push::wait_progress::Cadence {
                     grace: Duration::from_millis(60),
                     interval: Duration::from_millis(60),
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
-                connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-                window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+                connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
             };
             output_watched(
                 &mut shell("sleep 30"),

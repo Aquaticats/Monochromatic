@@ -97,7 +97,7 @@ pub fn reach(point: &str) {
     #[cfg(test)]
     hooks::run(point);
     // The armed point a control named, which a release build never reads.
-    let armed: Option<String> = crate::test_only_switches::text(FAULT_VARIABLE);
+    let armed: Option<String> = crate::foundation::test_only_switches::text(FAULT_VARIABLE);
     // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>`: the owned text stays where it is and the
     //           comparison sees a borrowed view of it.
     // Why:      `point` is a `&str`, so the equality compares borrowed text and no copy is made.
@@ -202,7 +202,8 @@ fn file_name_character(character: char) -> char {
 /// ```
 pub fn queued(id: &str) {
     // The directory a control reads the queue from, which a release build never reads.
-    let Some(directory) = crate::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE) else {
+    let Some(directory) = crate::foundation::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE)
+    else {
         return;
     };
     let name: String = id.chars().map(file_name_character).collect();
@@ -235,7 +236,7 @@ pub const FIRST_BATCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH";
 /// const pinned = Number(process.env.CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH) // undefined when unset or not a number
 /// ```
 pub fn pinned_first_batch() -> Option<u64> {
-    return match crate::test_only_switches::text(FIRST_BATCH_VARIABLE) {
+    return match crate::foundation::test_only_switches::text(FIRST_BATCH_VARIABLE) {
         Some(text) => text.parse::<u64>().ok(),
         None => None,
     };

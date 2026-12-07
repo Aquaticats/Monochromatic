@@ -19,7 +19,7 @@ use super::{
     VerifyFailure,
     verify_mount,
 };
-use crate::fs_mount_options::parse_mount_table;
+use crate::subvolume::fs_mount_options::parse_mount_table;
 
 /// The mount line the probe's attach would make.
 const THE_MOUNT: &str = "41 30 0:32 / /var/tmp/probe/slot ro,nosuid,nodev,relatime - zfs zpcachyos/nosnap/git-worktree-probe@ready ro,xattr,noacl\n";

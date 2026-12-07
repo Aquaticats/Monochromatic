@@ -34,11 +34,11 @@ use super::support::{
     repository,
     stderr_of,
 };
-use git_policy_cli::fs_kind::{
+use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut;
+use git_policy_cli::worktree::worktree_clone_rung_limits::the_changed_file_cut;
 use std::ffi::{
     OsStr,
     OsString,

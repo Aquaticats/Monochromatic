@@ -35,7 +35,7 @@
 //! forceEnd(tree);
 //! ```
 
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     in_uninterruptible_sleep,
 };
@@ -45,7 +45,8 @@ use std::time::Duration;
 /// before it forces the end:
 /// the owner's multiple
 ///  of the longest delay measured.
-pub const STOP_CEILING: Duration = crate::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+pub const STOP_CEILING: Duration =
+    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What a control may change on its own thread:
 /// which members count as uninterruptible,

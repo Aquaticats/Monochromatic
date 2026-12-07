@@ -23,20 +23,20 @@
 //! ```
 
 /// The raw differences of an aggregate merge.
-use crate::merge_isolation_changes::Change;
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the index and the worktree hold the merge's own entry at one path.
-use crate::merge_isolation_recovery_reads::{
+use crate::merge::merge_isolation_recovery_reads::{
     holds_the_merge,
     holds_the_merges_entry,
     paths_the_branch_does_not_hold_awaiting,
 };
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
-use crate::merge_isolation_recovery_record::MergeRefusal;
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
+use crate::merge::merge_isolation_recovery_steps::{
     index_standings_awaiting,
     judge_changes_awaiting,
 };
@@ -44,11 +44,11 @@ use crate::merge_isolation_recovery_steps::{
 /// the putting back of what a killed take left beside them,
 /// the index standings,
 /// and the judgement of each changed path.
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     merge_changes_awaiting,
     put_back_stranded_takes_awaiting,
 };
-use crate::merge_isolation_the_merges_paths_judged::{
+use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };

@@ -8,27 +8,27 @@
 //! and the swap leaves the stage name holding what Git made.
 
 use super::*;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::fs_kind::is_subvolume_root;
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::testing::test_support::{
     age,
     git,
     git_context,
     remove,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_to,
     subvolume_repository,
     tracked,
 };
-use crate::worktree_snapshot_source::choose_snapshot_source;
-use crate::worktree_snapshot_stubs::remove_stub;
+use crate::worktree::worktree_snapshot_source::choose_snapshot_source;
+use crate::worktree::worktree_snapshot_stubs::remove_stub;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -48,7 +48,7 @@ fn take(
         stage,
         &held,
         pointer,
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .map(|made: Snapshotted| {
@@ -194,7 +194,7 @@ fn btrfs_a_linked_source_that_changed_after_the_check_is_refused() {
     };
     let repo: PathBuf = subvolume_repository(root.as_path());
     let made: PathBuf = root.join("linked");
-    crate::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
         .expect("the linked worktree is a subvolume");
     git(
         repo.as_path(),
@@ -211,7 +211,7 @@ fn btrfs_a_linked_source_that_changed_after_the_check_is_refused() {
         age(linked.join(name).as_path());
     }
     git(linked.as_path(), &["update-index", "--refresh"]);
-    let identity = crate::worktree_identity::WorktreeIdentity::LinkedWorktree {
+    let identity = crate::worktree::worktree_identity::WorktreeIdentity::LinkedWorktree {
         worktree_root: linked.clone(),
         git_dir: repo.join(".git/worktrees/linked"),
         common_dir: repo.join(".git"),
@@ -300,7 +300,7 @@ fn btrfs_the_swap_puts_the_stage_at_the_destination() {
 /// A stage on any filesystem,
 /// with the source root `/src` as the paths of the stubs name it.
 fn stage_for_stubs(name: &str) -> (PathBuf, File) {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     std::fs::create_dir_all(root.join("stage")).expect("stage");
     let held: File = open_root(
         std::fs::canonicalize(root.join("stage"))
@@ -534,8 +534,8 @@ fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
         return;
     };
     let repo: PathBuf = subvolume_repository(root.as_path());
-    crate::worktree_ladder_test_support::tracked(repo.as_path(), "later.txt", b"later\n");
-    crate::worktree_ladder_test_support::commit_all(repo.as_path(), "later");
+    crate::worktree::worktree_ladder_test_support::tracked(repo.as_path(), "later.txt", b"later\n");
+    crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "later");
     let (destination, admin, pointer) = no_checkout_worktree(repo.as_path(), "topic");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
@@ -556,7 +556,7 @@ fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
         CopyState::ChangedUnderCopy,
         "the copy is restored, not taken for equal"
     );
-    let installed: Vec<crate::repo_read_index::IndexEntry> = parse_index(
+    let installed: Vec<crate::repo_read::repo_read_index::IndexEntry> = parse_index(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),
@@ -566,7 +566,7 @@ fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
     assert!(
         !installed
             .iter()
-            .any(|entry: &crate::repo_read_index::IndexEntry| {
+            .any(|entry: &crate::repo_read::repo_read_index::IndexEntry| {
                 return entry.path == b"later.txt";
             }),
         "the installed index is the snapshot's own, one instant with the files the copy holds"
@@ -851,7 +851,7 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
         stage.as_path(),
         &held,
         pointer.as_slice(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .expect_err("refused");
@@ -868,7 +868,7 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
         stage_two.as_path(),
         &held,
         pointer.as_slice(),
-        &crate::fixture_content_decision::content_environment(),
+        &crate::testing::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .expect("snapshot")
@@ -881,7 +881,9 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
 /// what btrfs shows at an entry naming a subvolume a snapshot does not carry.
 fn placeholder_names(directory: &File) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for entry in std::fs::read_dir(crate::fs_beneath::handle_path(directory)).expect("listing") {
+    for entry in
+        std::fs::read_dir(crate::subvolume::fs_beneath::handle_path(directory)).expect("listing")
+    {
         let listed: std::fs::DirEntry = entry.expect("a listed entry");
         let found: std::fs::Metadata = listed.metadata().expect("metadata of a listed entry");
         if found.is_dir() && found.ino() == 2 {
@@ -977,7 +979,7 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
             stage.as_path(),
             &held,
             pointer.as_slice(),
-            &crate::fixture_content_decision::content_environment(),
+            &crate::testing::fixture_content_decision::content_environment(),
             &std::collections::HashSet::new(),
         )
         .expect("snapshot")
@@ -989,10 +991,10 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
     );
     let trash: TrashManifest = made.trash.expect("a trash to hand over");
     let inside: PathBuf = stage
-        .join(crate::worktree_trash::TRASH_PARENT)
+        .join(crate::worktree::worktree_trash::TRASH_PARENT)
         .join(trash.name.as_str());
     let last: usize = trash.entries.len() - 1;
-    let entry: PathBuf = inside.join(crate::worktree_trash::entry_name(last));
+    let entry: PathBuf = inside.join(crate::worktree::worktree_trash::entry_name(last));
     assert!(
         entry.join("HEAD").is_file(),
         "the last entry is the snapshot's own .git: {}",

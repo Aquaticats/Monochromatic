@@ -11,11 +11,11 @@ use super::{
     ssh_carries,
     typed_command,
 };
-use crate::typed_network_command_relay::a_target_the_sentence_may_name::{
+use crate::invocation::typed_network_command_relay::a_target_the_sentence_may_name::{
     Target,
     target_of,
 };
-use crate::typed_network_command_relay::the_options_before_the_remote::remote_operand;
+use crate::invocation::typed_network_command_relay::the_options_before_the_remote::remote_operand;
 
 /// What:
 ///  The words of one command line,

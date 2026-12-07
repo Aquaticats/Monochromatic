@@ -20,20 +20,20 @@
 //! const toolStep = (program: string, command: ToolCommand) => string;
 //! ```
 
+/// Import the process's own standard error,
+/// written without Rust's shared standard-error lock.
+use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+/// Import the write that gives up at a ceiling,
+/// because a stream whose reader stopped draining waits in the kernel until it resumes.
+use crate::foundation::work_awaited_within_a_ceiling::write_within;
 /// Import the command and the bounds one run is asked for,
 /// which the notice and the quiet gap's name both read.
-use crate::package_repair_command_answers::{
+use crate::repair::package_repair_command_answers::{
     ToolCommand,
     ToolLimits,
 };
-/// Import the process's own standard error,
-/// written without Rust's shared standard-error lock.
-use crate::standard_error_descriptor::StandardErrorDescriptor;
 /// Import the bound of the notice's write.
-use crate::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
-/// Import the write that gives up at a ceiling,
-/// because a stream whose reader stopped draining waits in the kernel until it resumes.
-use crate::work_awaited_within_a_ceiling::write_within;
+use crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
 /// Import the owned,
 /// platform-native string one argument of a command line is.
 use std::ffi::OsString;

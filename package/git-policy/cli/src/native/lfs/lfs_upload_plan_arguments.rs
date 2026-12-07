@@ -26,27 +26,27 @@
 
 /// The push's own arguments,
 /// and what they say the upload is.
-use crate::command_push::{
+use crate::command::command_push::{
     PushShape,
     parse_push_region,
     push_shape,
 };
 /// The switch and the skip variable that stop an upload.
-use crate::lfs_pre_push::{
+use crate::lfs::lfs_pre_push::{
     hook_switched_off,
     skip_requested,
 };
 /// What the destination of an upload is,
 /// and which remotes the configuration defines.
-use crate::lfs_upload_plan_destination::{
+use crate::lfs::lfs_upload_plan_destination::{
     configured_remotes,
     has_push_rewrite,
     lfs_destination,
 };
 /// What an upload sends.
-use crate::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// The configuration the plan reads.
-use crate::lfs_upload_settings::{
+use crate::lfs::lfs_upload_settings::{
     default_remote,
     setting,
     values,

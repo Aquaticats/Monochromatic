@@ -19,15 +19,15 @@ use super::{
     SCRATCH_TREE_ABANDONED_AFTER,
     may_go,
 };
-use crate::service_index_marker::{
+use crate::landing::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
 };
-use crate::service_scratch_trees_of_queued_requests::{
+use crate::service::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -70,7 +70,7 @@ fn may_go_by_the_day(path: &Path) -> bool {
         path,
         &metadata,
         SystemTime::now(),
-        crate::scratch_location::SCRATCH_STALE_AFTER,
+        crate::foundation::scratch_location::SCRATCH_STALE_AFTER,
     );
 }
 
@@ -162,7 +162,7 @@ fn a_tree_goes_when_nothing_that_named_it_can_still_read_it() {
     );
     age(
         other.as_path(),
-        crate::scratch_location::SCRATCH_STALE_AFTER + Duration::from_secs(60),
+        crate::foundation::scratch_location::SCRATCH_STALE_AFTER + Duration::from_secs(60),
     );
     assert!(may_go_by_the_day(other.as_path()), "and goes at that age");
     remove(root.as_path());

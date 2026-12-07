@@ -50,7 +50,7 @@
 //! ```
 
 /// The verdicts the post-commit gates kept.
-use crate::work_item_holding::BlockedVerdict;
+use crate::landing::work_item_holding::BlockedVerdict;
 
 /// What:
 ///  The reason a verdict with no words of its own is named with.

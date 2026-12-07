@@ -25,7 +25,7 @@
 //! const state = holderStateIn({ pid, parts }, view, ask); // { kind: 'gone' } | { kind: 'running' } | { kind: 'unknown', why }
 //! ```
 
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     ReaderView,
     has_a_birth_of_this_platform,
@@ -33,7 +33,7 @@ use crate::holder_identity_parts_and_the_readers_own_facts::{
     is_machine_id,
     is_pid_scope,
 };
-use crate::process_identity::ProcessIdentityError;
+use crate::process::process_identity::ProcessIdentityError;
 
 /// What a reader makes of the holder an identity names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

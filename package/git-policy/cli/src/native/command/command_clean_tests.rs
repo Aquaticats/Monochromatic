@@ -28,12 +28,12 @@ use super::{
     parse_clean_region,
     paths_only_the_exclusions_add,
 };
-use crate::command_options::OptionErrorKind;
-use crate::command_test_completion::{
+use crate::command::command_options::OptionErrorKind;
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     git,
     git_output,
@@ -42,8 +42,8 @@ use crate::command_test_support::{
     remove,
     repository_with_tracked_file,
 };
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use crate::git_metadata::MetadataOutput;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::path::PathBuf;
 use std::process::Output;
 

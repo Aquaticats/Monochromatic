@@ -22,26 +22,26 @@
 //! const outcome = goAround({ request, held, registration }); // RemovedAround | Removed | Incomplete
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::remove_at;
-use crate::subvolume_remove_around::{
+use crate::subvolume::fs_beneath::remove_at;
+use crate::subvolume::subvolume_remove_around::{
     empty_directory_around,
     look_for_boundaries,
 };
-use crate::subvolume_remove_walk::Boundary;
-use crate::worktree_removal_around_begun::WhichRemoval;
-use crate::worktree_removal_goes_around_a_foreign_volume::around_incomplete_report;
-use crate::worktree_removal_goes_around_a_foreign_volume::{
+use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::worktree::worktree_removal_around_begun::WhichRemoval;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_incomplete_report;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume::{
     stopped_around_report,
     volumes_below,
 };
-use crate::worktree_removal_holds_the_worktree::Held;
-use crate::worktree_removal_interrupted_destroy::forget_destroy;
-use crate::worktree_removal_only_deletions::Reported;
-// What:     `use crate::worktree_remove_clears_the_registration::finish;` imports the
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+use crate::worktree::worktree_removal_interrupted_destroy::forget_destroy;
+use crate::worktree::worktree_removal_only_deletions::Reported;
+// What:     `use crate::worktree::worktree_remove_clears_the_registration::finish;` imports the
 //           step that clears a registration once the subvolume is gone.
 // Why:      A pass that emptied a tree around its volumes finishes the removal the same
 //           way a destroy does, so it names that step rather than the removal's file.
@@ -50,8 +50,8 @@ use crate::worktree_removal_only_deletions::Reported;
 // ```ts
 // import { finish } from './worktree_remove_clears_the_registration';
 // ```
-use crate::worktree_remove_clears_the_registration::finish;
-// What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings a
+use crate::worktree::worktree_remove_clears_the_registration::finish;
+// What:     `use crate::worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a
 //           removal answers with.
 // Why:      This file answers an ending for each route it takes.
 //
@@ -59,8 +59,8 @@ use crate::worktree_remove_clears_the_registration::finish;
 // ```ts
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
-use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_registry::Registration;` imports which worktree
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+// What:     `use crate::worktree::worktree_remove_registry::Registration;` imports which worktree
 //           registration the removal acts on.
 // Why:      Every step here is about that one registration.
 //
@@ -68,8 +68,8 @@ use crate::worktree_remove_outcome::RemoveOutcome;
 // ```ts
 // import type { Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::Registration;
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
+use crate::worktree::worktree_remove_registry::Registration;
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
 // Why:      The pass reads the plan and the repository from the request, and writes the
 //           one tag of the subject.
@@ -78,7 +78,7 @@ use crate::worktree_remove_registry::Registration;
 // ```ts
 // import { TAG, type RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::{
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
@@ -133,14 +133,14 @@ pub(crate) fn continuation_of(
     held: &Held,
     foreign: &[Boundary],
 ) -> Continuation {
-    crate::worktree_removal_around_begun::prune_around_begun(request.common_dir);
+    crate::worktree::worktree_removal_around_begun::prune_around_begun(request.common_dir);
     let which: WhichRemoval<'_> = WhichRemoval {
         id: registration.id.as_os_str(),
         admin: held.admin_identity,
         worktree: held.identity,
         target,
     };
-    if !crate::worktree_removal_around_begun::around_begun_by(request.common_dir, which) {
+    if !crate::worktree::worktree_removal_around_begun::around_begun_by(request.common_dir, which) {
         return Continuation::default();
     }
     let reported: Reported = reported_beside(request, target, registration, foreign);
@@ -189,11 +189,11 @@ pub(crate) fn refusal_beside_a_volume(
         false => reported_beside(request, target, registration, foreign),
     };
     let report: String =
-        crate::worktree_removal_goes_around_a_foreign_volume::refused_beside_a_volume_report(
+        crate::worktree::worktree_removal_goes_around_a_foreign_volume::refused_beside_a_volume_report(
             target,
             Path::new(request.plan.operand.as_os_str()),
             foreign,
-            crate::worktree_removal_goes_around_a_foreign_volume::BesideAVolume {
+            crate::worktree::worktree_removal_goes_around_a_foreign_volume::BesideAVolume {
                 reason,
                 begun,
                 reported,
@@ -229,7 +229,7 @@ pub(crate) fn reported_beside(
         false => foreign.to_vec(),
     };
     let volumes: Vec<&Path> = seen.iter().map(|one| return one.path.as_path()).collect();
-    return crate::worktree_removal_only_deletions::reported_outside(
+    return crate::worktree::worktree_removal_only_deletions::reported_outside(
         request.context,
         target,
         registration.admin.as_path(),
@@ -271,9 +271,9 @@ pub(crate) fn go_around(
     // reports as changed and a state only `--force` clears. What is written here is the proof that those deletions are this
     // program's own, and it is written before the first entry goes. A record that cannot be written costs that proof and
     // nothing else: the removal goes on, and the words of a refusal name what then finishes the state.
-    if let Err(reason) = crate::worktree_removal_around_begun::record_around_begun(
+    if let Err(reason) = crate::worktree::worktree_removal_around_begun::record_around_begun(
         request.common_dir,
-        crate::worktree_removal_around_begun::WhichRemoval {
+        crate::worktree::worktree_removal_around_begun::WhichRemoval {
             id: registration.id.as_os_str(),
             admin: held.admin_identity,
             worktree: held.identity,
@@ -288,7 +288,7 @@ pub(crate) fn go_around(
         return RemoveOutcome::Incomplete(report);
     }
     #[cfg(test)]
-    crate::subvolume_remove_listing_test_support::after_the_around_pass(target);
+    crate::subvolume::subvolume_remove_listing_test_support::after_the_around_pass(target);
     // What is left is looked at again through the descriptor this removal holds: a volume that went away while the pass ran
     // leaves a tree that is now empty, and the root then goes with it.
     let left: Vec<Boundary> = look_for_boundaries(&held.target, target).found;
@@ -304,19 +304,19 @@ pub(crate) fn go_around(
         let outcome: RemoveOutcome = finish(held, registration, request);
         if outcome == RemoveOutcome::Removed {
             forget_destroy(request.common_dir, registration.id.as_os_str());
-            crate::worktree_removal_around_begun::forget_around_begun(
+            crate::worktree::worktree_removal_around_begun::forget_around_begun(
                 request.common_dir,
                 registration.id.as_os_str(),
             );
             // The root went with one `rmdir` and a program of this wrapper may be writing into it: a write whose own
             // directories are made again puts the folder back, so the name is looked at once more and a folder that stays
             // is reported instead of a removal that finished (issue 6298).
-            let records: crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent<'_> =
-                crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
+            let records: crate::worktree::worktree_removal_the_folder_a_removal_left::TheRecordsPresent<'_> =
+                crate::worktree::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
                     common_dir: request.common_dir,
                 };
             if let Some(report) =
-                crate::worktree_removal_the_folder_a_removal_left::the_folder_a_look_finds(
+                crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_look_finds(
                     &held.parent,
                     held.parent_path.as_path(),
                     held.name.as_os_str(),
@@ -338,7 +338,7 @@ pub(crate) fn go_around(
         return finished_around(outcome, target, registration, left.as_slice(), request);
     }
     forget_destroy(request.common_dir, registration.id.as_os_str());
-    crate::worktree_removal_around_begun::forget_around_begun(
+    crate::worktree::worktree_removal_around_begun::forget_around_begun(
         request.common_dir,
         registration.id.as_os_str(),
     );

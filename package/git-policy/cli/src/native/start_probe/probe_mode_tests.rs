@@ -21,7 +21,7 @@ use super::super::probe_mode_words::skip_after_gate_refusal;
 use super::super::probe_record_files::RecordPlace;
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
 use std::path::{
     Path,

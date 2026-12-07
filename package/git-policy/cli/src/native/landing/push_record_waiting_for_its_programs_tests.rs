@@ -32,19 +32,8 @@ use super::{
     waiting_records,
     with_programs_from,
 };
-use crate::held_push_holder_and_verdict::proven_gone;
-use crate::service_push_programs_held_in_memory::{
-    PushPrograms,
-    forget,
-    held,
-    remember,
-};
-use crate::test_support::{
-    fixture,
-    remove,
-    spawn_owned,
-};
-use crate::work_item::{
+use crate::landing::held_push_holder_and_verdict::proven_gone;
+use crate::landing::work_item::{
     Claimed,
     ClaimsOfALook,
     PENDING,
@@ -53,6 +42,17 @@ use crate::work_item::{
     claim_all_of,
     enqueue_waiting_for_its_programs,
     state_directory,
+};
+use crate::service::service_push_programs_held_in_memory::{
+    PushPrograms,
+    forget,
+    held,
+    remember,
+};
+use crate::testing::test_support::{
+    fixture,
+    remove,
+    spawn_owned,
 };
 use std::path::{
     Path,
@@ -165,7 +165,7 @@ fn a_field_that_names_no_process_is_no_command() {
 #[test]
 fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
     let (root, git_dir) = git_directory("push-record-waits-for-programs");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = item(
         git_dir.as_path(),
         "0123456789abcdef0123456789abcdef01234567",
@@ -173,7 +173,7 @@ fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
     let id: String = item.id();
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::work_item::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // Before the values: the record is left where it is, and the look says which command owes them.
     let before: ClaimsOfALook =
@@ -225,18 +225,19 @@ fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
 #[test]
 fn a_record_whose_command_ended_is_claimed() {
     let (root, git_dir) = git_directory("push-record-command-gone");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     // Only a child that outlives the read of its identity has one: a child that has already ended answers "gone".
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
-    let birth: String = crate::process_identity::process_birth_identity(i64::from(child.id()))
-        .expect("the table is readable")
-        .expect("the child runs");
+    let birth: String =
+        crate::process::process_identity::process_birth_identity(i64::from(child.id()))
+            .expect("the table is readable")
+            .expect("the child runs");
     let _ended = child.kill();
     let _reaped = child.wait();
     let gone: String = format!(
         "{}/{}/{birth}",
-        crate::claim_time::current_boot_id(),
+        crate::landing::claim_time::current_boot_id(),
         child.id()
     );
     let item: WorkItem = item(
@@ -245,7 +246,7 @@ fn a_record_whose_command_ended_is_claimed() {
     );
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, gone.as_str()),
-        Ok(crate::work_item::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     let look: ClaimsOfALook =
         claim_all_of(work.as_path(), &[WorkKind::Push]).expect("the look lists the queue");
@@ -276,12 +277,12 @@ fn a_record_whose_command_ended_is_claimed() {
 #[test]
 fn a_record_that_names_no_command_is_claimed() {
     let (root, git_dir) = git_directory("push-record-no-command");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = item(
         git_dir.as_path(),
         "00112233445566778899aabbccddeeff00112233",
     );
-    crate::work_item::enqueue(work.as_path(), &item)
+    crate::landing::work_item::enqueue(work.as_path(), &item)
         .expect("the record is written as an earlier release wrote it");
     assert_eq!(
         waiting_records(work.as_path()),
@@ -307,7 +308,7 @@ fn a_record_that_names_no_command_is_claimed() {
 #[test]
 fn a_look_of_other_kinds_leaves_the_rule_alone() {
     let (root, git_dir) = git_directory("push-record-other-kinds");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = item(
         git_dir.as_path(),
         "aabbccddeeff00112233445566778899aabbccdd",
@@ -430,7 +431,7 @@ fn the_journal_line_names_the_record_and_the_next_look() {
 #[test]
 fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_services_memory() {
     let (root, git_dir) = git_directory("push-record-a-command-cannot-see-the-values");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = item(
         git_dir.as_path(),
         "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
@@ -438,7 +439,7 @@ fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_service
     let id: String = item.id();
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::work_item::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // This process stands in for the service: the values are in the memory a service's look reads.
     remember(
@@ -492,14 +493,14 @@ fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_service
 #[test]
 fn the_line_a_command_says_claims_nothing_about_what_the_service_holds() {
     let (root, git_dir) = git_directory("push-record-line-claims-nothing");
-    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
     let item: WorkItem = item(
         git_dir.as_path(),
         "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a",
     );
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::work_item::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // The values are in the memory this process stands in for the service with, which no line of a command may speak about.
     remember(

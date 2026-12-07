@@ -27,8 +27,8 @@
 //! const [answer, here] = await Promise.all([runBlockingJobWithinTheBudget(() => job(state)), callerJob(callerState)]);
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 
 /// No answer yet:
 /// what a slot of the run holds until its item has answered.

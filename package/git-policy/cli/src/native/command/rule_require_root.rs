@@ -27,12 +27,12 @@
 /// ```ts
 /// import { parseConfigRegion } from './command_config.ts';
 /// ```
-use crate::command_config::{
+use crate::command::command_config::{
     ConfigRegion,
     parse_config_region,
 };
-use crate::command_options_types::OptionError;
-use crate::global_arguments::{
+use crate::command::command_options_types::OptionError;
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

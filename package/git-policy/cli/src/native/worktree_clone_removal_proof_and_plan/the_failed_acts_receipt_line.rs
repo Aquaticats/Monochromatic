@@ -36,8 +36,10 @@
 //! const line = theFailedActsLineBesideAPlanFile(planPath, traces);
 //! ```
 
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
-use crate::worktree_clone_binding_record::registration_home::slot_of;
+use crate::worktree_clone_binding_record::registration_home::{
+    plans_folder,
+    slot_of,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,

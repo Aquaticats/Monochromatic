@@ -15,18 +15,18 @@
 //! const checked = cleanCheckOfSource({ context, root, gitDir, commonDir });
 //! ```
 
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigEntry,
     ConfigSnapshot,
     read_config_snapshot,
     read_config_snapshot_awaiting,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_clean::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::{
+    begin_work,
+    end_work,
+};
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanSource,
     check_clean,

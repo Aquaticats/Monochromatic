@@ -24,26 +24,26 @@
 
 // The names of the files this step was split into stay reachable here,
 // so a caller and a control still name the reset alone.
-pub(crate) use crate::service_land_follow_index_reset_git_questions::classify;
-pub(crate) use crate::service_land_follow_index_reset_paths::{
+pub(crate) use crate::landing::service_land_follow_index_reset_git_questions::classify;
+pub(crate) use crate::landing::service_land_follow_index_reset_paths::{
     derived_names,
     derived_names_awaiting,
 };
 
-use crate::inner_git_words::record_words;
-use crate::service_land_follow_index_reset_git_questions::{
+use crate::landing::service_land_follow_index_reset_git_questions::{
     run,
     run_awaiting,
 };
-use crate::service_land_follow_index_reset_paths::{
+use crate::landing::service_land_follow_index_reset_paths::{
     pathspec_input,
     top_literal_spec,
 };
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
+use crate::worktree::inner_git_words::record_words;
 use std::path::Path;
 
 /// Which index entries a landing updates.

@@ -24,13 +24,13 @@ use super::{
     this_command,
     with_holding,
 };
-use crate::claim_time::current_boot_id;
-use crate::process_identity::current_birth_identity;
-use crate::test_support::spawn_owned;
-use crate::work_item::{
+use crate::landing::claim_time::current_boot_id;
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
 };
+use crate::process::process_identity::current_birth_identity;
+use crate::testing::test_support::spawn_owned;
 use std::path::PathBuf;
 
 /// One held push record's text,
@@ -133,7 +133,7 @@ fn a_command_that_ended_is_proven_gone() {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();

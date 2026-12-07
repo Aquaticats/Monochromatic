@@ -21,11 +21,11 @@
 //! await noteWorktree(runtimeDir, instance, gitDir); // writes <runtime>/<socket folder>/<instance>.git-dir
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::path_bytes_in_records as path_bytes;
-use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::private_storage::create_private_directory_all;
-use crate::service_instance::SOCKET_DIRECTORY;
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::service::service_instance::SOCKET_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,
@@ -154,7 +154,8 @@ pub fn record_worktree(
     // ```ts
     // if (readPlainText(path) === text) return;
     // ```
-    if matches!(crate::plain_file::read_plain_text(&path), Ok(current) if current == text) {
+    if matches!(crate::foundation::plain_file::read_plain_text(&path), Ok(current) if current == text)
+    {
         return Ok(());
     }
     // The folder the note goes in, made private because it names this account's worktrees.

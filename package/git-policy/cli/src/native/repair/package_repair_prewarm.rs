@@ -27,23 +27,23 @@
 //! handOverPrewarm({ realGit, commonDir, destination, entries, notices }); // enqueue one `prewarm` item, wake the service
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::iso_time::now_iso_never_the_same_twice;
-use crate::service_client::wake;
-use crate::service_commit_input_notes_and_embedded_commit::managed_client_config;
-use crate::service_messages::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::iso_time::now_iso_never_the_same_twice;
+use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
+use crate::landing::service_messages::{
     ClientFailure,
     render,
 };
-use crate::service_route::route_from_environment;
-use crate::service_work::work_directory;
-use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
-use crate::work_item::{
+use crate::landing::service_route::route_from_environment;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
     enqueue,
 };
-use crate::worktree_trash_hand_over::Reach;
+use crate::service::service_client::wake;
+use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::worktree::worktree_trash_hand_over::Reach;
 
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -294,8 +294,8 @@ pub fn object_name_of(
     text.extend_from_slice(destination.as_os_str().as_bytes());
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
-    let digest: [u8; 32] = crate::subvolume_sha::sha256(text.as_slice());
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
+    let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 
 /// What:
@@ -356,7 +356,7 @@ pub fn hand_over_to_the_service(
         entries,
         &Reach {
             router: &route_from_environment,
-            starter: &crate::service_server_start_by_the_wrapper::start_the_server_of,
+            starter: &crate::service::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
     );
@@ -396,7 +396,7 @@ pub fn hand_over_with(
             "no commit service can be started from this session",
         ));
     };
-    let crate::service_route::Route {
+    let crate::landing::service_route::Route {
         address,
         host,
     } = route;
@@ -436,7 +436,7 @@ fn render_failure(failure: ClientFailure) -> String {
 
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
-type ClientConfig = crate::service_client::ClientConfig;
+type ClientConfig = crate::service::service_client::ClientConfig;
 
 /// What:
 ///  The hand-over of a prewarm record as a job of the process's blocking pool.

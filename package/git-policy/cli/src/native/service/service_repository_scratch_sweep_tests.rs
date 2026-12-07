@@ -21,23 +21,23 @@ use super::{
     release as release_the_directory,
     start,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
-use crate::scratch_location::{
+use crate::foundation::scratch_location::{
     REPOSITORY_SCRATCH_NAME,
     SCRATCH_STALE_AFTER,
 };
-use crate::service_fault::hooks::{
+use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
-use crate::service_scratch_trees_of_queued_requests::{
+use crate::service::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };

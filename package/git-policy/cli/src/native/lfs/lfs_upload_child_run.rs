@@ -18,14 +18,55 @@
 //! const { ended, relayed } = await runWithCapturedStderr(command);
 //! ```
 
+/// The process's runtime,
+/// which this synchronous face enters.
+use crate::foundation::lazy_runtime::run_on_runtime;
+/// The anonymous file the captured standard error goes to.
+use crate::foundation::scratch_location::scratch_file;
+/// The invocation's environment values.
+use crate::invocation::child_environment::environment_value;
+/// How a child ended,
+/// as a status.
+use crate::invocation::forwarding::{
+    ChildOutcome,
+    outcome_of,
+};
+/// The masked head of the program's own words.
+use crate::lfs::lfs_output_mask::{
+    MaskedHead,
+    mask_url_secrets_within,
+};
+/// The program lookup,
+/// and the refusal a program that could not be started prints.
+use crate::lfs::lfs_pre_push::{
+    find_program,
+    start_failed_message,
+};
+/// The cap on the bytes of a child's standard error that are relayed.
+use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
+/// What to upload.
+use crate::lfs::lfs_upload_plan::UploadPlan;
+/// The locks a stopped child leaves,
+/// none of which the upload claims.
+use crate::lock::stopped_git_locks::LockLedger;
+/// The child held until it is reaped,
+/// awaited on its pidfd.
+use crate::process::child_awaited_through_a_pidfd::{
+    OwnedChild,
+    adopt,
+};
+/// Relays signals to the child,
+/// which starts it and hands it over still published.
+use crate::process::signal_relay::SignalGuard;
+use crate::process::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
-use crate::auto_push_single_flight::PushGit;
+use crate::push::auto_push_single_flight::PushGit;
 /// The grace a stopped child gets,
 /// what ended it,
 /// the wait a stalled child is ended by,
 /// the least traffic the upload's connection must carry,
 /// and the line that says how a longer one is allowed.
-use crate::bounded_push::{
+use crate::push::bounded_push::{
     STOP_GRACE,
     StopCause,
     command_label,
@@ -34,49 +75,8 @@ use crate::bounded_push::{
     push_patience,
     wait_until_done_noting,
 };
-/// The child held until it is reaped,
-/// awaited on its pidfd.
-use crate::child_awaited_through_a_pidfd::{
-    OwnedChild,
-    adopt,
-};
-/// The invocation's environment values.
-use crate::child_environment::environment_value;
-/// How a child ended,
-/// as a status.
-use crate::forwarding::{
-    ChildOutcome,
-    outcome_of,
-};
-/// The process's runtime,
-/// which this synchronous face enters.
-use crate::lazy_runtime::run_on_runtime;
-/// The masked head of the program's own words.
-use crate::lfs_output_mask::{
-    MaskedHead,
-    mask_url_secrets_within,
-};
-/// The program lookup,
-/// and the refusal a program that could not be started prints.
-use crate::lfs_pre_push::{
-    find_program,
-    start_failed_message,
-};
-/// The cap on the bytes of a child's standard error that are relayed.
-use crate::lfs_upload_explanations::MAX_RELAYED_BYTES;
-/// What to upload.
-use crate::lfs_upload_plan::UploadPlan;
-/// The anonymous file the captured standard error goes to.
-use crate::scratch_location::scratch_file;
-/// Relays signals to the child,
-/// which starts it and hands it over still published.
-use crate::signal_relay::SignalGuard;
-use crate::signal_relay_relayed_child::RelayedChild;
 /// The end of a stopped child.
-use crate::stop_of_a_push_and_sweep_of_its_locks::stop_push;
-/// The locks a stopped child leaves,
-/// none of which the upload claims.
-use crate::stopped_git_locks::LockLedger;
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// Reading the captured standard error back.
@@ -364,7 +364,7 @@ async fn await_upload(
         .expect("the child was handed over once");
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
-    let mut waits: Vec<crate::push_progress::WaitReport> = Vec::new();
+    let mut waits: Vec<crate::push::push_progress::WaitReport> = Vec::new();
     // The upload leaves no reference lock, so the ledger the stop sweeps is empty.
     let locks: LockLedger = LockLedger::none();
     let patience = push_patience(environment);

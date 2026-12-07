@@ -17,28 +17,35 @@
 //! expect(overlapped('trash', twoWorktrees)).toBe(true); expect(overlapped('push', twoBranches)).toBe(true);
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::push_retry::{
-    PLAN_DIRECTORY,
-    PushRetries,
-};
-use crate::service_claim_watch::ClaimWatch;
-use crate::service_round::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::landing::service_round::{
     Assignment,
     RoundDrain,
     drain_directories,
 };
-use crate::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::service_work::{
+use crate::landing::service_work::{
     GitHandlers,
     Verdict,
     Wake,
     work_directory,
 };
-use crate::service_work_handlers_replanning_and_acceptance::WorkHandlers;
-use crate::service_work_items_side_by_side::A_HOST_THAT_BOUNDS_NO_BATCH;
-use crate::test_support::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::WorkHandlers;
+use crate::landing::service_work_items_side_by_side::A_HOST_THAT_BOUNDS_NO_BATCH;
+use crate::landing::work_item::{
+    DONE,
+    WorkItem,
+    WorkKind,
+    enqueue,
+    state_directory,
+};
+use crate::push::push_retry::{
+    PLAN_DIRECTORY,
+    PushRetries,
+};
+use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -46,13 +53,6 @@ use crate::test_support::{
     remove,
     repository,
     wait_until,
-};
-use crate::work_item::{
-    DONE,
-    WorkItem,
-    WorkKind,
-    enqueue,
-    state_directory,
 };
 use std::path::{
     Path,
@@ -312,13 +312,15 @@ fn two_worktrees_trash_records_run_beside_each_other() {
         .enable_all()
         .build()
         .expect("a runtime of this thread");
-    runtime.block_on(crate::service_work_slow_lane::drain_the_slow_work_awaiting(
-        world.common.as_path(),
-        &both,
-        crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-        crate::service_work::CLAIM_LEASE,
-        TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
-    ));
+    runtime.block_on(
+        crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
+            world.common.as_path(),
+            &both,
+            crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+            crate::landing::service_work::CLAIM_LEASE,
+            TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+        ),
+    );
     assert_eq!(settled(&world, DONE), 2, "both trashes were emptied");
     assert_eq!(
         both.most.load(Ordering::SeqCst),
@@ -372,13 +374,15 @@ fn one_worktrees_two_trash_records_run_one_after_the_other() {
         .enable_all()
         .build()
         .expect("a runtime of this thread");
-    runtime.block_on(crate::service_work_slow_lane::drain_the_slow_work_awaiting(
-        world.common.as_path(),
-        &both,
-        crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-        crate::service_work::CLAIM_LEASE,
-        TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
-    ));
+    runtime.block_on(
+        crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
+            world.common.as_path(),
+            &both,
+            crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+            crate::landing::service_work::CLAIM_LEASE,
+            TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+        ),
+    );
     assert_eq!(
         settled(&world, DONE),
         2,
@@ -538,18 +542,19 @@ fn start_the_loop(
         tokio::sync::mpsc::UnboundedSender<Wake>,
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
     ) = tokio::sync::mpsc::unbounded_channel::<Wake>();
-    let running: tokio::task::JoinHandle<()> = crate::lazy_runtime::spawn_on_runtime(async move {
-        let mut receiver = taken;
-        work_loop_awaiting(
-            &mut receiver,
-            &handlers,
-            &busy,
-            PushRetries::restored(Duration::from_millis(300), plans.as_path()),
-            ClaimWatch::in_memory(),
-        )
-        .await;
-    })
-    .expect("the runtime starts the after-commit work");
+    let running: tokio::task::JoinHandle<()> =
+        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let mut receiver = taken;
+            work_loop_awaiting(
+                &mut receiver,
+                &handlers,
+                &busy,
+                PushRetries::restored(Duration::from_millis(300), plans.as_path()),
+                ClaimWatch::in_memory(),
+            )
+            .await;
+        })
+        .expect("the runtime starts the after-commit work");
     return (control, running);
 }
 
@@ -580,42 +585,46 @@ fn plant_trash(
     worktree: &Path,
     name: &str,
     count: usize,
-) -> crate::worktree_trash_manifest::TrashManifest {
+) -> crate::worktree::worktree_trash_manifest::TrashManifest {
     for index in 0..count {
         put(
             worktree,
             format!(
                 "{}/{name}/{}/file",
-                crate::worktree_trash::TRASH_PARENT,
-                crate::worktree_trash_manifest::entry_name(index)
+                crate::worktree::worktree_trash::TRASH_PARENT,
+                crate::worktree::worktree_trash_manifest::entry_name(index)
             )
             .as_str(),
             b"left out\n",
         );
     }
-    let root: std::fs::File = crate::fs_beneath::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> =
-        crate::fs_beneath::plain_components(Path::new(crate::worktree_trash::TRASH_PARENT))
-            .expect("plain parent");
+    let root: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
+        crate::worktree::worktree_trash::TRASH_PARENT,
+    ))
+    .expect("plain parent");
     let parent: std::fs::File =
-        crate::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
+        crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
-    let mut entries: Vec<crate::fs_beneath::ObjectId> = Vec::with_capacity(count);
+    let mut entries: Vec<crate::subvolume::fs_beneath::ObjectId> = Vec::with_capacity(count);
     for index in 0..count {
         entries.push(
-            crate::fs_beneath::identity_at(
+            crate::subvolume::fs_beneath::identity_at(
                 &trash,
-                std::ffi::OsStr::new(crate::worktree_trash_manifest::entry_name(index).as_str()),
+                std::ffi::OsStr::new(
+                    crate::worktree::worktree_trash_manifest::entry_name(index).as_str(),
+                ),
             )
             .expect("entry identity"),
         );
     }
-    return crate::worktree_trash_manifest::TrashManifest {
+    return crate::worktree::worktree_trash_manifest::TrashManifest {
         name: String::from(name),
-        trash: crate::fs_beneath::identity_of(&trash).expect("trash identity"),
+        trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("trash identity"),
         entries,
     };
 }
@@ -673,14 +682,14 @@ fn trash_name_of_round(
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind_it() {
-    crate::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind_it",
         || {
             // The service's own bounds, which are what its queue drains under (`service/service_main.rs`).
-            crate::lazy_runtime::cap_workers(crate::service_main::SERVICE_WORKER_CAP);
-            crate::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
-                crate::service_main::SERVICE_WORKER_CAP,
+            crate::foundation::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
+                crate::service::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure");
             let git_dir: PathBuf = staged.repo.join(".git");
@@ -708,17 +717,17 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                         work.as_path(),
                     );
                 }
-                crate::service_work_items_side_by_side::hold_the_width_to(width);
+                crate::landing::service_work_items_side_by_side::hold_the_width_to(width);
                 let began: Instant = Instant::now();
                 let lane_dir: PathBuf = git_dir.clone();
                 let running: tokio::task::JoinHandle<Option<Duration>> =
-                    crate::lazy_runtime::spawn_on_runtime(async move {
+                    crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                         let handlers: GitHandlers = GitHandlers::new(git_context());
-                        return crate::service_work_slow_lane::drain_the_slow_work_awaiting(
+                        return crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
                             lane_dir.as_path(),
                             &handlers,
-                            crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                            crate::service_work::CLAIM_LEASE,
+                            crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+                            crate::landing::service_work::CLAIM_LEASE,
                             TheHostOfABatch::TheMachinesOwn,
                         )
                         .await;
@@ -745,7 +754,7 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                     drained.as_millis()
                 );
             }
-            crate::service_work_items_side_by_side::take_the_hosts_width();
+            crate::landing::service_work_items_side_by_side::take_the_hosts_width();
             remove(staged.root.as_path());
         },
     );
@@ -772,13 +781,13 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn side_by_side_measure_the_push_behind_a_queue_that_is_already_running() {
-    crate::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "side_by_side_measure_the_push_behind_a_queue_that_is_already_running",
         || {
-            crate::lazy_runtime::cap_workers(crate::service_main::SERVICE_WORKER_CAP);
-            crate::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
-                crate::service_main::SERVICE_WORKER_CAP,
+            crate::foundation::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
+                crate::service::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure-push");
             let git_dir: PathBuf = staged.repo.join(".git");
@@ -853,7 +862,7 @@ fn side_by_side_measure_the_push_behind_a_queue_that_is_already_running() {
             //  at the load it has.
             std::fs::write(staged.repo.join("b.txt"), b"after the queue\n").expect("file");
             git(staged.repo.as_path(), &["add", "--", "b.txt"]);
-            let committed = crate::test_support::git_output(
+            let committed = crate::testing::test_support::git_output(
                 staged.repo.as_path(),
                 &[
                     "commit",
@@ -918,10 +927,10 @@ const MEASURED_PUSH_CLAIMED: usize = 2;
 const MEASURED_WIDTHS: &[usize] = &[
     1,
     2,
-    crate::service_work_items_side_by_side::SLOW_ITEMS_CEILING,
+    crate::landing::service_work_items_side_by_side::SLOW_ITEMS_CEILING,
     8,
     8,
-    crate::service_work_items_side_by_side::SLOW_ITEMS_CEILING,
+    crate::landing::service_work_items_side_by_side::SLOW_ITEMS_CEILING,
     2,
     1,
 ];
@@ -1013,31 +1022,35 @@ fn plant_a_big_trash_item(
     work: &Path,
 ) {
     let inside: PathBuf = worktree
-        .join(crate::worktree_trash::TRASH_PARENT)
+        .join(crate::worktree::worktree_trash::TRASH_PARENT)
         .join(name)
-        .join(crate::worktree_trash_manifest::entry_name(0));
+        .join(crate::worktree::worktree_trash_manifest::entry_name(0));
     std::fs::create_dir_all(&inside).expect("the entry directory");
     for index in 0..files {
         std::fs::write(inside.join(format!("file-{index}")), b"left out\n").expect("file");
     }
-    let root: std::fs::File = crate::fs_beneath::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> =
-        crate::fs_beneath::plain_components(Path::new(crate::worktree_trash::TRASH_PARENT))
-            .expect("plain parent");
+    let root: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
+        crate::worktree::worktree_trash::TRASH_PARENT,
+    ))
+    .expect("plain parent");
     let parent: std::fs::File =
-        crate::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
+        crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
-    let manifest: crate::worktree_trash_manifest::TrashManifest =
-        crate::worktree_trash_manifest::TrashManifest {
+    let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
+        crate::worktree::worktree_trash_manifest::TrashManifest {
             name: String::from(name),
-            trash: crate::fs_beneath::identity_of(&trash).expect("trash identity"),
+            trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("trash identity"),
             entries: vec![
-                crate::fs_beneath::identity_at(
+                crate::subvolume::fs_beneath::identity_at(
                     &trash,
-                    std::ffi::OsStr::new(crate::worktree_trash_manifest::entry_name(0).as_str()),
+                    std::ffi::OsStr::new(
+                        crate::worktree::worktree_trash_manifest::entry_name(0).as_str(),
+                    ),
                 )
                 .expect("entry identity"),
             ],
@@ -1046,7 +1059,7 @@ fn plant_a_big_trash_item(
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(crate::worktree_trash_dispose::TRASH_REFERENCE),
+        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),
@@ -1073,13 +1086,13 @@ fn plant_a_trash_item(
     entries: usize,
     work: &Path,
 ) {
-    let manifest: crate::worktree_trash_manifest::TrashManifest =
+    let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
         plant_trash(worktree, name, entries);
     let item: WorkItem = WorkItem {
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(crate::worktree_trash_dispose::TRASH_REFERENCE),
+        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),
@@ -1113,7 +1126,7 @@ fn held_world(
 ///   the finding is the state the push landed in,
 ///   and a bound of the control's own over the push fails a body this host merely made slow
 ///   (issue 6438's entry 4a met a ten-second bound with a forty-second push).
-const A_SLOW_ITEM_IS_HELD_AT_MOST: Duration = crate::service_work::CLAIM_LEASE;
+const A_SLOW_ITEM_IS_HELD_AT_MOST: Duration = crate::landing::service_work::CLAIM_LEASE;
 
 /// How many slow items of this control are inside their hold at once:
 ///  one review and one trash,
@@ -1297,17 +1310,18 @@ fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
     let stand_ins: Arc<StandIns> = Arc::new(StandIns::new());
     let lane_handlers: Arc<StandIns> = Arc::clone(&stand_ins);
     let lane = async move {
-        return crate::service_work_slow_lane::drain_the_slow_work_awaiting(
+        return crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
             git_dir.as_path(),
             lane_handlers.as_ref(),
-            crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+            crate::landing::service_work::CLAIM_LEASE,
             TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
         )
         .await;
     };
     let running: tokio::task::JoinHandle<Option<Duration>> =
-        crate::lazy_runtime::spawn_on_runtime(lane).expect("the runtime starts the lane");
+        crate::foundation::lazy_runtime::spawn_on_runtime(lane)
+            .expect("the runtime starts the lane");
     assert!(
         wait_until(&|| {
             return stand_ins.inside.load(Ordering::SeqCst) > 0;
@@ -1366,7 +1380,7 @@ fn claimed(
     world: &World,
     kind: WorkKind,
 ) -> usize {
-    let listing = state_directory(world.work.as_path(), crate::work_item::CLAIMED);
+    let listing = state_directory(world.work.as_path(), crate::landing::work_item::CLAIMED);
     return listing.read_dir().map_or(0, |entries| {
         return entries
             .flatten()
@@ -1445,7 +1459,7 @@ fn a_world_holding_two_batches(name: &str) -> World {
 /// ```
 #[test]
 fn the_machine_is_read_where_each_batch_is_sized() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_machine_is_read_where_each_batch_is_sized",
         || {
@@ -1460,16 +1474,18 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // ```ts
             // const before = machineReadsForAControl();
             // ```
-            let before: usize = crate::parallel_budget::machine_reads_for_a_control();
+            let before: usize = crate::foundation::parallel_budget::machine_reads_for_a_control();
             let machine_read_world: World = a_world_holding_two_batches("where-the-host-is-read");
             let machine_read: SideBySide = SideBySide::of();
-            runtime.block_on(crate::service_work_slow_lane::drain_the_slow_work_awaiting(
-                machine_read_world.common.as_path(),
-                &machine_read,
-                crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                crate::service_work::CLAIM_LEASE,
-                TheHostOfABatch::TheMachinesOwn,
-            ));
+            runtime.block_on(
+                crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
+                    machine_read_world.common.as_path(),
+                    &machine_read,
+                    crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+                    crate::landing::service_work::CLAIM_LEASE,
+                    TheHostOfABatch::TheMachinesOwn,
+                ),
+            );
             // What: how many readings the look took.
             // Why:  one per batch sized is the claim, and a look that took one for all of them is the defect.
             //
@@ -1478,7 +1494,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // const takenForTheBatches = machineReadsForAControl() - before;
             // ```
             let taken_for_the_batches: usize =
-                crate::parallel_budget::machine_reads_for_a_control() - before;
+                crate::foundation::parallel_budget::machine_reads_for_a_control() - before;
             assert_eq!(
                 taken_for_the_batches, BATCHES_THIS_WORLD_SIZES,
                 "the machine is read once for each batch the look sized"
@@ -1490,16 +1506,19 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // ```ts
             // const beforeStated = machineReadsForAControl();
             // ```
-            let before_stated: usize = crate::parallel_budget::machine_reads_for_a_control();
+            let before_stated: usize =
+                crate::foundation::parallel_budget::machine_reads_for_a_control();
             let stated_world: World = a_world_holding_two_batches("where-the-stated-host-is-read");
             let stated: SideBySide = SideBySide::of();
-            runtime.block_on(crate::service_work_slow_lane::drain_the_slow_work_awaiting(
-                stated_world.common.as_path(),
-                &stated,
-                crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                crate::service_work::CLAIM_LEASE,
-                TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
-            ));
+            runtime.block_on(
+                crate::landing::service_work_slow_lane::drain_the_slow_work_awaiting(
+                    stated_world.common.as_path(),
+                    &stated,
+                    crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+                    crate::landing::service_work::CLAIM_LEASE,
+                    TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+                ),
+            );
             // What: how many readings the look over a stated host took.
             // Why:  it must be none, or a control's answer would depend on what this machine happens to have free.
             //
@@ -1508,7 +1527,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             // const takenForAStatedHost = machineReadsForAControl() - beforeStated;
             // ```
             let taken_for_a_stated_host: usize =
-                crate::parallel_budget::machine_reads_for_a_control() - before_stated;
+                crate::foundation::parallel_budget::machine_reads_for_a_control() - before_stated;
             assert_eq!(
                 taken_for_a_stated_host, 0,
                 "a host a control states is read from nowhere and takes no reading of the machine"

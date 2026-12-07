@@ -21,13 +21,13 @@
 //! ```
 
 /// Whether the destination confirms this clone's tracking refs.
-use crate::lfs_destination_confirms_tracking_refs::{
+use crate::lfs::lfs_destination_confirms_tracking_refs::{
     ConfirmedTrackingRefs,
     DestinationHeads,
     tracking_refs_confirmed_by_awaiting,
 };
 /// What the arguments and the configuration decide before Git is asked anything.
-use crate::lfs_upload_plan_arguments::{
+use crate::lfs::lfs_upload_plan_arguments::{
     Destinations,
     a_bare_push,
     a_branch_is_needed,
@@ -41,12 +41,12 @@ use crate::lfs_upload_plan_arguments::{
     uploads_nothing,
 };
 /// The server the upload is connected to.
-use crate::lfs_upload_plan_destination::lfs_server_of;
+use crate::lfs::lfs_upload_plan_destination::lfs_server_of;
 /// What an upload sends.
-use crate::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 /// One refspec's source,
 /// and the refs and places a spec names.
-use crate::lfs_upload_refspecs::{
+use crate::lfs::lfs_upload_refspecs::{
     Source,
     directory_of,
     names_of,
@@ -54,7 +54,7 @@ use crate::lfs_upload_refspecs::{
     star_split,
 };
 /// The configuration the plan reads.
-use crate::lfs_upload_settings::{
+use crate::lfs::lfs_upload_settings::{
     PlanError,
     QueryAwaiting,
     current_branch_awaiting,

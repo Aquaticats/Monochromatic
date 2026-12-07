@@ -33,39 +33,39 @@ use super::names_and_bounds::{
     ROOT_VARIABLE,
 };
 /// Import the refusal a place of the blocking pool gives.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// Import the run of a blocking job within the process's budget,
 /// or in turn.
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the command and the bounds of one package-manager program.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolLimits,
 };
 /// Import the run of one package-manager program.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolRun,
     find_program,
     run_refused,
     run_tool_awaiting,
 };
 /// Import the finding and the outcome a repair reports.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
 /// Import the constructors of a finding for a run that ended.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     finding_from,
     missing_tool,
 };
 /// Import what the process offers a repair.
-use crate::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::RepairEnvironment;
 /// Import the command a person runs.
-use crate::the_commands_a_repair_prints::MANUAL_COMMAND;
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -94,9 +94,7 @@ fn mpm_command(
         OsString::from(ROOT_VARIABLE),
         destination.as_os_str().to_os_string(),
     )];
-    set.extend(crate::package_repair_request::with_the_persons_path(
-        environment,
-    ));
+    set.extend(crate::repair::package_repair_request::with_the_persons_path(environment));
     return ToolCommand {
         arguments: arguments.iter().map(OsString::from).collect(),
         directory: PathBuf::from(destination),
@@ -470,11 +468,12 @@ pub fn repair_toolchain(
         ToolchainRepair::NoProgram(finding) => Some(finding),
         ToolchainRepair::Install(work) => {
             let started: Instant = Instant::now();
-            let run: ToolRun = match crate::lazy_runtime::run_on_runtime(install_awaiting(&work)) {
-                Ok(run) => run,
-                // No install was made, and the runtime's own reason is what the person is told.
-                Err(refusal) => run_refused(work.program.as_path(), started, &refusal),
-            };
+            let run: ToolRun =
+                match crate::foundation::lazy_runtime::run_on_runtime(install_awaiting(&work)) {
+                    Ok(run) => run,
+                    // No install was made, and the runtime's own reason is what the person is told.
+                    Err(refusal) => run_refused(work.program.as_path(), started, &refusal),
+                };
             install_finding(
                 &work,
                 &run,

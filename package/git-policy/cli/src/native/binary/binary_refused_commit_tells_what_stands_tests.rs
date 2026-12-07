@@ -49,7 +49,7 @@ use super::support_observation_bound::{
     PIPE_GRACE,
     draining,
 };
-use git_policy_cli::service_messages::{
+use git_policy_cli::landing::service_messages::{
     ClientFailure,
     NOTHING_CHANGED,
     render,

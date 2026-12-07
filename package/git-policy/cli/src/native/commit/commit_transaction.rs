@@ -22,39 +22,39 @@
 //! const selection = decideSelection(region, conclusion);
 //! ```
 
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::capture_invocation::InvocationCapture;
-use crate::command_commit::CommitRegion;
-use crate::commit_facts::PrivateIndexFacts;
-use crate::config_schema::CliGitConfig;
-use crate::diagnostics::EngineFailureCode;
-use crate::effective_target::ToolCacheDirectory;
-use crate::markdown_linter::embedded_linter;
-use crate::policy_checks::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_commit::CommitRegion;
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_facts::PrivateIndexFacts;
+use crate::config::config_schema::CliGitConfig;
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::Controls;
+use crate::markdown::markdown_linter::embedded_linter;
+use crate::markdown::policy_markdown::markdown_state;
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy_content::LifecycleContent;
-use crate::policy_convergence::Convergence;
-use crate::policy_events::PolicyEvent;
-use crate::policy_forbidden_strings::default_scanner_settings;
-use crate::policy_markdown::markdown_state;
-use crate::repository_facts::RepositoryFacts;
-use crate::transaction_git::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_convergence::Convergence;
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_forbidden_strings::default_scanner_settings;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     Base,
     Conclusion,
     TransactionMode,
 };
-use crate::transaction_phase::PhaseMarkerError;
-use crate::wrapper_controls::Controls;
+use crate::transaction::transaction_phase::PhaseMarkerError;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -125,7 +125,7 @@ pub enum TransactionStop {
     ///  a service that refused the request.
     ///  Carrying the failure rather than the words it rendered is what lets the timing record say which one it was,
     ///  where a `Message` of the wrapper's own still needs a separate answer (`commit_stop_reason.rs`).
-    Client(crate::service_messages::ClientFailure),
+    Client(crate::landing::service_messages::ClientFailure),
     /// A transaction failure reported as an engine failure event with status 2.
     Failed {
         /// The failure's stable code.
@@ -189,7 +189,7 @@ pub fn failed(message: String) -> TransactionStop {
 /// ```ts
 /// const clientStop = (failure) => new TransactionStop(failure);
 /// ```
-pub fn client_stop(failure: crate::service_messages::ClientFailure) -> TransactionStop {
+pub fn client_stop(failure: crate::landing::service_messages::ClientFailure) -> TransactionStop {
     return TransactionStop::Client(failure);
 }
 
@@ -324,7 +324,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     );
     let arguments: Vec<OsString> = checks.arguments.clone();
     let allowed_worktree_dirs: Vec<ToolCacheDirectory> = checks.allowed_worktree_dirs.clone();
-    let start: crate::start_directory::StartDirectory = checks.start_directory.clone();
+    let start: crate::foundation::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
         PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
         arguments,

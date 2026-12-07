@@ -31,7 +31,7 @@ use super::sweep_turn_context_and_outcome::{
     RECEIPT_STEP,
     SweepContext,
 };
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 use crate::worktree_clone_mount::LookAgainAtSlotRequest;
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,

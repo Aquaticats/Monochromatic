@@ -22,30 +22,30 @@ use super::tests::{
     request,
 };
 use super::*;
-use crate::earlier_service_journal_adopted::{
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::landing::earlier_service_journal_adopted::{
     RequestedSettlement,
     UnansweredBatch,
     earlier_journals_in_state,
     open_batch_count,
     settle_on_request,
 };
-use crate::earlier_service_process_look::Hold;
-use crate::held_commit_record::{
+use crate::landing::earlier_service_process_look::Hold;
+use crate::landing::held_commit_record::{
     Holding,
     hold,
 };
-use crate::service_journal::{
+use crate::service::service_journal::{
     OPEN_EXTENSION,
     batch_path,
     list_intents,
     parse_intent,
     write_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     remove,
 };
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 use std::time::Duration;
 
 /// The time the recovery of a control may wait for an index lock.
@@ -56,7 +56,7 @@ const LOCK_WAIT: Duration = Duration::from_secs(5);
 fn journals_of(
     world: &World,
     state: &Path,
-) -> crate::earlier_service_journal_adopted::EarlierJournals {
+) -> crate::landing::earlier_service_journal_adopted::EarlierJournals {
     return earlier_journals_in_state(state, instance_for(world).as_str());
 }
 
@@ -176,7 +176,7 @@ fn an_open_batch_is_finished_when_asked_and_each_batch_is_logged() {
     );
     let proc_root: PathBuf = empty_proc(&world);
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     let Some(RequestedSettlement::Settled {
@@ -567,7 +567,7 @@ fn the_log_line_of_a_held_settling_names_the_program_and_folder_and_no_other_arg
         ],
     );
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     assert!(

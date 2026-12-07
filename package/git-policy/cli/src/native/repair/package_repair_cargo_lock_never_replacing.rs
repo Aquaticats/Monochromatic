@@ -20,9 +20,9 @@
 //! ```
 
 /// Import the staged copy the checked-out bytes are taken from.
-use crate::package_repair_cargo_lock_keeping_the_bytes::stage_the_checkout;
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::stage_the_checkout;
 /// Import the name a file taken aside is moved to.
-use crate::package_repair_cargo_lock_names::a_free_staging_name;
+use crate::repair::package_repair_cargo_lock_names::a_free_staging_name;
 /// Import the borrowed and owned filesystem paths a step names.
 use std::path::{
     Path,
@@ -143,7 +143,7 @@ fn exchange_the_file_read(
                 )),
             };
         }
-        if !crate::rename_that_never_replaces::rename_unsupported(&error) {
+        if !crate::foundation::rename_that_never_replaces::rename_unsupported(&error) {
             return Restored::LeftAsFound(format!(
                 "{} could not be replaced ({error})",
                 path.display()
@@ -179,7 +179,7 @@ fn the_exchange(
             return Err(std::io::Error::from_raw_os_error(libc::EXDEV));
         }
     }
-    return crate::rename_that_never_replaces::exchange(from, to);
+    return crate::foundation::rename_that_never_replaces::exchange(from, to);
 }
 
 /// Whether a refused exchange says the two names are on different filesystems.
@@ -269,7 +269,7 @@ fn judge_the_displaced(
         let _dropped = std::fs::remove_file(displaced);
         return Restored::TheCheckoutIsBack;
     }
-    if let Err(error) = crate::rename_that_never_replaces::exchange(displaced, path) {
+    if let Err(error) = crate::foundation::rename_that_never_replaces::exchange(displaced, path) {
         // The exchange that would have put the write back failed, so the checked-out bytes are in place and the write is kept.
         return Restored::LeftAsFound(format!(
             "the bytes written after the reading could not be put back at {} ({error}), so they are kept at {} and the checked-out lock is in its place",

@@ -21,7 +21,7 @@
 //! beforeTheDestroy(request, target); // the reason, or nothing
 //! ```
 
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports the request this step reads and the name its log line carries.
 // Why:      The step asks the request's own question, so it needs the request and
 //           nothing else of the removal's other steps.
@@ -30,8 +30,8 @@
 // ```ts
 // import type { RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::diagnostic_log::debug;
-use crate::worktree_remove_request_and_last_look::{
+use crate::foundation::diagnostic_log::debug;
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };

@@ -90,8 +90,10 @@ use crate::worktree_clone_forced_removal::the_holders_the_arm_ends_before_the_pl
 };
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
-use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
-use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::the_command_own_line;
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    TheCommandOwnLine,
+    the_command_own_line,
+};
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::path::Path;

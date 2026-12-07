@@ -32,13 +32,13 @@
 
 /// The words of the editor command,
 /// which no shell makes.
-use crate::merge_isolation_editor_words::editor_words;
+use crate::merge::merge_isolation_editor_words::editor_words;
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The start that rides out a refused start of a child.
-use crate::start_retry::RetryStart;
+use crate::push::start_retry::RetryStart;
 /// Real Git.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

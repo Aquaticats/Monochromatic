@@ -169,7 +169,7 @@ fn only_the_variables_that_name_a_transport_mark_one() {
 #[test]
 fn a_value_is_taken_by_its_own_record_only() {
     let git_dir: PathBuf =
-        crate::test_support::fixture_with_prefix("native-push-programs", "one-record");
+        crate::testing::test_support::fixture_with_prefix("native-push-programs", "one-record");
     let first: PushPrograms = of(environment(&[("PATH", "/first/bin")]).as_slice());
     let second: PushPrograms = of(environment(&[("PATH", "/second/bin")]).as_slice());
     remember(git_dir.as_path(), "push-aaa-b", first.clone());
@@ -200,7 +200,7 @@ fn a_value_is_taken_by_its_own_record_only() {
 #[test]
 fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
     let git_dir: PathBuf =
-        crate::test_support::fixture_with_prefix("native-push-programs", "held-again");
+        crate::testing::test_support::fixture_with_prefix("native-push-programs", "held-again");
     let older: PushPrograms = of(environment(&[("PATH", "/older/bin")]).as_slice());
     let newer: PushPrograms = of(environment(&[("PATH", "/newer/bin")]).as_slice());
     remember(git_dir.as_path(), "push-aaa-b", older);
@@ -225,8 +225,10 @@ fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
 /// and a worktree of the same repository keeps its own.
 #[test]
 fn giving_up_a_worktree_gives_up_its_own_values_only() {
-    let gone: PathBuf = crate::test_support::fixture_with_prefix("native-push-programs", "gone");
-    let kept: PathBuf = crate::test_support::fixture_with_prefix("native-push-programs", "kept");
+    let gone: PathBuf =
+        crate::testing::test_support::fixture_with_prefix("native-push-programs", "gone");
+    let kept: PathBuf =
+        crate::testing::test_support::fixture_with_prefix("native-push-programs", "kept");
     let programs: PushPrograms = of(environment(&[("PATH", "/usr/bin")]).as_slice());
     remember(gone.as_path(), "push-aaa-b", programs.clone());
     remember(kept.as_path(), "push-aaa-b", programs.clone());
@@ -296,8 +298,8 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches debug output: {shown}"
     );
-    let message: crate::service_protocol::ClientMessage =
-        crate::service_protocol::ClientMessage::Work {
+    let message: crate::service::service_protocol::ClientMessage =
+        crate::service::service_protocol::ClientMessage::Work {
             git_dir: PathBuf::from("/srv/repo/.git"),
             review_key: None,
             push_programs: vec![(
@@ -314,31 +316,32 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown_message.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches the message's debug output: {shown_message}"
     );
-    let request: crate::service_protocol::CommitRequest = crate::service_protocol::CommitRequest {
-        id: String::from("0a1b2c3d-4e5f"),
-        repository: PathBuf::from("/work/repo"),
-        common_dir: PathBuf::from("/work/repo/.git"),
-        git_dir: PathBuf::from("/work/repo/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
-        base: String::from("0123456789abcdef0123456789abcdef01234567"),
-        changes: Vec::new(),
-        message: String::from("subject\n"),
-        author: None,
-        committer: String::from("T <t@example.invalid> 1793535889 +0000"),
-        amend: false,
-        tree: None,
-        commit: None,
-        cleanup: None,
-        index: PathBuf::from("/work/repo/.git/index"),
-        scratch: PathBuf::from(
-            "/work/repo/.git/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-4e5f-0",
-        ),
-        shadow: None,
-        captured: 0,
-        holder: String::new(),
-        programs: Some(programs),
-        staging: None,
-    };
+    let request: crate::service::service_protocol::CommitRequest =
+        crate::service::service_protocol::CommitRequest {
+            id: String::from("0a1b2c3d-4e5f"),
+            repository: PathBuf::from("/work/repo"),
+            common_dir: PathBuf::from("/work/repo/.git"),
+            git_dir: PathBuf::from("/work/repo/.git"),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            base: String::from("0123456789abcdef0123456789abcdef01234567"),
+            changes: Vec::new(),
+            message: String::from("subject\n"),
+            author: None,
+            committer: String::from("T <t@example.invalid> 1793535889 +0000"),
+            amend: false,
+            tree: None,
+            commit: None,
+            cleanup: None,
+            index: PathBuf::from("/work/repo/.git/index"),
+            scratch: PathBuf::from(
+                "/work/repo/.git/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-4e5f-0",
+            ),
+            shadow: None,
+            captured: 0,
+            holder: String::new(),
+            programs: Some(programs),
+            staging: None,
+        };
     let shown_request: String = format!("{request:?}");
     assert!(
         shown_request.contains("GIT_SSH_COMMAND"),

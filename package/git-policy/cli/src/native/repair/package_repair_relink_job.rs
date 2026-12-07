@@ -25,27 +25,27 @@
 //! await relinkAwaiting(item); // for each tool of the record: run its own frozen install in the worktree
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::package_repair_pnpm::repair_pnpm_awaiting;
-use crate::package_repair_relink::{
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
+use crate::repair::package_repair_relink::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
     decode,
 };
-use crate::package_repair_relink_job_worktree_proof::{
+use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
     verdict_for_a_refusal,
 };
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
 };
-use crate::package_repair_request::RepairEnvironment;
-use crate::package_repair_toolchain::repair_toolchain_awaiting;
-use crate::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::work_item::WorkItem;
+use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_toolchain::repair_toolchain_awaiting;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";

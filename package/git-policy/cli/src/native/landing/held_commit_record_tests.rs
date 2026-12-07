@@ -20,8 +20,8 @@ use super::{
     path_of,
     write,
 };
-use crate::service_journal::Intent;
-use crate::test_support::remove;
+use crate::service::service_journal::Intent;
+use crate::testing::test_support::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -30,7 +30,7 @@ use std::path::{
 /// A directory of this control's own,
 /// holding a Git directory with nothing in it.
 fn fixture(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     return (root, git_dir);
@@ -47,7 +47,7 @@ fn intent_of(
         seq: sequence,
         repository: PathBuf::from("/repo"),
         common_dir: PathBuf::from("/repo/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: old.to_string(),
         new: new.to_string(),
         ids: vec![String::from("request-1")],
@@ -86,7 +86,7 @@ fn held_of(
         repository: PathBuf::from("/repo"),
         common_dir: PathBuf::from("/repo/.git"),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: intent.old.clone(),
         new: intent.new.clone(),
         commits: intent.commits.clone(),
@@ -189,7 +189,7 @@ fn holding_writes_the_record_the_intent_describes() {
         common_dir: Path::new("/repo/.git"),
         git_dir: git_dir.as_path(),
         index: Path::new("/repo/.git/index"),
-        reference: &crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         seq: 5,
         intent: &intent,
         locks: vec![lock.clone()],

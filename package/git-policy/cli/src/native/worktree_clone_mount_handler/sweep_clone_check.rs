@@ -41,8 +41,10 @@ use super::sweep_dataset_facts::{
     SETUID_PROPERTY,
 };
 use crate::start_probe::probe_source_name::check_dataset_name;
-use crate::worktree_clone_mount::SLOT_NAME_MAXIMUM_BYTES;
-use crate::worktree_clone_mount::slot_name_refusal;
+use crate::worktree_clone_mount::{
+    SLOT_NAME_MAXIMUM_BYTES,
+    slot_name_refusal,
+};
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 
 /// The values the design gives a clone's own properties and its origin

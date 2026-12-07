@@ -26,6 +26,12 @@ const config: NodeFlavorConfig = nodeConfig({
     'check-in-on-pi-runs': './src/check-in-on-pi-runs.ts',
     'start-pi-run-when-a-pool-has-room': './src/start-pi-run-when-a-pool-has-room.ts',
     'start-pi-run-in-a-worktree': './src/start-pi-run-in-a-worktree.ts',
+    // The check a merge owner runs after a merge to this package's `src/`: it starts the launcher and the driver against a stand-in for
+    // Pi and refuses when no round started (issue 6747).
+    'check-a-start-after-a-merge-to-the-drivers-source': './src/check-a-start-after-a-merge-to-the-drivers-source.ts',
+    // The stand-in Pi that check starts the driver against, which is a program of its own rather than a module the check imports: the
+    // driver spawns it as `pi`, and the check finds it beside its own entry.
+    'a-stand-in-pi-that-takes-a-turn': './src/a-stand-in-pi-that-takes-a-turn.ts',
     'retry-pi-run-start-until-a-pool-has-room': './src/retry-pi-run-start-until-a-pool-has-room.ts',
     'start-pi-runs-from-a-batch-list': './src/start-pi-runs-from-a-batch-list.ts',
     'save-the-final-message-of-a-review-that-wrote-no-review-file':

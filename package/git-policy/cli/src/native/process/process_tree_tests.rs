@@ -1,7 +1,7 @@
 //! Controls for reading the processes below one process and signalling them safely.
 
 use super::*;
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
     signal_members,
@@ -41,7 +41,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
         .stdin(Stdio::null())
         .stdout(Stdio::piped());
     let mut shell: Child =
-        crate::test_support::spawn_owned(&mut command).expect("the shell starts");
+        crate::testing::test_support::spawn_owned(&mut command).expect("the shell starts");
     let mut line: String = String::new();
     BufReader::new(shell.stdout.take().expect("piped stdout"))
         .read_line(&mut line)
@@ -200,9 +200,10 @@ fn a_reused_number_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_leaf_has_no_descendants() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("sleep starts");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("sleep starts");
     assert_eq!(
         descendants_of(i32::try_from(sleeper.id()).expect("a process number")),
         Vec::<TreeMember>::new()
@@ -268,9 +269,10 @@ const STILL_THERE_BOUND: Duration = Duration::from_millis(500);
 #[cfg(target_os = "linux")]
 #[test]
 fn a_number_reused_before_the_signal_is_not_signalled() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("sleep starts");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("sleep starts");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     let (started, _zombie): (u64, bool) = identity_of(pid).expect("the sleeper is read");
     // The member a look read a moment earlier: the same number, and the start time of the process that has since ended.
@@ -306,9 +308,10 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn use_of_names_a_process_and_holds_what_it_uses() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("sleep starts");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("sleep starts");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     let used: ProcessUse = use_of(pid).expect("a running process is read");
     sleeper.kill().expect("sleep is killed");

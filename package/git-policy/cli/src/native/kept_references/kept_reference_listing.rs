@@ -23,14 +23,14 @@
 //! console.log(theListing(pass, limits));
 //! ```
 
-use crate::iso_time::format_iso_milliseconds;
-use crate::kept_reference_limits::KeptReferenceLimits;
-use crate::kept_reference_log::why_words;
-use crate::kept_reference_pass_answers::{
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::kept_references::kept_reference_limits::KeptReferenceLimits;
+use crate::kept_references::kept_reference_log::why_words;
+use crate::kept_references::kept_reference_pass_answers::{
     ThePass,
     WhyNotPruned,
 };
-use crate::kept_reference_words::{
+use crate::kept_references::kept_reference_words::{
     age_words,
     span_words,
 };

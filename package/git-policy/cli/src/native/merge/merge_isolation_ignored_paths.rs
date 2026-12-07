@@ -23,19 +23,19 @@
 //! const ignored = ignoredUntrackedAmong(context, root, touched); // only the paths the merge writes survive
 //! ```
 
-use crate::auto_push_dirty_paths::diff_paths;
 /// The entry of the process runtime a synchronous caller takes.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// One path spelled for a Git argument.
-use crate::merge_isolation_carry_reads::path_argument;
+use crate::merge::merge_isolation_carry_reads::path_argument;
+use crate::push::auto_push_dirty_paths::diff_paths;
 /// Real Git,
 /// and the bytes of one of its starts waited for.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// `OsString` spells a path Git reads as bytes that need not be text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

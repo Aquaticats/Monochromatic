@@ -18,7 +18,7 @@
 //! const tree = await treeWithFiles(runner, tree, [{ path, mode, oid }], scratchIndex);
 //! ```
 
-use crate::merge_second_pass_git_runner::{
+use crate::merge::merge_second_pass_git_runner::{
     GitReply,
     GitRunner,
 };

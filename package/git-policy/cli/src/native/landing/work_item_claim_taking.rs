@@ -15,17 +15,16 @@
 //! const one = claimNextOf(workDir, now, kinds); const all = claimAllOf(workDir, kinds);
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::private_storage::create_private_directory_all;
-use crate::push_record_waiting_for_its_programs::Reading;
-use crate::service_timing::log;
-use crate::work_item_kinds_and_their_names::WorkKind;
-use crate::work_item_record::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::push_record_waiting_for_its_programs::Reading;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::{
     Claimed,
     WorkItem,
     record_of_a_later_release,
 };
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
     PENDING,
@@ -36,6 +35,7 @@ use crate::work_item_state_directories_and_claim_names::{
     new_generation,
     state_directory,
 };
+use crate::service::service_timing::log;
 use std::path::{
     Path,
     PathBuf,
@@ -56,7 +56,7 @@ use std::time::SystemTime;
 /// A failure is returned,
 /// because a claim or renewal that went on without the stamp
 ///  would be one that such a reader takes (a file another user owns cannot be stamped).
-///  The file is opened as a plain one (`crate::plain_file::open_plain_file`):
+///  The file is opened as a plain one (`crate::foundation::plain_file::open_plain_file`):
 /// a queue entry that is a named pipe is a record this command cannot read rather than a wait with no end,
 /// and a claim step that waited for a writer would hold the round for as long as the pipe has no reader.
 ///
@@ -65,7 +65,7 @@ use std::time::SystemTime;
 /// await utimesPlain(path, new Date(), new Date()) // refuses a name that is not a plain file
 /// ```
 pub(crate) fn stamp_modification_time(path: &Path) -> std::io::Result<()> {
-    return crate::plain_file::open_plain_file(path)?.set_modified(SystemTime::now());
+    return crate::foundation::plain_file::open_plain_file(path)?.set_modified(SystemTime::now());
 }
 
 /// How a claim or renewal stamps the file it holds.
@@ -258,7 +258,7 @@ fn waiting_push_record(
     id: &str,
 ) -> Option<Reading> {
     let reading: Reading =
-        crate::push_record_waiting_for_its_programs::reading_in_the_service(work_dir, id)?;
+        crate::landing::push_record_waiting_for_its_programs::reading_in_the_service(work_dir, id)?;
     return if reading.waits { Some(reading) } else { None };
 }
 
@@ -331,7 +331,7 @@ fn take_entry(
         return Ok(None);
     };
     // An id that is not a kind and what that kind names could make names that do not fit; it never becomes a claim.
-    if !crate::work_item_ids_and_names::is_id_suffix(kind, &id[kind.name().len() + 1..]) {
+    if !crate::landing::work_item_ids_and_names::is_id_suffix(kind, &id[kind.name().len() + 1..]) {
         // A later release may add a kind whose name begins with one this build knows, and its record is that release's.
         let waiting: PathBuf = state_directory(work_dir, PENDING).join(id);
         if left_for_a_later_release(waiting.as_path()) {
@@ -343,7 +343,7 @@ fn take_entry(
             id,
             format!(
                 "is not a kind and a suffix of at most {} characters: an object name, and for a push a branch digest after it",
-                crate::work_item_ids_and_names::MAX_ID_SUFFIX_LENGTH
+                crate::landing::work_item_ids_and_names::MAX_ID_SUFFIX_LENGTH
             )
             .as_str(),
         );
@@ -385,7 +385,7 @@ fn take_entry(
         // the age it had is put back before it is queued again,
         // whatever the stamp did.
         let opened: std::io::Result<std::fs::File> =
-            crate::plain_file::open_plain_file(staged.as_path());
+            crate::foundation::plain_file::open_plain_file(staged.as_path());
         let restored: std::io::Result<()> = match opened {
             Ok(file) => file.set_modified(queued),
             Err(open_error) => Err(open_error),
@@ -399,7 +399,8 @@ fn take_entry(
         }
         return Ok(None);
     }
-    let text: String = match crate::plain_file::read_plain_text(claimed_path.as_path()) {
+    let text: String = match crate::foundation::plain_file::read_plain_text(claimed_path.as_path())
+    {
         Ok(read) => read,
         Err(error) => return Err(format!("reading the claim of {id} failed: {error}")),
     };
@@ -445,7 +446,7 @@ fn take_entry(
 /// const later = (path) => recordOfALaterRelease(readFileSync(path, 'utf8'));
 /// ```
 fn left_for_a_later_release(path: &Path) -> bool {
-    return match crate::plain_file::read_plain_text(path) {
+    return match crate::foundation::plain_file::read_plain_text(path) {
         Ok(text) => record_of_a_later_release(text.as_str()),
         Err(_unreadable) => false,
     };

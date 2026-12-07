@@ -180,14 +180,14 @@ fn the_scan_finds_a_control_that_replaces_the_process_without_a_child_of_its_own
     let planted: &str = "\
 #[test]\n\
 fn replaces_in_the_run_s_own_process() {\n\
-    let _ending = crate::forwarding::replace_process_with_real_git(missing, &[], &[]);\n\
+    let _ending = crate::invocation::forwarding::replace_process_with_real_git(missing, &[], &[]);\n\
 }\n\
 \n\
 #[test]\n\
 fn replaces_in_a_child_of_its_own() {\n\
     /// The doc comment names exec_retrying( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"replaces_in_a_child_of_its_own\", || {\n\
-        let _ending = crate::forwarding::end_as_git_ended(libc::SIGTERM);\n\
+        let _ending = crate::invocation::forwarding::end_as_git_ended(libc::SIGTERM);\n\
     });\n\
 }\n\
 \n\

@@ -31,8 +31,8 @@
 //! const verdict = decide(attributesOfPath, rules, { isLink, fileSize, blobSize }); // 'carry' | 'git writes'
 //! ```
 
-use crate::config_snapshot::ConfigEntry;
-use crate::repo_read_config_text::parse_bool;
+use crate::config::config_snapshot::ConfigEntry;
+use crate::repo_read::repo_read_config_text::parse_bool;
 
 //region attribute values and the line-ending action Git makes of them
 

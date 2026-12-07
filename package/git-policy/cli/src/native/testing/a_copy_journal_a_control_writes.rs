@@ -15,7 +15,7 @@
 //! await aCopyLeavesItsJournal({ commonDir, destinationRoot, selectedRoots: ['node_modules'] });
 //! ```
 
-// What:     `use crate::worktree_copy_journal::{create_journal_for, …};` imports the writer of the
+// What:     `use crate::worktree_copying::worktree_copy_journal::{create_journal_for, …};` imports the writer of the
 //           journal a copy leaves before it touches a destination.
 // Why:      The record is published the way the copy publishes it, so the control's folder is shown by
 //           the record the release itself writes and reads.
@@ -24,8 +24,8 @@
 // ```ts
 // import { createJournalFor } from '../worktree_copy_journal';
 // ```
-use crate::worktree_copy_journal::create_journal_for;
-// What:     `use crate::worktree_copy_owner::current_copy_owner;` imports the owner a journal's name
+use crate::worktree_copying::worktree_copy_journal::create_journal_for;
+// What:     `use crate::worktree_copying::worktree_copy_owner::current_copy_owner;` imports the owner a journal's name
 //           carries, which is this process while the control runs.
 // Why:      A journal names its owner, and a control that wrote a name without an owner would write a
 //           record no writer writes.
@@ -34,8 +34,8 @@ use crate::worktree_copy_journal::create_journal_for;
 // ```ts
 // import { currentCopyOwner } from '../worktree_copy_owner';
 // ```
-use crate::worktree_copy_owner::current_copy_owner;
-// What:     `use crate::worktree_copy_stage_snapshot::StagedSnapshot;` imports the staged copy a
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
+// What:     `use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;` imports the staged copy a
 //           journal is written from.
 // Why:      The journal is created beside a snapshot, and a control that names the ignored roots names
 //           the whole of what its copy would put at the destination.
@@ -44,7 +44,7 @@ use crate::worktree_copy_owner::current_copy_owner;
 // ```ts
 // import type { StagedSnapshot } from '../worktree_copy_stage_snapshot';
 // ```
-use crate::worktree_copy_stage_snapshot::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      The destination and the stage container are built here as owned paths and read as borrowed
 //           ones.

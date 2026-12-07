@@ -20,7 +20,7 @@
 //! splitDescriptionWords('feat/ccc-push'); // ['feat', 'ccc', 'push']
 //! ```
 
-use crate::name_description_characters::{
+use crate::policy::name_description_characters::{
     CharKind,
     char_kind,
     is_word_boundary,

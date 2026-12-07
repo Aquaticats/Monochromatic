@@ -22,7 +22,7 @@
 //! const report = theFolderAServedRemovalLeft(facts, served); // undefined when the name is free, or nothing is owed
 //! ```
 
-// What:     `use crate::worktree_command_facts::{CopyFacts, RemovePlan};` imports the facts one
+// What:     `use crate::worktree::worktree_command_facts::{CopyFacts, RemovePlan};` imports the facts one
 //           forwarded invocation is served from and the removal plan they may carry.
 // Why:      The name a removal frees is read from that plan, and the records of a writer are read
 //           through the repository the facts name.
@@ -31,11 +31,11 @@
 // ```ts
 // import type { CopyFacts, RemovePlan } from './worktree_command_facts';
 // ```
-use crate::worktree_command_facts::{
+use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
-// What:     `use crate::worktree_copy_forward_outcome::ForwardedRun;` imports the endings one
+// What:     `use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;` imports the endings one
 //           forwarded run reports, and the status a removal this program performed answers with.
 // Why:      The ending says whether a removal happened at all, which is the first of the two facts
 //           the line below rests on.
@@ -44,7 +44,7 @@ use crate::worktree_command_facts::{
 // ```ts
 // import { type ForwardedRun } from './worktree_copy_forward_outcome';
 // ```
-use crate::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 // What:     `use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;`
 //           imports the status a bound slot's removal answers with once the slot is gone.
 // Why:      That status is how such a removal reports a worktree gone without `Ran`, so the answer's
@@ -205,10 +205,10 @@ fn left_after_a_finished_removal(
     plan: &RemovePlan,
 ) -> Option<String> {
     let common_dir: &Path = facts.common_dir.as_deref()?;
-    let records = crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
+    let records = crate::worktree::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
         common_dir,
     };
-    return crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+    return crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
         plan.target.as_path(),
         &records,
     );

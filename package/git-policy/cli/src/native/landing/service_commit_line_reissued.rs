@@ -31,18 +31,18 @@
 //! const line = await reissuedArguments({ context, cwd, arguments, subcommand, file, prepared, interactive });
 //! ```
 
-use crate::commit_args::{
+use crate::commit::commit_args::{
     normalise_commit_args,
     takes_next_token,
 };
-use crate::commit_transaction::TransactionStop;
-use crate::path_bytes::{
+use crate::commit::commit_transaction::TransactionStop;
+use crate::landing::service_amend::split_author;
+use crate::landing::service_amend_replayed::stored_commit_fields;
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
-use crate::service_amend::split_author;
-use crate::service_amend_replayed::stored_commit_fields;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git_checked,
@@ -453,7 +453,7 @@ pub(crate) fn reissued_arguments(
     }
     let mut whole: Vec<OsString> = arguments.get(..=subcommand).unwrap_or(&[]).to_vec();
     whole.extend(rebuilt);
-    return Ok(crate::service_commit_args::with_fixed_message(
+    return Ok(crate::landing::service_commit_args::with_fixed_message(
         whole.as_slice(),
         subcommand,
         file,

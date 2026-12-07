@@ -126,12 +126,12 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
 ///  looks this thread took.
 #[test]
 fn a_wait_whose_event_has_happened_returns_at_once() {
-    let before: u64 = crate::run_progress::looks_taken_by_this_thread();
+    let before: u64 = crate::testing::run_progress::looks_taken_by_this_thread();
     assert!(wait_until(&|| {
         return true;
     }));
     assert_eq!(
-        crate::run_progress::looks_taken_by_this_thread(),
+        crate::testing::run_progress::looks_taken_by_this_thread(),
         before,
         "the wait looked at the run although its event had already happened"
     );
@@ -546,7 +546,7 @@ fn a_runtime_directory_is_named_for_its_tag_or_for_a_digest_of_it() {
                 "a room of {room} bytes holds the tag, so the name is the tag's own bytes"
             );
         } else {
-            let digest: String = crate::service_instance::digest_of_bytes(tag.as_bytes());
+            let digest: String = crate::service::service_instance::digest_of_bytes(tag.as_bytes());
             assert_eq!(
                 name.to_string_lossy().into_owned(),
                 String::from(
@@ -666,7 +666,7 @@ fn lowering_the_soft_limit_outside_a_child_of_the_controls_own_is_refused() {
     // The room a child would leave itself, which must never reach this process.
     let room: u64 = u64::try_from(open_descriptors()).expect("a count of descriptors") + 1;
     let caught: std::thread::Result<rustix::process::Rlimit> =
-        crate::call_catching_panics::call_catching_panics(room, set_soft_limit);
+        crate::foundation::call_catching_panics::call_catching_panics(room, set_soft_limit);
     // What:     `expect_err` takes the panic out of the `Result` and answers it; a limit that came back instead means
     //           the refusal is gone.
     // Why:      the words of the refusal are the whole point: they name the helper that lowers the limit safely.
@@ -747,13 +747,15 @@ fn spawn_a_waiting_process(
 ) -> Child {
     // The waiting process answers nothing the parent reads: it records its own child through the fixture directory.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, root.as_os_str())];
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
-        environment: environment.as_slice(),
-        standard_output: std::process::Stdio::null(),
-        standard_error: std::process::Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
+            environment: environment.as_slice(),
+            standard_output: std::process::Stdio::null(),
+            standard_error: std::process::Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// Whether a process number still names a running process:
@@ -796,13 +798,15 @@ fn running(pid: i32) -> bool {
 /// ```
 #[test]
 fn a_child_dies_with_the_test_process_that_started_it() {
-    if crate::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD).is_some() {
+    if crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD)
+        .is_some()
+    {
         // The child whose death is the assertion: it waits, and nothing but the kernel may end it.
         std::thread::sleep(WAITING_PATIENCE);
         return;
     }
     if let Some(directory) =
-        crate::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
+        crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
     {
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(PARENT_DEATH_GRANDCHILD, directory.as_os_str())];
@@ -811,13 +815,13 @@ fn a_child_dies_with_the_test_process_that_started_it() {
             clippy::zombie_processes,
             reason = "the control ends the middle with SIGKILL, so its child is never reaped by it"
         )]
-        let child: Child = crate::child_test_process::started(
-            crate::child_test_process::ChildTest {
+        let child: Child = crate::testing::child_test_process::started(
+            crate::testing::child_test_process::ChildTest {
                 exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
                 environment: environment.as_slice(),
                 standard_output: std::process::Stdio::null(),
                 standard_error: std::process::Stdio::null(),
-                ..crate::child_test_process::ChildTest::default()
+                ..crate::testing::child_test_process::ChildTest::default()
             },
         );
         std::fs::write(directory.join("child"), child.id().to_string())
@@ -1276,8 +1280,8 @@ fn be_the_middle(
     // ```ts
     // const inherited = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let inherited: &str = crate::signal_disposition_of_the_process::the_word_for(
-        &crate::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let inherited: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
+        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     std::fs::write(
         directory.join(format!("{arm_name}-middle-facts")),
@@ -1380,8 +1384,8 @@ fn record_what_the_child_finds(directory: &Path) {
     // ```ts
     // const disposition = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let disposition: &str = crate::signal_disposition_of_the_process::the_word_for(
-        &crate::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let disposition: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
+        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     let facts: String = format!(
         "disposition-of-SIGKILL-after-the-exec={disposition}\nprofile-after-the-exec={}\n",
@@ -1566,15 +1570,16 @@ fn take_one_pdeath_arm(
         (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
         (PDEATH_PROBE_DIRECTORY, root.as_os_str()),
     ];
-    let mut middle: Child =
-        crate::child_test_process::started(crate::child_test_process::ChildTest {
+    let mut middle: Child = crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
             exact_test: PDEATH_PROBE_TEST,
             ignored: true,
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::inherit(),
-            ..crate::child_test_process::ChildTest::default()
-        });
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
     let middle_number: u32 = middle.id();
     let begun: Instant = Instant::now();
     while !number_path.exists() {
@@ -1688,7 +1693,7 @@ fn measure_which_child_keeps_the_parent_death_signal() {
     // The variable that carries the fixture folder is the one that says this process is a helper of a probe,
     //  which is the shape `helper_directory` reads (`PARENT_DEATH_CHILD` above is the same).
     if let Some(directory) =
-        crate::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
+        crate::testing::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
     {
         let role: String =
             std::env::var(PDEATH_PROBE_ROLE).expect("the role this process was started as");
@@ -1752,13 +1757,13 @@ fn measure_which_child_keeps_the_parent_death_signal() {
 ///  so a fixture that names no place writes the person's home cache here.
 #[test]
 fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     // What: the environment the landing's own in-process index reset reads its facts from.
     // Why: any other way of asking would prove a place this control's subject never uses.
-    let environment: crate::worktree_clean_content::ConversionEnvironment =
-        crate::worktree_clean_content::for_context(&context);
+    let environment: crate::worktree::worktree_clean_content::ConversionEnvironment =
+        crate::worktree::worktree_clean_content::for_context(&context);
     let place: PathBuf =
-        crate::git_version_cache::cache_directory(environment.variables.as_slice())
+        crate::invocation::git_version_cache::cache_directory(environment.variables.as_slice())
             .expect("a cache place for the variables a fixture hands its work");
     assert!(
         place.starts_with(fixture_root()),
@@ -1775,7 +1780,8 @@ fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
                 return name.to_str();
             });
             return text.is_some_and(|entry_name| {
-                return entry_name.starts_with(crate::git_system_config::SYSTEM_ATTRIBUTES_KIND);
+                return entry_name
+                    .starts_with(crate::repo_read::git_system_config::SYSTEM_ATTRIBUTES_KIND);
             });
         })
         .collect();

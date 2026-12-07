@@ -17,7 +17,7 @@ use super::{
     stash_from_output,
     stash_query_arguments,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_output,
@@ -25,7 +25,7 @@ use crate::command_test_support::{
     remove,
     repository,
 };
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::path::PathBuf;
 use std::process::Output;
 

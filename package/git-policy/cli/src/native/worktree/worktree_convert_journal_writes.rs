@@ -23,10 +23,10 @@
 //! const loaded = Journal.load(admin);
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::process_identity::process_birth_identity;
-use crate::subvolume_error::MigrateError;
-use crate::worktree_convert_journal_text::{
+use crate::foundation::diagnostic_log::debug;
+use crate::process::process_identity::process_birth_identity;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::worktree::worktree_convert_journal_text::{
     JOURNAL_NAME,
     Journal,
 };
@@ -53,7 +53,7 @@ const TAG: &str = "worktreeConvertJournal";
 /// await (await open(admin)).sync()
 /// ```
 fn sync_directory_of(admin: &Path) -> std::io::Result<()> {
-    return crate::subvolume_file_write_steps::sync_directory_to_disk(admin);
+    return crate::subvolume::subvolume_file_write_steps::sync_directory_to_disk(admin);
 }
 
 /// What:
@@ -201,10 +201,11 @@ impl Journal {
             .create_new(true)
             .mode(0o600)
             .open(&temporary)?;
-        let written: std::io::Result<()> = crate::subvolume_file_write_steps::write_all_then_sync(
-            &mut file,
-            self.encode().as_bytes(),
-        );
+        let written: std::io::Result<()> =
+            crate::subvolume::subvolume_file_write_steps::write_all_then_sync(
+                &mut file,
+                self.encode().as_bytes(),
+            );
         if let Err(error) = written {
             let _removed: std::io::Result<()> = std::fs::remove_file(&temporary);
             return Err(error);
@@ -277,9 +278,9 @@ impl Journal {
     /// if one exists.
     pub fn load(admin: &Path) -> Result<Option<Journal>, MigrateError> {
         let path: PathBuf = admin.join(JOURNAL_NAME);
-        match crate::plain_file::read_plain_file(
+        match crate::foundation::plain_file::read_plain_file(
             path.as_path(),
-            crate::plain_file::SMALL_FILE_LIMIT,
+            crate::foundation::plain_file::SMALL_FILE_LIMIT,
         ) {
             Ok(bytes) => {
                 return Journal::decode(String::from_utf8_lossy(bytes.as_slice()).as_ref())

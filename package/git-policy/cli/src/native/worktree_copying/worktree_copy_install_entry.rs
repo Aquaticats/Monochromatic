@@ -14,19 +14,19 @@
 //! created.push(await captureInstalledPath({ destinationPath, relativePath, selected: true }));
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_compare::lstat_or_absent;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_compare::lstat_or_absent;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
 };
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     filesystem_path,
     is_separator_byte,
     parent_of_repository_path,
@@ -278,11 +278,12 @@ fn install_file(
             Err(error) => return Err(raw_failure(&error)),
         }
     }
-    let temporary: std::ffi::OsString = crate::worktree_copy_publish_file::temporary_name_of(
-        stage_container_name(stage_root).as_str(),
-        entry.relative_path.as_slice(),
-    );
-    return crate::worktree_copy_publish_file::publish_copy_of_file(
+    let temporary: std::ffi::OsString =
+        crate::worktree_copying::worktree_copy_publish_file::temporary_name_of(
+            stage_container_name(stage_root).as_str(),
+            entry.relative_path.as_slice(),
+        );
+    return crate::worktree_copying::worktree_copy_publish_file::publish_copy_of_file(
         stage_path,
         destination_path,
         entry.mode,

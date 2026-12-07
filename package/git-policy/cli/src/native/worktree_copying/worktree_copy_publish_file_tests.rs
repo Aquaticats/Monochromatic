@@ -4,11 +4,11 @@
 //! and the private name the fallback fills and leaves nothing of.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_copy_publish_file_temporary_name::TEMPORARY_PREFIX;
+use crate::worktree_copying::worktree_copy_publish_file_temporary_name::TEMPORARY_PREFIX;
 use std::ffi::CString;
 use std::fs::OpenOptions;
 use std::os::unix::ffi::OsStrExt;
@@ -414,8 +414,8 @@ fn a_pipe_where_the_destinations_directory_was_is_refused_without_waiting() {
     let destination: PathBuf = directory.join("file");
     let wanted: (PathBuf, PathBuf, OsString) = (stage.clone(), destination.clone(), temporary());
     let answered: Option<Result<(), WorktreeCopyError>> =
-        crate::parallel_test_support::finished_within_at(
-            crate::parallel_test_support::PATIENCE,
+        crate::testing::parallel_test_support::finished_within_at(
+            crate::testing::parallel_test_support::PATIENCE,
             move || {
                 return publish_copy_of_file(
                     wanted.0.as_path(),

@@ -39,9 +39,9 @@ use super::THE_INNER_HALF_S_REPORT;
 /// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
 /// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
 /// ```
-use crate::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
-use crate::a_writer_a_nested_namespace_gives_its_number::THE_NUMBER_THE_WRITER_IS_GIVEN;
-use crate::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
+use crate::testing::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
+use crate::testing::a_writer_a_nested_namespace_gives_its_number::THE_NUMBER_THE_WRITER_IS_GIVEN;
+use crate::testing::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 /// What:
 ///  `Read` gives `read_to_string`,
 ///  which reads this half's input to its end,

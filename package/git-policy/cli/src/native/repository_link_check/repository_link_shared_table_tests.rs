@@ -4,13 +4,13 @@
 //! inside this crate because the container gate copies only the crate);
 //! edit a row there and both suites follow.
 
-use crate::repository_link_answer::LinkAnswer;
-use crate::repository_link_check_walk::check_repository_link;
-use crate::repository_link_fixture_probe::{
+use crate::repository_link_check::repository_link_answer::LinkAnswer;
+use crate::repository_link_check::repository_link_check_walk::check_repository_link;
+use crate::repository_link_check::repository_link_fixture_probe::{
     FixtureProbe,
     World,
 };
-use crate::repository_link_identity::{
+use crate::repository_link_check::repository_link_identity::{
     LinkIdentity,
     identity_from_text,
 };
@@ -42,7 +42,7 @@ fn answer_of(
 ) -> LinkAnswer {
     if row["found"] == Value::Bool(false) {
         // No identity file was read: nothing is asked of the world.
-        return crate::repository_link_check_walk::answer_when_identity_is_missing();
+        return crate::repository_link_check::repository_link_check_walk::answer_when_identity_is_missing();
     }
     let probe: FixtureProbe = FixtureProbe::over(World::from_json(&row["world"]));
     return check_repository_link(&identity_of(table, row), &probe);

@@ -13,7 +13,7 @@
 //!  one machine's delegation is either the decided shape or it is not,
 //!  and an add that measured it differently from `doctor` would refuse where
 //!  `doctor` passes or the other way round
-//!  (`crate::doctor_zfs_route`,
+//!  (`crate::health::doctor_zfs_route`,
 //!  "The effective delegation and the
 //!  lineage-changing grants' absence").
 //!  The read needs no privilege:
@@ -36,7 +36,7 @@
 use super::add_route_gate::RouteFacts;
 use super::add_route_steps::StepRefusal;
 use super::add_zfs::OpenedDevice;
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     Check,
     CheckOutcome,
     CheckReport,

@@ -56,7 +56,7 @@ fn no_clause_names_how_the_service_works() {
         RequestedStart::Nothing,
     ));
     for clause in clauses {
-        for forbidden in crate::service_messages::DENYLIST {
+        for forbidden in crate::landing::service_messages::DENYLIST {
             assert!(
                 !clause.to_lowercase().contains(forbidden),
                 "{forbidden:?} is a word the person is never told: {clause}"

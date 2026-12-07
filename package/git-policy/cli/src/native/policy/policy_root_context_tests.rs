@@ -18,23 +18,23 @@ use super::{
     ROOT_CONTEXT_MESSAGE,
     check_root_context,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::diagnostics::EngineFailureCode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The event form of a pathname.
-use crate::event_path::EventPath;
-use crate::policy_content::{
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,

@@ -11,9 +11,9 @@
 //! const tips = publishedTips(updates, peeled, tracking); // a map from remote to the commits already there
 //! ```
 
-use crate::auto_push_single_flight::PushGit;
-use crate::manual_push_cause::ManualPushCause;
-use crate::manual_push_update_and_query_limits::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_update_and_query_limits::{
     ManualPushRangeError,
     PushUpdate,
     lines_of,
@@ -108,7 +108,7 @@ pub(crate) fn oids_by_ref(listing: &str) -> HashMap<&str, &str> {
         let Some((oid, name)) = line.split_once('\t') else {
             continue;
         };
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         by_ref.entry(name).or_insert(oid);
     }
     return by_ref;
@@ -215,7 +215,7 @@ pub fn published_tips(
             && let Some(commit) = prior_commits.get(prior)
         {
             // One collected name looked at per question; the set answers it by naming that one.
-            crate::collected_elements_looked_at::note_looked_at(1);
+            crate::foundation::collected_elements_looked_at::note_looked_at(1);
             if seen.insert(commit.clone()) {
                 entry.push(commit.clone());
             }

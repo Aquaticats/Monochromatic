@@ -9,7 +9,7 @@ use super::{
     encode_landed_record,
     parse_landed_record,
 };
-use crate::merge_isolation_changes::FileIdentity;
+use crate::merge::merge_isolation_changes::FileIdentity;
 
 /// One entry a merge wrote,
 /// as the command that moved the checkout read it.

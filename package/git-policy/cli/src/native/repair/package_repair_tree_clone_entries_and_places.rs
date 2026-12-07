@@ -23,9 +23,9 @@
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// Import the two runners that hold the places a clone's steps take.
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     run_a_job_or_in_turn,
     run_a_slow_job_or_in_turn,
 };
@@ -130,7 +130,8 @@ pub(super) struct Entry {
 /// ```ts
 /// const PARALLEL_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
-pub(super) const PARALLEL_MIN_ENTRIES: usize = crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+pub(super) const PARALLEL_MIN_ENTRIES: usize =
+    crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What a clone made and what it left out.
 #[derive(Debug, Eq, PartialEq)]

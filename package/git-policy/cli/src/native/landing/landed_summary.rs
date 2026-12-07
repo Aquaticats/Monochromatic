@@ -32,28 +32,28 @@
 //! console.log(summaryLine({ reference, root, name: await shortNameAwaiting(commit), subject: subjectOf(message) }));
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::config::config_snapshot::ConfigSnapshot;
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::config_snapshot::ConfigSnapshot;
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 #[cfg(unix)]
-use crate::object_abbreviation::{
+use crate::repo_read::object_abbreviation::{
     Setting,
     abbreviate,
     setting_of,
 };
-use crate::service_protocol::is_zero_object;
-use crate::transaction_git::{
+use crate::service::service_protocol::is_zero_object;
+use crate::service::wait_ceilings::LANDING_STATE_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::wait_ceilings::LANDING_STATE_CEILING;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::path::{
     Path,
     PathBuf,
@@ -116,7 +116,7 @@ pub fn subject_of(message: &str) -> String {
 /// `[${branch}${root ? ' (root-commit)' : ''} ${name}] ${subject}`
 /// ```
 pub fn summary_line(
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     first_parent: &str,
     name: &str,
     subject: &str,

@@ -14,12 +14,12 @@
 //! import { WorktreeIdentity, gitDirectory, worktreeRoot } from './worktree_identity.ts';
 //! ```
 
-use crate::repository_location::RepositoryLocation;
 /// The form a dirty refusal names,
 /// and whether the Git directory and the worktree are one place.
-use crate::rule_linked_worktree_dirty_refusal::DirtyWorktree;
+use crate::command::rule_linked_worktree_dirty_refusal::DirtyWorktree;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The two places an identity names.
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     git_directory,
     worktree_root,
 };
@@ -50,7 +50,7 @@ use std::path::Path;
 /// });
 /// ```
 pub(crate) fn dirty_worktree<'a>(
-    command: crate::the_guarded_commands::GuardedCommand,
+    command: crate::command::the_guarded_commands::GuardedCommand,
     location: &'a RepositoryLocation,
 ) -> Option<DirtyWorktree<'a>> {
     let git_directory: &Path = git_directory(&location.identity)?;
@@ -86,7 +86,8 @@ fn the_worktree_uses_this_git_directory(
     worktree_root: &Path,
     git_directory: &Path,
 ) -> bool {
-    let Some(Some((named, _is_a_file))) = crate::repo_read_layout::dot_git_target(worktree_root)
+    let Some(Some((named, _is_a_file))) =
+        crate::repo_read::repo_read_layout::dot_git_target(worktree_root)
     else {
         return false;
     };

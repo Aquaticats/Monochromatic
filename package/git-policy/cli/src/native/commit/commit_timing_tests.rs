@@ -27,22 +27,22 @@ use super::{
     UNANNOUNCED,
     whole_milliseconds,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::commit_prepare_part_durations::PreparePart;
+use crate::commit::commit_prepare_part_durations::PreparePart;
 /// The reason one commit did not land,
 /// which the controls state and read back.
-use crate::commit_stop_reason::CommitStopReason;
-use crate::discard_audit::AUDIT_FILE;
-use crate::service_instance::instance_of;
-use crate::service_protocol::{
+use crate::commit::commit_stop_reason::CommitStopReason;
+use crate::conflict::discard_audit::AUDIT_FILE;
+use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
+use crate::service::service_instance::instance_of;
+use crate::service::service_protocol::{
     LandingFigures,
     LandingSync,
     RELEASE,
 };
-use crate::time_spent_outside_the_phases::OutsideThePhases;
 use std::path::{
     Path,
     PathBuf,
@@ -627,14 +627,14 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 #[test]
 fn the_holder_kind_follows_what_the_notice_says() {
     use super::holder_kind_of;
-    use crate::service_index_attempts::COMMIT_WITHDRAWN;
-    use crate::wait_ceilings::LANDING_LOCK_CEILING;
-    let end: crate::index_lock_evidence_words::WaitEnd<'_> =
-        crate::index_lock_evidence_words::WaitEnd {
+    use crate::landing::service_index_attempts::COMMIT_WITHDRAWN;
+    use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
+        crate::lock::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
             ending: COMMIT_WITHDRAWN,
         };
-    let proven: String = crate::index_lock_evidence_words::proven_holder_line(
+    let proven: String = crate::lock::index_lock_evidence_words::proven_holder_line(
         42,
         true,
         Some("git"),
@@ -644,7 +644,7 @@ fn the_holder_kind_follows_what_the_notice_says() {
     assert_eq!(holder_kind_of(proven.as_str()), "proven-alive");
     assert_eq!(
         holder_kind_of(
-            crate::index_lock_evidence_words::unproven_wait_line(
+            crate::lock::index_lock_evidence_words::unproven_wait_line(
                 Path::new("/r/.git/index.lock"),
                 None,
                 end
@@ -655,11 +655,11 @@ fn the_holder_kind_follows_what_the_notice_says() {
     );
     assert_eq!(
         holder_kind_of(
-            crate::index_lock_evidence_words::dead_owner_diagnostic(
+            crate::lock::index_lock_evidence_words::dead_owner_diagnostic(
                 Path::new("/r/.git/index.lock"),
                 9,
                 "this commit was not made",
-                crate::index_lock_evidence_words::DEAD_OWNER_LOCK_LEFT
+                crate::lock::index_lock_evidence_words::DEAD_OWNER_LOCK_LEFT
             )
             .as_str()
         ),
@@ -723,7 +723,7 @@ fn the_record_carries_the_quiet_gaps_of_the_steps() {
         (String::from("git add"), Duration::from_millis(250)),
         (String::from("git rev-parse"), Duration::from_millis(40)),
         (
-            format!("git reset{}", crate::quiet_ledger::ENDED_SUFFIX),
+            format!("git reset{}", crate::process::quiet_ledger::ENDED_SUFFIX),
             Duration::from_millis(9000),
         ),
     ];
@@ -750,11 +750,11 @@ fn the_record_carries_the_quiet_gaps_of_the_steps() {
 /// and both are in the record without verbose mode.
 #[test]
 fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_record_states_every_index_build_with_whether_it_kept_the_stat_data",
         || {
-            use crate::commit_index_builds::{
+            use crate::commit::commit_index_builds::{
                 IndexBuildKind,
                 note_index_build,
             };
@@ -784,21 +784,21 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 #[test]
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
     use super::holder_kind_after;
-    use crate::service_index_attempts::COMMIT_WITHDRAWN;
-    use crate::wait_ceilings::LANDING_LOCK_CEILING;
-    let end: crate::index_lock_evidence_words::WaitEnd<'_> =
-        crate::index_lock_evidence_words::WaitEnd {
+    use crate::landing::service_index_attempts::COMMIT_WITHDRAWN;
+    use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
+        crate::lock::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
             ending: COMMIT_WITHDRAWN,
         };
-    let proven: String = crate::index_lock_evidence_words::proven_holder_line(
+    let proven: String = crate::lock::index_lock_evidence_words::proven_holder_line(
         7,
         true,
         None,
         Path::new("/r/.git/index.lock"),
         end,
     );
-    let unproven: String = crate::index_lock_evidence_words::unproven_wait_line(
+    let unproven: String = crate::lock::index_lock_evidence_words::unproven_wait_line(
         Path::new("/r/.git/index.lock"),
         None,
         end,
@@ -832,11 +832,11 @@ fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
 /// measured as four steps of a neighbour in this control's record (issue 6507).
 #[test]
 fn the_record_states_the_preparations_own_work_by_name() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_record_states_the_preparations_own_work_by_name",
         || {
-            use crate::prepare_work_spans::note_span;
+            use crate::commit::prepare_work_spans::note_span;
             let root: PathBuf = fixture("timing-prepare-spans");
             let (timing, _covered) = filled(root.as_path());
             note_span("index copy", Duration::from_millis(12));

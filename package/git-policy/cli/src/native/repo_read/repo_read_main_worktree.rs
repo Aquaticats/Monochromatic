@@ -17,7 +17,7 @@
 //! ```
 
 /// The captured-query runner's output type and its byte helpers.
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     path_from_git_bytes,
 };

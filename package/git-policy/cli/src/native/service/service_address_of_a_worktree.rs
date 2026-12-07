@@ -40,17 +40,17 @@
 //! const address = socketAddressOf(runtimeDir, instance); // { path } | { abstractName }
 //! ```
 
-use crate::earlier_unix_sockets_that_listen::{
+use crate::service::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     listening_sockets_exactly,
 };
-use crate::service_instance::{
+use crate::service::service_instance::{
     LONGEST_SOCKET_PATH,
     SOCKET_DIRECTORY,
     digest_of_bytes,
     socket_path,
 };
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,
@@ -322,7 +322,7 @@ pub fn listening_names_of(
     proc_root: &Path,
 ) -> Vec<String> {
     let prefix: String = format!("@{}/", abstract_name_prefix_of(runtime_dir));
-    return crate::earlier_unix_sockets_that_listen::listening_names_starting_with(
+    return crate::service::earlier_unix_sockets_that_listen::listening_names_starting_with(
         proc_root,
         prefix.as_bytes(),
     )

@@ -27,14 +27,14 @@
 //! const words = await wordsOfAPushWithoutItsTransport(git, item); // a skip's text, shown by the person's next command
 //! ```
 
-use crate::auto_push::{
+use crate::landing::work_item::WorkItem;
+use crate::push::auto_push::{
     Planned,
     push_arguments,
 };
-use crate::auto_push_awaiting::plan_named_push_awaiting;
-use crate::auto_push_single_flight::PushGit;
-use crate::shell_quote::shell_quote;
-use crate::work_item::WorkItem;
+use crate::push::auto_push_awaiting::plan_named_push_awaiting;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::worktree::shell_quote::shell_quote;
 
 /// What:
 ///  Why the transport settings of the command that asked for a push are not there.
@@ -77,7 +77,7 @@ pub enum TransportGone {
 /// const gone = (held, transport) => !transport ? undefined : held === undefined ? 'theServiceWasStartedAgain' : held.notText.some(isTransportName) ? 'theValueCouldNotTravel' : undefined;
 /// ```
 pub fn gone(
-    held: Option<&crate::service_push_programs_held_in_memory::PushPrograms>,
+    held: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>,
     transport: bool,
 ) -> Option<TransportGone> {
     if !transport {
@@ -87,7 +87,8 @@ pub fn gone(
         return Some(TransportGone::TheServiceWasStartedAgain);
     };
     let unspellable: bool = programs.not_text.iter().any(|name| {
-        return crate::service_push_programs_held_in_memory::TRANSPORT.contains(&name.as_str());
+        return crate::service::service_push_programs_held_in_memory::TRANSPORT
+            .contains(&name.as_str());
     });
     return if unspellable {
         Some(TransportGone::TheValueCouldNotTravel)
@@ -172,7 +173,7 @@ async fn push_command(
         plan_named_push_awaiting(git, item.branch_ref.as_str(), &mut std::io::sink())
             .await
             .ok()?;
-    let (sent, set_upstream): (crate::auto_push::Sent, bool) = match planned {
+    let (sent, set_upstream): (crate::push::auto_push::Sent, bool) = match planned {
         Planned::Skip(_) => return None,
         Planned::Push {
             sent,

@@ -38,17 +38,17 @@
 //! const repaired = bringUpToDate(git, 'refs/remotes/origin/main', delivered); // true when the reference names the commit
 //! ```
 
-use crate::auto_push::{
+use crate::foundation::diagnostic_log::warn;
+use crate::push::auto_push::{
     PUSH_LOCK_PAUSE,
     PUSH_LOCK_RETRIES,
 };
-use crate::auto_push_reconcile_basics_and_limits::is_ancestor;
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_reconcile_basics_and_limits::is_ancestor;
+use crate::push::auto_push_single_flight::{
     PushGit,
     run_query,
     run_query_awaiting,
 };
-use crate::diagnostic_log::warn;
 use std::ffi::OsString;
 
 /// Tag used for diagnostics from this module.

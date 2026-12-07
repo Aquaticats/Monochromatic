@@ -14,25 +14,25 @@
 //! recordTiming(timing, exitCode)
 //! ```
 
-use crate::commit_build_part_durations::drain_build_parts;
-use crate::commit_index_builds::drain_index_builds;
-use crate::commit_prepare_part_durations::drain_prepare_parts;
+use crate::commit::commit_build_part_durations::drain_build_parts;
+use crate::commit::commit_index_builds::drain_index_builds;
+use crate::commit::commit_prepare_part_durations::drain_prepare_parts;
 /// The record this file appends.
-use crate::commit_timing::{
+use crate::commit::commit_timing::{
     CommitTiming,
     TAG,
     TIMING_FILE,
 };
-use crate::diagnostic_log::debug;
+use crate::commit::prepare_work_spans::drain_spans;
+use crate::commit::scratch_commit_step::drain_scratch_steps;
+use crate::foundation::diagnostic_log::debug;
 /// The bound the log generations are kept to,
 /// and the append that never holds a lock.
-use crate::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::log_lines_appended_without_a_lock::append_line;
-use crate::prepare_work_spans::drain_spans;
-use crate::quiet_ledger::drain;
-use crate::scratch_commit_step::drain_scratch_steps;
-use crate::time_spent_outside_the_phases::outside_the_phases;
-use crate::transaction_step_durations::drain_steps;
+use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
+use crate::process::quiet_ledger::drain;
+use crate::transaction::transaction_step_durations::drain_steps;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

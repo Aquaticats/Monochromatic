@@ -13,21 +13,21 @@
 //! const moved = await moveAside({ commonDir, record, movedName }); // undefined when the record vanished
 //! ```
 
-use crate::json_record::quote;
-use crate::private_storage::rename_noreplace;
-use crate::random_id::random_uuid;
-use crate::rename_that_never_replaces::rename_unsupported;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::random_id::random_uuid;
+use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     ensure_private_directory,
     journal_root,
 };
-use crate::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
 use std::ffi::{
     OsStr,
     OsString,
@@ -234,6 +234,6 @@ pub fn unreadable_record_names(common_dir: &Path) -> Result<Vec<String>, Worktre
                 .into_owned(),
         );
     }
-    names.sort_by(crate::worktree_copy_selection::by_js_order);
+    names.sort_by(crate::worktree_copying::worktree_copy_selection::by_js_order);
     return Ok(names);
 }

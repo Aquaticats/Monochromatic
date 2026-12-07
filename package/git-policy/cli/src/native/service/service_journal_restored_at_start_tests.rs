@@ -61,7 +61,7 @@ fn started_within(
 ) -> Option<(PushRetries, ClaimWatch)> {
     let (plan_of_the_read, watch_of_the_read): (std::path::PathBuf, std::path::PathBuf) =
         (plan.to_path_buf(), watch.to_path_buf());
-    return crate::test_support::finished_within_at(PATIENCE, move || {
+    return crate::testing::test_support::finished_within_at(PATIENCE, move || {
         return restored_within(ceiling, plan_of_the_read, watch_of_the_read, instance);
     });
 }
@@ -78,7 +78,7 @@ fn started_within(
 /// const reached = await reachedWithin(PATIENCE, reachedWait);
 /// ```
 fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<bool> {
-    return crate::test_support::finished_within_at(PATIENCE, move || {
+    return crate::testing::test_support::finished_within_at(PATIENCE, move || {
         return reached.blocking_recv().is_ok();
     });
 }
@@ -103,14 +103,14 @@ fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<b
 /// so "gives no answer" is a state of the code and not a duration.
 #[test]
 fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_reads_them_again() {
-    let root: std::path::PathBuf = crate::test_support::fixture("journal-restore-held");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("journal-restore-held");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.join("repo"),
         git_dir: here.clone(),
         branch_ref: String::from("refs/heads/main"),
@@ -123,9 +123,9 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plan.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -134,12 +134,13 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push_retry_store::load(plan.as_path()).len(),
+        crate::push::push_retry_store::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );
-    let (reached, let_go) =
-        crate::service_fault::hooks::hold_the_point(read_at_a_start_point(plan.as_path()).as_str());
+    let (reached, let_go) = crate::service::service_fault::hooks::hold_the_point(
+        read_at_a_start_point(plan.as_path()).as_str(),
+    );
     let started: Option<(PushRetries, ClaimWatch)> = started_within(
         SHORT_CEILING,
         plan.as_path(),
@@ -199,7 +200,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
         !notes.needs_retry(),
         "the notes were read again and hold no note, so nothing of them is owed"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -221,14 +222,15 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
 /// and every push it finds is due.
 #[test]
 fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
-    let root: std::path::PathBuf = crate::test_support::fixture("journal-restore-read-again");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("journal-restore-read-again");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.join("repo"),
         git_dir: here.clone(),
         branch_ref: String::from("refs/heads/main"),
@@ -241,9 +243,9 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plan.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -252,7 +254,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push_retry_store::load(plan.as_path()).len(),
+        crate::push::push_retry_store::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );
@@ -294,7 +296,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
         vec![here],
         "the loop has the repository to drain for it"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -323,7 +325,8 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
 /// so the plans this service writes and the notes it makes are where the next start reads them.
 #[test]
 fn a_pipe_at_a_plans_name_is_answered_at_once_and_left_alone() {
-    let root: std::path::PathBuf = crate::test_support::fixture("journal-restored-at-start");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("journal-restored-at-start");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -377,5 +380,5 @@ fn a_pipe_at_a_plans_name_is_answered_at_once_and_left_alone() {
         "the notes were listed, so nothing of them is owed again"
     );
     std::fs::remove_file(stalled.as_path()).expect("removing the pipe");
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

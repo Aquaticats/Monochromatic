@@ -24,32 +24,32 @@
 //! const action = planKeptReferences(management, globalArguments, environment, inputs);
 //! ```
 
-use crate::action::{
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// Where the landing a run serves writes the step it is inside.
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::invocation::action::{
     Action,
     failure,
 };
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::child_environment::child_environment_overlay;
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::kept_reference_limits::limits_from_the_environment;
-use crate::kept_reference_listing::{
-    the_listing,
-    the_pruning_report,
-};
-use crate::kept_reference_log::log_path;
-use crate::kept_reference_pass::run_the_pass;
-use crate::lazy_runtime::run_on_runtime;
-use crate::management_service_repository_selection::{
+use crate::invocation::child_environment::child_environment_overlay;
+use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::real_git::{
+use crate::invocation::real_git::{
     ResolutionInputs,
     ResolvedGit,
     resolve_real_git,
 };
-use crate::transaction_git::GitContext;
+use crate::kept_references::kept_reference_limits::limits_from_the_environment;
+use crate::kept_references::kept_reference_listing::{
+    the_listing,
+    the_pruning_report,
+};
+use crate::kept_references::kept_reference_log::log_path;
+use crate::kept_references::kept_reference_pass::run_the_pass;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -95,7 +95,9 @@ pub fn plan_kept_references(
             }
         };
     let common_dir: PathBuf =
-        crate::kept_reference_pass::common_directory_of_this_repository(git_dir.as_path());
+        crate::kept_references::kept_reference_pass::common_directory_of_this_repository(
+            git_dir.as_path(),
+        );
     let context: GitContext = GitContext {
         overlay: child_environment_overlay(environment, real_git.as_path()),
         real_git,
@@ -126,7 +128,7 @@ pub fn plan_kept_references(
         },
     };
     return match notice.as_deref() {
-        Some(line) => crate::action::with_leading_notice(action, Some(line)),
+        Some(line) => crate::invocation::action::with_leading_notice(action, Some(line)),
         None => action,
     };
 }
@@ -148,7 +150,7 @@ async fn answered_with(
     context: &GitContext,
     common_dir: &Path,
     prune: bool,
-    limits: crate::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
 ) -> Result<String, String> {
     let pass = run_the_pass(context, common_dir, !prune).await?;
     if prune {

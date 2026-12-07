@@ -10,12 +10,12 @@
 //! const target: [string, boolean] | null | undefined = dotGitTarget(worktree); // undefined: ask Git
 //! ```
 
-use crate::hooks_path_values::path_answer;
-use crate::repo_read_layout_disk_and_directory_facts::{
+use crate::health::hooks_path_values::path_answer;
+use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     is_hex_byte,
     small_file_bytes,
 };
-use crate::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use std::path::{
     Path,
     PathBuf,

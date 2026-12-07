@@ -25,7 +25,7 @@
 
 /// The poll pace a wait keeps where no watch can be set,
 ///  re-exported so this file names it here.
-use crate::service_index_watch::POLL_PAUSE;
+use crate::landing::service_index_watch::POLL_PAUSE;
 /// The cell that holds this thread's chosen spans,
 ///  which only a build for the controls has.
 #[cfg(test)]

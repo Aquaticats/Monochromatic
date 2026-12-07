@@ -5,27 +5,27 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::real_git::process_resolution_inputs;
-use crate::service_address_of_a_worktree::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+use crate::foundation::start_directory::StartDirectory;
+use crate::invocation::real_git::process_resolution_inputs;
+use crate::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
 /// What one command knows about a worktree's service,
 /// which a route names where the wrapper starts the server itself.
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_instance::{
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_instance::{
     instance_of,
     socket_for,
 };
-use crate::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::start_directory::StartDirectory;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsStr;
 
 const GIT: &str = "/usr/bin/git";
@@ -73,14 +73,14 @@ fn session_runtime_directory() -> PathBuf {
     std::fs::create_dir_all(&runtime).expect("the runtime directory");
     assert!(
         runtime.as_os_str().len()
-            < crate::service_instance::longest_runtime_directory(
+            < crate::service::service_instance::longest_runtime_directory(
                 "0123456789abcdef0123456789abcdef"
             ),
         "a session's runtime directory leaves room for a socket path: {} is {} bytes",
         runtime.display(),
         runtime.as_os_str().len()
     );
-    crate::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::test_support::track_for_this_thread(runtime.as_path());
     return runtime;
 }
 
@@ -151,7 +151,7 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         "x".repeat(40)
     ));
     std::fs::create_dir_all(&runtime).expect("a runtime directory no socket path can name");
-    crate::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::test_support::track_for_this_thread(runtime.as_path());
     let mut machine: Machine = machine("route-abstract");
     machine.runtime = runtime;
     let instance: String = instance_of(machine.git_dir.as_path());
@@ -425,14 +425,14 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
     let root: PathBuf = fixture("route-git-dir-not-utf8");
     let repo: PathBuf = root.join(std::ffi::OsString::from_vec(b"rep\xefo".to_vec()));
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
     // Global options name the repository, so the in-process reader leaves the answer to Git.
     let context: GitContext = GitContext {
         real_git: PathBuf::from(GIT),
-        overlay: crate::test_support::isolated_overlay(),
+        overlay: crate::testing::test_support::isolated_overlay(),
         global_prefix: vec![
             std::ffi::OsString::from("--git-dir"),
             repo.join(".git").into_os_string(),
@@ -464,7 +464,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         let worktree: PathBuf = root.join(format!("worktree-{label}"));
         std::fs::create_dir(worktree.as_path()).expect("worktree directory");
         let metadata: PathBuf = root.join(name);
-        crate::test_support::git(
+        crate::testing::test_support::git(
             root.as_path(),
             &[
                 "init",
@@ -477,7 +477,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         );
         let context: GitContext = GitContext {
             real_git: PathBuf::from(GIT),
-            overlay: crate::test_support::isolated_overlay(),
+            overlay: crate::testing::test_support::isolated_overlay(),
             global_prefix: vec![
                 std::ffi::OsString::from("--git-dir"),
                 metadata.clone().into_os_string(),
@@ -556,7 +556,7 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
         host.instance,
-        crate::service_instance::instance_of(machine.git_dir.as_path()),
+        crate::service::service_instance::instance_of(machine.git_dir.as_path()),
         "and serves the instance of this worktree"
     );
     assert_eq!(
@@ -625,8 +625,8 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&base).expect("the scratch directory");
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
-    crate::test_support::track_for_this_thread(holder.as_path());
-    let longest: usize = crate::service_instance::longest_runtime_directory(&instance_of(
+    crate::testing::test_support::track_for_this_thread(holder.as_path());
+    let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));
     let room: usize = (longest + 1).saturating_sub(holder.as_os_str().len() + 1);
@@ -690,12 +690,13 @@ fn greeting_at_an_abstract_address(
         };
         let _back_to_blocking = stream.set_nonblocking(false);
         let _timeout = stream.set_read_timeout(Some(Duration::from_secs(10)));
-        let mut welcome: String = crate::service_protocol_encode_messages_to_lines::encode_service(
-            &crate::service_protocol::ServiceMessage::Welcome {
-                version: crate::service_protocol::PROTOCOL_VERSION,
-                release: None,
-            },
-        );
+        let mut welcome: String =
+            crate::service::service_protocol_encode_messages_to_lines::encode_service(
+                &crate::service::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol::PROTOCOL_VERSION,
+                    release: None,
+                },
+            );
         welcome.push('\n');
         return std::io::Write::write_all(&mut stream, welcome.as_bytes()).is_ok();
     });

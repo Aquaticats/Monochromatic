@@ -24,9 +24,11 @@
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::intent_text;
+use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+    MountIntent,
+    MountOperation,
+    intent_text,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

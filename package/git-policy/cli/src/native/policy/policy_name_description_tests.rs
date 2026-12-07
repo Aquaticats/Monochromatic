@@ -19,8 +19,8 @@ use super::{
     NAME_DESCRIPTION_CODE,
     check_name_description,
 };
-use crate::command_test_support::os_arguments;
-use crate::policy_engine::PolicyOutcome;
+use crate::command::command_test_support::os_arguments;
+use crate::policy::policy_engine::PolicyOutcome;
 
 /// The one finding of a refused command,
 /// as a readable pair of its code and its sentence.

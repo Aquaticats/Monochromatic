@@ -4,8 +4,8 @@
 //! and every form the reading leaves to Git.
 
 use super::*;
-use crate::command_test_support::os_arguments;
-use crate::test_support::{
+use crate::command::command_test_support::os_arguments;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -101,13 +101,13 @@ fn a_registered_last_component_names_the_registration() {
     let root: PathBuf = fixture("move-source-registered");
     let repository: PathBuf = root.join("repository");
     std::fs::create_dir(repository.as_path()).expect("repository");
-    crate::test_support::git(repository.as_path(), &["init", "--quiet"]);
-    crate::test_support::git(
+    crate::testing::test_support::git(repository.as_path(), &["init", "--quiet"]);
+    crate::testing::test_support::git(
         repository.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message", "base"],
     );
     let slot: PathBuf = root.join("elsewhere-topic");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repository.as_path(),
         &[
             "worktree",

@@ -17,36 +17,36 @@
 //! const convergence = await convergeCommitPolicies({ args, gitPath, cwd, workspace, policyOptions, baseRevision, ... });
 //! ```
 
-use crate::diagnostics::EngineFailureCode;
-use crate::direct_fix::convergence_pass;
-use crate::direct_fix_install::InstallChange;
-use crate::path_bytes::path_message_text;
-use crate::policy_checks::ShippedChecks;
-use crate::policy_content::Correction;
-use crate::policy_convergence::{
+use crate::commit::private_index_stage::{
+    PrivateStage,
+    stage_correction,
+    stage_corrections,
+    update_entries_through_git,
+};
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::direct_fix::convergence_pass;
+use crate::policy::direct_fix_install::InstallChange;
+use crate::policy::path_bytes::path_message_text;
+use crate::policy::policy_checks::ShippedChecks;
+use crate::policy::policy_content::Correction;
+use crate::policy::policy_convergence::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
     PassResult as ConvergencePass,
     converge,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
 };
-use crate::policy_events::PolicyEvent;
-use crate::policy_pass::{
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::policy_trigger::Trigger;
-use crate::private_index_stage::{
-    PrivateStage,
-    stage_correction,
-    stage_corrections,
-    update_entries_through_git,
-};
-use crate::repository_facts::RepositoryFacts;
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::RepositoryFacts;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 
@@ -82,7 +82,7 @@ pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
     pub stage: PrivateStage<'a>,
     /// The commit's own pack, when a selection this commit named wrote one:
     ///  a pass's corrected bytes join the same pack, so no `git hash-object` start runs for it.
-    pub(crate) pack: Option<&'a mut crate::commit_objects_pack::Pack>,
+    pub(crate) pack: Option<&'a mut crate::commit::commit_objects_pack::Pack>,
 }
 
 /// What:
@@ -124,7 +124,7 @@ struct CommitPasses<'a, F: RepositoryFacts> {
     /// The private index and object store.
     stage: PrivateStage<'a>,
     /// The commit's own pack, when the staging wrote one.
-    pack: Option<&'a mut crate::commit_objects_pack::Pack>,
+    pack: Option<&'a mut crate::commit::commit_objects_pack::Pack>,
     /// The most recent pass.
     last: Option<PassResult>,
     /// The pass that failed to write its corrections,
@@ -281,13 +281,13 @@ fn patch_conflict_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code: EngineFailureCode::PatchConflict,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
             message: format!(
                 "Policy patch for {shown} does not apply to the private index: {message}"
             ),
             trigger: Some(Trigger::PreForward),
             policy: None,
-            path: Some(crate::event_path::EventPath::from_git_bytes(path)),
+            path: Some(crate::policy::event_path::EventPath::from_git_bytes(path)),
         }],
         end: StageEnd::Failed,
     };
@@ -312,7 +312,7 @@ fn engine_failure_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::PreForward),
             policy: None,
@@ -365,7 +365,7 @@ pub fn converge_commit_policies<F: RepositoryFacts>(
 /// function stageFromThePack(pack, stage, corrections): boolean { const contents = corrections.map((c) => c.after); if (!pack.add(contents) || !pack.write()) return false; return stageEntries(stage, corrections, contents.map((b) => blobName(b, pack.format()))); }
 /// ```
 fn stage_from_the_pack(
-    pack: &mut crate::commit_objects_pack::Pack,
+    pack: &mut crate::commit::commit_objects_pack::Pack,
     stage: &PrivateStage<'_>,
     corrections: &[Correction],
 ) -> bool {
@@ -379,9 +379,13 @@ fn stage_from_the_pack(
     let format = pack.format();
     let mut blobs: Vec<String> = Vec::with_capacity(corrections.len());
     for correction in corrections {
-        let name: Vec<u8> =
-            crate::index_reset_worktree_stat_proofs::blob_name(correction.after.as_ref(), format);
-        blobs.push(crate::path_bytes_in_records::hex_of_bytes(name.as_slice()));
+        let name: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(
+            correction.after.as_ref(),
+            format,
+        );
+        blobs.push(crate::foundation::path_bytes_in_records::hex_of_bytes(
+            name.as_slice(),
+        ));
     }
     return update_entries_through_git(stage, corrections, blobs.as_slice()).is_ok();
 }

@@ -35,24 +35,24 @@
 //! const split = splitTheTree({ entries, tree, root, indexSeconds }); // throws the reason a clone cannot serve
 //! ```
 
-use crate::fs_beneath::{
+use crate::repo_read::repo_read_tree::{
+    FlatEntry,
+    MODE_GITLINK,
+};
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_root,
     plain_components,
 };
-use crate::fs_beneath_directory_chain::DirectoryChain;
-use crate::repo_read_tree::{
-    FlatEntry,
-    MODE_GITLINK,
-};
-use crate::worktree_clean::{
+use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
     StatVerdict,
     metadata_verdict,
 };
-use crate::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
@@ -192,13 +192,13 @@ fn flags_refusal(
 /// function judgeable(entry: StatEntry, shown: string): void; // throws
 /// ```
 fn judgeable(
-    indexed: &crate::repo_read_index::IndexEntry,
+    indexed: &crate::repo_read::repo_read_index::IndexEntry,
     entry: &StatEntry,
     shown: &str,
 ) -> Result<(), CleanRefusal> {
     if indexed.stage != 0 || indexed.extended != 0 {
         let (kind, words): (CleanRefusalKind, &'static str) =
-            crate::worktree_clean_stat_verdicts::the_flags_an_entry_carries(
+            crate::worktree::worktree_clean_stat_verdicts::the_flags_an_entry_carries(
                 indexed.stage,
                 indexed.extended,
             )
@@ -272,7 +272,7 @@ fn the_file_is_the_entry(
 /// ```
 pub fn split_the_tree(
     entries: &[StatEntry],
-    indexed: &[crate::repo_read_index::IndexEntry],
+    indexed: &[crate::repo_read::repo_read_index::IndexEntry],
     tree: &[FlatEntry],
     root: &Path,
     index_seconds: u32,

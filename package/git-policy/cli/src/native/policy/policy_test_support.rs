@@ -13,24 +13,24 @@
 //! // const facts = scriptedFacts(); facts.location = mainWorktree('/r', 'sub/');
 //! ```
 
+use crate::command::rule_add_explicit::StagedSelection;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_sequencer::SequencerState;
 /// The configuration one policy's severity is replaced in.
-use crate::config_schema::PolicyConfig;
-use crate::policy_registry::{
+use crate::config::config_schema::PolicyConfig;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::repository_facts_abort_discard::AbortDiscard;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_sequencer::SequencerState;
+use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The shapes the answers of the hidden work take.
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Locations and repositories are paths.
 use std::path::PathBuf;
 

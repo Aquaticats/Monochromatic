@@ -16,11 +16,11 @@
 //! ```
 
 /// Import the stop a command ends with.
-use crate::commit_transaction::TransactionStop;
+use crate::commit::commit_transaction::TransactionStop;
+use crate::landing::service_route::NoRoute;
 /// Import the cause the route names,
 /// and the one reader of a Git directory that cannot be resolved.
-use crate::service_instance::try_instance_of;
-use crate::service_route::NoRoute;
+use crate::service::service_instance::try_instance_of;
 /// Import the borrowed path a Git directory and a program are named with.
 use std::path::Path;
 

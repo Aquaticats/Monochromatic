@@ -4,9 +4,9 @@
 //! each case below reproduces one of its cases.
 
 use super::*;
-use crate::auto_push_awaiting::push_once;
-use crate::auto_push_single_flight::PushGit;
-use crate::test_support::{
+use crate::push::auto_push_awaiting::push_once;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
@@ -41,7 +41,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -343,7 +343,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("mode");
     let mut git = push_git(&repo);
     git.environment.push((
-        OsString::from(crate::bounded_push::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let mut err: Vec<u8> = Vec::new();
@@ -355,7 +355,10 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     assert!(elapsed >= Duration::from_secs(1), "{elapsed:?}");
     assert!(elapsed < Duration::from_secs(30), "{elapsed:?}");
     assert_eq!(result.outcome, AutoPushOutcome::Failed);
-    assert_eq!(result.exit_code, crate::bounded_push::STOPPED_EXIT_CODE);
+    assert_eq!(
+        result.exit_code,
+        crate::push::bounded_push::STOPPED_EXIT_CODE
+    );
     assert!(
         result.shown.contains("made no progress for 1 seconds"),
         "{}",
@@ -363,7 +366,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     );
     assert!(shown.contains(PUSH_FAILED_NOTE), "{shown}");
     assert!(
-        shown.contains(crate::bounded_push::PUSH_QUEUED_LINE),
+        shown.contains(crate::push::bounded_push::PUSH_QUEUED_LINE),
         "the command's output says the push is queued: {shown}"
     );
     assert_eq!(read_log(&log), "", "the replaced hook logs nothing");
@@ -781,7 +784,7 @@ fn a_branch_made_without_a_tracked_upstream_is_pushed_to_origin_as_before() {
             &format!("origin/{default}"),
         ],
     );
-    let upstream_before = crate::test_support::git_output(
+    let upstream_before = crate::testing::test_support::git_output(
         &repo,
         &["rev-parse", "--abbrev-ref", "feature@{upstream}"],
     );
@@ -976,7 +979,7 @@ fn remote_tip(
     remote: &Path,
     branch: &str,
 ) -> Option<String> {
-    let output = crate::test_support::git_output(
+    let output = crate::testing::test_support::git_output(
         remote,
         &[
             "rev-parse",
@@ -1596,14 +1599,16 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
         run(sync_repo.as_path(), sync_landed.as_str());
     let mut awaited_err: Vec<u8> = Vec::new();
     let awaited_result: Result<AutoPushResult, SingleFlightError> =
-        crate::lazy_runtime::run_on_runtime(crate::auto_push_awaiting::push_once_awaiting(
-            &push_git(awaited_repo.as_path()),
-            &head_ref(awaited_repo.as_path()),
-            awaited_landed.as_str(),
-            &[],
-            &[],
-            &mut awaited_err,
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            crate::push::auto_push_awaiting::push_once_awaiting(
+                &push_git(awaited_repo.as_path()),
+                &head_ref(awaited_repo.as_path()),
+                awaited_landed.as_str(),
+                &[],
+                &[],
+                &mut awaited_err,
+            ),
+        )
         .expect("the runtime runs the work");
     assert_eq!(
         format!("{awaited_result:?}"),
@@ -1641,7 +1646,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
     );
     // The positive control: the synchronous face inside the runtime is refused, not silently run.
     let mut refused_err: Vec<u8> = Vec::new();
-    let refused = crate::lazy_runtime::run_on_runtime(async {
+    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
         return push_once(
             &push_git(awaited_repo.as_path()),
             &head_ref(awaited_repo.as_path()),
@@ -1682,10 +1687,10 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
 /// the remote took the commit and the reference names the commit before it.
 #[test]
 fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
-    let stage: crate::stale_ref_lock_killed_git::Stage =
-        crate::stale_ref_lock_killed_git::stage("auto-push-tracking-ref-locked", true);
-    let mut held: crate::stale_ref_lock_killed_git::Held =
-        crate::stale_ref_lock_killed_git::hold_push(&stage);
+    let stage: crate::lock::stale_ref_lock_killed_git::Stage =
+        crate::lock::stale_ref_lock_killed_git::stage("auto-push-tracking-ref-locked", true);
+    let mut held: crate::lock::stale_ref_lock_killed_git::Held =
+        crate::lock::stale_ref_lock_killed_git::hold_push(&stage);
     assert!(
         stage.lock_of("refs/remotes/origin/main").exists(),
         "the killed push holds the tracking reference"

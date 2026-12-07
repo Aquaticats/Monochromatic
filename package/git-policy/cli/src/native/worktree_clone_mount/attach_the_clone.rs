@@ -54,11 +54,11 @@ use super::attach_the_clones_words::{
     TAG,
     refused,
 };
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use std::ffi::{
     CString,
     c_int,

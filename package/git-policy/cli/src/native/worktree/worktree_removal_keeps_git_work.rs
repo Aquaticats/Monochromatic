@@ -42,7 +42,7 @@
 //! const reasons = gitWorkARemovalWouldStrand(context, commonDir, taken); // string[], or the reason nothing was proven
 //! ```
 
-// What:     `use crate::worktree_removal_detached_head::detached_head;` imports the reading of the commit a worktree's
+// What:     `use crate::worktree::worktree_removal_detached_head::detached_head;` imports the reading of the commit a worktree's
 //           `HEAD` names, which is one of the names this question asks about.
 // Why:      That reading is a file of its own, because it is the one shape a record cannot answer without Git and the
 //           sentence it refuses with is read on its own.
@@ -51,8 +51,8 @@
 // ```ts
 // import { detachedHead } from './worktree_removal_detached_head';
 // ```
-use crate::worktree_removal_detached_head::detached_head;
-// What:     `use crate::worktree_removal_the_sentence_a_person_reads::{Held, sentence};` imports one object a worktree's
+use crate::worktree::worktree_removal_detached_head::detached_head;
+// What:     `use crate::worktree::worktree_removal_the_sentence_a_person_reads::{Held, sentence};` imports one object a worktree's
 //           own state names and the sentence a person reads about it.
 // Why:      The words of that sentence are written in the file a stopped notes merge adds its own words to, so they stand
 //           together rather than one in each reading.
@@ -61,11 +61,11 @@ use crate::worktree_removal_detached_head::detached_head;
 // ```ts
 // import { sentence, type Held } from './worktree_removal_the_sentence_a_person_reads';
 // ```
-use crate::worktree_removal_the_sentence_a_person_reads::{
+use crate::worktree::worktree_removal_the_sentence_a_person_reads::{
     Held,
     sentence,
 };
-// What:     `use crate::transaction_git::GitContext;` imports the context every question about the repository's Git is
+// What:     `use crate::transaction::transaction_git::GitContext;` imports the context every question about the repository's Git is
 //           asked with.
 // Why:      The questions this file asks are lent that context and hand it on; no Git is started here any more.
 //
@@ -73,8 +73,8 @@ use crate::worktree_removal_the_sentence_a_person_reads::{
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::GitContext;
-// What:     `use crate::worktree_removal_the_lines_of_a_reflog::the_same_object_name;` imports the comparison Git
+use crate::transaction::transaction_git::GitContext;
+// What:     `use crate::worktree::worktree_removal_the_lines_of_a_reflog::the_same_object_name;` imports the comparison Git
 //           makes of two object names.
 // Why:      The reading of a reflog line moved to a file of its own, and this module still compares the names it read
 //           with the names Git printed.
@@ -83,7 +83,7 @@ use crate::transaction_git::GitContext;
 // ```ts
 // export { theSameObjectName } from './worktree_removal_the_lines_of_a_reflog';
 // ```
-use crate::worktree_removal_the_lines_of_a_reflog::the_same_object_name;
+use crate::worktree::worktree_removal_the_lines_of_a_reflog::the_same_object_name;
 // What:     `is_a_reflog_file_name`, `reflog_line_names` and `the_message_of_a_reflog_line`, which the controls of this
 //           module name and no release code calls.
 // Why:      A control states which file names Git reads as a reflog, which lines it reads as an entry and what message
@@ -96,7 +96,7 @@ use crate::worktree_removal_the_lines_of_a_reflog::the_same_object_name;
 // import { isAReflogFileName, reflogLineNames, theMessageOfAReflogLine } from './worktree_removal_the_lines_of_a_reflog';
 // ```
 #[cfg(test)]
-use crate::worktree_removal_the_lines_of_a_reflog::{
+use crate::worktree::worktree_removal_the_lines_of_a_reflog::{
     is_a_reflog_file_name,
     reflog_line_names,
     the_message_of_a_reflog_line,
@@ -111,8 +111,8 @@ use crate::worktree_removal_the_lines_of_a_reflog::{
 // import { theAnswersGitGave } from './worktree_removal_the_entries_gits_own_expiry_keeps';
 // ```
 #[cfg(test)]
-use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
-// What:     `use crate::worktree_removal_the_names_that_die_with_the_worktree::{names_that_die_with_the_worktree,
+use crate::worktree::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
+// What:     `use crate::worktree::worktree_removal_the_names_that_die_with_the_worktree::{names_that_die_with_the_worktree,
 //           per_worktree_references};` imports every object a worktree's own Git directory names in a log or a record,
 //           and the references Git keeps for that one worktree.
 // Why:      Those names die with the worktree, so they moved to a file of their own, and this module keeps naming the two
@@ -122,11 +122,11 @@ use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_g
 // ```ts
 // export { namesThatDieWithTheWorktree, perWorktreeReferences } from './worktree_removal_the_names_that_die_with_the_worktree';
 // ```
-use crate::worktree_removal_the_names_that_die_with_the_worktree::{
+use crate::worktree::worktree_removal_the_names_that_die_with_the_worktree::{
     names_that_die_with_the_worktree,
     per_worktree_references,
 };
-// What:     `use crate::worktree_removal_what_no_surviving_name_reaches::{kinds_of,
+// What:     `use crate::worktree::worktree_removal_what_no_surviving_name_reaches::{kinds_of,
 //           objects_no_surviving_name_reaches};` imports what Git says each candidate is, and the one walk that answers
 //           for all of them at once.
 // Why:      The reading of what no surviving name reaches moved to a file of its own, and this module keeps naming the
@@ -136,7 +136,7 @@ use crate::worktree_removal_the_names_that_die_with_the_worktree::{
 // ```ts
 // export { kindsOf, objectsNoSurvivingNameReaches } from './worktree_removal_what_no_surviving_name_reaches';
 // ```
-use crate::worktree_removal_what_no_surviving_name_reaches::{
+use crate::worktree::worktree_removal_what_no_surviving_name_reaches::{
     kinds_of,
     objects_no_surviving_name_reaches,
 };
@@ -215,9 +215,9 @@ pub(crate) fn the_worktrees_it_takes(
         root: target.to_path_buf(),
         admin: admin.to_path_buf(),
     }];
-    for one in
-        crate::worktree_landed_registrations::registrations_a_removal_takes(common_dir, target)?
-    {
+    for one in crate::worktree::worktree_landed_registrations::registrations_a_removal_takes(
+        common_dir, target,
+    )? {
         taken.push(Taken {
             root: one.worktree,
             admin: one.admin,

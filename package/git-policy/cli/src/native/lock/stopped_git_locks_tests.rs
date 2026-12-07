@@ -17,9 +17,9 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process_tree::TreeMember;
-use crate::stale_ref_lock_names::PID_LOCK_SUFFIX;
-use crate::test_support::{
+use crate::lock::stale_ref_lock_names::PID_LOCK_SUFFIX;
+use crate::process::process_tree::TreeMember;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -83,7 +83,7 @@ fn ledger_of(repo: &Repo) -> LockLedger {
     let mut command: Command = Command::new("git");
     command.current_dir(repo.root.as_path());
     return LockLedger::before_start(&command)
-        .with_judge(crate::stale_ref_lock_killed_git::judge());
+        .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
 }
 
 /// A tree member that has ended:
@@ -93,9 +93,10 @@ fn ended_member() -> TreeMember {
     let mut command: Command = Command::new("sleep");
     command.arg("0.3");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let mut child: Child = crate::test_support::spawn_owned(&mut command).expect("start sleep");
+    let mut child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("start sleep");
     let member: TreeMember =
-        crate::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
+        crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
     child.wait().expect("reap sleep");
     return member;
@@ -104,10 +105,10 @@ fn ended_member() -> TreeMember {
 /// A tree member that still runs,
 /// and its child to end afterwards.
 fn running_member() -> (TreeMember, Child) {
-    let child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30")).expect("start sleep");
+    let child: Child = crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+        .expect("start sleep");
     let member: TreeMember =
-        crate::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
+        crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
     return (member, child);
 }
@@ -329,9 +330,9 @@ fn locks_that_are_not_reference_locks_stay() {
 
 /// A judge with the view a container has:
 /// the process numbers it reads are not known to be the machine's.
-fn container_judge() -> crate::stale_ref_lock_judge::Judge {
-    return crate::stale_ref_lock_judge::Judge {
-        ..crate::stale_ref_lock_killed_git::judge()
+fn container_judge() -> crate::lock::stale_ref_lock_judge::Judge {
+    return crate::lock::stale_ref_lock_judge::Judge {
+        ..crate::lock::stale_ref_lock_killed_git::judge()
     };
 }
 
@@ -447,7 +448,7 @@ fn a_young_lock_of_a_stopped_child_waits_out_the_margin() {
     let repo: Repo = repo("stopped-locks-young");
     let mut command: Command = Command::new("git");
     command.current_dir(repo.root.as_path());
-    let patient = crate::stale_ref_lock_judge::Judge {
+    let patient = crate::lock::stale_ref_lock_judge::Judge {
         margin: Duration::from_secs(3600),
         ..container_judge()
     };

@@ -30,17 +30,17 @@
 /// The one read of the real index every private copy of this commit is written from,
 /// kept in a file of its own,
 /// with the failure a read or a copy reports.
-pub use crate::commit_index_bytes::copy_index_with_timestamps;
+pub use crate::commit::commit_index_bytes::copy_index_with_timestamps;
 /// The question each read of that index asks at its own start,
 /// with the refusal a commit prints when the copy is gone.
 /// The capture route asks the presence itself,
 /// from the file that holds it.
-pub(crate) use crate::commit_index_listings::the_private_index_or_refuse;
+pub(crate) use crate::commit::commit_index_listings::the_private_index_or_refuse;
 /// The tree and the two path listings of the private index,
 /// with the question of whether that index is still there,
 /// kept in a file of their own,
 /// re-exported where every caller of them already looks.
-pub use crate::commit_index_listings::{
+pub use crate::commit::commit_index_listings::{
     list_changed_index_paths,
     list_unmerged_index_paths,
     write_private_tree,
@@ -50,38 +50,38 @@ use crate::commit_index_named_worktree_entries::StagedNamedFiles;
 /// kept in a file of its own.
 /// The one start every private-index step makes,
 /// and the empty index a repository with no index file starts from.
-use crate::commit_index_private_git::{
+use crate::commit::commit_index_private_git::{
     EMPTY_INDEX,
     private_git,
 };
 /// The retry that rebuilds the private index to hold one tree,
 /// kept in a file of its own,
 /// re-exported where every caller of it already looks.
-pub use crate::commit_index_retry::initialize_retry_index;
-pub use crate::commit_index_selection::{
+pub use crate::commit::commit_index_retry::initialize_retry_index;
+pub use crate::commit::commit_index_selection::{
     IndexSelection,
     prepare_interactive_selection,
 };
-use crate::commit_index_staging::stage_into_the_private_index;
+use crate::commit::commit_index_staging::stage_into_the_private_index;
 /// The stat-data refresh that keeps the scratch commit inside its ceiling,
 /// and when it is asked for.
-use crate::commit_index_stat_refresh::{
+use crate::commit::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
 /// Which paths this commit stages from the worktree,
 /// so their recorded stat data cannot cost the scratch commit a read.
-use crate::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
 /// Why the private staging of the selection ended,
 /// so a pathspec the caller named and Git refused is reported as the caller's input error.
-use crate::commit_selection_staging::SelectionStagingFailure;
+use crate::commit::commit_selection_staging::SelectionStagingFailure;
 /// The private index and object store a commit's preparation selects.
-use crate::private_index_request::CaptureIndexes;
+use crate::commit::private_index_request::CaptureIndexes;
 /// The transaction Git wrapper:
 ///  the context a step runs in.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Commit selection mode of the transaction.
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

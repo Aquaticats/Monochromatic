@@ -9,8 +9,8 @@
 //! const request = ownPathspecs(indexedRequest(cwd, ['add', '--all', '--', ...paths.map((path) => `:(top,literal)${path}`)], index, objects));
 //! ```
 
-use crate::private_index_request::indexed_request;
-use crate::transaction_git::{
+use crate::commit::private_index_request::indexed_request;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };

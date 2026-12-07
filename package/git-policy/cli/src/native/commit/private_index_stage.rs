@@ -21,9 +21,9 @@
 //! await git(['update-index', '--add', '-z', '--index-info'], { input: entries, indexPath });
 //! ```
 
-use crate::candidate_object::CandidateMode;
-use crate::policy_content::Correction;
-use crate::transaction_git::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::policy::policy_content::Correction;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -245,15 +245,15 @@ fn write_blobs_through_git(
         &["hash-object", "-w", "--no-filters", "--stdin-paths"],
     );
     request.without_prefix = true;
-    request.repository_selection = crate::repository_selection::from_global_options(
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
         stage.cwd,
         stage.context.global_prefix.as_slice(),
     );
     request.object_directory = stage.object_directory.map(Path::to_path_buf);
     request.input = Some(input);
     let output: GitOutput = private_git(stage, &request, "hash-object")?;
-    crate::prepare_work_spans::note_span(
-        crate::prepare_work_spans::POLICY_BLOB_WRITE,
+    crate::commit::prepare_work_spans::note_span(
+        crate::commit::prepare_work_spans::POLICY_BLOB_WRITE,
         began.elapsed(),
     );
     // The object names Git answered, one per line.
@@ -310,7 +310,7 @@ pub(crate) fn update_entries_through_git(
     let mut request: GitRequest =
         GitRequest::new(stage.cwd, &["update-index", "--add", "-z", "--index-info"]);
     request.without_prefix = true;
-    request.repository_selection = crate::repository_selection::from_global_options(
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
         stage.cwd,
         stage.context.global_prefix.as_slice(),
     );
@@ -318,8 +318,8 @@ pub(crate) fn update_entries_through_git(
     request.object_directory = stage.object_directory.map(Path::to_path_buf);
     request.input = Some(input);
     private_git(stage, &request, "update-index")?;
-    crate::prepare_work_spans::note_span(
-        crate::prepare_work_spans::POLICY_ENTRY_WRITE,
+    crate::commit::prepare_work_spans::note_span(
+        crate::commit::prepare_work_spans::POLICY_ENTRY_WRITE,
         began.elapsed(),
     );
     return Ok(());

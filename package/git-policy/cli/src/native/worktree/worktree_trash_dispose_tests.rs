@@ -1,19 +1,19 @@
 //! Controls of the emptying that are decided below the handler:
 //! which object the manifest's name must still hold when it is unlinked.
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     open_directory_at,
     open_root,
     plain_components,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
-use crate::worktree_trash::TRASH_PARENT;
-use crate::worktree_trash_dispose_after_the_entries::remove_the_manifest;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
+use crate::worktree::worktree_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_dispose_after_the_entries::remove_the_manifest;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -40,7 +40,7 @@ fn opened(
 fn trash_with_a_manifest(
     root: &Path,
     name: &str,
-) -> crate::fs_beneath::ObjectId {
+) -> crate::subvolume::fs_beneath::ObjectId {
     let trash: PathBuf = root.join(TRASH_PARENT).join(name);
     std::fs::create_dir_all(trash.as_path()).expect("a trash");
     std::fs::write(trash.join(MANIFEST_FILE_NAME), b"0:1:0\n").expect("a manifest");
@@ -49,7 +49,7 @@ fn trash_with_a_manifest(
 }
 
 /// The identity of the file at the manifest's name in `trash`.
-fn read_identity(trash: &std::fs::File) -> crate::fs_beneath::ObjectId {
+fn read_identity(trash: &std::fs::File) -> crate::subvolume::fs_beneath::ObjectId {
     return match identity_at(trash, OsStr::new(MANIFEST_FILE_NAME)) {
         Ok(found) => found,
         Err(error) => panic!("the manifest's name cannot be examined: {error}"),
@@ -70,7 +70,8 @@ fn read_identity(trash: &std::fs::File) -> crate::fs_beneath::ObjectId {
 fn a_manifest_replaced_before_the_removal_is_kept_and_reported() {
     let root: PathBuf = fixture("trash-manifest-replaced");
     let name: String = "c".repeat(40);
-    let read: crate::fs_beneath::ObjectId = trash_with_a_manifest(root.as_path(), name.as_str());
+    let read: crate::subvolume::fs_beneath::ObjectId =
+        trash_with_a_manifest(root.as_path(), name.as_str());
     let trash: std::fs::File = opened(root.as_path(), name.as_str());
     let inside: PathBuf = root.join(TRASH_PARENT).join(name.as_str());
     // The interleaving: another process renames its own file onto the name after the read.
@@ -99,7 +100,8 @@ fn a_manifest_replaced_before_the_removal_is_kept_and_reported() {
 fn the_manifest_the_read_examined_is_removed() {
     let root: PathBuf = fixture("trash-manifest-removed");
     let name: String = "b".repeat(40);
-    let read: crate::fs_beneath::ObjectId = trash_with_a_manifest(root.as_path(), name.as_str());
+    let read: crate::subvolume::fs_beneath::ObjectId =
+        trash_with_a_manifest(root.as_path(), name.as_str());
     let trash: std::fs::File = opened(root.as_path(), name.as_str());
     let inside: PathBuf = root.join(TRASH_PARENT).join(name.as_str());
     remove_the_manifest(&trash, inside.as_path(), read)
@@ -154,7 +156,7 @@ fn a_pointer_naming_a_directory_a_space_away_is_no_pointer_into_the_record() {
     .expect("the pointer Git writes");
     let held: std::fs::File = open_root(worktree.as_path()).expect("the worktree held open");
     let refused =
-        crate::worktree_trash_dispose_the_worktree_is_the_recorded_one::verify_association(
+        crate::worktree::worktree_trash_dispose_the_worktree_is_the_recorded_one::verify_association(
             &held,
             worktree.as_path(),
             git_dir.as_path(),

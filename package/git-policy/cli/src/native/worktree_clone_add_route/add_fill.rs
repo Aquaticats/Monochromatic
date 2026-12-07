@@ -66,12 +66,12 @@ use super::add_index::{
     published_stands,
     write_the_private_index,
 };
-use crate::fs_beneath::{
+use crate::foundation::private_storage::read_regular_file;
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_root,
 };
-use crate::private_storage::read_regular_file;
-use crate::worktree_trash::{
+use crate::worktree::worktree_trash::{
     PendingTrash,
     TrashManifest,
 };
@@ -132,7 +132,7 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
             prove_the_clone(input.capture, input.clone_root)?;
             input.stops.after("proof");
             publish_marker(
-                &crate::fs_beneath::open_root(input.home).map_err(|error| {
+                &crate::subvolume::fs_beneath::open_root(input.home).map_err(|error| {
                     return format!(
                         "the record home {} cannot be opened ({error})",
                         input.home.display()
@@ -162,7 +162,9 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         let bytes: Vec<u8> = index_for_the_fill(seed.as_slice(), input.hash_length)?;
         // A killed Git leaves its waiting index and its lock behind, and the write
         // below refuses a name that stands: the wrapper's own step clears both.
-        crate::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(input.admin_path);
+        crate::worktree_copying::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(
+            input.admin_path,
+        );
         let admin: std::fs::File = open_root(input.admin_path).map_err(|error| {
             return format!(
                 "the registration {} cannot be opened ({error})",

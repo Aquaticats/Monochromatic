@@ -37,21 +37,21 @@
 //! // 'claimed' with the proof, 'none' (take one here), or 'timedOut' with the words for the person
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-    note as note_timing,
-};
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::debug;
+use crate::service::wait_ceilings::waiting_notice_after;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     open_root,
     rename_at,
 };
-use crate::wait_ceilings::waiting_notice_after;
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_snapshot_ahead::{
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+    note as note_timing,
+};
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_snapshot_ahead::{
     AHEAD_KEPT,
     AheadLook,
     AheadService,
@@ -66,19 +66,19 @@ use crate::worktree_snapshot_ahead::{
 /// Import the identity of a claimed name,
 /// and hand it on under this module's name,
 /// which is the name the controls of the snapshot rung already write.
-pub(crate) use crate::worktree_snapshot_ahead_claim_facts::identity_of_name;
+pub(crate) use crate::worktree::worktree_snapshot_ahead_claim_facts::identity_of_name;
 /// Import the plain facts the claim and its wait are written from.
-use crate::worktree_snapshot_ahead_claim_facts::{
+use crate::worktree::worktree_snapshot_ahead_claim_facts::{
     Waited,
     given_up,
     in_words,
     is_a_directory,
 };
-use crate::worktree_snapshot_index_step::{
+use crate::worktree::worktree_snapshot_index_step::{
     Proof,
     prove_the_copy,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{
     OsStr,
     OsString,
@@ -286,7 +286,7 @@ fn wait_for_one(
 ) -> Waited {
     let began: Instant = Instant::now();
     let notice_after: Duration = waiting_notice_after();
-    let work: PathBuf = crate::service_work::work_directory(source.git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(source.git_dir.as_path());
     let mut noticed: bool = false;
     loop {
         if let Some((made, proof, copied_at_millis)) = claim_now(source, stage, environment, stale)

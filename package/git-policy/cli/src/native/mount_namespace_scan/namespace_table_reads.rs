@@ -35,14 +35,14 @@
 //! const read = readOneNamespace(group, readersRoot); // { namespace, attempts: [{ thread, mounts? , ended?, reason? }] }
 //! ```
 
-use crate::fs_mount_options::{
-    MountFacts,
-    parse_mount_table,
-};
 use crate::mount_namespace_scan::mount_namespace_tasks::{
     MountNamespaceTasks,
     RootIdentity,
     is_a_thread_that_ended,
+};
+use crate::subvolume::fs_mount_options::{
+    MountFacts,
+    parse_mount_table,
 };
 use std::path::{
     Path,
@@ -51,7 +51,7 @@ use std::path::{
 
 /// The bound one representative mount table is read within,
 /// the wrapper's own bound for a table another namespace holds.
-pub const MOUNT_TABLE_LIMIT: u64 = crate::plain_file::MOUNT_TABLE_LIMIT;
+pub const MOUNT_TABLE_LIMIT: u64 = crate::foundation::plain_file::MOUNT_TABLE_LIMIT;
 
 /// The file a thread's mount table is read from.
 pub const MOUNT_TABLE_FILE: &str = "mountinfo";
@@ -204,7 +204,10 @@ pub fn read_one_namespace(
     let mut attempts: Vec<TaskTableAttempt> = Vec::with_capacity(1);
     for thread in group.threads_in_reading_order(readers_root) {
         let table_path: PathBuf = thread.thread.join(MOUNT_TABLE_FILE);
-        match crate::plain_file::read_plain_file(table_path.as_path(), MOUNT_TABLE_LIMIT) {
+        match crate::foundation::plain_file::read_plain_file(
+            table_path.as_path(),
+            MOUNT_TABLE_LIMIT,
+        ) {
             Ok(bytes) => {
                 attempts.push(TaskTableAttempt::Read {
                     thread: thread.thread.clone(),

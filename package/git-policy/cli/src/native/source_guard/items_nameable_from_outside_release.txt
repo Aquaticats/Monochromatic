@@ -9357,12 +9357,12 @@ worktree::worktree_path_failure_message fn subject_failure
 # The two types a caller of the removal's process question names stayed at this path when the answers moved
 #      into `worktree/worktree_process_inside_answers.rs` (commit 0eeb1ca42c, the split the line ceiling asked for):
 #      the re-export is what keeps every caller of the published path working.
-worktree::worktree_process_inside pub use crate::worktree_process_inside_answers::WorkingFolder
+worktree::worktree_process_inside pub use crate::worktree::worktree_process_inside_answers::WorkingFolder
 worktree::worktree_process_inside field WorkingProcess::folder
 worktree::worktree_process_inside field WorkingProcess::pid
 worktree::worktree_process_inside fn WorkingProcess::why
 worktree::worktree_process_inside fn process_working_inside
-worktree::worktree_process_inside pub use crate::worktree_process_inside_answers::WorkingProcess
+worktree::worktree_process_inside pub use crate::worktree::worktree_process_inside_answers::WorkingProcess
 worktree::worktree_removal_around_begun const BEGUN_FOLDER
 worktree::worktree_removal_around_begun field WhichRemoval::admin
 worktree::worktree_removal_around_begun field WhichRemoval::id
@@ -12921,7 +12921,7 @@ zfs_mounted_dataset::the_designs_datasets_in_the_mount_table fn the_one_mounted_
 # private or crate-visible module at a public path, which is what a facade is. A new one is a new published name.
 #   in command/rule_linked_worktree.rs: the module `crate::the_guarded_commands` is not reached by a `pub mod` chain,
 #   and the statement publishes 1 of its names at the public path.
-command::rule_linked_worktree pub use crate::the_guarded_commands::GuardedCommand
+command::rule_linked_worktree pub use crate::command::the_guarded_commands::GuardedCommand
 #   in conflict/discarded_store.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 3 of its names at the public path.
 #   That module exists only where the crate is built for another platform, so these names
@@ -12930,7 +12930,7 @@ conflict::discarded_store pub use other::Directory
 conflict::discarded_store pub use other::OpenFailure
 conflict::discarded_store pub use other::Store
 #   in dependent_version/dependent_version_yaml_lines.rs: the module `crate::dependent_version_yaml_lines_scalar` is not reached by a `pub mod` chain,
-dependent_version::dependent_version_yaml_lines pub use crate::dependent_version_yaml_lines_scalar::read_scalar
+dependent_version::dependent_version_yaml_lines pub use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar
 #   in landing/service_land_follow.rs: the module `self::index_reset` is not reached by a `pub mod` chain,
 landing::service_land_follow pub use self::index_reset::IndexPaths
 landing::service_land_follow pub use self::index_reset::reset_entries
@@ -13629,7 +13629,7 @@ repo_read::the_facts_a_repository_reads struct SubmoduleWork
 #       three answer shapes and left the parameter type crate-visible, which made the interface unimplementable outside.
 #       The type's two fields are `pub` because the crate's own policy reads both, and a published type publishes its
 #       fields, so they take their lines here with the type.
-repo_read::repository_facts pub use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver
+repo_read::repository_facts pub use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver
 repo_read::repository_facts field MarksTheFormWritesOver::assume_unchanged
 repo_read::repository_facts field MarksTheFormWritesOver::skip_worktree
 

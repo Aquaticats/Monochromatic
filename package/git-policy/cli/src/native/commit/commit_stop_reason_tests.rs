@@ -9,26 +9,26 @@
 
 /// The reasons and the two readings that make them.
 use super::*;
-/// The engine failure the wrapper reports.
-use crate::diagnostics::EngineFailureCode;
 /// The Git step the runner noted.
-use crate::git_step_failure::FailedStep;
-/// The finding a policy reports.
-use crate::policy_events::FindingEvent;
-/// The registry entry and the severity a finding carries.
-use crate::policy_registry::{
-    PolicyId,
-    Severity,
-};
-/// The lifecycle point that ran a policy.
-use crate::policy_trigger::Trigger;
+use crate::commit::git_step_failure::FailedStep;
 /// The failures a command decides its own stop from,
 /// and the platform one of them names.
-use crate::service_messages::{
+use crate::landing::service_messages::{
     ClientFailure,
     Platform,
     WhatTheBranchShows,
 };
+/// The engine failure the wrapper reports.
+use crate::policy::diagnostics::EngineFailureCode;
+/// The finding a policy reports.
+use crate::policy::policy_events::FindingEvent;
+/// The registry entry and the severity a finding carries.
+use crate::policy::policy_registry::{
+    PolicyId,
+    Severity,
+};
+/// The lifecycle point that ran a policy.
+use crate::policy::policy_trigger::Trigger;
 /// A duration the wait a failure states.
 use std::time::Duration;
 
@@ -89,7 +89,7 @@ fn core_finding() -> PolicyEvent {
 fn engine_failure() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-        hint: crate::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
         message: String::from("the policy could not finish"),
         trigger: Some(Trigger::PreForward),
         policy: None,
@@ -290,7 +290,7 @@ fn the_events_name_the_route_that_explains_the_exit() {
 #[test]
 fn every_failure_a_command_decides_names_itself() {
     let failures: Vec<ClientFailure> = vec![
-        ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::service_messages_the_failures_a_person_can_meet::ManagerLastWords::State(String::from("failed")), asked: crate::service_messages_the_failures_a_person_can_meet::RequestedStart::ResetAndStart },
+        ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::State(String::from("failed")), asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::ResetAndStart },
         ClientFailure::NothingAnswered { address: String::from("an address"), waited: Duration::from_secs(10) },
         ClientFailure::NoActivation(Platform::LinuxWithoutUserServices),
         ClientFailure::OtherAccount,
@@ -329,11 +329,11 @@ fn every_failure_a_command_decides_names_itself() {
     let mut seen: Vec<&'static str> = Vec::new();
     for failure in &failures {
         let reason: CommitStopReason = reason_of_stop(
-            &crate::commit_transaction::client_stop(failure.clone()),
+            &crate::commit::commit_transaction::client_stop(failure.clone()),
             None,
         );
         assert_eq!(reason.kind, KIND_CLIENT_FAILURE, "{failure:?}");
-        let word: &'static str = crate::service_messages::failure_code(failure);
+        let word: &'static str = crate::landing::service_messages::failure_code(failure);
         assert!(
             !word.is_empty()
                 && word.chars().all(|character| {
@@ -353,7 +353,7 @@ fn every_failure_a_command_decides_names_itself() {
     let named: String = failures
         .iter()
         .map(|failure| {
-            return crate::service_messages::failure_code(failure);
+            return crate::landing::service_messages::failure_code(failure);
         })
         .collect::<Vec<&str>>()
         .join(" ");
@@ -375,7 +375,7 @@ fn every_failure_a_command_decides_names_itself() {
 #[test]
 fn a_failure_the_command_decided_is_the_reason_whatever_else_failed() {
     let decided: CommitStopReason = reason_of_stop(
-        &crate::commit_transaction::client_stop(ClientFailure::OtherRelease),
+        &crate::commit::commit_transaction::client_stop(ClientFailure::OtherRelease),
         Some(noted(Some(REFUSED_STATUS))),
     );
     assert_eq!(

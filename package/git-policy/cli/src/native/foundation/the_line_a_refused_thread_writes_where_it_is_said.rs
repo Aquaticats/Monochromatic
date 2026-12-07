@@ -20,7 +20,7 @@
 
 /// The queue a refused thread's lines are taken from,
 /// and the streams they go to.
-use crate::the_queue_and_its_thread::SharedQueue;
+use crate::foundation::the_queue_and_its_thread::SharedQueue;
 /// Writing one line into a stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;

@@ -21,10 +21,10 @@
 //! const text = intentText(intent); const intent2 = parseIntent(text); // undefined when damaged
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::path_bytes_in_records::HEX_SUFFIX;
-use crate::repo_read_layout::dot_git_target;
-use crate::service_protocol::Cleanup;
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records::HEX_SUFFIX;
+use crate::repo_read::repo_read_layout::dot_git_target;
+use crate::service::service_protocol::Cleanup;
 use std::path::{
     Path,
     PathBuf,
@@ -54,7 +54,7 @@ pub struct Intent {
     pub common_dir: PathBuf,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: crate::ref_name::RefName,
+    pub reference: crate::foundation::ref_name::RefName,
     /// The branch before the batch.
     pub old: String,
     /// The branch after the batch.
@@ -194,7 +194,7 @@ fn cleanup_lines(cleanup: Option<&Cleanup>) -> Vec<String> {
 /// ```ts
 /// const referenceField = (name) => name.isText ? `ref=${name}\nrefHex=${name.hex}` : `refHex=${name.hex}`
 /// ```
-fn reference_field(reference: &crate::ref_name::RefName) -> String {
+fn reference_field(reference: &crate::foundation::ref_name::RefName) -> String {
     return match reference.is_text() {
         true => format!("ref={reference}\nref{HEX_SUFFIX}={}", reference.hex()),
         false => format!("ref{HEX_SUFFIX}={}", reference.hex()),
@@ -215,13 +215,13 @@ fn reference_field(reference: &crate::ref_name::RefName) -> String {
 /// ```ts
 /// const readReference = (text) => text.refHex !== undefined ? refNameOfHex(text.refHex) : refNameOf(text.ref)
 /// ```
-fn read_reference(text: &str) -> Option<crate::ref_name::RefName> {
+fn read_reference(text: &str) -> Option<crate::foundation::ref_name::RefName> {
     if let Some(hexadecimal) = intent_value(text, "refHex") {
-        return crate::ref_name::RefName::from_hex(hexadecimal);
+        return crate::foundation::ref_name::RefName::from_hex(hexadecimal);
     }
-    return Some(crate::ref_name::RefName::from_text(intent_value(
-        text, "ref",
-    )?));
+    return Some(crate::foundation::ref_name::RefName::from_text(
+        intent_value(text, "ref")?,
+    ));
 }
 
 /// What a request that named no deciding command is spelled as in an intent.
@@ -489,7 +489,7 @@ pub(crate) fn intent_path_list(
                         "an item of a list of bytes is not the bytes of a path",
                     ));
                 };
-                paths.push(crate::path_bytes::path_bytes_of(path.as_path()).to_vec());
+                paths.push(crate::policy::path_bytes::path_bytes_of(path.as_path()).to_vec());
             }
             return Ok(Some(paths));
         }

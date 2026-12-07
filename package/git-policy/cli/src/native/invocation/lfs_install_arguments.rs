@@ -35,7 +35,7 @@ use super::lfs_install_request::{
 };
 /// The global-option layout,
 /// to find the command word behind the caller's global options.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };

@@ -14,7 +14,7 @@
 //! const safe: boolean | undefined = noScopeSetsBareOrWorktree({ home, env }); // undefined: ask Git
 //! ```
 
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_text::{
     CONFIG_TEXT_LIMIT,
     ConfigEntry,
     parse_bool,
@@ -58,7 +58,7 @@ const CONTENT_KEYS: &[&str] = &[
 /// Git follows the link,
 /// so does this read,
 /// while a named pipe at the name is refused rather than waited on
-/// (`crate::plain_file::read_plain_file_through_links`)
+/// (`crate::foundation::plain_file::read_plain_file_through_links`)
 /// because opening one for reading waits for a writer that may never come.
 ///  `CONFIG_TEXT_LIMIT` is the bound this crate already reads a configuration file to,
 /// and this repository's own
@@ -69,7 +69,10 @@ const CONTENT_KEYS: &[&str] = &[
 /// const text = await readFile(path, { limit: CONFIG_TEXT_LIMIT }).catch(notFoundIsUndefined); // other failures: ask Git
 /// ```
 pub fn read_following(path: &Path) -> Option<Option<Vec<u8>>> {
-    return match crate::plain_file::read_plain_file_through_links(path, CONFIG_TEXT_LIMIT as u64) {
+    return match crate::foundation::plain_file::read_plain_file_through_links(
+        path,
+        CONFIG_TEXT_LIMIT as u64,
+    ) {
         // The file is there and this read has its bytes whole.
         Ok(bytes) => Some(Some(bytes)),
         // No file of that name is no configuration, which every caller tells from a refusal.

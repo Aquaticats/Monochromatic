@@ -8,19 +8,19 @@
 //! and the walk over the checkout's indexes.
 
 use super::*;
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
-use crate::subvolume_test_support::make_checkout;
-use crate::test_support::{
+use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
+use crate::subvolume::subvolume_test_support::make_checkout;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -377,7 +377,7 @@ fn set_seconds(
 /// `quiet.txt` has an older time (only its change time shows the edit).
 fn repository_with_silent_edits(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
-    let root: PathBuf = crate::test_support::repository(parent.as_path(), "checkout");
+    let root: PathBuf = crate::testing::test_support::repository(parent.as_path(), "checkout");
     let (racy, quiet): (i64, i64) = (1_600_000_000, 1_599_000_000);
     std::fs::write(root.join("racy.txt"), b"aaaa").expect("racy");
     std::fs::write(root.join("quiet.txt"), b"cccc").expect("quiet");
@@ -734,12 +734,14 @@ fn an_entry_that_recorded_no_nanoseconds_never_proves_its_files_bytes() {
 /// and an administrative directory with no index.
 fn seed_and_admin(name: &str) -> (PathBuf, Vec<u8>, PathBuf, std::fs::File, StatFields) {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf =
-        std::fs::canonicalize(crate::test_support::repository(root.as_path(), "repo"))
-            .expect("canonical");
+    let repo: PathBuf = std::fs::canonicalize(crate::testing::test_support::repository(
+        root.as_path(),
+        "repo",
+    ))
+    .expect("canonical");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     // Older than the index, as the entries of a proven-clean source are; a newer entry is racy and is never refreshed.
-    crate::test_support::age(repo.join("a.txt").as_path());
+    crate::testing::test_support::age(repo.join("a.txt").as_path());
     git(repo.as_path(), &["add", "a.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
     let seed: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("index");
@@ -747,7 +749,8 @@ fn seed_and_admin(name: &str) -> (PathBuf, Vec<u8>, PathBuf, std::fs::File, Stat
         .expect("canonical")
         .join("admin");
     std::fs::create_dir(admin.as_path()).expect("admin");
-    let held: std::fs::File = crate::fs_beneath::open_root(admin.as_path()).expect("handle");
+    let held: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(admin.as_path()).expect("handle");
     let real: StatFields =
         fields_of(&std::fs::symlink_metadata(repo.join("a.txt")).expect("metadata"));
     return (
@@ -778,7 +781,7 @@ fn an_index_is_installed_under_the_lock_with_the_stat_fields_it_was_given() {
     .expect("installed");
     assert_eq!(report, "1 of 1 entries refreshed");
     assert!(admin.join("index").is_file() && !admin.join("index.lock").exists());
-    let entries = crate::worktree_clean::stored_stats(
+    let entries = crate::worktree::worktree_clean::stored_stats(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),
@@ -910,7 +913,7 @@ fn a_lock_replaced_before_the_publication_does_not_change_the_file_published() {
         },
     )
     .expect("installed");
-    let entries = crate::worktree_clean::stored_stats(
+    let entries = crate::worktree::worktree_clean::stored_stats(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),
@@ -1128,9 +1131,9 @@ fn a_named_pipe_where_the_index_belongs_is_skipped_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let index: PathBuf = root.join(".git/index");
     std::fs::remove_file(index.as_path()).expect("remove the index");
-    crate::subvolume_sync_attrs::make_fifo(index.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(index.as_path(), 0o600).expect("named pipe");
     let tree: PathBuf = root.clone();
-    let read = crate::test_support::finished_within(move || {
+    let read = crate::testing::test_support::finished_within(move || {
         return refresh_index_file(index.as_path(), tree.as_path());
     });
     let Some(line) = read else {
@@ -1156,9 +1159,9 @@ fn a_named_pipe_where_the_configuration_belongs_reads_as_none_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let config: PathBuf = root.join(".git/config");
     std::fs::remove_file(config.as_path()).expect("remove the configuration");
-    crate::subvolume_sync_attrs::make_fifo(config.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(config.as_path(), 0o600).expect("named pipe");
     let git_directory: PathBuf = root.join(".git");
-    let read = crate::test_support::finished_within(move || {
+    let read = crate::testing::test_support::finished_within(move || {
         return repository_hash_length(git_directory.as_path());
     });
     let Some(length) = read else {
@@ -1186,9 +1189,10 @@ fn a_named_pipe_where_a_registration_gitdir_belongs_is_left_out_at_once() {
     );
     let recorded: PathBuf = root.join(".git/worktrees/wt/gitdir");
     std::fs::remove_file(recorded.as_path()).expect("remove the gitdir file");
-    crate::subvolume_sync_attrs::make_fifo(recorded.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(recorded.as_path(), 0o600)
+        .expect("named pipe");
     let scanned: PathBuf = root.clone();
-    let read = crate::test_support::finished_within(move || {
+    let read = crate::testing::test_support::finished_within(move || {
         return scan_linked_worktrees(scanned.as_path());
     });
     let Some(found) = read else {

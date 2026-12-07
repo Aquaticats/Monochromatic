@@ -14,11 +14,13 @@
 //! const standing = await standingRecordOf(commonDir, destination); // undefined when no record describes it
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_unfilled_record_reading::UnfilledCopy;
-use crate::worktree_copy_unfilled_record_reading::read_unfilled;
-use crate::worktree_copy_unfilled_record_reading::unfilled_names;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::{
+    UnfilledCopy,
+    read_unfilled,
+    unfilled_names,
+};
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -41,7 +43,7 @@ pub struct StandingRecord {
     pub destination: PathBuf,
     /// The object the record captured,
     /// which is the worktree's identity wherever Git has moved it.
-    pub identity: crate::fs_beneath::ObjectId,
+    pub identity: crate::subvolume::fs_beneath::ObjectId,
     /// The owner token the record names,
     /// when it names one.
     pub owner: Option<String>,
@@ -93,20 +95,24 @@ pub(crate) fn standing_at(
     copy: &UnfilledCopy,
 ) -> Standing {
     // The recorded path answers for every worktree that was never moved, so no registration is read then.
-    if crate::worktree_add_binding::path_identity(copy.destination.as_path())
+    if crate::worktree::worktree_add_binding::path_identity(copy.destination.as_path())
         == Some(copy.destination_identity)
     {
         return Standing::At(copy.destination.clone());
     }
-    return match crate::worktree_copy_registration_naming::registered_object(
+    return match crate::worktree_copying::worktree_copy_registration_naming::registered_object(
         common_dir,
         copy.destination_identity,
     ) {
-        crate::worktree_copy_registration_naming::RegisteredObject::Root(root) => {
-            Standing::At(root)
+        crate::worktree_copying::worktree_copy_registration_naming::RegisteredObject::Root(
+            root,
+        ) => Standing::At(root),
+        crate::worktree_copying::worktree_copy_registration_naming::RegisteredObject::None => {
+            Standing::Nowhere
         }
-        crate::worktree_copy_registration_naming::RegisteredObject::None => Standing::Nowhere,
-        crate::worktree_copy_registration_naming::RegisteredObject::Unknown => Standing::Unproven,
+        crate::worktree_copying::worktree_copy_registration_naming::RegisteredObject::Unknown => {
+            Standing::Unproven
+        }
     };
 }
 
@@ -139,7 +145,7 @@ pub(crate) fn standing_records_of(
     // What: the worktree's own identity, which is what every record of it captured.
     // Why: a worktree removed and made again at the same path is another object,
     // so the path alone cannot match it.
-    let Some(asked) = crate::worktree_add_binding::path_identity(destination) else {
+    let Some(asked) = crate::worktree::worktree_add_binding::path_identity(destination) else {
         return Ok(Vec::new());
     };
     // What: every standing record of that object, in record-name order.

@@ -22,7 +22,7 @@
 //! ```
 
 #[cfg(target_os = "linux")]
-pub use crate::worktree_ladder_run::{
+pub use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,
     begin_ladder,
@@ -42,15 +42,15 @@ pub use crate::worktree_ladder_run::{
 /// ```
 #[cfg(not(target_os = "linux"))]
 mod other {
-    use crate::transaction_git::GitContext;
-    use crate::worktree_command_facts::AddPlan;
-    use crate::worktree_copy::{
+    use crate::transaction::transaction_git::GitContext;
+    use crate::worktree::worktree_command_facts::AddPlan;
+    use crate::worktree::worktree_identity::WorktreeIdentity;
+    use crate::worktree_copying::worktree_copy::{
         GitRunner,
         GitStatus,
         GitStep,
     };
-    use crate::worktree_copy_stage_claim::StageClaim;
-    use crate::worktree_identity::WorktreeIdentity;
+    use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
     use std::io::Write;
     use std::path::PathBuf;
 
@@ -65,7 +65,7 @@ mod other {
         pub carried: Option<PathBuf>,
         /// The object that destination names now,
         /// when a rung put its own there.
-        pub placed: Option<crate::fs_beneath::ObjectId>,
+        pub placed: Option<crate::subvolume::fs_beneath::ObjectId>,
     }
 
     /// Prepare nothing.
@@ -91,7 +91,7 @@ mod other {
     impl Ladder {
         /// No destination was made before real Git on this system,
         /// so the lifecycle reserves its own.
-        pub fn destination_identity(&self) -> Option<crate::fs_beneath::ObjectId> {
+        pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
             return None;
         }
 

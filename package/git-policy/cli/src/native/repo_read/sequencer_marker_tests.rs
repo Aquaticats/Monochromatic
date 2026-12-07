@@ -3,16 +3,16 @@
 //!  and every kind of entry that Git could resolve is reported as maybe present.
 
 use super::*;
-use crate::capture_invocation::resolve_conclusion_kind;
-use crate::recording_git::{
-    recorded_starts,
-    recording_context,
-};
-use crate::ref_files::tests::{
+use crate::commit::capture_invocation::resolve_conclusion_kind;
+use crate::repo_read::ref_files::tests::{
     Probe,
     probe,
 };
-use crate::test_support::{
+use crate::testing::recording_git::{
+    recorded_starts,
+    recording_context,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -20,11 +20,11 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
-use crate::transaction_journal::Conclusion;
+use crate::transaction::transaction_journal::Conclusion;
 
 /// The three markers in the order the commit path asks.
 const NAMES: &[&str] = &["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"];

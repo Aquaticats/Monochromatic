@@ -20,75 +20,40 @@
 //! // const outcome = await runWrappedCommand(stripped, environment, checks);
 //! ```
 
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// `git add` asks for what it would stage.
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_commit::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_commit::{
     CommitRegion,
     parse_commit_region,
 };
-use crate::command_options::OptionError;
-use crate::command_push::{
+use crate::command::command_options::OptionError;
+use crate::command::command_push::{
     PushRegion,
     parse_push_region,
 };
-use crate::commit_command::{
+use crate::commit::commit_command::{
     CommitCommand,
     run_commit_command,
 };
-use crate::config_loading::{
+use crate::config::config_loading::{
     ConfigLoading,
     classify_config_loading,
 };
-use crate::config_schema::{
+use crate::config::config_schema::{
     CliGitConfig,
     PolicyConfig,
 };
-use crate::diagnostics::EngineFailureCode;
-use crate::event_hints::manual_push_failure_hint;
-use crate::global_arguments::GlobalOutcome;
-use crate::invocation_config::{
+use crate::config::invocation_config::{
     config_invalid_event,
     load_identity_config,
 };
-use crate::policy_checks::ShippedChecks;
-/// What the command offers its content policies.
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
-    StageEnd,
-    StageRequest,
-    StageResult,
-    any_policy_applies,
-    pass_exit_code,
-    run_policy_stage,
-};
-use crate::policy_events::{
-    EngineFailureHint,
-    PolicyEvent,
-    render_policy_events,
-};
-use crate::policy_pass::{
-    PassResult,
-    policies_of_kind,
-    run_policy_pass,
-};
-use crate::policy_registry::PolicyId;
-use crate::policy_trigger::Trigger;
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_link_answer::EXIT_GIT_FATAL;
-use crate::repository_location::RepositoryLocation;
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::invocation::global_arguments::GlobalOutcome;
 /// Startup recovery as a command step.
-use crate::startup_gate::{
+use crate::invocation::startup_gate::{
     Gate,
     recover_for_command,
 };
-/// A valid preparation lease marks a command started by a hook of a live transaction.
-use crate::unported::{
-    Unported,
-    unported_from_unavailable,
-    unported_notice,
-};
-use crate::worktree_identity::worktree_root;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -103,7 +68,7 @@ use crate::worktree_identity::worktree_root;
 /// ```ts
 /// import { runPolicyPass } from './policy_pass.ts';
 /// ```
-use crate::wrapped_command_notices_snapshots_and_manual_push::{
+use crate::invocation::wrapped_command_notices_snapshots_and_manual_push::{
     prepare_manual_push,
     record_escape_use,
     show_held_commits,
@@ -111,11 +76,46 @@ use crate::wrapped_command_notices_snapshots_and_manual_push::{
     snapshot_before_worktree_removal,
     sweep_shadow_pools_of_gone_worktrees,
 };
-use crate::wrapper_invocation::{
+use crate::invocation::wrapper_invocation::{
     StrippedInvocation,
     command_region,
     command_word,
 };
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::event_hints::manual_push_failure_hint;
+use crate::policy::policy_checks::ShippedChecks;
+/// What the command offers its content policies.
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
+    StageEnd,
+    StageRequest,
+    StageResult,
+    any_policy_applies,
+    pass_exit_code,
+    run_policy_stage,
+};
+use crate::policy::policy_events::{
+    EngineFailureHint,
+    PolicyEvent,
+    render_policy_events,
+};
+use crate::policy::policy_pass::{
+    PassResult,
+    policies_of_kind,
+    run_policy_pass,
+};
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_trigger::Trigger;
+/// A valid preparation lease marks a command started by a hook of a live transaction.
+use crate::policy::unported::{
+    Unported,
+    unported_from_unavailable,
+    unported_notice,
+};
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
+use crate::worktree::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -630,11 +630,11 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     let in_a_repository: bool = checks.facts.asked_location().is_some_and(|answer| {
         return answer.is_ok_and(|location| {
             return location.identity
-                != crate::worktree_identity::WorktreeIdentity::OutsideWorktree;
+                != crate::worktree::worktree_identity::WorktreeIdentity::OutsideWorktree;
         });
     });
     let (arguments, hook_notice): (Vec<OsString>, String) =
-        crate::lfs_install_arguments::with_skip_repo(pass.arguments, in_a_repository);
+        crate::invocation::lfs_install_arguments::with_skip_repo(pass.arguments, in_a_repository);
     return WrappedOutcome::Forward {
         arguments,
         stderr: format!(

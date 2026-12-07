@@ -34,7 +34,7 @@ use super::support::{
 };
 /// The deepest indentation the generated configuration writes,
 /// which the chain below must pass.
-use git_policy_cli::dependent_version_yaml_lines::GENERATED_MAX_INDENT;
+use git_policy_cli::dependent_version::dependent_version_yaml_lines::GENERATED_MAX_INDENT;
 /// Operating-system text for the repository name.
 use std::ffi::OsStr;
 /// Borrowed and owned filesystem paths.

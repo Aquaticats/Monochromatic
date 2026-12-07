@@ -41,44 +41,44 @@ fn is_zero_byte(byte: &u8) -> bool {
 /// The record of one staged addition,
 ///  which is the answer the additions question gives,
 ///  with the stat data the real index recorded for it.
-use crate::commit_carried_additions::{
+use crate::commit::commit_carried_additions::{
     CarriedAddition,
     CarriedAdditions,
 };
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
-use crate::commit_selection_staging::{
+use crate::commit::commit_selection_staging::{
     names_one_file,
     pathspec_base,
     pattern_characters_are_literal,
 };
-/// The whole index file reader,
-///  whose entries carry the stat data a carried addition takes.
-use crate::index_full::{
-    FullEntry,
-    parse_full_index,
-};
 /// The one read of an index file,
 ///  and the reasons it refuses.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
+/// The whole index file reader,
+///  whose entries carry the stat data a carried addition takes.
+use crate::index::index_full::{
+    FullEntry,
+    parse_full_index,
+};
 /// The index parser and its entry.
-use crate::repo_read_index::{
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
 /// The repository layout and the object format it names.
-use crate::repo_read_layout::RepoLayout;
+use crate::repo_read::repo_read_layout::RepoLayout;
 /// The same layout read beside an environment that sets a pathspec mode,
 ///  which none of the four mode variables can move.
-use crate::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
+use crate::repo_read::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
 /// The length of one object name in the repository's hash.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// The context a question runs in:
 ///  the real Git and the caller's environment additions.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `BTreeMap<K, V>` keeps its keys sorted,
 /// which is the path order Git writes an index in.
 use std::collections::BTreeMap;
@@ -109,7 +109,7 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 /// ```
 fn entries_by_path(
     index: &Path,
-    format: crate::repo_read_object_format::ObjectFormat,
+    format: crate::repo_read::repo_read_object_format::ObjectFormat,
 ) -> Option<BTreeMap<Vec<u8>, IndexEntry>> {
     let bytes: Vec<u8> = match read_regular_file(index, INDEX_LIMIT_BYTES) {
         Ok(bytes) => bytes,
@@ -144,7 +144,7 @@ fn entries_by_path(
 /// ```
 fn full_entries_by_path(
     index: &Path,
-    format: crate::repo_read_object_format::ObjectFormat,
+    format: crate::repo_read::repo_read_object_format::ObjectFormat,
 ) -> Option<BTreeMap<Vec<u8>, FullEntry>> {
     let bytes: Vec<u8> = match read_regular_file(index, INDEX_LIMIT_BYTES) {
         Ok(bytes) => bytes,
@@ -218,7 +218,7 @@ pub(crate) fn layout_and_base(
     context: &GitContext,
     cwd: &Path,
 ) -> Option<(RepoLayout, std::path::PathBuf)> {
-    let overlay: Vec<(OsString, OsString)> = crate::git_system_config::with_real_git(
+    let overlay: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
         context.overlay.as_slice(),
         context.real_git.as_path(),
     );

@@ -14,12 +14,12 @@
 //! class AnnounceToStreams implements Announcer { announce(note) { for (const [, stream, ] of fresh) stream.send(note); } }
 //! ```
 
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_protocol::ServiceMessage;
-use crate::service_server_queue_types_and_send::Queued;
+use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_server_queue_types_and_send::Queued;
 use std::time::Duration;
 /// What:
 ///  Tells every client of a batch what the landing waits for.

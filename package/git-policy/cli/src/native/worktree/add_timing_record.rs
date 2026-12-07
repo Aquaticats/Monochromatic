@@ -21,10 +21,10 @@
 //! const line = recorder.line(total, exitCode);
 //! ```
 
-use crate::iso_time::now_iso;
-use crate::json_record::quote;
-use crate::quiet_ledger::object_json;
-use crate::service_protocol::RELEASE;
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::json_record::quote;
+use crate::process::quiet_ledger::object_json;
+use crate::service::service_protocol::RELEASE;
 use std::path::{
     Path,
     PathBuf,

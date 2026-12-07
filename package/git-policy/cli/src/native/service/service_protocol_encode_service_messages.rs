@@ -11,14 +11,14 @@
 //! JSON.stringify(message)
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_encode_the_fields_of_a_message::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_encode_the_fields_of_a_message::{
     landed_json,
     landing_figures_json,
     object,
     put,
 };
-use crate::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use serde_json::{
     Map,
     Value,

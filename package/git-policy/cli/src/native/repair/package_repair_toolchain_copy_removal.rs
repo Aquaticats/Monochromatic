@@ -44,7 +44,7 @@ use super::object_identity::{
     lock_named_by_record,
 };
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.
@@ -421,10 +421,11 @@ fn name_what_a_killed_pass_kept(
         destination.display(),
         record.display(),
         aside.display(),
-        crate::shell_quote::shell_quote(aside.as_os_str().as_encoded_bytes()),
-        crate::shell_quote::shell_quote(record.as_os_str().as_encoded_bytes())
+        crate::worktree::shell_quote::shell_quote(aside.as_os_str().as_encoded_bytes()),
+        crate::worktree::shell_quote::shell_quote(record.as_os_str().as_encoded_bytes())
     );
-    let Some(git_dir) = crate::package_repair_relink_notice::git_dir_of_a_worktree(destination)
+    let Some(git_dir) =
+        crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)
     else {
         crate::service_error!(
             "the record kept at {} could not be named for the person, because {} has no Git directory this release can read: {words}",
@@ -441,7 +442,7 @@ fn name_what_a_killed_pass_kept(
                 .to_string_lossy()
                 .into_owned())
     );
-    if let Err(problem) = crate::package_repair_relink_notice::record_notice(
+    if let Err(problem) = crate::repair::package_repair_relink_notice::record_notice(
         git_dir.as_path(),
         id.as_str(),
         words.as_str(),

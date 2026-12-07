@@ -13,7 +13,8 @@
 //! for await (const mark of marksUntilTimeout()) { if (stoppable && clock.stalled()) await stop(pid); else if (ticker.due(elapsed)) await notice(); }
 //! ```
 
-use crate::child_watch_clock_marks_and_stopping::{
+use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
+use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     Marks,
     SHORTEST_SLEEP,
@@ -21,13 +22,12 @@ use crate::child_watch_clock_marks_and_stopping::{
     WatchTerms,
     stop_process,
 };
-use crate::push_progress::{
+use crate::push::push_progress::{
     Clock,
     SAMPLE_INTERVAL,
 };
-use crate::stop_cause_and_words::StopCause;
-use crate::stop_of_the_service_noticed_by_its_children::StopArm;
-use crate::wait_progress::{
+use crate::push::stop_cause_and_words::StopCause;
+use crate::push::wait_progress::{
     ChildWaitFacts,
     Ticker,
     child_wait_line,
@@ -73,15 +73,16 @@ pub(crate) async fn watch_loop(
     pid: u32,
     terms: WatchTerms,
     after_the_stop: Option<
-        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
     mut stop: Option<StopArm>,
-    root_pin: crate::child_watch_clock_marks_and_stopping::RootPin,
+    root_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin,
 ) {
     let expired: &AtomicBool = flags.expired.as_ref();
     let stoppable: &AtomicBool = flags.stoppable.as_ref();
     let longest: Arc<AtomicU64> = Arc::clone(&flags.longest);
-    let (limit, cadence): (Duration, crate::wait_progress::Cadence) = (terms.limit, terms.cadence);
+    let (limit, cadence): (Duration, crate::push::wait_progress::Cadence) =
+        (terms.limit, terms.cadence);
     let connected_window: Duration = terms.connected_window;
     let window_variable: &'static str = terms.window_variable;
     let mut notices: Option<Box<dyn Write + Send>> = Some(terms.notices);
@@ -153,7 +154,9 @@ pub(crate) async fn watch_loop(
         if waited >= ceiling {
             // The status a wait already collected decides: a root the pin reports gone has ended, and reporting it as ended at
             //  its ceiling would turn a finished step into a failed one (the fourth review's finding 2).
-            if !crate::child_watch_clock_marks_and_stopping::the_root_is_still_there(&root_pin) {
+            if !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(
+                &root_pin,
+            ) {
                 // The wait is over, so it ends here as its own thread's end mark would: the loop then waits for the next mark.
                 // Turning round instead took this branch again, because the wait stays begun and the ceiling stays passed, so the
                 //  watcher held a worker and never read the end mark queued behind it (the fifth review's finding 3).
@@ -173,7 +176,9 @@ pub(crate) async fn watch_loop(
         };
         if quiet && stoppable.load(Ordering::Acquire) {
             // The same answer decides here: a step that ended before its quiet window has a status, and a stop does not replace it.
-            if !crate::child_watch_clock_marks_and_stopping::the_root_is_still_there(&root_pin) {
+            if !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(
+                &root_pin,
+            ) {
                 // As above: a wait that is over ends, so the loop waits for a mark rather than judging a child that has gone again.
                 marks.end();
                 continue;
@@ -255,7 +260,7 @@ async fn write_notice(
     mut sink: Box<dyn Write + Send>,
     line: String,
 ) -> Option<Box<dyn Write + Send>> {
-    return match crate::blocking_job::run_blocking_job(move || {
+    return match crate::foundation::blocking_job::run_blocking_job(move || {
         // Terminal output error: a notice is advisory; a failed write must not stop the watch.
         let _written = writeln!(sink, "{line}");
         return sink;
@@ -264,7 +269,7 @@ async fn write_notice(
     {
         Ok(kept) => Some(kept),
         Err(error) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "childWatch",
                 format!("a notice was not written: {error}").as_str(),
             );
@@ -320,10 +325,10 @@ async fn end_for_the_stop(
     stopped: &AtomicBool,
     pid: u32,
     after_the_stop: Option<
-        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
     incoming: &mut UnboundedReceiver<Mark>,
-    root_pin: &crate::child_watch_clock_marks_and_stopping::RootPin,
+    root_pin: &crate::push::child_watch_clock_marks_and_stopping::RootPin,
 ) {
     stopped.store(true, Ordering::Release);
     marks.end();

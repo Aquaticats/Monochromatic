@@ -13,15 +13,15 @@
 //! const refusals = gitStateRefusals(layout, journal);
 //! ```
 
-use crate::kept_names_in_the_git_directories::path_for_reading;
-use crate::single_owner_claim::live_owner_of;
-use crate::subvolume_journal::Journal;
-use crate::subvolume_lock::{
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::lock::single_owner_claim::live_owner_of;
+use crate::subvolume::subvolume_journal::Journal;
+use crate::subvolume::subvolume_lock::{
     is_ours,
     token_of,
 };
-use crate::subvolume_preflight_paths::Layout;
-use crate::subvolume_preflight_refusal::{
+use crate::subvolume::subvolume_preflight_paths::Layout;
+use crate::subvolume::subvolume_preflight_refusal::{
     Refusal,
     refuse,
 };
@@ -59,7 +59,7 @@ pub const IN_PROGRESS_NAMES: &[&str] = &[
 fn conversion_refusal(administrative: &Path) -> Option<Refusal> {
     return match live_owner_of(
         administrative,
-        std::ffi::OsStr::new(crate::worktree_convert_journal::CLAIM_PREFIX),
+        std::ffi::OsStr::new(crate::worktree::worktree_convert_journal::CLAIM_PREFIX),
     ) {
         Ok(None) => None,
         Ok(Some(owner)) => Some(refuse(

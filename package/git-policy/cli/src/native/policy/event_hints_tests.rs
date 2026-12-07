@@ -17,22 +17,22 @@ use super::{
     finding_hint,
     manual_push_failure_hint,
 };
-use crate::dependent_version_policy::{
+use crate::command::rule_add_explicit::BULK_ADD_CODE;
+/// The hint of one engine-failure code,
+/// which the missing-content cause answers with.
+use crate::config::invocation_config::engine_failure_hint;
+use crate::dependent_version::dependent_version_policy::{
     DEPENDENT_VERSION_STALE_CODE,
     DEPENDENT_VERSION_UNSUPPORTED_CODE,
 };
-/// The hint of one engine-failure code,
-/// which the missing-content cause answers with.
-use crate::invocation_config::engine_failure_hint;
-use crate::manual_push_cause::ManualPushCause;
-use crate::policy_final_newline::FINAL_NEWLINE_CODE;
-use crate::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
-use crate::policy_markdown::{
+use crate::markdown::policy_markdown::{
     MARKDOWN_AUTOFIX_CODE,
     MARKDOWN_VIOLATION_CODE,
 };
-use crate::policy_root_context::ROOT_CONTEXT_CODE;
-use crate::rule_add_explicit::BULK_ADD_CODE;
+use crate::policy::policy_final_newline::FINAL_NEWLINE_CODE;
+use crate::policy::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
+use crate::policy::policy_root_context::ROOT_CONTEXT_CODE;
+use crate::push::manual_push_cause::ManualPushCause;
 
 /// Every finding code of every policy has a hint,
 /// or its message carries its own and is listed as self-hinted,

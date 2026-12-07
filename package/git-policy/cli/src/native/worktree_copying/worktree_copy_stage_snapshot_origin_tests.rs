@@ -3,8 +3,8 @@
 //! and the transaction that creation must be later than.
 
 use super::*;
-use crate::test_support::remove;
-use crate::worktree_copy_journal::{
+use crate::testing::test_support::remove;
+use crate::worktree_copying::worktree_copy_journal::{
     journal_root,
     write_atomic,
 };
@@ -15,9 +15,10 @@ use std::path::PathBuf;
 /// as the binding record of an add does before this rung.
 #[cfg(target_os = "linux")]
 fn source_and_a_written_journal(label: &str) -> Option<(PathBuf, PathBuf)> {
-    let root: PathBuf = crate::fs_btrfs_test_support::btrfs_fixture(label)?;
+    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(label)?;
     let source: PathBuf = root.join("source");
-    crate::fs_btrfs_ioctl::subvolume_create_at(source.as_path()).expect("the source subvolume");
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(source.as_path())
+        .expect("the source subvolume");
     std::fs::write(source.join("tracked.txt"), b"tracked").expect("a file");
     let common: PathBuf = source.join(".git");
     std::fs::create_dir_all(journal_root(common.as_path())).expect("the journal root");
@@ -42,7 +43,7 @@ fn a_snapshot_made_after_the_record_is_proved() {
         origin_of_the_source(source.as_path(), source.join(".git").as_path())
             .expect("the source is a subvolume");
     let stage: PathBuf = root.join("stage");
-    crate::fs_btrfs_ioctl::snapshot_create_at(source.as_path(), stage.as_path())
+    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(source.as_path(), stage.as_path())
         .expect("the snapshot");
     assert_eq!(
         proved_created_after_the_record(stage.as_path(), &origin),
@@ -61,7 +62,7 @@ fn a_snapshot_made_before_the_record_is_not_proved() {
         return;
     };
     let person: PathBuf = root.join("a-persons-snapshot");
-    crate::fs_btrfs_ioctl::snapshot_create_at(source.as_path(), person.as_path())
+    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(source.as_path(), person.as_path())
         .expect("the person's snapshot");
     write_atomic(
         journal_root(source.join(".git").as_path())
@@ -92,12 +93,13 @@ fn a_snapshot_of_another_source_is_not_proved() {
         return;
     };
     let elsewhere: PathBuf = root.join("elsewhere");
-    crate::fs_btrfs_ioctl::subvolume_create_at(elsewhere.as_path()).expect("another subvolume");
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(elsewhere.as_path())
+        .expect("another subvolume");
     let origin: SnapshotOrigin =
         origin_of_the_source(source.as_path(), source.join(".git").as_path())
             .expect("the source is a subvolume");
     let stage: PathBuf = root.join("stage");
-    crate::fs_btrfs_ioctl::snapshot_create_at(elsewhere.as_path(), stage.as_path())
+    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(elsewhere.as_path(), stage.as_path())
         .expect("a snapshot of another source");
     let reason: String = proved_created_after_the_record(stage.as_path(), &origin)
         .expect_err("the snapshot is of another source");
@@ -137,7 +139,7 @@ fn a_plain_directory_is_not_proved() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_source_that_is_no_subvolume_names_no_origin() {
-    let root: PathBuf = crate::test_support::fixture("origin-no-subvolume");
+    let root: PathBuf = crate::testing::test_support::fixture("origin-no-subvolume");
     let source: PathBuf = root.join("source");
     std::fs::create_dir_all(source.join(".git").as_path()).expect("a plain checkout");
     assert_eq!(

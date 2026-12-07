@@ -26,7 +26,7 @@ use super::{
     sequencer_state,
     sequencer_state_when_query_fails,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_output,

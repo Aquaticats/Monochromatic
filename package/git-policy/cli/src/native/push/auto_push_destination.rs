@@ -56,12 +56,12 @@ use super::auto_push_destination_settings::{
 /// which the controls read through this module,
 /// and the owned OS string their environment is written in.
 #[cfg(test)]
-use crate::auto_push_refspec_judging::{
+use crate::push::auto_push_refspec_judging::{
     Judged,
     judge,
 };
 /// Import the probe's Git runner and the failure a query answers with.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
 };

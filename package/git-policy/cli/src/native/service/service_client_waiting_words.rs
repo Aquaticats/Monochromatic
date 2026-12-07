@@ -20,6 +20,19 @@
 //! ```
 
 /// What:
+///  The two wordings of a waiting commit's place.
+/// Why:
+///   The words belong beside the wait that decides they are due.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { positionNotice, unplacedNotice } from './service-messages.ts';
+/// ```
+use crate::landing::service_messages::{
+    position_notice,
+    unplaced_notice,
+};
+/// What:
 ///  `ClientConfig` is what a client run waits for and how long.
 /// Why:
 ///   Both functions read the same wait
@@ -29,20 +42,7 @@
 /// ```ts
 /// import type { ClientConfig } from './service-client-settings-and-watches.ts';
 /// ```
-use crate::service_client_settings_and_watches::ClientConfig;
-/// What:
-///  The two wordings of a waiting commit's place.
-/// Why:
-///   The words belong beside the wait that decides they are due.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { positionNotice, unplacedNotice } from './service-messages.ts';
-/// ```
-use crate::service_messages::{
-    position_notice,
-    unplaced_notice,
-};
+use crate::service::service_client_settings_and_watches::ClientConfig;
 use std::io::Write;
 use std::time::Instant;
 

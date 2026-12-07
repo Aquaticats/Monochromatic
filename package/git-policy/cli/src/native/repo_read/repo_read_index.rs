@@ -25,10 +25,10 @@
 
 /// The `TREE` (cache-tree) extension,
 /// which names the tree each valid directory of the index hashes to.
-use crate::index_byte_search::first_index_of_byte;
-use crate::index_cache_tree::CacheTree;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::name_length;
+use crate::index::index_byte_search::first_index_of_byte;
+use crate::index::index_cache_tree::CacheTree;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::name_length;
 
 /// The bytes of the index header:
 /// signature,
@@ -292,10 +292,10 @@ pub fn parse_index_with_tree(
             }
             // Git words a `REUC` or an `FSMN` body it cannot read on standard error and answers anyway, so both must read here.
             b"REUC" => {
-                crate::index_resolve_undo::ResolveUndo::read(body?, hash_length)?;
+                crate::index::index_resolve_undo::ResolveUndo::read(body?, hash_length)?;
             }
             b"FSMN" => {
-                crate::index_fsmonitor::read_fsmonitor(body?, entries.len())?;
+                crate::index::index_fsmonitor::read_fsmonitor(body?, entries.len())?;
             }
             // Git reads these without a word on any body it is handed, measured on Git 2.56.0 with each body `abcd`.
             b"UNTR" | b"EOIE" => {}

@@ -6,18 +6,18 @@
 
 use super::the_held_ending;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::held_commit_record::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::landing::held_commit_record::{
     Held,
     write,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 
 /// The file the held commit changes.
@@ -67,7 +67,7 @@ fn held_state(label: &str) -> (PathBuf, PathBuf, PathBuf, Held) {
         repository: repo.clone(),
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         commits: vec![held_commit],
@@ -99,7 +99,7 @@ fn a_held_commit_ends_the_command_with_success_and_no_landed_commit() {
         step_record: CurrentStepRecord::nothing(),
     };
     let before: String = git_text(repo.as_path(), &["status", "--porcelain=v1"]);
-    let ending: crate::service_commit::ServiceCommit =
+    let ending: crate::landing::service_commit::ServiceCommit =
         the_held_ending(&context, repo.as_path(), &held);
     assert_eq!(
         ending.result.exit_code, 0,
@@ -200,7 +200,7 @@ fn a_full_pipe_on_standard_error() -> (std::io::PipeReader, usize) {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error",
         || {
@@ -214,7 +214,7 @@ fn a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error() {
                 step_record: CurrentStepRecord::nothing(),
             };
             let began: std::time::Instant = std::time::Instant::now();
-            let ending: crate::service_commit::ServiceCommit =
+            let ending: crate::landing::service_commit::ServiceCommit =
                 the_held_ending(&context, repo.as_path(), &held);
             let took: std::time::Duration = began.elapsed();
             assert_eq!(

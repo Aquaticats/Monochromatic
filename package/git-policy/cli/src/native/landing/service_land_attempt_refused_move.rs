@@ -22,30 +22,30 @@
 //! }
 //! ```
 
-use crate::service_index_lock::IndexLock;
-use crate::service_journal::{
-    OPEN_EXTENSION,
-    batch_path,
-    remove_start,
-};
-use crate::service_land_attempt_batch_built::WhatTheBatchBuilt;
-use crate::service_land_attempt_index_lock::Held;
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_git_steps_and_import_stream::checked;
-use crate::service_land_hold_a_batch::{
+use crate::landing::service_index_lock::IndexLock;
+use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
+use crate::landing::service_land_attempt_index_lock::Held;
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_git_steps_and_import_stream::checked;
+use crate::landing::service_land_hold_a_batch::{
     ARefusedBatch,
     GivenUp,
     give_up,
     hold_the_batch,
     say_it_waits,
 };
-use crate::service_land_outcomes::Outcome;
-use crate::service_land_reference_lock::{
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_reference_lock::{
     Waiting,
     wait_out_the_reference_locks,
 };
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::GitOutput;
+use crate::service::service_journal::{
+    OPEN_EXTENSION,
+    batch_path,
+    remove_start,
+};
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::GitOutput;
 use std::time::Instant;
 
 /// What a refused branch write of one attempt came to.
@@ -91,7 +91,9 @@ pub(crate) fn judge_the_refused_move(
     } = held;
     // The branch is asked again in the same spelling the reads of this attempt asked it.
     let branch_value: [std::ffi::OsString; 4] =
-        crate::service_land_branch_move_transaction::branch_commit_question(&the.first.reference);
+        crate::landing::service_land_branch_move_transaction::branch_commit_question(
+            &the.first.reference,
+        );
     let standing: String =
         checked(&the.git, the.repository, &branch_value, None).unwrap_or_default();
     if standing == the.old {
@@ -101,7 +103,7 @@ pub(crate) fn judge_the_refused_move(
             Some(known) => known,
             None => {
                 let first_refusal: Instant =
-                    Instant::now() + crate::wait_ceilings::REFERENCE_LOCK_WAIT;
+                    Instant::now() + crate::service::wait_ceilings::REFERENCE_LOCK_WAIT;
                 the.lock_deadline = Some(first_refusal);
                 first_refusal
             }
@@ -116,7 +118,7 @@ pub(crate) fn judge_the_refused_move(
         );
         match wait_out_the_reference_locks(
             the.lock_roots.as_slice(),
-            &crate::stale_ref_locks::Judge::here(),
+            &crate::lock::stale_ref_locks::Judge::here(),
             deadline,
         ) {
             // Nothing stands any more and the bound for waiting on one has not passed: the branch is where it was,
@@ -128,9 +130,9 @@ pub(crate) fn judge_the_refused_move(
                     the.seq,
                     OPEN_EXTENSION,
                 ));
-                crate::service_server_land_group::forget_what_a_batch_owes(&built.intent);
+                crate::service::service_server_land_group::forget_what_a_batch_owes(&built.intent);
                 remove_start(the.context.journal.as_path(), the.seq);
-                let _let_go = crate::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(&the.git, the.repository, the.scratch.as_str(), built.new.as_str());
+                let _let_go = crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(&the.git, the.repository, the.scratch.as_str(), built.new.as_str());
                 return Ok(WhatTheRefusalSays::WriteAgain);
             }
             // The bound has passed and nothing stands now: the refusal this batch keeps meeting is Git's own, and
@@ -181,10 +183,10 @@ pub(crate) fn judge_the_refused_move(
         the.seq,
         OPEN_EXTENSION,
     ));
-    crate::service_server_land_group::forget_what_a_batch_owes(&built.intent);
+    crate::service::service_server_land_group::forget_what_a_batch_owes(&built.intent);
     remove_start(the.context.journal.as_path(), the.seq);
     let _let_go =
-        crate::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+        crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
             &the.git,
             the.repository,
             the.scratch.as_str(),

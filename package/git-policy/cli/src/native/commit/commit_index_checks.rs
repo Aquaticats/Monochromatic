@@ -17,16 +17,16 @@
 //! ```
 
 /// The one in-process write that carries them with the stat data the real index recorded.
-use crate::commit_carried_additions::{
+use crate::commit::commit_carried_additions::{
     CarriedAdditions,
     write_carried_additions,
 };
 /// The selection a commit names,
 ///  whose pathspec file this step reads.
-use crate::commit_index_selection::IndexSelection;
+use crate::commit::commit_index_selection::IndexSelection;
 /// The staged additions carried into the explicit-path index,
 /// and the pathspec-file reader.
-use crate::commit_staged_additions::{
+use crate::commit::commit_staged_additions::{
     StagedAddition,
     carry_additions,
     pathspecs_of_file,
@@ -34,14 +34,14 @@ use crate::commit_staged_additions::{
 };
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
-use crate::private_index_request::{
+use crate::commit::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure a carried addition reports.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -115,8 +115,8 @@ pub(crate) fn index_equals_base(
     // record names it: an explicit-path preparation whose milliseconds went here would otherwise look unexplained.
     let began: std::time::Instant = std::time::Instant::now();
     let equals: bool = reads_itself_as_the_base(context, cwd, indexes, base_revision);
-    crate::prepare_work_spans::note_span(
-        crate::prepare_work_spans::INDEX_EQUALS_BASE,
+    crate::commit::prepare_work_spans::note_span(
+        crate::commit::prepare_work_spans::INDEX_EQUALS_BASE,
         began.elapsed(),
     );
     return equals;
@@ -151,7 +151,7 @@ fn reads_itself_as_the_base(
         Some(indexes.commit_index.as_path()),
         Some(indexes.object_directory.as_path()),
     );
-    return match crate::repo_read_hook::try_request(context, &request) {
+    return match crate::repo_read::repo_read_hook::try_request(context, &request) {
         Some(answer) => answer.code == Some(0) && answer.stdout.is_empty(),
         None => false,
     };
@@ -181,9 +181,9 @@ pub(crate) fn carry_selected_staged_additions(
         // A file that cannot be read now fails in `git add` with Git's own message.
         // The read is the plain one, so a named pipe at the name answers at once instead of holding the commit, and the
         //  handle's own type decides what is read; the bound is the one the selection readers take.
-        let Ok(bytes) = crate::plain_file::read_plain_file(
+        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
             file,
-            crate::commit_selection_staging::PATHSPEC_FILE_LIMIT,
+            crate::commit::commit_selection_staging::PATHSPEC_FILE_LIMIT,
         ) else {
             return Ok(());
         };
@@ -204,7 +204,7 @@ pub(crate) fn carry_selected_staged_additions(
     let carried: Option<CarriedAdditions> = if named.is_empty() {
         None
     } else {
-        crate::commit_index_entries_at_named_paths::additions_at_named_paths(
+        crate::commit::commit_index_entries_at_named_paths::additions_at_named_paths(
             context,
             cwd,
             indexes.captured_index.as_path(),

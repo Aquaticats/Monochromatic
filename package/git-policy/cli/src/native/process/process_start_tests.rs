@@ -5,7 +5,7 @@
 //!  and the Linux reader run against a fixture proc root and against this process.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -20,18 +20,18 @@
 //! destroyTheSubvolumeOf(item): Verdict
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
 };
-use crate::fs_btrfs_ioctl::{
+use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_destroy_by_id,
     snapshot_destroy_in,
     subvolume_id,
 };
-use crate::service_work::Verdict;
-use crate::work_item::WorkItem;
 use std::fs::File;
 use std::path::PathBuf;
 

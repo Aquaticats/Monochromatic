@@ -289,7 +289,8 @@ fn names_the_recorded_slot(
     recorded: &Path,
     source: &Path,
 ) -> bool {
-    return recorded == source || crate::real_git_candidate::same_file(recorded, source);
+    return recorded == source
+        || crate::invocation::real_git_candidate::same_file(recorded, source);
 }
 
 /// What:
@@ -318,7 +319,8 @@ fn git_lists_a_worktree_at(
     common_dir: &Path,
     source: &Path,
 ) -> bool {
-    return crate::worktree_remove_registry::registered_worktree(common_dir, source).is_ok();
+    return crate::worktree::worktree_remove_registry::registered_worktree(common_dir, source)
+        .is_ok();
 }
 
 /// Controls stay out of the release executable.

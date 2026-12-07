@@ -326,14 +326,15 @@ pub fn open_from_the_handle(
 /// The descriptor's `fdinfo` could not be read or carries no mount id.
 pub fn mount_id_of(descriptor: &std::fs::File) -> Result<u64, HandleRefusal> {
     let path: String = format!("/proc/self/fdinfo/{}", descriptor.as_raw_fd());
-    let text: String = crate::plain_file::read_plain_text(std::path::Path::new(path.as_str()))
-        .map_err(|error| {
-            return HandleRefusal {
-                calling: "fdinfo",
-                errno: error.raw_os_error().unwrap_or(libc::ENOENT),
-                said: String::from("a descriptor's own record"),
-            };
-        })?;
+    let text: String =
+        crate::foundation::plain_file::read_plain_text(std::path::Path::new(path.as_str()))
+            .map_err(|error| {
+                return HandleRefusal {
+                    calling: "fdinfo",
+                    errno: error.raw_os_error().unwrap_or(libc::ENOENT),
+                    said: String::from("a descriptor's own record"),
+                };
+            })?;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("mnt_id:") {
             let Ok(number) = rest.trim().parse::<u64>() else {

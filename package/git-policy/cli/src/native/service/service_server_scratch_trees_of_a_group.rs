@@ -22,7 +22,7 @@
 //! ```ts
 //! removeTheTrees(theTreesAGroupNames(group), handedBack)
 //! ```
-use crate::service_server_queue_types_and_send::Queued;
+use crate::service::service_server_queue_types_and_send::Queued;
 
 /// What:
 ///  The trees the requests of one group name:
@@ -44,7 +44,7 @@ pub(super) fn the_trees_a_group_names(
     //  A request the service did not land keeps its tree in its client's hands instead (see `remove_the_trees`).
     let mut trees: Vec<(String, std::path::PathBuf)> = Vec::new();
     for queued in queued_group {
-        if let Some(tree) = crate::service_scratch_release_removal::the_tree_of(
+        if let Some(tree) = crate::service::service_scratch_release_removal::the_tree_of(
             queued.0.scratch.as_path(),
             queued.0.git_dir.as_path(),
         ) {
@@ -54,7 +54,7 @@ pub(super) fn the_trees_a_group_names(
         //  wrapper's own in this worktree's drawn folder, and the landing that read it is the only place that says
         //  when the commit is done with it.
         if let Some(handed) = queued.0.shadow.as_deref()
-            && crate::shadow_drawn::is_a_drawn_tree(
+            && crate::shadow::shadow_drawn::is_a_drawn_tree(
                 handed,
                 queued.0.common_dir.as_path(),
                 queued.0.git_dir.as_path(),
@@ -113,10 +113,10 @@ pub(super) fn remove_the_trees(
     handed_back: &std::collections::HashSet<String>,
 ) {
     for (id, _) in trees {
-        crate::service_scratch_trees_of_queued_requests::release(id.as_str());
+        crate::service::service_scratch_trees_of_queued_requests::release(id.as_str());
     }
     for tree in released_trees(trees, handed_back) {
-        crate::service_scratch_release_removal::start(tree.clone());
+        crate::service::service_scratch_release_removal::start(tree.clone());
     }
 }
 

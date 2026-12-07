@@ -13,7 +13,7 @@
 //! // scanLongOption({ args, index, table, mode, parsed }): number  // tokens consumed
 //! ```
 
-use crate::command_options_long_resolution::{
+use crate::command::command_options_long_resolution::{
     Candidate,
     Resolution,
     resolve_long_option,
@@ -28,7 +28,7 @@ use crate::command_options_long_resolution::{
 /// import { Occurrence, OptionError, OptionSpec, OptionValue, ParseMode, ParsedOptions } from './command_options_types.ts';
 /// import { takeValue } from './command_options_value.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Occurrence,
     OptionError,
     OptionSpec,
@@ -36,7 +36,7 @@ use crate::command_options_types::{
     ParseMode,
     ParsedOptions,
 };
-use crate::command_options_value::{
+use crate::command::command_options_value::{
     Spelling,
     take_value,
 };

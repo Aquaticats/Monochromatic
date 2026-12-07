@@ -16,14 +16,18 @@
 //! const found = isServiceOf(words, look, names); // a Hold, an unsure word, or nothing
 //! ```
 
+/// The word this release's own service starts behind,
+/// which makes it no earlier helper.
+#[cfg(unix)]
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
 /// The words a relative journal is resolved in,
 /// and the spelling a folder that is not there is compared by.
 #[cfg(unix)]
-use crate::earlier_service_look_paths::{
+use crate::landing::earlier_service_look_paths::{
     path_word,
     resolved_as_far_as_the_file_system_knows,
 };
-use crate::earlier_service_process_look_answers::{
+use crate::landing::earlier_service_process_look_answers::{
     Hold,
     INSTANCE_OPTION,
     JOURNAL_OPTION,
@@ -32,10 +36,6 @@ use crate::earlier_service_process_look_answers::{
     ServiceFound,
     ServiceLook,
 };
-/// The word this release's own service starts behind,
-/// which makes it no earlier helper.
-#[cfg(unix)]
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
 #[cfg(unix)]
 use std::path::{
     Path,

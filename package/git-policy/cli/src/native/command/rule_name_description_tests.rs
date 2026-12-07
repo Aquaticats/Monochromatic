@@ -15,7 +15,7 @@
 
 /// The reading this control covers.
 use super::names_the_command_creates;
-use crate::command_test_support::os_arguments;
+use crate::command::command_test_support::os_arguments;
 
 /// The names one command line creates,
 /// in the order the command writes them.

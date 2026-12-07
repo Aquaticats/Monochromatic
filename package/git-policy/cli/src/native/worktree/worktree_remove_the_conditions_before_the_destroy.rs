@@ -25,7 +25,7 @@
 //! // one function per condition, each answering the ending that stops the removal, or undefined
 //! ```
 
-// What:     `use crate::diagnostic_log::{debug, warn};` imports the two log sinks these
+// What:     `use crate::foundation::diagnostic_log::{debug, warn};` imports the two log sinks these
 //           conditions write to.
 // Why:      A condition that leaves the removal to Git is a debug line, and a report the
 //           person must read is a warning.
@@ -34,11 +34,11 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-// What:     `use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;`
+// What:     `use crate::worktree::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;`
 //           imports the one reading of the `modules` folder a worktree's own Git directory may hold.
 // Why:      Git refuses such a worktree before it reads any file, and this route asks the
 //           folder for on the pass that makes no proof.
@@ -47,8 +47,8 @@ use crate::diagnostic_log::{
 // ```ts
 // import { theRegistrationHoldsASubmoduleRepository } from './worktree_clean_a_removals_proof';
 // ```
-use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
-// What:     `use crate::worktree_convert::converting_path;` imports the name a conversion's copy
+use crate::worktree::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
+// What:     `use crate::worktree::worktree_convert::converting_path;` imports the name a conversion's copy
 //           beside a worktree stands at.
 // Why:      A copy left at that name is named by nothing once the registration is gone, so the
 //           refusal below has to name it.
@@ -57,8 +57,8 @@ use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_r
 // ```ts
 // import { convertingPath } from './worktree_convert';
 // ```
-use crate::worktree_convert::converting_path;
-// What:     `use crate::worktree_convert_leftover_stage_record::recorded_stage_of;` imports the
+use crate::worktree::worktree_convert::converting_path;
+// What:     `use crate::worktree::worktree_convert_leftover_stage_record::recorded_stage_of;` imports the
 //           record a conversion writes beside the worktree while it has a stage left there.
 // Why:      A directory at the converting name without this record is the person's own, so only
 //           the record proves the copy is a conversion's.
@@ -67,8 +67,8 @@ use crate::worktree_convert::converting_path;
 // ```ts
 // import { recordedStageOf } from './worktree_convert_leftover_stage_record';
 // ```
-use crate::worktree_convert_leftover_stage_record::recorded_stage_of;
-// What:     `use crate::worktree_process_inside::process_seen_working_inside;` imports the walk of
+use crate::worktree::worktree_convert_leftover_stage_record::recorded_stage_of;
+// What:     `use crate::worktree::worktree_process_inside::process_seen_working_inside;` imports the walk of
 //           the process table that answers which process stands in a folder or holds a file open
 //           there.
 // Why:      A process that stood in the worktree loses the folder and every file it holds at
@@ -78,8 +78,8 @@ use crate::worktree_convert_leftover_stage_record::recorded_stage_of;
 // ```ts
 // import { processSeenWorkingInside } from '../worktree_process_inside';
 // ```
-use crate::worktree_process_inside::process_seen_working_inside;
-// What:     `use crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;`
+use crate::worktree::worktree_process_inside::process_seen_working_inside;
+// What:     `use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;`
 //           imports the reading of the worktrees this repository registers inside the one named.
 // Why:      A destroy takes a nested worktree's tracked edit and its record with the outer one,
 //           and the two landed routes ask the same reading.
@@ -88,8 +88,8 @@ use crate::worktree_process_inside::process_seen_working_inside;
 // ```ts
 // import { aWorktreeInsideKeepsTheOuterOne } from './worktree_removal_a_worktree_inside_keeps_the_outer_one';
 // ```
-use crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;
-// What:     `use crate::worktree_removal_git_work_it_would_destroy::{git_work_it_would_destroy, typed_refusal};`
+use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;
+// What:     `use crate::worktree::worktree_removal_git_work_it_would_destroy::{git_work_it_would_destroy, typed_refusal};`
 //           imports the two readings of the Git work a destroy would leave named by nothing, and
 //           the words a refused typed removal prints about it.
 // Why:      A commit only the worktree names, and an edit a mark hides, are deleted without a
@@ -99,11 +99,11 @@ use crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_in
 // ```ts
 // import { gitWorkItWouldDestroy, typedRefusal } from './worktree_removal_git_work_it_would_destroy';
 // ```
-use crate::worktree_removal_git_work_it_would_destroy::{
+use crate::worktree::worktree_removal_git_work_it_would_destroy::{
     git_work_it_would_destroy,
     typed_refusal,
 };
-// What:     `use crate::worktree_removal_holds_the_worktree::{Held, confirm, lock_state};` imports
+// What:     `use crate::worktree::worktree_removal_holds_the_worktree::{Held, confirm, lock_state};` imports
 //           the directories one removal holds open, the look that compares them with the
 //           registration again, and the question whether the registration is locked.
 // Why:      A locked worktree is left to Git, and what the first look proved is what every later
@@ -113,12 +113,12 @@ use crate::worktree_removal_git_work_it_would_destroy::{
 // ```ts
 // import { confirm, lockState, type Held } from './worktree_removal_holds_the_worktree';
 // ```
-use crate::worktree_removal_holds_the_worktree::{
+use crate::worktree::worktree_removal_holds_the_worktree::{
     Held,
     confirm,
     lock_state,
 };
-// What:     `use crate::worktree_removal_second_look::worktree_age;` imports how long ago the
+// What:     `use crate::worktree::worktree_removal_second_look::worktree_age;` imports how long ago the
 //           worktree was made, as the record Git wrote when it added it says.
 // Why:      A process whose working folder the kernel hides is judged by that age, so this walk
 //           needs the same time the landed sweep gives it.
@@ -127,8 +127,8 @@ use crate::worktree_removal_holds_the_worktree::{
 // ```ts
 // import { worktreeAge } from '../worktree_removal_second_look';
 // ```
-use crate::worktree_removal_second_look::worktree_age;
-// What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings a removal
+use crate::worktree::worktree_removal_second_look::worktree_age;
+// What:     `use crate::worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a removal
 //           answers with.
 // Why:      Each condition here answers the one ending that stops the removal, and its caller
 //           reads which happened.
@@ -137,8 +137,8 @@ use crate::worktree_removal_second_look::worktree_age;
 // ```ts
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
-use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;`
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+// What:     `use crate::worktree::worktree_remove_process_report::a_process_working_in_the_worktree_report;`
 //           imports the words a removal refused for a working process says.
 // Why:      The refusal a process keeps the worktree by is read by the person who asked for the
 //           removal, and its sentence lives beside its own reason.
@@ -147,8 +147,8 @@ use crate::worktree_remove_outcome::RemoveOutcome;
 // ```ts
 // import { aProcessWorkingInTheWorktreeReport } from './worktree_remove_process_report';
 // ```
-use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;
-// What:     `use crate::worktree_remove_registry::{Registration, registration_of};` imports the
+use crate::worktree::worktree_remove_process_report::a_process_working_in_the_worktree_report;
+// What:     `use crate::worktree::worktree_remove_registry::{Registration, registration_of};` imports the
 //           record of which worktree registration a directory belongs to, and the lookup that
 //           answers it.
 // Why:      Every condition here is answered for one registration and no other, so the first one
@@ -158,11 +158,11 @@ use crate::worktree_remove_process_report::a_process_working_in_the_worktree_rep
 // ```ts
 // import { registrationOf, type Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::{
+use crate::worktree::worktree_remove_registry::{
     Registration,
     registration_of,
 };
-// What:     `use crate::worktree_remove_reports::{a_submodule_repository_report, leftover_stage_report, stage_state};`
+// What:     `use crate::worktree::worktree_remove_reports::{a_submodule_repository_report, leftover_stage_report, stage_state};`
 //           imports the words a removal ends with for a leftover conversion stage and its state,
 //           and for a submodule's own repository the registration holds.
 // Why:      A refusal is read by the person who asked for the removal, so its words are one
@@ -172,12 +172,12 @@ use crate::worktree_remove_registry::{
 // ```ts
 // import { aSubmoduleRepositoryReport, leftoverStageReport, stageState } from './worktree_remove_reports';
 // ```
-use crate::worktree_remove_reports::{
+use crate::worktree::worktree_remove_reports::{
     a_submodule_repository_report,
     leftover_stage_report,
     stage_state,
 };
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};` imports what
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};` imports what
 //           the removal was asked and the tag its log lines carry.
 // Why:      Every condition is answered for the plan the person named, and every line of this
 //           subject writes the same tag.
@@ -186,7 +186,7 @@ use crate::worktree_remove_reports::{
 // ```ts
 // import { TAG, type RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::{
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
@@ -306,7 +306,7 @@ pub(super) fn no_process_works_in_the_worktree(
         && let Some(working) = process_seen_working_inside(
             target,
             registration.admin.as_path(),
-            Path::new(crate::process_use::PROC_ROOT),
+            Path::new(crate::process::process_use::PROC_ROOT),
             worktree_age(registration.admin.as_path()),
         )
     {

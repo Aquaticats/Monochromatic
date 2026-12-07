@@ -16,11 +16,11 @@
 //! const rebuilt = withFixedMessage(args, subcommandIndex, file) // undefined when the line cannot be rebuilt from the message alone
 //! ```
 
-use crate::commit_args_token_bytes::{
+use crate::commit::commit_args_token_bytes::{
     is_an_equals_sign,
     is_one_of,
 };
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
@@ -103,9 +103,9 @@ pub fn with_fixed_message(
     file: &std::path::Path,
 ) -> Option<Vec<OsString>> {
     let region: Vec<OsString> =
-        crate::commit_args::normalise_commit_args(arguments.get(subcommand_index + 1..)?);
+        crate::commit::commit_args::normalise_commit_args(arguments.get(subcommand_index + 1..)?);
     let split: usize =
-        crate::commit_args::separator_index(region.as_slice()).unwrap_or(region.len());
+        crate::commit::commit_args::separator_index(region.as_slice()).unwrap_or(region.len());
     let (options, tail): (&[OsString], &[OsString]) = region.split_at(split);
     let mut kept: Vec<OsString> = arguments[..=subcommand_index].to_vec();
     let mut index: usize = 0;

@@ -47,14 +47,14 @@ pub use super::service_replay_the_merge_onto_the_branch::{
 };
 pub use super::service_replay_the_word_pass::word_merge_notice;
 
-use crate::commit_transaction::TransactionResult;
-use crate::path_bytes::path_message_text;
-use crate::policy_events::PolicyEvent;
-use crate::service_messages::NOTHING_CHANGED;
-pub use crate::service_prepare_ready_shapes::{
+use crate::commit::commit_transaction::TransactionResult;
+use crate::landing::service_messages::NOTHING_CHANGED;
+pub use crate::landing::service_prepare_ready_shapes::{
     LandedFirst,
     ReplayConflict,
 };
+use crate::policy::path_bytes::path_message_text;
+use crate::policy::policy_events::PolicyEvent;
 use std::path::Path;
 
 /// The transform that names the finding a retry ends with,
@@ -111,7 +111,7 @@ pub fn conflict_text(
     let look: String = match &conflict.landed {
         Some(first) => format!(
             "Look at what that commit changed with `git show {}`, bring your",
-            crate::shell_quote::shell_quote(first.short.as_bytes())
+            crate::worktree::shell_quote::shell_quote(first.short.as_bytes())
         ),
         None => String::from("Look at what the branch changed, bring your"),
     };
@@ -119,7 +119,7 @@ pub fn conflict_text(
         Some(file) => format!(
             "Your message is saved in {}. {look} edit up to date with it, and run the commit again with `git commit -F {}` and the same paths.",
             file.display(),
-            crate::shell_quote::shell_quote(file.as_os_str().as_encoded_bytes())
+            crate::worktree::shell_quote::shell_quote(file.as_os_str().as_encoded_bytes())
         ),
         None => format!("{look} edit up to date with it, and run the commit again."),
     };

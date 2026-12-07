@@ -18,11 +18,11 @@ use super::{
     nested_repositories_the_clean_deletes,
     removed_paths_from_dry_run,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 

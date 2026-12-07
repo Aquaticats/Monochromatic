@@ -27,12 +27,12 @@ use super::{
     the_handler_paths_read,
 };
 /// The check a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// What one look at a path answered.
-use crate::doctor_zfs_route::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks::PathState;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The account this process runs as.

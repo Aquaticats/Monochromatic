@@ -142,7 +142,9 @@ impl Fixture {
     /// A fresh folder under this process's own temporary root.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::test_support::fixture(format!("sweep-preconditions-{name}").as_str()),
+            path: crate::testing::test_support::fixture(
+                format!("sweep-preconditions-{name}").as_str(),
+            ),
         };
     }
 

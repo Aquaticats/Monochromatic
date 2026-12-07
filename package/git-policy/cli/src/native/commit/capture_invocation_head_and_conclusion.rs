@@ -17,27 +17,27 @@
 
 /// The questions of this capture,
 ///  one of whose failed start is an answer.
-use crate::capture_invocation_git_questions::probe;
+use crate::commit::capture_invocation_git_questions::probe;
 /// The files-backend `HEAD` reader and where one worktree's ref files live.
-use crate::ref_files::{
+use crate::repo_read::ref_files::{
     RefFilesLayout,
     read_symbolic_head,
 };
 /// Proof that a sequencer marker names nothing,
 /// without a Git process.
-use crate::sequencer_marker::markers_maybe_present;
+use crate::repo_read::sequencer_marker::markers_maybe_present;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
 };
 /// Journal enums shared with the transaction record:
 ///  the symbolic `HEAD` and the conclusion.
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     Conclusion,
     SymbolicHead,
 };
@@ -136,6 +136,6 @@ pub fn resolve_symbolic_head(
     // The name is the bytes Git printed: a branch name is a byte string, and a reading that replaced a byte
     //  would name another ref (`ref_name.rs`).
     return Ok(SymbolicHead::Branch(
-        crate::ref_name::RefName::from_git_output(output.stdout.as_slice()),
+        crate::foundation::ref_name::RefName::from_git_output(output.stdout.as_slice()),
     ));
 }

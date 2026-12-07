@@ -19,17 +19,17 @@ use super::{
     RemoteRegion,
     parse_remote_region,
 };
-use crate::command_options::OptionError;
-use crate::command_options::OptionErrorKind::{
+use crate::command::command_options::OptionError;
+use crate::command::command_options::OptionErrorKind::{
     UnexpectedValue,
     UnknownOption,
 };
-use crate::command_remote_table::REMOTE_TABLE;
-use crate::command_test_completion::{
+use crate::command::command_remote_table::REMOTE_TABLE;
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     fixture,
     git,
@@ -163,7 +163,7 @@ fn the_table_holds_exactly_the_options_git_lists() {
             "https://example.invalid/delta.git",
         ],
     );
-    let refused: std::process::Output = crate::command_test_support::git_status(
+    let refused: std::process::Output = crate::command::command_test_support::git_status(
         root.as_path(),
         &["remote", "set-u", "origin", "x"],
     );

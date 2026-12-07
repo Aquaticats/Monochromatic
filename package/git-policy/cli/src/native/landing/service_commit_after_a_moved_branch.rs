@@ -17,29 +17,29 @@
 //! const again = afterAMovedBranch(moved); // the capture the next attempt replays
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::diagnostic_log::warn;
-use crate::service_amend_replayed::{
+use crate::foundation::diagnostic_log::warn;
+use crate::landing::service_amend_replayed::{
     AmendedCommit,
     amended_fields,
 };
-use crate::service_branch_shows::branch_moved;
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
-use crate::service_commit_rebuild_ceiling::may_rebuild;
-use crate::service_messages::ClientFailure;
-use crate::service_prepare::{
+use crate::landing::service_branch_shows::branch_moved;
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_commit_rebuild_ceiling::may_rebuild;
+use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::CommitRequest;
-use crate::service_replay::{
+use crate::landing::service_replay::{
     Captured,
     retry_of,
 };
-use crate::transaction_journal::Base;
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_journal::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -138,7 +138,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
     let branch: String = ready.reference.short().spoken();
     if amended.is_some() {
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit_transaction::client_stop(
+            return Err(crate::commit::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -158,7 +158,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             return Err(branch_moved(ready));
         };
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit_transaction::client_stop(
+            return Err(crate::commit::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -166,11 +166,14 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             ));
         }
         // The change this commit stands for is the tree Git wrote into it, not the private index Git ignored.
-        let captured: String =
-            crate::service_replay::tree_of_commit(invocation.context, invocation.cwd, commit)?;
+        let captured: String = crate::landing::service_replay::tree_of_commit(
+            invocation.context,
+            invocation.cwd,
+            commit,
+        )?;
         *amended = Some(amended_fields(invocation, sent, embedded)?);
         unlanded.extend(sent.commit.clone());
-        return Ok(crate::service_replay::retry_of_a_prepared_tree(
+        return Ok(crate::landing::service_replay::retry_of_a_prepared_tree(
             ready,
             Vec::new(),
             captured,
@@ -194,7 +197,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
         && (!parents_are_fixed || conclusion_may_move)
     {
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit_transaction::client_stop(
+            return Err(crate::commit::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -218,9 +221,10 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             id.get(..8).unwrap_or(id)
         ));
         let prefix: usize =
-            crate::global_arguments::global_layout(native_inputs.arguments.as_slice()).prefix_len;
+            crate::invocation::global_arguments::global_layout(native_inputs.arguments.as_slice())
+                .prefix_len;
         let reissued: Option<Vec<OsString>> =
-            crate::service_commit_line_reissued::reissued_arguments(
+            crate::landing::service_commit_line_reissued::reissued_arguments(
                 invocation.context,
                 invocation.cwd,
                 native_inputs.arguments.as_slice(),
@@ -250,7 +254,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
                         file: file.display().to_string(),
                         amend: sent.amend,
                     };
-                    return Err(crate::commit_transaction::client_stop(failure));
+                    return Err(crate::commit::commit_transaction::client_stop(failure));
                 }
                 Err(error) => warn(
                     "serviceCommit",

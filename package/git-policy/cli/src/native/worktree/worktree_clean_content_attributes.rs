@@ -14,10 +14,10 @@
 //! const judge = ContentJudge.new(...); const applies = judge.convertingAttribute(path, parents);
 //! ```
 
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::worktree_attributes::may_apply;
-use crate::worktree_clean_content::ContentJudge;
-use crate::worktree_clean_content_attribute_sources::{
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::worktree::worktree_attributes::may_apply;
+use crate::worktree::worktree_clean_content::ContentJudge;
+use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
     first_converting_token,

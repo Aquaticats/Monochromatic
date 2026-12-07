@@ -20,11 +20,11 @@ use super::tests::{
     at,
     store_with,
 };
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,

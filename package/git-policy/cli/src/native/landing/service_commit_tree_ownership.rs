@@ -14,10 +14,10 @@
 //! const neverTook = (result) => result.kind === 'still-with-service' || ...;
 //! ```
 
-/// What a submission came to.
-use crate::service_client::Submitted;
 /// Why a submission failed.
-use crate::service_messages::ClientFailure;
+use crate::landing::service_messages::ClientFailure;
+/// What a submission came to.
+use crate::service::service_client::Submitted;
 
 /// What:
 ///  Whether a submission result is a definite answer that the service never took the request,

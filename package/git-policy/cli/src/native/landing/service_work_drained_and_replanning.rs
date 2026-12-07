@@ -19,11 +19,11 @@
 //! await replanning.forget(gitDir, branchRef);
 //! ```
 
-use crate::push_retry::{
+use crate::landing::work_item::WorkItem;
+use crate::push::push_retry::{
     Due,
     RetryChange,
 };
-use crate::work_item::WorkItem;
 use std::path::{
     Path,
     PathBuf,
@@ -181,7 +181,7 @@ impl Replanning {
         };
         let (repository, branch): (PathBuf, String) =
             (git_dir.to_path_buf(), String::from(branch_ref));
-        if let Err(reason) = crate::push_retry_store::remove_awaiting(
+        if let Err(reason) = crate::push::push_retry_store::remove_awaiting(
             plans.as_path(),
             repository.as_path(),
             branch.as_str(),
@@ -190,7 +190,7 @@ impl Replanning {
         {
             crate::service_warn!(
                 "the retry plan file of {branch} {} could not be removed, so the next start reads it again: {reason}",
-                crate::service_timing::in_the_repository_at(repository.as_path())
+                crate::service::service_timing::in_the_repository_at(repository.as_path())
             );
         }
     }
@@ -242,18 +242,19 @@ impl Replanning {
             // A plan kept in memory only is kept as long as the service that keeps it lives.
             return true;
         };
-        let plan: crate::push_retry_store::StoredPlan = crate::push_retry_store::StoredPlan {
-            git_dir: git_dir.to_path_buf(),
-            item: item.clone(),
-            attempt,
-        };
-        return match crate::push_retry_store::save_awaiting(directory, &plan).await {
+        let plan: crate::push::push_retry_store::StoredPlan =
+            crate::push::push_retry_store::StoredPlan {
+                git_dir: git_dir.to_path_buf(),
+                item: item.clone(),
+                attempt,
+            };
+        return match crate::push::push_retry_store::save_awaiting(directory, &plan).await {
             Ok(()) => true,
             Err(reason) => {
                 crate::service_warn!(
                     "the plan to push {:?} again {} could not be kept for a restart: {reason}",
                     item.branch_ref,
-                    crate::service_timing::in_the_repository_at(item.repository.as_path())
+                    crate::service::service_timing::in_the_repository_at(item.repository.as_path())
                 );
                 false
             }

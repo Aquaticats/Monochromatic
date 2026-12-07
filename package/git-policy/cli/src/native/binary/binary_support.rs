@@ -71,7 +71,7 @@ pub fn hermetic(
         // No run reaches the host's journal: the entries the wrapper sends go to an abstract name nobody listens at, unless a
         //  control binds the name it passes itself.
         .env(
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             "@cli-git-test-journal-nobody-hermetic",
         )
         .current_dir(&fixture.root);
@@ -143,7 +143,7 @@ pub fn bounded_for(
     // The place a waiting commit is told is a line a healthy commit must not print, so it is set past the bound that
     //  ends this command: a control that checks the line itself sets its own.
     command.env(
-        git_policy_cli::wait_ceilings::WAITING_NOTICE_VARIABLE,
+        git_policy_cli::service::wait_ceilings::WAITING_NOTICE_VARIABLE,
         seconds,
     );
     return command;
@@ -327,7 +327,7 @@ pub fn push_report(
     if let Some(found) = git_dir {
         // The notices are worded the way the next command in the worktree shows them, and are shown and removed as that
         //  command does.
-        for notice in git_policy_cli::push_failure_notice::push_failures(found.as_path()) {
+        for notice in git_policy_cli::push::push_failure_notice::push_failures(found.as_path()) {
             let mut shown: Vec<u8> = Vec::new();
             let _written = notice.show(&mut shown);
             report.push_str(String::from_utf8_lossy(shown.as_slice()).as_ref());
@@ -413,7 +413,7 @@ pub fn registered_transaction(repo: &Path) -> PathBuf {
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub fn dead_copy_owner() -> git_policy_cli::worktree_copy_owner::CopyOwner {
+pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner {
     let mut command: Command = Command::new("sleep");
     command
         .arg("60")
@@ -422,14 +422,14 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copy_owner::CopyOwner {
         .stderr(Stdio::null());
     let mut child: Child = spawn_owned(&mut command).expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = git_policy_cli::process_identity::process_birth_identity(pid)
+    let birth: String = git_policy_cli::process::process_identity::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
     child.wait().expect("child is reaped");
-    return git_policy_cli::worktree_copy_owner::CopyOwner {
+    return git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: git_policy_cli::pid_namespace::current_pid_namespace(),
+        pid_namespace: git_policy_cli::process::pid_namespace::current_pid_namespace(),
     };
 }

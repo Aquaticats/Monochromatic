@@ -16,7 +16,7 @@
 //! const recorded = decodeRecord(text); // { phase, destination } | undefined
 //! ```
 
-use crate::fs_beneath::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -68,7 +68,7 @@ fn field_of<'a>(
 
 /// Lower-case hexadecimal of bytes.
 fn hex(bytes: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes of lower-case hexadecimal text.
@@ -130,7 +130,7 @@ impl Binding {
 pub fn registered_record_with(
     binding: &Binding,
     owed: Option<&OwedCopy>,
-    child: Option<&crate::worktree_copy_owner::CopyOwner>,
+    child: Option<&crate::worktree_copying::worktree_copy_owner::CopyOwner>,
 ) -> String {
     let mut text: String = binding.encode();
     if let Some(copy) = owed {
@@ -266,7 +266,7 @@ pub fn planned_record(destination: &Path) -> String {
 pub fn planned_record_with(
     destination: &Path,
     owed: Option<&OwedCopy>,
-    child: Option<&crate::worktree_copy_owner::CopyOwner>,
+    child: Option<&crate::worktree_copying::worktree_copy_owner::CopyOwner>,
 ) -> String {
     let mut text: String = format!("destination={}\nphase=planned\n", encode_path(destination));
     if let Some(named) = child {
@@ -313,6 +313,10 @@ pub fn owed_copy_of(text: &str) -> Option<OwedCopy> {
 /// ```ts
 /// const child = CopyOwner.fromToken(fieldOf(text, 'running') ?? '');
 /// ```
-pub fn running_child_of(text: &str) -> Option<crate::worktree_copy_owner::CopyOwner> {
-    return crate::worktree_copy_owner::CopyOwner::from_token(field_of(text, "running")?);
+pub fn running_child_of(
+    text: &str
+) -> Option<crate::worktree_copying::worktree_copy_owner::CopyOwner> {
+    return crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token(field_of(
+        text, "running",
+    )?);
 }

@@ -35,20 +35,20 @@
 //! for (const line of said) stderr.write(line + '\n');
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
-    open_directory_at,
-    open_root,
-};
-use crate::fs_btrfs_ioctl::subvolume_id;
-use crate::plain_file::read_plain_file;
-use crate::service_work::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::plain_file::read_plain_file;
+use crate::landing::service_work::{
     MAX_TRIES,
     work_directory,
 };
-use crate::work_item::queued_ids;
-use crate::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
-use crate::worktree_removal_leaving_that_outlives_its_record::{
+use crate::landing::work_item::queued_ids;
+use crate::subvolume::fs_beneath::{
+    open_directory_at,
+    open_root,
+};
+use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
+use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,
     RECORD_LIMIT,
     forget_the_leaving,
@@ -56,8 +56,8 @@ use crate::worktree_removal_leaving_that_outlives_its_record::{
     queue_the_delete_again,
     read_the_leaving,
 };
-use crate::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
-use crate::worktree_remove_hand_over::{
+use crate::worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
+use crate::worktree::worktree_remove_hand_over::{
     DELETE_REFERENCE,
     recorded_subvolume,
 };
@@ -314,7 +314,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} the removal that recorded {named} renamed the subvolume {recorded} aside, and a directory that is not that subvolume stands there now, so it was left exactly as it is; `btrfs subvolume delete {operand_named}` removes a directory of your own there.",
                 named = target.display(),
-                operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             forget_the_leaving(common_dir, id);
             return;
@@ -323,7 +323,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} {named} is where a removal renamed the subvolume of a worktree aside, and it cannot be looked at ({reason}), so no delete of it was queued; `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                 named = target.display(),
-                operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             return;
         }
@@ -379,7 +379,7 @@ fn queue_the_delete_of_one_standing_leaving(
             "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
             leaving.tries,
             named = target.display(),
-            operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+            operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
         ));
         return;
     }
@@ -393,7 +393,7 @@ fn queue_the_delete_of_one_standing_leaving(
             answer.said.push(format!(
                 "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                 named = target.display(),
-                operand_named = crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
         }
     }

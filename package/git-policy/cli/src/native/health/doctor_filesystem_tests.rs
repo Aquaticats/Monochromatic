@@ -6,12 +6,12 @@
 //! and the section's place in the doctor's output and exit status.
 
 use super::*;
-use crate::a_finished_command::Finished;
-use crate::doctor::{
+use crate::foundation::a_finished_command::Finished;
+use crate::health::doctor::{
     doctor_action,
     doctor_action_with_section,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -19,7 +19,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsStr;
 use std::os::unix::fs::MetadataExt;
 use std::time::Duration;
@@ -35,7 +35,9 @@ const SOURCE: &str = "/dev/mapper/root";
 
 /// The production filesystem section,
 /// read for the checkout Git named for the command.
-fn section_of_the_named_checkout(viewpoint: &crate::doctor::CheckoutViewpoint<'_>) -> String {
+fn section_of_the_named_checkout(
+    viewpoint: &crate::health::doctor::CheckoutViewpoint<'_>
+) -> String {
     return match viewpoint.checkout {
         Some(checkout) => checkout_section(checkout, viewpoint.layout),
         None => String::new(),
@@ -49,11 +51,11 @@ fn with_section(
     context: &GitContext,
     cwd: &Path,
     home: Option<&Path>,
-    section: &dyn Fn(&crate::doctor::CheckoutViewpoint<'_>) -> String,
+    section: &dyn Fn(&crate::health::doctor::CheckoutViewpoint<'_>) -> String,
 ) -> (i32, String, String) {
-    let finished: Finished = crate::lazy_runtime::run_on_runtime(doctor_action_with_section(
-        context, cwd, home, section,
-    ))
+    let finished: Finished = crate::foundation::lazy_runtime::run_on_runtime(
+        doctor_action_with_section(context, cwd, home, section),
+    )
     .expect("the runtime");
     return (
         finished.code,
@@ -415,7 +417,7 @@ fn the_section_is_informational_and_last() {
     let repo: PathBuf = repository(parent.as_path(), "repo");
     let section_text: &str =
         "git monochromatic-git-policy-cli doctor: filesystem: informational test text\n";
-    let section = |_viewpoint: &crate::doctor::CheckoutViewpoint<'_>| -> String {
+    let section = |_viewpoint: &crate::health::doctor::CheckoutViewpoint<'_>| -> String {
         return section_text.to_string();
     };
     let split = |finished: Finished| -> (i32, String, String) {
@@ -484,7 +486,7 @@ fn a_mount_point_is_quoted_in_the_printed_command() {
             .1;
         assert_eq!(
             word,
-            crate::shell_quote::shell_quote(mount.as_bytes()),
+            crate::worktree::shell_quote::shell_quote(mount.as_bytes()),
             "{mount}: {line}"
         );
         assert!(

@@ -39,13 +39,13 @@
 //! await runOrderedOnTheRuntime({ items, lanes, workers, work, onEvent });
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The runtime a run's jobs go to,
 /// and the call that answers `Nested` from inside it.
-use crate::lazy_runtime::run_on_runtime;
-use crate::line_sink::LineSink;
-use crate::parallel_runner::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::parallel_runner::{
     Cursor,
     Message,
     OrderedEvents,
@@ -54,7 +54,7 @@ use crate::parallel_runner::{
 };
 /// Why a run did not finish every item,
 /// and the words a person reads for each reason.
-pub use crate::what_a_failed_run_says_to_a_person::OrderedRunError;
+pub use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,

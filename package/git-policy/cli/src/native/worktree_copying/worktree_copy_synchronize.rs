@@ -20,28 +20,28 @@
 //! const copied = await synchronizeCreatedWorktreeNoting({ commonDir, sourceRoot, destinationRoot, binding, recorded, selection, notice });
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::transaction_git::GitContext;
-use crate::worktree_add_binding::Binding;
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::{
+use crate::foundation::diagnostic_log::debug;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_add_binding::Binding;
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
-use crate::worktree_copy_journal::create_journal;
-use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
-use crate::worktree_copy_notices::registration_changed;
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage::{
+use crate::worktree_copying::worktree_copy_journal::create_journal;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal;
+use crate::worktree_copying::worktree_copy_notices::registration_changed;
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage::{
     StagedSnapshot,
     stage_ignored_snapshot_for,
 };
-use crate::worktree_copy_stage_binding::verify_stage_binding;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_stage_binding::verify_stage_binding;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage_for_add,
 };
-use crate::worktree_copy_transaction::{
+use crate::worktree_copying::worktree_copy_transaction::{
     Outcome,
     SnapshotSource,
     complete_journal,
@@ -144,13 +144,13 @@ pub(crate) fn remember_a_copy_that_stopped_at_its_ceiling(
     // then installs that journal's stage, and the installation removes the record named after the journal it read
     // (`worktree_copy_transaction.rs`, the installation's own `forget_unfilled`). Under the claim's own name the
     // record would outlive a copy that installed, and every later command would say files are missing that are there.
-    return crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+    return crate::worktree_copying::worktree_copy_unfilled_record::remember_a_copy_that_ended(
         common_dir,
         pending.path.as_path(),
         destination_root,
         source_root,
         ceiling.stopped_sentence().as_str(),
-        crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+        crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
     );
 }
 
@@ -196,7 +196,7 @@ pub fn synchronize_created_worktree_noting(
     // Why: the installation keeps a destination entry something wrote after this moment, and the claim file is the only
     //  record of it that is gone once the journal names the stage.
     let claim_moment: Option<std::time::SystemTime> =
-        crate::worktree_copy_stage_claim::claim_moment(claim.path.as_path());
+        crate::worktree_copying::worktree_copy_stage_claim::claim_moment(claim.path.as_path());
     // The registration is checked before the stage costs anything, so a worktree that was removed or replaced meanwhile
     // stops the copy before a byte is staged for it.
     if let Some(bound) = binding
@@ -220,13 +220,13 @@ pub fn synchronize_created_worktree_noting(
             // The claim and its record stay: the destination is not filled, and the next command must see that. The record
             //  says whether a later command may try the same copy again: the ceiling every such command holds does not
             //  move, and every other cause is the world's, which the person may have mended by then.
-            crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+            crate::worktree_copying::worktree_copy_unfilled_record::remember_a_copy_that_ended(
                 common_dir,
                 claim_name.as_path(),
                 destination_root,
                 source_root,
                 error.0.as_str(),
-                crate::worktree_copy_unfilled_record_second_attempts::another_attempt_of(ceiling),
+                crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::another_attempt_of(ceiling),
             )?;
             return Err(error);
         }
@@ -234,7 +234,7 @@ pub fn synchronize_created_worktree_noting(
     // What: the entries this stage left out, written inside the container the journal now names.
     // Why: the lines belong to the person, and a command that finishes this copy after a kill reads them from here and
     // says the same ones this command would have; the record goes with the container, so nothing outlives the copy.
-    crate::worktree_copy_stage_left_out::record_stage_left_out(
+    crate::worktree_copying::worktree_copy_stage_left_out::record_stage_left_out(
         snapshot.stage_container.as_path(),
         &snapshot,
     )?;
@@ -275,7 +275,7 @@ pub fn synchronize_created_worktree_noting(
     //  installing a tree that cost more than its ceiling. The copy has ended, so its journal and its stage go now: a second
     //  command would stage the same tree again and stop at the same ceiling.
     if ceiling.reached()
-        || crate::worktree_copy_ceiling_control_switch::the_bound_has_passed_before_the_installation(
+        || crate::worktree_copying::worktree_copy_ceiling_control_switch::the_bound_has_passed_before_the_installation(
         )
     {
         remember_a_copy_that_stopped_at_its_ceiling(
@@ -285,7 +285,7 @@ pub fn synchronize_created_worktree_noting(
             source_root,
             ceiling,
         )?;
-        crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
+        crate::worktree_copying::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
         return Err(ceiling.stopped_error());
     }
     let staged: StagedSnapshot = snapshot.clone();
@@ -313,12 +313,14 @@ pub fn synchronize_created_worktree_noting(
             // Why: the installation keeps its record under the journal's name and forgets that one when it completes,
             // so a record a failed attempt wrote under the claim's name would outlive a copy that succeeded and keep
             // promising files that are there.
-            crate::worktree_copy_unfilled_record::forget_unfilled(claim_name.as_path())?;
+            crate::worktree_copying::worktree_copy_unfilled_record::forget_unfilled(
+                claim_name.as_path(),
+            )?;
             // What: the lines naming every set of entries this copy left out.
             // Why: the person learns what the new worktree does not hold and why, and a closed standard error leaves
             // nowhere to print, while the log line of the stage still names the entries.
-            let left: crate::worktree_copy_stage_left_out::StagedLeftOut = {
-                crate::worktree_copy_stage_left_out::StagedLeftOut {
+            let left: crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut = {
+                crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut {
                     unreadable: snapshot.unreadable.clone(),
                     uncopiable: snapshot.uncopiable.clone(),
                     unsettled: snapshot.unsettled.clone(),
@@ -331,7 +333,7 @@ pub fn synchronize_created_worktree_noting(
             // Why: the copy finished, so no record of a missing file names those entries, and these lines are the one
             //       place the person learns what the worktree holds and what it does not.
             for line in
-                crate::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
+                crate::worktree_copying::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
                     destination_root,
                     source_root,
                     &installed,

@@ -33,10 +33,10 @@
 //! if (sameFile(process.env.JOURNAL_STREAM, stderr)) socket.send(`PRIORITY=6\nMESSAGE=${line}\n`); else console.error(line);
 //! ```
 
-use crate::journald_native_socket_target::Target;
-use crate::journald_native_the_fields_of_one_entry::datagram;
-use crate::journald_native_the_words_of_one_entry::Priority;
-use crate::journald_native_where_an_entry_goes::{
+use crate::service::journald_native_socket_target::Target;
+use crate::service::journald_native_the_fields_of_one_entry::datagram;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::journald_native_where_an_entry_goes::{
     stderr_identity,
     stream_matches,
 };
@@ -233,7 +233,8 @@ impl Sink {
     pub fn from_environment() -> Self {
         let variable: Option<String> = std::env::var(STREAM_VARIABLE).ok();
         // A test-only setting that is not set (or not text) leaves the journal's own socket; no release build reads it.
-        let socket: Target = match crate::test_only_switches::text(TEST_SOCKET_VARIABLE) {
+        let socket: Target = match crate::foundation::test_only_switches::text(TEST_SOCKET_VARIABLE)
+        {
             Some(text) => Target::parse(text.as_str()),
             None => Target::journal(),
         };

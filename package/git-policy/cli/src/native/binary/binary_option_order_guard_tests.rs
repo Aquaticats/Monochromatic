@@ -37,7 +37,7 @@ use super::support::{
     executable,
     fixture,
 };
-use git_policy_cli::global_arguments::global_layout;
+use git_policy_cli::invocation::global_arguments::global_layout;
 use std::ffi::OsString;
 use std::path::{
     Path,

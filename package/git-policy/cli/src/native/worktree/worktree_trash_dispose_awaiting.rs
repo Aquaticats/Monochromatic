@@ -25,10 +25,10 @@
 //! await emptyTrashAwaiting(item) // 'done' | { failed: reason }
 //! ```
 
-use crate::service_work::Verdict;
-use crate::work_item::WorkItem;
-use crate::worktree_trash_dispose::delete_trash_awaiting;
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::worktree::worktree_trash_dispose::delete_trash_awaiting;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 
 /// What:
 ///  The point at which the trash `item` names begins,
@@ -78,7 +78,10 @@ pub async fn empty_trash_awaiting(item: &WorkItem) -> Verdict {
     // A control holds the service here, which is where this kind's slow step begins and before any path of the record is used,
     //  so a control can say what the round did while the trash ran. The release executable keeps nothing of it.
     #[cfg(test)]
-    crate::service_fault::hooks::await_on_any_thread(inside_a_slow_step_point(item).as_str()).await;
+    crate::service::service_fault::hooks::await_on_any_thread(
+        inside_a_slow_step_point(item).as_str(),
+    )
+    .await;
     let manifest: TrashManifest =
         match TrashManifest::decode(item.oid.as_str(), item.parent.as_str()) {
             Ok(found) => found,

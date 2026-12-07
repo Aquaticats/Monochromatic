@@ -21,7 +21,7 @@
 //! const mount = verifyMount(table, { mountId: 41, source: 'zpcachyos/nosnap/git-worktree-probe@ready' });
 //! ```
 
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::PathBuf;
 
 /// The filesystem type the probe's source is mounted as.

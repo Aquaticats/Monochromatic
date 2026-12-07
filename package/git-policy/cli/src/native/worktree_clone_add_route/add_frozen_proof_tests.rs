@@ -6,7 +6,7 @@
 //!  are each refused with the path and the field named.
 
 use super::prove_the_clone;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -133,7 +133,7 @@ fn a_digested_path_whose_bytes_differ_is_refused_and_the_unchanged_one_passes() 
     unchanged.digests = vec![
         crate::worktree_clone_add_route::add_capture::CapturedDigest {
             path: b"plain.txt".to_vec(),
-            digest: crate::subvolume_sha::sha256(bytes.as_slice()),
+            digest: crate::subvolume::subvolume_sha::sha256(bytes.as_slice()),
         },
     ];
     prove_the_clone(&unchanged, root.as_path())
@@ -165,7 +165,7 @@ fn a_digested_link_is_compared_through_its_target_bytes() {
         ],
     );
     let mut capture: Capture = capture_of(root.as_path());
-    let real: [u8; 32] = crate::subvolume_sha::sha256(b"plain.txt");
+    let real: [u8; 32] = crate::subvolume::subvolume_sha::sha256(b"plain.txt");
     capture.digests = vec![
         crate::worktree_clone_add_route::add_capture::CapturedDigest {
             path: b"link".to_vec(),
@@ -176,7 +176,7 @@ fn a_digested_link_is_compared_through_its_target_bytes() {
     capture.digests = vec![
         crate::worktree_clone_add_route::add_capture::CapturedDigest {
             path: b"link".to_vec(),
-            digest: crate::subvolume_sha::sha256(b"other.txt"),
+            digest: crate::subvolume::subvolume_sha::sha256(b"other.txt"),
         },
     ];
     let refusal: String =

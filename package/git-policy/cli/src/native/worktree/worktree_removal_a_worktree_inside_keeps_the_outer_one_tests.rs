@@ -8,7 +8,7 @@
 //!  so the third control is the arm that must not change.
 
 use super::a_worktree_inside_keeps_the_outer_one;
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,

@@ -42,12 +42,12 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     ClaimRecord,
     decode,
     plant_claim_for_tests,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     spawn_owned,
 };
@@ -70,12 +70,16 @@ use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoGroupNamesThisCommand,
     NoUnitNamesThisCommand,
 };
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead;
-use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
-use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::the_command_own_line;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    HowItHolds,
+    TaskHolds,
+    WhyTheTaskWasNotRead,
+};
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    TheCommandOwnLine,
+    the_command_own_line,
+};
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;

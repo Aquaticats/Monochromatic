@@ -21,34 +21,34 @@
 //! ```
 
 /// The `git checkout` table and its recursion row.
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     RECURSE_SUBMODULES as CHECKOUT_RECURSE_SUBMODULES,
     SWITCH_TABLE,
 };
 /// The `git read-tree` table and its recursion row.
-use crate::command_discard::{
+use crate::command::command_discard::{
     READ_TREE_TABLE,
     RECURSE_SUBMODULES as READ_TREE_RECURSE_SUBMODULES,
     is_equals,
     spells_long,
 };
 /// The parse of one command's own option table.
-use crate::command_options::parse_options;
+use crate::command::command_options::parse_options;
 /// The question one tokenized region answers about `--recurse-submodules`.
-use crate::command_options_query::recurse_submodules;
+use crate::command::command_options_query::recurse_submodules;
 /// The shapes the tokenizer answers with.
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     ParsedOptions,
 };
 /// The `git reset` table and its recursion row.
-use crate::command_reset::{
+use crate::command::command_reset::{
     RECURSE_SUBMODULES as RESET_RECURSE_SUBMODULES,
     RESET_TABLE,
 };
 /// The forms the policy guards.
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsString;
 
 /// What:

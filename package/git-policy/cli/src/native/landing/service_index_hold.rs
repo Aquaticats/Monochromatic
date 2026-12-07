@@ -18,11 +18,11 @@
 //! await lock.releaseWith(builtIndex) // rename(built, index); unlink(lock)
 //! ```
 
-use crate::service_index_ownership::{
+use crate::landing::service_index_ownership::{
     Ownership,
     note_unsettled,
 };
-use crate::service_index_same::same_index;
+use crate::landing::service_index_same::same_index;
 use std::path::{
     Path,
     PathBuf,
@@ -297,17 +297,19 @@ impl IndexLock {
         //  installs nothing, as a rename that fails does.
         if built.exists() && !same_index(built, &self.index) {
             if !flushed {
-                let synced: std::io::Result<()> = if crate::service_fault::fails("sync-built-index")
-                {
-                    Err(std::io::Error::other(
-                        "the flush of the new index was made to fail by a control",
-                    ))
-                } else {
-                    match std::fs::File::open(built) {
-                        Ok(file) => crate::service_durable::flush_index(&file, "built-index"),
-                        Err(error) => Err(error),
-                    }
-                };
+                let synced: std::io::Result<()> =
+                    if crate::service::service_fault::fails("sync-built-index") {
+                        Err(std::io::Error::other(
+                            "the flush of the new index was made to fail by a control",
+                        ))
+                    } else {
+                        match std::fs::File::open(built) {
+                            Ok(file) => {
+                                crate::landing::service_durable::flush_index(&file, "built-index")
+                            }
+                            Err(error) => Err(error),
+                        }
+                    };
                 if let Err(error) = synced {
                     crate::service_error!(
                         "the new index {} could not be flushed to the disk ({error}), so the index was not replaced",
@@ -322,7 +324,9 @@ impl IndexLock {
         //  in what follows leaves it for the restart, because an installed index must never be left unlocked and replayable.
         self.armed = false;
         let durable: std::io::Result<()> = match self.index.parent() {
-            Some(directory) => crate::service_durable::flush_directory(directory, "index-dir"),
+            Some(directory) => {
+                crate::landing::service_durable::flush_directory(directory, "index-dir")
+            }
             None => Ok(()),
         };
         // The record is made only when the directory was made durable.

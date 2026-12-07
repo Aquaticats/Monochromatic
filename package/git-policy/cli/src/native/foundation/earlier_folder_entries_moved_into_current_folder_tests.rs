@@ -2,13 +2,13 @@
 //! each in its own disposable folder.
 
 use super::*;
-use crate::earlier_log_lines_added_to_current_log::NeverStopped;
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::foundation::earlier_log_lines_added_to_current_log::NeverStopped;
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-folder-fold", name);
+    return crate::testing::test_support::fixture_with_prefix("native-folder-fold", name);
 }
 
 /// A stop that ends the fold when it has been told of `limit` steps,

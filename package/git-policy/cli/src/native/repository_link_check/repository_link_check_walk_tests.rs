@@ -2,9 +2,9 @@
 //! the answers of the check itself are in the shared table (`repository_link_shared_table_tests.rs`).
 
 use super::*;
-use crate::repository_link_answer::AnswerKind;
-use crate::repository_link_identity::LinkPhase;
-use crate::repository_link_probe::EntryKind;
+use crate::repository_link_check::repository_link_answer::AnswerKind;
+use crate::repository_link_check::repository_link_identity::LinkPhase;
+use crate::repository_link_check::repository_link_probe::EntryKind;
 use std::path::{
     Path,
     PathBuf,

@@ -48,7 +48,7 @@
 /// ```ts
 /// import { splitIdentity, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     split_identity,
 };
@@ -66,7 +66,7 @@ use crate::holder_identity_parts_and_the_readers_own_facts::{
 /// ```ts
 /// import { notePath, readNote, ServerProcess, theBootANoteNames } from './service_server_pid_note_of_an_instance.js';
 /// ```
-use crate::service_server_pid_note_of_an_instance::{
+use crate::service::service_server_pid_note_of_an_instance::{
     ServerProcess,
     TheBootANoteNames,
     path as pid_note,
@@ -100,7 +100,7 @@ use std::path::Path;
 /// import { PinnedMember, Pinned, Delivered } from './process/member_signalled_through_its_pidfd.js';
 /// ```
 #[cfg(target_os = "linux")]
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
@@ -117,7 +117,7 @@ use crate::member_signalled_through_its_pidfd::{
 /// import type { TreeMember } from './process/process_tree.js';
 /// ```
 #[cfg(target_os = "linux")]
-use crate::process_tree::TreeMember;
+use crate::process::process_tree::TreeMember;
 
 /// What:
 ///  What ending one service came to.
@@ -339,7 +339,7 @@ fn member_of_a_note(service: &ServerProcess) -> Option<TreeMember> {
     let parts: HolderParts<'_> = split_identity(service.identity.as_str());
     let tick: &str = parts
         .birth
-        .strip_prefix(crate::process_identity::LINUX_IDENTITY_PREFIX)?;
+        .strip_prefix(crate::process::process_identity::LINUX_IDENTITY_PREFIX)?;
     // What: `parse().ok()?` reads the tick, or gives up on digits that are not a number; `Some(...)` wraps the member.
     // Why: a descriptor is made for a number and a tick, and a tick that is not one names no process.
     //

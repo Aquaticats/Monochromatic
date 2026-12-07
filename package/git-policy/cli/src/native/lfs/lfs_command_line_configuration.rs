@@ -18,7 +18,7 @@
 //!  and every collaborator of the remote that got the pointer cannot fetch its content.
 
 /// The invocation's environment values.
-use crate::child_environment::environment_value;
+use crate::invocation::child_environment::environment_value;
 /// Owned OS text for the variables and their values,
 /// and borrowed OS text for the three spellings of a path option.
 use std::ffi::{
@@ -76,8 +76,10 @@ pub fn config_env_pair(
     if variable.is_empty() {
         return None;
     }
-    let value: OsString =
-        crate::child_environment::environment_value_by_name_bytes(environment, variable)?;
+    let value: OsString = crate::invocation::child_environment::environment_value_by_name_bytes(
+        environment,
+        variable,
+    )?;
     // SAFETY: the slice starts at the parameter's own start and ends right before an ASCII `=`,
     //  so both are code point boundaries of the encoded string the bytes came from.
     let key: OsString =

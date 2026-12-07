@@ -70,7 +70,7 @@ The work is a reading and a set of briefs: `keep/briefs.json`, three briefs, and
    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6845`,
    "A commit whose admission record cannot be written is refused, and the refusal names the cause"),
    and its brief is
-   a prompt file in the runs' scratch tree, which no longer stands
+   a prompt file in the runs' scratch tree, which still stood there (measured 2026-12-07T16:18:10-05:00)
    (written 2026-12-02T18:08), whose branch is unmerged and whose two earlier runs ended `model-error`.
    The journal half is already on `main` since `b41dfd629e`
    (`package/git-policy/cli/src/native/service/service_server_landing_one_group.rs:119-123`).

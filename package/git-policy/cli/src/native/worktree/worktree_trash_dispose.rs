@@ -40,18 +40,18 @@
 //! emptyTrash(item); // the service's handler, and the reason a trash stays
 //! ```
 
-use crate::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
-use crate::parallel_budget::HostResources;
-use crate::service_work::Verdict;
-pub use crate::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
-use crate::work_item::WorkItem;
-use crate::worktree_trash_entries::{
+use crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
+use crate::foundation::parallel_budget::HostResources;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+pub use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
+use crate::worktree::worktree_trash_entries::{
     EntryRemoval,
     remove_entries,
     remove_entries_awaiting,
 };
-use crate::worktree_trash_manifest::TrashManifest;
-use crate::worktree_trash_remove::remove_tree_beneath;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use std::fs::File;
 use std::path::{
     Path,
@@ -61,14 +61,14 @@ use std::sync::Arc;
 
 /// What the emptying does once the entries are gone,
 /// re-exported by this file so its two faces name it here.
-pub(crate) use crate::worktree_trash_dispose_after_the_entries::settle_trash_removal;
+pub(crate) use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;
 /// The reason a trash the emptying leaves gives for every step it would not take,
 /// re-exported by this file so every caller names it here.
-pub use crate::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
+pub use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
 /// The directories one emptying holds open,
 /// and the proof that the trash is the one the snapshot made,
 /// re-exported by this file so its two faces name them here.
-pub(crate) use crate::worktree_trash_dispose_the_trash_held_open::{
+pub(crate) use crate::worktree::worktree_trash_dispose_the_trash_held_open::{
     ATrashToOpen,
     HeldTrash,
     prepare_trash_removal,

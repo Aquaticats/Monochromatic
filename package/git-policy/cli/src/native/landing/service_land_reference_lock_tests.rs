@@ -22,9 +22,9 @@ use super::{
     wait_out_the_reference_locks,
 };
 /// A judgement that takes any lock as old enough and plants the processes it judges.
-use crate::stale_ref_lock_killed_git::judge;
+use crate::lock::stale_ref_lock_killed_git::judge;
 /// Its own disposable directory.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -104,7 +104,7 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
     std::fs::write(&lock, "").expect("the lock");
     // The scan of the real judge ignores this process, so the holder is a child of this control, and the judge is told
     //  to look at that child alone.
-    let mut holder: std::process::Child = crate::test_support::spawn_owned(
+    let mut holder: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec 3<>\"$1\"; exec sleep 120")
@@ -128,7 +128,7 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
         );
         std::thread::sleep(Duration::from_millis(20));
     }
-    let seeing: crate::stale_ref_locks::Judge = crate::stale_ref_locks::Judge {
+    let seeing: crate::lock::stale_ref_locks::Judge = crate::lock::stale_ref_locks::Judge {
         scan_scope: Some(vec![holder_pid]),
         ..judge()
     };
@@ -212,7 +212,7 @@ fn a_young_lock_is_looked_at_again_until_the_deadline_and_then_named() {
     let began: Instant = Instant::now();
     let outcome: Waiting = wait_out_the_reference_locks(
         std::slice::from_ref(&git_dir),
-        &crate::stale_ref_locks::Judge::here(),
+        &crate::lock::stale_ref_locks::Judge::here(),
         began + Duration::from_millis(60),
     );
     assert!(

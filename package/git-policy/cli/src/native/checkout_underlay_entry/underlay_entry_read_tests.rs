@@ -26,7 +26,7 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

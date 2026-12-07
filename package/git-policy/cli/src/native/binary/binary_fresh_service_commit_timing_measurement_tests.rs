@@ -36,8 +36,8 @@ use super::support::{
     wait_for_the_service_to_end,
     wrapper_first_path,
 };
-use git_policy_cli::commit_timing::TIMING_FILE;
-use git_policy_cli::config_file::CONFIG_FILE_NAME;
+use git_policy_cli::commit::commit_timing::TIMING_FILE;
+use git_policy_cli::config::config_file::CONFIG_FILE_NAME;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 use git_policy_cli::landing::service_index_staging::STAGED_INFIX;
 use std::path::{
@@ -255,7 +255,10 @@ fn number(
 /// in the order the services wrote them.
 fn answered_lines(log: &Path) -> Vec<String> {
     let text: String = std::fs::read_to_string(log).unwrap_or_default();
-    let prefix: String = format!("{}answered ", git_policy_cli::service_timing::LOG_PREFIX);
+    let prefix: String = format!(
+        "{}answered ",
+        git_policy_cli::service::service_timing::LOG_PREFIX
+    );
     return text
         .lines()
         .filter(|line| {
@@ -506,7 +509,10 @@ fn program_start_ms(
 ) -> Option<u128> {
     let text: String = std::fs::read_to_string(log).unwrap_or_default();
     let stamps = |word: &str| -> Vec<u128> {
-        let prefix: String = format!("{}{word}", git_policy_cli::service_timing::LOG_PREFIX);
+        let prefix: String = format!(
+            "{}{word}",
+            git_policy_cli::service::service_timing::LOG_PREFIX
+        );
         return text
             .lines()
             .filter(|line| {

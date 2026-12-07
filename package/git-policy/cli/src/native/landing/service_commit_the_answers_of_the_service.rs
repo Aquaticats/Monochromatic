@@ -22,39 +22,39 @@
 //! const said: WhatTheServiceSaid = theAnswerOfTheService(answer)?;
 //! ```
 
-use crate::commit_timing::CommitTiming;
-use crate::commit_transaction::{
+use crate::commit::commit_timing::CommitTiming;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
 };
-use crate::service_client::Submitted;
-use crate::service_commit_after_a_moved_branch::{
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
+use crate::landing::service_commit_after_a_moved_branch::{
     MovedBranch,
     after_a_moved_branch,
 };
-use crate::service_commit_attempt_values::TheAttempt;
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
-use crate::service_commit_rebuild_ceiling::{
+use crate::landing::service_commit_attempt_values::TheAttempt;
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_commit_rebuild_ceiling::{
     AfterAPrepareAgain,
     after_a_prepare_again,
 };
-use crate::service_landed_aftermath::{
+use crate::landing::service_landed_aftermath::{
     LandedAftermath,
     ServiceCommit,
     the_landed_commit,
 };
-use crate::service_messages::ClientFailure;
-use crate::service_prepare::{
+use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_prepare::{
     HandedBackTree,
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::CommitRequest;
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
-};
+use crate::service::service_client::Submitted;
+use crate::service::service_protocol::CommitRequest;
 use std::io::Write;
 use std::time::Instant;
 
@@ -196,7 +196,7 @@ pub(crate) fn the_answer_of_the_service(
             let _written = writeln!(
                 notes,
                 "{}: {words}",
-                crate::wrapper_names_old_and_new::PROGRAM.current
+                crate::foundation::wrapper_names_old_and_new::PROGRAM.current
             );
             Ok(WhatTheServiceSaid::Landed(Box::new(ServiceCommit {
                 result: TransactionResult {
@@ -260,8 +260,8 @@ pub(crate) fn the_answer_of_the_service(
             Ok(WhatTheServiceSaid::Rebuild)
         }
         Err(failure) => {
-            let failed: crate::service_commit_after_a_failure::FailedAttempt<'_> =
-                crate::service_commit_after_a_failure::FailedAttempt {
+            let failed: crate::landing::service_commit_after_a_failure::FailedAttempt<'_> =
+                crate::landing::service_commit_after_a_failure::FailedAttempt {
                     failure,
                     sent,
                     events: ready.events.as_slice(),
@@ -280,7 +280,9 @@ pub(crate) fn the_answer_of_the_service(
                     request_id: values.id.as_str(),
                     config: &values.config,
                 };
-            return match crate::service_commit_after_a_failure::answer_after_a_failure(failed) {
+            return match crate::landing::service_commit_after_a_failure::answer_after_a_failure(
+                failed,
+            ) {
                 Ok(commit) => Ok(WhatTheServiceSaid::Landed(Box::new(commit))),
                 Err(stop) => Err(stop),
             };
