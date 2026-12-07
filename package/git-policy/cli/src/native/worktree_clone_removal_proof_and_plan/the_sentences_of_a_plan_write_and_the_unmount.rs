@@ -62,7 +62,8 @@ pub(super) fn the_plan_write_that_failed_sentence(
     // ```
     let (the_slot, cancelled): (String, String) = match slot {
         Some(named) => {
-            let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(Path::new(named));
+            let quoted_slot: String =
+                crate::lock::stale_ref_lock_message::shell_quote(Path::new(named));
             (
                 format!(" `{named}`"),
                 format!(
