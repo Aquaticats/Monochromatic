@@ -47,11 +47,12 @@ use std::time::Duration;
 /// the entry writes,
 /// and one name per policy the pass evaluates,
 /// per lifecycle point.
-/// The registry holds ten policies (`policy_registry.rs`),
-/// one commit evaluates them at its pre-forward point and again at its post-commit gate,
-/// so thirty names at most,
+/// The registry holds eleven rows (`policy_registry.rs`),
+/// each declaring the lifecycle points it runs at (`policy_trigger.rs`):
+/// a commit names all eleven at its pre-forward point and the four content policies again at its post-commit gate,
+/// so fifteen policy names at most,
 /// and the work above adds fewer than ten;
-/// 64 is the next power of two above that,
+/// 64 is a power of two above both,
 /// and the record names how many names went unlisted,
 /// so a longer run is counted,
 /// not lost silently.

@@ -164,6 +164,71 @@ pub(crate) fn a_deferred_save_finding(
 }
 
 /// What:
+///  The clause a line opens with, naming what stood in this checkout:
+///  a lock another program holds, or the merge another command left open.
+/// Why:
+///   The two are different things to end,
+///  and a line that named the index lock for both sent a person to remove a lock that is not there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whatStoodInTheWay = (lock, open) => open === undefined ? `another program holds this repository's index (${lock})` : `${theMergeThatIsOpen(open)} has not concluded`;
+/// ```
+fn what_stood_in_the_way(
+    lock: &Path,
+    open: Option<&AnOpenMerge>,
+) -> String {
+    // What: `let ... else` binds the value inside an `Option` and returns from the other arm when there is none;
+    //       `None` here is the state a lock holds, which is what these lines named before an open merge could hold them too.
+    // Why:  one clause is built in one place, so the two lines that need it cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const merge = open; if (merge === undefined) return `another program holds this repository's index (${lock})`;
+    // ```
+    let Some(merge) = open else {
+        return format!(
+            "another program holds this repository's index ({})",
+            lock.display()
+        );
+    };
+    return format!("{} has not concluded", the_merge_that_is_open(merge));
+}
+
+/// What:
+///  The clause that says when the next command can put the person's own bytes back.
+/// Why:
+///  The bytes wait for whatever stood in the checkout: the lock's release, or the open merge's end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whenTheBytesComeBack = (open) => open === undefined ? 'once that lock is free' : 'once that merge has ended';
+/// ```
+fn when_the_bytes_come_back(open: Option<&AnOpenMerge>) -> &'static str {
+    if open.is_some() {
+        return "once that merge has ended";
+    }
+    return "once that lock is free";
+}
+
+/// What:
+///  The sentence that says how a person ends what stood in the checkout.
+/// Why:
+///  A lock is cleared by removing the file and an open merge by concluding or aborting it,
+///  and neither instruction works for the other state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const howAPersonEndsIt = (open) => open === undefined ? 'If no program is using this repository, removing that lock lets a command run.' : 'Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.';
+/// ```
+fn how_a_person_ends_it(open: Option<&AnOpenMerge>) -> &'static str {
+    if open.is_some() {
+        return "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.";
+    }
+    return "If no program is using this repository, removing that lock lets a command run.";
+}
+
+/// What:
 ///  The line for a merge that is saved on a side ref because a merge another command left open in this checkout has not
 ///  concluded.
 /// Why:
@@ -196,8 +261,11 @@ pub(crate) fn a_save_behind_an_open_merge(
         "monochromatic-git-policy-cli: git merge {reference}: {held} has not concluded, so this merge is saved on {side_ref} and this \
          command exits 0. The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in \
          this worktree lands this merge and the side reference goes if that merge is aborted. If that merge is concluded, the next \
-         git command here merges the branch you typed again on the head it made, and the side reference goes; if what you typed \
-         would conflict there, it keeps this merge on {side_ref} and names that reference.\n",
+         git command here merges the branch you typed again on the head it made, and the side reference goes where that merge can \
+         be made again; where it cannot (what you typed would conflict there, names nothing any more, or is already in the head it \
+         made, would only fast-forward, your own bytes stand at a path it writes, the saved commit is signed or cannot be read, or \
+         another program holds the index; or another reason the command finds), it keeps this merge on {side_ref} and names that \
+         reference.\n",
         held = the_merge_that_is_open(open),
         where = bytes.where_your_bytes_are()
     );
@@ -213,6 +281,10 @@ pub(crate) fn a_save_behind_an_open_merge(
 /// the person's own bytes are kept on the capture's ref,
 /// and the next command puts them back,
 /// which is what the line says instead of claiming nothing changed.
+///  It names what held the checkout,
+///  a lock or the merge another command left open,
+/// because the two are different things to end,
+///  and neither part of the save stands in this ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,16 +293,18 @@ pub(crate) fn a_save_behind_an_open_merge(
 pub(crate) fn a_merge_that_could_not_be_kept(
     reference: &str,
     lock: &Path,
+    open: Option<&AnOpenMerge>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: git merge {reference}: another program holds this repository's index ({lock}), and this merge is \
-         not saved for a later command because its commit could not be kept on a side reference. The branch has not moved and nothing \
-         of the merge is in the checkout. {where} The next git command in this worktree puts your own bytes back once that lock is \
-         free, and the merge is yours to run again then: `git merge {operand_reference}`. If no program is using this repository, removing that \
-         lock lets a command run.\n",
+        "monochromatic-git-policy-cli: git merge {reference}: {stood}, and this merge is not saved for a later command: no side \
+         reference keeps its commit and no record finishes it later. The branch has not moved and nothing of the merge is in the \
+         checkout. {where} The next git command in this worktree puts your own bytes back {waits_for}, and the merge is yours to \
+         run again then: `git merge {operand_reference}`. {ending}\n",
+        stood = what_stood_in_the_way(lock, open),
         where = bytes.where_your_bytes_are(),
-        lock = lock.display(),
+        waits_for = when_the_bytes_come_back(open),
+        ending = how_a_person_ends_it(open),
         operand_reference = crate::shell_quote::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
@@ -242,6 +316,9 @@ pub(crate) fn a_merge_that_could_not_be_kept(
 ///   The ref names the commit and nothing removes it,
 /// so the person is told how to land the merge with it or to drop it,
 /// and the next command puts their own bytes back from the record this command kept.
+///  It names what held the checkout,
+///  a lock or the merge another command left open,
+///  so no line offers the removal of a lock that is not there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,16 +329,19 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
     lock: &Path,
     side_ref: &str,
     merge_oid: &str,
+    open: Option<&AnOpenMerge>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: git merge {reference}: another program holds this repository's index ({lock}), and the record that \
-         would finish this merge later could not be written. The branch has not moved and nothing of the merge is in the checkout. \
-         {where} Its commit is kept on {side_ref}, which nothing removes: `git merge {merge_oid}` lands it once that lock is free, or \
+        "monochromatic-git-policy-cli: git merge {reference}: {stood}, and the record that would finish this merge later could not be \
+         written. The branch has not moved and nothing of the merge is in the checkout. \
+         {where} Its commit is kept on {side_ref}, which nothing removes: `git merge {merge_oid}` lands it {waits_for}, or \
          `git update-ref -d {operand_side_ref}` drops it once you have decided. The next git command in this worktree puts your own bytes back. \
-         If no program is using this repository, removing that lock lets a command run.\n",
+         {ending}\n",
+        stood = what_stood_in_the_way(lock, open),
         where = bytes.where_your_bytes_are(),
-        lock = lock.display(),
+        waits_for = when_the_bytes_come_back(open),
+        ending = how_a_person_ends_it(open),
         operand_side_ref = crate::shell_quote::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }

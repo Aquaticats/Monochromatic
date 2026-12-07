@@ -113,8 +113,9 @@ pub(crate) fn worded(
         "The backup push of branch {branch} failed for commit {shown}, so that commit exists only on this computer for now. \
          It is saved in this repository and nothing was lost.\n{detail}\n\
          Fix what Git names, then run `git push`. If it says the remote has commits you do not have, run `git pull` first. \
-         The commit service runs with the environment of the command that started it, not your terminal's, so a push \
-         that works in your terminal can fail here when it needs a variable only your terminal has; stop the service with \
+         The commit service keeps the environment of the command that started it, so a variable set in your terminal after \
+         that command never reaches it, and a push that works in your terminal can fail here when it needs such a variable; \
+         stop the service with \
          `{STOP_THE_SERVICE_COMMAND}`, set that variable for the command that starts the service, and the next commit \
          starts a service that has it.\n{PUSH_FAILED_NOTE}"
     );

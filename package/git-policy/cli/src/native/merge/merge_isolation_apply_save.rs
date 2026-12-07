@@ -355,6 +355,18 @@ pub(crate) fn save_for_a_later_finish(
         the_paths_were_cleared,
         kept_on: kept,
     };
+    // What: the merge another command left open, when that and not a lock is what held this checkout;
+    //       `None` is the lock's arm.
+    // Why:  every line this function prints names what held the checkout, and an open merge is no lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const open = hold.kind === 'an-open-merge' ? hold.open : undefined;
+    // ```
+    let open: Option<&AnOpenMerge> = match hold {
+        WhatHeldTheCheckout::AnOpenMerge(merge) => Some(merge),
+        WhatHeldTheCheckout::TheIndexLock(_) => None,
+    };
     // What: whether the merge is saved because a merge another command left open stood in this checkout.
     // Why:  that is the one save whose merge the next command may make again on a branch that moved, so the name the
     //       person typed is kept for it and for no other.
@@ -363,7 +375,7 @@ pub(crate) fn save_for_a_later_finish(
     // ```ts
     // const anOpenMergeStood = hold.kind === 'an-open-merge';
     // ```
-    let an_open_merge_stood: bool = matches!(hold, WhatHeldTheCheckout::AnOpenMerge(_));
+    let an_open_merge_stood: bool = open.is_some();
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
     if the_branch_moved(session, intent) {
@@ -397,11 +409,21 @@ pub(crate) fn save_for_a_later_finish(
                 )
                 .as_str(),
             );
-            return Ok(the_merge_is_not_saved(reference, lock.as_path(), &bytes));
+            return Ok(the_merge_is_not_saved(
+                reference,
+                lock.as_path(),
+                open,
+                &bytes,
+            ));
         }
     };
     let Some(side_ref) = keep_on_a_side_ref(session, plan.new_oid) else {
-        return Ok(the_merge_is_not_saved(reference, lock.as_path(), &bytes));
+        return Ok(the_merge_is_not_saved(
+            reference,
+            lock.as_path(),
+            open,
+            &bytes,
+        ));
     };
     later.side_ref = Some(side_ref.clone());
     if let Err(error) = write_merge_intent(plan.git_dir, &later) {
@@ -417,6 +439,7 @@ pub(crate) fn save_for_a_later_finish(
                 lock.as_path(),
                 side_ref.as_str(),
                 plan.new_oid,
+                open,
                 &bytes,
             ),
         });
@@ -490,7 +513,7 @@ pub(crate) fn save_behind_an_open_merge(
 }
 
 /// What:
-///  The ending of a merge whose save could not be named,
+///  The ending of a merge whose save could not be made,
 ///  which says what the checkout holds and what the next command does with it.
 /// Why:
 ///   A merge that fails on another program's lock is never a failed merge (`SPEC.md`,
@@ -499,17 +522,18 @@ pub(crate) fn save_behind_an_open_merge(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notSaved = (reference, lock, bytes) => finished(0, aMergeThatCouldNotBeKept(reference, lock, bytes));
+/// const notSaved = (reference, lock, open, bytes) => finished(0, aMergeThatCouldNotBeKept(reference, lock, open, bytes));
 /// ```
 fn the_merge_is_not_saved(
     reference: &str,
     lock: &Path,
+    open: Option<&AnOpenMerge>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> IsolatedMerge {
     return IsolatedMerge::Finished {
         code: 0,
         stdout: String::new(),
-        stderr: a_merge_that_could_not_be_kept(reference, lock, bytes),
+        stderr: a_merge_that_could_not_be_kept(reference, lock, open, bytes),
     };
 }
 
