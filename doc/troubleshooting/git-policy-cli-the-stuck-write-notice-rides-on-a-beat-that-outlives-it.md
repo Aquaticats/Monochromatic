@@ -121,11 +121,12 @@ with a queued message first:
 
 ```rust
 let met: WhatTheWaitMet = tokio::select! {
-    // A queued message comes first, so an answer is never written behind a notice queued after it.
+    // A queued message comes first, so an answer is never written behind a notice queued after it,
+    //  and the beat comes before the note, as it always did.
     biased;
     heard = messages.recv() => WhatTheWaitMet::Message(heard),
-    words = &mut reading, if !answered => WhatTheWaitMet::Note(words),
     () = tokio::time::sleep_until(ends_at) => WhatTheWaitMet::BeatDue,
+    words = &mut reading, if !answered => WhatTheWaitMet::Note(words),
 };
 ```
 
@@ -138,13 +139,26 @@ and each is one of the two halves of the cause:
   3121.3 ms,
   and its turn at 4167.5 ms,
   which is one interval later and past the ceiling);
-- the words go the moment the read answers,
-  and are never held for the beat behind it;
+- the words are written when the read answers,
+  and never held for the beat behind it;
 - the beat is written at its own instant whatever the read is doing,
   because that instant is one arm of the same wait and never an `await` after the read,
   so a read that outlives many intervals never takes the proof of life away.
-  A client whose read answers before its first beat hears those words first,
-  which is proof of life too.
+
+Two things a person already reads are kept as they were,
+because the first interval of a wait is not yet a wait that has mattered:
+
+- the beat is written before the note's words:
+  in that first interval,
+  which has no beat behind it,
+  the words a read answers with before its beat wait for it,
+  so the first line after a request is still its beat;
+- the words that say this commit is inside a write are not written in that first interval at all,
+  and the next interval's ask stands at the first beat,
+  where that notice was always asked.
+  So a write that begins and ends inside the first interval is never announced,
+  and a write that is still running is named by the words its own read then gives,
+  once per write a landing goes through and never twice.
 
 A message the landing queued is still written before any notice that stands after it in the queue,
 and the read is asked once per interval and held until it answers,

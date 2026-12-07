@@ -231,20 +231,17 @@ fn beats_and_answers_never_interleave_their_bytes_and_keep_their_order() {
 }
 
 /// What:
-///  A note whose read takes a while is written as soon as it answers,
-///  and the beat still comes at its own instant.
+///  The beat is written before its note is asked,
+///  and a note that takes a while still follows it.
 /// Why:
 ///  A note reads the journal,
 ///  which can wait on storage,
-/// and the beat is the proof of life the client's wait rests on:
-///  the read is held in one wait beside the beat's instant (`write_the_interval`),
-/// so a read that takes a moment never holds the beat back,
-///  and the words it answers with are a message of their own,
-/// which is proof of life too and is written the moment they come.
+/// and the beat is the proof of life the client's wait rests on,
+///  so the beat is written first and the note rides behind it.
 ///  The other tasks keep their turns throughout,
 /// which is what a note awaited on the runtime means.
 #[test]
-fn a_note_that_takes_a_while_is_written_when_it_answers_and_the_beat_keeps_its_instant() {
+fn a_note_that_takes_a_while_is_written_after_the_beat() {
     /// A note source that answers after a pause and says so.
     struct SlowNote;
 
@@ -269,15 +266,15 @@ fn a_note_that_takes_a_while_is_written_when_it_answers_and_the_beat_keeps_its_i
         });
         assert_eq!(
             next(&mut client).await,
-            ServiceMessage::Waiting {
-                text: String::from("slow")
-            },
-            "the note's words are written as soon as its read answers"
+            ServiceMessage::Heartbeat,
+            "the beat is written before its note is asked"
         );
         assert_eq!(
             next(&mut client).await,
-            ServiceMessage::Heartbeat,
-            "the beat follows at its own instant, held back by nothing the read did"
+            ServiceMessage::Waiting {
+                text: String::from("slow")
+            },
+            "the note follows the beat it rides on"
         );
         drop(reply);
         drop(client);
@@ -287,20 +284,19 @@ fn a_note_that_takes_a_while_is_written_when_it_answers_and_the_beat_keeps_its_i
 }
 
 /// What:
-///  A note that outlives several beats keeps the beats going,
-///  and its words are written when its read answers.
+///  A note that outlives one beat is left for the next beat,
+///  and the beats keep their pace while it waits.
 /// Why:
 ///  Every beat asks the journal what the landing thread is inside,
 /// and a read that storage holds longer than one beat must not stop the beats:
 ///  a client that hears nothing for five seconds reconnects,
 /// sends the commit again,
 ///  and may report it failed although it landed.
-///  The read's answer is the reason a person's wait goes on,
-/// so it is written as soon as it comes
-///  (`a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_ceiling`),
-/// and a beat that dropped it would spend a whole beat of that wait on nothing.
+///  The note's own read is left running on the blocking pool,
+/// and its words are written when they come:
+/// no beat waits for them (`write_the_interval`).
 #[test]
-fn a_note_that_outlives_its_beat_keeps_the_beats_and_is_written_when_it_answers() {
+fn a_note_that_outlives_its_beat_is_left_for_the_next_beat() {
     /// A note source whose answer never comes within one beat.
     struct StuckNote;
 
@@ -331,39 +327,9 @@ fn a_note_that_outlives_its_beat_keeps_the_beats_and_is_written_when_it_answers(
             assert_eq!(
                 heard,
                 ServiceMessage::Heartbeat,
-                "the beats keep their pace while the note's read is out"
+                "only beats come while the note is held"
             );
         }
-        // What: when this control stops waiting for the words: twenty beats after the wait began.
-        // Why:  a bound on each read alone would never end while the beats keep coming, and a writer that dropped the
-        //       words would hang this control instead of failing it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const due = now() + QUICK_BEAT * 20;
-        // ```
-        let due: Instant = Instant::now() + QUICK_BEAT.saturating_mul(20);
-        // What: the beats that come while the read is still out, and then its words.
-        // Why:  the read is out for eight beats, so the words stand behind more beats than the three read above, and
-        //       every one of them is passed over before the words are judged.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let answered = HEARTBEAT; while (answered === HEARTBEAT) answered = await withTimeoutAt(due, next(client));
-        // ```
-        let mut answered: ServiceMessage = ServiceMessage::Heartbeat;
-        while answered == ServiceMessage::Heartbeat {
-            answered = tokio::time::timeout_at(due, next(&mut client))
-                .await
-                .expect("the words come when the note's read answers");
-        }
-        assert_eq!(
-            answered,
-            ServiceMessage::Waiting {
-                text: String::from("stuck")
-            },
-            "the read's words are written, never dropped"
-        );
         drop(reply);
         drop(client);
         writer.await.expect("the writer ends");

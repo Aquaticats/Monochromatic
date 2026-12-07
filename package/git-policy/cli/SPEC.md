@@ -15578,8 +15578,11 @@ now inside these bounds:
   and a service that stopped greets nothing,
   which ends the command at that bound.
   Each interval of a client's wait asks for its note as it opens and ends with its beat,
-  the words that note's read answers with are written the moment it answers,
-  and the beat is written at its own instant whatever that read is doing
+  the words that note's read answers with are written when it answers,
+  the beat is written at its own instant whatever that read is doing,
+  and the first interval keeps the order and the sentences a person already read:
+  its beat is written before the note's words,
+  and the words that say this commit is inside a write wait for the next interval's ask
   (`service_reply.rs`,
   `write_the_interval`),
   because that note is a read of the journal through the blocking pool,

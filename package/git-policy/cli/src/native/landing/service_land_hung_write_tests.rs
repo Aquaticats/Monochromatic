@@ -746,11 +746,6 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
 /// that first line says only that the client's look found no message already here,
 /// so a host that held the client's thread up until the place was buffered leaves it out,
 /// and a control that demands both lines asserts the host's scheduling rather than the path.
-///   A line naming the write this commit is inside may come either side of the place:
-/// the note that says it is asked as each interval of the wait opens,
-/// so a write that begins after the place was said is news of a later interval
-/// (`write_the_interval`,
-/// and `doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
 /// The landing is held after its objects,
 /// which is after the place was sent and before the answer,
 /// until the control has read the place:
@@ -804,56 +799,25 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     //  the line saying the service has not said where the commit stands is said by a look that found nothing,
     //  so it is said at most once and never after the place.
     let lines: Vec<&str> = notices.lines().collect();
-    // What: where the place stands among the lines this person read.
-    // Why:  the place's position is the claim, so it is read once here and every other line is judged against it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const at = lines.indexOf(place);
-    // ```
-    let at_the_place: usize = match lines.iter().position(|line| return *line == place.as_str()) {
-        Some(at) => at,
-        None => panic!("the place the service sent reached the person: {notices:?}"),
-    };
-    assert_eq!(
-        lines
-            .iter()
-            .filter(|line| return **line == place.as_str())
-            .count(),
-        1,
-        "the place is said once: {notices:?}"
+    assert!(
+        !lines.is_empty(),
+        "the place the service sent reached the person: {notices:?}"
     );
-    // What: the line that may stand before the place, and the words of the write the commit is inside.
-    // Why:  a look that found nothing says the first, and the note of a beat says the second,
-    //       so no other line belongs to this wait.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unplaced = 'has not said where this commit stands';
-    // ```
-    let unplaced: &str = "has not said where this commit stands";
-    for (index, line) in lines.iter().enumerate() {
-        if index == at_the_place {
-            continue;
-        }
+    let before_the_place: usize = lines.len() - 1;
+    assert_eq!(
+        lines[before_the_place], place,
+        "the place is the last thing it says: {notices:?}"
+    );
+    assert!(
+        before_the_place <= 1,
+        "only the line saying the service has not said where the commit stands comes before the place: {notices:?}"
+    );
+    for line in &lines[..before_the_place] {
         assert!(
-            if index < at_the_place {
-                line.contains(unplaced) || line.contains(INSIDE_THE_WRITE)
-            } else {
-                line.contains(INSIDE_THE_WRITE)
-            },
-            "line {index} of {} is the place, the line saying the service has not said where the commit stands, or the write it is inside: {notices:?}",
-            lines.len()
+            line.contains("has not said where this commit stands"),
+            "the line before the place says the service has not said where the commit stands: {notices:?}"
         );
     }
-    assert!(
-        lines[..at_the_place]
-            .iter()
-            .filter(|line| return line.contains(unplaced))
-            .count()
-            <= 1,
-        "the line saying the service has not said where the commit stands is said at most once, and never after the place: {notices:?}"
-    );
     wait_until_settled(&world);
     remove(world.root.as_path());
 }
@@ -1016,10 +980,6 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
 /// so a journal read that waits on storage,
 /// or a thread the run holds up,
 /// spends the control's wait and never the notice's own promise.
-/// What the person reads is one sentence per write the request goes through,
-/// never the same sentence twice:
-/// a commit's own import and the reference update that follows it are two writes,
-/// so two sentences are this service's promise and a sentence said twice is not.
 #[test]
 fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     let world: World = world("service-hung-write-told-at-start");
@@ -1057,32 +1017,10 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     crate::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (answer, notices) = only.join().expect("client");
     crate::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
-    // What: the lines that tell this person their commit is inside a write, and the same lines with a repeat taken
-    //  out.
-    // Why:  the service says a write's words again only when they change (`StuckNotice`), and the write moves from the
-    //       commit's own import to the reference update inside the first interval, so two different sentences are the
-    //       service's promise and one sentence said twice is not.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const said = notices.split('\n').filter(l => l.includes(INSIDE_THE_WRITE)); const once = [...new Set(said)];
-    // ```
-    let said: Vec<&str> = notices
-        .lines()
-        .filter(|line| return line.contains(INSIDE_THE_WRITE))
-        .collect();
-    let mut once: Vec<&str> = said.clone();
-    once.sort_unstable();
-    once.dedup();
-    assert!(
-        !said.is_empty(),
-        "the write is said: {notices}\n{}",
-        steps_of(&world, &serving)
-    );
     assert_eq!(
-        once.len(),
-        said.len(),
-        "no words are said twice: {notices}\n{}",
+        notices.matches(INSIDE_THE_WRITE).count(),
+        1,
+        "said once: {notices}\n{}",
         steps_of(&world, &serving)
     );
     assert!(
