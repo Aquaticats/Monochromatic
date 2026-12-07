@@ -81,6 +81,20 @@ fn the_text_names_the_branch_the_commit_the_reason_and_the_remedy() {
     assert!(text.contains("saved in this repository"), "{text}");
     assert!(text.contains("`git push`"), "{text}");
     assert!(text.contains("`git pull`"), "{text}");
+    // What: the clause about the service's environment names the moment a variable is too late, not the terminal itself.
+    // Why:  the service inherits the whole environment of the command that started it, so a variable set in the terminal
+    //       before that command does reach it; the copy said "not your terminal's", which sends a person to look for a
+    //       difference that is not there (the second-pass read of 0.6.1-alpha.63, finding N4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('a variable set in your terminal after that command never reaches it');
+    // ```
+    assert!(
+        text.contains("a variable set in your terminal after that command never reaches it")
+            && !text.contains("not your terminal's"),
+        "the environment clause names the moment after which a variable is too late: {text}"
+    );
     assert!(text.ends_with(PUSH_FAILED_NOTE), "{text}");
 }
 

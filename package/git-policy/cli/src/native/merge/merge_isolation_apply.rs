@@ -159,7 +159,8 @@ pub fn apply(
             false,
         );
     }
-    // The merge another command left open outlasted this merge's wait for it: its result is saved beside the checkout.
+    // The merge another command left open outlasted this merge's wait for it, so this merge's result is finished beside the
+    //  checkout: saved on a side ref where a save comes.
     if let Some(open) = plan.an_open_merge {
         return save_behind_an_open_merge(
             session,

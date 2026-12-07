@@ -181,7 +181,8 @@ pub struct Plan<'a> {
     pub carried: Option<&'a Capture>,
     /// The merge another command left open in this checkout,
     /// when its wait ended with that merge still open:
-    /// this merge's result is saved beside the checkout for a later command instead of being applied here.
+    /// this merge's result is finished beside the checkout and saved on a side ref where a save comes,
+    /// so this command applies nothing and a later command applies the saved merge.
     /// Crate-visible because that merge's own record is not part of this library's published surface.
     pub(crate) an_open_merge: Option<&'a AnOpenMerge>,
 }

@@ -56,7 +56,7 @@ fn runs_in_service() -> bool {
 pub fn extend_clause_for(service: bool) -> String {
     if service {
         return format!(
-            "run `{STOP_THE_SERVICE_COMMAND}` and then set `{PUSH_DEADLINE_VARIABLE}={EXAMPLE_SECONDS}` for the command that starts the service, so the next command starts a service with it (a variable set in a terminal never reaches the commit service)",
+            "run `{STOP_THE_SERVICE_COMMAND}` and then set `{PUSH_DEADLINE_VARIABLE}={EXAMPLE_SECONDS}` for the command that starts the service, so the next command starts a service with it (a variable set in a terminal after that command never reaches the commit service)",
         );
     }
     return format!("set {PUSH_DEADLINE_VARIABLE} to allow longer");

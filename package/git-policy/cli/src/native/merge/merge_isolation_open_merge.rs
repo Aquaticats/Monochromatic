@@ -7,7 +7,7 @@
 //!  A merge that is open may conclude by itself,
 //!  and then the merge that waited runs on the head that merge moved the branch to,
 //!  which is the one thing a merge built on the head it found could never do afterwards.
-//!  A merge that outlasts the wait leaves the waiting merge to be saved beside the checkout,
+//!  A merge that outlasts the wait leaves the waiting merge to be finished beside the checkout,
 //!  as a merge that meets a lock another program holds is
 //!  (`SPEC.md`,
 //!  "Merges and commits never fail"),
