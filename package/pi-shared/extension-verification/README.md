@@ -313,8 +313,11 @@ with the slopo re-run that shows no cluster pairing two plugins' fake-host membe
   the four clusters the report of 2026-12-06 paired
   (`e9bc3353c26f`,
   `25408171fbca`,
-  `55452bb92cf6` and `374751ad7603`) are gone from the re-run of 2026-12-06T19:36:47,
+  `55452bb92cf6` and `374751ad7603`) are gone from the re-run of 2026-12-06T19:58:24,
   and no cluster of that report has two plugins' fake-host members as its units.
+  Every other criterion of the issue holds on the tree this round merged too,
+  each answered by a read or a task run the page named below lists,
+  so the round's last commit writes the issue's closing line.
   The four plugin unit tests read this package's host now:
   `agent-settled-notification`'s `test-fixtures.ts`,
   `current-time-context`'s `test-support.ts`,

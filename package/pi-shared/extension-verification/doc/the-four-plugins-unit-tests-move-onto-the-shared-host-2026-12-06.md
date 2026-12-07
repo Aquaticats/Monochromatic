@@ -181,28 +181,38 @@ measured over the `[debug]` per-test lines of each plugin's `test:unit` run.
 
 ## The re-run of 2026-12-06
 
-The run was made once on this branch,
-on the tree of `dd5ad92709`,
-which is the round's work merged with `origin/main` at `1b44f1dc32`.
-Its three steps ran in `systemd-run --user --scope --slice=agent-work.slice`:
+The re-run was made on this branch after its last merge of `origin/main`,
+which is the tree of `c6a5a3e55a`:
+this round's work merged with main at `1b44f1dc32`,
+and then with the round that made `openai-fast` state `refused`
+(main at `6683d6adf2`).
+Its steps ran in `systemd-run --user --scope --slice=agent-work.slice`:
 
 ```text
-mise run slopo:index     2026-12-06T19:18:51-05:00 to 19:19:16   exit 0   25 s
-mise run slopo:embed     2026-12-06T19:19:20-05:00 to 19:23:56   exit 0  276 s
-mise run slopo:analyze   2026-12-06T19:23:59-05:00 to 19:36:48   exit 0  769 s
+mise run slopo:index     2026-12-06T19:46:15-05:00 to 19:46:22   exit 0    7 s
+mise run slopo:embed     2026-12-06T19:46:26-05:00 to 19:46:34   exit 0    8 s
+mise run slopo:analyze   2026-12-06T19:46:38-05:00 to 19:58:24   exit 0  706 s
 ```
 
-The first `index` of the run exited 1 in four seconds:
-the worktree's copy of `.slopo.local.dir/` had been removed before the run,
-and `slopo` does not make its own report folder
-(`OperationalError: unable to open database file`).
-The folder was made and the next `index` exited 0.
-Neither of those first two logs is the run's measurement;
-the three steps above are.
+Those two short steps are what a rebuilt index costs after the first:
+the run before this one,
+on the tree of `dd5ad92709`
+(main at `1b44f1dc32` only),
+built the index from cold and embedded all of it
+(`2026-12-06T19:18:51-05:00` to `19:36:48`,
+`index` 25 s,
+`embed` 276 s,
+`analyze` 769 s),
+and this one then took only the seven code units the `openai-fast` round added
+(`Indexed 7 code units from 1 files (12193 unchanged, 0 removed)`,
+`Embedded 7/7 code units`).
+Both runs answered the same three numbers.
 
-The run indexed `61072` code units over `12193` files,
-embedded `58788` of them (the count that carry a body),
-and answered:
+The index it reports over holds `61079` code units from `12194` files
+(`select count(*)` against the run's `.slopo.local.dir/index.db`),
+which is the first run's `61072` from `12193` files
+plus the `7` the `openai-fast` round added,
+and the report holds:
 
 ```text
 Ignored 11 previously reviewed clusters.
@@ -211,6 +221,19 @@ Ignored 11 previously reviewed clusters.
 
 The report of 2026-12-06T17:54:28 it is compared with held `2620` clusters,
 `9124` units and the same `3574` exact copies.
+
+The report's `index.md`,
+and the two scripts that read it,
+are the round's `keep/slopo-report-index.md`,
+`keep/scan-clusters.ts` and `keep/scan-two-plugins.ts`;
+the analyse's own log is `keep/slopo-analyze-after-merge-6683d6adf2.log`.
+
+The commit that adds this page is Markdown alone,
+and the index holds no Markdown file at all
+(`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`),
+so it cannot change the report.
+The round ran `mise run slopo:analyze` once more after that commit anyway,
+and its log is `keep/slopo-analyze-final-after-last-commit.log`.
 
 ### The four hashes are gone
 
@@ -335,20 +358,98 @@ No plugin's manifest changed:
 all four already named this package as a dependency,
 and neither this package's manifest nor the lockfile moved.
 
-## Which line of issue 621 stands
+## Every line of issue 621, and what holds it
 
-The eighth criterion holds on this branch by the re-run:
-the four clusters are gone,
-and no cluster of the new report has two plugins' fake-host members as units.
+Each criterion is quoted from the issue as GitHub holds it,
+and each is answered by a read or a run on this tree,
+after the merge of main at `6683d6adf2`.
 
-A closing line needs every other line to hold on `main` too,
-and line 3 does not:
-the round merged as `ae52ac700f` found lines 6 and 7 holding and line 3 holding
-for every plugin but `openai-fast`,
-whose `verify:extension` task runs a source unit test rather than this runner
-and whose README records no decision on unexpected registrations.
-That round took a round of its own,
-and no commit of this round writes a closing line for issue 621.
+1. "The chosen option is recorded here,
+   including the home package if option 1 is chosen."
+   The issue's own comment of 2026-12-01 records option 1,
+   "One shared host",
+   with its home `package/pi-shared`,
+   and the decision document of that day quotes the chosen options' whole text.
+   Holds.
+2. "`pi-plugin/search-fetch`'s verification task installs its throwaway `HOME` through a disposable and restores it."
+   `package/search-fetch/pi-plugin/src/mise.verify-extension.ts:57` states `processState: 'home-restored'`,
+   and the runner's `installProcessState` makes the folder and puts back the `HOME` it found through `[Symbol.dispose]`
+   (`src/the-process-state-a-verification-changes.ts`).
+   Its `verify:extension` exits 0.
+   Holds.
+3. "Every plugin's verification rejects unexpected registrations,
+   or the decision to allow them is recorded per plugin with a reason."
+   Eighteen verifications call the runner:
+   seventeen state `unexpectedRegistrations: 'refused'`,
+   and `advisor` states `'accepted'` with the reason beside the value,
+   naming the case in its own `extension.unit.test.ts` that refuses one.
+   The two plugin folders with no `verify:extension` task,
+   `auto-mode` and `refresh-before-load`,
+   each record in their own README why they have none.
+   Holds.
+4. "The handler lookup requires exactly one handler per expected event in every plugin."
+   A plugin reads a handler through `handlerFor()`,
+   which refuses an event carrying none or more than one;
+   the two verifications that read a count instead
+   (`ask-user-question` and `goal`) compare `handlersFor().length` against
+   exactly one and against their own expected counts.
+   Holds.
+5. "`registerProvider` recording is one behaviour:
+   a provider object contributes its `id`,
+   not the literal `'complete-provider'` and not `String(provider)`."
+   The host records `providerIdentity(providerOrName)`,
+   a name as itself and an object under its own `id`
+   (`src/the-members-that-register-something.ts`,
+   `src/policy.ts`),
+   and no plugin states a rendering:
+   `complete-provider`,
+   `COMPLETE_PROVIDER_MARKER` and `String(provider)` appear in no plugin's verification.
+   Holds.
+6. "`getThinkingLevel` has one documented default across the harnesses,
+   or the difference is a parameter with a stated reason."
+   `policy.ts` documents `'off'` as the default and `thinkingLevel` as the one field a caller states;
+   all eighteen verifications state `'off'`,
+   each with a sentence beside it on what its extension does with the level.
+   Holds.
+7. "If option 1 is chosen:
+   the shared harness has a README,
+   tests covering each opt-in surface,
+   zero lint errors,
+   and all twelve verification tasks pass through `mise run //package/pi-plugin/<name>:verify` (or each package's equivalent task)."
+   The README is `package/pi-shared/extension-verification/README.md`,
+   the nine test suites name a case for every opt-in surface,
+   `lint` reports `Found 0 warnings and 0 errors.`,
+   and every one of the twenty `verify:extension` tasks in
+   `package/pi-plugin` and `package/search-fetch/pi-plugin` exits 0
+   (eighteen of them through this runner,
+   and the two plugin folders with none are the two line 3 names).
+   Holds.
+8. "A re-run of `mise run slopo:analyze` reports no cluster whose units are two plugins' fake-host members."
+   The re-run above holds:
+   the four hashes of 2026-12-06 are gone,
+   and none of the report's `2611` clusters pairs two plugins' fake-host members.
+   Holds.
+
+Every line holds on this tree,
+so this round's last commit writes a closing line for issue 621.
+
+## One install state this round had to make
+
+`openai-fast`'s `package.json` gained this package as a dependency in the round main at `6683d6adf2` merged,
+and this worktree's `node_modules` was made before that,
+so its `verify:extension` first failed with
+`ERR_MODULE_NOT_FOUND: Cannot find package '@monochromatic-dev/pi-shared-extension-verification'`
+(the log is `keep/line7-verify-openai-fast.log`).
+A `pnpm install` is not a run's to make in a worktree,
+so the round made the one workspace link pnpm would have made
+(`package/pi-plugin/openai-fast/node_modules/@monochromatic-dev/pi-shared-extension-verification`),
+the way the round that merged that change made its own,
+and the task then exited 0
+(`keep/line7-verify-openai-fast-second-run-link-made.log`).
+Nothing tracked changed,
+and the lockfile already held the entry
+(`pnpm-lock.yaml`,
+`3` added lines in that merge).
 
 ## What this round did not verify
 
@@ -371,17 +472,17 @@ and no commit of this round writes a closing line for issue 621.
   that legitimately cast a partial object (a context,
   an event),
   and this round did not make one.
-- The two `lint` runs of `current-time-context` were made once each:
+- The full `lint` of `current-time-context` ran twice:
   the first exited 1 on one finding,
   `typescript(no-import-type-side-effects)`,
   and the second exited 0 after the fix.
-- Line 1,
-  2,
-  4,
-  5,
-  6 and 7 of the issue are the records of the rounds that merged before this one;
-  this round read their pages and re-measured none of them.
-- The analyze ran on the tree of `dd5ad92709`;
-  a later Markdown-only commit cannot change it,
-  because the index holds no `.md` file at all
+  Every other lint run of the round was made once.
+- Lines 1 to 7 were answered here by a read of the file each rests on and by running the task it names,
+  not by re-running the earlier rounds' own controls:
+  no planted removal was made in another plugin's tree,
+  and the earlier rounds' logs were not re-read for their red cases.
+- The analyze ran on the tree of `c6a5a3e55a`,
+  and the run made after this page's commit reads the same index;
+  the index holds no `.md` file at all,
+  so no Markdown commit can move its numbers
   (`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`).
