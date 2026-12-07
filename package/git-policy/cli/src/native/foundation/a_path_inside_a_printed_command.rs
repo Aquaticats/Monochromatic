@@ -37,7 +37,7 @@ use std::path::Path;
 /// ```ts
 /// function asAShellWord(path: Path): string;
 /// ```
-pub fn as_a_shell_word(path: &Path) -> String {
+pub(crate) fn as_a_shell_word(path: &Path) -> String {
     // What: the path's bytes as the filesystem holds them, which is what the quoter reads.
     // Why:  `display()` would replace a byte that is not UTF-8 with U+FFFD, which is another path.
     //

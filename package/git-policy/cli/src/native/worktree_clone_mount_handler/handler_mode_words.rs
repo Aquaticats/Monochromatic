@@ -173,7 +173,7 @@ pub fn usage() -> String {
 /// ```ts
 /// const command = `${ROOT_MODE_INSTALL_PATH} ${root_modes_name()} record-checkout --checkout ${asAShellWord(checkout)}`;
 /// ```
-pub fn the_words_to_record(checkout: &std::path::Path) -> String {
+pub(crate) fn the_words_to_record(checkout: &std::path::Path) -> String {
     // What: the checkout as the one word a shell reads back, which is what the run records.
     // Why:  the operand is the one part of the command that comes from a file rather than from this build.
     //
