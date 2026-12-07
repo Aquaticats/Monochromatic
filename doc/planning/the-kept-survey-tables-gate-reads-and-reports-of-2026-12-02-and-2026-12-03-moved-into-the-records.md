@@ -17,7 +17,7 @@ and what it could not do are below.
 
 ## The folder, as it was found and as it stands
 
-`ls /home/user/temp/agent/kept-survey-tables-2026-12-02/ | wc --lines` printed 60
+`ls | wc --lines` over the folder printed 60
 when this run read the folder,
 and 69 when it read it again before its last commit.
 The session went on writing into the folder while the run worked:
@@ -54,7 +54,7 @@ and `…plan-evidence/` is
 Each is what a read-only round of 2026-12-02 found in a branch the routing opened,
 and what the session read before it sized the issues.
 No file of the repository names any of them except the survey of issue 6383,
-which the handover names at its line 9501,
+which the handover `doc/handover/cli-git-rust-implementation.md` names as `survey-of-issue-6383-table`,
 and rule `SXD` is why they are here at all:
 scratch under the home folder expires a day after a file's last change.
 
@@ -299,7 +299,7 @@ no key,
 and no label of a rented machine that stands.
 That was measured:
 the repository's privacy scan
-(`python3 -I /home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten-lane-b/per-commit-privacy-scan.py <branch>`)
+(the session's own privacy-scan script run with `python3 -I` over the branch)
 printed `public-ipv4 0 uuid 0 mac 0 hex32 0 ephemeral 0 key 0` after each commit;
 this machine's host name,
 its machine id and its boot id were searched for in the batch and found nowhere;
