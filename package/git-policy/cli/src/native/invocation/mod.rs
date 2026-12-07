@@ -117,13 +117,6 @@ pub mod management_service_repository_selection;
 /// and the note `doctor` adds about the batches it would settle.
 pub mod management_service_settle_earlier_batches;
 
-/// The clauses `service stop` prints for a note it could not act on,
-/// and the cause each ending carries.
-/// It is declared before `management_service_stop`,
-/// which uses it,
-/// because a file may use only files listed before it.
-pub mod service_stop_clauses_of_a_note_it_could_not_prove;
-
 /// `service stop`:
 /// ask this worktree's commit service to leave,
 /// and end one that is there and does not answer or does not leave.
