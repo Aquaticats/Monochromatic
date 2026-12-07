@@ -129,6 +129,19 @@ use search_shadow::constants::SHADOWED_NAMES;
 use search_shadow::priority::LOWEST_BEST_EFFORT_LEVEL;
 
 /// What:
+/// `use search_shadow::refused_start::exit_status_part;` imports the sentence a refused start ends with,
+/// which says what the status `126` means.
+/// Why:
+/// The control compares what the program printed with the sentence the crate builds,
+/// so the two cannot drift and no control types the words again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exitStatusPart } from 'search-shadow/refused-start';
+/// ```
+use search_shadow::refused_start::exit_status_part;
+
+/// What:
 /// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` pastes in at compile time
 /// the path of the freshly built binary.
 /// `env!` is a macro (the `!`) that reads a build-time variable Cargo sets for integration tests.
@@ -1534,6 +1547,30 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
         String::from_utf8_lossy(&exec_mode.stdout)
     );
 
+    // What:     `parts` is the text the shadow printed, split at each line end, so the control reads what a person
+    //           reads: one part per line.
+    // Why:      Sharing a line would let a path's own line break pass for the end of a part, and the part that says
+    //           what the status means is the last one.
+    let parts: Vec<&str> = line.lines().collect();
+    assert!(
+        line.ends_with('\n'),
+        "every part ends its own line: {line:?}"
+    );
+    assert_eq!(
+        parts.len(),
+        3,
+        "a refused start prints three parts, each on its own line, and the third says what the status 126 means: {line}"
+    );
+    assert!(
+        parts[1].starts_with("search-shadow: what to do: "),
+        "the second part names the repair: {line}"
+    );
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {line}"
+    );
+
     // The spawn path of the same crate starts the same file, and must print the same line for the same fault.
     let spawn_mode = run_in_its_own_world(
         root.path(),
@@ -1546,7 +1583,7 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
     assert_eq!(
         String::from_utf8_lossy(&spawn_mode.stderr),
         line,
-        "the exec path and the spawn path must print one line for one fault"
+        "the exec path and the spawn path must print the same parts for one fault"
     );
 }
 
@@ -1594,6 +1631,28 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
         "a shell took the start over: {line}"
     );
 
+    // What:     `parts` is the printed text split at each line end, which is what a person reads.
+    // Why:      The part that says what status `126` is stands last, after the cause and the repair.
+    let parts: Vec<&str> = line.lines().collect();
+    assert!(
+        line.ends_with('\n'),
+        "every part ends its own line: {line:?}"
+    );
+    assert_eq!(
+        parts.len(),
+        3,
+        "a refused start prints three parts, each on its own line, and the third says what the status 126 means: {line}"
+    );
+    assert!(
+        parts[1].starts_with("search-shadow: what to do: "),
+        "the second part names the repair: {line}"
+    );
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {line}"
+    );
+
     let spawn_mode = run_in_its_own_world(
         root.path(),
         &texts(&["--version"]),
@@ -1605,7 +1664,7 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
     assert_eq!(
         String::from_utf8_lossy(&spawn_mode.stderr),
         line,
-        "the exec path and the spawn path must print one line for one fault"
+        "the exec path and the spawn path must print the same parts for one fault"
     );
 }
 
