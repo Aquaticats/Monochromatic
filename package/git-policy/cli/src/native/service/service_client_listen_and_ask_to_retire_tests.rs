@@ -285,6 +285,112 @@ fn a_line_leaves_the_bound_the_connection_carries_as_it_was() {
 }
 
 /// What:
+///  A signal that arrives while this thread waits in the read of a line is not the service's close:
+///  the line that comes after it is read as its message.
+/// Why:
+///   A read of a connection answers `EINTR` when a signal reaches the thread that waits in it,
+///   and this process runs eight test threads at once (`cargo test --lib`),
+///   so a signal delivered while a client waits is a state a client of a real machine meets:
+///   in the capped threaded run of `landing::service_land` on 2026-12-06 a client read
+///   `Interrupted system call (os error 4)` as the service's close, sent its request four times,
+///   and its withdrawal ended as "not known whether the commit was made" 1.3 ms after asking
+///   (`doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`).
+///   A disposition belongs to the whole process,
+///   so the body runs in a child of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the reader thread waits in the read, main sends it SIGUSR1, then the service writes a line
+/// expect(listen(reader)).toEqual({ message: heartbeat });
+/// ```
+#[test]
+#[cfg(target_os = "linux")]
+fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_read_a_signal_interrupts_is_read_again_and_is_not_a_close",
+        || {
+            // What: A handler for one signal this control sends itself, with `SA_SIGINFO` and without `SA_RESTART`, so a
+            //       read the thread waits in answers `EINTR` rather than waiting again on its own.
+            // Why:  A signal with no handler, or one the kernel restarts a read after, never reaches the read at all, and
+            //       this control would prove nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // sigaction(SIGUSR1, { handler: () => {}, flags: SA_SIGINFO }); // no SA_RESTART
+            // ```
+            extern "C" fn nothing(_signal: libc::c_int) {}
+            // SAFETY: the handler touches no memory, the mask is emptied first, and what was in place is kept and put back
+            //  before this body ends.
+            let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
+            action.sa_sigaction = nothing as *const () as libc::sighandler_t;
+            action.sa_flags = libc::SA_SIGINFO;
+            let mut before: libc::sigaction = unsafe { std::mem::zeroed() };
+            unsafe {
+                libc::sigemptyset(&mut action.sa_mask);
+                assert_eq!(
+                    libc::sigaction(libc::SIGUSR1, &action, &mut before),
+                    0,
+                    "the handler is installed"
+                );
+            }
+            let (client, mut service) = a_pair();
+            client
+                .set_read_timeout(Some(PATIENCE))
+                .expect("a read timeout");
+            // What: Where the reading thread says which thread it is, so this thread can signal the one that waits.
+            // Why:  A process-directed signal is delivered to whichever thread the kernel picks, and a thread that is not
+            //       the waiting one leaves the read to wait out its bound.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [sayWho, who] = channel(); // the reader thread sends pthread_self()
+            // ```
+            let (say_who, who) = std::sync::mpsc::channel::<usize>();
+            let reading = std::thread::spawn(move || {
+                let myself: usize = unsafe { libc::pthread_self() } as usize;
+                say_who.send(myself).expect("this thread is named");
+                let mut reader: BufReader<UnixStream> = BufReader::new(client);
+                return listen(&mut reader);
+            });
+            let waiting: usize = who
+                .recv_timeout(PATIENCE)
+                .expect("the reader names its thread");
+            // What: One signal, to the thread that waits in the read.
+            // Why:  This is the state, and only the read's own answer tells that it happened.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // expect(pthreadKill(waiting, SIGUSR1)).toBe(0);
+            // ```
+            let signalled: libc::c_int =
+                unsafe { libc::pthread_kill(waiting as libc::pthread_t, libc::SIGUSR1) };
+            assert_eq!(signalled, 0, "the signal reaches the waiting thread");
+            // What: The pause a signal needs to reach the read before the line is written behind it.
+            // Why:  Without it the line can arrive first and the control would prove nothing about the interrupted read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(100);
+            // ```
+            std::thread::sleep(Duration::from_millis(100));
+            let mut line: String = encode_service(&ServiceMessage::Heartbeat);
+            line.push('\n');
+            std::io::Write::write_all(&mut service, line.as_bytes()).expect("a message");
+            let heard: Heard = reading.join().expect("the reader ends");
+            // Put back what this process's `SIGUSR1` was before the body, so the child this body runs in ends as it began.
+            unsafe {
+                libc::sigaction(libc::SIGUSR1, &before, std::ptr::null_mut());
+            }
+            assert!(
+                matches!(heard, Heard::Message(ServiceMessage::Heartbeat)),
+                "a line read after a signal is its message, not the service's close"
+            );
+        },
+    );
+}
+
+/// What:
 ///  The comparison accepts this account's own id and refuses any other.
 /// Why:
 ///  This is the whole of what stands in for a directory's mode on an address that has none,
