@@ -41,6 +41,7 @@ use tokio::sync::mpsc::{
     UnboundedSender,
     unbounded_channel,
 };
+use tokio::time::Instant;
 
 /// What:
 ///  The landing thread's end of one client's messages.
@@ -193,7 +194,7 @@ pub async fn write_until_answered<Stream: AsyncWrite + Unpin>(
 }
 
 /// What:
-///  Where a connection's beat asks for a message to write before the beat.
+///  Where a connection's beat asks for a message to write with the beat.
 ///  A `trait` is a named set of methods that different types can each supply,
 /// like a TypeScript `interface`.
 /// Why:
@@ -210,7 +211,7 @@ pub async fn write_until_answered<Stream: AsyncWrite + Unpin>(
 /// interface NoteSource { note(): Promise<ServiceMessage | undefined> }
 /// ```
 pub trait NoteSource {
-    /// The message to write before the beat,
+    /// The message to write with the beat,
     /// or nothing.
     fn note(&mut self) -> impl std::future::Future<Output = Option<ServiceMessage>> + Send;
 }
@@ -234,9 +235,10 @@ impl NoteSource for NothingToSay {
 
 /// What:
 ///  `write_until_answered`,
-/// where `note` is asked for a message whenever the beat is due,
-/// and what it returns is written after that
-///  beat.
+/// where each interval of a client's wait begins with a beat that `note` is asked after,
+/// and what that note returns is
+///  written as soon as its read answers,
+/// with the beats going on meanwhile.
 /// Why:
 ///   A client queued behind a write that never ends is told what the service is stuck in (`service_busy.rs`);
 /// the beat is the
@@ -252,19 +254,25 @@ impl NoteSource for NothingToSay {
 ///  and every later beat,
 /// which is what left a waiting client 27 to 32 s without a word
 ///  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
-///  A note still unanswered one beat later is left for the next beat,
-/// so a read that storage holds costs a note and never a beat:
-///  the writer's slowest interval becomes two beats,
-/// which is well inside the five seconds a client allows between messages
-///  (`HEARTBEAT_SILENCE`,
-/// `service_protocol.rs`).
-///  The source keeps the read it started (`StuckNotice`),
-/// so the beat behind a slow read waits for that same read and its words are written as soon as it answers,
-///  and a read that outlives many beats is made once and never queued behind itself.
+///   The ask comes at the interval's start and never after its beat (`write_the_interval`),
+/// because the answer has to be one turn of the pool behind it:
+/// a client's ceiling is a whole number of beats away from its request,
+/// so an ask made at the beat's own instant leaves the read one interval and no more,
+///  and a pool turn of one interval then carries the words past that ceiling
+/// (measured for `landing::service_land::hung_write_tests`,
+///  2026-12-06:
+///  ask at 3121.3 ms,
+///  the read's turn at 4167.5 ms,
+///  the client's ceiling at 4123.2 ms).
+///   The words are written when the read answers,
+///  and never held for the beat behind it:
+/// that cost a person a whole beat more.
+///  The read is asked once an interval and held until it answers,
+/// so a read that outlives many intervals is made once and never queued behind itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (;;) { const m = await messages.next({ timeout: every }); if (m === END) return; if (m === undefined) { if (!write(heartbeat)) return; const n = await withTimeout(note(), every); if (n && !write(n)) return; } if (!write(m ?? heartbeat)) return; }
+/// for (;;) { if (!writeTheInterval(stream, messages, every, note)) return; }
 /// ```
 pub async fn write_until_answered_noting<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
     stream: &mut Stream,
@@ -273,26 +281,152 @@ pub async fn write_until_answered_noting<Stream: AsyncWrite + Unpin, Notes: Note
     note: &mut Notes,
 ) {
     loop {
-        match tokio::time::timeout(every, messages.recv()).await {
-            Ok(Some(message)) => {
+        if !write_the_interval(stream, messages, every, note).await {
+            return;
+        }
+    }
+}
+
+/// What:
+///  What one interval of a client's wait met:
+///  a message the landing queued,
+/// the answer of the note that interval asked for,
+/// or the moment the interval ends and its beat is due.
+/// Why:
+///  The three are one `enum`,
+/// a Rust type with one value per named alternative,
+/// like a TypeScript discriminated union;
+/// the sibling a reader might expect is a pair of booleans,
+/// which could hold a combination the wait never produces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheWaitMet = { kind: 'message'; heard: ServiceMessage | undefined } | { kind: 'note'; words: ServiceMessage | undefined } | { kind: 'beatDue' };
+/// ```
+enum WhatTheWaitMet {
+    /// A message the reply queued,
+    /// or nothing when the reply is gone.
+    Message(Option<ServiceMessage>),
+    /// The answer of the note's read.
+    Note(Option<ServiceMessage>),
+    /// The interval ends and its beat is due.
+    BeatDue,
+}
+
+/// What:
+///  Writes one interval of a client's wait:
+/// its beat,
+/// then the words of the note whose read that beat asked for as soon as the read answers,
+///  with the landing's queued messages written meanwhile;
+/// false when the client is gone
+///  or the reply was dropped.
+/// Why:
+///   The beat is the proof of life the client's wait rests on,
+/// so it is written before anything that may wait for the pool,
+/// and the first of them tells a client whose request was just read that the service has it.
+///   The ask comes right after that beat and not after the interval,
+/// because the answer is one turn of the blocking pool away:
+///  a run whose process is held to one place,
+/// as a capped threaded run holds it,
+///  hands a read its place about one interval after it asks,
+/// and a client's ceiling is a count of intervals from its request,
+///  so an ask made at the beat's own instant carries the words past that ceiling
+///  (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
+///   A queued message is preferred to the note whenever both are ready,
+/// so an answer is never written behind a notice that stands after it in the queue;
+/// and every interval whose read is still out writes its beat,
+/// so a read that outlives many intervals never takes the proof of life away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function writeTheInterval(stream, messages, every, note) { if (!write(HEARTBEAT)) return false; const reading = note.note(); let answered = false, endsAt = now() + every; for (;;) { const met = await first(['message', messages.recv()], ['note', reading], ['beatDue', sleepUntil(endsAt)]); if (met.kind === 'message') { if (!met.heard) return false; if (!write(met.heard)) return false; } else if (met.kind === 'note') { answered = true; if (met.words && !write(met.words)) return false; } else if (answered) return true; else { if (!write(HEARTBEAT)) return false; endsAt += every; } } }
+/// ```
+async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
+    stream: &mut Stream,
+    messages: &mut UnboundedReceiver<ServiceMessage>,
+    every: Duration,
+    note: &mut Notes,
+) -> bool {
+    if !write_line(stream, &ServiceMessage::Heartbeat).await {
+        return false;
+    }
+    // What: the note's read, asked for once by the beat above and held while it answers.
+    // Why:  it is asked once an interval, so a read that outlives many intervals is made once and never queued
+    //       behind itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reading = note.note();
+    // ```
+    let reading = note.note();
+    // What: `tokio::pin!` holds the read in this frame so the wait below may poll it again on each pass without
+    //  moving it, which a future may not be after it is polled once.
+    // Why:  the read is polled on every pass of the wait, and a read that awaited once may not be moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // a Promise needs no pinning; this names the Rust rule the macro keeps
+    // ```
+    tokio::pin!(reading);
+    // What: whether the read above has answered, so the wait stops polling a future that is over.
+    // Why:  a future polled after it answered is a panic, and the interval still goes on until its beat.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let answered = false;
+    // ```
+    let mut answered: bool = false;
+    // What: the instant this interval ends and its beat is due.
+    // Why:  the beats keep their pace from this one, whatever the messages, the read or the storage do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let endsAt = now() + every;
+    // ```
+    let mut ends_at: Instant = Instant::now() + every;
+    loop {
+        // What: whichever came first, of a queued message, the read's answer, and this interval's end.
+        // Why:  one wait for the three is what lets the words go the moment the read answers, with the beats going
+        //       on for a read that outlives many of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const met = await Promise.race([messages.recv().then(h => ({kind:'message', h})), reading.then(w => ({kind:'note', w})), sleepUntil(endsAt).then(() => ({kind:'beatDue'}))]);
+        // ```
+        let met: WhatTheWaitMet = tokio::select! {
+            // A queued message comes first, so an answer is never written behind a notice queued after it.
+            biased;
+            heard = messages.recv() => WhatTheWaitMet::Message(heard),
+            words = &mut reading, if !answered => WhatTheWaitMet::Note(words),
+            () = tokio::time::sleep_until(ends_at) => WhatTheWaitMet::BeatDue,
+        };
+        match met {
+            WhatTheWaitMet::Message(Some(message)) => {
                 if !write_line(stream, &message).await {
-                    return;
+                    return false;
                 }
             }
             // The reply was dropped and everything it queued has been read.
-            Ok(None) => return,
-            Err(_every_passed) => {
-                // The beat is the proof of life, so it is written before anything that may wait for the pool.
-                if !write_line(stream, &ServiceMessage::Heartbeat).await {
-                    return;
-                }
-                // A note still unanswered one beat later is left for the next beat, which waits for that same read rather than
-                //  starting another behind a storage that is already late.
-                if let Ok(Some(notice)) = tokio::time::timeout(every, note.note()).await
+            WhatTheWaitMet::Message(None) => return false,
+            // The read answered: its words go now, and this interval's beat ends it.
+            WhatTheWaitMet::Note(words) => {
+                answered = true;
+                if let Some(notice) = words
                     && !write_line(stream, &notice).await
                 {
-                    return;
+                    return false;
                 }
+            }
+            // The interval ends: the next beat opens the next one, which asks for its own note.
+            WhatTheWaitMet::BeatDue => {
+                if answered {
+                    return true;
+                }
+                // The read is still out: this beat is the proof of life that keeps the client's wait on.
+                if !write_line(stream, &ServiceMessage::Heartbeat).await {
+                    return false;
+                }
+                ends_at += every;
             }
         }
     }

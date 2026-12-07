@@ -284,17 +284,20 @@ fn a_note_that_takes_a_while_is_written_after_the_beat() {
 }
 
 /// What:
-///  A note that outlives one beat is left for the next beat,
-///  and the beats keep their pace while it waits.
+///  A note that outlives several beats keeps the beats going,
+///  and its words are written when its read answers.
 /// Why:
 ///  Every beat asks the journal what the landing thread is inside,
 /// and a read that storage holds longer than one beat must not stop the beats:
 ///  a client that hears nothing for five seconds reconnects,
 /// sends the commit again,
 ///  and may report it failed although it landed.
-///  The note's own read is left running on the blocking pool and its answer is dropped.
+///  The read's answer is the reason a person's wait goes on,
+/// so it is written as soon as it comes
+///  (`a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_ceiling`),
+/// and a beat that dropped it would spend a whole beat of that wait on nothing.
 #[test]
-fn a_note_that_outlives_its_beat_is_left_for_the_next_beat() {
+fn a_note_that_outlives_its_beat_keeps_the_beats_and_is_written_when_it_answers() {
     /// A note source whose answer never comes within one beat.
     struct StuckNote;
 
@@ -325,9 +328,30 @@ fn a_note_that_outlives_its_beat_is_left_for_the_next_beat() {
             assert_eq!(
                 heard,
                 ServiceMessage::Heartbeat,
-                "only beats come while the note is held"
+                "the beats keep their pace while the note's read is out"
             );
         }
+        // What: the beats that come while the read is still out, and then its words.
+        // Why:  the read is out for eight beats, so the words stand behind more beats than the three read above, and
+        //       every one of them is passed over before the words are judged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let answered = HEARTBEAT; while (answered === HEARTBEAT) answered = await withTimeout(QUICK_BEAT * 20, next(client));
+        // ```
+        let mut answered: ServiceMessage = ServiceMessage::Heartbeat;
+        while answered == ServiceMessage::Heartbeat {
+            answered = tokio::time::timeout(QUICK_BEAT.saturating_mul(20), next(&mut client))
+                .await
+                .expect("the words come when the note's read answers");
+        }
+        assert_eq!(
+            answered,
+            ServiceMessage::Waiting {
+                text: String::from("stuck")
+            },
+            "the read's words are written, never dropped"
+        );
         drop(reply);
         drop(client);
         writer.await.expect("the writer ends");
@@ -336,21 +360,36 @@ fn a_note_that_outlives_its_beat_is_left_for_the_next_beat() {
 }
 
 /// What:
-///  How many milliseconds one beat lasts in the control whose note's read gets its place after that beat's wait for
-///  it:
-///  a thousand.
+///  How many milliseconds one beat lasts in the control whose note's read gets its turn a beat late:
+///  a thousand,
+///  which is `HEARTBEAT_EVERY` and not the control's own invention.
 /// Why:
-///  The control tells three instants apart,
-///  the beat,
-///  the read's answer and the beat behind it,
-///  and a quarter of this figure separates each of them,
-///  which is room a host that wakes a thread late does not spend.
+///  The shipped beat is one second and the queued control's client ceiling is two,
+///  so a control about a notice arriving in time is written at the same pace,
+/// and a quarter of this figure separates the read's answer from the ceiling,
+/// which is room a host that wakes a thread late does not spend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES = 1000;
 /// ```
 const MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES: u64 = 1_000;
+
+/// What:
+///  How many of the beats above a client of that control waits for its notice:
+///  two.
+/// Why:
+///  The queued control of `landing/service_land_hung_write_tests.rs` gives its second client a ceiling of two beats
+///  (`SECOND_CEILING`,
+///  two seconds,
+///  beside a beat of one),
+/// so a control about a notice arriving in time is about the same two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEATS_IN_THE_CEILING = 2;
+/// ```
+const BEATS_IN_THE_CEILING: u32 = 2;
 
 /// What:
 ///  The words that control's note has once its read answers.
@@ -366,17 +405,15 @@ const MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES: u64 = 1_000;
 const THE_WORDS_A_LATE_NOTE_HAS: &str = "the landing is inside a write that does not end";
 
 /// What:
-///  A note source whose read gets its place after the beat's own wait for it,
-///  and answers before the beat behind that one.
+///  A note source whose read gets its turn one beat after it is asked:
+///  the lateness a whole process sharing one place of the blocking pool gives a read.
 /// Why:
 ///   A note's read is a job of the blocking pool,
 ///  and a run whose process is held to one place,
 ///  as a capped threaded run holds it,
 ///  hands the read its place only when the work ahead of it ends,
-///  so the answer can come a moment after the beat gave up on it
-///  (measured for the queued control of `landing/service_land_hung_write_tests.rs`:
-///  its beat asked at 3139.9 ms,
-///  and its read began at 4158.4 ms).
+/// which was 1046.1 ms after the ask in the measurement of the queued control
+///  (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
 ///   The instant the read answers is kept once a beat has asked for it,
 ///  as `StuckNotice` keeps the read it started,
 ///  so the control stages the shipped state and never a source that starts a new read at every beat.
@@ -451,40 +488,41 @@ impl NoteSource for ANoteWhoseReadOutlivesItsBeat {
 }
 
 /// What:
-///  A note whose read gets its place after the beat's own wait for it reaches the client before the beat behind it.
+///  A notice whose read gets its place one turn of the blocking pool after it is asked still reaches the client before
+///  that client's ceiling.
 /// Why:
-///   The read is a job of the blocking pool,
-///  and a capped run gives the whole process one place and one pool thread,
-///  so the read begins after the beat that asked for it has waited a whole beat
+///   A note's read is a job of the blocking pool,
+///  and a capped threaded run gives the whole process one place and one thread for it,
+///  so the read gets its turn about one beat after it asks
 ///  (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
-///   A client's ceiling can be nearer than the beat behind that one,
-///  so the words are written when the read answers and never left for the next beat:
-///  a writer that waits one more beat spends a whole beat of a person's wait on nothing,
-///  and the client of the queued control ended before its notice came that way (`bf03b05834`).
-///   The read answers a quarter of a beat after the beat's wait and the beat behind it comes half a beat after that,
-///  so a writer which writes the words when they arrive has a quarter of a beat to spare,
-///  and one which leaves them for the next beat is half a beat late.
+///   The notice of a write that never ends is what a waiting client's error names,
+///  and the queued control of `landing/service_land_hung_write_tests.rs` gives its client a ceiling of two beats:
+///  the read's turn is one of them,
+///  so the ask has to come at the beginning of the wait and words the read finds must be written as soon as it
+///  answers.
+///  A writer that asks at the beat's own instant leaves the read one beat and no more,
+///  and one that holds the words for the beat behind its read spends a second,
+///  and the measured red of that control shows both (`bf03b05834`,
+///  and the page this round wrote for it).
+///   The read here answers a quarter of a beat after one turn,
+///  which is the shipped pool's own lateness measured in the queued control (1046.1 ms for a beat of 1000 ms),
+///  and the ceiling is two beats,
+///  so a writer that asks at the start and writes when the read answers has three quarters of a beat to spare,
+///  while one that asks a beat in,
+///  or holds the words a beat longer,
+///  does not.
 #[test]
-fn a_note_that_answers_after_its_beat_reaches_the_client_before_the_beat_behind_it() {
-    // What: the beat the writer of this control is given, and the read of its note, which outlives that beat's wait.
-    // Why:  the three instants the claim separates are a quarter of a beat apart, which is a host's own lateness away.
+fn a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_ceiling() {
+    // What: the beat the writer of this control is given, the length of its note's read, and the client's ceiling.
+    // Why:  the three are counted from the named beat, so the claim is a relation between them and no figure of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const beat = MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES; const read = beat + beat / 4; const longest = beat + beat / 2;
+    // const beat = MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES; const read = beat * 5 / 4; const ceiling = beat * BEATS_IN_THE_CEILING;
     // ```
     let beat: Duration = Duration::from_millis(MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES);
-    let read: Duration = Duration::from_millis(
-        MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES
-            + MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES / 4,
-    );
-    // What: the most this control waits for the notice after the beat that asked for it.
-    // Why:  a beat and a half fails a writer that leaves the answer for the beat behind (two beats) and gives one that
-    //       writes it when it arrives (a beat and a quarter) a quarter of a beat to spare.
-    let longest: Duration = Duration::from_millis(
-        MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES
-            + MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES / 2,
-    );
+    let read: Duration = beat * 5 / 4;
+    let ceiling: Duration = beat * BEATS_IN_THE_CEILING;
     let ((), ticks) = with_a_ticker_beside(async move {
         let (mut service, client) = UnixStream::pair().expect("a connected pair");
         let mut client = BufReader::new(client);
@@ -493,49 +531,35 @@ fn a_note_that_answers_after_its_beat_reaches_the_client_before_the_beat_behind_
             read,
             answers_at: None,
         };
+        // What: when this client's wait began, which its ceiling is counted from, as the queued control's client counts
+        //  its own.
+        // Why:  a ceiling counted from the writer's first beat would hide the beat the ask is late by.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const began = now();
+        // ```
+        let began: Instant = Instant::now();
         let writer = tokio::spawn(async move {
             write_until_answered_noting(&mut service, &mut messages, beat, &mut note).await;
         });
-        assert_eq!(
-            next(&mut client).await,
-            ServiceMessage::Heartbeat,
-            "the beat is written before its note is asked"
-        );
-        // What: when this control stops waiting for the note's words: a beat and a half after the beat that asked for
-        //  them.
-        // Why:  the beat behind the asking one stands two beats after it, so a writer which left the note's words for
-        //       that beat never fills this window.
+        // What: what the client reads, starting with a beat it passes over, until the notice or its ceiling.
+        // Why:  the beats that come while the read is out are proof of life and not the notice, so every one of them is
+        //       read and passed over before the words are judged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const due = now() + longest;
-        // ```
-        let due: Instant = Instant::now() + longest;
-        // What: what the client read, starting at the beat that asked for the note, which is no note of its own.
-        // Why:  the beat behind the asking one may stand in front of the note's words, so every beat is read and
-        //       passed over before the words are judged.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let heard = HEARTBEAT; while (heard === HEARTBEAT) { heard = await withTimeout(due - now(), next(client)); }
+        // let heard = HEARTBEAT; while (heard === HEARTBEAT) heard = await withTimeoutAt(began + ceiling, next(client));
         // ```
         let mut heard: ServiceMessage = ServiceMessage::Heartbeat;
         while heard == ServiceMessage::Heartbeat {
-            // What: the next line, waited for no longer than the window this control keeps.
-            // Why:  a writer which writes the words when they arrive fills it, and one which leaves them for the beat
-            //       behind does not.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const readBy = await withTimeout(due - now(), next(client));
-            // ```
             let read_by: Result<ServiceMessage, tokio::time::error::Elapsed> =
-                tokio::time::timeout_at(due, next(&mut client)).await;
+                tokio::time::timeout_at(began + ceiling, next(&mut client)).await;
             assert!(
                 read_by.is_ok(),
-                "the note's read answered {read:?} after the beat that asked for it, and its words had not come {longest:?} after that beat"
+                "the notice had not come {ceiling:?} after the wait began, though its read takes {read:?} and a turn of the pool is one beat"
             );
-            heard = read_by.expect("the note's words arrived, as the line above asserted");
+            heard = read_by.expect("the notice arrived, as the line above asserted");
         }
         assert_eq!(
             heard,
