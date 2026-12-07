@@ -78,8 +78,9 @@ Both lines of a pair take the same disposition, and it is stated once per pair b
 14. **issue 6435** (ROUND, order 107, prefix ye): as line 7.
 15. **issue 6358** (ROUND, order 108, prefix yf): no brief. Covered by merge `7cf834f9a5` (2026-12-02T19:27:18-05:00) for the per-round commit bound
     and for the correction pass; what its report leaves open, the interleaved ratio of every commit shape, was briefed already by the survey
-    round of 2026-12-02 2 of 3, whose brief stands in the runs' scratch tree, which no longer stands
-    (written 2026-12-02T23:56), and that brief has no run folder, so it never started.
+    round of 2026-12-02 2 of 3, whose brief stands in the runs' scratch tree, which still stood there
+    (measured 2026-12-07T16:18:10-05:00; written 2026-12-02T23:56), and that brief has no run folder,
+    so it never started.
 16. **issue 6439** (ROUND, order 109, prefix yg): as line 6.
 17. **issue 6426** (ROUND, order 110): no brief. A fix round is running now:
     `systemctl --user list-units` shows `pi-git-policy-cli-issue-6426-a-push-of-a-branch-that-is-not-checked-out-and-the-services-exit-do-what-the-survey-found-main-does-not.service`
@@ -93,7 +94,8 @@ Both lines of a pair take the same disposition, and it is stated once per pair b
     and the round's own report says "the list is the session's to correct".
 20. **issue 6370** (PART): no brief. Briefed already by the survey round of 2026-12-02 2 of 3: its `keep/briefs.json` holds
     `pi-shared-subagent-driver-issue-6370-each-launcher-function-is-a-tested-command-or-dropped-with-its-reason`,
-    and that brief stands in the runs' scratch tree, which no longer stands, with no run folder.
+    and that brief stands in the runs' scratch tree, which still stood there
+    (measured 2026-12-07T16:18:10-05:00), with no run folder.
     The round it waits for, issue 6893's, merged as `45152af77e`; issue 6893 itself stays open.
 
 ## Counts
