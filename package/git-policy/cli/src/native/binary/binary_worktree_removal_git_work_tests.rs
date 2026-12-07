@@ -318,6 +318,48 @@ fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused()
 }
 
 /// What:
+///  A removal that carries the copy skip in global position keeps the outer worktree,
+///  and says in the planned route's words why.
+/// Why:
+///  The skip is read where Git reads a global option, so the copy run never carries the command,
+///  and the planner hands it to real Git as it stands:
+///  measured on the release of 2026-12-07 (0.6.1-alpha.67),
+///  `git --no-worktree-copy worktree remove --no-force <outer>` answered 0 and took the nested
+///  worktree with the outer one, leaving its registration `prunable`
+///  (`20-probe-the-copy-skip-typed-in-global-position.log`).
+#[test]
+fn a_removal_with_the_copy_skip_in_global_position_keeps_a_registered_worktree_inside() {
+    let made: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-global-skip");
+    let observed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &[
+            "--no-worktree-copy",
+            "worktree",
+            "remove",
+            "--no-force",
+            "../outer",
+        ],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "the removal that carries the skip is refused: {said}"
+    );
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "the refusal names the worktree inside: {said}"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file() && made.nested.join("tracked.txt").is_file(),
+        "both worktrees are still there"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
 ///  A removal that carries `--force` still goes through the executable and takes the worktree.
 /// Why:
 ///  `--force` is the instruction real Git itself answers by deleting what it would keep,
