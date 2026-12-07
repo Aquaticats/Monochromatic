@@ -77,6 +77,7 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     verify_the_answer,
 };
 /// Import the borrowed path and the owned path buffer a published plan's file is named by.
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::{
     Path,
     PathBuf,
@@ -193,9 +194,19 @@ fn the_steps_of_the_unmount(
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
     request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+    // What: the clone-local values this removal's intent is written with, which a forced removal's arm names.
+    // Why:  the intent and the caller's value and the force word travel as one property list,
+    //  so no call lands the intent without them and one request carries all three under one nonce.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values = theValuesTheUnmountCarries(request, intent.nonce);
+    // ```
+    let values: NvList = NvList::new();
+    let answer =
+        request
+            .unmount
+            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {
@@ -324,9 +335,18 @@ fn the_steps_of_a_resumed_plan(
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
     request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+    // What: the clone-local values the second intent is written with, under this run's own nonce.
+    // Why:  a resumed removal rewrites the plan under its own request, so its values carry that request's nonce and no other's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values = theValuesTheUnmountCarries(request, intent.nonce);
+    // ```
+    let values: NvList = NvList::new();
+    let answer =
+        request
+            .unmount
+            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {

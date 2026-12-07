@@ -1,8 +1,9 @@
 //! What:
 //!  The wrapper's side of the durable request:
 //!  the property payload one intent is written as,
+//!  the payload one intent and a removal's own values are written as together,
 //!  the payload one nudge is written as,
-//!  and the two requests behind the start gate that send them on the clone.
+//!  and the requests behind the start gate that send them on the clone.
 //! Why:
 //!  The design keeps the request channel to the clone's own user properties
 //!  and says the wrapper writes the intent and the nudge
@@ -17,10 +18,17 @@
 //!  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "Any version,
 //! layout decides").
+//!  A removal's intent may carry two values a forced removal writes before it,
+//!  the caller's property and the force word,
+//!  and `request_carrying` sends them and the intent as one list,
+//!  so no call lands the intent without them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const writer = CloneIntentWriter.open(gate, clone); writer.request(intent); writer.nudge(nonce);
+//! const writer = CloneIntentWriter.open(gate, clone);
+//! writer.request(intent);
+//! writer.requestCarrying(intent, values);
+//! writer.nudge(nonce);
 //! ```
 
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
@@ -100,25 +108,58 @@ impl IntentWriteRefusal {
 }
 
 /// What:
+///  The property list one intent is written as when a removal's own values travel with it:
+///  the values first and the desired-state property last,
+///  so the packet carries the order the design writes the three in.
+/// Why:
+///  A forced removal's intent travels with the caller's property and the force word,
+///  and one list means no call ever lands the intent without them:
+///  the kernel reads the pairs in wire order,
+///  so the intent's own pair is the last one a half-applied list would reach.
+///  The values come from the folder that owns the forced act,
+///  so nothing here decides what they say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const payload = intentPropertyWithValues(intent, [['...caller', 'v1:...'], ['...force', 'v1:...']]);
+/// ```
+pub fn intent_property_with_values(
+    intent: &MountIntent,
+    values: &NvList,
+) -> NvList {
+    // What: a copy of the caller's own list, which the intent's pair then joins last.
+    // Why:  the caller's list is borrowed and this function owns what it sends, so the copy is what the request is made of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const properties = [...values];
+    // ```
+    let mut properties: NvList = values.clone();
+    properties.add_str(
+        DESIRED_STATE_PROPERTY,
+        intent_text(intent.operation, &intent.nonce),
+    );
+    return properties;
+}
+
+/// What:
 ///  The property list one intent is written as:
-///  the desired-state property carrying exactly the designed value.
+///  the desired-state property carrying exactly the designed value,
+///  and nothing beside it.
 /// Why:
 ///   The kernel takes a property list,
 ///  and keeping the payload here means every writer sends the same keys and
 ///  no path,
 ///  dataset name or flag travels with a request.
+///  It is the list above with no values,
+///  so the two spellings cannot drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const payload = intent_property(intent); // { 'org.monochromatic:...desired-state': 'v1:...:mount' }
 /// ```
 pub fn intent_property(intent: &MountIntent) -> NvList {
-    let mut properties: NvList = NvList::new();
-    properties.add_str(
-        DESIRED_STATE_PROPERTY,
-        intent_text(intent.operation, &intent.nonce),
-    );
-    return properties;
+    return intent_property_with_values(intent, &NvList::new());
 }
 
 /// What:
@@ -191,6 +232,19 @@ impl CloneIntentWriter {
         intent: &MountIntent,
     ) -> Result<(), IntentWriteRefusal> {
         return self.write(&intent_property(intent));
+    }
+
+    /// Write the durable intent on the clone with the values a removal adds to it,
+    /// all in one property list.
+    ///
+    /// # Errors
+    /// The kernel refused the write or its outcome is unknown.
+    pub fn request_carrying(
+        &self,
+        intent: &MountIntent,
+        values: &NvList,
+    ) -> Result<(), IntentWriteRefusal> {
+        return self.write(&intent_property_with_values(intent, values));
     }
 
     /// Change the clone's sweep nonce.

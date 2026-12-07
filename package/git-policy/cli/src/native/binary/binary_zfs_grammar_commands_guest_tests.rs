@@ -351,6 +351,9 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
+        // Why:  this arm judges the words of a request and asks no handler for anything.
+        _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<
         UnmountAnswer,

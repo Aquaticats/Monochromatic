@@ -175,6 +175,7 @@ enum Act {
 /// ```
 struct ScriptedUnmount {
     asked: RefCell<Vec<MountOperation>>,
+    carried: RefCell<Vec<NvList>>,
     refuse: Option<String>,
     act: Act,
     registration: Option<std::path::PathBuf>,
@@ -184,6 +185,7 @@ impl ScriptedUnmount {
     fn answering() -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: None,
             act: Act::Answer,
             registration: None,
@@ -193,6 +195,7 @@ impl ScriptedUnmount {
     fn refusing(step: &str) -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: Some(String::from(step)),
             act: Act::Answer,
             registration: None,
@@ -202,6 +205,7 @@ impl ScriptedUnmount {
     fn swapping_the_registration(registration: &std::path::Path) -> ScriptedUnmount {
         return ScriptedUnmount {
             asked: RefCell::new(Vec::new()),
+            carried: RefCell::new(Vec::new()),
             refuse: None,
             act: Act::SwapTheRegistration,
             registration: Some(registration.to_path_buf()),
@@ -217,9 +221,11 @@ impl RemovalUnmount for ScriptedUnmount {
     fn request_the_unmount(
         &self,
         intent: &crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent,
+        values: &NvList,
         the_pools_answer: crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.borrow_mut().push(intent.operation);
+        self.carried.borrow_mut().push(values.clone());
         if let Some(step) = &self.refuse {
             return Err(RemovalStop::UnmountFailed {
                 step: step.clone(),
