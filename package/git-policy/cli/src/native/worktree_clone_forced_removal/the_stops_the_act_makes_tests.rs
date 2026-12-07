@@ -656,7 +656,7 @@ fn a_line_that_cannot_be_read_refuses_before_any_stop() {
 ///  the two a signal to a number the control never started reaches.
 ///  A process below this one that the control does not state is a test beside this one's own,
 ///  and a reader that walked the whole tree reported that neighbour's end as a change no signal of this control made.
-///  The gate of 2026-12-04 met exactly that:
+///  The gate of 2026-12-04 met the second of those two shapes rather than that neighbour:
 ///  the control then named this machine's first process,
 ///  the suite's container gave it a first process that owns the runner,
 ///  and the runner took the `SIGTERM`

@@ -81,7 +81,7 @@ impl PlanFolder {
     pub fn open_or_create(common_dir: &Path) -> Result<PlanFolder, PlanRefusal> {
         let path: PathBuf = plans_folder(common_dir);
         create_private_directory_all(path.as_path()).map_err(|error| {
-            return PlanRefusal::at(PlanRefusalCause::Unreadable, "folder", error.to_string());
+            return PlanRefusal::at(PlanRefusalCause::Unwritable, "folder", error.to_string());
         })?;
         let owner: u32 = common_directory_owner(common_dir)?;
         check_the_folder(path.as_path(), owner)?;
@@ -138,7 +138,7 @@ impl PlanFolder {
         }
         let path: PathBuf = self.path.join(name.as_str());
         replace_private_file_unsynced(path.as_path(), bytes.as_slice()).map_err(|error| {
-            return PlanRefusal::at(PlanRefusalCause::Unreadable, "file", error.to_string());
+            return PlanRefusal::at(PlanRefusalCause::Unwritable, "file", error.to_string());
         })?;
         return Ok(path);
     }

@@ -427,6 +427,7 @@ pub use removal_forced_acts::ForcedActs;
 pub use removal_head_destroy::{
     DatasetDestroyDevice,
     HeadDestroyed,
+    ThePlanWriteThatFailed,
 };
 pub use removal_identities::{
     RecordedBinding,
@@ -477,6 +478,7 @@ pub use removal_stop::{
     BookmarkRefusalReason,
     RefusedBookmark,
     RemovalStop,
+    WhatBecameOfTheClone,
 };
 pub use started_moment::{
     is_seconds_with_offset,

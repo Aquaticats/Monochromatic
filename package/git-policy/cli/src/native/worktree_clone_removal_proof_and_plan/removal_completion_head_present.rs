@@ -72,7 +72,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
     settle_the_recorded_names,
     the_new_own_snapshots,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+};
 use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::plan_requests;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_send::{
@@ -87,6 +90,40 @@ use std::path::PathBuf;
 /// the origin attempt,
 /// the settle and the records.
 pub(super) fn the_head_present_path(
+    input: &RemovalCompletion<'_>,
+    folder: PlanFolder,
+    entered: crate::worktree_clone_removal_proof_and_plan::removal_entry::EnteredRemoval,
+    lost: NamesToBeLost,
+) -> Result<TheRemovalDone, RemovalStop> {
+    // What: every stop this path takes after the entry's unmount, with the clause that says the clone left its slot
+    //       and the command that puts it back.
+    // Why:  the proof of the add's registration, the plan's facts, the settlement and the two clocks stand after the
+    //  unmount, and their own sentences say what refused without saying that the slot is an empty folder, so a person
+    //  reads here where the clone is (finding L3 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return thePathWhileTheCloneStands(input, folder, entered, lost).catch((stop) => stop.afterTheUnmount(input.entry.slot));
+    // ```
+    return the_path_while_the_clone_stands(input, folder, entered, lost)
+        .map_err(|stop| return stop.after_the_unmount(input.entry.slot));
+}
+
+/// What:
+///  The steps of the head-present path themselves,
+///  so one caller says that the clone left its slot before any of them stopped.
+/// Why:
+///  The path is one region after the entry's unmount,
+///  and a clause written at each stop would be written four times and drift.
+///
+/// # Throws
+/// The step that stopped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = thePathWhileTheCloneStands(input, folder, entered, lost);
+/// ```
+fn the_path_while_the_clone_stands(
     input: &RemovalCompletion<'_>,
     folder: PlanFolder,
     entered: crate::worktree_clone_removal_proof_and_plan::removal_entry::EnteredRemoval,
@@ -142,14 +179,18 @@ pub(super) fn the_head_present_path(
     let after_the_batch: Vec<
         crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject,
     > = the_live_snapshots(input, &plan)?;
-    settle_the_recorded_names(&mut plan, after_the_batch.as_slice())?;
+    settle_the_recorded_names(
+        &mut plan,
+        after_the_batch.as_slice(),
+        WhatBecameOfTheClone::Standing,
+    )?;
     let added = the_new_own_snapshots(&plan, after_the_batch.as_slice())?;
     let amended: bool = !added.is_empty();
     if amended {
-        amend_the_plan(&mut plan, added.as_slice())?;
+        amend_the_plan(&mut plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
         plan.facts.run = input.clock.run()?;
     }
-    publish_the_plan(&folder, &plan)?;
+    publish_the_plan(&folder, &plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
     if amended {
         // The own snapshot appeared after this run's first enumeration, so every check runs again and
         // the amendment is submitted once. Every name the first request left keeps its line.
@@ -167,8 +208,12 @@ pub(super) fn the_head_present_path(
         let after_the_amendment: Vec<
             crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject,
         > = the_live_snapshots(input, &plan)?;
-        settle_the_recorded_names(&mut plan, after_the_amendment.as_slice())?;
-        publish_the_plan(&folder, &plan)?;
+        settle_the_recorded_names(
+            &mut plan,
+            after_the_amendment.as_slice(),
+            WhatBecameOfTheClone::Standing,
+        )?;
+        publish_the_plan(&folder, &plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
     }
     let remaining: Vec<String> = the_names_not_destroyed(&plan);
     if !remaining.is_empty() {
@@ -194,6 +239,7 @@ pub(super) fn the_head_present_path(
         the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
             plan: &mut plan,
             folder: &folder,
+            slot: input.entry.slot,
             probe: input.probe,
             device: input.head,
             forced_arm: input.forced_arm,
@@ -201,6 +247,29 @@ pub(super) fn the_head_present_path(
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
     if head.head == HeadWord::Refused {
+        // What: the plan write the head's own step could not make stand, said beside the stop this arm takes.
+        // Why:  the pool refused the destroy or answered a holder, and that fault is what a person acts on first;
+        //  a plan that could not record the word is added to it as a second sentence and never takes its place
+        //  (finding L1 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const andTheWrite = (stop) => head.theWriteThatFailed === undefined ? stop : { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite };
+        // ```
+        let and_the_write = |stop: RemovalStop| -> RemovalStop {
+            let Some(failed) = head.the_write_that_failed.as_ref() else {
+                return stop;
+            };
+            return RemovalStop::TheStopAndThePlanWriteThatFailed {
+                stop: Box::new(stop),
+                plan_write: Box::new(
+                    crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_plan_write_the_head_could_not_record(
+                        input.entry.slot,
+                        failed,
+                    ),
+                ),
+            };
+        };
         let left: Vec<String> = the_names_not_destroyed(&plan);
         if left.is_empty() && head.errno == u32::try_from(libc::EBUSY).ok() {
             let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
@@ -212,7 +281,7 @@ pub(super) fn the_head_present_path(
                 stop: crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::TheStopPoint::AtTheHeadDestroy,
             };
             if let Some(stopped) = cancelled_at(&the) {
-                return Err(stopped);
+                return Err(and_the_write(stopped));
             }
             // What: the destroy answered a holder through every ask the act's own bound allowed, so the stop names that
             //  word and the pool's answer rather than only an errno.
@@ -223,17 +292,17 @@ pub(super) fn the_head_present_path(
             // ```ts
             // return stop('holder-still-holds', plan.facts.cloneDataset, head.said, head.asks, head.waited);
             // ```
-            return Err(RemovalStop::TheDestroyStillMetAHolder {
+            return Err(and_the_write(RemovalStop::TheDestroyStillMetAHolder {
                 clone: plan.facts.clone_dataset.clone(),
                 said: head.said.clone(),
                 asks: head.asks,
                 waited_milliseconds: head.waited.as_millis(),
-            });
+            }));
         }
-        return Err(RemovalStop::TheHeadDestroyWasRefused {
+        return Err(and_the_write(RemovalStop::TheHeadDestroyWasRefused {
             errno: head.errno,
             names: the_states_of(&plan, left.as_slice()),
-        });
+        }));
     }
     let origin: OriginCleanupDone = if the_clone_was_proved {
         attempt_the_origin_cleanup(input, &plan)?
@@ -306,13 +375,13 @@ fn send_the_remaining(
 ) -> Result<(), RemovalStop> {
     let live: Vec<crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject> =
         the_live_snapshots(input, plan)?;
-    settle_the_recorded_names(plan, live.as_slice())?;
+    settle_the_recorded_names(plan, live.as_slice(), WhatBecameOfTheClone::Standing)?;
     let added = the_new_own_snapshots(plan, live.as_slice())?;
     if !added.is_empty() {
-        amend_the_plan(plan, added.as_slice())?;
+        amend_the_plan(plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
         plan.facts.run = input.clock.run()?;
     }
-    publish_the_plan(folder, plan)?;
+    publish_the_plan(folder, plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
     let remaining: Vec<String> = the_names_not_destroyed(plan);
     if remaining.is_empty() {
         return Ok(());
@@ -345,8 +414,14 @@ fn send_the_remaining(
         let RequestResult::Answered(outcome) = answer else {
             continue;
         };
-        record_the_answer(plan, plan_path, &outcome)?;
-        publish_the_plan(folder, plan)?;
+        record_the_answer(
+            plan,
+            plan_path,
+            &outcome,
+            input.entry.slot,
+            WhatBecameOfTheClone::Standing,
+        )?;
+        publish_the_plan(folder, plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
         requests.push(outcome);
     }
     return Ok(());
@@ -372,15 +447,35 @@ fn the_live_snapshots(
         });
 }
 
+/// What:
+///  One plan write into the folder that publishes it whole,
+///  with the state the removal has reached when the write refuses.
+/// Why:
+///  Every write of this path stands after the entry's unmount,
+///  and a clone the pool proved gone is a different state from one whose batch of snapshots was recorded,
+///  so each caller names its own and no sentence claims a state its site does not stand in.
+///
+/// # Throws
+/// A plan write the filesystem refused,
+/// with the intent and the plan kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// publishThePlan(folder, plan, slot, whatBecameOfTheClone);
+/// ```
 pub(super) fn publish_the_plan(
     folder: &PlanFolder,
     plan: &DestructionPlan,
+    slot: &str,
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
     return match folder.publish(plan) {
         Ok(_path) => Ok(()),
         Err(refusal) => Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            slot: Some(String::from(slot)),
             path: folder.path().join(plan.facts.clone_guid.file_name()),
             said: refusal.message(folder.path()),
+            what_became_of_the_clone,
         }),
     };
 }

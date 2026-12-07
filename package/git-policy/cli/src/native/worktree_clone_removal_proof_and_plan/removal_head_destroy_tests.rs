@@ -61,7 +61,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
     settle_the_recorded_names,
     the_new_own_snapshots,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+};
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::{
     Cell,
@@ -141,8 +144,12 @@ fn an_absent_guid_is_destroyed_and_a_live_one_is_intact() {
     let pool: ScriptedPool = fixture.healthy_pool();
     let (_folder, mut plan) = an_entered(&fixture, &pool);
     let live: Vec<LiveObject> = vec![a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG)];
-    let settled: Vec<String> =
-        settle_the_recorded_names(&mut plan, live.as_slice()).expect("the live set settles");
+    let settled: Vec<String> = settle_the_recorded_names(
+        &mut plan,
+        live.as_slice(),
+        WhatBecameOfTheClone::Standing,
+    )
+    .expect("the live set settles");
     assert_eq!(settled.len(), 1, "one name is proved gone");
     let own: String = format!("{CLONE}@{OWN_SNAPSHOT}");
     let sanoid: String = format!("{CLONE}@{SANOID_SNAPSHOT}");
@@ -173,8 +180,12 @@ fn a_live_guid_in_another_group_refuses_and_writes_nothing_for_that_name() {
         a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG + 1),
         a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG),
     ];
-    let stop: RemovalStop = settle_the_recorded_names(&mut plan, live.as_slice())
-        .expect_err("another group is another object");
+    let stop: RemovalStop = settle_the_recorded_names(
+        &mut plan,
+        live.as_slice(),
+        WhatBecameOfTheClone::Standing,
+    )
+    .expect_err("another group is another object");
     match &stop {
         RemovalStop::ASnapshotIsNotTheRecordedOne {
             recorded_txg,
@@ -201,8 +212,12 @@ fn a_live_guid_under_another_name_refuses() {
     let pool: ScriptedPool = fixture.healthy_pool();
     let (_folder, mut plan) = an_entered(&fixture, &pool);
     let live: Vec<LiveObject> = vec![a_live("renamed", OWN_GUID, OWN_CREATETXG)];
-    let stop: RemovalStop = settle_the_recorded_names(&mut plan, live.as_slice())
-        .expect_err("a renamed snapshot is not settled by its name");
+    let stop: RemovalStop = settle_the_recorded_names(
+        &mut plan,
+        live.as_slice(),
+        WhatBecameOfTheClone::Standing,
+    )
+    .expect_err("a renamed snapshot is not settled by its name");
     assert!(matches!(
         stop,
         RemovalStop::ASnapshotIsNotTheRecordedOne { .. }
@@ -227,7 +242,8 @@ fn a_new_own_snapshot_is_added_and_history_at_or_below_the_clone_refuses() {
     )
     .expect("a newer snapshot is the clone's own");
     assert_eq!(added.len(), 1, "only the unnamed snapshot is added");
-    amend_the_plan(&mut plan, added.as_slice()).expect("the plan takes the new line");
+    amend_the_plan(&mut plan, added.as_slice(), WhatBecameOfTheClone::Standing)
+        .expect("the plan takes the new line");
     assert_eq!(
         plan.current_state(new_one.full_name().as_str())
             .map(|held| return held.outcome),
@@ -277,6 +293,7 @@ fn the_head_request_is_written_before_the_request_and_its_proof_settles_every_na
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -345,6 +362,7 @@ fn a_refused_head_leaves_the_word_refused_and_no_name_settled() {
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -418,6 +436,7 @@ fn a_destroy_a_deferred_release_held_back_is_asked_until_the_pool_takes_it() {
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -482,6 +501,7 @@ fn a_pool_that_never_takes_the_destroy_is_asked_until_the_control_s_bound_passes
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -535,6 +555,7 @@ fn an_unprovable_absence_leaves_the_word_unknown() {
     let stop: RemovalStop = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -866,6 +887,7 @@ fn a_name_that_answers_another_guid_before_an_ask_is_not_destroyed() {
     let stop = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
         probe: &probe,
         device: &head,
         wait: A_CONTROLS_RELEASE_WAIT,
@@ -889,4 +911,146 @@ fn a_name_that_answers_another_guid_before_an_ask_is_not_destroyed() {
         }
         other_stop => panic!("the reused name is the stop, not {other_stop:?}"),
     }
+}
+
+/// What:
+///  A full disk the second plan write of one head destroy meets,
+///  and the count of the writes it saw before it.
+/// Why:
+///  The write this control is about stands after the absence proof,
+///  and no fixture folder gives a write the filesystem refuses,
+///  so this arms the seam a publish already offers a control
+///  (`private_storage`'s `AFTER_THE_STAGING_FILE_IS_WRITTEN`),
+///  which is the point a full disk ends a rewrite at.
+///  The first write is the `requested` line the step must land before it asks for the destroy,
+///  so that one is let through and the next is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// afterTheStagingFileIsWritten = () => { writes++; return writes === 1 ? undefined : new IOException('ENOSPC'); };
+/// ```
+fn the_second_plan_write_meets_a_full_disk(writes: Rc<Cell<usize>>) {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            let seen: usize = writes.get();
+            writes.set(seen + 1);
+            if seen == 0 {
+                return Ok(());
+            }
+            return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
+        }));
+    });
+}
+
+/// What:
+///  The seam above taken away again,
+///  so no write after this control meets it.
+/// Why:
+///  The seam is this thread's own,
+///  and leaving it armed would fail the next write this test made rather than the state it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// afterTheStagingFileIsWritten = undefined;
+/// ```
+fn no_plan_write_is_refused() {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = None;
+    });
+}
+
+/// What:
+///  A plan write the filesystem refuses after the pool proved the clone gone says the clone is destroyed and
+///  unmounted,
+///  names the slot and the way back,
+///  and never says the clone stands.
+/// Why:
+///  The write that records the head's `gone` word is the last step of the clone's destruction,
+///  and the sentence it printed named "the clone stands",
+///  which sends a person to look for work in a dataset that no longer exists
+///  (finding L1 of the second-pass read of `0.6.1-alpha.67`, of 2026-12-07,
+///  at its sites 5 with `Gone` and 6).
+///  The refusal is also read as a write and not as a read:
+///  the operating system's own error is what the person mends,
+///  and a later release's grammar decides nothing about it
+///  (finding L2 of the same read).
+#[test]
+fn a_plan_write_that_refuses_after_the_pool_proved_the_clone_gone_says_the_clone_is_gone() {
+    let fixture =
+        crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture::healthy(
+            "head-gone-plan-refused",
+        );
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let (folder, mut plan) = an_entered(&fixture, &pool);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    // What: a pool that answers the clone by its own GUID until the destroy is taken, and nothing afterwards.
+    // Why:  the absence proof is what makes the head's word `gone`, and only the device can hide the clone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = { pool: theChecksPool(), hidden };
+    // ```
+    let probe: EpochProbe = EpochProbe {
+        pool: crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_checks_pool(),
+        hidden: Rc::clone(&hidden),
+    };
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let writes: Rc<Cell<usize>> = Rc::new(Cell::new(0));
+    the_second_plan_write_meets_a_full_disk(Rc::clone(&writes));
+    let sleep = |_period: std::time::Duration| {};
+    let stop: RemovalStop = destroy_the_head(&mut HeadDestroyRequest {
+        plan: &mut plan,
+        folder: &folder,
+        slot: fixture.recorded().slot.as_str(),
+        probe: &probe,
+        device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
+    })
+    .expect_err("the write that records the head's word refuses");
+    no_plan_write_is_refused();
+    assert_eq!(
+        writes.get(),
+        2,
+        "the `requested` line landed and the write after the proof is the one that refused"
+    );
+    let slot: &str = fixture.recorded().slot.as_str();
+    let said: String = stop.message();
+    let expected: Vec<String> = vec![
+        String::from("unmounted the clone from its slot"),
+        format!("`{slot}`"),
+        String::from("The pool has proved the clone destroyed"),
+        String::from("Ways forward:"),
+        String::from("could not be written"),
+    ];
+    for part in expected {
+        assert!(
+            said.contains(part.as_str()),
+            "the sentence says {part:?}: {said}"
+        );
+    }
+    assert!(
+        !said.contains("the clone stands"),
+        "a clone the pool proved gone never stands in the sentence: {said}"
+    );
+    assert!(
+        !said.contains("could not be read"),
+        "a write the filesystem refused is not worded as a failed read: {said}"
+    );
+    assert!(
+        !said.contains("a later release that knows a newer grammar"),
+        "the newer grammar a later release has is said of a read alone: {said}"
+    );
+    let filed: DestructionPlan = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("the plan the `requested` line wrote still reads");
+    assert_eq!(
+        filed.head,
+        HeadWord::Requested,
+        "the file holds the word the landed write made, which the next removal proves again"
+    );
 }
