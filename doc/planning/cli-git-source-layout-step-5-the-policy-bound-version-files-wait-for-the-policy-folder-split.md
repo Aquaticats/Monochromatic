@@ -213,7 +213,7 @@ not only for the folder the plan names.
 
 The plan's own tree dissolves it,
 and only at step 7:
-`doc/planning/cli-git-source-layout-target-tree-files.md` line 3031 moves
+`doc/planning/cli-git-source-layout-target-tree-files.md` line 3032 moves
 `src/native/policy/policy_checks.rs` into this folder:
 `the_list_of_checks_every_commit_runs/`,
 as its file `the_list_of_shipped_checks.rs`,
