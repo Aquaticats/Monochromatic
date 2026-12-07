@@ -40,8 +40,9 @@ and the owner took the choice that read left open on 2026-12-07
   Both print the same three parts and end with status 126.
 - `the-crates-whole-suite-after-the-change.txt`:
   `mise run //package/search-shadow/cli:test` over the whole crate,
-  333 tests run,
-  333 passed,
+  run after the merge of `origin/main` and after the last change to `src`,
+  334 tests run,
+  334 passed,
   1 skipped.
 
 ## What the readings leave out
