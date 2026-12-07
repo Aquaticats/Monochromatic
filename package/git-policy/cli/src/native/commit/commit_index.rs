@@ -45,7 +45,7 @@ pub use crate::commit::commit_index_listings::{
     list_unmerged_index_paths,
     write_private_tree,
 };
-use crate::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 /// The staging of one selection into the private commit index,
 /// kept in a file of its own.
 /// The one start every private-index step makes,

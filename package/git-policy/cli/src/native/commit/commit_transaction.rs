@@ -312,7 +312,10 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     object_directory: &Path,
     real_index: &Path,
     candidates: CandidateRequest,
-    known: Vec<(crate::candidate_object::ObjectId, std::rc::Rc<[u8]>)>,
+    known: Vec<(
+        crate::candidate::candidate_object::ObjectId,
+        std::rc::Rc<[u8]>,
+    )>,
 ) -> ShippedChecks<PrivateIndexFacts<&'a mut F>> {
     // The scanner settings and the Markdown linter move to the rebuilt checks; the originals are placeholders that
     // nothing reads again, because the rebuilt checks run every policy of this transaction.

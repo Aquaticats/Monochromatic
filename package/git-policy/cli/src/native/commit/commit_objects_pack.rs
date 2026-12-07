@@ -26,11 +26,11 @@
 //! ```
 
 /// The whole index file reader and writer this pack's entries are described by, and the checksum of its bytes.
-use crate::index_full_write::checksum_of;
+use crate::index::index_full_write::checksum_of;
 /// The repository's object format, which decides the object-name length and the checksum.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The number of object-name bytes the format takes.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -249,7 +249,7 @@ fn deflate_in_parallel(
 ) -> Option<Vec<Entry>> {
     let mut names: Vec<Vec<u8>> = Vec::with_capacity(contents.len());
     for content in contents {
-        names.push(crate::index_reset_worktree_stat_proofs::blob_name(
+        names.push(crate::index::index_reset_worktree_stat_proofs::blob_name(
             content.as_slice(),
             format,
         ));
@@ -539,7 +539,8 @@ impl Pack {
         let (pack, packed): (Vec<u8>, Vec<Packed>) = pack_of(self.entries.as_slice(), hash);
         // The pack's own checksum is its last bytes, and its name in the folder.
         let sum_at: usize = pack.len() - name_length(self.format);
-        let pack_sum: String = crate::path_bytes_in_records::hex_of_bytes(&pack[sum_at..]);
+        let pack_sum: String =
+            crate::foundation::path_bytes_in_records::hex_of_bytes(&pack[sum_at..]);
         let index: Vec<u8> = index_of(packed, &pack[sum_at..], hash);
         if std::fs::create_dir_all(self.folder.as_path()).is_err() {
             return false;

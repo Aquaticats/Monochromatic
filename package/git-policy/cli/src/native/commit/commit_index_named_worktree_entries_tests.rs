@@ -17,8 +17,8 @@
 //! ```
 
 use super::*;
-use crate::index_full::FullIndex;
-use crate::test_support::{
+use crate::index::index_full::FullIndex;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

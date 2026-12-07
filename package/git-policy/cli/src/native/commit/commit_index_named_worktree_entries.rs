@@ -43,31 +43,37 @@
 //! ```
 
 /// A validated object name, for the bytes this process hashed.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
 /// The times of the index those records came from, which the published file takes as its own.
-use crate::commit_index_checks::index_file_times;
+use crate::commit::commit_index_checks::index_file_times;
 /// The selection's own elements, read as the paths one command line spells them.
-use crate::commit_index_entries_at_named_paths::{
+use crate::commit::commit_index_entries_at_named_paths::{
     layout_and_base,
     spelled_named_paths,
 };
 /// The layout read a pathspec mode cannot move,
 /// the directory the elements are spelled from,
 /// and the patterns the selection's pathspec mode makes literal.
-use crate::commit_selection_staging::pattern_characters_are_literal;
+use crate::commit::commit_selection_staging::pattern_characters_are_literal;
+/// The encoder of object-name bytes as hexadecimal digits.
+use crate::foundation::path_bytes_in_records::hex_of_bytes;
+/// The one read of a plain file, bounded, and never of a named pipe.
+use crate::foundation::plain_file::read_plain_file;
+/// The one read of a private file.
+use crate::foundation::private_storage::read_regular_file;
 /// The whole index file this rewrites:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
-use crate::index_full::{
+use crate::index::index_full::{
     FullEntry,
     parse_full_index,
 };
 /// The write that reproduces what Git's own `do_write_index` writes,
 /// with the trailer the format's own checksum is.
-use crate::index_full_write::{
+use crate::index::index_full_write::{
     Trailer,
     checksum_of,
     write_full_index,
@@ -77,30 +83,24 @@ use crate::index_full_write::{
 /// Git's mode for an index,
 /// the rename over the private one,
 /// and no flush.
-use crate::index_reset_publish::publish_unsynced;
+use crate::index::index_reset_publish::publish_unsynced;
 /// The object name of bytes read as a blob, computed here and not by Git.
-use crate::index_reset_worktree_stat_proofs::blob_name;
+use crate::index::index_reset_worktree_stat_proofs::blob_name;
 /// The nine stat fields one index entry records.
-use crate::index_stat::StatData;
-/// The encoder of object-name bytes as hexadecimal digits.
-use crate::path_bytes_in_records::hex_of_bytes;
-/// The one read of a plain file, bounded, and never of a named pipe.
-use crate::plain_file::read_plain_file;
-/// The one read of a private file.
-use crate::private_storage::read_regular_file;
+use crate::index::index_stat::StatData;
 /// The index reader whose refusals are this write's:
 /// a split index,
 /// a sparse index,
 /// and an extension this crate does not read are each a file Git alone may rewrite.
-use crate::repo_read_index::parse_index;
+use crate::repo_read::repo_read_index::parse_index;
 /// The repository's object format,
 /// which decides the object-name length.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The object-name length the file's trailer takes.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// The transaction Git wrapper:
 /// the context a step runs in, the request it is asked with, and the start that answers it.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -138,7 +138,7 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 /// ```ts
 /// const FILE_LIMIT_BYTES = SMALL_FILE_LIMIT;
 /// ```
-const FILE_LIMIT_BYTES: u64 = crate::plain_file::SMALL_FILE_LIMIT;
+const FILE_LIMIT_BYTES: u64 = crate::foundation::plain_file::SMALL_FILE_LIMIT;
 
 /// The mode of a plain, non-executable file, which is the only one this stages.
 ///
@@ -180,7 +180,7 @@ pub struct StagedNamedFiles {
     /// The commit's own pack,
     /// which holds the worktree's bytes now and takes a pass's corrected bytes as it learns them,
     /// and which no selection this route declined has at all.
-    pub(crate) pack: Option<crate::commit_objects_pack::Pack>,
+    pub(crate) pack: Option<crate::commit::commit_objects_pack::Pack>,
 }
 
 impl StagedNamedFiles {
@@ -399,7 +399,7 @@ fn paths_git_would_rewrite(
         .iter()
         .map(OsString::from)
         .collect();
-    let mut request: GitRequest = crate::private_index_request::indexed_request(
+    let mut request: GitRequest = crate::commit::private_index_request::indexed_request(
         context,
         cwd,
         arguments.as_slice(),
@@ -586,8 +586,8 @@ pub(crate) fn write_named_worktree_entries(
     // ```ts
     // const pack = new Pack(objects, format); if (!pack.add(contents) || !pack.write()) return StagedNamedFiles.none();
     // ```
-    let mut pack: crate::commit_objects_pack::Pack =
-        crate::commit_objects_pack::Pack::new(objects, format);
+    let mut pack: crate::commit::commit_objects_pack::Pack =
+        crate::commit::commit_objects_pack::Pack::new(objects, format);
     if !pack.add(contents.as_slice()) || !pack.write() {
         return StagedNamedFiles::none();
     }
