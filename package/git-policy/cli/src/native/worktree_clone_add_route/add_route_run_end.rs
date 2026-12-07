@@ -120,7 +120,12 @@ pub(super) fn finish_the_add(
             environment: &environment,
         };
         let mut findings = std::io::stderr();
-        crate::package_repair::repair_copied_folder(&request, &mut findings);
+        // The repair measures its own steps and this add keeps the record, so each duration is noted here, as the
+        //  repair's own calls noted it before (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair reports
+        //  its step times").
+        crate::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+            crate::package_repair::repair_copied_folder(&request, &mut findings),
+        );
     }
     // What:
     //  The line `worktree_clone_watch_rebinding/` answers for this add's slot,
