@@ -288,6 +288,89 @@ function isBuildTask(name: string,): boolean {
   return name.startsWith(BUILD_TASK_NAME,);
 }
 
+/**
+ Every quoted name in one `depends` value: the task names an array holds, and nothing of the punctuation between them.
+
+ An index scan rather than a pattern: the text is one key's value, the quotes are the array's own delimiters, and a name
+ ends at the quote that opened it.
+
+ @param value - a `depends` value, from its opening bracket to its closing one
+
+ @returns each name in the order written
+
+ @example
+ ```ts
+ quotedNames('[\"build:js:node\", \"//package/a/b:build:js:browser\"]');
+ // ['build:js:node', '//package/a/b:build:js:browser']
+ ```
+ */
+function quotedNames(value: string,): readonly string[] {
+  const names: string[] = [];
+  /**
+   The quote the scan is inside, empty between names.
+   */
+  let quote = '';
+  /**
+   The index just past the quote that opened the current name.
+   */
+  let start = 0;
+  for (let at = 0; at < value.length; at += 1) {
+    const character = value.charAt(at,);
+    if (quote === '') {
+      if ((character === '"') || (character === "'")) {
+        quote = character;
+        start = at + 1;
+      }
+      continue;
+    }
+    if (character !== quote)
+      continue;
+    names.push(value.slice(start, at,),);
+    quote = '';
+  }
+  return names;
+}
+
+/**
+ The task names a task body's `depends` names, as written.
+
+ A `depends` value is an array on the key's own line or one that closes on a later line, so the scan reads from the
+ key's `=` to the closing bracket and takes every quoted name between them. A key whose name merely begins with
+ `depends` is not read, because the character before the value must be the `=` mise writes.
+
+ @param body - one task body
+
+ @returns each reference in the order the body writes it
+
+ @example
+ ```ts
+ dependsReferences('depends = ["build:js:node"]'); // ['build:js:node']
+ dependsReferences('run = "mise run build"'); // []
+ ```
+ */
+function dependsReferences(body: string,): readonly string[] {
+  const key = 'depends';
+  const lines = body.split('\n',);
+  const references: string[] = [];
+  for (const [index, line,] of lines.entries()) {
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith(key,))
+      continue;
+    const value = trimmed.slice(key.length,)
+      .trimStart();
+    if (!value.startsWith('=',))
+      continue;
+    /**
+     The key's value, which runs to the array's closing bracket on this line or on a later one.
+     */
+    let text = value.slice(1,);
+    for (let next = index + 1; (next < lines.length) && (!text.includes(']',)); next += 1)
+      text += `\n${lines[next] ?? ''}`;
+    references.push(...quotedNames(text,),);
+  }
+  return references;
+}
+
 //endregion
 
 //region What the repository declares
@@ -407,6 +490,42 @@ await describe({
         const builds = miseRunReferences(template ?? '',)
           .filter((reference,) => isBuildTask(taskNameOf(reference,),));
         expect(builds,)
+          .toEqual([],);
+      },
+    },),
+    it({
+      name: 'runs no build task from the depends of any package type check',
+      fn: async (): Promise<void> => {
+        /**
+         A type check that builds is the shape the owner's answer rules out, and `depends` builds one exactly as a
+         `mise run build` word in the body does: mise runs the dependency first, so the caller again cannot tell a build
+         failure from a type error.
+         */
+        const violations = packageTaskFiles.flatMap(function dependsOnBuild(file,): string[] {
+          const found: string[] = [];
+          for (const body of bodiesOf({ name: TYPE_CHECK_TASK_NAME, sections: file.sections, },)) {
+            for (const reference of dependsReferences(body,)) {
+              if (isBuildTask(taskNameOf(reference,),))
+                found.push(`${file.path}: ${TYPE_CHECK_TASK_NAME} depends names ${reference}`,);
+            }
+          }
+          return found;
+        },);
+        expect(violations,)
+          .toEqual([],);
+      },
+    },),
+    it({
+      name: 'keeps the root type check template free of a depends',
+      fn: async (): Promise<void> => {
+        /** The template is the second place a package's type check could inherit a build from, so it declares neither. */
+        const [template,] = bodiesOf({
+          name: TYPE_CHECK_TASK_NAME,
+          sections: sectionsOf({ table: 'task_templates', text: rootTaskFile, },),
+        },);
+        expect(template,)
+          .toBeDefined();
+        expect(dependsReferences(template ?? '',),)
           .toEqual([],);
       },
     },),
