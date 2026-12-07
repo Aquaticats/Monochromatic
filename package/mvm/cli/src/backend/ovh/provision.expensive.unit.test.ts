@@ -24,10 +24,13 @@
     smallest general-purpose size with at least two vCPUs and 4 GiB of memory,
     then `GET .../instance/<id>` every three seconds until the instance reports
     `ACTIVE`.
- 7. `ssh` probes until the login account the image names answers, then one
+ 7. `GET .../instance/<id>`, once, for the standing instance's answer exactly as
+    OVHcloud sent it, which is written to the file
+    `MVM_LIVE_ANSWER_PATH` names so a round can keep it as evidence.
+ 8. `ssh` probes until the login account the image names answers, then one
     `uname -a`, then one `scp` in and one `scp` out of `/tmp/mvm-live.txt`.
- 8. `DELETE .../instance/<id>`, which is what stops the meter.
- 9. `GET .../instance`, and the test fails if the listing still names the
+ 9. `DELETE .../instance/<id>`, which is what stops the meter.
+10. `GET .../instance`, and the test fails if the listing still names the
     machine this run made.
 
  A disposable guard destroys that one machine on scope exit, so a failed
@@ -53,7 +56,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { selectBackend, } from '../../../dist/final/node/index.mjs';
+import {
+  readInstanceAnswer,
+  selectBackend,
+} from '../../../dist/final/node/index.mjs';
 
 //region Names
 
@@ -80,6 +86,12 @@ const HAS_NAMES = REQUIRED_NAMES.every(function isSet(name,) {
  it, so the test does not assume a home directory.
  */
 const GUEST_PATH = '/tmp/mvm-live.txt';
+
+/**
+ Name of the environment variable a round sets to keep the standing instance's
+ answer outside this file's disposable scratch root, which expiry removes.
+ */
+const ANSWER_PATH_VARIABLE = 'MVM_LIVE_ANSWER_PATH';
 
 /**
  Fewest virtual CPUs this run asks for, which is what a guest building this
@@ -152,6 +164,37 @@ await describe({
         );
         expect(sized?.vcpus,).toBeGreaterThanOrEqual(ASKED_VCPUS,);
         expect(sized?.memoryGiB,).toBeGreaterThanOrEqual(ASKED_MEMORY_GIB,);
+
+        /**
+         Provider's own identifier for the machine this run made, which the same
+         listing read back for its size carries.
+         */
+        if (sized?.identifier === undefined) {
+          throw new Error(
+            `the listing names no instance identifier for ${name}, so its answer as OVHcloud sent it cannot be read`,
+          );
+        }
+        /**
+         The standing machine's answer exactly as OVHcloud sent it, read once and
+         before any narrowing, so a round can see which image fields the provider
+         answered with and which it left out.
+         */
+        const answer = await readInstanceAnswer({ instanceId: sized.identifier, },);
+        /**
+         Where this read's answer is kept: the round's own path when it named one,
+         else this file's disposable scratch root.
+         */
+        const answerPath = process.env[ANSWER_PATH_VARIABLE] ?? join(
+          scratchRoot(),
+          'instance-answer.json',
+        );
+        await writeFile(
+          answerPath,
+          `${JSON.stringify(answer, null, 2,) ?? 'null'}\n`,
+        );
+        // Exact terminal output this run reports: the path alone, because the
+        // answer holds this project's identifiers and the machine's address.
+        console.log(`live: the standing instance's answer as OVHcloud sent it is kept in ${answerPath}`);
 
         /**
          Result of one command run inside the instance.

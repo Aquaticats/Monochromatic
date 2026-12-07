@@ -95,7 +95,7 @@ await describe({
          by an import statement: a function the build did not export yet would
          otherwise stop this file loading instead of failing this claim.
          */
-        const readInstanceAnswer = ovhResources.readInstanceAnswer;
+        const { readInstanceAnswer, } = ovhResources;
         expect(typeof readInstanceAnswer,).toBe('function',);
         /**
          What the read handed back, before any narrowing.
