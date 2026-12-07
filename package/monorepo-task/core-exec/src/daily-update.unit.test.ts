@@ -106,9 +106,10 @@ type World = {
    */
   readonly logLines: string[];
   /**
-   Labels of the commands that laid the dependency tree down, in order, which is what pnpm installs from.
+   One entry per command that laid the dependency tree down, in order: what it was told to run, and the text of the lock
+   it installed from.
    */
-  readonly installs: string[];
+  readonly installs: { readonly label: string; readonly lock: string | undefined; }[];
 };
 
 /**
@@ -171,11 +172,14 @@ function fakeWorld({
       // repository holds at this instant there, as the producer does at end-of-install
       // (`pnpm/crates/lockfile/src/save_lockfile.rs:411-441`, tag v12.26.0).
       if (installsDependencies(command,)) {
-        world.installs.push(command.label,);
         /**
          The lock the repository holds as this command starts installing.
          */
         const lockText = world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,);
+        world.installs.push({
+          label: command.label,
+          lock: lockText,
+        },);
         if (lockText !== undefined)
           world.files.set(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`, lockText,);
       }
@@ -568,12 +572,15 @@ await describe({
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 /**
-                 The command the run made right after the failed pnpm step.
+                 The install the run made right after the failed pnpm step, found by the command that follows it.
                  */
-                const nextCommand = world.ran[world.ran.indexOf('mise run deps:update',) + 1];
-                // The tree is laid down again before the rest of the group goes on, so it is an install that follows
-                // the step whose files were put back.
-                expect(world.installs,).toContain(nextCommand,);
+                const nextInstall = world.installs
+                  .find(function followsTheStep(install,) {
+                    return install.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+                  },);
+                // The tree is laid down again before the rest of the group goes on, and from the text the lock was put
+                // back to rather than from the half-resolved text the failed step left.
+                expect(nextInstall?.lock,).toBe('pnpm-lock-before',);
                 // The lock is back at its snapshot text, and the tree is installed from that text.
                 expect(world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,),).toBe('pnpm-lock-before',);
                 expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
@@ -637,12 +644,16 @@ await describe({
                 await runDailyUpdate({ effects: night.effects, groups: GROUPS, },);
                 // The positive control: the night that goes through installs what the plan's own installing commands
                 // install, so an empty list would make the comparison below say nothing.
-                expect(night.world.installs,).toEqual(PLAN_INSTALLS,);
+                expect(night.world.installs.map(function labelOf(install,) {
+                  return install.label;
+                },),).toEqual(PLAN_INSTALLS,);
                 const failed = fakeWorld({ tracked: TRACKED, failing: ['mise run toolchain:install',], },);
                 await runDailyUpdate({ effects: failed.effects, groups: GROUPS, },);
                 // The toolchain group installs nothing of pnpm's, so putting its files back lays nothing down: the
                 // night installs exactly what the night that goes through installs.
-                expect(failed.world.installs,).toEqual(PLAN_INSTALLS,);
+                expect(failed.world.installs.map(function labelOf(install,) {
+                  return install.label;
+                },),).toEqual(PLAN_INSTALLS,);
               },
             },),
             it({
