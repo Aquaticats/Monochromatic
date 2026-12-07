@@ -309,13 +309,13 @@ struct ListedCall {
 /// which is the exception the README's "The scope word of a printed command" states.
 const CALLS: &[ListedCall] = &[
     ListedCall {
-        file: "toolchain/commands/the_service_install_verb.rs",
+        file: "toolchain/commands/the_retirement_of_an_earlier_pair.rs",
         call: "the_command(ScopeKind::Global, \"service-install\", \"\")",
         how_many: 1,
         why: "the retirement of a pair a checkout's install finds watched the machine-wide store, so the command that\n              starts that store's pass again is that store's own, which carries `-g` and works from anywhere",
     },
     ListedCall {
-        file: "toolchain/commands/the_service_install_verb.rs",
+        file: "toolchain/commands/the_retirement_of_an_earlier_pair.rs",
         call: "the_command(ScopeKind::Repo, \"service-install\", \"\")",
         how_many: 1,
         why: "the retirement of a pair a machine-wide install finds watched a checkout's store, so the command that\n              starts that store's pass again is that checkout's own, and the words \"inside that checkout\" beside it\n              say where it runs",
