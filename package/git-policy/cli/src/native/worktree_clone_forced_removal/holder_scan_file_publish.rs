@@ -19,8 +19,8 @@
 //! scanFile.publishTheScanFile(scan);   // throws ScanFileRefusal
 //! ```
 
-use super::holder_scan_file::ScanFile;
-use super::holder_scan_file::ScanFileRefusal;
+use super::ScanFile;
+use super::ScanFileRefusal;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::holder_scan_parse::parse_holder_scan;
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_calls::{
