@@ -158,6 +158,23 @@ impl TheWaitForTheAnswer<'_> {
         // and
         //  what the person was already told (`told_place`) is what outlives it.
         let mut last_place: Option<(usize, usize)> = None;
+        // What: The scope this client's steps are recorded under, which is the socket it reaches.
+        // Why:  A control reads this request's wait beside the service's own steps of the same request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const scope = scopeOfAddress(self.config.address);
+        // ```
+        let scope: Option<&std::path::Path> =
+            crate::service_client_settings_and_watches::the_scope_of(self.config);
+        // What: The identity this wait's steps are recorded under.
+        // Why:  Two clients of one fixture share the socket, so the identity is what keeps their steps apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const id = self.request.id;
+        // ```
+        let id: &str = self.request.id.as_str();
         // What:
         //  The words the service on this connection said about the write this command's own request is inside,
         // held until the wait has mattered.
@@ -178,6 +195,15 @@ impl TheWaitForTheAnswer<'_> {
             //  a commit that landed before the signal came stays landed and says so,
             //  and one the service gives up was not made.
             if let Some((signal, sender)) = crate::service_client_interrupted::stop() {
+                // What: A stop of this process was seen, so this command withdraws its request instead of waiting on.
+                // Why:  A control that found a request answered `unavailable` reads whether the client withdrew it first, which
+                //       is a different cause from a service that refused it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/saw-stop', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/saw-stop", id);
                 self.trace.answer_wait += self.written_at.elapsed();
                 return TheEndOfTheWait::DecidedByTheWait(withdraw(
                     self.config,
@@ -228,6 +254,15 @@ impl TheWaitForTheAnswer<'_> {
             // A notice that arrives with the ceiling counts, so it is read before the ceiling is judged.
             if matches!(heard, Heard::Message(ServiceMessage::InsideWrite { .. })) {
                 *self.inside_write = true;
+                // What: The service said this request is inside its branch write that is not ending.
+                // Why:  This is the message a person waits for while a write runs, and a control reads whether it came before
+                //       the ceiling or only with the answer.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/inside-write-said', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/inside-write-said", id);
             }
             // The wait ends at the ceiling whatever the service sends: the request is withdrawn, and the answer to that is
             //  the command's end (landed after all, or the error).
@@ -247,6 +282,15 @@ impl TheWaitForTheAnswer<'_> {
             {
                 if !*self.inside_write {
                     self.trace.answer_wait += self.written_at.elapsed();
+                    // What: The wait reached its own ceiling without the service saying this request is inside a write.
+                    // Why:  The request is withdrawn from here, and a control reads this step to tell a wait that ended at
+                    //       its ceiling from one the service answered.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // markOf(scope, 'client/ceiling', id);
+                    // ```
+                    crate::service_step_instants::mark_of(scope, "client/ceiling", id);
                     return TheEndOfTheWait::DecidedByTheWait(withdraw(
                         self.config,
                         self.request.id.as_str(),
@@ -259,6 +303,14 @@ impl TheWaitForTheAnswer<'_> {
                 }
                 if Instant::now() >= self.answer_deadline + self.config.extra_wait {
                     self.trace.answer_wait += self.written_at.elapsed();
+                    // What: The wait reached its ceiling and its short extra wait for the write the request is inside.
+                    // Why:  The command ends saying the result is not known, and a control reads that this is what its client did.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // markOf(scope, 'client/extra-wait-ended', id);
+                    // ```
+                    crate::service_step_instants::mark_of(scope, "client/extra-wait-ended", id);
                     return TheEndOfTheWait::DecidedByTheWait(Err(
                         ClientFailure::WithdrawalUnconfirmed {
                             blocker: self.last_blocker.take(),

@@ -78,6 +78,34 @@ pub struct ClientConfig {
 }
 
 /// What:
+///  `the_scope_of(config)` is the socket this client reaches,
+///  which is the scope its steps are recorded under,
+///  and nothing when the address is an abstract name or an inherited socket.
+/// Why:
+///   A control of a fixture owns that socket and no other,
+///   so the steps of the client reach its answer alone;
+///   the scope is read here because this file is where the address is known,
+///  and the ledger itself uses no other file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theScopeOf(config) // config.address.kind === 'path' ? config.address.path : undefined
+/// ```
+pub(crate) fn the_scope_of(config: &ClientConfig) -> Option<&std::path::Path> {
+    // What: The path of a socket address, or nothing for the two addresses that have none.
+    // Why:  A step is recorded under the path a control computed from the folder it made, so the scope must be that path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return config.address.kind === 'path' ? config.address.path : undefined;
+    // ```
+    return match &config.address {
+        Bind::Path(path) => Some(path.as_path()),
+        Bind::Abstract(_) | Bind::Inherited => None,
+    };
+}
+
+/// What:
 ///  A scratch directory a waiting command keeps fresh,
 /// and how often.
 /// Why:

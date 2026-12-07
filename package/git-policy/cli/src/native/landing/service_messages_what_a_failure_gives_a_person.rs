@@ -16,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // landing/serviceMessagesWhatAFailureGivesAPerson.ts
-//! export const LOG_COMMAND = "journalctl --user --unit 'monochromatic-git-policy-cli@*.service'";
+//! export const LOG_COMMAND = "journalctl --identifier=monochromatic-git-policy-cli-service";
 //! export const nothingChanged = "Nothing in the repository changed.";
 //! export const denylist: string[] = ["protocol", "journal", "request id"];
 //! export const pathText = (path: string): string => path;
@@ -24,8 +24,19 @@
 
 use std::path::Path;
 
-/// The command that shows why the service did not start (Linux with systemd).
-pub const LOG_COMMAND: &str = "journalctl --user --unit 'monochromatic-git-policy-cli@*.service'";
+/// What:
+///  The command that reads the commit service's own lines in the journal (Linux with systemd).
+/// Why:
+///  A service a commit starts is no unit of any service manager:
+///  the wrapper starts it as its own child,
+///  or in a transient scope of the command's own,
+///  so `journalctl --user --unit` finds no unit to read.
+///  Every line the service writes carries the identifier stamped on it by
+///  `journald_native_the_fields_of_one_entry.rs`'s `IDENTIFIER`,
+///  and a wrapper command's own lines carry `journald_native.rs`'s `CLIENT_IDENTIFIER` instead,
+///  so this reads the lines of every worktree's service and none of a command's.
+///  A control holds the two together (`service_messages_tests.rs`).
+pub const LOG_COMMAND: &str = "journalctl --identifier=monochromatic-git-policy-cli-service";
 
 /// The command that turns on user services for an account that is not logged in (Linux with systemd).
 pub const LINGER_COMMAND: &str = "loginctl enable-linger";
@@ -43,32 +54,22 @@ pub const STOP_THE_SERVICE_COMMAND: &str = "git monochromatic-git-policy-cli ser
 /// Why:
 ///   A program that cannot open the files it needs to load never starts,
 /// which reads as a service that failed with nothing of its own on its log.
-/// The service's unit names no limit of its own
-/// (`service_units/monochromatic-git-policy-cli@.service`),
+/// No unit file of this release sets a limit of its own,
 /// so this is the number that decides whether its program can load,
 /// and it is the manager's to answer.
 pub const DEFAULT_OPEN_FILES_COMMAND: &str = "systemctl --user show --property=DefaultLimitNOFILE";
 
-/// The command that stops the commit service,
-/// so the manager starts the one the installed units name on the next connection (Linux with systemd).
-/// Why:
-///   A restart starts the program the manager's unit names,
-/// which after a rollback is still the newer release's,
-/// so stopping the
-///  service is the one command that lets the older wrapper's own service answer.
-pub const STOP_COMMAND: &str = "systemctl --user stop 'monochromatic-git-policy-cli@*.service'";
-
 /// The commands that show whether the commit was made.
 pub const CHECK_COMMANDS: &[&str] = &["git log -1", "git status"];
 
-/// The command that shows what the commit service of a worktree is doing,
-/// and names the unit that serves it.
-///  Why:
-///   The unit of one worktree is the one a restart may name,
-/// and the wrapper's own command is the one that reads the state of that service without asking for anything:
-/// a restart of every service of the account is what a commit must never ask for,
-/// because it stops the
-///  commits of every other worktree.
+/// What:
+///  The command that shows what the commit service of a worktree is doing,
+///  and names the address it answers at.
+/// Why:
+///  The address of one worktree is the one a stop of it may name,
+///  and the wrapper's own command is the one that reads the state of that service without asking for anything:
+///  a stop of every service of the account is what a commit must never ask for,
+///  because it stops the commits of every other worktree.
 pub const STATUS_COMMAND: &str = "git monochromatic-git-policy-cli service status";
 
 /// What a failure says about the staged work when nothing in the repository changed,

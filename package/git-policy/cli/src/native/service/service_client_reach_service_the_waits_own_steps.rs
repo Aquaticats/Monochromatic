@@ -108,12 +108,40 @@ pub(crate) fn reach(
     // Whether anything took a connection at the address, which is the one fact that tells an address nothing listens on from
     //  one whose connections nothing answers.
     let mut connected: bool = false;
+    // What: The scope this client's steps are recorded under: the path of the socket it reaches, and nothing for an address
+    //       that has no path of its own.
+    // Why:  A control of a fixture owns that socket and no other, so the steps of this client reach its answer alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = scopeOfAddress(config.address);
+    // ```
+    let scope: Option<&std::path::Path> =
+        crate::service_client_settings_and_watches::the_scope_of(config);
     loop {
         trace.tries += 1;
+        // What: One connection try of this wait.
+        // Why:  A service that is not listening yet costs tries, and a control that counted only the last one would blame the
+        //       connect of a try for the whole wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // mark(scope, 'client/try-began');
+        // ```
+        crate::service_step_instants::mark(scope, "client/try-began");
         // The account-aware call of this file's own name for its wait loop: nothing else asks who took the connection.
         match crate::service_client_listen_and_ask_to_retire::reach(&config.address) {
             Reached::Ours(stream) => {
                 connected = true;
+                // What: The connection this try took was accepted by the kernel's socket.
+                // Why:  A greeting that is late once a connection exists is the service's own start or its accept, not the
+                //       address.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // mark(scope, 'client/connected');
+                // ```
+                crate::service_step_instants::mark(scope, "client/connected");
                 let patience: Duration = match (&config.start_watch, service_seen) {
                     (_, true) => config.heartbeat_silence,
                     (Some(watch), false) => watch.every,
@@ -126,6 +154,14 @@ pub(crate) fn reach(
                         version,
                         release,
                     }) => {
+                        // What: The greeting of a service that speaks this build's protocol reached this client.
+                        // Why:  The wait that ends here is over; a step after this one is the request's own.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // mark(scope, 'client/greeted');
+                        // ```
+                        crate::service_step_instants::mark(scope, "client/greeted");
                         let _widened = reader
                             .get_ref()
                             .set_read_timeout(Some(config.heartbeat_silence));
@@ -139,6 +175,15 @@ pub(crate) fn reach(
                     Heard::Silent if service_seen => return Err(ClientFailure::ServiceSilent),
                     // Connected, but nothing greeted: the service is still starting or is going away.
                     Heard::Message(_) | Heard::Closed | Heard::Silent => {
+                        // What: A connection this try took answered no greeting.
+                        // Why:  This is the step a wait for a service that has not reached its accept yet spends, and a
+                        //       measurement that did not name it would read as a slow connect.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // mark(scope, 'client/no-greeting');
+                        // ```
+                        crate::service_step_instants::mark(scope, "client/no-greeting");
                         trace.refused += 1;
                         refused_here = true;
                     }
@@ -154,6 +199,15 @@ pub(crate) fn reach(
                     return Err(ClientFailure::NoActivation(platform));
                 }
                 Activation::Managed => {
+                    // What: Nothing was listening at the address when this try asked.
+                    // Why:  The difference between this and a connection nothing greets is whose start is owed, and a control
+                    //       reads it to tell a service that is not up from one that is.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // mark(scope, 'client/nothing-listening');
+                    // ```
+                    crate::service_step_instants::mark(scope, "client/nothing-listening");
                     trace.refused += 1;
                     refused_here = true;
                 }

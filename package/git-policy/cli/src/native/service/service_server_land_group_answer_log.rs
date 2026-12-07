@@ -150,6 +150,33 @@ pub(crate) fn log_answer(
     position: usize,
     outcome: &str,
 ) {
+    // What: This request's answer reached the service's writer, which is the last step of the request on the service's side.
+    // Why:  A control reads the distance from the client's own receipt of the answer to this step as the time the connection
+    //        spent carrying it, and the distance from the request's steps to this one as the wait itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stepOf(request.repository, 'service/answer-sent', request.id);
+    // ```
+    crate::service_step_instants::step_of(
+        request.repository.as_path(),
+        "service/answer-sent",
+        request.id.as_str(),
+    );
+    // What: Whether the answer above was a failure, written as a step of its own so no text is built for it.
+    // Why:  A control that reads an `unavailable` answer tells an answer that failed from one that landed, and the outcome
+    //        text is already the word the log line carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(request.repository, outcome.startsWith('failed') ? 'service/answer-is-a-failure' : 'service/answer-is-not-a-failure');
+    // ```
+    let said: &str = if outcome.starts_with("failed") {
+        "service/answer-is-a-failure"
+    } else {
+        "service/answer-is-not-a-failure"
+    };
+    crate::service_step_instants::step(request.repository.as_path(), said);
     let queued: Duration = times
         .group_began
         .saturating_duration_since(arrival.accepted + arrival.read);

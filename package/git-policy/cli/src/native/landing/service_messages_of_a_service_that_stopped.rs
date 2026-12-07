@@ -130,8 +130,8 @@ pub(crate) fn silent() -> String {
 /// in the order that ends it,
 /// and each is a command this wrapper and this machine have:
 /// the
-///  status names the unit of this worktree's service,
-/// the restart names that one unit,
+///  status names the address this worktree's service answers at,
+/// the stop ends that one service,
 /// and the commit is safe to run again because
 ///  the request of the failed one cannot land.
 ///
@@ -142,13 +142,13 @@ pub(crate) fn silent() -> String {
 fn steps_for_a_commit_that_was_not_made() -> String {
     return format!(
         "What to do: the commit service is the background program that lands the commits of this worktree. \
-         1. `{STATUS_COMMAND}` says whether that service answers, and names the unit that serves it. \
+         1. `{STATUS_COMMAND}` says whether that service answers, and names the address it answers at. \
          2. A service that is running and answers nothing has stopped inside itself: it was frozen, a debugger holds it, or it \
          waits for a disk that never answers. This command ends such a service once and starts a fresh one of its own release, \
          and this failure is what a fresh one that answers nothing gives too. A service on an address that is a name writes no \
          record of its process, so neither this command nor `{STOP_THE_SERVICE_COMMAND}` can name that one to end it: find its \
-         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: \
-         `journalctl --user --unit` and the unit name the status printed. \
+         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: the file beside \
+         the address the status printed, whose name ends `.log` where that address ends `.sock`. \
          3. Run the same commit again, which is safe: this command's request never reached the service as one whole line, \
          because a service reads a request only when its framing newline arrived, so the commit is made once and never \
          twice."
@@ -171,13 +171,13 @@ fn steps_for_a_commit_that_was_not_made() -> String {
 fn steps_for_a_result_that_is_not_known() -> String {
     return format!(
         "What to do: the commit service is the background program that lands the commits of this worktree. \
-         1. `{STATUS_COMMAND}` says whether that service answers, and names the unit that serves it. \
+         1. `{STATUS_COMMAND}` says whether that service answers, and names the address it answers at. \
          2. A service that is running and answers nothing has stopped inside itself: it was frozen, a debugger holds it, or it \
          waits for a disk that never answers. This command ends such a service once and starts a fresh one of its own release, \
          and this failure is what a fresh one that answers nothing gives too. A service on an address that is a name writes no \
          record of its process, so neither this command nor `{STOP_THE_SERVICE_COMMAND}` can name that one to end it: find its \
-         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: \
-         `journalctl --user --unit` and the unit name the status printed. \
+         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: the file beside \
+         the address the status printed, whose name ends `.log` where that address ends `.sock`. \
          3. Run the commit again once `{CHECK}` has shown that it was not made. A commit is never made twice, so running it \
          again makes the one commit.",
         CHECK = CHECK_COMMANDS[0]
