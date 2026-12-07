@@ -19,10 +19,12 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// Imports the two shapes a refused start comes in,
-/// and the line they are described as.
+/// the parts they are described as,
+/// and the sentence the last part carries.
 use crate::refused_start::{
     RefusedStart,
     StartFault,
+    exit_status_part,
 };
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
@@ -225,23 +227,42 @@ fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
         .err()
         .expect("the test program is a shadow");
 
-    let line: String = refused_start(&shadow, StartFault::from(refusal)).line();
+    // What:     `parts` is the whole of what this start prints, `Vec<String>` being a growable list of owned texts
+    //           (siblings: `&[String]`, which a caller cannot extend, and `[String; 3]`, which cannot hold two parts).
+    // Why:      The cause, the repair and the status each stand in their own part, so each is read on its own.
+    let parts: Vec<String> = refused_start(&shadow, StartFault::from(refusal)).parts();
+    // What:     `printed` puts the parts back into one text with a line end between them, for the assertions that a
+    //           word must appear in no part at all.
+    // Why:      A word about a program fault must not stand anywhere in a shadow's refusal.
+    let printed: String = parts.join("\n");
 
-    assert!(
-        line.starts_with("search-shadow: could not start `rg` at "),
-        "the line must name the tool a person typed: {line}"
-    );
-    assert!(line.contains(&shadow.display().to_string()), "{line}");
-    assert!(line.contains("is or leads to"), "{line}");
-    assert!(line.contains("a shadow"), "{line}");
-    assert!(line.contains("so it was not started"), "{line}");
-    assert!(
-        line.contains("Put the real `rg` before the shadows on PATH"),
-        "the line must say what to do about a shadow: {line}"
+    assert_eq!(
+        parts.len(),
+        3,
+        "a shadow's refusal prints three parts, each on its own line: {printed}"
     );
     assert!(
-        !line.contains("chmod"),
-        "a shadow is not a program fault: {line}"
+        parts[0].starts_with("search-shadow: could not start `rg` at "),
+        "the first part must name the tool a person typed: {printed}"
+    );
+    assert!(
+        parts[0].contains(&shadow.display().to_string()),
+        "{printed}"
+    );
+    assert!(parts[0].contains("is or leads to"), "{printed}");
+    assert!(parts[0].contains("a shadow"), "{printed}");
+    assert!(parts[0].contains("so it was not started"), "{printed}");
+    assert!(
+        parts[1].starts_with("search-shadow: what to do: "),
+        "the second part names the repair: {printed}"
+    );
+    assert!(
+        parts[1].contains("Put the real `rg` before the shadows on PATH"),
+        "the second part must say what to do about a shadow: {printed}"
+    );
+    assert!(
+        !printed.contains("chmod"),
+        "a shadow is not a program fault: {printed}"
     );
 }
 
@@ -252,25 +273,25 @@ fn a_refusal_of_a_shadow_says_what_the_status_means() {
         .err()
         .expect("the test program is a shadow");
 
-    let line: String = refused_start(&shadow, StartFault::from(refusal)).line();
-
-    // What:     `line.lines()` splits the text at each line end and `collect` gathers the pieces into a `Vec<&str>`,
-    //           so the control reads the parts as a person does, one per line.
-    // Why:      The check refusing a file that is or leads to a shadow is an arm no fixture reaches, because the
-    //           search passes such a candidate over; this control is the one that reads its parts.
-    let parts: Vec<&str> = line.lines().collect();
+    // What:     `parts` is the whole of what this refusal prints, one text per line.
+    // Why:      The parts are read from where they are built, so no sentence is typed twice.
+    let parts: Vec<String> = refused_start(&shadow, StartFault::from(refusal)).parts();
     assert_eq!(
         parts.len(),
         3,
-        "a refused start prints three parts, each on its own line, and the third says what the status 126 means: {line}"
+        "a refused start prints three parts, each on its own line, and the third says what the status 126 means: {}",
+        parts.join("\n")
     );
     assert!(
         parts[1].starts_with("search-shadow: what to do: "),
-        "the second part names the repair: {line}"
+        "the second part names the repair: {}",
+        parts[1]
     );
-    assert!(
-        parts[2].starts_with("search-shadow: exit status: "),
-        "the third part says what the status 126 means: {line}"
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {}",
+        parts[2]
     );
 }
 
@@ -286,17 +307,33 @@ fn a_gone_program_says_no_file_is_there_and_what_to_run() {
         error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
     };
 
-    let line: String = refused_start(&missing, fault).line();
+    // What:     `parts` is the whole of what this start prints, and `printed` joins it with line ends for the
+    //           messages below.
+    // Why:      The absence belongs in the first part and the request to run the command again in the second.
+    let parts: Vec<String> = refused_start(&missing, fault).parts();
+    let printed: String = parts.join("\n");
 
-    assert!(
-        line.starts_with(&format!(
-            "search-shadow: could not start `rg` at {}: No such file or directory (os error 2). `{}` is no longer there",
-            missing.display(),
-            missing.display(),
-        )),
-        "the line about a gone program must name the tool, the path and the absence: {line}"
+    assert_eq!(
+        parts.len(),
+        3,
+        "a gone program's refusal prints three parts, each on its own line: {printed}"
     );
-    assert!(line.contains("Run the command again"), "{line}");
+    assert_eq!(
+        parts[0],
+        format!(
+            "search-shadow: could not start `rg` at {}: No such file or directory (os error 2)",
+            missing.display(),
+        ),
+        "the first part about a gone program must name the tool, the path and the system's own words: {printed}"
+    );
+    assert!(
+        parts[1].contains(&format!("`{}` is no longer there", missing.display())),
+        "the second part must say what the absence is: {printed}"
+    );
+    assert!(
+        parts[1].contains("Run the command again"),
+        "the second part must say what to run: {printed}"
+    );
 }
 
 #[test]
@@ -308,27 +345,35 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_there_by_name() {
         error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
     };
 
-    let line: String = refused_start(&script, fault).line();
+    // What:     `parts` is the whole of what this start prints, and `printed` joins it with line ends.
+    // Why:      A missing interpreter is the program's own file being there, so the second part says so by name.
+    let parts: Vec<String> = refused_start(&script, fault).parts();
+    let printed: String = parts.join("\n");
 
-    assert!(
-        line.starts_with("search-shadow: could not start `rg` at "),
-        "the line must name the tool and the program: {line}"
+    assert_eq!(
+        parts.len(),
+        3,
+        "a missing interpreter's refusal prints three parts, each on its own line: {printed}"
     );
     assert!(
-        line.contains(&format!("`{}` is there", script.display())),
-        "the program exists, so the line must not blame it: {line}"
+        parts[0].starts_with("search-shadow: could not start `rg` at "),
+        "the first part must name the tool and the program: {printed}"
     );
     assert!(
-        line.contains(MISSING_INTERPRETER),
-        "the line must name the interpreter the first line names: {line}"
+        parts[1].contains(&format!("`{}` is there", script.display())),
+        "the program exists, so the second part must not blame it: {printed}"
     );
     assert!(
-        line.contains("Install the interpreter"),
-        "the line must say what to install: {line}"
+        parts[1].contains(MISSING_INTERPRETER),
+        "the second part must name the interpreter the first line names: {printed}"
     );
     assert!(
-        !line.contains("/bin/sh:"),
-        "no shell may speak here: {line}"
+        parts[1].contains("Install the interpreter"),
+        "the second part must say what to install: {printed}"
+    );
+    assert!(
+        !printed.contains("/bin/sh:"),
+        "no shell may speak here: {printed}"
     );
 }
 
@@ -345,17 +390,26 @@ fn a_program_whose_loader_is_missing_names_the_loader_from_its_own_file() {
         error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
     };
 
-    let line: String = refused_start(&program, fault).line();
+    // What:     `parts` is the whole of what this start prints, and `printed` joins it with line ends.
+    // Why:      A compiled program whose loader is gone is still a file that is there, and the second part names the
+    //           loader its own file points at.
+    let parts: Vec<String> = refused_start(&program, fault).parts();
+    let printed: String = parts.join("\n");
 
-    assert!(
-        line.contains(&format!("`{}` is there", program.display())),
-        "the program exists, so the line must not blame it: {line}"
+    assert_eq!(
+        parts.len(),
+        3,
+        "a missing loader's refusal prints three parts, each on its own line: {printed}"
     );
     assert!(
-        line.contains(&loader.display().to_string()),
-        "the line must name the loader the program's own file names: {line}"
+        parts[1].contains(&format!("`{}` is there", program.display())),
+        "the program exists, so the second part must not blame it: {printed}"
     );
-    assert!(line.contains("dynamic linker"), "{line}");
+    assert!(
+        parts[1].contains(&loader.display().to_string()),
+        "the second part must name the loader the program's own file names: {printed}"
+    );
+    assert!(parts[1].contains("dynamic linker"), "{printed}");
 }
 
 #[test]
@@ -367,23 +421,31 @@ fn a_permission_refusal_says_what_to_change_and_what_to_run() {
         error: std::io::Error::from_raw_os_error(PERMISSION),
     };
 
-    let line: String = refused_start(&program, fault).line();
+    // What:     `parts` is the whole of what this start prints, and `printed` joins it with line ends.
+    // Why:      The system's own words stay in the first part and every repair stands in the second.
+    let parts: Vec<String> = refused_start(&program, fault).parts();
+    let printed: String = parts.join("\n");
 
-    assert!(
-        line.contains("Permission denied (os error 13)"),
-        "the system's own words stay in the line: {line}"
+    assert_eq!(
+        parts.len(),
+        3,
+        "a permission refusal prints three parts, each on its own line: {printed}"
     );
     assert!(
-        line.contains("You may not execute that file"),
-        "the line must say what happened: {line}"
+        parts[0].contains("Permission denied (os error 13)"),
+        "the system's own words stay in the first part: {printed}"
     );
     assert!(
-        line.contains(&format!("chmod u+x {}", program.display())),
-        "the line must say what to type: {line}"
+        parts[1].contains("You may not execute that file"),
+        "the second part must say what happened: {printed}"
     );
     assert!(
-        line.contains("noexec"),
-        "the line must name the mount that refuses every program: {line}"
+        parts[1].contains(&format!("chmod u+x {}", program.display())),
+        "the second part must say what to type: {printed}"
+    );
+    assert!(
+        parts[1].contains("noexec"),
+        "the second part must name the mount that refuses every program: {printed}"
     );
 }
 
@@ -400,35 +462,46 @@ fn a_file_the_kernel_refuses_says_which_shape_the_file_has() {
         };
     };
 
-    let compiled_line: String = refused_start(&corrupt, fault()).line();
+    // What:     `compiled_parts` is the whole of what the corrupt program's refusal prints, and `compiled` joins it
+    //           with line ends.
+    // Why:      The system's own words and the shape its bytes show stand in two different parts.
+    let compiled_parts: Vec<String> = refused_start(&corrupt, fault()).parts();
+    let compiled: String = compiled_parts.join("\n");
 
-    assert!(
-        compiled_line.contains("Exec format error (os error 8)"),
-        "the system's own words stay in the line: {compiled_line}"
+    assert_eq!(
+        compiled_parts.len(),
+        3,
+        "a file the kernel refuses prints three parts, each on its own line: {compiled}"
     );
     assert!(
-        compiled_line.contains("The kernel refuses this file"),
-        "{compiled_line}"
+        compiled_parts[0].contains("Exec format error (os error 8)"),
+        "the system's own words stay in the first part: {compiled}"
     );
     assert!(
-        compiled_line.contains("ELF magic"),
-        "a file that begins with the ELF magic is a damaged program, not a text file: {compiled_line}"
+        compiled_parts[1].contains("The kernel refuses this file"),
+        "{compiled}"
+    );
+    assert!(
+        compiled_parts[1].contains("ELF magic"),
+        "a file that begins with the ELF magic is a damaged program, not a text file: {compiled}"
     );
 
     let text_file: PathBuf = folder.path().join("notes");
     std::fs::write(&text_file, b"just some words\n").expect("write a text file");
-    let text_line: String = refused_start(&text_file, fault()).line();
+    let text_parts: Vec<String> = refused_start(&text_file, fault()).parts();
     assert!(
-        text_line.contains("neither an ELF program nor a script"),
-        "a file that is no program says so: {text_line}"
+        text_parts[1].contains("neither an ELF program nor a script"),
+        "a file that is no program says so: {}",
+        text_parts[1]
     );
 
     let script: PathBuf = folder.path().join("script");
     std::fs::write(&script, FIRST_LINE).expect("write the script");
-    let script_line: String = refused_start(&script, fault()).line();
+    let script_parts: Vec<String> = refused_start(&script, fault()).parts();
     assert!(
-        script_line.contains("`#!` line"),
-        "a script the kernel refuses is refused for its first line: {script_line}"
+        script_parts[1].contains("`#!` line"),
+        "a script the kernel refuses is refused for its first line: {}",
+        script_parts[1]
     );
 }
 
@@ -442,15 +515,69 @@ fn a_fault_no_arm_knows_keeps_the_systems_words_alone() {
         error: std::io::Error::from_raw_os_error(7),
     };
 
-    let line: String = refused_start(&program, fault).line();
+    // What:     `parts` is the whole of what this start prints.
+    // Why:      A fault no sentence knows keeps the system's own words in the first part, prints no repair part, and
+    //           still ends with the part that says what the status means.
+    let parts: Vec<String> = refused_start(&program, fault).parts();
 
     assert_eq!(
-        line,
+        parts.len(),
+        2,
+        "a fault with no sentence prints the cause and the status, and no repair: {}",
+        parts.join("\n")
+    );
+    assert_eq!(
+        parts[0],
         format!(
             "search-shadow: could not start `rg` at {}: Argument list too long (os error 7)",
             program.display()
         ),
-        "a fault with no arm keeps the system's words and claims nothing: {line}"
+        "a fault with no arm keeps the system's words and claims nothing: {}",
+        parts[0]
+    );
+    assert_eq!(
+        parts[1],
+        exit_status_part("rg"),
+        "the last part says what the status 126 means, in the words the crate builds: {}",
+        parts[1]
+    );
+}
+
+#[test]
+fn a_program_path_that_holds_a_line_break_keeps_it_on_one_line() {
+    let folder: tempfile::TempDir = scratch();
+    // What:     `program` is a path holding a line break, which no name this crate picks can rule out.
+    // Why:      Printed as it is, that break would end the part's line and the rest of the path would read as a line
+    //           of the refused start that nobody wrote.
+    let program: PathBuf = folder.path().join("rg\nand a second line");
+    let fault: StartFault = StartFault::System {
+        error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
+    };
+
+    // What:     `parts` is the whole of what this start prints, one text per line.
+    // Why:      Each part must hold no line break at all, while the break of the path stays shown as two characters.
+    let parts: Vec<String> = refused_start(&program, fault).parts();
+
+    assert_eq!(
+        parts.len(),
+        3,
+        "a path's line break must not add a part: {}",
+        parts.join("\n")
+    );
+    assert!(
+        !parts[0].contains('\n'),
+        "the first part must hold no line break of its own: {}",
+        parts[0]
+    );
+    assert!(
+        parts[0].contains("rg\\nand a second line"),
+        "the path's line break must stay shown as two characters: {}",
+        parts[0]
+    );
+    assert!(
+        !parts[1].contains('\n'),
+        "the repair part names the same path, so it holds no line break either: {}",
+        parts[1]
     );
 }
 

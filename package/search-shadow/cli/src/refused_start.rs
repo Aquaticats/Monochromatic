@@ -1,14 +1,19 @@
 //! What:
 //! What a start this crate could not make gives its caller:
-//! one line that names the tool the person typed,
+//! the parts a person reads,
+//! each on a line of its own:
+//! the tool the person typed,
 //! the program the lookup chose,
 //! the system's own answer,
-//! and what to check.
+//! what to check,
+//! and what the exit status means.
 //! Why:
-//! A person who typed `rg needle` and got nothing back reads only this line,
-//! so it has to say which `rg` was tried,
+//! A person who typed `rg needle` and got nothing back reads only these parts,
+//! so they have to say which `rg` was tried,
 //! which of the faults this crate can tell apart happened,
-//! and what to do about that one.
+//! what to do about that one,
+//! and that the status `126` is this shadow's own convention for a program that was found and not started,
+//! rather than a status of the tool's own.
 //! The words about a shadow stay apart from the words about a program,
 //! because a shadow is not a fault of the file.
 //!
@@ -16,7 +21,8 @@
 //! ```ts
 //! type StartFault = { kind: 'system'; error: Error } | { kind: 'shadow'; sentence: string };
 //! type RefusedStart = { tool: string; program: string; fault: StartFault };
-//! export function line(refused: RefusedStart): string
+//! export function parts(refused: RefusedStart): string[]
+//! export function exitStatusPart(tool: string): string
 //! ```
 
 /// What:
@@ -45,6 +51,18 @@ use std::fs;
 /// The program the lookup chose is kept as an owned path,
 /// because the line is printed after the lookup's own values are gone.
 use std::path::PathBuf;
+
+/// What:
+/// `use crate::constants::EXEC_FAILED_EXIT_CODE;` imports the status every refused start ends with.
+/// Why:
+/// The last part of a refused start says what that number means,
+/// and a number typed here could drift from the one the callers return.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE } from './constants';
+/// ```
+use crate::constants::EXEC_FAILED_EXIT_CODE;
 
 /// What:
 /// `use crate::named_interpreter::{MissingInterpreter, first_bytes, missing_interpreter};` imports the reader that
@@ -189,59 +207,113 @@ pub struct RefusedStart {
 }
 
 /// What:
-/// `impl RefusedStart` holds the one place that writes the line a person reads.
+/// `impl RefusedStart` holds the one place that writes the parts a person reads.
 /// Why:
 /// The exec path and the spawn path meet the same faults,
-/// and a line that differed between them would make one fault read as two.
+/// and parts that differed between them would make one fault read as two.
 impl RefusedStart {
     /// What:
-    /// `pub fn line(&self) -> String` is the whole line the shadow prints for this start:
+    /// `pub fn parts(&self) -> Vec<String>` is the whole of what the shadow prints for this start,
+    /// one part per line,
+    /// in the order a person reads them:
     /// the tool,
-    /// the program,
-    /// the system's own words or the sentence about a shadow,
-    /// and what to check.
+    /// the program and the cause;
+    /// what to check,
+    /// when this crate knows a sentence for that cause;
+    /// and what the exit status means.
+    /// `Vec<String>` is a growable list of owned texts (its siblings are `&[String]`, a borrowed slice,
+    /// and `[String; 3]`, a fixed array that cannot hold the two-part case).
     /// Why:
     /// This is the only text a person sees for a start that did not happen,
-    /// so it is built once and printed by both paths.
+    /// so it is built once and printed by every arm and both start paths,
+    /// and every caller then returns `EXEC_FAILED_EXIT_CODE`,
+    /// which is the status the last part explains.
+    /// The parts are answered apart rather than as one text with line breaks in it,
+    /// because only the caller that prints knows which line ends are the notice's own
+    /// (`package/mpm-shadow/cli/src/notices.rs`, `say_lines`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function line(refused: RefusedStart): string {
+    /// function parts(refused: RefusedStart): string[] {
     ///   const cause = refused.fault.kind === 'shadow' ? refused.fault.sentence : refused.fault.error.message;
-    ///   return `search-shadow: could not start \`${refused.tool}\` at ${refused.program}: ${cause}. ${advice(refused)}`;
+    ///   const parts = [`search-shadow: could not start \`${refused.tool}\` at ${refused.program}: ${cause}`];
+    ///   const advice = adviceOf(refused);
+    ///   if (advice !== undefined) parts.push(`search-shadow: what to do: ${advice}`);
+    ///   parts.push(exitStatusPart(refused.tool));
+    ///   return parts.map(shownOnOneLine);
     /// }
     /// ```
-    pub fn line(&self) -> String {
-        // What:     `cause` is the system's own words or the sentence about the shadow, and `advice` is one more
-        // sentence or nothing.
-        // Why:      A fault this module cannot name keeps the system's words alone, so the line never claims a cause it
+    pub fn parts(&self) -> Vec<String> {
+        // What:     `cause` is the system's own words or the sentence about the shadow, and it stands in the first
+        // part.
+        // Why:      A fault this module cannot name keeps the system's words alone, so the part never claims a cause it
         // does not know.
         let cause: String = match &self.fault {
             // What:     `error.to_string()` is the system's own words, copied into an owned text.
-            // Why:      They stand in the line exactly as the system wrote them.
+            // Why:      They stand in the part exactly as the system wrote them.
             StartFault::System {
                 error,
             } => error.to_string(),
-            // What:     `sentence.clone()` duplicates the owned sentence, because the line owns its text.
-            // Why:      The refusal it came from may be dropped before the caller prints this line.
+            // What:     `sentence.clone()` duplicates the owned sentence, because the part owns its text.
+            // Why:      The refusal it came from may be dropped before the caller prints this part.
             StartFault::Shadow {
                 sentence,
             } => sentence.clone(),
         };
-        return match self.advice() {
-            Some(advice) => format!(
-                "search-shadow: could not start `{tool}` at {program}: {cause}. {advice}",
-                tool = self.tool,
-                program = self.program.display(),
-            ),
-            // What:     No advice means the system's words are the whole of what this crate can say about the cause.
-            // Why:      A made-up sentence would name a cause nothing measured.
-            None => format!(
-                "search-shadow: could not start `{tool}` at {program}: {cause}",
-                tool = self.tool,
-                program = self.program.display(),
-            ),
-        };
+        // What:     `parts` is the list this function fills, one owned text per line a person reads; `Vec::new()`
+        // starts it empty.
+        // Why:      The count differs by cause: a fault no sentence knows prints no repair part.
+        let mut parts: Vec<String> = Vec::new();
+        // What:     `parts.push(...)` appends the first part: the tool a person typed, the program the lookup chose and
+        // the cause.
+        // Why:      A person needs both names to act on the part, and the cause is what says which fault happened.
+        parts.push(shown_on_one_line(&format!(
+            "search-shadow: could not start `{tool}` at {program}: {cause}",
+            tool = self.tool,
+            program = self.program.display(),
+        )));
+        // What:     `self.advice()` is the sentence that says what to check, or nothing when no cause was recognised.
+        // Why:      A made-up sentence would name a cause nothing measured, so that case prints no repair part.
+        if let Some(advice) = self.advice() {
+            // What:     `parts.push(...)` appends the repair part, under the label the other shadows use for it.
+            // Why:      `pnpm-shadow` and `mpm-shadow` print `what to do:` here, so one reading serves all of them.
+            parts.push(shown_on_one_line(&format!(
+                "search-shadow: what to do: {advice}"
+            )));
+        }
+        // What:     `parts.push(...)` appends the last part: the sentence that says what the status means.
+        // Why:      A person who meets `126` in a shell reads no reason for it anywhere else.
+        parts.push(shown_on_one_line(&exit_status_part(&self.tool)));
+        // What:     `parts` is the tail expression of this function, so it is handed back as its answer.
+        // Why:      The caller prints each part on its own line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return parts;
+        // ```
+        return parts;
+    }
+
+    /// What:
+    /// `pub fn say(&self)` writes every part of `parts()` to standard error,
+    /// each as a line of its own.
+    /// Why:
+    /// Five places meet a refused start,
+    /// and each part's line end belongs to this one writer rather than to each of them,
+    /// so a path's own line break can never be mistaken for one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function say(refused: RefusedStart): void { for (const part of refused.parts()) console.error(part); }
+    /// ```
+    pub fn say(&self) {
+        // What:     `for part in self.parts()` takes the parts one at a time, each an owned `String`.
+        // Why:      Each part is written as the line it is, so no two parts share a line.
+        for part in self.parts() {
+            // What:     `eprintln!` writes the part and one line end to standard error.
+            // Why:      Standard error is where a start that did not happen speaks, beside the tool's own failures.
+            eprintln!("{part}");
+        }
     }
 
     /// What:
@@ -472,4 +544,86 @@ impl RefusedStart {
             program = self.program.display(),
         );
     }
+}
+
+/// What:
+/// `pub fn exit_status_part(tool: &str) -> String` is the last part every refused start ends with:
+/// the sentence that says the command reports `126`,
+/// the shell's convention for a program that was found and could not be started,
+/// rather than a status of the tool's own,
+/// and that nothing of the tool ran.
+/// `&str` is a borrowed view of the tool's name and `String` the owned part this function answers
+/// (siblings: `&mut str`, which nothing here needs, and `Cow<str>`, which would keep a borrowed case alive).
+/// Why:
+/// A person who meets the number in a shell reads no reason for it anywhere else,
+/// and `pnpm-shadow` prints this same part for the same event
+/// (`package/pnpm-shadow/cli/src/refused_start.rs`, `the_message`),
+/// so one reading serves every shadow this project ships.
+/// A control reads the sentence here rather than typing it again,
+/// so the words cannot drift between what is printed and what is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exitStatusPart(tool: string): string {
+///   return `search-shadow: exit status: search-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of \`${tool}\`'s own, and nothing of \`${tool}\` ran`;
+/// }
+/// ```
+pub fn exit_status_part(tool: &str) -> String {
+    // What:     `format!` fills the one sentence with the crate's own status constant and the tool's name.
+    // Why:      The number stands once in `constants.rs`, so the part and the returned status cannot disagree.
+    return format!(
+        "search-shadow: exit status: search-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of `{tool}`'s own, and nothing of `{tool}` ran"
+    );
+}
+
+/// What:
+/// `fn shown_on_one_line(text: &str) -> String` is `text` with a line break written as `\n` and a carriage return as
+/// `\r`,
+/// and every other character as itself.
+/// `&str` is a borrowed view of the text and `String` an owned copy (siblings: `Vec<u8>`, which would lose the
+/// characters, and `Cow<str>`, which would keep a borrowed case alive).
+/// Why:
+/// A part is one line of what a person reads,
+/// and a path or the system's own words may hold a line break:
+/// printed as it is, that break would end the part's line,
+/// and the rest of the path would read as a line of its own
+/// (`package/mpm-shadow/cli/src/notices.rs`, `say_lines`).
+/// Only those two characters are spelled: they are the ones that end or repaint a line,
+/// and a tab changes neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shownOnOneLine = (text: string): string => text.replaceAll('\n', '\\n').replaceAll('\r', '\\r');
+/// ```
+fn shown_on_one_line(text: &str) -> String {
+    // What:     `shown` is the text being built, and `String::with_capacity` sets aside room for at least as many
+    // bytes as `text` holds.
+    // Why:      One pass over the text builds the whole shown form, so the cost stays linear in its length.
+    let mut shown: String = String::with_capacity(text.len());
+    // What:     `text.chars()` walks the text one character at a time, so no character is cut in half.
+    // Why:      Each character is copied or replaced on its own, which is what keeps the shown form readable.
+    for character in text.chars() {
+        // What:     `match` picks the branch by the character: the two that end or repaint a line get their two-letter
+        // spelling, and `other` is every remaining character.
+        // Why:      A break must stay shown without ending the line it stands in.
+        match character {
+            // What:     a line break becomes a backslash and an `n`, which the reader sees as the character it was.
+            // Why:      Dropping it would name a different file, and keeping it would gain a line of its own.
+            '\n' => shown.push_str("\\n"),
+            // What:     a carriage return becomes a backslash and an `r`, for the same reason.
+            // Why:      A carriage return repaints the line a terminal already showed.
+            '\r' => shown.push_str("\\r"),
+            // What:     `shown.push(other)` appends any other character as itself.
+            // Why:      A name is read back by a person, so it stays spelled as it is.
+            other => shown.push(other),
+        }
+    }
+    // What:     `shown` is the tail expression, so it is the answer of this function.
+    // Why:      The caller joins it into one part.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return shown;
+    // ```
+    return shown;
 }

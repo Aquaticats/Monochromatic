@@ -129,6 +129,19 @@ use search_shadow::constants::SHADOWED_NAMES;
 use search_shadow::priority::LOWEST_BEST_EFFORT_LEVEL;
 
 /// What:
+/// `use search_shadow::refused_start::exit_status_part;` imports the sentence a refused start ends with,
+/// which says what the status `126` means.
+/// Why:
+/// The control compares what the program printed with the sentence the crate builds,
+/// so the two cannot drift and no control types the words again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exitStatusPart } from 'search-shadow/refused-start';
+/// ```
+use search_shadow::refused_start::exit_status_part;
+
+/// What:
 /// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` pastes in at compile time
 /// the path of the freshly built binary.
 /// `env!` is a macro (the `!`) that reads a build-time variable Cargo sets for integration tests.
@@ -1539,6 +1552,10 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
     // Why:      Sharing a line would let a path's own line break pass for the end of a part, and the part that says
     //           what the status means is the last one.
     let parts: Vec<&str> = line.lines().collect();
+    assert!(
+        line.ends_with('\n'),
+        "every part ends its own line: {line:?}"
+    );
     assert_eq!(
         parts.len(),
         3,
@@ -1548,9 +1565,10 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
         parts[1].starts_with("search-shadow: what to do: "),
         "the second part names the repair: {line}"
     );
-    assert!(
-        parts[2].starts_with("search-shadow: exit status: "),
-        "the third part says what the status 126 means: {line}"
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {line}"
     );
 
     // The spawn path of the same crate starts the same file, and must print the same line for the same fault.
@@ -1616,6 +1634,10 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
     // What:     `parts` is the printed text split at each line end, which is what a person reads.
     // Why:      The part that says what status `126` is stands last, after the cause and the repair.
     let parts: Vec<&str> = line.lines().collect();
+    assert!(
+        line.ends_with('\n'),
+        "every part ends its own line: {line:?}"
+    );
     assert_eq!(
         parts.len(),
         3,
@@ -1625,9 +1647,10 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
         parts[1].starts_with("search-shadow: what to do: "),
         "the second part names the repair: {line}"
     );
-    assert!(
-        parts[2].starts_with("search-shadow: exit status: "),
-        "the third part says what the status 126 means: {line}"
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {line}"
     );
 
     let spawn_mode = run_in_its_own_world(
