@@ -96,34 +96,6 @@ impl BookmarkRefusalReason {
 }
 
 /// What:
-///  Every way a removal stops.
-/// Why:
-///  A stop before the first delete keeps the registration,
-///  the records and every snapshot;
-///  a stop after one of the batch's requests keeps the plan's own record of what that request
-///  did,
-///  and its message says which of the two states it left.
-///  Each arm names what a person has to change before a retry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Stop = { kind: ... };
-/// ```
-/// What:
-///  Which use of a destruction plan was refused.
-/// Why:
-///  One force goes past a plan whose own bytes refuse,
-///  and no force count passes a folder this route could not make or a plan it could not publish:
-///  those are this run's own writes,
-///  so the sentence that names them must not offer a force that cannot help
-///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-///  "One force").
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatThePlanCouldNotDo = 'be read' | 'have its folder made' | 'be published';
-/// ```
-/// What:
 ///  What a removal did to the clone before it stopped at a plan it could not write,
 ///  and whether a destruction plan stands there.
 /// Why:
@@ -156,6 +128,20 @@ pub enum WhatThisRunDidToTheClone {
     NothingWasUnmountedAndItsPlanStands,
 }
 
+/// What:
+///  Which use of a destruction plan was refused.
+/// Why:
+///  One force goes past a plan whose own bytes refuse,
+///  and no force count passes a folder this route could not make or a plan it could not publish:
+///  those are this run's own writes,
+///  so the sentence that names them must not offer a force that cannot help
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatThePlanCouldNotDo = 'be read' | 'have its folder made' | 'be published';
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhatThePlanCouldNotDo {
     /// The plan that stands for this clone was read and its bytes refused.
@@ -166,6 +152,20 @@ pub enum WhatThePlanCouldNotDo {
     BePublished,
 }
 
+/// What:
+///  Every way a removal stops.
+/// Why:
+///  A stop before the first delete keeps the registration,
+///  the records and every snapshot;
+///  a stop after one of the batch's requests keeps the plan's own record of what that request
+///  did,
+///  and its message says which of the two states it left.
+///  Each arm names what a person has to change before a retry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Stop = { kind: ... };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RemovalStop {
     /// The add's binding record for this slot could not be read.
