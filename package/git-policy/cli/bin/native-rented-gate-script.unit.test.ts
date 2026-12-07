@@ -50,6 +50,7 @@ import {
   ACCOUNT_WORDS,
   CHECK_END_MARK,
   CHECK_PROGRAM_WORDS,
+  checkSourceNameOf,
   checksScriptOf,
   lineAsTheAccount,
   RENTED_GATE_CHECK_TASKS,
@@ -68,8 +69,8 @@ import {
   RENTED_MACHINE_ACCOUNT,
 } from './native-rented-machine-prepare.ts';
 import {
-  checkLinesOf,
-} from './native-rented-gate-summary.ts';
+  checksAnswerLinesOf,
+} from './native-rented-gate-verdict.ts';
 
 /**
  This package's folder, found from this file so the test reads the manifest beside it wherever it is started.
@@ -712,9 +713,10 @@ await describe({
             if (run.error !== undefined)
               throw new Error(`the fixture did not end inside its deadline: ${run.error.message}`,);
             /**
-             Every check the fixture's log answers for, read the way the call's own summary reads it.
+             Every check's answer, read the way the call itself reads the three (`bin/native-rented-gate-verdict.ts`,
+             `checksAnswerLinesOf`), which is what a reader of the call's output sees of this log.
              */
-            const answered = checkLinesOf({
+            const answered = checksAnswerLinesOf({
               checksText: await readFile(
                 join(
                   folder.path,
@@ -722,17 +724,29 @@ await describe({
                 ),
                 'utf8',
               ),
+              checksDeadlineSeconds: deadlineSeconds,
             },);
             /**
-             The line a reader expects for each check, derived from the status its stand-in ends with.
+             The line a reader expects the check to be named on, derived from the status its stand-in ends with.
              */
             const expected = [...standInByTask,]
               .map(function lineOf([task, standIn,]: readonly [string, StandInCheck,],): string {
-                return `check ${task.replace('//package/git-policy/cli:', '',)}: exit ${String(standIn.status,)}`;
+                return `check ${checkSourceNameOf({ task, },)}: exit ${String(standIn.status,)}`;
               },)
               .toSorted();
+            /**
+             Each answered line up to the sentence that follows the check's own name and status, which is the part of a
+             line the answer's own words carry.
+             */
+            const namedTheCheck = answered.lines.map(function upToTheStatus(line: string,): string {
+              const [named,] = line.split(', ',);
+              return named ?? line;
+            },);
             // The three run beside each other, so the order their marks reach the log is the machine's to choose.
-            expect(answered.toSorted(),).toEqual(expected,);
+            expect(namedTheCheck.toSorted(),).toEqual(expected,);
+            // One of the three stand-ins failed, so the whole answer is red: a mark that printed the subshell's own last
+            // status, or one a red check never wrote, could not answer this.
+            expect(answered.everyCheckPassed,).toBe(false,);
             expect(run.status,).toBe(statusOfACallWithARedCheck,);
           },
         },),

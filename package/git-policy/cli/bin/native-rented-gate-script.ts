@@ -128,6 +128,31 @@ export const RENTED_GATE_CHECK_TASKS: readonly string[] = [
   '//package/git-policy/cli:lint:oxlint',
 ];
 
+/**
+ The prefix every one of those tasks carries, which a check's mark leaves out so a line of the checks' log names the
+ check by itself.
+ */
+export const CHECK_TASK_PACKAGE_PREFIX = '//package/git-policy/cli:';
+
+/**
+ The name one check's mark carries: the task's own name without its package prefix.
+
+ @param task - the task as the script's own list spells it
+
+ @returns the name the mark and the call's own line carry
+
+ @example
+ ```ts
+ checkSourceNameOf({ task: '//package/git-policy/cli:test:unit' }); // 'test:unit'
+ ```
+ */
+export function checkSourceNameOf({ task }: { readonly task: string; },): string {
+  return task.replace(
+    CHECK_TASK_PACKAGE_PREFIX,
+    '',
+  );
+}
+
 //endregion The words a rented gate repeats
 
 //region Where the evidence is written
@@ -279,10 +304,7 @@ function checksStartLinesOf({
       /**
        The source name the mark carries, which is the task's own name with its package prefix taken off.
        */
-      const sourceName = task.replace(
-        '//package/git-policy/cli:',
-        '',
-      );
+      const sourceName = checkSourceNameOf({ task, },);
       /**
        The check's own command line, which is `mise run` over its task under the deadline the call gave.
        */
@@ -469,10 +491,7 @@ export function checksScriptOf({
       /**
        The source name the mark carries, which is the task's own name with its package prefix taken off.
        */
-      const sourceName = task.replace(
-        '//package/git-policy/cli:',
-        '',
-      );
+      const sourceName = checkSourceNameOf({ task, },);
       return `if ! grep --quiet ' ${CHECK_END_MARK} ${sourceName} 0$' ${RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi`;
     },),
     markLineOf({ mark: 'checks-end', },),

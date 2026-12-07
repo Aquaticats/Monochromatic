@@ -2,23 +2,17 @@
  The report one rented gate's own files make: each stage's length, the gate's whole wall time, its status and the highest
  memory the machine had in use while it worked.
 
- Two files say all of it, and each is written by a producer this module does not guess at: the gate's own log, which the
- machine stamps with its epoch second on every line, and the machine's samples, which hold its memory in use and the
- containers `podman ps` named once a second (`bin/native-rented-gate-script.ts`). A stage either file cannot show is
- reported as not shown rather than as zero, because a zero and an absence read the same in a table and mean different
- things.
+ Three files say all of it, and each is written by a producer this module does not guess at: the gate's own log, which the
+ machine stamps with its epoch second on every line, the machine's samples, which hold its memory in use and the
+ containers `podman ps` named once a second, and the machine's timeline of step marks, which says how far the run's own
+ script came (`bin/native-rented-gate-script.ts`). A stage either file cannot show is reported as not shown rather than as
+ zero, because a zero and an absence read the same in a table and mean different things.
 
  Unapproved and non-final: the owner declares completion.
 
  @module
  */
 
-import type {
-  GuestBackend,
-} from './mvm-guest-backend.ts';
-import type {
-  GuestFacts,
-} from './mvm-guest-guest-facts.ts';
 import {
   machineSamplesOf,
   timedLinesOf,
@@ -29,14 +23,7 @@ import {
   controlsRanCountOf,
 } from './native-rented-gate-pid-namespace-controls.ts';
 import {
-  readMachineFile,
-} from './native-rented-gate-run.ts';
-import {
-  CHECK_END_MARK,
   GATE_END_MARK,
-  RENTED_GATE_CHECKS_LOG,
-  RENTED_GATE_LOG,
-  RENTED_GATE_SAMPLES_FILE,
 } from './native-rented-gate-script.ts';
 import {
   secondsRounded,
@@ -191,25 +178,95 @@ function stageLineOf({ stage, }: { readonly stage: ReportedStage; },): string {
 }
 
 /**
+ The line one gate's report prints for its status: the status the machine's own end mark carries, or, when the log holds
+ no end mark, what the log shows ended the run.
+
+ The end mark is the line the script stamps into the gate's own log after the gate's program answered
+ (`GATE_END_MARK`, `bin/native-rented-gate-script.ts`), so a log that holds it says the run finished and what its status
+ was. A log without one belongs to a run that stopped earlier, and a reader then needs the machine's own step marks and
+ the log's last line rather than a line saying the status is not shown: a call of 2026-12-06 printed `gate status: not
+ shown by this run` for a gate whose suite and Clippy had both finished, and a reader could not tell a status the read
+ lost from a run that never answered.
+
+ @param gateText - the gate's own log, as the machine wrote it
+
+ @param timelineText - the machine's timeline of step marks, which says how far the run's own script came
+
+ @returns the line the report prints
+
+ @example
+ ```ts
+ gateStatusLineOf({ gateText, timelineText }); // 'gate status: 1'
+ ```
+ */
+export function gateStatusLineOf({
+  gateText,
+  timelineText,
+}: {
+  readonly gateText: string;
+  readonly timelineText: string;
+},): string {
+  /**
+   The gate's lines, each on the machine's clock.
+   */
+  const lines = timedLinesOf({ text: gateText, },);
+  /**
+   The gate's own end line, which carries the status its program exited with.
+   */
+  const end = lines.find(function ended(line): boolean {
+    /**
+     The line's own text, which is what the gate's end stamp is looked for in.
+     */
+    const { text, } = line;
+    return text.startsWith(GATE_END_MARK,);
+  },);
+  if (end !== undefined) {
+    /**
+     The end line's own text, which is the mark and the status after it.
+     */
+    const { text, } = end;
+    return `gate status: ${text.slice(GATE_END_MARK.length,)}`;
+  }
+  /**
+   The log's last line, which is the last thing the run printed before it stopped.
+   */
+  const last = lines.at(-1,);
+  // A call that ran no gate at all, and one whose machine is gone, leave a log this reader can read nothing out of: the
+  // line then says only that this run shows no status, as it always has.
+  if (last === undefined)
+    return 'gate status: not shown by this run';
+  /**
+   The last step the machine's own script marked, which says where the run stopped.
+   */
+  const mark = timedLinesOf({ text: timelineText, },)
+    .at(-1,);
+  return `gate status: not shown by this run, whose log holds no end mark: its last line is '${last.text}'${mark === undefined ? '' : `, and the last step the machine marked is '${mark.text}'`}`;
+}
+
+/**
  The lines that say what one gate's two files show.
 
  @param gateText - the gate's own log, as the machine wrote it
 
  @param samplesText - the machine's samples file
 
+ @param timelineText - the machine's timeline of step marks, which the status line is read with
+
  @returns one line per stage, the gate's whole wall time, its status and the machine's highest memory in use
 
  @example
  ```ts
- const lines = stageLinesOf({ gateText, samplesText });
+ const lines = stageLinesOf({ gateText, samplesText, timelineText });
  ```
  */
 export function stageLinesOf({
   gateText,
   samplesText,
+  timelineText,
 }: {
   readonly gateText: string;
   readonly samplesText: string;
+  readonly timelineText: string;
 },): readonly string[] {
   /**
    The gate's lines, each on the machine's clock.
@@ -241,10 +298,6 @@ export function stageLinesOf({
    */
   const peak = highestMemoryMibOf({ samples, },);
   /**
-   The end line's own text, which carries the status the gate ended with.
-   */
-  const endText = end === undefined ? '' : end.text;
-  /**
    The gate's whole wall time in seconds, absent when the files show no end.
    */
   const wall = ((stages.startMilliseconds === undefined) || (stages.endMilliseconds === undefined))
@@ -258,9 +311,10 @@ export function stageLinesOf({
       },), },);
     },),
     ...(wall === undefined ? ['gate wall time: not shown by this run'] : [`gate wall time: ${String(wall,)} s`]),
-    ...(end === undefined
-      ? ['gate status: not shown by this run']
-      : [`gate status: ${endText.slice(GATE_END_MARK.length,)}`]),
+    gateStatusLineOf({
+      gateText,
+      timelineText,
+    },),
     ...(peak.found
       ? [`highest memory in use: ${String(peak.peakMib,)} MiB, from the machine's own /proc/meminfo`]
       : ['highest memory in use: not shown by this run']),
@@ -329,58 +383,6 @@ export function pidNamespaceControlsRan({ gateText }: { readonly gateText: strin
 }
 
 /**
- One line per check the run answered for, read from the line each check's own end wrote.
-
- A check the run never answered for is absent rather than printed as a pass: the three run beside the gate in their own
- processes, and a machine that ended before one of them did leaves no line for it.
-
- @param checksText - the checks' own log, as the machine wrote it
-
- @returns one line per check, naming it and the status it ended with
-
- @example
- ```ts
- const lines = checkLinesOf({ checksText });
- ```
- */
-export function checkLinesOf({ checksText, }: { readonly checksText: string; },): readonly string[] {
-  /**
-   Every line of the checks' log, each on the machine's clock.
-   */
-  const lines = timedLinesOf({ text: checksText, },);
-  return lines.map(function checkLine(line): string {
-    /**
-     The line's own text, which is what the mark is looked for in.
-     */
-    const { text, } = line;
-    return text;
-  },)
-    .filter(function endedACheck(text: string,): boolean {
-      return text.includes(CHECK_END_MARK,);
-    },)
-    .map(function answerOf(text: string,): string {
-      /**
-       What follows the mark: the check's own name and the status it ended with.
-       */
-      const afterMark = text.slice(text.indexOf(CHECK_END_MARK,) + CHECK_END_MARK.length,);
-      /**
-       The words after the mark, which are the check's own name and the status it ended with.
-       */
-      const afterMarkWords = afterMark.trim()
-        .split(' ',);
-      /**
-       The check's own name, which is the first word after the mark.
-       */
-      const [name = '',] = afterMarkWords;
-      /**
-       The status the check ended with, which is the second word after the mark.
-       */
-      const [status = '',] = afterMarkWords.slice(1,);
-      return `check ${name}: exit ${status}`;
-    },);
-}
-
-/**
  The last lines of one gate's own log, printed when the run ended before it printed a stage.
 
  A run that stops in its first second leaves a log whose stage lines are all `not shown`, and the reason is in the log's
@@ -409,58 +411,4 @@ export function gateTailOf({
     .map(function stamped(line): string {
       return `${String(line.atMilliseconds,)} ${line.text}`;
     },);
-}
-
-/**
- The report of one gate, read back off the machine that ran it.
-
- @param chosen - the machine the call drives
-
- @param backend - the backend this call drives, whose words select the machine on every `mvm`
-
- @returns the lines that report each stage
-
- @example
- ```ts
- const lines = await stageLinesOfTheGate({ chosen, backend });
- ```
- */
-export async function stageLinesOfTheGate({
-  chosen,
-  backend,
-}: {
-  readonly chosen: GuestFacts;
-  readonly backend: GuestBackend;
-},): Promise<readonly string[]> {
-  /**
-   The gate's own log, as the machine wrote it.
-   */
-  const gateText = await readMachineFile({
-    chosen,
-    backend,
-    path: RENTED_GATE_LOG,
-  },);
-  /**
-   The machine's samples file, as the sampler wrote it.
-   */
-  const samplesText = await readMachineFile({
-    chosen,
-    backend,
-    path: RENTED_GATE_SAMPLES_FILE,
-  },);
-  /**
-   The checks' own log, which holds each check's answer.
-   */
-  const checksText = await readMachineFile({
-    chosen,
-    backend,
-    path: RENTED_GATE_CHECKS_LOG,
-  },);
-  return [
-    ...stageLinesOf({
-      gateText,
-      samplesText,
-    },),
-    ...checkLinesOf({ checksText, },),
-  ];
 }
