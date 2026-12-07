@@ -8736,3 +8736,30 @@ So one round moves both pins and the two bun digests,
 and its merge publishes the new image;
 a second round makes the daily update write the bun pin and its digests from the lock's bun row.
 The Playwright image version stays an edit a round makes when its lock moves.
+
+## The owner's answer on `playwright.Dockerfile`'s arm64 archive name, read shortly before 2026-12-07T06:15:00-05:00
+
+The question,
+quoted:
+"May one round fix the arm64 archive name in your playwright.Dockerfile?
+Its arm64 branch fetches bun-linux-arm64.zip,
+which answers 404 (probed this morning);
+Bun's release names that archive bun-linux-aarch64.zip,
+as the lock's bun row does,
+so an arm64 build of the image fails at the download and the arm64 digest never takes effect.
+Every image so far is built on an amd64 runner,
+so no publish has met it,
+and nothing is lost meanwhile.
+A merge that edits the file publishes a new image tag through playwright-image.yml."
+
+The owner chose "Fix it (Recommended)".
+The option's text,
+quoted:
+"One round changes linux-arm64 to linux-aarch64 in the arm64 branch,
+keeps the pinned digest,
+proves the URL answers,
+and its merge publishes a new image tag.
+Pro:
+an arm64 build can work.
+Con:
+one more image is published."
