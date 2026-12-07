@@ -323,18 +323,23 @@ the plan declares which of its commands lay the tree down
 the group's steps remember that one of them ran,
 and the install that follows a restore is `mise exec -- pnpm install` over the files as they now stand,
 the command the 08:37 repair above ran by hand.
-Three controls stand in the two lock files,
-in `package/monorepo-task/core-exec/src/daily-update.unit.test.ts`,
-and each is red on `main` by name before the change:
-the pnpm update failing after installing,
-the tail failing at its own install,
-and the tail failing at the frozen install.
-Two more hold what a re-install that fails leaves and says:
+Five controls stand in that file,
+and each is red on `main`'s source by name before the change:
+three in the two lock files,
+where the pnpm update fails after installing,
+where the tail fails at its own install,
+and where the tail fails at the frozen install,
+and two for a re-install that fails,
 one where it laid the tree down before it failed,
 so the two lock files are in step and the night still says the tree is not known to be,
 and one where it refused before laying anything down,
 so the two differ and the night says the same.
-A fifth control holds the sentence a repaired night's notification carries.
+The first of the three also holds the sentence a repaired night's notification carries,
+so a reader of the notification learns the tree is in step without opening the journal.
+Two more keep the plan's shape,
+and both are red on `main`'s source:
+the declaration that a command laying the tree down says so,
+and the install's own words and time bound.
 Three guards stand beside them:
 a night whose every step goes through runs exactly the commands it ran before the change,
 and a night that first fails in a group that installs none pays no install,
@@ -343,8 +348,8 @@ both of them green on `main`'s source,
 and a dependency night whose failed step laid nothing down pays one install and no other,
 which expects the repair and so cannot pass on `main`;
 that one is red there.
-The two tests for a re-install that fails were not run on `main`'s source under their final names;
-their state was read on the branch alone.
+The rules this paragraph rests on were read on both trees,
+by running this branch's test file against `main`'s source as well as against the branch's.
 
 The path where a group throws is not covered:
 `daily-update-run.ts:300-330` runs the same restore,
