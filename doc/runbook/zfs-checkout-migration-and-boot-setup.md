@@ -462,9 +462,13 @@ attached clone.
 Each nested dataset also carries `canmount=noauto`,
 which the agent sets on an existing dataset,
 itself with sudo,
-at a time it chooses,
-by the record's section "Who runs the checkout migration",
+in the moment the owner picks for the migration:
+the record's section "Who runs the checkout migration",
 `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
+said "at a time it chooses",
+and the later record's section "The moments everything stops",
+`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+gives that moment to the owner ("You pick, I prepare"),
 and what keeps `zfs mount -a` from mounting it before the gate proved the checkout.
 The one this page was written for,
 `zpcachyos/nosnap/vm-builder-output`,
