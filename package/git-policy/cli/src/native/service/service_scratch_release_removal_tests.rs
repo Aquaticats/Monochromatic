@@ -94,19 +94,26 @@ fn a_directory_that_is_already_gone_ends_quietly() {
 /// ```
 #[test]
 fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_drawn_tree() {
-    // What: a drawn tree of a worktree whose two directories are made up, because the line reads no filesystem.
-    // Why:  the folder a drawn tree sits in is the one fact the line's words turn on, and `drawn_root_for` is the
-    //       release's own rule for it.
+    // What: this control's own disposable folder, which names the worktree the drawn tree belongs to.
+    // Why:  the line reads no filesystem, and a path under this login's home would be a fixed name a real account's
+    //       folder could collide with, so the two directories come from the fixture's own folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tree = join(drawnRootFor('/repo/.git/..', '/repo/.git'), 'monochromatic-git-policy-cli-shadow-0a1b');
+    // const root = fixture('release-removal-drawn-line'); const worktree = join(root, 'work/repo');
     // ```
-    let tree: PathBuf = crate::shadow_drawn::drawn_root_for(
-        Path::new("/home/user/work/repo"),
-        Path::new("/home/user/work/repo/.git"),
-    )
-    .join("monochromatic-git-policy-cli-shadow-0a1b2c3d");
+    let root: PathBuf = fixture("release-removal-drawn-line");
+    let worktree: PathBuf = root.join("work").join("repo");
+    // What: a drawn tree of that worktree, by the release's own rule for the folder.
+    // Why:  the folder a drawn tree sits in is the one fact the line's words turn on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tree = join(drawnRootFor(worktree, join(worktree, '.git')), 'monochromatic-git-policy-cli-shadow-0a1b');
+    // ```
+    let tree: PathBuf =
+        crate::shadow_drawn::drawn_root_for(worktree.as_path(), worktree.join(".git").as_path())
+            .join("monochromatic-git-policy-cli-shadow-0a1b2c3d");
     // What: the line the release builds for that tree at the removal's own ceiling.
     // Why:  this is the state the finding names: a removal that passed its ceiling and left something behind.
     //
@@ -130,4 +137,5 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
         !line.contains("the sweep of the repository scratch directory removes what is left"),
         "the line does not send a person to a sweep that never reaches a drawn tree: {line}"
     );
+    remove(root.as_path());
 }

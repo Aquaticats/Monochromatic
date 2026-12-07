@@ -851,7 +851,7 @@ fn a_note_that_names_no_process_reaches_no_signal() {
         // ```
         let ended: Ended = end_the_service(root.as_path(), "3f9a", None);
         assert!(
-            matches!(ended, Ended::Gone | Ended::Unproven),
+            matches!(ended, Ended::Gone | Ended::Unproven { .. }),
             "a note that names no living process answers gone or unproven, not {ended:?}"
         );
         assert!(
@@ -1195,4 +1195,88 @@ fn a_service_at_an_abstract_name_is_told_that_no_note_names_it() {
     let _killed = service.kill();
     let _ended: std::io::Result<std::process::ExitStatus> =
         wait_within(service, A_CHILD_ENDS_WITHIN);
+}
+
+/// What:
+///  A note of this host's own boot, whose process the kernel refuses a descriptor for,
+///  is told the cause it met:
+///  the handle, and never the boot the note does carry.
+/// Why:
+///  Every note the ending could not prove used to print one clause, "because it carries no boot identity this host
+///  can match", and that is false for a note whose boot part is this host's and whose descriptor the kernel refused
+///  (`service_ended_through_a_pinned_handle.rs`,
+///  `the_process_could_not_be_held`).
+///  The kernel's refusal is injected, as the door's own control does:
+///  a sandbox that denies `pidfd_open` and permits the `/proc` reads cannot be built on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextOfThisBoot(service.pid)); refuseTheNextDescriptors(1); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(stderrOf(stopped)).toContain('the kernel refused a handle for it'); expect(stderrOf(stopped)).not.toContain('carries no boot identity');
+/// ```
+#[test]
+#[cfg(target_os = "linux")]
+fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
+    let socket: PathBuf = address("unproven-handle");
+    // `parent` is the folder the note and the address sit in.
+    let directory: PathBuf = socket.parent().expect("the socket's folder").to_path_buf();
+    // What: the child holds the listening socket and greets nothing, so the command reaches the ending.
+    // Why:  a command that found nothing accepting at the address would stop before it read any note.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = aSilentServiceInAChild(socket);
+    // ```
+    let mut service: Child = a_silent_service_in_a_child(socket.as_path());
+    // `id()` is the number the note names.
+    let pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the note this release writes for that process, with the boot part this host's.
+    // Why:  the cause this control is about is the one after the boot was proved here, so the note must carry it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pidNote(directory, '3f9a'); writeFileSync(note, textOf(pid).value);
+    // ```
+    let note: PathBuf = pid_note(directory.as_path(), "3f9a");
+    let written: String = crate::service_server_pid_note_of_an_instance::text(pid)
+        .expect("this host reads the process's own identity");
+    std::fs::write(note.as_path(), written).expect("the note of this host's boot");
+    // What: the next descriptor the kernel would make is refused instead, which is the state a descriptor limit leaves.
+    // Why:  the ending makes a handle for the note's process first, so this is the refusal it meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheNextDescriptors(1);
+    // ```
+    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    let stopped: Action =
+        stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
+    let said: &str = stderr_of(&stopped);
+    assert_eq!(
+        code_of(&stopped),
+        1,
+        "a service whose handle the kernel refused is one this command cannot end: stdout [{}] stderr [{said}]",
+        stdout_of(&stopped)
+    );
+    assert!(
+        said.contains("could not prove"),
+        "the command keeps the general claim first: {said}"
+    );
+    assert!(
+        said.contains("the kernel refused a handle for it"),
+        "the command names the cause this ending met: {said}"
+    );
+    assert!(
+        !said.contains("carries no boot identity"),
+        "the command does not name a boot cause for a note of this boot: {said}"
+    );
+    assert!(
+        still_running_after(&mut service, A_LOOK * 20),
+        "nothing was sent to the process the note names"
+    );
+    // `kill` and `wait_within` end the child this control started, and the two removals take its files.
+    let _killed = service.kill();
+    let _ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(service, A_CHILD_ENDS_WITHIN);
+    let _removed: std::io::Result<()> = std::fs::remove_file(note.as_path());
+    let _gone: std::io::Result<()> = std::fs::remove_file(socket.as_path());
 }

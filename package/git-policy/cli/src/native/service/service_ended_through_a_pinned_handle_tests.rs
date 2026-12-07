@@ -304,7 +304,7 @@ fn a_service_this_command_did_not_start_is_left_alone() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// refuseTheNextDescriptors(1); expect(endTheService(folder, instance, pid)).toBe('unproven'); expect(stillRunningAfter(service, A_SIGNAL_WOULD_HAVE_LANDED)).toBe(true);
+/// refuseTheNextDescriptors(1); expect(endTheService(folder, instance, pid)).toEqual({ kind: 'unproven', cause: 'the-process-could-not-be-held' }); expect(stillRunningAfter(service, A_SIGNAL_WOULD_HAVE_LANDED)).toBe(true);
 /// ```
 #[test]
 #[cfg(target_os = "linux")]
@@ -324,7 +324,9 @@ fn a_service_without_a_handle_is_not_signalled() {
     crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
-        Ended::Unproven,
+        Ended::Unproven {
+            cause: CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld,
+        },
         "no handle is no signal"
     );
     assert!(

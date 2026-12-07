@@ -347,8 +347,9 @@ fn enter_the_removal_over(
 ) -> Result<EnteredRemoval, RemovalStop> {
     // What: the first of the order's two positions: the read of this account's holders and every refusal it makes, which
     //       stands before the removal answers a person's lock.
-    // Why:  a refusal here is the state a person can walk away from: the worktree stands mounted at its slot, the person's
-    //  lock stands where they wrote it, no plan is written and no process is ended. The clone's own record is read for it
+    // Why:  a refusal here is the state a person can walk away from: this removal has unmounted nothing at the slot and
+    //  read no mount there, the person's lock stands where they wrote it, no plan is written and no process is ended.
+    //  The clone's own record is read for it
     //  because the scan is made for the clone that record names, and the preparation below reads the same record again
     //  with the proofs it makes over it. A plan file that stands and this way in could not read is the one fact the state
     //  says, because such an entry rewrites that file later and this removal did not write the one that stands.

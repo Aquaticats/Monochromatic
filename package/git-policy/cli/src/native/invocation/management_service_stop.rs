@@ -47,6 +47,7 @@ use crate::service_client_listen_and_ask_to_retire::{
     ask_to_retire,
 };
 use crate::service_ended_through_a_pinned_handle::{
+    CauseOfAnUnprovenNote,
     Ended,
     end_the_service,
 };
@@ -340,21 +341,107 @@ const NO_LIVING_PROCESS: &str = "names no process that is still running";
 const NO_NOTE: &str = "is not there or holds no note this command can read, so nothing names the process that serves that address: a service at an abstract name writes no note at all";
 
 /// What:
-///  The clause for a note this release could not prove to name a process of this boot.
+///  The clause for a note whose boot this host cannot match:
+///  a note an earlier release wrote,
+///  and one a host that cannot read its own boot identity wrote.
 /// Why:
-///  It is the state a sandbox's refusal of the kernel's handle leaves,
-///  and it is no evidence that the service has ended.
-///  It is also the state every note an earlier release wrote leaves,
-///  and the state a note of a host that cannot read its own boot identity leaves:
-///  neither carries a boot identity this release matches,
-///  so the clause names that cause beside its two others rather than leaving the person to guess why a note they
-///  can read proves nothing.
+///  Every such note was true of the old words in all four states,
+///  because the general claim ("this command could not prove the note's process") holds wherever the ending proved
+///  nothing.
+///  What the sentence may not do is name this cause for the states the ending met after the boot was proved this
+///  host's:
+///  a start time the note does not spell,
+///  and a descriptor or a signal the kernel refused.
+///  So the cause travels with the answer and each clause names the one it was given
+///  (the round that held `f18f994941`, 2026-12-06).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NOT_PROVEN = 'is a note whose process this command could not prove, because it carries no boot identity this host can match: what a note an earlier release wrote, and what a note of a host whose own boot identity cannot be read, look like';
+/// const NOT_PROVEN_AT_THE_BOOT = 'is a note whose process this command could not prove, because it carries no boot identity this host can match: what a note an earlier release wrote, and what a note of a host whose own boot identity cannot be read, look like';
 /// ```
-const NOT_PROVEN: &str = "is a note whose process this command could not prove, because it carries no boot identity this host can match: what a note an earlier release wrote, and what a note of a host whose own boot identity cannot be read, look like";
+const NOT_PROVEN_AT_THE_BOOT: &str = "is a note whose process this command could not prove, because it carries no boot identity this host can match: what a note an earlier release wrote, and what a note of a host whose own boot identity cannot be read, look like";
+
+/// What:
+///  The clause for a note of this boot whose identity holds no start time the kernel wrote.
+/// Why:
+///  The boot part was proved this host's,
+///  and the number the note names no longer spells the process's birth,
+///  so there is no member to prove and nothing to signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_PROVEN_AT_THE_START_TIME = 'is a note of this boot whose process this command could not prove, because the start time its identity holds is not the number the kernel writes';
+/// ```
+const NOT_PROVEN_AT_THE_START_TIME: &str = "is a note of this boot whose process this command could not prove, because the start time its identity holds is not the number the kernel writes";
+
+/// What:
+///  The clause for a note of this boot whose process no descriptor could hold:
+///  a handle the kernel refused,
+///  or a record it would not show.
+/// Why:
+///  The boot part was proved this host's,
+///  so the note names a process of this boot,
+///  and what refused the ending is the kernel's own answer about holding it:
+///  a descriptor a limit refused,
+///  which a real gate test met
+///  (`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_PROVEN_AT_THE_HANDLE = 'is a note of this boot whose process this command could not prove, because the kernel refused a handle for it, or the record of it could not be read';
+/// ```
+const NOT_PROVEN_AT_THE_HANDLE: &str = "is a note of this boot whose process this command could not prove, because the kernel refused a handle for it, or the record of it could not be read";
+
+/// What:
+///  The clause for a note of this boot whose signal the kernel refused.
+/// Why:
+///  The descriptor held the process,
+///  and the kernel answered for the signal itself,
+///  so nothing was sent and nothing is known about the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_PROVEN_AT_THE_SIGNAL = 'is a note of this boot whose process this command could not prove, because the kernel refused the signal sent through the handle for it';
+/// ```
+const NOT_PROVEN_AT_THE_SIGNAL: &str = "is a note of this boot whose process this command could not prove, because the kernel refused the signal sent through the handle for it";
+
+/// What:
+///  The clause for the note this command found but did not start,
+///  which is not this command's to end.
+/// Why:
+///  A service another command started is left alone,
+///  and a clause that named a missing boot or a refused handle would name a cause that is not this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_OURS = 'names a process this command did not start, so it is left alone and nothing was sent to it';
+/// ```
+const NOT_OURS: &str =
+    "names a process this command did not start, so it is left alone and nothing was sent to it";
+
+/// What:
+///  The clause one ending's own cause prints,
+///  in the words a person reads.
+/// Why:
+///  The ending's step is the only place that can tell the four causes apart,
+///  and the sentence's clause is chosen here rather than guessed from the note:
+///  a note that carries no boot identity this host can match is one cause,
+///  and a note of this boot whose start time,
+///  handle or signal refused the ending is each another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theClauseOfAnUnprovenNote = (cause) => ({ 'the-boot-is-not-this-hosts': NOT_PROVEN_AT_THE_BOOT, 'the-note-spells-no-start-time': NOT_PROVEN_AT_THE_START_TIME, 'the-process-could-not-be-held': NOT_PROVEN_AT_THE_HANDLE, 'the-kernel-refused-the-signal': NOT_PROVEN_AT_THE_SIGNAL })[cause];
+/// ```
+fn the_clause_of_an_unproven_note(cause: CauseOfAnUnprovenNote) -> &'static str {
+    // `match` reads the one cause this ending carried, and each arm answers the clause that names it.
+    return match cause {
+        CauseOfAnUnprovenNote::TheBootIsNotThisHosts => NOT_PROVEN_AT_THE_BOOT,
+        CauseOfAnUnprovenNote::TheNoteSpellsNoStartTime => NOT_PROVEN_AT_THE_START_TIME,
+        CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld => NOT_PROVEN_AT_THE_HANDLE,
+        CauseOfAnUnprovenNote::TheKernelRefusedTheSignal => NOT_PROVEN_AT_THE_SIGNAL,
+    };
+}
 
 /// What:
 ///  The clause for a note that names a boot this machine is not in.
@@ -373,6 +460,7 @@ const ANOTHER_BOOT: &str = "names another boot";
 ///  it found no note beside the address,
 ///  the note names no process that is still running,
 ///  nothing could be proven about the process it names,
+///  for each cause its own ending carried,
 ///  or it names another boot.
 /// Why:
 ///   A person whose service is there and cannot be ended is owed the address,
@@ -383,7 +471,7 @@ const ANOTHER_BOOT: &str = "names another boot";
 ///  Sending nothing is what keeps a process the note does not name alive,
 ///  which is the whole point of the note.
 ///  The cause is the caller's clause,
-///  so the sentence's four spellings live beside the endings that choose them.
+///  so the sentence's spellings live beside the endings that choose them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -573,17 +661,30 @@ fn end_it(
         // case 'another-boot': return nothingWasSent(address, note, instance, ANOTHER_BOOT);
         // ```
         Ended::AnotherBoot => nothing_was_sent(address, note.as_path(), instance, ANOTHER_BOOT),
-        // What: `Ended::Unproven` is nothing known about the service: the note's identity named no member, or the
-        //      kernel refused a handle, or the note carries no boot this host can match.
-        // Why:  Nothing may be read as an end, so the person is told nothing was sent and what to look at.
+        // What: `Ended::Unproven` is nothing known about the service, and the ending says which cause it met.
+        // Why:  The four causes are four different things to do next, and one clause for all of them named a cause
+        //      that was false for three (the round that held `f18f994941`, 2026-12-06).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // default: return nothingWasSent(address, note, instance, NOT_PROVEN);
+        // case 'unproven': return nothingWasSent(address, note, instance, theClauseOfAnUnprovenNote(answered.cause));
         // ```
-        Ended::Unproven | Ended::NotOurs => {
-            nothing_was_sent(address, note.as_path(), instance, NOT_PROVEN)
-        }
+        Ended::Unproven {
+            cause,
+        } => nothing_was_sent(
+            address,
+            note.as_path(),
+            instance,
+            the_clause_of_an_unproven_note(cause),
+        ),
+        // What: `Ended::NotOurs` is a note naming a process this command did not start.
+        // Why:  Such a service is left alone, and the clause says so rather than naming a cause about its boot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'not-ours': return nothingWasSent(address, note, instance, NOT_OURS);
+        // ```
+        Ended::NotOurs => nothing_was_sent(address, note.as_path(), instance, NOT_OURS),
     };
 }
 

@@ -141,7 +141,7 @@ pub(crate) struct TheHoldersItsReadFound {
 ///  and answer the rows the position that ends them weighs.
 /// Why:
 ///  A refusal here is the state a person can walk away from:
-///  the worktree stands mounted at its slot,
+///  this removal has unmounted nothing at the slot and read no mount there,
 ///  the person's lock stands where they wrote it,
 ///  no plan is written and nothing was ended.
 ///  The refusals are the arm's own words,

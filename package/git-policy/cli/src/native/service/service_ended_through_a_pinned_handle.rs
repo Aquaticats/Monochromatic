@@ -147,10 +147,17 @@ pub(crate) enum Ended {
     Gone,
     /// Nothing was sent,
     /// and nothing is known about the service:
-    /// the note could not be read as one this program wrote,
+    /// the note could not be proved to name this boot's process,
     /// the kernel refused a handle,
+    /// the kernel refused the signal,
     /// or the platform has no handle to give.
-    Unproven,
+    /// The cause travels with the answer,
+    /// because a sentence that named one of them for all of them would be false in the others
+    /// (the second-pass read of `0.6.1-alpha.63`'s finding L8, and its hold of 2026-12-06).
+    Unproven {
+        /// Which of them this ending met.
+        cause: CauseOfAnUnprovenNote,
+    },
     /// What:
     ///  The note names a boot this machine is not in.
     /// Why:
@@ -161,6 +168,43 @@ pub(crate) enum Ended {
     /// The note names a service this command did not start,
     /// which is left alone.
     NotOurs,
+}
+
+/// What:
+///  Why an ending could prove nothing about the process its note names.
+/// Why:
+///  The stop's sentence names the cause a person acts on,
+///  and the causes differ in what a person would do next:
+///  a note that carries no boot identity this host can match is what an earlier release wrote and what a host that
+///  cannot read its own boot identity leaves,
+///  a note whose start time is not the number the kernel writes names no process to prove at all,
+///  and a descriptor or a signal the kernel refused is this host's own boot with a kernel that said no.
+///  The ending's own step is the only place that can tell them apart,
+///  so it carries the cause and the sentence reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CauseOfAnUnprovenNote = 'the-boot-is-not-this-hosts' | 'the-note-spells-no-start-time' | 'the-process-could-not-be-held' | 'the-kernel-refused-the-signal';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum CauseOfAnUnprovenNote {
+    /// The note carries no boot identity this host can match,
+    /// or this host cannot read its own.
+    TheBootIsNotThisHosts,
+    /// The note's identity holds no start time the kernel wrote.
+    TheNoteSpellsNoStartTime,
+    /// The kernel refused a descriptor for the process the note names,
+    /// or its record could not be read,
+    /// so no descriptor held it and nothing was signalled.
+    TheProcessCouldNotBeHeld,
+    /// The kernel refused the signal sent through that descriptor.
+    TheKernelRefusedTheSignal,
+    /// This platform gives no descriptor to tie a signal to the process,
+    /// which no build of the release on Linux reaches.
+    /// It stands only where the platform has no handle,
+    /// so a build that has one reports no unused variant for it.
+    #[cfg(not(target_os = "linux"))]
+    ThePlatformGivesNoHandle,
 }
 
 /// What:
@@ -206,7 +250,9 @@ pub(crate) fn end_the_service(
     let refusal: Option<Ended> = match boot {
         TheBootANoteNames::Here => None,
         TheBootANoteNames::Elsewhere => Some(Ended::AnotherBoot),
-        TheBootANoteNames::Unreadable => Some(Ended::Unproven),
+        TheBootANoteNames::Unreadable => Some(Ended::Unproven {
+            cause: CauseOfAnUnprovenNote::TheBootIsNotThisHosts,
+        }),
     };
     if let Some(answered) = refusal {
         return answered;
@@ -333,7 +379,9 @@ fn end_through_a_handle(service: &ServerProcess) -> Ended {
     // const member = memberOfNote(service); if (!member) return 'unproven';
     // ```
     let Some(member) = member_of_a_note(service) else {
-        return Ended::Unproven;
+        return Ended::Unproven {
+            cause: CauseOfAnUnprovenNote::TheNoteSpellsNoStartTime,
+        };
     };
     // What: `match` reads the three answers of making a descriptor for the member.
     // Why: a member that is gone, one that cannot be proven and one that is held are three different answers,
@@ -359,7 +407,9 @@ fn end_through_a_handle(service: &ServerProcess) -> Ended {
         // ```ts
         // case 'unproven': return 'unproven';
         // ```
-        Pinned::Unproven => Ended::Unproven,
+        Pinned::Unproven => Ended::Unproven {
+            cause: CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld,
+        },
         // What: `Pinned::Held(pinned)` is the descriptor the kernel made for the note's process, and the signal goes through it.
         // Why: the descriptor names that process for good, so a number that a later process took is never signalled.
         //
@@ -399,7 +449,9 @@ fn answer_of(delivered: Delivered) -> Ended {
         Delivered::Gone => Ended::Gone,
         // What: `Delivered::Unproven` is a signal the kernel refused for a reason other than the process's absence.
         // Why: nothing is known about the service then, and a caller that read it as gone would leave one running.
-        Delivered::Unproven => Ended::Unproven,
+        Delivered::Unproven => Ended::Unproven {
+            cause: CauseOfAnUnprovenNote::TheKernelRefusedTheSignal,
+        },
     };
 }
 
@@ -426,7 +478,9 @@ fn end_through_a_handle(_service: &ServerProcess) -> Ended {
     // ```ts
     // return 'unproven';
     // ```
-    return Ended::Unproven;
+    return Ended::Unproven {
+        cause: CauseOfAnUnprovenNote::ThePlatformGivesNoHandle,
+    };
 }
 
 /// Controls of the door stay out of the release executable.

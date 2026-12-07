@@ -25,8 +25,8 @@
 //!  here or in a child of the command's own session.
 //!  The refusals a read can make come first,
 //!  through the same arm's `the_read_and_its_refusals_before_the_locks_answer`:
-//!  a holder a read proves the removal cannot finish with refuses it while the worktree
-//!  still stands mounted at its slot,
+//!  a holder a read proves the removal cannot finish with refuses it while this removal has unmounted
+//!  nothing at the slot and read no mount there,
 //!  with a person's lock standing,
 //!  no plan written and no process ended,
 //!  and the endings come after the last of them,
