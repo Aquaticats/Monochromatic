@@ -99,6 +99,23 @@ use crate::refused_start::RefusedStart;
 /// ```
 use crate::constants::EXEC_FAILED_EXIT_CODE;
 
+/// What:
+/// `use crate::test_scratch::probe_test_in_a_child::{is_the_child, the_same_test_in_a_child};` imports the re-run that
+/// reads what this process wrote to its own standard error,
+/// and the mark that tells the child half from the outer one.
+/// Why:
+/// The two calls the four sites make write with `eprintln!`,
+/// which no test can read back from inside the process that wrote it,
+/// so their text is read the way a person meets it: from a child started again for this one test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isTheChild, theSameTestInAChild } from 'test-scratch/probe-test-in-a-child';
+/// ```
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
+};
 /// Imports the scratch directories of the unit tests.
 /// Why:
 /// Each shape is a file,
@@ -109,6 +126,15 @@ use crate::constants::EXEC_FAILED_EXIT_CODE;
 /// // `fs.mkdtempSync(path.join(targetDir, 'scratch-'))`.
 /// ```
 use crate::test_scratch::scratch;
+/// Imports a span of time.
+/// Why:
+/// The child is a program of this suite, and one that never ended would hold the whole run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 /// `const EXEC_FORMAT_ERROR: i32 = 8;` is the number the kernel answers a file it will not start with
@@ -166,6 +192,23 @@ const PERMISSION_DENIED: i32 = 13;
 /// const EXECUTABLE_FILE_BUSY = 26;
 /// ```
 const EXECUTABLE_FILE_BUSY: i32 = 26;
+
+/// What:
+/// `const THE_LINES_OF_A_REFUSED_START: usize = 2;` is how many lines one refused start prints:
+/// the cause,
+/// and what the exit status means
+/// (`usize` is the unsigned integer wide enough to hold a count on this platform;
+/// the siblings `u32` and `u16` hold two too,
+/// and `usize` is what a list's length answers).
+/// Why:
+/// The control of the two calls counts the lines of two refused starts,
+/// and that count is read from this one rather than written twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LINES_OF_A_REFUSED_START = 2;
+/// ```
+const THE_LINES_OF_A_REFUSED_START: usize = 2;
 
 /// What:
 /// `fn the_status_part_the_crate_prints() -> String` is the second line of the print,
@@ -526,6 +569,81 @@ fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
         crate::refused_start::refused_by_the_system(&program, &error),
         EXEC_FAILED_EXIT_CODE,
         "the system's arm answers the status its last line explains"
+    );
+}
+
+/// `theTwoCallsPrintTheTextOnStandardError` reads what the two calls the four sites make wrote to standard
+/// error,
+/// in a child process,
+/// because that is where a person meets it.
+/// Why:
+/// A control that read only the values the calls answered would pass on a crate whose print said nothing,
+/// and the print is the whole point of this module.
+#[test]
+fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
+    if is_the_child() {
+        // What: the child's half is the work itself: two refused starts printed by the two calls the sites make.
+        // Why: the outer half started this test again for exactly this name, so what it printed is what a site
+        // prints.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // refusedByTheCheck('a sentence the check answered'); refusedByTheSystem('cargo', new Error('ENOENT'));
+        // ```
+        let sentence: String = String::from("a sentence the check answered");
+        crate::refused_start::refused_by_the_check(&sentence);
+        let folder: tempfile::TempDir = scratch();
+        let program: PathBuf = folder.path().join("cargo");
+        let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
+        crate::refused_start::refused_by_the_system(&program, &error);
+        return;
+    }
+    // What: `the_same_test_in_a_child` is the child's whole standard error, and it fails this call when the child
+    // did not run or did not pass, which keeps a control from passing on nothing.
+    // Why: a line written to the process's own standard error is no value the writer can read back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heard: string = theSameTestInAChild(180_000, []);
+    // ```
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    // What: `lines` keeps the lines of the print alone, so the runner's own output cannot be read as a refused
+    // start's.
+    // Why: every line of the print begins with this program's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = heard.split('\n').filter((line) => line.startsWith('cargo-shadow: '));
+    // ```
+    let lines: Vec<&str> = heard
+        .lines()
+        .filter(|line| {
+            return line.starts_with("cargo-shadow: ");
+        })
+        .collect();
+    assert_eq!(
+        lines.len(),
+        THE_LINES_OF_A_REFUSED_START * 2,
+        "two refused starts print four lines: {heard}"
+    );
+    assert_eq!(
+        lines[0], "cargo-shadow: a sentence the check answered",
+        "the check's cause is printed, and nothing else is added to a sentence that names its own program: {heard}"
+    );
+    assert_eq!(
+        lines[1],
+        the_status_part_the_crate_prints(),
+        "the check's arm prints the status part: {heard}"
+    );
+    assert!(
+        lines[2].starts_with("cargo-shadow: could not start ")
+            && lines[2].ends_with("No such file or directory (os error 2)"),
+        "the system's cause names the program and keeps the kernel's words: {heard}"
+    );
+    assert_eq!(
+        lines[3],
+        the_status_part_the_crate_prints(),
+        "the system's arm prints the status part: {heard}"
     );
 }
 
