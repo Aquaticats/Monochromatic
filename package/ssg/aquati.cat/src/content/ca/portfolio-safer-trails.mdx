@@ -1,0 +1,89 @@
+---
+title: "Tales for Safer Trails: un editor per pintar al navegador per a una campanya de salut pública"
+description: "L'editor de navegador que vaig construir per a una campanya d'equip amb una unitat de salut pública d'Ontàrio, que ajuda les famílies d'infants petits a començar converses sobre la salut i el consum de substàncies."
+tags:
+  - "portfolio"
+  - "design"
+  - "development"
+  - "team"
+---
+
+## El problema
+
+La campanya es va fer amb una unitat de salut pública d'Ontàrio,
+que va participar en el projecte.
+La seva pregunta:
+com es pot fer que parlar de la salut i el consum de substàncies sigui una part habitual de la criança d'infants de menys de 12 anys?
+
+El nostre equip,
+Strong Start Studio,
+va respondre amb una campanya d'històries.
+Un sol grup de personatges,
+el Milo,
+la Mia i en Patchy el Guardià,
+creix amb l'infant:
+les persones de confiança i la seguretat per als 4 i 5 anys,
+el cos i el cervell per als 6 a 8 anys,
+i la pressió social per als 9 a 12 anys.
+Cada història és una fitxa imprimible que l'adult i l'infant pinten junts.
+Anuncis i cartells amb codis QR porten a un lloc web,
+i les escoles envien les fitxes a casa dins la motxilla.
+
+El projecte d'equip es va fer el 2026 en un col·legi d'Ontàrio.
+
+## El meu paper
+
+Vaig construir l'editor de navegador,
+que el lloc web ofereix al costat de les fitxes per descarregar.
+Els meus companys d'equip van escriure les històries,
+van dibuixar els personatges i les fitxes,
+i van fer l'estratègia i la presentació.
+
+Eines:
+TypeScript,
+el canvas d'HTML i SVG.
+
+## Procés
+
+### Pintar sota les línies
+
+La fitxa es dibuixa com una capa SVG per sobre del canvas,
+i cada traç va per sota,
+de manera que els contorns i els punts queden per sobre del color per molt que l'infant gargotegi.
+
+### Poques eines
+
+La barra d'eines té:
+dibuixar,
+esborrar,
+text,
+zoom,
+un color,
+una mida de pinzell,
+desfer i refer,
+i les dues pàgines de cada fitxa.
+Un clic apropa,
+i Maj amb un clic,
+o una pulsació llarga en una pantalla tàctil,
+allunya.
+Els traços es guarden en coordenades relatives a la pàgina,
+de manera que es queden al seu lloc quan es redimensiona la finestra.
+
+### Alguna cosa per guardar
+
+Una pàgina acabada s'exporta en PDF,
+SVG o PNG.
+Un adult també pot pujar un fons propi.
+Tot l'editor és un sol fitxer HTML autònom.
+
+## Resultat
+
+![L'editor amb la fitxa de 4 a 5 anys oberta i en Patchy el Guardià pintat de taronja; el color queda sota els contorns negres](../safer-trails-editor.avif)
+
+L'equip va fixar dues mesures per a l'editor:
+una sessió mitjana de més de cinc minuts,
+com a senyal que l'adult i l'infant ho feien junts,
+i la proporció de visitants que exporten o descarreguen la pàgina,
+com a prova de si la interfície era fàcil de fer servir.
+Aquest era el pla de l'equip;
+no tinc mesures d'ús real.
