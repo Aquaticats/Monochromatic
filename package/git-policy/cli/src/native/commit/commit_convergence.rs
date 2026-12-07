@@ -82,7 +82,7 @@ pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
     pub stage: PrivateStage<'a>,
     /// The commit's own pack, when a selection this commit named wrote one:
     ///  a pass's corrected bytes join the same pack, so no `git hash-object` start runs for it.
-    pub pack: Option<&'a mut crate::commit_objects_pack::Pack>,
+    pub(crate) pack: Option<&'a mut crate::commit_objects_pack::Pack>,
 }
 
 /// What:
