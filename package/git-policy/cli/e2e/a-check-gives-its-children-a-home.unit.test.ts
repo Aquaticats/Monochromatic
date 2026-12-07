@@ -29,7 +29,6 @@ import {
   mkdir,
   readdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -50,6 +49,7 @@ import {
   createMvmStandIn,
   type StandInAnswer,
 } from '../bin/stand-in-mvm-for-tests.ts';
+import { writeStandInNodePrograms, } from '../bin/stand-in-node-program-files-for-tests.ts';
 import {
   type GuestDriver,
   THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS,
@@ -375,18 +375,10 @@ async function runCreate({
     scratch.path,
     'path',
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      programs,
-      'node',
-    ),
-    `#!${process.execPath}\n${standInLocalCreateProgram}`,
-    { mode: 0o700, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: { node: standInLocalCreateProgram },
+  });
   /**
    The file the stand-in records the `HOME` and the words of every recipe step in.
    */
