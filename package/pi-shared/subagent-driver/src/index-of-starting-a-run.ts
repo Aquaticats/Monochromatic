@@ -117,6 +117,19 @@ export {
   worktreeOutcomeOf,
 } from './worktree-of-a-run.ts';
 export {
+  PATH_BYTES_FIELD_SUFFIX,
+  QUEUE_STATES,
+  QUEUE_WORK_DIRECTORY,
+  type QueueState,
+  RELINK_KIND,
+  type RelinkQueueReading,
+  relinkQueueStateOf,
+} from './the-queue-state-of-a-worktrees-relink.ts';
+export {
+  relinkQueueLineOf,
+  wordsOf,
+} from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
+export {
   BULK_STEP_QUIET_SECONDS,
   type GitStepClass,
   QUICK_STEP_QUIET_SECONDS,

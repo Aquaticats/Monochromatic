@@ -33,6 +33,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     BookmarkRefusalReason,
     RefusedBookmark,
     RemovalStop,
+    WhatBecameOfTheClone,
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
@@ -513,6 +514,7 @@ fn the_stops_that_print_a_slot(
     slot: &str
 ) -> Vec<(RemovalStop, Vec<(&'static str, Vec<Vec<u8>>)>)> {
     let settling: &'static str = "git monochromatic-git-policy-cli settle-worktree-clone-record";
+    let cancelled: &'static str = "git monochromatic-git-policy-cli cancel-worktree-removal";
     let removing: &'static str = "git worktree remove --force";
     let removing_twice: &'static str = "git worktree remove --force --force";
     let unlocking: &'static str = "git worktree unlock";
@@ -565,6 +567,25 @@ fn the_stops_that_print_a_slot(
             ],
         ),
         (
+            RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                slot: Some(String::from(slot)),
+                path: PathBuf::from("/repo/.git/plans/1"),
+                said: String::from("the filesystem refused the write"),
+                what_became_of_the_clone: WhatBecameOfTheClone::Standing,
+            },
+            vec![(cancelled, the_cancel_words_of_a_slot(slot))],
+        ),
+        (
+            RemovalStop::TheCloneIsUnmountedBeforeThisStop {
+                slot: String::from(slot),
+                then: Box::new(RemovalStop::DoesNotAnswer {
+                    object: String::from("tank/wt/fix-flaky-test"),
+                    reason: String::from("no such dataset"),
+                }),
+            },
+            vec![(cancelled, the_cancel_words_of_a_slot(slot))],
+        ),
+        (
             RemovalStop::TheCloneIsTheSettlingCommands {
                 slot: String::from(slot),
                 path: PathBuf::from("/repo/.git/plans/1"),
@@ -613,4 +634,142 @@ fn every_stop_that_prints_a_slot_prints_it_as_one_word_after_the_end_of_options(
             }
         }
     }
+}
+
+/// What:
+///  Every state a refused plan write can stand in says where the clone is and the way back that state allows.
+/// Why:
+///  The write stands at three points of the removal:
+///  before the destroy is asked,
+///  between a batch's answers,
+///  and after the head's proof.
+///  One sentence said "the clone stands" at all of them,
+///  which is false where the pool proved the clone gone and unproved where the destroy's effect was not read,
+///  and no state named the way back
+///  (finding L1 of the second-pass read of `0.6.1-alpha.67`,
+///  of 2026-12-07).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [state, clause] of [['destroyed', 'proved the clone destroyed'], ['unproved', 'has not proved whether it took it'], ['standing', 'still stands on the pool']]) expect(theStop(state).message()).toContain(clause);
+/// ```
+#[test]
+fn every_state_of_a_refused_plan_write_says_where_the_clone_is_and_the_way_back() {
+    let slot: &str = "fix-flaky-test";
+    let states: [(WhatBecameOfTheClone, &str); 3] = [
+        (
+            WhatBecameOfTheClone::Destroyed,
+            "The pool has proved the clone destroyed",
+        ),
+        (
+            WhatBecameOfTheClone::Unproved,
+            "the pool has not proved whether it took it",
+        ),
+        (
+            WhatBecameOfTheClone::Standing,
+            "The clone still stands on the pool",
+        ),
+    ];
+    for (state, clause) in states {
+        let said: String = RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            slot: Some(String::from(slot)),
+            path: PathBuf::from("/repo/.git/plans/1"),
+            said: String::from("the filesystem refused the write"),
+            what_became_of_the_clone: state,
+        }
+        .message();
+        for expected in [
+            "unmounted the clone from its slot",
+            "the slot's own folder holds no clone any more",
+            "Ways forward:",
+            "`git monochromatic-git-policy-cli cancel-worktree-removal -- fix-flaky-test`",
+        ] {
+            assert!(
+                said.contains(expected),
+                "the sentence of the {state:?} state says {expected:?}: {said}"
+            );
+        }
+        assert!(
+            said.contains(clause),
+            "the sentence of the {state:?} state names what became of the clone: {said}"
+        );
+    }
+    let destroyed: String = RemovalStop::ThePlanCouldNotHoldTheAnswer {
+        slot: Some(String::from(slot)),
+        path: PathBuf::from("/repo/.git/plans/1"),
+        said: String::from("the filesystem refused the write"),
+        what_became_of_the_clone: WhatBecameOfTheClone::Destroyed,
+    }
+    .message();
+    assert!(
+        !destroyed.contains("the clone stands"),
+        "a clone the pool proved gone never stands in the sentence: {destroyed}"
+    );
+}
+
+/// What:
+///  A stop the removal takes after its unmount says the clone left its slot and names the way back.
+/// Why:
+///  The five stops that carry the clause are raised both before and after the unmount,
+///  so their own sentences say what refused and nothing of the slot,
+///  and a person who reads only those looks for work in an underlay the next mount covers
+///  (finding L3 of the second-pass read of `0.6.1-alpha.67`,
+///  of 2026-12-07).
+///  The clause is added where the removal knows the clone left its slot,
+///  and a stop raised before the unmount keeps the words it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(aDoesNotAnswer.afterTheUnmount('fix-flaky-test').message()).toContain('unmounted the clone from its slot `fix-flaky-test`');
+/// expect(aDoesNotAnswer.message()).not.toContain('unmounted the clone from its slot');
+/// ```
+#[test]
+fn a_stop_after_the_unmount_says_the_clone_left_its_slot_and_the_way_back() {
+    let slot: &str = "a slot; id";
+    let before: RemovalStop = RemovalStop::DoesNotAnswer {
+        object: String::from("tank/wt/a slot; id"),
+        reason: String::from("no such dataset"),
+    };
+    let said_before: String = before.message();
+    assert!(
+        !said_before.contains("unmounted the clone from its slot"),
+        "a stop raised before the unmount says nothing about a slot it has not left: {said_before}"
+    );
+    let after: RemovalStop = before.after_the_unmount(slot);
+    assert!(
+        matches!(
+            &after,
+            RemovalStop::TheCloneIsUnmountedBeforeThisStop { .. }
+        ),
+        "the stop is carried inside the clause that says the clone left its slot: {after:?}"
+    );
+    let said_after: String = after.message();
+    assert!(
+        said_after.contains("unmounted the clone from its slot `a slot; id`"),
+        "the sentence names the slot the clone left: {said_after}"
+    );
+    let command: String = command_of(
+        said_after.as_str(),
+        "git monochromatic-git-policy-cli cancel-worktree-removal",
+    );
+    expect_words(
+        command.as_str(),
+        the_cancel_words_of_a_slot(slot).as_slice(),
+    )
+    .unwrap_or_else(|error| {
+        panic!("the cancel command of the slot {slot:?}: {error}\n{said_after}");
+    });
+    // What: the clause added twice is added once.
+    // Why:  two callers wrap one stop where the completion follows the entry, and a sentence that repeated the
+    //  clause would read as two unmounts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(after.afterTheUnmount(slot).message()).toBe(after.message());
+    // ```
+    let twice: String = after.clone().after_the_unmount(slot).message();
+    assert_eq!(
+        twice, said_after,
+        "the clause stands once however often it is added"
+    );
 }

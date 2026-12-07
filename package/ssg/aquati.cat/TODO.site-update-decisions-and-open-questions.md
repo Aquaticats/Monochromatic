@@ -1678,3 +1678,54 @@ each with who finds it out and an exit.
   it is now `github.com/Aquaticats/Monochromatic`,
   so the refresh points them there.
 - A removed page answers with the site's own not-found page.
+
+## Decisions of 2026-12-07: the site as a design portfolio
+
+Answered by the owner through the question tool and in plain text on 2026-12-07,
+while a Claude Code session wrote a design-internship application.
+They supersede the second round's "new posts or pages are not in scope" for portfolio pages.
+Recorded 2026-12-07T17:59:44-05:00.
+
+- "aquati.cat should be a portfolio.
+  If it isn't yet,
+  then we must fix it."
+  The bar the session used is the internship posting's:
+  three or more projects across at least two mediums,
+  each with its design rationale,
+  from idea to execution.
+- A case study of the browser editor the owner built for Tales for Safer Trails,
+  a team campaign with a public health unit that took part in the project:
+  "Show it,
+  but don't say" the city.
+  The page names neither the city nor the unit,
+  and its screenshot is cropped above the one-pager's footer,
+  which carries both;
+  it links no source folder,
+  because the editor's bundled one-pager carries them too.
+- The motion-design course piece stays off the site:
+  its character is an existing one,
+  and the owner judged that showing it "could count as commercial use".
+- The owner exports the Figma frames for the DONE and Morph Apply pages themselves;
+  the list the session asked for is in the owner's application folder,
+  `figma-exports-for-aquati-cat/README.txt`.
+- The Music Player is design work,
+  and the old one-line description ("local-first player ... true-peak metering") hid that:
+  the owner,
+  after the session misread it as engineering,
+  said "if you misunderstood the music player entry,
+  it means we have fixes to do anyway."
+  So the player has its own case study,
+  and the about page,
+  the resume and the CV describe it as product design.
+- Publish early and often this session:
+  improve what is live without waiting for the owner at each step.
+
+Published on 2026-12-07 by the session:
+the diploma fix (`0fa5a89380`, run 47936059193),
+the Music Player and Safer Trails case studies with the corrected PDFs (`563c8dec43`, run 47938019151),
+and the about page's Music Player bullet (`c306079552`).
+Open:
+the owner's Figma exports,
+the Catalan of every page written that day,
+which no Catalan reader has checked,
+and the owner's review of both case studies.
