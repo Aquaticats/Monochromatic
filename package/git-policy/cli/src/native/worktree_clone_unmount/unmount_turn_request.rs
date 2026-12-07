@@ -75,5 +75,8 @@ pub struct UnmountRequest<'a> {
     /// The read-only preflight a forced removal makes over every holder namespace
     /// before this turn's first mount call,
     /// or nothing where the build that wired the turn answers none.
-    pub preflight: Option<&'a dyn ThePreflightBeforeTheBind>,
+    /// Why a field of this crate's alone:
+    ///  the trait it names answers inside the crate and is published nowhere,
+    ///  so a wider field would publish a shape no other crate can build.
+    pub(crate) preflight: Option<&'a dyn ThePreflightBeforeTheBind>,
 }
