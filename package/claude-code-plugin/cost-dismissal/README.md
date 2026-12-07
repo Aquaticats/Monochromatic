@@ -56,7 +56,7 @@ which joins `homedir()`,
 `cost-dismissal`,
 and `shadow.jsonl`,
 and the same function in the Pi extension:
-`package/pi-plugin/cost-dismissal/src/index.ts:333`
+`package/pi-plugin/cost-dismissal/src/shadow-writer.ts:101`
 which joins the same six parts.
 
 ### What writes it
@@ -67,8 +67,8 @@ and `main` holds the source of both.
 - The Claude Code handler writes from `appendShadowRecord`
   (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:357`),
   which `mkdir`s the folder at `:366`,
-  `appendFile`s one line at `:405` only when a hit in it is new,
-  trims the log at `:412`,
+  `appendFile`s one line at `:411` only when a hit in it is new,
+  trims the log at `:418`,
   and runs under the cross-process lock of `log-lock.ts` in the same folder.
   `package/claude-code-plugin/source/src/handler/cost-dismissal/index.ts:186`
   which calls it for every event the handler is given.
@@ -77,14 +77,15 @@ and `main` holds the source of both.
   `PostToolUse` and `Stop`,
   and each record carries the event that produced it (`:172`).
 - The Pi extension writes from `createShadowWriter`'s `append`
-  (`package/pi-plugin/cost-dismissal/src/index.ts:432`),
-  which `mkdir`s at `:434`,
-  `appendFile`s at `:455` only when a hit in it is new,
-  trims at `:464`,
-  and records the events `tool_call` (`:629`),
-  `tool_result` (`:644`),
-  and `turn_end` (`:658`),
-  where `message_end` (`:588`) folds a finished message's prose and writes nothing.
+  (`package/pi-plugin/cost-dismissal/src/shadow-writer.ts:200`),
+  which `mkdir`s at `:202`,
+  `appendFile`s at `:223` only when a hit in it is new,
+  and trims at `:232`.
+  Its event wiring is `package/pi-plugin/cost-dismissal/src/index.ts`,
+  which records `tool_call` at `:151`,
+  `tool_result` at `:166`,
+  and `turn_end` at `:180`,
+  where `message_end` at `:110` folds a finished message's prose and writes nothing.
 
 Claude Code reaches those events itself.
 When the hook is on,
@@ -97,7 +98,7 @@ because `06267488ab` turned the hook off on 2026-12-02 by the owner's word,
 so no event starts the Claude Code writer on this machine today.
 Pi reaches the Pi events the same way:
 `recordCostDismissals`
-(`package/pi-plugin/cost-dismissal/src/index.ts:526`) registers four handlers:
+(`package/pi-plugin/cost-dismissal/src/index.ts:48`) registers four handlers:
 one on `message_end`,
 which folds a message into the session's state and writes nothing,
 and three that write a record,
@@ -105,7 +106,7 @@ on `tool_call`,
 `tool_result` and `turn_end`.
 Pi fires them on the session's own messages,
 tool calls and turn end.
-Its default export `piCostDismissal` at `:691` registers nothing today,
+Its default export `piCostDismissal` at `:213` registers nothing today,
 so turning that writer on is calling `recordCostDismissals` from it.
 
 A third package declares itself a writer of the same file,
