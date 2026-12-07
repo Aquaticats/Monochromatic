@@ -11,7 +11,8 @@
 //! so the packed tree held no such file,
 //! the verification could not compile the library,
 //! and the crate's own task `//package/mpm-shadow/cli:package` failed with
-//! `error: couldn't read .../rustup_target_tuple_parts.txt: No such file or directory`.
+//! `error: failed to verify package tarball`,
+//! after `No such file or directory (os error 2)` for that path.
 //! A release that fails after its push leaves the bump on `main` without a publish
 //! (`doc/decision/releases-run-in-ci.md`),
 //! and crates.io accepts a version once,
