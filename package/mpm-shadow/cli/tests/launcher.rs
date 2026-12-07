@@ -461,7 +461,8 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
 /// const refused = runLauncher(); expect(refused.status).toBe(126); expect(refused.stderr).toContain(`not an exit status of ${program}'s own`)
 /// ```
 #[test]
-fn a_launcher_whose_program_is_found_and_cannot_be_started_names_that_program_in_the_exit_status_sentence() {
+fn a_launcher_whose_program_is_found_and_cannot_be_started_names_that_program_in_the_exit_status_sentence()
+ {
     let tree = Tree::new("0.4.4", "0.4.4");
     // What:     The program this launcher starts, with its execute bit taken away: a file the launcher's own check
     //           passes and the kernel refuses to start (`EACCES`).
