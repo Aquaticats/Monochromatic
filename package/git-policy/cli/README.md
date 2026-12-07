@@ -6919,8 +6919,9 @@ none is waited out or retried on the moved head yet:
    That silence is measured against a service that beats once a second while it works,
   and the beats never wait for the
    background work the same service does:
-   a beat is written before the note that may follow it,
-  that note is given at most one interval to answer
+   each interval of the wait asks for its note as it opens,
+  and a later interval's words are written when that read answers,
+  before that interval's beat
   (`HEARTBEAT_EVERY`,
    `service/service_protocol.rs`),
    and the removals of a trash leave one thread of the service's blocking pool free,
