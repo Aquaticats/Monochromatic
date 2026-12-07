@@ -33,6 +33,8 @@ use crate::package_repair::{
     RepairRequest,
     repair_copied_folder,
 };
+#[cfg(target_os = "linux")]
+use crate::package_repair_report::WhatTheRepairDid;
 use crate::shared_notice_stream::SharedNoticeStream;
 use crate::worktree_copy::Invocation;
 #[cfg(target_os = "linux")]
@@ -156,7 +158,35 @@ fn repair_created(
             switch,
             environment: &environment,
         };
-        repair_copied_folder(&request, stderr);
+        note_the_steps_the_repair_measured(repair_copied_folder(&request, stderr));
+    }
+}
+
+/// What:
+///  Write every step the repair measured into this add's timing record.
+/// Why:
+///   The repair measures its own steps and this program keeps the record,
+/// so the durations arrive here and the record holds the names it always did
+/// (`doc/planning/cli-git-source-layout-target-tree.md`,
+/// "The repair reports its step times").
+/// The repair's findings are the ones it already printed,
+/// so only its steps are read here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteTheStepsTheRepairMeasured(did: WhatTheRepairDid) { for (const [name, spent] of did.steps) addTiming.noteWork(name, spent); }
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
+    for (name, spent) in did.steps {
+        // What: `name.as_str()` lends the owned `String` as the `&str` the recorder takes.
+        // Why:  the record copies the name it is given, so this frame keeps ownership of nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // addTiming.noteWork(name, spent);
+        // ```
+        crate::add_timing::note_work(name.as_str(), spent);
     }
 }
 

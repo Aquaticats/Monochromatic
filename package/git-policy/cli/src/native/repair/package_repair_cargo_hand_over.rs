@@ -12,10 +12,6 @@
 //! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 //! ```
 
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
 use crate::blocking_job::BlockingJobError;
 use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::package_repair_prewarm::{
@@ -28,6 +24,9 @@ use crate::package_repair_report::{
     Tool,
 };
 use crate::package_repair_request::RepairRequest;
+/// Import the steps one repair measures,
+/// which its caller records in the add's timing record.
+use crate::package_repair_step_times::StepTimesMeasured;
 use crate::service_work::work_directory;
 use std::path::{
     Path,
@@ -76,8 +75,9 @@ pub(super) async fn hand_the_filling_over(
     request: &RepairRequest<'_>,
     entries: &[PrewarmEntry],
     common_dir: Option<&Path>,
+    steps: &StepTimesMeasured,
 ) -> Finding {
-    let began: Instant = begin_work();
+    let began: Instant = Instant::now();
     // Where a person watches what became of the work this add leaves behind: the queue's own states, and the service's journal.
     let the_queues_states: Option<String> = common_dir.map(queues_states);
     let told: Result<Result<(), String>, BlockingJobError> = match common_dir {
@@ -94,7 +94,7 @@ pub(super) async fn hand_the_filling_over(
             "git could not name the repository's common directory",
         ))),
     };
-    end_work("cargoPrewarmHandOver", began);
+    steps.note("cargoPrewarmHandOver", began.elapsed());
     let staged: usize = entries.iter().map(moved_aside).sum();
     let workspace_noun: &str = if entries.len() == 1 {
         "build directory"

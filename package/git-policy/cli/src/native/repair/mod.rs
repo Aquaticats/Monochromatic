@@ -6,6 +6,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `package_repair_step_times.rs`:
+//!   the steps one repair measures,
+//!   with how long each of them took.
 //! - `package_repair_cargo_concurrent.rs`:
 //!   the runner that does one job for every item of a list on several threads.
 //! - `package_repair_cargo_lock_names.rs`:
@@ -202,9 +205,15 @@ pub mod package_repair_command_the_childs_end;
 #[cfg(target_os = "linux")]
 pub mod package_repair_command;
 
+/// The steps one repair measures,
+/// with how long each of them took.
+#[cfg(target_os = "linux")]
+pub mod package_repair_step_times;
+
 /// What a worktree repair prints:
 /// one line for success,
-/// one plain line per repair that could not finish.
+/// one plain line per repair that could not finish,
+/// and the steps it measured for its caller to record.
 #[cfg(target_os = "linux")]
 pub mod package_repair_report;
 

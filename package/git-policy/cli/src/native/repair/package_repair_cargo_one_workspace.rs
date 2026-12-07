@@ -16,14 +16,9 @@
 //! ```ts
 //! type CargoTool = { program: string; limits: { windowMs: number; ceilingMs: number } };
 //! type Done = { kind: 'skipped' } | { kind: 'cleaned'; said?: string } | { kind: 'handed-over'; entry: PrewarmEntry } | { kind: 'failed'; finding: Finding };
-//! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn?: string): Promise<Done>;
+//! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, steps: StepTimesMeasured): Promise<Done>;
 //! ```
 
-/// Import the timing record the two tool steps are kept in.
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
 /// Import the one diagnostic log this crate writes.
 use crate::diagnostic_log::debug;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
@@ -68,6 +63,9 @@ use crate::package_repair_report::{
     Outcome,
     Tool,
 };
+/// Import the steps one repair measures,
+/// which its caller records in the add's timing record.
+use crate::package_repair_step_times::StepTimesMeasured;
 /// Import the check that a directory a repair deletes from is inside the worktree it serves.
 use crate::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
 /// Import the borrowed and owned filesystem paths a repair names.
@@ -149,6 +147,7 @@ pub(super) async fn repair_workspace_awaiting(
     destination_root: &Path,
     source: &Path,
     kept_in: Option<&Path>,
+    steps: &StepTimesMeasured,
 ) -> Done {
     let manual: String = manual_command(workspace.root.as_path(), workspace.members.as_slice());
     // The repository's Git directory, whose own exclude file names the staging patterns: the staging sits beside the build
@@ -173,8 +172,13 @@ pub(super) async fn repair_workspace_awaiting(
     // and reading the source there would be a workspace resolution with no answer the plan uses.
     let destination_build_exists: bool = workspace.build_directory.exists();
     let source_build: Option<PathBuf> = if !destination_build_exists && source_has_the_workspace {
-        match timed_read_workspace_awaiting("cargoMetadataSource", tool, source_workspace.as_path())
-            .await
+        match timed_read_workspace_awaiting(
+            "cargoMetadataSource",
+            tool,
+            source_workspace.as_path(),
+            steps,
+        )
+        .await
         {
             Ok(found) => Some(found.build_directory),
             Err(reason) => {
@@ -271,7 +275,7 @@ pub(super) async fn repair_workspace_awaiting(
         set: Vec::new(),
     };
     let lock_before: Option<Vec<u8>> = read_lock(workspace.root.as_path());
-    let run: ToolRun = timed_clean_awaiting(tool, &command).await;
+    let run: ToolRun = timed_clean_awaiting(tool, &command, steps).await;
     // The bytes the clean displaced are kept before the checked-out lock comes back, and the line says where they are
     //  (`package_repair_cargo_lock.rs`).
     let displaced: Option<String> =
@@ -323,45 +327,48 @@ fn workspace_failed(
 ///  Read one workspace with `cargo metadata`,
 /// timed as the step `name`.
 /// Why:
-///   The add timing record sums the work of the tasks by name;
-/// the call runs in place between `begin_work` and `end_work`.
+///   The repair's list of steps sums the work of its tasks by name,
+/// and its caller's record keeps each of them;
+/// the call runs in place between the clock reading and the note of its time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const began = beginWork();
+/// const began = Date.now();
 /// const workspace = await readWorkspaceAwaiting(cargo, directory, limits);
-/// endWork(name, began);
+/// steps.note(name, Date.now() - began);
 /// ```
 pub(super) async fn timed_read_workspace_awaiting(
     name: &str,
     tool: &CargoTool,
     directory: &Path,
+    steps: &StepTimesMeasured,
 ) -> Result<Workspace, String> {
-    let began: Instant = begin_work();
+    let began: Instant = Instant::now();
     let read: Result<Workspace, String> =
         read_workspace_awaiting(tool.program.as_path(), directory, tool.limits).await;
-    end_work(name, began);
+    steps.note(name, began.elapsed());
     return read;
 }
 
 /// What:
-///  Run `cargo clean` with the timing record's step `cargoClean`.
+///  Run `cargo clean` with the repair's step `cargoClean`.
 /// Why:
 ///   Same as `timed_read_workspace_awaiting`:
-/// the call runs in place between `begin_work` and `end_work`.
+/// the call runs in place between the clock reading and the note of its time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const began = beginWork();
+/// const began = Date.now();
 /// const run = await runToolAwaiting(cargo, command, limits);
-/// endWork('cargoClean', began);
+/// steps.note('cargoClean', Date.now() - began);
 /// ```
 async fn timed_clean_awaiting(
     tool: &CargoTool,
     command: &ToolCommand,
+    steps: &StepTimesMeasured,
 ) -> ToolRun {
-    let began: Instant = begin_work();
+    let began: Instant = Instant::now();
     let run: ToolRun = run_tool_awaiting(tool.program.as_path(), command, tool.limits).await;
-    end_work("cargoClean", began);
+    steps.note("cargoClean", began.elapsed());
     return run;
 }

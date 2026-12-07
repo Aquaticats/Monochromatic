@@ -9,6 +9,7 @@ use super::*;
 use crate::package_repair_report::{
     Outcome,
     Tool,
+    WhatTheRepairDid,
 };
 use crate::service_work::work_directory;
 use crate::test_support::executable;
@@ -275,8 +276,8 @@ fn repair(
         environment: &scene.environment,
     };
     let mut sink: SharedSink = SharedSink::default();
-    let findings: Vec<Finding> = repair_copied_folder(&request, &mut sink);
-    return (findings, sink.text());
+    let did: WhatTheRepairDid = repair_copied_folder(&request, &mut sink);
+    return (did.findings, sink.text());
 }
 
 /// `--no-checkout` starts nothing,
