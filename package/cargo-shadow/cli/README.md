@@ -993,6 +993,43 @@ That sentence is true of every list the shadow can read,
 including one whose entries are not text,
 because such an entry is searched like any other (issue 6802).
 
+## A start that did not happen
+
+The lookup can choose a `cargo` that then cannot be started.
+The check of the chosen file refuses it:
+it names this program itself,
+it is or leads to a shadow,
+or it cannot be opened.
+Or the kernel refuses the start:
+the file went between the lookup and the start,
+a script's interpreter is not there,
+a compiled program's loader is not there,
+a mode,
+or a file another process holds open for writing.
+
+A start that did not happen prints two parts on standard error,
+each on its own line,
+in that order:
+
+- `cargo-shadow: <what the check found>`,
+  or `cargo-shadow: could not start <the program the lookup chose>: <what the kernel found>`,
+  which names the program and what refused it;
+- `cargo-shadow: exit status: <what the number means>`,
+  which says that the command reports `126` rather than an exit status of cargo's own,
+  and that nothing of cargo ran.
+
+The second part has `pnpm-shadow`'s words for the same event
+(`package/pnpm-shadow/cli/README.md`,
+section "The three parts of a refused start"),
+so a person meets the same sentence whichever shadow refuses.
+`126` is the shell's convention for a program that was found and could not be started,
+and every site of the shadow mode that reports a refused start returns it and prints that part,
+so a script that keys on a status reads a start that did not happen as one
+(`src/refused_start.rs`).
+A message that is not a start's keeps its own words and its own status:
+the install step's own start failure says `could not start <the real cargo>: ...` and ends `1`
+(`src/cargo_run.rs`).
+
 ## Limits
 
 - A workspace that has no lockfile is passed through,

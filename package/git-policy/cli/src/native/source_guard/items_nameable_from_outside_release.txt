@@ -11928,10 +11928,21 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 worktree_clone_removal_proof_and_plan::the_clones_absence enum CloneAbsence
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::device
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::folder
+#   54b284467e is the second-pass read of 0.6.1-alpha.67, which found a plan write hiding the stop it interrupted
+#   publishes the slot a refused write's sentence names with the way back, which the removal's order fills
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::slot
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::plan
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::probe
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::errno
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::head
+#   54b284467e is the second-pass read of 0.6.1-alpha.67, which found a plan write hiding the stop it interrupted
+#   publishes the write that refused after the head's proof, which the caller reads beside the stop its own word took
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::the_write_that_failed
+#   54b284467e is the second-pass read of 0.6.1-alpha.67, which found a plan write hiding the stop it interrupted
+#   publishes one refused write: the file it was for and the words it refused with
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head struct ThePlanWriteThatFailed
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head field ThePlanWriteThatFailed::path
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head field ThePlanWriteThatFailed::said
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::settled
 worktree_clone_removal_proof_and_plan::removal_head_destroy fn destroy_the_head
 worktree_clone_removal_proof_and_plan::the_clones_absence fn the_clone_absence
@@ -12057,6 +12068,9 @@ worktree_clone_removal_proof_and_plan::removal_snapshot_settlement fn the_new_ow
 worktree_clone_removal_proof_and_plan::removal_stop enum BookmarkRefusalReason
 worktree_clone_removal_proof_and_plan::removal_stop enum RemovalStop
 #   75f2a0e009 is the read that found it and this round's field publishes it: a stop's own field states which use of a plan refused
+#   54b284467e is the second-pass read of 0.6.1-alpha.67, which found one sentence saying the clone stood at every site
+#   publishes what became of the clone when a plan write refused, which decides the sentence and the way back
+worktree_clone_removal_proof_and_plan::removal_stop enum WhatBecameOfTheClone
 worktree_clone_removal_proof_and_plan::removal_stop enum WhatThePlanCouldNotDo
 #   8403ca6fc3 is the read that found the wrong sentence, and this round's stop carries its state: what the run did to the clone
 worktree_clone_removal_proof_and_plan::removal_stop enum WhatThisRunDidToTheClone

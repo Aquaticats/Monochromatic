@@ -42,7 +42,7 @@ i Slint.
 
 ### Un sol sistema de disseny en dues plataformes
 
-Material Design 3 és l'especificació compartida de l'aplicació d'escriptori i la d'Android.
+El disseny pren Material Design 3 com a especificació compartida de l'aplicació d'escriptori i la d'Android.
 Compose l'ofereix a Android,
 amb el tema,
 el moviment,
@@ -67,13 +67,11 @@ les files i el panell de reproducció porten el disseny.
 
 ### Color
 
-Les dues aplicacions prenen el mode clar o fosc del sistema i el seu color d'accent,
-i en deriven tots els altres colors.
-L'esquema fosc manté una finestra d'un negre pur,
-i els seus nivells de superfície són propis del projecte,
-mesurats a partir del negre:
-els contenidors foscos de Material comencen més amunt i són més càlids,
-i els panells semblen targetes grises que suren sobre el negre.
+Les dues aplicacions prenen el mode clar o fosc del sistema i el seu color d'accent.
+L'accent és l'únic color que es pren de la plataforma:
+tots els altres colors se'n deriven,
+i cada rol de text s'ajusta al contrast WCAG AA sobre les superfícies on es dibuixa.
+El mode fosc fa servir un fons negre pur i el clar un de blanc pur.
 
 ### Estats que no depenen només del color
 
@@ -88,7 +86,8 @@ perquè destaqui tant en mode clar com en mode fosc.
 ### Biblioteques en qualsevol escriptura
 
 La barra de lletres al costat de la llista de carpetes abans posava sota "#" tots els noms que no eren llatins.
-Ara només hi tenen secció les escriptures presents a la biblioteca:
+Una decisió ho substitueix,
+i dona secció només a les escriptures presents a la biblioteca:
 el llatí de la A a la Z,
 el kana japonès amb una fila per als kanji,
 el ciríl·lic,
@@ -100,7 +99,10 @@ i el hangul.
 L'aplicació d'Android es va dissenyar primer per a un telèfon plegable.
 La pantalla exterior conté un reproductor complet,
 i a la pantalla oberta el selector de carpetes i els controls de reproducció queden a un costat i les pistes a l'altre.
-Els panells segueixen la finestra des d'un telèfon fins a un plegable obert.
+Els panells segueixen la finestra des d'un telèfon fins a un plegable obert,
+i cap text queda sobre la frontissa:
+el text que la creuaria s'aparta,
+més enllà d'una franja d'almenys 7,5 mm.
 
 ## Resultat
 
