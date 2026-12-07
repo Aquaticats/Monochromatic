@@ -870,8 +870,8 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
         four,
         "both stores' pairs are there, and the machine-wide install added its pair to the checkout's"
     );
-    let checkout_path = fs::read_to_string(units.join(&checkout_path_unit))
-        .expect("read the checkout's path unit");
+    let checkout_path =
+        fs::read_to_string(units.join(&checkout_path_unit)).expect("read the checkout's path unit");
     let checkout_service = fs::read_to_string(units.join(&checkout_service_unit))
         .expect("read the checkout's service unit");
     let machine_wide_path = fs::read_to_string(units.join(&machine_wide_path_unit))
@@ -985,8 +985,8 @@ fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
             "{run} run of the same store leaves the two files and no third"
         );
     }
-    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
-        .expect("read the path unit");
+    let path_unit =
+        fs::read_to_string(units.join("mpm-shadow-prune-repo.path")).expect("read the path unit");
     let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
         .expect("read the service unit");
     assert!(
@@ -1029,8 +1029,11 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     fs::create_dir_all(&units).expect("make the unit folder");
     let earlier_path_unit = units.join("mpm-shadow-prune.path");
     let earlier_service_unit = units.join("mpm-shadow-prune.service");
-    fs::write(&earlier_path_unit, b"[Path]\nPathExists=<somewhere>/an-install-finished\n")
-        .expect("plant the path unit an earlier release wrote");
+    fs::write(
+        &earlier_path_unit,
+        b"[Path]\nPathExists=<somewhere>/an-install-finished\n",
+    )
+    .expect("plant the path unit an earlier release wrote");
     fs::write(&earlier_service_unit, b"[Service]\nType=oneshot\n")
         .expect("plant the service an earlier release wrote");
     let wants = units.join("default.target.wants");
@@ -1053,7 +1056,10 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     for (what, path) in [
         ("the earlier path unit", &earlier_path_unit),
         ("the earlier service", &earlier_service_unit),
-        ("the enable link a manager made for it", &earlier_enable_link),
+        (
+            "the enable link a manager made for it",
+            &earlier_enable_link,
+        ),
     ] {
         assert!(
             !path.exists(),
@@ -1163,8 +1169,8 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
             "a {name} in the store's and the checkout's path is written and not refused: {}",
             text(&output.stderr)
         );
-        let path_unit =
-            fs::read_to_string(units.join("mpm-shadow-prune-repo.path")).expect("read the path unit");
+        let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
+            .expect("read the path unit");
         let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
             .expect("read the service unit");
         let marker = as_a_single_value_carries_it(&fixture.marker().display().to_string());
