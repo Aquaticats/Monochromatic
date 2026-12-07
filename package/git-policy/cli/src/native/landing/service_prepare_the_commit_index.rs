@@ -31,6 +31,7 @@ use crate::commit_index::{
     initialize_commit_index,
     initialize_retry_index,
 };
+use crate::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit_selection_staging::SelectionStagingFailure;
 use crate::commit_transaction::{
     CommitInvocation,
@@ -75,6 +76,9 @@ pub(crate) enum IndexBuilt {
         /// What the word passes merged,
         /// told with the commit and sent to the journal.
         word_merge_events: Option<PolicyEvent>,
+        /// The named worktree files the staging wrote into the private index in process,
+        /// with the elements it took and the bytes each entry names.
+        staged: StagedNamedFiles,
     },
     /// The commit ends here,
     /// with the ending the index build found.
@@ -112,6 +116,9 @@ pub(crate) fn the_commit_index(
     let worktree_root: &Path = capture.layout.repository_root.as_path();
     // The parts the word-level second pass merged when a retry combined the change with the branch, told with the commit.
     let mut word_merge_events: Option<PolicyEvent> = None;
+    // The named files this staging wrote in process. A retry rebuilds the index from the change it already captured
+    // and stages nothing from the worktree, so it answers with nothing here.
+    let mut staged: StagedNamedFiles = StagedNamedFiles::none();
     // The file the commit copies its index from, as it was before the copy: a live index that is another file later has entries
     //  the copy does not, and those are what the commit must not record.
     let index_witness: crate::service_land_start::IndexWitness =
@@ -206,7 +213,7 @@ pub(crate) fn the_commit_index(
         // ```ts
         // const staged = await initializeCommitIndex({...}); // or the ending the refusal comes to
         // ```
-        if let Err(stop) = initialize_commit_index(
+        staged = match initialize_commit_index(
             context,
             cwd,
             worktree_root,
@@ -214,9 +221,12 @@ pub(crate) fn the_commit_index(
             indexes,
             index_selection,
         ) {
-            return staging_ending(stop)
-                .map(|ended| return IndexBuilt::Ended(Prepared::Ended(ended)));
-        }
+            Ok(written) => written,
+            Err(stop) => {
+                return staging_ending(stop)
+                    .map(|ended| return IndexBuilt::Ended(Prepared::Ended(ended)));
+            }
+        };
     }
     // A commit that landed but did not finish its index update leaves this worktree's index describing the branch before that
     //  landing, so a plain commit of this index would record the landed commit's own paths as their old content, and a path it added
@@ -248,6 +258,7 @@ pub(crate) fn the_commit_index(
     // ```
     return Ok(IndexBuilt::Ready {
         word_merge_events,
+        staged,
     });
 }
 

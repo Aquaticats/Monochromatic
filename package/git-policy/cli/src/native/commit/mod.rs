@@ -360,6 +360,10 @@ pub mod commit_index_entries_at_named_paths;
 /// so the policies know which of the paths it names they correct before `git add` stages any of them.
 pub mod commit_index_named_worktree_entries;
 
+/// The one pack file a commit's staged worktree bytes are written into, and its index,
+/// so that the entries naming them are ones `git write-tree` accepts.
+pub mod commit_objects_pack;
+
 /// The `git commit` command:
 /// the transaction,
 /// the settled events,

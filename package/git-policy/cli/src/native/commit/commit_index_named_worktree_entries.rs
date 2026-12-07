@@ -356,6 +356,7 @@ pub(crate) fn write_named_worktree_entries(
     cwd: &Path,
     index: &Path,
     captured_index: &Path,
+    objects: &Path,
     elements: &[&OsString],
 ) -> StagedNamedFiles {
     if elements.is_empty() {
@@ -392,6 +393,7 @@ pub(crate) fn write_named_worktree_entries(
     let mut taken: Vec<usize> = Vec::new();
     let mut seeded: Vec<(ObjectId, Rc<[u8]>)> = Vec::new();
     let mut written: Vec<Vec<u8>> = Vec::new();
+    let mut contents: Vec<Vec<u8>> = Vec::new();
     for (at, element) in elements.iter().enumerate() {
         let Some(path) = spelled.get(at) else {
             continue;
@@ -423,6 +425,7 @@ pub(crate) fn write_named_worktree_entries(
         replacements.push(entry);
         taken.push(at);
         seeded.push((name, Rc::from(content.as_slice())));
+        contents.push(content);
     }
     if replacements.is_empty() {
         return StagedNamedFiles::none();
@@ -437,6 +440,18 @@ pub(crate) fn write_named_worktree_entries(
         if let Some(cache) = whole.untracked.as_mut() {
             cache.invalidate_path(entry.path.as_slice());
         }
+    }
+    // What: the blobs these entries name, written into one pack before the index that names them is published.
+    // Why:  `git write-tree` refuses an index that names an object no store holds, and this is the one write that
+    //  makes them exist; a pack that cannot be written leaves the whole selection to `git add`, which writes the same
+    //  blobs as loose objects and costs the start this step was meant to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!writeThePack(objects, contents)) return StagedNamedFiles.none();
+    // ```
+    if !crate::commit_objects_pack::write_the_pack(objects, contents.as_slice()) {
+        return StagedNamedFiles::none();
     }
     let mut held: Vec<FullEntry> = std::mem::take(&mut whole.entries);
     for entry in &replacements {

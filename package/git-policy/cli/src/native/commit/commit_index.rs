@@ -45,6 +45,7 @@ pub use crate::commit_index_listings::{
     list_unmerged_index_paths,
     write_private_tree,
 };
+use crate::commit_index_named_worktree_entries::StagedNamedFiles;
 /// The staging of one selection into the private commit index,
 /// kept in a file of its own.
 /// The one start every private-index step makes,
@@ -139,7 +140,7 @@ pub fn initialize_commit_index(
     real_index: &Path,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
-) -> Result<(), SelectionStagingFailure> {
+) -> Result<StagedNamedFiles, SelectionStagingFailure> {
     // What:
     //  The index this preparation's copies are written from.
     // Why:
@@ -183,7 +184,7 @@ pub fn initialize_commit_index(
         TransactionMode::ExplicitPath => WorktreeStaging::Named(selection.pathspecs),
         TransactionMode::Index => WorktreeStaging::None,
     };
-    stage_into_the_private_index(
+    let staged: StagedNamedFiles = stage_into_the_private_index(
         context,
         cwd,
         worktree_root,
@@ -221,7 +222,7 @@ pub fn initialize_commit_index(
     // ```
     let _outcome: StatRefresh =
         refresh_stat_data_when_stale(context, cwd, indexes.commit_index.as_path(), staging);
-    return Ok(());
+    return Ok(staged);
 }
 
 /// Private index controls stay out of the release executable.

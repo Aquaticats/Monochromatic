@@ -116,7 +116,7 @@ pub(crate) fn stage_into_the_private_index(
     real_index_present: bool,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
-) -> Result<(), SelectionStagingFailure> {
+) -> Result<StagedNamedFiles, SelectionStagingFailure> {
     // What:
     //  The one read of the source index every private copy of this commit is written from.
     // Why:
@@ -156,7 +156,7 @@ pub(crate) fn stage_into_the_private_index(
             run_git_checked(context, &staged)?;
         }
         if !selection.stage_into_index {
-            return Ok(());
+            return Ok(StagedNamedFiles::none());
         }
     } else {
         // Starts from a copy of the real index and resets it to the base, as Git's own partial commit does, so every
@@ -195,13 +195,7 @@ pub(crate) fn stage_into_the_private_index(
         if seed == PrivateIndexSeed::Copy
             && index_equals_base(context, cwd, indexes, selection.base_revision)
         {
-            return crate::commit_selection_staging::add_selected_paths(
-                context,
-                cwd,
-                worktree_root,
-                indexes,
-                selection,
-            );
+            return stage_the_named_files(context, cwd, worktree_root, indexes, selection);
         }
         let mut read_tree: Vec<String> = vec![String::from("read-tree")];
         if seed != PrivateIndexSeed::Base {
@@ -217,13 +211,18 @@ pub(crate) fn stage_into_the_private_index(
         )?;
         carry_selected_staged_additions(context, cwd, indexes, selection)?;
     }
-    return crate::commit_selection_staging::add_selected_paths(
-        context,
-        cwd,
-        worktree_root,
-        indexes,
-        selection,
-    );
+    if selection.mode != TransactionMode::ExplicitPath {
+        // Every other mode stages its selection the way it always did, and answers with nothing here.
+        crate::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
+        return Ok(StagedNamedFiles::none());
+    }
+    return stage_the_named_files(context, cwd, worktree_root, indexes, selection);
 }
 
 /// What:
@@ -245,11 +244,10 @@ pub(crate) fn stage_into_the_private_index(
 pub(crate) fn stage_the_named_files(
     context: &GitContext,
     cwd: &Path,
-    setup: &crate::service_prepare_what_it_reads::Preparation,
+    worktree_root: &Path,
+    indexes: &CaptureIndexes,
     selection: &IndexSelection,
 ) -> Result<StagedNamedFiles, SelectionStagingFailure> {
-    let indexes: &CaptureIndexes = &setup.indexes;
-    let worktree_root: &Path = setup.capture.layout.repository_root.as_path();
     if selection.mode != TransactionMode::ExplicitPath {
         return Ok(StagedNamedFiles::none());
     }
@@ -262,6 +260,7 @@ pub(crate) fn stage_the_named_files(
         cwd,
         indexes.commit_index.as_path(),
         indexes.captured_index.as_path(),
+        indexes.object_directory.as_path(),
         elements.as_slice(),
     );
     if !staged.is_taken() {

@@ -24520,10 +24520,24 @@ Only the replay of a caller's `git add` keeps the caller's own mode.
 Preparation constructs candidate facts from the private index,
 writes each policy's corrections into the private index,
 and restarts the whole ordered policy sequence after exact candidate changes.
-An explicit-path commit writes the selected paths step 3 names into that index before the policies run,
-so a policy reads the bytes the worktree holds at a path the command names,
-and not a blob any start wrote
-(`commit_index_named_worktree_entries.rs`).
+An explicit-path commit writes each selected path step 3 names into that index before the policies run,
+with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data
+(`commit_index_named_worktree_entries.rs`),
+so a policy reads the bytes the worktree held at a path the command names,
+and not a blob any start wrote.
+Those blobs go into one pack file and its index in the commit's object directory,
+written and renamed into place in this process and deflated on as many threads as the machine reports it can run
+(`commit_objects_pack.rs`),
+so the index names no object Git cannot read before the first Git start of the commit writes one.
+A path this route does not take is staged by `git add` before the policies run, exactly as before:
+a link, an executable file, a submodule, a path the worktree no longer holds, a path no entry holds,
+a directory and a pattern.
+A commit whose named paths the policies all correct therefore starts no `git add` at all.
+The owner's answer of 2026-12-07 builds this shape
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The 10,000-file commit is built inside the cost rule"),
+and records what it gives up: a file under a clean filter or an end-of-line rule is judged on the bytes the worktree
+holds and not on the bytes Git would store, because the staging reads the file as it stands on disk.
 Only the final unchanged pass emits findings.
 A commit prepared again after a moved branch runs every policy again
 (see "Policy re-run after a retried landing").
