@@ -10,7 +10,6 @@ import {
   mkdtemp,
   readFile,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +17,7 @@ import { join } from 'node:path';
 import { environmentAFixtureChildMayInherit } from './fixture-git-environment-for-tests.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import { isMissingPathError } from './native-gate-paths.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -52,8 +52,7 @@ export const standInUnitStateVariable = 'GATE_STAND_IN_UNIT_STATE';
  The stand-in `systemd-run`: records its arguments as one JSON array per line, then fails when the fixture asked for a
  refused start and names the unit it would have started otherwise.
  */
-const standInSystemdRunProgram = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInSystemdRunProgram = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${standInDirectoryVariable};
 const args = process.argv.slice(2);
@@ -70,8 +69,7 @@ process.stdout.write('Running as unit: ' + unit + '.service\\n');
  The stand-in `systemctl`: answers `show --property=ActiveState` with the state the fixture was made for, so a test can
  watch a wait end because the unit stopped without asking systemd about a unit of this machine.
  */
-const standInSystemctlProgram = `#!/usr/bin/env node
-process.stdout.write('ActiveState=' + (process.env.${standInUnitStateVariable} ?? 'inactive') + '\\nInvocationID=stand-in\\n');
+const standInSystemctlProgram = `process.stdout.write('ActiveState=' + (process.env.${standInUnitStateVariable} ?? 'inactive') + '\\nInvocationID=stand-in\\n');
 `;
 
 /**
@@ -128,27 +126,13 @@ export async function createGateStandIn({ unitState }: { readonly unitState?: st
     directory,
     'path',
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      programs,
-      'systemd-run',
-    ),
-    standInSystemdRunProgram,
-    { mode: ownerOnlyMode, },
-  );
-  if (unitState !== undefined)
-    await writeFile(
-      join(
-        programs,
-        'systemctl',
-      ),
-      standInSystemctlProgram,
-      { mode: ownerOnlyMode, },
-    );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      'systemd-run': standInSystemdRunProgram,
+      ...(unitState === undefined ? {} : { systemctl: standInSystemctlProgram }),
+    },
+  });
   return {
     directory,
     programsDirectory: programs,
