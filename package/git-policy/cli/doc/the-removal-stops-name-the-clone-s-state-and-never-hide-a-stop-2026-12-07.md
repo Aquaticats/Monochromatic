@@ -48,8 +48,6 @@ then the way back that state has with the slot quoted:
 the destruction plan at {} could not hold what this removal had to record ({said}). This removal had already unmounted the clone from its slot{the_slot} before it wrote, so the slot's own folder holds no clone any more. {the_state} No further request was sent, and the intent and the plan are kept. Ways forward: repair what refused the write, then {the_way_back} Read the plan's file in the wrapper's plan folder and the clone's own snapshots too; a name the plan calls `planned` may already be gone, and a later attempt settles such a name by a fresh read before anything is sent for it.
 ```
 
-The three states and their ways back:
-
 The sentence of each state is:
 
 ```console
