@@ -10596,10 +10596,12 @@ and a copy that ended always leaves its record.
       and a placeholder stands in its place since 2026-12-04.
       Such a round is started again by the session by hand when a merge lane holds it,
       until the driver package has a command for it with a stated rule for which rounds it may start.
-      The two units that start queued rounds and start ended ones again were renewed on 2026-12-04,
-      each under its own name;
-      each ends by its bound three days after its start,
-      and the session's task on them holds the command.
+      Queued rounds are started by the driver package's own unit,
+      `start-held-batches-at-the-writers-pace.service`,
+      which has no runtime bound.
+      The loop that starts ended rounds again was renewed under its own name at 04:26 on 2026-12-07,
+      ends by its three-day bound,
+      and the session's task on it holds the command.
       The `cargo-shadow` cleanup's first pass is still not read against the dry run's list.
     - Owed next,
       in this order:
