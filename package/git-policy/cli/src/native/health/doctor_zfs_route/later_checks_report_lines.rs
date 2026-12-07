@@ -5,10 +5,11 @@
 //!  the cancel command,
 //!  the checkout's boot protection,
 //!  the boot setup's units,
+//!  the checkout record the boot's nested-dataset unit reads,
 //!  the backup coverage,
 //!  and Sanoid's coverage.
 //! Why:
-//!  these five lines follow every clone's group and read facts rather than
+//!  these six lines follow every clone's group and read facts rather than
 //!  clones,
 //!  so they are built here and `route_checks` keeps to its own order
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -42,14 +43,17 @@ use super::check_outcome::{
 };
 /// The checkout record the route's boot gate reads,
 /// and the read of it the gather made.
-use super::checkout_record_checks::CheckoutRecordFacts;
+use super::checkout_record_checks::{
+    CheckoutRecordFacts,
+    check_checkout_record,
+};
 use super::sanoid_report::SanoidReport;
 
 /// What:
 ///  Every fact one of these lines reads,
 ///  gathered once.
 /// Why:
-///  the five answers belong to one machine's setup,
+///  the six answers belong to one machine's setup,
 ///  so one value holds them and a control changes one field to move one line.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,7 +76,7 @@ pub struct LaterCheckFacts<'a> {
 }
 
 /// What:
-///  The five report lines,
+///  The six report lines,
 ///  in the order the plan lists the checks.
 /// Why:
 ///  `route_checks` prints them after every clone's group and nothing else
@@ -82,7 +86,7 @@ pub struct LaterCheckFacts<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lines = laterChecksReports({ bootProtection, bootSetup, cancelCommand, sanoid });
+/// const lines = laterChecksReports({ bootProtection, bootSetup, checkoutRecord, cancelCommand, sanoid });
 /// ```
 pub fn later_checks_reports(facts: &LaterCheckFacts<'_>) -> Vec<CheckReport> {
     return vec![
@@ -95,6 +99,10 @@ pub fn later_checks_reports(facts: &LaterCheckFacts<'_>) -> Vec<CheckReport> {
             check_boot_protection(facts.boot_protection),
         ),
         CheckReport::new(Check::ServiceUnit, check_service_unit(facts.boot_setup)),
+        CheckReport::new(
+            Check::CheckoutRecord,
+            check_checkout_record(facts.checkout_record),
+        ),
         CheckReport::new(Check::BackupCoverage, check_backup_coverage()),
         CheckReport::new(Check::Sanoid, facts.sanoid.outcome.clone()),
     ];

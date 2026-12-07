@@ -1002,6 +1002,7 @@ the managed Git lock's line,
 the blocked-removal state,
 the deferred-origin check,
 the boot setup plan step 19 installs,
+the checkout record the route's boot units read,
 the checkout's covered entry,
 the cancel command plan step 17 built,
 Sanoid's coverage,
@@ -1022,7 +1023,7 @@ so another crate can call it and,
 on a machine with `/dev/zfs`,
 have it open the device and answer this machine's own facts.
 
-Four of these answer from facts that exist today:
+Five of these answer from facts that exist today:
 the boot setup's line reads the gate,
 the files beside it and the datasets measured under the checkout,
 and names the provider the gate orders itself on,
@@ -1030,6 +1031,10 @@ the key-loading unit when the machine has one,
 the two bounds,
 the installed files' identity,
 and every dataset under the checkout not set `canmount=noauto` with the command that sets it;
+the checkout record's line names the record's root-owned path,
+whether a record stands there,
+the checkout it names,
+and the command that records one where none stands;
 the checkout's covered entry answers the underlay entry's own verdict;
 the cancel command's line answers from the command's own usage;
 and Sanoid's coverage answers from the comparison in `src/native/health/sanoid_coverage/`,
