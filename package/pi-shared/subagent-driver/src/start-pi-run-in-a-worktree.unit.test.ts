@@ -22,6 +22,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
+import { createHash, } from 'node:crypto';
 import {
   existsSync,
   statSync,
@@ -66,6 +67,7 @@ import {
   reasonInFailedStart,
   runtimeMaxSecondsOf,
   wallSecondsOn,
+  worktreeFolderOf,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -2216,6 +2218,285 @@ await describe({
         // line gave.
         expect(ended.stdout,).toContain('dependencies:',);
         expect(ended.stdout,).toContain('node_modules',);
+      },
+    },),
+    it({
+      name: 'says which of the queue\'s four states the relink handed over for its worktree is in, naming the folder it read, and says a state it cannot read as that rather than as done (issue 6339)',
+      fn: async () => {
+        await using folder = await makeFolder();
+        /**
+         Where the stand-ins of the launcher's own search path live, whose `git` answers which queue the worktree's record is in.
+         */
+        const launcherBin = join(
+          folder.path,
+          'launcher-bin',
+        );
+        /**
+         Where the stand-in of the session's own search path lives.
+         */
+        const sessionBin = join(
+          folder.path,
+          'session-bin',
+        );
+        /**
+         The checkout the runs would work in, which is where their worktrees go.
+         */
+        const checkout = join(
+          folder.path,
+          'checkout',
+        );
+        /**
+         The prompt of every run here, which can be read.
+         */
+        const prompt = join(
+          folder.path,
+          'prompt.md',
+        );
+        /**
+         The common Git directory the stand-in `git` names, which holds the queue this control seeds: a folder of the test's own, so
+         no queue of this machine is read.
+         */
+        const commonDirectory = join(
+          folder.path,
+          'common',
+        );
+        /**
+         The queue's work folder, which the launcher says it read: the wrapper's own name for it
+         (`package/git-policy/cli/src/native/landing/work_item_record.rs`, `WORK_DIRECTORY`).
+         */
+        const workFolder = join(
+          commonDirectory,
+          'monochromatic-git-policy-cli',
+          'work',
+        );
+        /**
+         The name of the run whose worktree the queue holds a record for in each of its four states.
+         */
+        const NAMED_BY_THE_QUEUE: Readonly<Record<'pending' | 'claimed' | 'done' | 'failed', string>> = {
+          pending: 'queue-pending',
+          claimed: 'queue-claimed',
+          done: 'queue-done',
+          failed: 'queue-failed',
+        };
+        /**
+         The name of the run whose worktree no record of the queue names.
+         */
+        const UNNAMED_BY_THE_QUEUE = 'queue-none';
+        /**
+         The name of the run whose queue the stand-in `git` refuses to name at all.
+         */
+        const WITH_NO_QUEUE_IT_CAN_FIND = 'queue-unreadable';
+        /**
+         The moment the queue stamped each record with, which is a boundary input rather than a clock: it is the wrapper's
+         `toISOString` shape (`package/git-policy/cli/src/native/foundation/iso_time.rs`), and the older stamp beside the newer one
+         is what says which record a worktree added twice leaves behind.
+         */
+        const STAMPED_EARLIER = '2026-12-01T00:00:00.000Z';
+        const STAMPED_LATER = '2026-12-02T00:00:00.000Z';
+        /**
+         The worktree the launcher makes for one run, read from the package so a change to where a run's worktree goes breaks this
+         control rather than leaving it standing for a path nothing makes.
+         */
+        function worktreeOf(name: string,): string {
+          return worktreeFolderOf({
+            checkoutFolder: checkout,
+            runName: name,
+          },);
+        }
+        /**
+         One record of the wrapper's queue, built the way the wrapper writes it: the fields of `WorkItem::encode`
+         (`package/git-policy/cli/src/native/landing/work_item_record.rs`), the relink entry of `item_of`
+         (`package/git-policy/cli/src/native/repair/package_repair_relink_work_item.rs`), and the object name `object_name_of`
+         derives from the worktree's path and the moment it was queued.
+         */
+        function relinkRecordOf({
+          worktree,
+          created,
+        }: {
+          readonly worktree: string;
+          readonly created: string;
+        },): { readonly name: string; readonly text: string } {
+          const oid = createHash('sha256',)
+            .update(`${worktree}\n${created}`,)
+            .digest('hex',)
+            .slice(0, 40,);
+          const name = `relink-${oid}`;
+          return {
+            name,
+            text: JSON.stringify({
+              v: 1,
+              tries: 0,
+              repository: worktree,
+              repositoryHex: Buffer.from(worktree,)
+                .toString('hex',),
+              gitDir: commonDirectory,
+              gitDirHex: Buffer.from(commonDirectory,)
+                .toString('hex',),
+              kind: 'relink',
+              id: name,
+              ref: 'refs/monochromatic/relink',
+              oid,
+              parent: JSON.stringify({
+                root: worktree,
+                tools: ['pnpm',],
+              },),
+              created,
+            },),
+          };
+        }
+        /**
+         Writes one record into one of the queue's state folders.
+         */
+        async function queueRecord({
+          state,
+          worktree,
+          created,
+        }: {
+          readonly state: string;
+          readonly worktree: string;
+          readonly created: string;
+        },): Promise<void> {
+          const record = relinkRecordOf({
+            worktree,
+            created,
+          },);
+          const stateFolder = join(
+            workFolder,
+            state,
+          );
+          await mkdir(stateFolder, { recursive: true, },);
+          await writeFile(join(
+            stateFolder,
+            record.name,
+          ), record.text,);
+        }
+        await mkdir(
+          checkout,
+          { recursive: true, },
+        );
+        await writeFile(prompt, 'do the work',);
+        // One record in each of the queue's four states, each naming the worktree of the run this control launches for it.
+        await queueRecord({ state: 'pending', worktree: worktreeOf(NAMED_BY_THE_QUEUE.pending,), created: STAMPED_LATER, },);
+        await queueRecord({ state: 'claimed', worktree: worktreeOf(NAMED_BY_THE_QUEUE.claimed,), created: STAMPED_LATER, },);
+        await queueRecord({ state: 'done', worktree: worktreeOf(NAMED_BY_THE_QUEUE.done,), created: STAMPED_LATER, },);
+        await queueRecord({ state: 'failed', worktree: worktreeOf(NAMED_BY_THE_QUEUE.failed,), created: STAMPED_LATER, },);
+        // A worktree added twice leaves two records: the older one gave up on a worktree that was removed, and the newer one says
+        // what became of the worktree standing there now.
+        await queueRecord({ state: 'failed', worktree: worktreeOf(NAMED_BY_THE_QUEUE.done,), created: STAMPED_EARLIER, },);
+        /**
+         The git the launcher itself uses, which resolves the checkout's root, the base and the common Git directory, makes the
+         folder the worktree add names, and answers the questions a finished run is asked about its worktree. It is a stand-in: no
+         worktree of this repository is made here, and its answer about the common Git directory is the folder this control seeded.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'git',
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  'rev-parse --git-common-dir')\n    if [ -z "$FIXTURE_COMMON_DIRECTORY" ]; then\n      printf '%s\\n' 'git: the common directory cannot be read' >&2\n      exit 1\n    fi\n    printf '%s\\n' "$FIXTURE_COMMON_DIRECTORY"\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
+        },);
+        /**
+         The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'mise',
+          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 0\n`,
+        },);
+        /**
+         The manager this test reads a unit's name from, which is free because no unit holds it.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'systemctl',
+          body: `sleep 0.2\nprintf '%s\\n' 'not-found'\nexit 0\n`,
+        },);
+        /**
+         The unit manager, which leaves the marker, writes what a driver writes for a run that finished its work, and ends with a
+         success.
+         */
+        await writeProgram({
+          folder: launcherBin,
+          name: 'systemd-run',
+          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+        },);
+        /**
+         The git the session would find, which answers the policy namespace help as the wrapper does.
+         */
+        await writeProgram({
+          folder: sessionBin,
+          name: 'git',
+          body: `printf '%s\\n' '${WRAPPER_HELP_LINE}'\nexit 0\n`,
+        },);
+        /**
+         The Pi the session would find, which loads its extensions and prints its help.
+         */
+        await writeProgram({
+          folder: sessionBin,
+          name: 'pi',
+          body: `printf '%s\\n' 'Usage: pi [options]'\nexit 0\n`,
+        },);
+        /**
+         Launches one run whose queue the stand-in `git` finds, or whose queue it cannot name when no folder is given.
+         */
+        async function launchWithTheQueueAt({
+          name,
+          common,
+        }: {
+          readonly name: string;
+          readonly common?: string;
+        },): Promise<string> {
+          /**
+           The folder the process table is read from, which holds only what this test put there.
+           */
+          const processes = join(
+            folder.path,
+            `processes-${name}`,
+          );
+          await mkdir(
+            processes,
+            { recursive: true, },
+          );
+          const ended = await launch({
+            folder: folder.path,
+            launcherBin,
+            runs: join(
+              folder.path,
+              'runs',
+            ),
+            checkout,
+            prompt,
+            name,
+            branch: 'fix/the-work',
+            provider: OPENCODE_GO.provider,
+            model: OPENCODE_GO.model,
+            environment: {
+              PI_RUNS_PROCESS_FOLDER: processes,
+              ...(common === undefined ? {} : { FIXTURE_COMMON_DIRECTORY: common }),
+            },
+          },);
+          return ended.stdout;
+        }
+        /**
+         What the four launches whose worktree the queue names printed, and the two it does not.
+         */
+        const printedForPending = await launchWithTheQueueAt({ name: NAMED_BY_THE_QUEUE.pending, common: commonDirectory, },);
+        const printedForClaimed = await launchWithTheQueueAt({ name: NAMED_BY_THE_QUEUE.claimed, common: commonDirectory, },);
+        const printedForDone = await launchWithTheQueueAt({ name: NAMED_BY_THE_QUEUE.done, common: commonDirectory, },);
+        const printedForFailed = await launchWithTheQueueAt({ name: NAMED_BY_THE_QUEUE.failed, common: commonDirectory, },);
+        const printedForNoRecord = await launchWithTheQueueAt({ name: UNNAMED_BY_THE_QUEUE, common: commonDirectory, },);
+        const printedForNoQueue = await launchWithTheQueueAt({ name: WITH_NO_QUEUE_IT_CAN_FIND, },);
+        // Each launch says the state of its own worktree's record, names the folder it read, and still makes the worktree and
+        // starts the run: reading the queue is no part of the worktree add.
+        expect(printedForPending,).toContain(`relink: pending for this worktree, in the queue at ${workFolder}`,);
+        expect(printedForPending,).toContain('worktree add: status 0',);
+        expect(printedForClaimed,).toContain(`relink: claimed for this worktree, in the queue at ${workFolder}`,);
+        expect(printedForDone,).toContain(`relink: done for this worktree, in the queue at ${workFolder}`,);
+        expect(printedForFailed,).toContain(`relink: failed for this worktree, in the queue at ${workFolder}`,);
+        // A worktree no record names is said as that, and the line still names where it looked.
+        expect(printedForNoRecord,).toContain(`relink: the queue at ${workFolder} holds no record naming this worktree`,);
+        expect(printedForNoRecord,).not.toContain('relink: done',);
+        // A queue the launcher cannot find is said as a state it could not read, never as a finished relink.
+        expect(printedForNoQueue,).toContain('relink: the state could not be read:',);
+        expect(printedForNoQueue,).not.toContain('relink: done',);
       },
     },),
     it({
