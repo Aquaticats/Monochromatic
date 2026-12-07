@@ -11,7 +11,7 @@ the control `a_commit_queued_behind_a_branch_write_that_does_not_return_is_withd
 failed in about half its runs,
 with `Err(MayNotHaveLanded)` at one of its own timing assertions or
 `Err(WithdrawalUnconfirmed)` at its second client's withdrawal.
-The page
+The page of the record:
 `doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`
 recorded that red and could not name its cause:
 the first request of that fixture was answered `failed:unavailable`,
@@ -26,8 +26,7 @@ and the mend.
 
 The service's own journal line is not a measurement a control can read:
 it carries the writer's wall clock and no name the fixture can look up.
-So each step of a request now records the instant it was reached in a process-wide
-ledger,
+So each step of a request now records the instant it was reached in a ledger of the process,
 under a scope that belongs to one fixture
 (the socket its clients reach,
 the journal its service keeps,
@@ -103,10 +102,10 @@ each attempt ends the same way,
 and after the client's fifth break it gives up with `MayNotHaveLanded`.
 In the withdrawal's own log the same shape cost 1.3 ms:
 the service read the withdrawal line at `+5005.2ms`,
-and at `+5006.5ms` the withdrawing client had already ended the command
-`client/decided-by-the-wait`,
+and at `+5006.5ms` the withdrawing client had already ended it
+(`client/decided-by-the-wait`),
 because the signal had interrupted *its* read of the connection
-and `service_client_withdraw_a_request.rs` answers `Heard::Closed` with
+and `service_client_withdraw_a_request.rs` answers it with
 "not known whether the commit was made".
 
 ## The other message that was late, and why
@@ -130,16 +129,13 @@ holds the whole of it:
 
 The message that was late is the note that says the landing is inside a write that is not ending.
 Its beat asked for it at 3139.9 ms and waited `every` (`HEARTBEAT_EVERY`,
-one second) for the
-answer,
+one second) for its answer,
 as `write_until_answered_noting` does;
-the read that answers it is a job of the blocking
-pool,
+the read that answers it is a job of the blocking pool,
 and its own line starts at 4158.4 ms,
 one thousand and eighteen milliseconds later,
 so the beat's second was spent eighteen milliseconds before the read began.
-The words then waited for the
-next beat (5143.1 ms),
+The words then waited for the next beat (5143.1 ms),
 and the client's own two-second ceiling came first (5145.2 ms).
 
 Why the read waited a second for a place:
@@ -152,8 +148,7 @@ and `HostResources::read` takes the CPUs from
 which follows the CPU affinity mask.
 The capped run pins the whole module to one processor (`taskset --cpu-list 0`),
 so the process has one worker and one place for blocking jobs,
-and the eight services of the
-threaded run share it.
+and the eight services of the threaded run share it.
 
 That is measured here and **not mended**:
 the owner's ruling is a runtime "sized to budget" with
