@@ -360,7 +360,7 @@ enum WhatTheWaitMet {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function writeTheInterval(stream, messages, every, note, first) { const reading = note.note(); let answered = false, held, beatWritten = !first, endsAt = now() + every; for (;;) { const met = await first(['message', messages.recv()], ['beatDue', sleepUntil(endsAt)], ['note', reading]); if (met.kind === 'message') { if (!met.heard) return false; if (!write(met.heard)) return false; } else if (met.kind === 'note') { answered = true; if (!met.words) continue; if (met.words.isInsideWrite && first) continue; if (!beatWritten) { held = met.words; continue; } if (!write(met.words)) return false; } else { if (!write(HEARTBEAT)) return false; beatWritten = true; if (held && !write(held)) return false; held = undefined; if (answered) return true; endsAt += every; } } }
+/// async function writeTheInterval(stream, messages, every, note, first) { const reading = note.note(); let answered = false, held, beatWritten = !first, endsAt = now() + every; for (;;) { const met = await first(['message', messages.recv()], ['beatDue', sleepUntil(endsAt)], ['note', reading]); if (met.kind === 'message') { if (!met.heard) return false; if (!write(met.heard)) return false; } else if (met.kind === 'note') { answered = true; if (!met.words) continue; if (!beatWritten) { held = met.words; continue; } if (!write(met.words)) return false; } else { if (!write(HEARTBEAT)) return false; beatWritten = true; if (held && !write(held)) return false; held = undefined; if (answered) return true; endsAt += every; } } }
 /// ```
 async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
     stream: &mut Stream,
