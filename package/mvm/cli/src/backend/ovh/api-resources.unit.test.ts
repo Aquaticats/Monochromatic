@@ -1,8 +1,8 @@
 /**
- Unit tests for the two OVHcloud resource reads that answer with one body: one
- instance and one image. Each refuses an answer that is not the body this backend
- reads, rather than passing a body of another shape on to a caller that would act
- on fields it does not hold.
+ Unit tests for the OVHcloud resource reads that answer with one body: one
+ instance, one instance as OVHcloud sent it, and one image. Each refuses an answer
+ that is not the body this backend reads, rather than passing a body of another
+ shape on to a caller that would act on fields it does not hold.
 
  Every body here is a stand-in written by hand from OVHcloud's schema
  (`cloud.instance.Instance`, `cloud.image.Image`), never a recording, so nothing
@@ -22,13 +22,17 @@ import {
   getImage,
   getInstance,
 } from '../../../dist/final/node/index.mjs';
+import * as ovhResources from '../../../dist/final/node/index.mjs';
 import {
+  AUTH_TIME_PATH,
+  cloudPath,
   errorFrom,
   imageAnswer,
   installEnv,
   installStandIn,
   instanceAnswer,
   jsonAnswer,
+  matching,
 } from './fixture.ovh-api-stand-in.ts';
 
 await describe({
@@ -70,6 +74,51 @@ await describe({
         using _standIn = installStandIn(() => jsonAnswer([instanceAnswer({},),],),);
         const error = await errorFrom({ run: () => getInstance({ instanceId: 'instance-1', },) },);
         expect(caughtValueText(error,),).toContain("the instance's body is a list",);
+      },
+    },),
+
+    it({
+      name: 'readInstanceAnswer hands back the answer it was sent, with no image and an empty imageId',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         The answer as the stand-in sends it: no `image` key at all, and `imageId`
+         the empty string, which is the state issue 6889 records.
+         */
+        const body = instanceAnswer({
+          imageId: '',
+          withImage: false,
+        },);
+        using standIn = installStandIn(() => jsonAnswer(body,),);
+        /**
+         The read under test, taken from the built entry by name here rather than
+         by an import statement: a function the build did not export yet would
+         otherwise stop this file loading instead of failing this claim.
+         */
+        const readInstanceAnswer = ovhResources.readInstanceAnswer;
+        expect(typeof readInstanceAnswer,).toBe('function',);
+        /**
+         What the read handed back, before any narrowing.
+         */
+        const answer = await readInstanceAnswer({ instanceId: 'instance-1', },);
+        expect(answer,).toEqual(body,);
+        expect(answer,).toHaveProperty('imageId', '',);
+        expect(answer,).not.toHaveProperty('image',);
+        /**
+         Requests the read made that are not the clock read, which every request
+         may make once per process.
+         */
+        const requests = standIn.calls.filter(function notTheClock(call,) {
+          return call.path !== AUTH_TIME_PATH;
+        },);
+        expect(requests,).toHaveLength(1,);
+        expect(
+          matching({
+            calls: requests,
+            method: 'GET',
+            path: cloudPath('/instance/instance-1'),
+          },),
+        ).toHaveLength(1,);
       },
     },),
 
