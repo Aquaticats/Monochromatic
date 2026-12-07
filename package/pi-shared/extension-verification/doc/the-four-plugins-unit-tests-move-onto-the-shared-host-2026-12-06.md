@@ -182,57 +182,64 @@ measured over the `[debug]` per-test lines of each plugin's `test:unit` run.
 ## The re-run of 2026-12-06
 
 The re-run was made on this branch after its last merge of `origin/main`,
-which is the tree of `c6a5a3e55a`:
-this round's work merged with main at `1b44f1dc32`,
-and then with the round that made `openai-fast` state `refused`
-(main at `6683d6adf2`).
-Its steps ran in `systemd-run --user --scope --slice=agent-work.slice`:
+which is the tree of `99e81f8daa`:
+this round's work,
+main at `1b44f1dc32`,
+the round that made `openai-fast` state `refused` (main at `6683d6adf2`),
+and the `git-policy-cli` round merged as main at `3c0d391087`.
+Its three steps ran in `systemd-run --user --scope --slice=agent-work.slice`:
 
 ```text
-mise run slopo:index     2026-12-06T19:46:15-05:00 to 19:46:22   exit 0    7 s
-mise run slopo:embed     2026-12-06T19:46:26-05:00 to 19:46:34   exit 0    8 s
-mise run slopo:analyze   2026-12-06T19:46:38-05:00 to 19:58:24   exit 0  706 s
+mise run slopo:index     2026-12-06T20:42:40-05:00 to 20:42:47   exit 0    7 s
+mise run slopo:embed     2026-12-06T20:42:50-05:00 to 20:42:57   exit 0    7 s
+mise run slopo:analyze   2026-12-06T20:43:02-05:00 to 20:55:17   exit 0  735 s
 ```
 
-Those two short steps are what a rebuilt index costs after the first:
-the run before this one,
-on the tree of `dd5ad92709`
-(main at `1b44f1dc32` only),
-built the index from cold and embedded all of it
-(`2026-12-06T19:18:51-05:00` to `19:36:48`,
+Those two short steps are what the index costs once it exists:
+the first run of the day built it from cold and embedded all of it
+(`2026-12-06T19:18:51-05:00` to `19:36:48`:
 `index` 25 s,
 `embed` 276 s,
-`analyze` 769 s),
-and this one then took only the seven code units the `openai-fast` round added
-(`Indexed 7 code units from 1 files (12193 unchanged, 0 removed)`,
-`Embedded 7/7 code units`).
-Both runs answered the same three numbers.
+`analyze` 769 s,
+`Indexed 61072 code units from 12193 files`),
+and each later run took only what the merges added
+(`Indexed 7 code units from 1 files` for the `openai-fast` round,
+`Indexed 89 code units from 15 files` for the `git-policy-cli` one,
+`Embedded 7/7` and `Embedded 25/25` code units,
+the rest already embedded).
 
-The index it reports over holds `61079` code units from `12194` files
-(`select count(*)` against the run's `.slopo.local.dir/index.db`),
-which is the first run's `61072` from `12193` files
-plus the `7` the `openai-fast` round added,
+The index it reports over holds `61082` code units from `12195` files
+and `58799` embeddings,
+which is `select count(*)` against the run's `.slopo.local.dir/index.db`,
 and the report holds:
 
 ```text
 Ignored 11 previously reviewed clusters.
-2611 clusters with 9111 units including 3574 exact copies.
+2611 clusters with 9113 units including 3572 exact copies.
 ```
 
 The report of 2026-12-06T17:54:28 it is compared with held `2620` clusters,
-`9124` units and the same `3574` exact copies.
+`9124` units and `3574` exact copies.
+
+The `git-policy-cli` round's 89 units moved the unit count and the exact-copy
+count and moved none of the plugin clusters:
+the `29` clusters that hold units from two plugins are the same set,
+by hash and by unit list,
+in this run and in the one before it
+(the two files `keep/clusters-holding-two-plugins-units-after-merge-3c0d391087.txt`
+and `keep/clusters-holding-two-plugins-units-after-merge.txt` are identical once their cluster numbers are dropped).
 
 The report's `index.md`,
 and the two scripts that read it,
-are the round's `keep/slopo-report-index.md`,
+are the round's `keep/slopo-report-index-after-merge-3c0d391087.md`,
 `keep/scan-clusters.ts` and `keep/scan-two-plugins.ts`;
-the analyse's own log is `keep/slopo-analyze-after-merge-6683d6adf2.log`.
+the analyse's own log is `keep/slopo-analyze-after-merge-3c0d391087.log`.
 
 The commits that carry this page are Markdown alone,
 and the index holds no Markdown file at all
 (`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`),
 so they cannot change the report.
-The round ran the three steps once more after its last commit,
+The round ran the three steps once more after its last commit anyway,
 and every one of those runs is kept:
 the `analyze` after the last commit is `keep/slopo-analyze-after-the-last-commit.log`,
 whose `index` step reported `Indexed 0 code units`
@@ -485,7 +492,7 @@ and the lockfile already held the entry
   not by re-running the earlier rounds' own controls:
   no planted removal was made in another plugin's tree,
   and the earlier rounds' logs were not re-read for their red cases.
-- The analyze whose numbers the section above prints ran on the tree of `c6a5a3e55a`,
+- The analyze whose numbers the section above prints ran on the tree of `99e81f8daa`,
   and the round ran it once more after its last commit;
   both read the same index and answered the same three numbers.
   A Markdown commit cannot move them,
