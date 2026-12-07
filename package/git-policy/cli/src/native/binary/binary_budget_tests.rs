@@ -223,6 +223,50 @@ const AMEND: Budget = Budget {
     git_syncs: &[("index-pack", 0)],
 };
 
+/// A commit that corrects the one file it names:
+/// `a.txt` holds bytes with no final newline when the commit runs,
+/// so the pass proposes its correction before anything is staged.
+///  The three starts the count is about are `add`, `hash-object` and `update-index`: `main` measures 1, 1 and 1 for this
+///  scenario (kept in the round's own report), and a commit that knows its correction before it stages anything names no
+///  path to `git add` at all, so `add` is 0 and the two starts of the correction (`SPEC.md`, "two Git starts") stand.
+///  Every other figure is `main`'s: the listing that answers the changed paths, the attribute question, the three
+///  `rev-parse` starts, the two identities, the version and the tree.
+const CORRECTS: Budget = Budget {
+    git_starts: &[
+        ("add", 0),
+        ("cat-file", 2),
+        ("check-attr", 1),
+        ("check-ignore", 0),
+        ("commit", 0),
+        ("config", 0),
+        ("diff", 0),
+        ("diff-index", 1),
+        ("diff-tree", 0),
+        ("for-each-ref", 0),
+        ("hash-object", 1),
+        ("hook run", 0),
+        ("index-pack", 0),
+        ("init", 0),
+        ("ls-files", 0),
+        ("maintenance run", 0),
+        ("pack-objects", 0),
+        ("read-tree", 0),
+        ("remote", 0),
+        ("reset", 0),
+        ("rev-parse", 3),
+        ("show", 0),
+        ("symbolic-ref", 0),
+        ("update-index", 1),
+        ("update-ref", 0),
+        ("var", 2),
+        ("version", 1),
+        ("write-tree", 1),
+    ],
+    other_starts: &[("findmnt", 0), ("sh", 0), ("stat", 0)],
+    wrapper_syncs: 0,
+    git_syncs: &[("index-pack", 0)],
+};
+
 /// A second wrapped commit in the repository,
 /// no hooks:
 /// what a first commit creates exists already,
@@ -295,6 +339,9 @@ enum Scenario {
     /// `--amend` of the commit before it,
     /// no hooks.
     Amend,
+    /// A commit whose one named file holds no final newline,
+    /// so a policy corrects the bytes the commit lands.
+    Corrects,
 }
 
 /// A repository whose `a.txt` is ready for the explicit-path commit of `scenario`.
@@ -389,6 +436,18 @@ fn prepared_repository(
                 &["commit", "--quiet", "--message=base", "--", "a.txt"],
             );
             std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit a");
+        }
+        Scenario::Corrects => {
+            // The base commit holds other bytes, so the corrected bytes are a change the commit lands.
+            std::fs::write(repo.join("a.txt"), b"base\n").expect("base a");
+            git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+            git(
+                fixture,
+                repo.as_path(),
+                &["commit", "--quiet", "--message=base", "--", "a.txt"],
+            );
+            // The bytes the pass corrects: the worktree holds them when the commit runs, and nothing staged them.
+            std::fs::write(repo.join("a.txt"), b"one").expect("edit a without its final newline");
         }
     }
     return repo;
@@ -548,14 +607,18 @@ fn require_budget(
         | Scenario::WorktreeConfig
         | Scenario::MonitorOn
         | Scenario::ConfiguredHook
-        | Scenario::Warm => &["commit", "--quiet", "--message=x", "--", "a.txt"],
+        | Scenario::Warm
+        | Scenario::Corrects => &["commit", "--quiet", "--message=x", "--", "a.txt"],
     };
     let inner: Command = wrapped_commit(&fixture, repo.as_path(), arguments);
     let run: Output = traced(&inner, trace.as_path())
         .output()
         .expect("strace starts");
     // The repository starts with one commit; the warm scenario adds an untraced one before the traced commit.
-    let commits: &str = if matches!(scenario, Scenario::Warm | Scenario::MonitorOn) {
+    let commits: &str = if matches!(
+        scenario,
+        Scenario::Warm | Scenario::MonitorOn | Scenario::Corrects
+    ) {
         "3"
     } else {
         "2"
@@ -666,6 +729,12 @@ fn a_warm_commit_stays_within_its_budget() {
 #[test]
 fn an_amending_commit_stays_within_its_budget() {
     require_budget("amend", Scenario::Amend, &AMEND);
+}
+
+/// A commit that corrects the one file it names starts and syncs exactly what the budget names.
+#[test]
+fn a_correcting_commit_stages_its_corrected_entry_once() {
+    require_budget("corrects", Scenario::Corrects, &CORRECTS);
 }
 
 /// The wrapped commit with the system configuration file left in play (no `GIT_CONFIG_NOSYSTEM`),
