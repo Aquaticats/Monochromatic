@@ -1,10 +1,8 @@
 import {
-  chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
   stat,
-  writeFile,
 } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';
@@ -24,6 +22,7 @@ import {
   assertServiceAnswers,
   makeService,
 } from './native-perf-service.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Private scratch parent shared with the benchmark itself, outside the repository, for the fixture trees of these
@@ -172,8 +171,7 @@ async function socketFolder(): Promise<{
  A fake service program: it records its arguments next to its socket and listens on the `--path` it is given, as the
  real service mode (`monochromatic-git-policy-cli service run`) does.
  */
-const FAKE_SERVICE = `#!${process.execPath}
-const { createServer } = require('node:net');
+const FAKE_SERVICE = `const { createServer } = require('node:net');
 const { writeFileSync } = require('node:fs');
 const arguments_ = process.argv.slice(2);
 const socket = arguments_[arguments_.indexOf('--path') + 1];
@@ -184,8 +182,7 @@ createServer().listen(socket);
 /**
  A fake service program that ends at once, without listening.
  */
-const FAILING_SERVICE = `#!${process.execPath}
-process.exit(3);
+const FAILING_SERVICE = `process.exit(3);
 `;
 
 /**
@@ -232,22 +229,13 @@ async function scratchTree(): Promise<{
     root,
     'failing-service',
   );
-  await writeFile(
-    fake,
-    FAKE_SERVICE,
-  );
-  await writeFile(
-    failing,
-    FAILING_SERVICE,
-  );
-  await chmod(
-    fake,
-    0o755,
-  );
-  await chmod(
-    failing,
-    0o755,
-  );
+  await writeStandInNodePrograms({
+    folder: root,
+    programs: {
+      'fake-service': FAKE_SERVICE,
+      'failing-service': FAILING_SERVICE,
+    },
+  },);
   return {
     root,
     fake,
@@ -305,34 +293,27 @@ async function fakeWrapper({
   readonly status: number;
   readonly stderr: string;
 }): Promise<void> {
-  await mkdir(
-    join(
-      root,
-      'bin',
-    ),
-    { recursive: true, },
-  );
   /**
-   Path of the fake wrapper.
+   Path of the fake wrapper, whose name `PATH` looks up.
    */
   const program = join(
     root,
     'bin',
     'git',
   );
-  await writeFile(
-    program,
-    `#!${process.execPath}
-if (process.argv.slice(2).join(' ') !== 'monochromatic-git-policy-cli service status') process.exit(99);
+  await writeStandInNodePrograms({
+    folder: join(
+      root,
+      'bin',
+    ),
+    programs: {
+      git: `if (process.argv.slice(2).join(' ') !== 'monochromatic-git-policy-cli service status') process.exit(99);
 if (!process.env.XDG_RUNTIME_DIR) process.exit(98);
 process.stderr.write(${JSON.stringify(stderr)});
 process.exit(${String(status)});
 `,
-  );
-  await chmod(
-    program,
-    0o755,
-  );
+    },
+  },);
 }
 
 await describe({

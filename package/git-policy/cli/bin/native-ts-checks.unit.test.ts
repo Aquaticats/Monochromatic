@@ -40,6 +40,7 @@ import {
   recordedCalls,
 } from './stand-in-scope-programs-for-tests.ts';
 import { createGateScratchDirectory } from './stand-in-gate-programs-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Path of the command under test, which runs as TypeScript.
@@ -124,8 +125,7 @@ const passLinesVariable = 'CHECK_TEST_PASS_LINES';
  The stand-in `mise`: records the call, then passes, fails with the lines a failing TypeScript check prints, or keeps
  running for a task the fixture named.
  */
-const standInMise = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInMise = `const fs = require('node:fs');
 const path = require('node:path');
 const { Atomics, SharedArrayBuffer } = globalThis;
 const directory = process.env.CHECK_STAND_IN_DIR;
@@ -169,15 +169,13 @@ async function withStandInMise({
   readonly standIn: ScopeStandIn;
   readonly environment?: Readonly<Record<string, string>>;
 }): Promise<Readonly<Record<string, string>>> {
-  await writeFile(
-    join(
+  await writeStandInNodePrograms({
+    folder: join(
       standIn.directory,
       'path',
-      'mise',
     ),
-    standInMise,
-    { mode: 0o700, },
-  );
+    programs: { mise: standInMise, },
+  },);
   return {
     ...standIn.environment,
     ...environment,
@@ -194,8 +192,7 @@ async function withStandInMise({
  --short=10 HEAD` is that finding, which issue 6617 records. The standing Git is `/usr/bin/git`, which the wrapper shadows
  on `PATH`, because no test reads the wrapper's own behaviour from a stand-in.
  */
-const standInGit = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInGit = `const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const directory = process.env.CHECK_STAND_IN_DIR;
@@ -255,15 +252,13 @@ async function withStandInGit({
   readonly root: string;
   readonly environment?: Readonly<Record<string, string>>;
 }): Promise<Readonly<Record<string, string>>> {
-  await writeFile(
-    join(
+  await writeStandInNodePrograms({
+    folder: join(
       standIn.directory,
       'path',
-      'git'
     ),
-    standInGit,
-    { mode: 0o700, },
-  );
+    programs: { git: standInGit, },
+  },);
   return {
     ...environment,
     [gitRootVariable]: root,

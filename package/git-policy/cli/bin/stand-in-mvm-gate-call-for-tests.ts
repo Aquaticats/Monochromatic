@@ -42,6 +42,7 @@ import {
   runAStandInDriver,
   type StandInAnswer,
 } from './stand-in-mvm-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 //region The fixture's own words
 
@@ -119,6 +120,40 @@ try {
 `;
 
 //endregion The fixture's own words
+
+//region The stand-in `git`
+
+/**
+ The paths the stand-in `git` answers `ls-files --cached` with, which both trees a case's call runs in hold.
+
+ A call reads the worktree's tracked paths to make the archive it pushes, and the real `git ls-files --cached` answers
+ with thousands of them here. The archive reaches no machine in these cases, because the stand-in `mvm`'s `push` answers
+ and copies nothing, so the list needs only to name a path both trees hold: this worktree, and a rented machine's tree,
+ which a gate call unpacks from the worktree's tracked files and which is no checkout at all. There the real Git refuses
+ (`fatal: not a git repository`), which is the state these cases met on the gate after `0.6.1-alpha.64`
+ (`doc/the-stand-in-programs-the-tests-write-2026-12-07.md`, "The five cases that needed a checkout").
+ */
+const STAND_IN_GIT_TRACKED_NAMES: readonly string[] = [
+  'package/git-policy/cli/package.json',
+];
+
+/**
+ The program written as `<programs>/git`: it answers the one question a rented gate call asks the real Git, and refuses
+ every other question by name, so a call that asked something new is read as refused rather than answered.
+ */
+const standInGitProgram = `
+const names = ${JSON.stringify(STAND_IN_GIT_TRACKED_NAMES)}
+const args = process.argv.slice(2)
+
+if (args.includes('ls-files')) {
+  process.stdout.write(names.join(String.fromCharCode(10)) + String.fromCharCode(10))
+} else {
+  process.stderr.write('the stand-in git answers ls-files and was asked ' + JSON.stringify(args) + String.fromCharCode(10))
+  process.exitCode = 1
+}
+`;
+
+//endregion The stand-in `git`
 
 //region The machine's own files
 
@@ -332,6 +367,14 @@ export async function runARentedGateCall({
    The stand-in machine of this case, whose folder answers every file the call reads.
    */
   await using machine = await createMvmStandIn({ answers: machineAnswersOf(), },);
+  /**
+   The stand-in `git` beside the stand-in `mvm`: the call reads the worktree's tracked paths to make the archive it
+   pushes, and a machine's tree is no checkout to read them from.
+   */
+  await writeStandInNodePrograms({
+    folder: machine.programsDirectory,
+    programs: { git: standInGitProgram, },
+  },);
   /**
    The four files the machine holds, each with the name the call reads it by.
    */

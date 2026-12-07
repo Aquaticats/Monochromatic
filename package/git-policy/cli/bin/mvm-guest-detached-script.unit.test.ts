@@ -28,6 +28,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 
 /**
@@ -165,16 +166,16 @@ type DrivenStart = {
 
  @example
  ```ts
- writeStandInMvm({ folder: '/scratch', execStatus: 1 });
+ await writeStandInMvm({ folder: '/scratch', execStatus: 1 });
  ```
  */
-function writeStandInMvm({
+async function writeStandInMvm({
   folder,
   execStatus,
 }: {
   readonly folder: string;
   readonly execStatus: number;
-},): string {
+},): Promise<string> {
   /**
    The file the stand-in appends one JSON list of words to, per call.
    */
@@ -183,26 +184,18 @@ function writeStandInMvm({
     'mvm-calls.jsonl',
   );
   writeFileSync(callsPath, '',);
-  writeFileSync(
-    join(
+  await writeStandInNodePrograms({
+    folder: join(
       folder,
       'bin',
-      'mvm',
     ),
-    `#!${process.execPath}
-import { appendFileSync } from 'node:fs';
+    programs: {
+      mvm: `const { appendFileSync } = require('node:fs');
 appendFileSync(process.env.MVM_CALLS, JSON.stringify(process.argv.slice(2)) + '\\n');
 process.exit(process.argv.slice(2).includes('exec') ? ${String(execStatus,)} : 0);
 `,
-  );
-  chmodSync(
-    join(
-      folder,
-      'bin',
-      'mvm',
-    ),
-    ownerOnlyMode,
-  );
+    },
+  },);
   return callsPath;
 }
 
@@ -328,7 +321,7 @@ async function driveTheStart({
   /**
    Where the stand-in `mvm` records its calls.
    */
-  const callsPath = writeStandInMvm({
+  const callsPath = await writeStandInMvm({
     folder,
     execStatus,
   },);

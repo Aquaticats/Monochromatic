@@ -37,6 +37,7 @@ import {
 } from './native-fuzz-base-image.ts';
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
 import { NativeVerificationError, } from './native-verification-process.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 
 //region Fixtures
 
@@ -162,8 +163,7 @@ const heldAnswer: StandInAnswer = {
  It is a stand-in and not a copy of the client: the two failure answers above are real captures with the statuses the real
  client exited with, and everything it does while holding a call is this file's own.
  */
-const standInPodmanProgram = `#!/usr/bin/env node
-const { spawn } = require('node:child_process');
+const standInPodmanProgram = `const { spawn } = require('node:child_process');
 const { appendFileSync } = require('node:fs');
 const { join } = require('node:path');
 
@@ -284,14 +284,10 @@ async function createStandIn({
     pull,
     inspect,
   },),);
-  await writeFile(
-    join(
-      programs,
-      'podman',
-    ),
-    program,
-    { mode: ownerOnlyMode, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: { podman: program, },
+  },);
   return {
     directory: tree.path,
     environment: {
