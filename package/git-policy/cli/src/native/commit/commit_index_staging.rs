@@ -263,8 +263,25 @@ pub(crate) fn stage_the_named_files(
         indexes.object_directory.as_path(),
         elements.as_slice(),
     );
+    // What: a selection this route took nothing from is staged by the start that staged it before, whole.
+    // Why:  an element that names a directory, a pattern, a pathspec mode or a path the index holds no entry at leaves
+    //  the route entirely,
+    //  and nothing at all may be staged then: a commit of a directory would land no file, and a path an ignore rule
+    //  covers would never reach the refusal that names it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!staged.isTaken()) { await addSelectedPaths({...selection}); return StagedNamedFiles.none(); }
+    // ```
     if !staged.is_taken() {
-        return Ok(staged);
+        crate::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
+        return Ok(StagedNamedFiles::none());
     }
     // What: the elements this route left, staged by the start that staged the whole selection before, and before the
     //  policies read the candidates.

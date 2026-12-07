@@ -99,8 +99,13 @@ use crate::repo_read_layout::ObjectFormat;
 /// The object-name length the file's trailer takes.
 use crate::repo_read_object::name_length;
 /// The transaction Git wrapper:
-/// the context a step runs in.
-use crate::transaction_git::GitContext;
+/// the context a step runs in, the request it is asked with, and the start that answers it.
+use crate::transaction_git::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+    run_git,
+};
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;
 /// The permissions and times of a file, read from the metadata the read used.
@@ -333,6 +338,102 @@ fn entry_for(
 }
 
 /// What:
+///  What Git itself would do to a named file's bytes before storing them.
+/// Why:
+///  A clean filter rewrites them, a line-ending attribute may, and a path either way is left to `git add`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Rewrite = 'asItStands' | 'filtered' | 'maybeLineEndings';
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Rewrite {
+    /// Git would store the worktree's bytes.
+    AsItStands,
+    /// A clean filter rewrites them, whatever they hold.
+    Filtered,
+    /// A line-ending attribute applies, so Git may rewrite them when they hold a carriage return.
+    MaybeLineEndings,
+}
+
+/// What:
+///  The paths among `spelled` that Git itself would store as other bytes than the worktree holds:
+///  a path a clean filter rewrites, and a path whose `text` or `eol` attribute lets Git change its line endings and
+///  whose bytes hold a carriage return.
+/// Why:
+///  This staging writes the bytes it reads, and Git's own `git add` would run the filter first,
+///  so a path whose stored bytes differ from the worktree's is left to `git add` and keeps today's answer.
+///  One `git check-attr` start answers the whole selection,
+///  which is the same question Git asks for itself.
+///  A start that fails, and an attribute this reader does not understand, decline the whole route:
+///  the commit then takes the path it took before this staging existed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = await git(['check-attr', '-z', '--stdin', '--', 'filter', 'text', 'eol'], { input: spelled });
+/// return rows.filter(([path, attr, value]) => attr === 'filter' ? named(value) : (attr !== 'filter' && set(value)));
+/// ```
+fn paths_git_would_rewrite(
+    context: &GitContext,
+    cwd: &Path,
+    real_index: &Path,
+    spelled: &[Vec<u8>],
+) -> Option<std::collections::BTreeMap<Vec<u8>, Rewrite>> {
+    if spelled.is_empty() {
+        return Some(std::collections::BTreeMap::new());
+    }
+    let arguments: Vec<OsString> = ["check-attr", "-z", "--stdin", "--", "filter", "text", "eol"]
+        .iter()
+        .map(OsString::from)
+        .collect();
+    let mut request: GitRequest = crate::private_index_request::indexed_request(
+        context,
+        cwd,
+        arguments.as_slice(),
+        Some(real_index),
+        None,
+    );
+    let mut input: Vec<u8> = Vec::new();
+    for path in spelled {
+        input.extend_from_slice(path.as_slice());
+        input.push(0);
+    }
+    request.input = Some(input);
+    let output: GitOutput = run_git(context, &request).ok()?;
+    if !output.succeeded() {
+        return None;
+    }
+    let mut fields: Vec<&[u8]> = Vec::new();
+    for field in output.stdout.split(|byte| return *byte == 0) {
+        if field.is_empty() && fields.is_empty() {
+            continue;
+        }
+        fields.push(field);
+    }
+    let mut verdicts: std::collections::BTreeMap<Vec<u8>, Rewrite> =
+        std::collections::BTreeMap::new();
+    let mut at: usize = 0;
+    while at + 2 < fields.len() {
+        let path: Vec<u8> = fields[at].to_vec();
+        let attribute: &[u8] = fields[at + 1];
+        let value: &[u8] = fields[at + 2];
+        at += 3;
+        let entry: &mut Rewrite = verdicts.entry(path).or_insert(Rewrite::AsItStands);
+        let asked: bool = value != b"unspecified";
+        if attribute == b"filter" && asked && value != b"unset" {
+            *entry = Rewrite::Filtered;
+            continue;
+        }
+        if (attribute == b"text" || attribute == b"eol") && asked {
+            if *entry == Rewrite::AsItStands {
+                *entry = Rewrite::MaybeLineEndings;
+            }
+        }
+    }
+    return Some(verdicts);
+}
+
+/// What:
 ///  Writes one entry per named worktree file this route takes into the private index,
 ///  and answers with the elements it took and the bytes each entry names.
 /// Why:
@@ -378,6 +479,17 @@ pub(crate) fn write_named_worktree_entries(
         return StagedNamedFiles::none();
     };
     let format: ObjectFormat = layout.object_format;
+    // What: which of these paths Git would store as other bytes than the worktree holds.
+    // Why:  the staging writes the bytes it read, so a filtered path is left to `git add`, which filters them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rewrites = pathsGitWouldRewrite(cwd, realIndex, spelled); if (!rewrites) return StagedNamedFiles.none();
+    // ```
+    let Some(rewrites) = paths_git_would_rewrite(context, cwd, captured_index, spelled.as_slice())
+    else {
+        return StagedNamedFiles::none();
+    };
     let Ok(bytes) = read_regular_file(index, INDEX_LIMIT_BYTES) else {
         return StagedNamedFiles::none();
     };
@@ -402,6 +514,18 @@ pub(crate) fn write_named_worktree_entries(
         let Some((content, stat)) = plain_file_at(file.as_path()) else {
             continue;
         };
+        // What: a path Git would store as other bytes keeps today's path, `git add`, which runs the filter.
+        // Why:  the staging stores what it read, so taking such a path would land bytes native Git never stores.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (rewrites.get(path) === 'filtered' || (rewrites.get(path) === 'maybeLineEndings' && content.includes(0x0d))) continue;
+        // ```
+        match rewrites.get(path.as_slice()) {
+            Some(Rewrite::Filtered) => continue,
+            Some(Rewrite::MaybeLineEndings) if content.contains(&b'\r') => continue,
+            _unasked_or_as_it_stands => {}
+        }
         let object: Vec<u8> = blob_name(content.as_slice(), format);
         let Some(entry) = entry_for(
             whole.entries.as_slice(),

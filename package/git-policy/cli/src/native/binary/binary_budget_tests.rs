@@ -114,6 +114,7 @@ const NO_HOOKS: Budget = Budget {
     git_starts: &[
         ("add", 1),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -152,6 +153,7 @@ const CONFIGURED_HOOK: Budget = Budget {
     git_starts: &[
         ("add", 1),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -188,6 +190,7 @@ const AMEND: Budget = Budget {
     git_starts: &[
         ("add", 1),
         ("cat-file", 2),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -240,7 +243,7 @@ const CORRECTS: Budget = Budget {
     git_starts: &[
         ("add", 0),
         ("cat-file", 2),
-        ("check-attr", 1),
+        ("check-attr", 2),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -282,6 +285,7 @@ const WARM: Budget = Budget {
     git_starts: &[
         ("add", 1),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
