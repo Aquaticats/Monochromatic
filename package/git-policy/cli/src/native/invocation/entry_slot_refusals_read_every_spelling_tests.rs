@@ -39,9 +39,12 @@ use crate::command::rule_require_root::{
 };
 /// The settings file name a control writes to turn the root rule down.
 use crate::config::config_file::CONFIG_FILE_NAME;
-/// The private mode the wrapper gives every file it creates alone,
+/// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
-use crate::foundation::private_storage::PRIVATE_FILE_MODE;
+use crate::foundation::private_storage::{
+    PRIVATE_FILE_MODE,
+    protect_path,
+};
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::invocation_overlay;
 use crate::invocation::forwarded_command::{
@@ -977,6 +980,20 @@ fn the_removal_of_a_slot_behind_an_unreadable_record(name: &str) -> AnUnreadable
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     let record: PathBuf = home.join("one.binding");
     std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
+    // What: `protect_path` sets the record's permission bits outright, and `PRIVATE_FILE_MODE` is the `0600` the
+    //  crate's own rule states for a record (`worktree_clone_binding_record/registration_home.rs`, "each record mode
+    //  `0600`").
+    // Why: `std::fs::write` takes a new file's mode from the process's file creation mask and from nothing else, so
+    //  this record was `0644` where that mask is `022` and `0664` where it is `002`, and the second of those is refused
+    //  by the reader's group-writable branch instead of by the record's own (issue 6904). The mask a machine carries
+    //  then decides which reader refusal this control quotes, which is what its own arm below pins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o600); // the crate's rule for a record, not the process's umask
+    // ```
+    protect_path(record.as_path(), PRIVATE_FILE_MODE)
+        .expect("the fixture record's mode, which the crate's rule states");
     let words: Vec<OsString> = started_in(
         bound.repository.as_path(),
         &["worktree", "remove", "-f", "-f", "one"],
@@ -1049,6 +1066,13 @@ fn the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_m
                 answer.record_mode, PRIVATE_FILE_MODE,
                 "the fixture's record carries the mode the crate's rule states, whatever mask the fixture runs under, and its mode is {:04o}: {}",
                 answer.record_mode, answer.stderr
+            );
+            assert!(
+                answer
+                    .stderr
+                    .contains(THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ),
+                "the record's own refusal answers under this mask as it does under any other, so the sentence keeps the removal's advice: {}",
+                answer.stderr
             );
         },
     );
