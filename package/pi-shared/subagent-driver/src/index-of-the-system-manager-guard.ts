@@ -56,6 +56,7 @@ export {
   callAsWritten,
   type DecisionOfACallToTheSystemManager,
   decisionOfACallToTheSystemManager,
+  SLICE_WORD_OF_A_RUNS_UNIT,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
 } from './refusal-of-a-call-to-the-system-manager.ts';
 

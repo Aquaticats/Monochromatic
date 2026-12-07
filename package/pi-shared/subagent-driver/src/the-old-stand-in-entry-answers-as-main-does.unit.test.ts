@@ -10,6 +10,12 @@
  It is also the record of what that entry cannot do, which is why a shell stands in front of a tool now:
  `doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`.
 
+ One answer of the list moved on 2026-12-07: a `systemd-run --user --scope` call now gains `--slice=agent.slice` in front of its own
+ words, because the unit it starts would otherwise stand outside the polkit rule's match and a request from inside it would put a
+ password dialog on the owner's desktop (`package/pi-shared/subagent-driver/README.md`, "The system service manager a run may not
+ ask"). That row is this file doing its work rather than a control weakened: a run armed before the change reads the main checkout's
+ copy of these files, so the word reaches those runs as well, which is what the change is for.
+
  Every tool and every link is a file this test writes under the harness's scratch root, so no test asks any service manager for
  anything.
 
@@ -38,6 +44,7 @@ import {
   CALLS_REFUSED_VARIABLE,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  SLICE_WORD_OF_A_RUNS_UNIT,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
 } from '../dist/final/node/index.mjs';
 
@@ -118,10 +125,10 @@ const THE_LIST_OF_CALLS: readonly OneCallOfTheList[] = [
     answered: { ran: ['--no-ask-password', 'is-active', 'an-ordinary-unit.service',], },
   },
   {
-    what: 'a systemd-run that says --user --scope',
+    what: 'a systemd-run that says --user --scope, which gains the slice word',
     program: 'systemd-run',
     words: ['--user', '--scope', '--', 'true',],
-    answered: { ran: ['--user', '--scope', '--', 'true',], },
+    answered: { ran: [SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', '--', 'true',], },
   },
   {
     what: 'a systemctl whose verb changes a unit of the system manager',

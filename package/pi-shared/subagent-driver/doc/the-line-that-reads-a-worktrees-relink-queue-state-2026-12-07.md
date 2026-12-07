@@ -91,7 +91,9 @@ The launcher's `claimed` was the truth at the moment it read,
 and the service finished the record afterwards.
 The run itself started and took one turn,
 which Pi aborted when the run reached its turn cap of one.
-The three lines above are what this issue was owed.
+The three lines above show one of the things issue 6339 is owed,
+the launcher's line naming the relink's queue state for the worktree it added;
+the issue stays open for the rest of what it is owed.
 
 ## What stays open
 
