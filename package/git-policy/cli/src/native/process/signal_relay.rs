@@ -61,10 +61,10 @@ use super::signal_relay_child_published_to_the_handler::{
     relay_pending,
     run_relayed,
 };
-use crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
-use crate::forwarding::ChildOutcome;
-use crate::lazy_runtime::run_on_runtime;
-use crate::signal_report::read_report;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
+use crate::process::signal_report::read_report;
 #[cfg(unix)]
 use std::ffi::c_int;
 use std::io;
@@ -142,7 +142,7 @@ extern "C" fn relay_handler(
     //  the command that waits must still learn that the person stopped it (`signal_relay_relayed_stop.rs`); the process the
     //  kernel named is kept with the signal, so the record of that commit can tell a tool's bound from a keyboard's interrupt.
     if signal == libc::SIGINT || signal == libc::SIGTERM {
-        crate::signal_relay_relayed_stop::note(signal, sender);
+        crate::process::signal_relay_relayed_stop::note(signal, sender);
     }
     relay_pending();
 }
@@ -371,8 +371,8 @@ impl SignalGuard {
         &self,
         command: &mut Command,
     ) -> io::Result<ChildOutcome> {
-        let unheeded: crate::child_number_told_at_start::ChildNumber =
-            crate::child_number_told_at_start::ChildNumber::not_started();
+        let unheeded: crate::process::child_number_told_at_start::ChildNumber =
+            crate::process::child_number_told_at_start::ChildNumber::not_started();
         let duty: CeilingDuty<'_> = CeilingDuty {
             told: &unheeded,
             bound: None,
@@ -447,7 +447,7 @@ impl Drop for SignalGuard {
 /// export { SignalGuard } from './signal-relay-without-relay';
 /// ```
 #[cfg(not(unix))]
-pub use crate::signal_relay_without_relay::SignalGuard;
+pub use crate::process::signal_relay_without_relay::SignalGuard;
 
 /// Signal controls live beside the guard.
 #[cfg(test)]

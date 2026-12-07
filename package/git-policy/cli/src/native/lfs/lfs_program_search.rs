@@ -20,7 +20,7 @@
 
 /// The program the upload runs,
 /// named in the refusal.
-use crate::lfs_pre_push::LFS_PROGRAM;
+use crate::lfs::lfs_pre_push::LFS_PROGRAM;
 /// Owned operating-system text for the arguments.
 use std::ffi::OsString;
 
@@ -37,7 +37,7 @@ pub(crate) const PUSH_FROM_SERVICE: &str = "MONOCHROMATIC_PUSH_RUNS_IN_THE_COMMI
 /// where the service sets it,
 /// the value it writes is `1` and nothing reads that value.
 pub(crate) const PUSH_FROM_THE_REQUEST: &str =
-    crate::service_push_programs_held_in_memory::FROM_THE_REQUEST;
+    crate::service::service_push_programs_held_in_memory::FROM_THE_REQUEST;
 
 /// What:
 ///  The folders a push's children find their programs in,
@@ -95,16 +95,20 @@ impl ProgramSearch {
     /// ```
     pub fn of(environment: &[(OsString, OsString)]) -> ProgramSearch {
         let from_the_request: Option<OsString> =
-            crate::child_environment::environment_value(environment, PUSH_FROM_THE_REQUEST);
+            crate::invocation::child_environment::environment_value(
+                environment,
+                PUSH_FROM_THE_REQUEST,
+            );
         let from_the_service: Option<OsString> =
-            crate::child_environment::environment_value(environment, PUSH_FROM_SERVICE);
+            crate::invocation::child_environment::environment_value(environment, PUSH_FROM_SERVICE);
         let source: ProgramSearchSource = match (from_the_request, from_the_service) {
             (Some(_), _) => ProgramSearchSource::TheCommandThatAsked,
             (None, Some(_)) => ProgramSearchSource::ServiceEnvironment,
             (None, None) => ProgramSearchSource::ThisCommand,
         };
         let path: OsString =
-            crate::child_environment::environment_value(environment, "PATH").unwrap_or_default();
+            crate::invocation::child_environment::environment_value(environment, "PATH")
+                .unwrap_or_default();
         return ProgramSearch {
             path,
             source,

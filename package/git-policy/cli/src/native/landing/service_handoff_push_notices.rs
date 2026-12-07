@@ -15,26 +15,26 @@
 //! heldPushNotices(gitDir, record, wake); queuedPushNotices(gitDir, now, record, wake);
 //! ```
 
-use crate::held_push_commit_on_the_remote::{
+use crate::landing::held_push_commit_on_the_remote::{
     OnTheRemote,
     RemoteRecord,
 };
-use crate::held_push_holder_and_verdict::{
+use crate::landing::held_push_holder_and_verdict::{
     Holding,
     Verdict,
     holding_in,
     pid_of,
     proven_gone,
 };
-use crate::held_push_release_wakes_the_service::WakeTheService;
-use crate::push_held_back_by_a_blocked_commit::named_reason;
-use crate::service_handoff_queued_push_words::queued_push_line;
-use crate::service_work::work_directory;
-use crate::work_item::{
+use crate::landing::held_push_release_wakes_the_service::WakeTheService;
+use crate::landing::service_handoff_queued_push_words::queued_push_line;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
     state_directory,
 };
+use crate::push::push_held_back_by_a_blocked_commit::named_reason;
 use std::path::{
     Path,
     PathBuf,
@@ -196,7 +196,7 @@ pub fn held_push_notices(
     wake: &dyn WakeTheService,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
-    let held: PathBuf = state_directory(work_dir.as_path(), crate::work_item::HELD);
+    let held: PathBuf = state_directory(work_dir.as_path(), crate::landing::work_item::HELD);
     let Ok(listing) = std::fs::read_dir(held.as_path()) else {
         return Vec::new();
     };
@@ -208,14 +208,16 @@ pub fn held_push_notices(
     let mut forgotten: Vec<String> = Vec::new();
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        let Some(commit) = crate::work_item_ids_and_names::object_of_a_record_name(name.as_str())
+        let Some(commit) =
+            crate::landing::work_item_ids_and_names::object_of_a_record_name(name.as_str())
         else {
             continue;
         };
         // A record that cannot be read still names its commit through its own file name, and its branch is unknown: the line is
         //  said with the branch the record would have carried when it can be read, and without a branch otherwise.
-        //  A named pipe at its name answers as unreadable at once (`crate::plain_file::read_plain_text`) instead of waiting on.
-        let text: Option<String> = crate::plain_file::read_plain_text(&entry.path()).ok();
+        //  A named pipe at its name answers as unreadable at once (`crate::foundation::plain_file::read_plain_text`) instead of waiting on.
+        let text: Option<String> =
+            crate::foundation::plain_file::read_plain_text(&entry.path()).ok();
         let item: Option<WorkItem> = text.clone().and_then(work_item_of);
         let branch: String = item.as_ref().map_or_else(String::new, branch_of);
         if !branch.is_empty() && record.on_the_remote(branch.as_str(), commit) == OnTheRemote::There
@@ -234,7 +236,7 @@ pub fn held_push_notices(
             match holding.verdict {
                 // The checks passed and nothing is left to run the record: it becomes runnable, and this command says so.
                 Verdict::Passed => {
-                    if crate::work_item::promote(work_dir.as_path(), name.as_str()) {
+                    if crate::landing::work_item::promote(work_dir.as_path(), name.as_str()) {
                         released = true;
                         // The record became runnable in this command, so it has not waited at all.
                         lines.push(queued_push_line(
@@ -252,12 +254,15 @@ pub fn held_push_notices(
                 //  the commit and what still sends it.
                 Verdict::Blocked => {
                     if let Some(found) = item.as_ref() {
-                        if crate::work_item::block(
+                        if crate::landing::work_item::block(
                             work_dir.as_path(),
                             found,
                             holding.reason.as_str(),
                         ) {
-                            crate::work_item::forget_held(work_dir.as_path(), name.as_str());
+                            crate::landing::work_item::forget_held(
+                                work_dir.as_path(),
+                                name.as_str(),
+                            );
                             forgotten.push(name.clone());
                             continue;
                         }
@@ -305,8 +310,8 @@ fn settle_where_a_push_that_was_made_is_kept(
     state: &str,
     name: &str,
 ) {
-    let done: PathBuf = state_directory(work_dir, crate::work_item::DONE);
-    if crate::private_storage::create_private_directory_all(done.as_path()).is_err() {
+    let done: PathBuf = state_directory(work_dir, crate::landing::work_item::DONE);
+    if crate::foundation::private_storage::create_private_directory_all(done.as_path()).is_err() {
         return;
     }
     let _settled: std::io::Result<()> =
@@ -332,7 +337,7 @@ fn settle_held(
     work_dir: &Path,
     name: &str,
 ) {
-    settle_where_a_push_that_was_made_is_kept(work_dir, crate::work_item::HELD, name);
+    settle_where_a_push_that_was_made_is_kept(work_dir, crate::landing::work_item::HELD, name);
 }
 
 /// The branch one held record names.
@@ -422,16 +427,19 @@ pub fn queued_push_notices(
     //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and a running service
     //  looks at this repository's records by itself within `LOOK_AGAIN_AFTER`, so a wake here would ask for a look that is
     //  coming anyway; the record is named here and left out of the line and the wake below.
-    let waiting_for_programs: Vec<crate::push_record_waiting_for_its_programs::Reading> =
-        crate::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
+    let waiting_for_programs: Vec<crate::landing::push_record_waiting_for_its_programs::Reading> =
+        crate::landing::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
     let mut lines: Vec<String> =
-        crate::push_record_waiting_for_its_programs::waiting_lines(waiting_for_programs.as_slice());
+        crate::landing::push_record_waiting_for_its_programs::waiting_lines(
+            waiting_for_programs.as_slice(),
+        );
     let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();
-    for (name, queued) in
-        crate::work_item::entries_oldest_first(work_dir.as_path(), crate::work_item::PENDING)
-    {
+    for (name, queued) in crate::landing::work_item::entries_oldest_first(
+        work_dir.as_path(),
+        crate::landing::work_item::PENDING,
+    ) {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
             continue;
         }
@@ -449,24 +457,27 @@ pub fn queued_push_notices(
         }
         // The record names its own commit and branch; one that cannot be read still names its commit through its file name, and
         //  a record with no branch has no upstream to ask about.
-        let path: PathBuf =
-            state_directory(work_dir.as_path(), crate::work_item::PENDING).join(name.as_str());
-        let (commit, reference): (String, String) = match crate::plain_file::read_plain_text(&path)
-            .ok()
-            .and_then(work_item_of)
-        {
-            Some(item) => (item.oid, item.branch_ref),
-            None => match crate::work_item_ids_and_names::object_of_a_record_name(name.as_str()) {
-                Some(commit) => (commit.to_string(), String::new()),
-                None => continue,
-            },
-        };
+        let path: PathBuf = state_directory(work_dir.as_path(), crate::landing::work_item::PENDING)
+            .join(name.as_str());
+        let (commit, reference): (String, String) =
+            match crate::foundation::plain_file::read_plain_text(&path)
+                .ok()
+                .and_then(work_item_of)
+            {
+                Some(item) => (item.oid, item.branch_ref),
+                None => match crate::landing::work_item_ids_and_names::object_of_a_record_name(
+                    name.as_str(),
+                ) {
+                    Some(commit) => (commit.to_string(), String::new()),
+                    None => continue,
+                },
+            };
         if !reference.is_empty()
             && record.on_the_remote(reference.as_str(), commit.as_str()) == OnTheRemote::There
         {
             settle_where_a_push_that_was_made_is_kept(
                 work_dir.as_path(),
-                crate::work_item::PENDING,
+                crate::landing::work_item::PENDING,
                 name.as_str(),
             );
             forgotten.push(name.clone());

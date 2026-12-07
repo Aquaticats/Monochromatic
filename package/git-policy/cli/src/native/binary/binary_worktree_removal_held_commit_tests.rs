@@ -34,12 +34,12 @@ use super::support::{
     stderr_of,
     work_listing,
 };
-use git_policy_cli::held_commit_record::{
+use git_policy_cli::landing::held_commit_record::{
     Held,
     write,
 };
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
@@ -48,8 +48,8 @@ use git_policy_cli::work_item::{
     WorkItem,
     state_directory,
 };
-use git_policy_cli::worktree_added_by_the_wrapper::record;
-use git_policy_cli::worktree_remove_hand_over_queue_and_wake::{
+use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
+use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
     WORKTREE_REMOVAL_REFERENCE,
     worktree_removal_item,
 };
@@ -248,7 +248,7 @@ fn a_held_commit(label: &str) -> HeldScene {
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),
-        reference: git_policy_cli::ref_name::RefName::from_text(
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
             format!("refs/heads/{BRANCH}").as_str(),
         ),
         old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])
@@ -724,8 +724,10 @@ fn the_handover_did_not_finish(
 ) -> String {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let notices: Vec<String> = match std::fs::read_dir(
-        git_policy_cli::worktree_kept_notices::kept_notice_directory(scene.common.as_path())
-            .as_path(),
+        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+            scene.common.as_path(),
+        )
+        .as_path(),
     ) {
         Ok(listing) => listing
             .flatten()
@@ -889,7 +891,7 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
         repository: linked.clone(),
         common_dir: common.clone(),
         git_dir: worktree_git_dir.clone(),
-        reference: git_policy_cli::ref_name::RefName::from_text(
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
             format!("refs/heads/{BRANCH}").as_str(),
         ),
         old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])

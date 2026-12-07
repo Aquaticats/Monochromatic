@@ -32,15 +32,15 @@
 
 #![cfg(unix)]
 
-use crate::object_abbreviation_byte_and_prefix_checks::{
+use crate::repo_read::object_abbreviation_byte_and_prefix_checks::{
     is_hex_digit,
     shared_prefix_length,
 };
-use crate::object_abbreviation_pack_index::{
+use crate::repo_read::object_abbreviation_pack_index::{
     Packed,
     open_packed,
 };
-use crate::repo_read_odb::alternates_of;
+use crate::repo_read::repo_read_odb::alternates_of;
 use std::path::{
     Path,
     PathBuf,

@@ -29,26 +29,26 @@
 //! const done: boolean = resetPaths(index, names, treeEntries, settings, stamp, stat); // false: ask Git
 //! ```
 
-use crate::index_full::{
+use crate::index::index_full::{
     FullEntry,
     FullIndex,
     SKIP_WORKTREE,
 };
-use crate::index_reset_path_names::path_is_plain;
-use crate::index_reset_selection::{
+use crate::index::index_reset_path_names::path_is_plain;
+use crate::index::index_reset_selection::{
     first_at,
     selected_paths,
 };
-use crate::index_reset_worktree_stat_source::WorktreeStat;
-use crate::index_settings::{
+use crate::index::index_reset_worktree_stat_source::WorktreeStat;
+use crate::index::index_settings::{
     IndexSettings,
     UntrackedMode,
 };
-use crate::index_stat::{
+use crate::index::index_stat::{
     IndexStamp,
     StatData,
 };
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
 };

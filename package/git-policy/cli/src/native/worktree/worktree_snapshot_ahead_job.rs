@@ -31,18 +31,18 @@
 //! const verdict = snapshotAhead(item); // names the folder, makes one snapshot of item.repository, or says why not
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_btrfs_ioctl::snapshot_create_at;
-use crate::fs_kind::FilesystemKind::Btrfs;
-use crate::fs_kind::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
+use crate::subvolume::fs_kind::FilesystemKind::Btrfs;
+use crate::subvolume::fs_kind::{
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::fs_primitive_error::PrimitiveError;
-use crate::private_storage::create_private_directory_all;
-use crate::service_work::Verdict;
-use crate::work_item::WorkItem;
-use crate::worktree_snapshot_ahead::{
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::worktree::worktree_snapshot_ahead::{
     AHEAD_KEPT,
     ahead_name,
     kept_in,
@@ -96,10 +96,15 @@ fn git_directory_of_worktree(root: &Path) -> Option<PathBuf> {
         return Some(pointer);
     }
     // A `.git` pointer that is a named pipe is no pointer, and it answers at once rather than waiting for a writer.
-    let bytes: Vec<u8> =
-        crate::plain_file::read_plain_file(pointer.as_path(), crate::plain_file::SMALL_FILE_LIMIT)
-            .ok()?;
-    return crate::git_directory_of_a_pointer_file::directory_named_by(root, bytes.as_slice());
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        pointer.as_path(),
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    )
+    .ok()?;
+    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        root,
+        bytes.as_slice(),
+    );
 }
 
 /// What:
@@ -181,12 +186,17 @@ fn copies_that_stay(
     pool: &Path,
     root: &Path,
 ) -> usize {
-    let queued: std::collections::HashSet<String> =
-        crate::work_item::queued_ids(crate::service_work::work_directory(git_dir).as_path());
+    let queued: std::collections::HashSet<String> = crate::landing::work_item::queued_ids(
+        crate::landing::service_work::work_directory(git_dir).as_path(),
+    );
     let mut staying: usize = 0;
     for name in kept_in(pool, root) {
-        let leaving: crate::work_item::WorkItem =
-            crate::worktree_snapshot_ahead::deletion_item(git_dir, pool, name.as_os_str());
+        let leaving: crate::landing::work_item::WorkItem =
+            crate::worktree::worktree_snapshot_ahead::deletion_item(
+                git_dir,
+                pool,
+                name.as_os_str(),
+            );
         if !queued.contains(leaving.id().as_str()) {
             staying += 1;
         }

@@ -32,49 +32,49 @@
 //! await handOverTrash({ context, destination, commonDir, trash, notices }); // after it, without waiting
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::open_root;
-use crate::fs_kind::{
+use crate::foundation::diagnostic_log::debug;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_kind::{
     is_stand_in,
     is_subvolume_root,
 };
-use crate::path_bytes::path_bytes_of;
-pub use crate::the_names_and_the_manifest_of_the_trash::{
+pub use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
 };
-use crate::worktree_clean::stored_stats;
-use crate::worktree_copy_prune::Prune;
-use crate::worktree_path_failure_message::{
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_path_failure_message::{
     path_failure,
     subject_failure,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
-pub use crate::worktree_trash_dispose::{
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+pub use crate::worktree::worktree_trash_dispose::{
     TrashLeft,
     delete_trash,
     delete_trash_awaiting,
     empty_trash,
 };
-pub use crate::worktree_trash_dispose_awaiting::empty_trash_awaiting;
-pub use crate::worktree_trash_exclude_line::{
+pub use crate::worktree::worktree_trash_dispose_awaiting::empty_trash_awaiting;
+pub use crate::worktree::worktree_trash_exclude_line::{
     TRASH_EXCLUDE_LINE,
     ensure_trash_is_excluded,
 };
-pub use crate::worktree_trash_hand_over::{
+pub use crate::worktree::worktree_trash_hand_over::{
     Reach,
     Recorded,
     hand_over_to_the_service,
     hand_over_with,
     record_the_trash,
 };
-pub use crate::worktree_trash_manifest::{
+pub use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
     is_trash_name,
 };
-pub use crate::worktree_trash_unaccounted::name_unaccounted_trash;
+pub use crate::worktree::worktree_trash_unaccounted::name_unaccounted_trash;
+use crate::worktree_copying::worktree_copy_prune::Prune;
 use std::collections::HashSet;
 use std::ffi::{
     OsStr,
@@ -134,7 +134,7 @@ pub struct Pruned {
 /// The trash a step sets directories aside into,
 /// the way it is made,
 /// and the moves in and out of it.
-pub(crate) use crate::worktree_trash_set_aside::{
+pub(crate) use crate::worktree::worktree_trash_set_aside::{
     Trash,
     make_trash,
 };

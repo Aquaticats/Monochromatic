@@ -18,41 +18,41 @@ use super::{
     os,
     write,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::config_schema::PolicyConfig;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
-use crate::policy_checks::{
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::{
+    Controls,
+    no_controls,
+};
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     StageResult,
     pass_exit_code,
     run_policy_stage,
 };
-use crate::policy_events::PolicyEvent;
-use crate::policy_registry::{
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
     with_severity,
 };
-use crate::policy_trigger::Trigger;
-use crate::test_support::{
+use crate::policy::policy_trigger::Trigger;
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
-};
-use crate::wrapper_controls::{
-    Controls,
-    no_controls,
 };
 use std::path::{
     Path,
@@ -74,7 +74,7 @@ fn checks_over(repo: &Path) -> ShippedChecks<ScriptedFacts> {
         os(&["add", "package.json"]),
         LifecycleContent::Requested(CandidateRequest::Add(os(&["package.json"]))),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 

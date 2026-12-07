@@ -8,13 +8,13 @@
 //!  may run on any fixture).
 
 use super::*;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     make_checkout,
     migrate_arguments,
     run_command,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -107,9 +107,9 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("command-gitfile-pipe");
     let start: PathBuf = parent.join("checkout");
     std::fs::create_dir_all(start.as_path()).expect("directory");
-    crate::subvolume_sync_attrs::make_fifo(start.join(".git").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(start.join(".git").as_path(), 0o600)
         .expect("named pipe");
-    let discovery = crate::test_support::finished_within(move || {
+    let discovery = crate::testing::test_support::finished_within(move || {
         return main_checkout_root(start.as_path());
     });
     let Some(outcome) = discovery else {
@@ -139,9 +139,9 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
     );
     let common: PathBuf = root.join(".git/worktrees/linked/commondir");
     std::fs::remove_file(common.as_path()).expect("remove the commondir file");
-    crate::subvolume_sync_attrs::make_fifo(common.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(common.as_path(), 0o600).expect("named pipe");
     let start: PathBuf = parent.join("linked");
-    let discovery = crate::test_support::finished_within(move || {
+    let discovery = crate::testing::test_support::finished_within(move || {
         return main_checkout_root(start.as_path());
     });
     let Some(outcome) = discovery else {
@@ -244,8 +244,8 @@ fn the_preview_through_the_entry_point_changes_nothing() {
         dry_run: true,
         ..migrate_arguments()
     };
-    let on_btrfs: bool = crate::fs_kind::filesystem_kind(root.as_path())
-        == Ok(crate::fs_kind::FilesystemKind::Btrfs);
+    let on_btrfs: bool = crate::subvolume::fs_kind::filesystem_kind(root.as_path())
+        == Ok(crate::subvolume::fs_kind::FilesystemKind::Btrfs);
     for start in [root.clone(), parent.join("linked")] {
         let (code, _stdout, _stderr) = exit_parts(migrate_action(&arguments, start.as_path()));
         // A checkout that is already a subvolume (inode 256) is refused as "nothing to do" with status 1.
@@ -284,14 +284,15 @@ fn names(directory: &Path) -> Vec<String> {
 /// Several refusals are each printed with their remedy and one closing line.
 #[test]
 fn every_refusal_is_printed_with_its_remedy_and_one_closing_line() {
-    let (parent, root) = crate::subvolume_test_support::checkout_with_worktree("command-refusals");
+    let (parent, root) =
+        crate::subvolume::subvolume_test_support::checkout_with_worktree("command-refusals");
     std::fs::write(root.join(".git/MERGE_HEAD"), b"x").expect("marker");
     std::fs::write(root.join(".git/CHERRY_PICK_HEAD"), b"x").expect("marker");
     let (code, lines) = run_command(
         &PlainPlatform::new(),
         &migrate_arguments(),
         root.as_path(),
-        &crate::subvolume_error::Interrupt::never(),
+        &crate::subvolume::subvolume_error::Interrupt::never(),
     );
     assert_eq!(code, REFUSED_EXIT_CODE);
     assert_eq!(

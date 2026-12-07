@@ -50,7 +50,7 @@
 //! expect(formatCallsWithARawName(releaseSources())).toEqual([]);
 //! ```
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -628,7 +628,7 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
         found.is_empty(),
         "a name another program chose is read through a `format!` without `{THE_ESCAPE}..)`, so the \
          program that chose it writes part of the line (finding M2 of the 2026-11-27 review); \
-         take the name through `crate::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
+         take the name through `crate::foundation::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
          `THE_SENTENCES` in this file:\n{}",
         found.join("\n")
     );
@@ -647,20 +647,20 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
 /// ```
 #[test]
 fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
-    let root: PathBuf = crate::test_support::fixture("source-guard-process-names");
+    let root: PathBuf = crate::testing::test_support::fixture("source-guard-process-names");
     write_tree(
         root.as_path(),
         &[
             ("lib.rs", "mod reader;\nmod words;\n"),
             (
                 "reader.rs",
-                "pub fn raw(user: &crate::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),
             (
                 "words.rs",
-                "use crate::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
+                "use crate::foundation::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
                  pub fn shown(command: &str) -> String {\n\
                  \x20   format!(\"({})\", shown_so_it_cannot_rewrite_the_line(command, TheWrappingAroundTheName::Parentheses))\n\
                  }\n",
@@ -674,7 +674,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
         vec![String::from("reader.rs:2")],
         "the planted sentence that interpolates a name raw, and not the one that takes it through the escape"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -697,14 +697,14 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
 /// ```
 #[test]
 fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
-    let root: PathBuf = crate::test_support::fixture("source-guard-process-name-locals");
+    let root: PathBuf = crate::testing::test_support::fixture("source-guard-process-name-locals");
     write_tree(
         root.as_path(),
         &[
             ("lib.rs", "mod raw;\nmod reader;\n"),
             (
                 "reader.rs",
-                "pub fn through_a_local(user: &crate::process_use::ProcessUser) -> String {\n\
+                "pub fn through_a_local(user: &crate::process::process_use::ProcessUser) -> String {\n\
                  \x20   let Some(ref seen) = user.command else {\n\
                  \x20       return String::new();\n\
                  \x20   };\n\
@@ -713,7 +713,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
             ),
             (
                 "raw.rs",
-                "pub fn raw(user: &crate::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),
@@ -726,7 +726,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
         vec![String::from("raw.rs:2")],
         "the local spelling is not seen, and the raw interpolation beside it is"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:

@@ -16,7 +16,7 @@ use std::path::{
 
 /// The cleanup a folder made here is handed to,
 /// which runs when the test thread ends however its test ended.
-use crate::test_support::track_for_this_thread;
+use crate::testing::test_support::track_for_this_thread;
 
 /// The bytes a digest of a tag takes in a runtime directory's name.
 const DIGEST_NAME_BYTES: usize = 8;
@@ -82,7 +82,7 @@ thread_local! {
 /// so a token drawn twice still names two folders.
 fn fresh_folder_token() -> String {
     let uuid: String =
-        crate::random_id::random_uuid().expect("the operating system's random source");
+        crate::foundation::random_id::random_uuid().expect("the operating system's random source");
     return uuid
         .get(..FOLDER_TOKEN_DIGITS)
         .expect("a UUID is longer than the token")
@@ -276,7 +276,7 @@ pub(crate) fn runtime_directory_under(
     let name: String = if room >= tag.len() {
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
-        let mut digest: String = crate::service_instance::digest_of_bytes(tag.as_bytes());
+        let mut digest: String = crate::service::service_instance::digest_of_bytes(tag.as_bytes());
         digest.truncate(room);
         digest
     };

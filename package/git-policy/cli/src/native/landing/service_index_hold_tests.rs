@@ -3,10 +3,10 @@
 //! never an unchanged one.
 
 use super::*;
-use crate::service_fault::hooks;
-use crate::service_index_lock::try_acquire;
-use crate::service_land_start::witness_of;
-use crate::test_support::{
+use crate::landing::service_index_lock::try_acquire;
+use crate::landing::service_land_start::witness_of;
+use crate::service::service_fault::hooks;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -102,7 +102,7 @@ fn a_changed_copy_is_synced_before_it_is_installed() {
     hooks::take_events();
     let lock = try_acquire(index.as_path(), 1).expect("lock");
     lock.release_with_record(built.as_path(), &|| {
-        crate::service_fault::note("recorded");
+        crate::service::service_fault::note("recorded");
         return Ok(());
     })
     .expect("released");

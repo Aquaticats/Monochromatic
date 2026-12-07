@@ -47,22 +47,28 @@
 //!   the wait that reads a child's end,
 //!   and the reaping of a leader a stop left behind.
 
+/// Import the process's runtime,
+/// which the synchronous face enters.
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use crate::child_awaited_through_a_pidfd::{
+use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-/// Import the process's runtime,
-/// which the synchronous face enters.
-use crate::lazy_runtime::run_on_runtime;
 /// Import the anonymous files a run's output goes to.
-use crate::output_capture::Capture;
+use crate::process::output_capture::Capture;
+/// Import the ledger one tool's longest quiet gap is kept in.
+use crate::process::quiet_ledger;
+/// Import the clock that reads the signs of work of a process tree.
+use crate::push::push_progress::Clock;
+/// Import the patience of a run that ends on a stall.
+use crate::push::push_progress::Patience;
 /// Import the command one run is asked for,
 /// the two bounds it runs under,
 /// how it ended,
 /// and what it left.
-pub use crate::package_repair_command_answers::{
+pub use crate::repair::package_repair_command_answers::{
     ToolCommand,
     ToolEnd,
     ToolLimits,
@@ -70,16 +76,16 @@ pub use crate::package_repair_command_answers::{
 };
 /// Import the lookup of the program a repair starts,
 /// which every repair names here.
-pub use crate::package_repair_command_finding_the_program::find_program;
+pub use crate::repair::package_repair_command_finding_the_program::find_program;
 /// Import the wait that reads whether a child came within the poll interval,
 /// and the reaping of a stopped leader within the push stop grace.
-use crate::package_repair_command_the_childs_end::{
+use crate::repair::package_repair_command_the_childs_end::{
     reap_within_stop_grace,
     wait_status,
 };
 /// Import the words a run is reported in,
 /// and the quiet gap's name.
-use crate::package_repair_command_words::{
+use crate::repair::package_repair_command_words::{
     describe_status,
     failure_text,
     say_what_it_waits_for,
@@ -87,19 +93,13 @@ use crate::package_repair_command_words::{
 };
 /// Import the bounded start of the tool,
 /// and the stop of the group it leads.
-use crate::package_repair_start::{
+use crate::repair::package_repair_start::{
     ToolStart,
     start_within,
     stop_group,
 };
-/// Import the clock that reads the signs of work of a process tree.
-use crate::push_progress::Clock;
-/// Import the patience of a run that ends on a stall.
-use crate::push_progress::Patience;
-/// Import the ledger one tool's longest quiet gap is kept in.
-use crate::quiet_ledger;
 /// Import the bound after which a tool is announced.
-use crate::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
+use crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
 /// Import the borrowed filesystem path a run names.
 use std::path::Path;
 /// Import the child process handle and the standard-library command it is started from.
@@ -187,7 +187,7 @@ pub fn run_tool(
 pub fn run_refused(
     program: &Path,
     started: Instant,
-    refusal: &crate::lazy_runtime::RuntimeError,
+    refusal: &crate::foundation::lazy_runtime::RuntimeError,
 ) -> ToolRun {
     return ToolRun {
         end: ToolEnd::Failed(format!("{} could not be run: {refusal}", program.display())),
@@ -259,7 +259,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         program,
         command,
         limits,
-        crate::wait_ceilings::REPAIR_TOOL_START_CEILING,
+        crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING,
         reap,
     )
     .await;
@@ -415,8 +415,8 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             notes: Vec::new(),
         };
     };
-    let shown: crate::output_capture::Captured =
-        captured.snapshot(crate::output_capture::STEP_OUTPUT_LIMIT);
+    let shown: crate::process::output_capture::Captured =
+        captured.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
     // Nothing reads the files again, and a helper that still holds them would keep what they hold in memory.
     captured.discard();
     let (stdout, errors): (Vec<u8>, Vec<u8>) = (shown.stdout, shown.stderr);
@@ -454,12 +454,12 @@ use std::path::PathBuf;
 // The names this module's controls reach through `super::`,
 // re-exported so a control sees the whole module.
 #[cfg(test)]
-pub(super) use crate::package_repair_command_the_childs_end::{
+pub(super) use crate::repair::package_repair_command_the_childs_end::{
     WAIT_FAILS_ONCE_THIS_FILE_EXISTS,
     reap_within,
 };
 #[cfg(test)]
-pub(super) use crate::package_repair_command_words::{
+pub(super) use crate::repair::package_repair_command_words::{
     OUTPUT_TAIL_BYTES,
     notices_said,
     tail_of,

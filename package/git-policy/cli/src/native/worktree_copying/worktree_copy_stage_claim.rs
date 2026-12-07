@@ -25,41 +25,41 @@
 //! const notices = await reapAbandonedStages(commonDir);
 //! ```
 
-use crate::path_bytes_in_records::{
+use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
 };
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     OwedCopy,
     planned_record_with,
 };
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
     write_atomic,
     write_atomic_unsynced,
 };
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     STAGE_PREFIX,
     by_js_order,
 };
-use crate::worktree_copy_stage::new_stage_container;
-pub(crate) use crate::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
-pub use crate::worktree_copy_stage_claim_held_by_a_command::StageClaim;
-use crate::worktree_copy_stage_claim_record::{
+use crate::worktree_copying::worktree_copy_stage::new_stage_container;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
+pub use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_record::{
     CONTAINER_HEX_PREFIX,
     OWNER_LINE_PREFIX,
 };
-use crate::worktree_copy_stage_maker_record::record_stage_maker;
+use crate::worktree_copying::worktree_copy_stage_maker_record::record_stage_maker;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +68,7 @@ use std::path::{
 // The sidecar reads this name through `use super::*`, and the steps that take a binding now live in
 // `worktree_copy_stage_claim_held_by_a_command.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-use crate::worktree_add_binding::Binding;
+use crate::worktree::worktree_add_binding::Binding;
 
 /// What:
 ///  The suffix of a stage claim file.
@@ -264,7 +264,7 @@ fn claim_stage_for_writing(
     // report of that folder and never a byte of anyone's (`worktree_copy_stage_maker_record.rs`). A record whose
     // identity cannot be spelled is written not at all, and the claim's own owner line decides.
     if let Err(error) = record_stage_maker(path.as_path(), container.as_path(), owner) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "worktreeCopyStageClaim",
             format!(
                 "the process that made the stage {} could not be recorded ({}); the claim's own owner line decides whether it is gone",

@@ -125,7 +125,7 @@ impl RuntimeFolder {
     /// ```
     pub fn from_environment() -> Result<RuntimeFolder, ScratchRefusal> {
         return RuntimeFolder::from_name(
-            crate::session_runtime_directory_and_bus_address::runtime_directory()
+            crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
                 .map(PathBuf::into_os_string),
         );
     }

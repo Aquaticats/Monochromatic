@@ -39,10 +39,10 @@ use super::support::{
     stderr_of,
     wrapper_first_path,
 };
-use git_policy_cli::fs_btrfs_ioctl::subvolume_create_at;
-use git_policy_cli::fs_kind::is_subvolume_root;
-use git_policy_cli::shell_quote::shell_quote;
-use git_policy_cli::worktree_remove::DESTROY_NOTICE;
+use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use git_policy_cli::subvolume::fs_kind::is_subvolume_root;
+use git_policy_cli::worktree::shell_quote::shell_quote;
+use git_policy_cli::worktree::worktree_remove::DESTROY_NOTICE;
 use std::ffi::OsStr;
 use std::os::unix::fs::{
     MetadataExt,
@@ -925,7 +925,7 @@ fn an_ordinary_worktree_removal_behaves_as_it_did() {
         Vec::<String>::new(),
         "and its registration is gone"
     );
-    if git_policy_cli::fs_mount_options::read_mount_facts(fixture.root.as_path())
+    if git_policy_cli::subvolume::fs_mount_options::read_mount_facts(fixture.root.as_path())
         .ok()
         .flatten()
         .is_some_and(|facts| {
@@ -1006,15 +1006,15 @@ fn the_registration_of(
 
 /// The identity of a directory as the removal records it.
 fn identity_text(path: &Path) -> String {
-    let held = git_policy_cli::fs_beneath::open_root(path).expect("the directory opens");
-    return git_policy_cli::fs_beneath::identity_of(&held)
+    let held = git_policy_cli::subvolume::fs_beneath::open_root(path).expect("the directory opens");
+    return git_policy_cli::subvolume::fs_beneath::identity_of(&held)
         .expect("the directory has an identity")
         .encode();
 }
 
 /// A path in the hexadecimal form a record keeps it.
 fn hex_of(path: &Path) -> String {
-    return git_policy_cli::path_bytes_in_records::hex_of_path(path);
+    return git_policy_cli::foundation::path_bytes_in_records::hex_of_path(path);
 }
 
 /// What:

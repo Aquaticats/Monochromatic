@@ -28,27 +28,27 @@ use super::fixtures::{
     place,
     world,
 };
-use crate::merge_isolation_carry_landed::{
+use crate::foundation::private_storage::create_private_directory;
+use crate::merge::merge_isolation_carry_landed::{
     landed_record_path,
     read_landed_record,
 };
-use crate::merge_isolation_carry_parts::Capture;
-use crate::merge_isolation_carry_ref::another_record_still_needs_the_capture;
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_ref::another_record_still_needs_the_capture;
+use crate::merge::merge_isolation_journal::{
     intent_directory,
     intent_path,
 };
-use crate::merge_isolation_kept_copies_decisions_sweep::merges_whose_owner_runs;
-use crate::merge_isolation_recovery_records::{
+use crate::merge::merge_isolation_kept_copies_decisions_sweep::merges_whose_owner_runs;
+use crate::merge::merge_isolation_recovery_records::{
     merge_intents_to_recover,
     recover_interrupted_merges,
 };
-use crate::private_storage::create_private_directory;
-use crate::recovery_error::RecoveryError;
-use crate::test_support::{
+use crate::testing::test_support::{
     finished_within,
     remove,
 };
+use crate::transaction::recovery_error::RecoveryError;
 use std::path::{
     Path,
     PathBuf,
@@ -73,7 +73,7 @@ fn pipe_where_a_record_goes(
     let folder: PathBuf = intent_directory(world.git_dir.as_path());
     create_private_directory(folder.as_path()).expect("the record folder");
     let pipe: PathBuf = intent_path(world.git_dir.as_path(), transaction_id);
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600)
         .expect("a named pipe where a record goes");
     return (world, pipe);
 }
@@ -224,7 +224,7 @@ fn a_landed_reading_that_is_a_named_pipe_is_no_reading() {
         world.git_dir.as_path(),
         "55555555-0000-4000-8000-000000000015",
     );
-    crate::subvolume_sync_attrs::make_fifo(landed.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(landed.as_path(), 0o600)
         .expect("a named pipe where a landed reading goes");
     let inside: PathBuf = world.git_dir.clone();
     let answered = finished_within(move || {

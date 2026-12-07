@@ -17,10 +17,10 @@
 //! keepTheWorktree(item, target, registration, why, keptCommits): Verdict
 //! ```
 
-use crate::service_work::Verdict;
-use crate::work_item::WorkItem;
-use crate::worktree_kept_notices::record_kept_worktree;
-use crate::worktree_landed_registrations::branch_of_registration;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::worktree::worktree_kept_notices::record_kept_worktree;
+use crate::worktree::worktree_landed_registrations::branch_of_registration;
 use std::path::Path;
 
 /// The branch a notice names when nothing it reads says which branch the worktree has.

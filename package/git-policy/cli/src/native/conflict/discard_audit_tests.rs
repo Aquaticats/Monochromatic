@@ -27,13 +27,13 @@ use super::{
     parent_process,
     record_audit,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     os_arguments,
     remove,
 };
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,
     PathBuf,
@@ -77,7 +77,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
         value["time"], "2023-11-14T22:13:20.123Z",
         "the time in the form every other record uses"
     );
-    assert_eq!(value["release"], crate::service_protocol::RELEASE);
+    assert_eq!(value["release"], crate::service::service_protocol::RELEASE);
     assert_eq!(
         value["gitDir"], "/r/.git/worktrees/w",
         "the worktree's own Git directory, which the kind word does not name"
@@ -101,7 +101,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
     );
     assert_eq!(
         value["gitDirHex"],
-        crate::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
+        crate::foundation::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
     );
     assert_eq!(
         value["argumentsHex"],
@@ -166,9 +166,9 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
     let first_value: serde_json::Value = one(first.as_slice());
     let second_value: serde_json::Value = one(second.as_slice());
     let expected_cwd = |bytes: &[u8]| -> String {
-        return crate::path_bytes_in_records::hex_of_path(Path::new(std::ffi::OsStr::from_bytes(
-            bytes,
-        )));
+        return crate::foundation::path_bytes_in_records::hex_of_path(Path::new(
+            std::ffi::OsStr::from_bytes(bytes),
+        ));
     };
     assert_eq!(
         first_value["cwdHex"],
@@ -198,7 +198,7 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
         "the bytes are not the replacement text's"
     );
     let expected_argument: String =
-        crate::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
+        crate::foundation::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
     assert_eq!(
         first_value["argumentsHex"],
         serde_json::Value::from(vec![expected_argument]),

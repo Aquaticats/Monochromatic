@@ -15,7 +15,7 @@
 //! const journal = journalOf('/s/monochromatic-git-policy-cli', '3f9a'); // '/s/monochromatic-git-policy-cli/service/3f9a'
 //! ```
 
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
     Path,
     PathBuf,

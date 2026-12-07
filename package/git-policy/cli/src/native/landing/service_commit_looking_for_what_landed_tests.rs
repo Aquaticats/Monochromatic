@@ -4,14 +4,14 @@
 //! and a look that finds nothing waits no longer than a look that has nothing to wait for.
 
 use super::*;
-use crate::service_journal::{
+use crate::service::service_journal::{
     DONE_EXTENSION,
     batch_path,
     intent_text,
     write_intent,
 };
-use crate::service_units_of_removed_worktrees::JOURNAL_FOLDER;
-use crate::test_support::{
+use crate::service::service_units_of_removed_worktrees::JOURNAL_FOLDER;
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -23,7 +23,7 @@ const ID: &str = "0d1e2f3a-4b5c-6d7e-8f90-a1b2c3d4e5f6";
 
 /// A journal folder of this control's own.
 fn a_journal(label: &str) -> PathBuf {
-    let root: PathBuf = crate::test_support::fixture(label);
+    let root: PathBuf = crate::testing::test_support::fixture(label);
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     return journal;
@@ -42,7 +42,7 @@ fn a_record(
         seq,
         repository: PathBuf::from("/nowhere/repo"),
         common_dir: PathBuf::from("/nowhere/repo/.git"),
-        reference: crate::ref_name::RefName::from_text(reference),
+        reference: crate::foundation::ref_name::RefName::from_text(reference),
         old: String::from(old),
         new: String::from(new),
         ids: ids
@@ -91,7 +91,7 @@ fn a_finished_batch_names_the_commit_the_request_became() {
         intent_text(&record),
     )
     .expect("the finished record");
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: journal.as_path(),
@@ -117,7 +117,7 @@ fn a_finished_batch_names_the_commit_the_request_became() {
 /// and only the open record says which commit it is.
 #[test]
 fn an_open_batch_names_the_commit_the_branch_holds() {
-    let root: PathBuf = crate::test_support::fixture("looking-open-on-the-branch");
+    let root: PathBuf = crate::testing::test_support::fixture("looking-open-on-the-branch");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     git(
@@ -136,7 +136,7 @@ fn an_open_batch_names_the_commit_the_branch_holds() {
         &[landed.as_str()],
     );
     write_intent(journal.as_path(), &record).expect("the open record");
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: repo.as_path(),
@@ -161,7 +161,7 @@ fn an_open_batch_names_the_commit_the_branch_holds() {
 /// The audit saw the commit land seconds after the client gave up.
 #[test]
 fn an_open_batch_is_looked_at_until_its_branch_moves() {
-    let root: PathBuf = crate::test_support::fixture("looking-open-later");
+    let root: PathBuf = crate::testing::test_support::fixture("looking-open-later");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     git(
@@ -194,7 +194,7 @@ fn an_open_batch_is_looked_at_until_its_branch_moves() {
             &["update-ref", "refs/heads/main", moving_commit.as_str()],
         );
     });
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: repo.as_path(),
@@ -222,7 +222,7 @@ fn an_open_batch_is_looked_at_until_its_branch_moves() {
 #[test]
 fn a_look_that_finds_no_batch_does_not_wait() {
     let journal: PathBuf = a_journal("looking-nothing");
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let began: Instant = Instant::now();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
@@ -249,7 +249,7 @@ fn a_look_that_finds_no_batch_does_not_wait() {
 /// and the look must not guess one.
 #[test]
 fn a_look_with_no_journal_says_nothing() {
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: std::path::Path::new("/nowhere"),
@@ -268,12 +268,13 @@ fn a_look_with_no_journal_says_nothing() {
 /// `<state>/monochromatic-git-policy-cli/service/<instance>`.
 #[test]
 fn the_journal_of_a_request_is_the_folder_the_unit_gives_it() {
-    let root: PathBuf = crate::test_support::fixture("looking-journal-path");
+    let root: PathBuf = crate::testing::test_support::fixture("looking-journal-path");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let mut request: CommitRequest = a_request_of(&repo);
     request.git_dir = repo.join(".git");
     let journal: Option<PathBuf> = journal_of_request(&request);
-    let instance: String = crate::service_instance::instance_of(repo.join(".git").as_path());
+    let instance: String =
+        crate::service::service_instance::instance_of(repo.join(".git").as_path());
     remove(root.as_path());
     let found: PathBuf = journal.expect("this process's environment names a state folder");
     assert_eq!(
@@ -296,7 +297,7 @@ fn a_request_of(repo: &Path) -> CommitRequest {
         repository: repo.to_path_buf(),
         common_dir: repo.join(".git"),
         git_dir: repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: "0".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),
@@ -341,13 +342,13 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         &[held_commit.as_str()],
     );
     write_intent(journal.as_path(), &record).expect("the open record");
-    let held: crate::held_commit_record::Held = crate::held_commit_record::Held {
+    let held: crate::landing::held_commit_record::Held = crate::landing::held_commit_record::Held {
         seq: 9,
         journal: journal.clone(),
         repository: git_dir.parent().expect("the worktree").to_path_buf(),
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: record.old.clone(),
         new: held_commit.clone(),
         commits: vec![held_commit.clone()],
@@ -356,7 +357,8 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         locks: vec![git_dir.join("refs/heads/main.lock")],
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
-    crate::held_commit_record::write(git_dir.as_path(), &held).expect("the record of the hold");
+    crate::landing::held_commit_record::write(git_dir.as_path(), &held)
+        .expect("the record of the hold");
     assert_eq!(
         a_held_batch_of(journal.as_path(), git_dir.as_path(), ID).map(|found| {
             return found.new;

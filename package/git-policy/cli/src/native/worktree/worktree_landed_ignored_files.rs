@@ -27,22 +27,22 @@
 //! const alone = ignoredEntriesAloneHere(git, worktree, admin, source); // { names, more }
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_copy_compare::entry_matches;
-use crate::worktree_copy_manifest::{
+use crate::worktree::worktree_ladder_target::checkout_environment;
+use crate::worktree::worktree_snapshot_source::plain;
+use crate::worktree_copying::worktree_copy_compare::entry_matches;
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
     retained_mode,
 };
-use crate::worktree_copy_repository_path::filesystem_path;
-use crate::worktree_copy_vanished_entry::lstat_or_absent;
-use crate::worktree_ladder_target::checkout_environment;
-use crate::worktree_snapshot_source::plain;
+use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
+use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -17,8 +17,8 @@
 //! await writeExclusively(sibling, bytes); await rename(sibling, target); await fsync(dirname(target));
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_file_write_steps::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_file_write_steps::{
     sync_directory_to_disk,
     write_all_then_sync,
 };

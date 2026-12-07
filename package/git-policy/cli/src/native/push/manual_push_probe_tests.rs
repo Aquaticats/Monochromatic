@@ -7,12 +7,12 @@
 //! The update-discovery cases are reproduced here.
 
 use super::*;
-use crate::auto_push_single_flight::PushGit;
-use crate::manual_push_porcelain::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::manual_push_porcelain::{
     PorcelainUpdate,
     RemoteBefore,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -693,7 +693,7 @@ fn only_a_remote_name_needs_the_push_url_query() {
     let root = repo.parent().expect("root").to_path_buf();
     let log = root.join("starts.log");
     let wrapper = root.join("counting-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         &wrapper,
         format!(
             "#!/bin/sh\necho \"$@\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
@@ -715,7 +715,7 @@ fn only_a_remote_name_needs_the_push_url_query() {
         "the destination is still confirmed: {typed}"
     );
     assert!(
-        typed.contains(crate::manual_push_probe::ALL_HEADS_PATTERN),
+        typed.contains(crate::push::manual_push_probe::ALL_HEADS_PATTERN),
         "the one confirmation reads the branch heads the upload plan asks about: {typed}"
     );
     let named: String = starts_after("origin");
@@ -740,7 +740,7 @@ fn the_discovery_carries_the_branches_its_confirmation_read() {
         &repo,
         &["commit", "--quiet", "--allow-empty", "--message=next"],
     );
-    let probed = crate::manual_push_probe::probe_manual_push_and_destination(
+    let probed = crate::push::manual_push_probe::probe_manual_push_and_destination(
         &git_for(&repo),
         &[],
         &post(&["origin", "main"]),
@@ -894,11 +894,11 @@ fn confirming_a_destination_reads_each_listed_ref_once() {
             Some(format!("{number:040x}")),
         ));
     }
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let confirmed = confirm_group(&coordinator, "origin", "origin", updates.as_slice())
         .expect("confirms")
         .updates;
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(confirmed.len(), width);
     for (index, update) in confirmed.iter().enumerate() {
         assert_eq!(

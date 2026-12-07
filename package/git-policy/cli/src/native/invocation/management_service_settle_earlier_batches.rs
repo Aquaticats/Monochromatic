@@ -35,14 +35,25 @@
 //! await settleEarlierBatches({ selection, stateDir, git, procRoot }, conditionOut)
 //! ```
 
-use crate::action::Action;
-use crate::child_environment::{
+/// Where the landing a run serves writes the step it is inside.
+use crate::foundation::current_step_record::CurrentStepRecord;
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the backticks that line puts around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::{
     child_environment_overlay,
     environment_value,
 };
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::earlier_service_journal_adopted::{
+use crate::invocation::management_service_repository_selection::{
+    Selection,
+    status_git_dir,
+};
+use crate::landing::earlier_service_journal_adopted::{
     RequestedSettlement,
     SettledBatch,
     UnansweredBatch,
@@ -51,30 +62,19 @@ use crate::earlier_service_journal_adopted::{
     open_batch_count,
     settle_on_request,
 };
-use crate::earlier_service_process_look::{
+use crate::landing::earlier_service_process_look::{
     Hold,
     Holding,
 };
-use crate::earlier_service_unsure_program::UnsureProgram;
-use crate::management_service_repository_selection::{
-    Selection,
-    status_git_dir,
-};
-use crate::service_instance::{
+use crate::landing::earlier_service_unsure_program::UnsureProgram;
+use crate::landing::service_land::Handled;
+use crate::service::service_instance::{
     earlier_service_unit_instance,
     earlier_socket_unit_instance,
     instance_of,
 };
-use crate::service_land::Handled;
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the backticks that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
-};
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::SETTLE_LOCK_CEILING;
+use crate::service::wait_ceilings::SETTLE_LOCK_CEILING;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

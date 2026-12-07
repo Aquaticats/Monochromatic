@@ -180,7 +180,7 @@ fn read_slot(
     recorded: &CloneFolderIdentity,
 ) -> SlotReading {
     let folder: std::fs::File =
-        match crate::fs_beneath::open_directory_at(&parent.folder, OsStr::new(slot)) {
+        match crate::subvolume::fs_beneath::open_directory_at(&parent.folder, OsStr::new(slot)) {
             Ok(folder) => folder,
             Err(error) => {
                 return SlotReading::Unresolved {

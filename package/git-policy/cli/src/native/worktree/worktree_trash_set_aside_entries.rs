@@ -29,21 +29,21 @@
 //! const { namesTheContainer, removeContainersBeneath, inheritedTrashEntries } = setAsideEntries;
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     open_directory_at,
     plain_components,
 };
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::worktree_copy_selection::STAGE_PREFIX;
-use crate::worktree_path_failure_message::path_failure;
-use crate::worktree_trash_manifest::{
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_path_failure_message::path_failure;
+use crate::worktree::worktree_trash_manifest::{
     entry_name,
     is_trash_name,
 };
-use crate::worktree_trash_remove::remove_tree_beneath;
-use crate::worktree_trash_set_aside::Trash;
+use crate::worktree::worktree_trash_remove::remove_tree_beneath;
+use crate::worktree::worktree_trash_set_aside::Trash;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 use std::ffi::{
     OsStr,
     OsString,
@@ -197,7 +197,7 @@ pub(super) fn remove_containers_beneath(
     )?;
     let mut children: Vec<(OsString, Option<bool>)> = Vec::new();
     for listed in path_failure(
-        std::fs::read_dir(crate::fs_beneath::handle_path(&directory)),
+        std::fs::read_dir(crate::subvolume::fs_beneath::handle_path(&directory)),
         shown,
         "cannot be listed",
     )? {
@@ -273,13 +273,18 @@ fn is_directory_entry_at(
     name: &OsStr,
     shown: &Path,
 ) -> Result<bool, String> {
-    let found: std::fs::Metadata = match crate::fs_beneath::entry_metadata_at(directory, name) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => {
-            return path_failure::<bool, std::io::Error>(Err(error), shown, "cannot be examined");
-        }
-    };
+    let found: std::fs::Metadata =
+        match crate::subvolume::fs_beneath::entry_metadata_at(directory, name) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => {
+                return path_failure::<bool, std::io::Error>(
+                    Err(error),
+                    shown,
+                    "cannot be examined",
+                );
+            }
+        };
     return Ok(is_directory_metadata(found));
 }
 

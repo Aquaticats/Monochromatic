@@ -20,21 +20,21 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     member_of,
 };
 /// What a look at a tree reads of `/proc`,
 /// and the identities it keeps,
 /// which live in `push_progress_meter.rs`.
-use crate::push_progress_meter::{
+use crate::push::push_progress_meter::{
     bytes_moved_by,
     is_working,
     parse_activity,
     system_measures,
 };
-use crate::push_progress_signs::Signs;
-use crate::test_support::{
+use crate::push::push_progress_signs::Signs;
+use crate::testing::test_support::{
     fixture,
     remove,
     spawn_owned,
@@ -96,7 +96,7 @@ fn shell(
 
 /// End a child the control started.
 fn end(child: Child) {
-    crate::child_ended_with_its_whole_group::end_with_its_group(child);
+    crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);
 }
 
 /// Look at the tree until a sample shows nothing new,
@@ -217,7 +217,7 @@ fn ending_a_child_ends_the_processes_it_started_too() {
     let pid: i32 = i32::try_from(child.id()).expect("pid");
     // The subshell must exist before the child is ended, or there is nothing left running to find.
     let began: Instant = Instant::now();
-    while crate::process_tree::descendants_of(pid).is_empty() {
+    while crate::process::process_tree::descendants_of(pid).is_empty() {
         assert!(
             began.elapsed() < PATIENCE,
             "the shell never started its subshell"
@@ -645,13 +645,15 @@ pub(crate) fn disk_wait_command(
     }
     // The words are the one place's; one control writes them into a shell line and one release-code run starts them
     //  with bounds of its own, so the probe's streams stay the ones that run had before.
-    return crate::child_test_process::command_of(crate::child_test_process::ChildTest {
-        exact_test: PROBE_NAME,
-        environment: environment.as_slice(),
-        standard_output: Stdio::inherit(),
-        standard_error: Stdio::inherit(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::command_of(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: PROBE_NAME,
+            environment: environment.as_slice(),
+            standard_output: Stdio::inherit(),
+            standard_error: Stdio::inherit(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// Wait until the probe has created the file it announces its hold with.
@@ -815,8 +817,10 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     );
     // The words of the stop name the window that fired, and never offer the stall setting as its remedy: the setting does
     //  not change the connected window, so advice to set it sends its reader to a limit that cannot be moved.
-    let words: String =
-        crate::lfs_upload_explanations::stopped_upload_words(&StopCause::Stalled(report), None);
+    let words: String = crate::lfs::lfs_upload_explanations::stopped_upload_words(
+        &StopCause::Stalled(report),
+        None,
+    );
     assert!(
         !words.contains("to allow longer"),
         "a connected stop does not offer a setting that cannot change its window: {words}"
@@ -824,7 +828,7 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     assert!(
         words.contains(&format!(
             "{} does not change this window",
-            crate::bounded_push::PUSH_DEADLINE_VARIABLE
+            crate::push::bounded_push::PUSH_DEADLINE_VARIABLE
         )),
         "the setting is named as one that does not move this window: {words}"
     );

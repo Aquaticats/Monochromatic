@@ -68,7 +68,7 @@ fn the_callers_function_runs_here_and_the_job_on_another_thread() {
 /// every job runs on the calling thread in turn and still returns its value.
 #[test]
 fn jobs_run_in_turn_where_no_thread_starts() {
-    let _refused = crate::scoped_start::RefusedStarts::here();
+    let _refused = crate::foundation::scoped_start::RefusedStarts::here();
     let here: std::thread::ThreadId = std::thread::current().id();
     let results: Vec<std::thread::Result<std::thread::ThreadId>> =
         run_all_side_by_side(vec![(), ()], thread_of);

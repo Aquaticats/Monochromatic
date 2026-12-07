@@ -4,20 +4,20 @@
 //! and what a tool that fails leaves behind.
 
 use super::relink_with;
-use crate::package_repair_relink::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::repair::package_repair_relink::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
     item_of,
 };
-use crate::package_repair_request::RepairEnvironment;
-use crate::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::test_support::{
+use crate::repair::package_repair_request::RepairEnvironment;
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
 };
-use crate::work_item::WorkItem;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -91,7 +91,7 @@ fn scene(name: &str) -> Scene {
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
         workers: 1,
-        start_directory: crate::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     };
     return Scene {
         root,
@@ -174,7 +174,7 @@ fn item_of_the_scene(
         scene.common.as_path(),
         scene.worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
 }
@@ -184,7 +184,7 @@ fn relink(
     scene: &Scene,
     item: &WorkItem,
 ) -> Verdict {
-    return crate::lazy_runtime::run_on_runtime(relink_with(item, &scene.environment))
+    return crate::foundation::lazy_runtime::run_on_runtime(relink_with(item, &scene.environment))
         .expect("the relinking runs");
 }
 
@@ -437,7 +437,7 @@ fn the_service_starts_the_program_the_add_resolved() {
         ..scene.environment.clone()
     };
     let verdict: Verdict =
-        crate::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
+        crate::foundation::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
             .expect("the relinking runs");
     assert_eq!(
         verdict,
@@ -533,9 +533,11 @@ fn a_pointer_that_is_a_named_pipe_is_refused_without_waiting() {
     let environment: RepairEnvironment = scene.environment.clone();
     let worker_item: WorkItem = item.clone();
     let worker: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-        let verdict: Verdict =
-            crate::lazy_runtime::run_on_runtime(relink_with(&worker_item, &environment))
-                .expect("the relinking runs");
+        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(relink_with(
+            &worker_item,
+            &environment,
+        ))
+        .expect("the relinking runs");
         let _ = sender.send(verdict);
     });
     let answered: Result<Verdict, std::sync::mpsc::RecvTimeoutError> =
@@ -651,9 +653,9 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: None,
         ..scene.environment.clone()
     };
-    let needed: crate::package_repair_toolchain::ToolchainNeed =
-        crate::lazy_runtime::run_on_runtime(
-            crate::package_repair_toolchain::need_within_the_budget(
+    let needed: crate::repair::package_repair_toolchain::ToolchainNeed =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            crate::repair::package_repair_toolchain::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
             ),
@@ -663,7 +665,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     assert!(
         matches!(
             needed,
-            crate::package_repair_toolchain::ToolchainNeed::Needed
+            crate::repair::package_repair_toolchain::ToolchainNeed::Needed
         ),
         "the worktree's own link is the program the add resolved"
     );
@@ -676,7 +678,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         scene.common.as_path(),
         scene.worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let service_environment: RepairEnvironment = RepairEnvironment {
@@ -684,7 +686,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         ..scene.environment.clone()
     };
     let verdict: Verdict =
-        crate::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
+        crate::foundation::lazy_runtime::run_on_runtime(relink_with(&item, &service_environment))
             .expect("the relinking runs");
     let named: String = starts(&scene);
     assert!(
@@ -713,18 +715,18 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
 fn a_registration_that_cannot_be_read_now_is_tried_again() {
     let scene: Scene = scene("relink-job-undecided-read");
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
-    let entry: RelinkEntry =
-        crate::package_repair_relink::decode(item.parent.as_str()).expect("the record's entry");
-    let held: crate::package_repair_relink_job_worktree_proof::HeldWorktree =
-        crate::package_repair_relink_job_worktree_proof::HeldWorktree::open(
+    let entry: RelinkEntry = crate::repair::package_repair_relink::decode(item.parent.as_str())
+        .expect("the record's entry");
+    let held: crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree =
+        crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree::open(
             scene.worktree.as_path(),
         )
         .expect("the worktree is held open");
     let answered: Option<Verdict> = {
-        crate::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
+        crate::worktree::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(true));
-        let refusal: Option<Verdict> = crate::package_repair_relink_job_worktree_proof::refusal_of_a_replaced_or_unregistered_worktree(&item, &entry, &held);
-        crate::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
+        let refusal: Option<Verdict> = crate::repair::package_repair_relink_job_worktree_proof::refusal_of_a_replaced_or_unregistered_worktree(&item, &entry, &held);
+        crate::worktree::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(false));
         refusal
     };

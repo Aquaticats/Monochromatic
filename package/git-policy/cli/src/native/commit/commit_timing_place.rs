@@ -14,7 +14,7 @@
 //! ```
 
 /// The one quote every JSON word of a record is written with.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

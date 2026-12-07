@@ -22,12 +22,12 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The entry such a name is written with.
-use crate::merge_isolation_carry_place_write::write_entry;
+use crate::merge::merge_isolation_carry_place_write::write_entry;
 /// The prefix a private name carries,
 /// which tells the next command whose name it is.
-use crate::merge_isolation_take_aside_names::CARRY_PREFIX;
+use crate::merge::merge_isolation_take_aside_names::CARRY_PREFIX;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{
@@ -64,10 +64,10 @@ fn private_name(
     let process: u32 = std::process::id();
     return location.with_file_name(format!(
         "{CARRY_PREFIX}-{}-{}-{process}-{count}-{nanos:x}",
-        crate::merge_isolation_take_aside_names::name_key(
-            crate::merge_isolation_take_aside_names::name_text(location).as_str()
+        crate::merge::merge_isolation_take_aside_names::name_key(
+            crate::merge::merge_isolation_take_aside_names::name_text(location).as_str()
         ),
-        crate::merge_isolation_take_aside_names::name_key(transaction_id)
+        crate::merge::merge_isolation_take_aside_names::name_key(transaction_id)
     ));
 }
 

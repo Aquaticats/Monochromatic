@@ -18,7 +18,7 @@
 /// One extended attribute of the file a replacement stands in for,
 ///  the call that gives it to the replacement,
 ///  and why that could not be done exactly.
-use crate::direct_fix_install_attributes::{
+use crate::policy::direct_fix_install_attributes::{
     self,
     Attribute,
     AttributeRefusal,

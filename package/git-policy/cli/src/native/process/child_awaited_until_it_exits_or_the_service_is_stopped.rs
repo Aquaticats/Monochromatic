@@ -12,8 +12,8 @@
 //! const status = await Promise.race([child.exited, arm.stopTold().then(() => endChild(child))]);
 //! ```
 
-use crate::child_awaited_through_a_pidfd::OwnedChild;
-use crate::stop_of_the_service_noticed_by_its_children::{
+use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+use crate::process::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
@@ -43,8 +43,8 @@ pub async fn wait_until_exit_or_stop(
     return tokio::select! {
         biased;
         () = arm.stop_told() => {
-            crate::bounded_push::stop_push(owned, crate::bounded_push::STOP_GRACE, crate::stopped_git_locks::LockLedger::none()).await;
-            Err(crate::child_watch::ended_by_the_stop(what))
+            crate::push::bounded_push::stop_push(owned, crate::push::bounded_push::STOP_GRACE, crate::lock::stopped_git_locks::LockLedger::none()).await;
+            Err(crate::push::child_watch::ended_by_the_stop(what))
         }
         finished = owned.wait() => finished,
     };
@@ -69,6 +69,6 @@ pub fn begin_an_awaited_child(what: &str) -> std::io::Result<(Unfinished, Option
             let arm: Option<StopArm> = counted.take_arm();
             Ok((counted, arm))
         }
-        Err(refusal) => Err(crate::child_watch::refused_while_stopping(&refusal)),
+        Err(refusal) => Err(crate::push::child_watch::refused_while_stopping(&refusal)),
     };
 }

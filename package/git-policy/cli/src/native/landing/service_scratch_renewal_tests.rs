@@ -14,8 +14,8 @@
 
 /// The renewal under control.
 use super::ScratchRenewal;
-use crate::scratch_location::SCRATCH_STALE_AFTER;
-use crate::test_support::{
+use crate::foundation::scratch_location::SCRATCH_STALE_AFTER;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -31,23 +31,23 @@
 //! expect(runInChild('coordinated', 'gone').status).toBe(2);
 //! ```
 
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::child_test_process::{
-    ChildTest,
-    finished,
-};
-use crate::entry::drive;
-use crate::entry::{
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::foundation::start_directory::StartDirectory;
+use crate::invocation::entry::drive;
+use crate::invocation::entry::{
     Ending,
     Pending,
 };
-use crate::forwarded_command::{
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::index_writer_forward::CoordinatedForward;
-use crate::index_writer_forward_step::a_coordinated_run_started;
-use crate::start_directory::StartDirectory;
+use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_step::a_coordinated_run_started;
+use crate::testing::child_test_process::{
+    ChildTest,
+    finished,
+};
 // What:
 //  `StartMode` says how the process that starts "Git" starts it,
 //  and `marker_value` writes the marker text of one such start.
@@ -59,11 +59,11 @@ use crate::start_directory::StartDirectory;
 // ```ts
 // import { StartMode, markerValue } from '../started_as_git';
 // ```
-use crate::started_as_git::{
+use crate::invocation::started_as_git::{
     StartMode,
     marker_value,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -71,7 +71,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_identity::resolve_worktree_identity;
+use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::{
     OsStr,
     OsString,
@@ -382,11 +382,11 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
 /// ```
 #[test]
 fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_child_of_this_test_reads_no_chain_record_another_test_made",
         || {
-            crate::process_wide_state_child_test_support::refuse_outside_the_child(
+            crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
                 "the chain record this process plants",
             );
             // What: the test process's record closed here, so the one record this body makes is the one its child finds.
@@ -406,8 +406,8 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
             // ```ts
             // const record = makeChainRecord();
             // ```
-            let descriptor: i32 =
-                crate::chain_starts_record::create_descriptor().expect("a record is made");
+            let descriptor: i32 = crate::invocation::chain_starts_record::create_descriptor()
+                .expect("a record is made");
             // What: the birth identity of this process, which a marker of a start of it carries.
             // Why:  the guard compares it with the live process, and a marker whose identity disagrees is no start of this
             //       chain at all.
@@ -416,7 +416,7 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
             // ```ts
             // const identity = currentBirthIdentity();
             // ```
-            let identity: String = crate::process_identity::current_birth_identity()
+            let identity: String = crate::process::process_identity::current_birth_identity()
                 .expect("this process has an identity");
             // What: each of the two ways a start leaves its marker, planted in turn.
             // Why:  the guard's words differ by mode, and the issue met both of them.
@@ -435,7 +435,7 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
                 // ```
                 let marker: OsString = marker_value(mode, std::process::id(), identity.as_str(), 1);
                 assert!(
-                    crate::chain_starts_record::write_marker_for_controls(
+                    crate::invocation::chain_starts_record::write_marker_for_controls(
                         descriptor,
                         marker.to_string_lossy().as_ref(),
                     ),
@@ -513,7 +513,7 @@ fn close_the_chain_records_this_process_inherited() {
     // ```ts
     // while (true) { const inherited = inheritedChainRecord(); if (inherited === undefined) break; close(inherited); }
     // ```
-    while let Some(inherited) = crate::chain_starts_record::inherited_descriptor() {
+    while let Some(inherited) = crate::invocation::chain_starts_record::inherited_descriptor() {
         // The descriptor is one this process holds and nothing else will close.
         // SAFETY: `close` takes one descriptor, reads no memory of this process and cannot fail.
         let _closed = unsafe { libc::close(inherited) };
@@ -602,7 +602,7 @@ fn end_the_child_by_the_entry(
     start: &StartDirectory,
     root: &Path,
 ) -> ! {
-    let code: i32 = crate::entry::run_process(
+    let code: i32 = crate::invocation::entry::run_process(
         arguments,
         environment,
         start,

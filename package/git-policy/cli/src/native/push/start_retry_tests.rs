@@ -8,7 +8,7 @@ use super::*;
 /// Why:
 ///  The action belongs to the whole process,
 ///  and reading it changes nothing.
-use crate::signal_disposition_of_the_process::{
+use crate::testing::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };
@@ -195,7 +195,7 @@ fn real_commands_start_through_the_retrying_calls() {
 #[cfg(unix)]
 #[test]
 fn a_failed_exec_returns_its_error_and_puts_the_signal_action_back() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_failed_exec_returns_its_error_and_puts_the_signal_action_back",
         || {

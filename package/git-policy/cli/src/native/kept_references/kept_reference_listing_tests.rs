@@ -19,19 +19,19 @@ use super::{
     the_listing,
     the_pruning_report,
 };
-use crate::kept_reference_limits::{
+use crate::kept_references::kept_reference_limits::{
     KEPT_REFERENCE_FLOOR,
     KEPT_REFERENCE_MAX_AGE,
     KEPT_REFERENCE_MAX_BYTES,
     KeptReferenceLimits,
 };
-use crate::kept_reference_pass::{
+use crate::kept_references::kept_reference_pass::{
     Kept,
     Pruned,
     WhyNotPruned,
     WhyPruned,
 };
-use crate::kept_reference_pass_answers::ThePass;
+use crate::kept_references::kept_reference_pass_answers::ThePass;
 use std::path::Path;
 
 /// The limits of the release.

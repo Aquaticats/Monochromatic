@@ -23,7 +23,7 @@
 //! const view = currentReaderView(); // { boot, scope, machine, procfsAgrees }
 //! ```
 
-use crate::process_identity::{
+use crate::process::process_identity::{
     ProcessIdentityError,
     is_birth_identity,
 };

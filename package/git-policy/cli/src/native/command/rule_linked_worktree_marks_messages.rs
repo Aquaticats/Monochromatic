@@ -18,18 +18,18 @@
 /// The sentence every text ends with,
 ///  and how a text names the guarded form,
 ///  what it can destroy and the alternative that fits it.
-use crate::rule_linked_worktree_messages::{
+use crate::command::rule_linked_worktree_messages::{
     HATCH_ADVICE,
     describe,
     named_paths,
 };
 /// Which index marks the form writes over,
 ///  which is how the sentence names the mark it found.
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-use crate::the_facts_a_repository_reads::SubmoduleWork;
+use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The guarded forms,
 ///  and the shape of one submodule's own changes.
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::repo_read::the_facts_a_repository_reads::SubmoduleWork;
 
 /// What:
 ///  How a text names the mark or marks the form writes over.

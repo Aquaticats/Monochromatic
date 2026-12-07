@@ -30,7 +30,7 @@ use super::{
     operation_name,
     restored_revision,
 };
-use crate::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
 use std::ffi::OsStr;
 
 /// A state with nothing in progress.

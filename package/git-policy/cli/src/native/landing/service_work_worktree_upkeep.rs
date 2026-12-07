@@ -23,11 +23,11 @@ use super::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::maintenance_run::{
+use crate::landing::maintenance_run::{
     AutoMaintenanceOutcome,
     run_auto_maintenance_with_awaiting,
 };
-use crate::work_item::WorkItem;
+use crate::landing::work_item::WorkItem;
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.
@@ -39,7 +39,7 @@ use crate::work_item::WorkItem;
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
 
 pub(super) fn trash(item: &WorkItem) -> Verdict {
-    return crate::worktree_trash::empty_trash(item);
+    return crate::worktree::worktree_trash::empty_trash(item);
 }
 
 /// What:
@@ -61,7 +61,7 @@ pub(super) fn trash_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::worktree_trash::empty_trash_awaiting(item).await;
+        return crate::worktree::worktree_trash::empty_trash_awaiting(item).await;
     });
 }
 
@@ -84,7 +84,7 @@ pub(super) fn prewarm_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::package_repair_prewarm_job::prewarm_awaiting(item).await;
+        return crate::repair::package_repair_prewarm_job::prewarm_awaiting(item).await;
     });
 }
 
@@ -106,7 +106,7 @@ pub(super) fn relink_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::package_repair_relink_job::relink_awaiting(item).await;
+        return crate::repair::package_repair_relink_job::relink_awaiting(item).await;
     });
 }
 
@@ -122,7 +122,7 @@ pub(super) fn relink_awaiting<'a>(
 /// subvolumeDelete(item) { return deleteSubvolumeOf(item); }
 /// ```
 pub(super) fn subvolume_delete(item: &WorkItem) -> Verdict {
-    return crate::worktree_remove_hand_over_service_removal::delete_subvolume_of(item);
+    return crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(item);
 }
 
 /// What:
@@ -163,7 +163,9 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             .spawn(move || {
                 // A round that stopped waiting is gone with its receiver, and the verdict goes with the send.
                 let _sent = sender.send(
-                    crate::worktree_remove_hand_over_service_removal::delete_subvolume_of(&held),
+                    crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(
+                        &held,
+                    ),
                 );
             });
         if started.is_err() {
@@ -172,7 +174,11 @@ pub(super) fn subvolume_delete_awaiting<'a>(
                 item.repository.display()
             ));
         }
-        return match tokio::time::timeout(crate::wait_ceilings::OBJECT_STEP_CEILING, receiver).await
+        return match tokio::time::timeout(
+            crate::service::wait_ceilings::OBJECT_STEP_CEILING,
+            receiver,
+        )
+        .await
         {
             Ok(Ok(verdict)) => verdict,
             // The thread went without a verdict, which a removal cannot do while it runs.
@@ -183,7 +189,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             Err(_expired) => Verdict::Retry(format!(
                 "the removal of {} gave no answer within {:?}",
                 item.repository.display(),
-                crate::wait_ceilings::OBJECT_STEP_CEILING
+                crate::service::wait_ceilings::OBJECT_STEP_CEILING
             )),
         };
     });
@@ -204,7 +210,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
 /// ```
 #[cfg(target_os = "linux")]
 pub(super) fn snapshot_ahead(item: &WorkItem) -> Verdict {
-    return crate::worktree_snapshot_ahead_job::snapshot_ahead(item);
+    return crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(item);
 }
 
 /// What:
@@ -230,9 +236,9 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
         let held: WorkItem = item.clone();
-        return match crate::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
+        return match crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
             move || {
-                return crate::worktree_snapshot_ahead_job::snapshot_ahead(&held);
+                return crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&held);
             },
         )
         .await
@@ -251,7 +257,9 @@ pub(super) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
 ) -> Verdict {
-    return match crate::lazy_runtime::run_on_runtime(handlers.maintenance_awaiting(item)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(
+        handlers.maintenance_awaiting(item),
+    ) {
         Ok(verdict) => verdict,
         Err(refusal) => Verdict::Failed(format!("the automatic upkeep could not run: {refusal}")),
     };
@@ -278,8 +286,11 @@ pub(super) fn maintenance_awaiting<'a>(
         // The upkeep is where the wrapper prunes the references it keeps built commits on, by age and by size: the
         //  person's commit has returned, and nothing a command waits for is behind this step
         //  (`kept_reference_pass.rs`).
-        crate::kept_reference_pass::prune_after_a_commit(&handlers.context, item.git_dir.as_path())
-            .await;
+        crate::kept_references::kept_reference_pass::prune_after_a_commit(
+            &handlers.context,
+            item.git_dir.as_path(),
+        )
+        .await;
         return answer;
     });
 }

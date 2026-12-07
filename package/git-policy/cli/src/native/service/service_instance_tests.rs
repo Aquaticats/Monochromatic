@@ -1,7 +1,7 @@
 //! Controls for the name of a worktree's service instance.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -140,7 +140,7 @@ fn one_socket_address_holds_a_name_of_the_longest_length_and_no_more() {
         .join("temp/agent")
         .join(format!("sq{}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the short scratch directory");
-    crate::test_support::track_for_this_thread(root.as_path());
+    crate::testing::test_support::track_for_this_thread(root.as_path());
     let fits: PathBuf = root.join("x".repeat(LONGEST_SOCKET_PATH - root.as_os_str().len() - 1));
     assert_eq!(
         fits.as_os_str().len(),

@@ -13,8 +13,8 @@
 //! type RawObject = { kind: 'commit' | 'tree' | 'blob' | 'tag'; bytes: Uint8Array };
 //! ```
 
-use crate::index_byte_search::first_index_of_byte;
-use crate::repo_read_layout::ObjectFormat;
+use crate::index::index_byte_search::first_index_of_byte;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use miniz_oxide::inflate::TINFLStatus;
 use miniz_oxide::inflate::core::{
     DecompressorOxide,
@@ -90,7 +90,7 @@ pub fn name_length(format: ObjectFormat) -> usize {
 
 /// The lower-case hexadecimal spelling of an object name.
 pub fn to_hex(name: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(name);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(name);
 }
 
 /// The raw object name a hexadecimal spelling of the right length stands for.

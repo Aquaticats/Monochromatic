@@ -15,9 +15,9 @@
 //! ```
 
 /// The one quote every name in a record is written with.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// The landing figures a service of this release answers with.
-use crate::service_protocol::LandingFigures;
+use crate::service::service_protocol::LandingFigures;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

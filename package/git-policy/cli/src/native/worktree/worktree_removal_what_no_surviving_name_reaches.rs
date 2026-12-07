@@ -39,7 +39,7 @@ use super::worktree_removal_the_names_that_survive_it::surviving_names;
 // import { asGitPrintsAnObjectName } from './worktree_removal_what_a_record_holds';
 // ```
 use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      What each object is, and what the walk leaves, are Git's own answers, so neither question is worked out here.
 //
@@ -47,13 +47,13 @@ use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-// What:     `use crate::worktree_removal_the_sentence_a_person_reads::Held;` imports one object a worktree's own state
+// What:     `use crate::worktree::worktree_removal_the_sentence_a_person_reads::Held;` imports one object a worktree's own state
 //           names, with its kind and the record that names it.
 // Why:      The candidates arrive as that shape, because the sentence a person reads is written from it.
 //
@@ -61,7 +61,7 @@ use crate::transaction_git::{
 // ```ts
 // import type { Held } from './worktree_removal_the_sentence_a_person_reads';
 // ```
-use crate::worktree_removal_the_sentence_a_person_reads::Held;
+use crate::worktree::worktree_removal_the_sentence_a_person_reads::Held;
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //

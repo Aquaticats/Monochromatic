@@ -7,12 +7,12 @@
 //! and the next hold then publishes the commit the gate refused.
 
 use super::*;
-use crate::test_support::{
+use crate::landing::work_item_state_directories_and_claim_names::PENDING;
+use crate::testing::test_support::{
     fixture,
     remove,
     restore_owner_access,
 };
-use crate::work_item_state_directories_and_claim_names::PENDING;
 use std::path::PathBuf;
 
 /// The commit the gate of these controls refused.
@@ -35,7 +35,7 @@ const REASON: &str = "final-newline: the file does not end with a newline";
 /// ```
 fn push_item(root: &Path) -> WorkItem {
     return WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.to_path_buf(),
         git_dir: root.to_path_buf(),
         branch_ref: String::from("refs/heads/main"),
@@ -333,14 +333,17 @@ fn a_refusal_whose_verdict_is_already_there_gives_the_held_record_up() {
 #[test]
 fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("held-named-pipe");
-    let work: PathBuf = crate::service_work::work_directory(root.as_path());
+    let work: PathBuf = crate::landing::service_work::work_directory(root.as_path());
     let held: PathBuf = state_directory(work.as_path(), HELD);
     create_private_directory_all(held.as_path()).expect("held");
-    let record: PathBuf = held.join(format!("{}-{OID}", crate::work_item::WorkKind::Push.name()));
-    crate::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
+    let record: PathBuf = held.join(format!(
+        "{}-{OID}",
+        crate::landing::work_item::WorkKind::Push.name()
+    ));
+    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a held record goes");
     let inside: PathBuf = work.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return (
             blocked_verdicts(inside.as_path()),
             undecided_commits(inside.as_path(), "refs/heads/main"),

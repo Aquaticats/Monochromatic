@@ -30,25 +30,25 @@ use super::{
     prove,
     the_mounts,
 };
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::push_retry::{
-    RetryChange,
-    Retrying,
-};
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_work::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_work::{
     SERVICE_KINDS,
     Verdict,
 };
-use crate::service_work_drains_awaiting::drain_planned_with_awaiting;
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting;
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
+};
+use crate::push::push_retry::{
+    RetryChange,
+    Retrying,
+};
+use crate::testing::test_support::{
+    fixture,
+    remove,
 };
 use std::path::{
     Path,
@@ -337,12 +337,12 @@ fn the_line_names_the_path_the_proof_and_the_branches() {
 fn a_deleted_repository_ends_its_plans() {
     let root: PathBuf = fixture("unreachable-drain-gone");
     let (git_dir, worktree): (PathBuf, PathBuf) = a_deleted_repository(root.as_path());
-    let drained: crate::service_work::Drained =
-        crate::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+    let drained: crate::landing::service_work::Drained =
+        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::service_work::CLAIM_LEASE,
             Renewal::Timed,
             &retrying_for(git_dir.as_path(), worktree.as_path()),
             SERVICE_KINDS,
@@ -383,12 +383,12 @@ fn a_deleted_repository_ends_its_plans() {
 fn a_path_behind_an_unmounted_mount_point_keeps_its_plans() {
     let root: PathBuf = fixture("unreachable-drain-kept");
     let git_dir: PathBuf = a_path_behind_an_unmounted_mount_point(root.as_path());
-    let drained: crate::service_work::Drained =
-        crate::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+    let drained: crate::landing::service_work::Drained =
+        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::service_work::CLAIM_LEASE,
             Renewal::Timed,
             &retrying_for(git_dir.as_path(), root.join("drive/repository").as_path()),
             SERVICE_KINDS,
@@ -478,10 +478,10 @@ fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
         }
         // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] = [(MOUNT_SIDE, std::ffi::OsStr::new("1"))];
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "landing::unreachable_git_dir_proven_gone::tests::the_mount_table_is_read_again_after_a_drive_is_mounted",
             environment: environment.as_slice(),
-            running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -491,7 +491,7 @@ fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
                     "private",
                 ],
             }),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
         return;
     }
@@ -521,7 +521,7 @@ fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
         "the table is read again, so the mounted root that is answering proves the repository gone"
     );
     assert!(
-        crate::service_units_of_removed_worktrees::worktree_is_gone(git_dir.as_path()),
+        crate::service::service_units_of_removed_worktrees::worktree_is_gone(git_dir.as_path()),
         "the question the service asks reads the same table and answers the same"
     );
     drop(mounted);
@@ -573,7 +573,7 @@ impl Drop for MountedTmpfs {
 /// and one whose repository is gone asks none either.
 struct Quiet;
 
-impl crate::service_work::WorkHandlers for Quiet {
+impl crate::landing::service_work::WorkHandlers for Quiet {
     fn push(
         &self,
         _items: &[WorkItem],
@@ -620,7 +620,7 @@ fn retrying_for(
     };
     return Retrying {
         first: Some(FIRST_PAUSE),
-        due: vec![crate::push_retry::Due {
+        due: vec![crate::push::push_retry::Due {
             git_dir: git_dir.to_path_buf(),
             item,
             attempt: 4,
@@ -683,8 +683,8 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     std::fs::write(holder.join("kept.txt"), "another entry").expect("an entry beside it");
     let plans: PathBuf = root.join("plans");
     std::fs::create_dir_all(plans.as_path()).expect("the plan directory");
-    let mut retries: crate::push_retry::PushRetries =
-        crate::push_retry::PushRetries::restored(FIRST_PAUSE, plans.as_path());
+    let mut retries: crate::push::push_retry::PushRetries =
+        crate::push::push_retry::PushRetries::restored(FIRST_PAUSE, plans.as_path());
     let stored: Retrying = retrying_for(git_dir.as_path(), repository.as_path());
     for due in &stored.due {
         let _pause: Duration =
@@ -693,7 +693,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     // The round of the service's work takes the due plan out of the schedule before it drains the directory, and hands the plan
     //  to the worker; the plan the drain ends is therefore this one, and it is the one the repository's return must keep
     //  (`service_work_run_round.rs`, `plan_the_round`).
-    let taken: Vec<crate::push_retry::Due> = retries.take_due(
+    let taken: Vec<crate::push::push_retry::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );
@@ -710,12 +710,12 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
 
     std::fs::rename(repository.as_path(), moved.as_path())
         .expect("the whole repository is renamed, not deleted");
-    let drained: crate::service_work::Drained =
-        crate::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
+    let drained: crate::landing::service_work::Drained =
+        crate::merge::merge_second_pass::tests::await_it(drain_planned_with_awaiting(
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::service_work::CLAIM_LEASE,
             Renewal::Timed,
             &retrying,
             SERVICE_KINDS,
@@ -736,7 +736,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
             .is_some(),
         "the running service still has a wait for the repository whose plan its drain ended on a reading that went stale"
     );
-    let due: Vec<crate::push_retry::Due> = retries.take_due(
+    let due: Vec<crate::push::push_retry::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );

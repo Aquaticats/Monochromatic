@@ -50,14 +50,14 @@ pub use super::service_journal_records_read_from_the_journal::{
     read_start,
     remove_start,
 };
-pub use crate::service_journal_intent_text_and_parse::{
+use crate::landing::service_land_start::{
+    IndexWitness,
+    encode,
+};
+pub use crate::service::service_journal_intent_text_and_parse::{
     Intent,
     intent_text,
     parse_intent,
-};
-use crate::service_land_start::{
-    IndexWitness,
-    encode,
 };
 use std::fs::{
     self,
@@ -244,12 +244,14 @@ pub fn write_intent(
     let text: String = format!(
         "{}{}",
         intent_text(intent),
-        crate::service_journal_record_age::stamp_line(&crate::claim_time::ClaimTime::read())
+        crate::service::service_journal_record_age::stamp_line(
+            &crate::landing::claim_time::ClaimTime::read()
+        )
     );
     file.write_all(text.as_bytes())?;
-    crate::service_durable::flush_file(&file, "intent-file")?;
+    crate::landing::service_durable::flush_file(&file, "intent-file")?;
     fs::rename(&temporary, batch_path(dir, intent.seq, OPEN_EXTENSION))?;
-    return crate::service_durable::flush_directory(dir, "intent-dir");
+    return crate::landing::service_durable::flush_directory(dir, "intent-dir");
 }
 
 /// What:
@@ -276,10 +278,10 @@ pub fn mark_indexed(
     let temporary: PathBuf = batch_path(dir, seq, TEMPORARY_EXTENSION);
     let mut file: File = File::create(&temporary)?;
     file.write_all(format!("{new}\n").as_bytes())?;
-    crate::service_durable::flush_file(&file, "indexed-file")?;
+    crate::landing::service_durable::flush_file(&file, "indexed-file")?;
     fs::rename(&temporary, batch_path(dir, seq, INDEXED_EXTENSION))?;
-    crate::service_fault::note("indexed-recorded");
-    return crate::service_durable::flush_directory(dir, "indexed-dir");
+    crate::service::service_fault::note("indexed-recorded");
+    return crate::landing::service_durable::flush_directory(dir, "indexed-dir");
 }
 
 /// What:
@@ -332,8 +334,8 @@ pub fn mark_done(
         batch_path(dir, seq, OPEN_EXTENSION),
         batch_path(dir, seq, DONE_EXTENSION),
     )?;
-    crate::service_durable::flush_directory(dir, "journal-dir")?;
-    crate::service_fault::note("remove-indexed");
+    crate::landing::service_durable::flush_directory(dir, "journal-dir")?;
+    crate::service::service_fault::note("remove-indexed");
     let _record_removed = fs::remove_file(batch_path(dir, seq, INDEXED_EXTENSION));
     remove_start(dir, seq);
     return Ok(());

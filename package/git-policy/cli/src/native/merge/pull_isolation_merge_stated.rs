@@ -18,9 +18,9 @@
 //! ```
 
 /// The plan a pull's command line was read into.
-use crate::pull_isolation_options::PullPlan;
+use crate::merge::pull_isolation_options::PullPlan;
 /// Real Git for the queries.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,

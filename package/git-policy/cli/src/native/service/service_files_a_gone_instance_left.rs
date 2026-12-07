@@ -33,12 +33,12 @@
 //! claim.release();
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::service_files_of_a_stopped_instance_note_beside_socket::{
+use crate::foundation::diagnostic_log::warn;
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     TAG,
     note_path,
 };
-use crate::service_instance::socket_path;
+use crate::service::service_instance::socket_path;
 use std::path::PathBuf;
 
 /// What:
@@ -89,7 +89,7 @@ pub fn forget_stopped_instance(
     // ```ts
     // const processNote = pidNote(dirname(socket), instance);
     // ```
-    let process_note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let process_note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         socket.parent().unwrap_or(runtime_dir),
         instance,
     );
@@ -100,7 +100,7 @@ pub fn forget_stopped_instance(
     // ```ts
     // if (aServiceIsThere(runtimeDir, instance)) { warn(`${instance} is kept: a service of it is there`); return; }
     // ```
-    if crate::service_is_gone_after_a_stop::a_service_is_there(runtime_dir, instance) {
+    if crate::service::service_is_gone_after_a_stop::a_service_is_there(runtime_dir, instance) {
         warn(
             TAG,
             format!("the files of {instance} are kept: a service of it is there and was not ended, so its address and note are its own").as_str(),
@@ -114,7 +114,7 @@ pub fn forget_stopped_instance(
     // ```ts
     // const taken = claim(socket);
     // ```
-    match crate::service_address_takeover_claim::claim(socket.as_path()) {
+    match crate::service::service_address_takeover_claim::claim(socket.as_path()) {
         // What: A claim this call holds: the files may go, and the claim file goes as the value is dropped.
         // Why:  a leftover claim file held no claim, so this call removes it by taking it.
         //
@@ -122,7 +122,7 @@ pub fn forget_stopped_instance(
         // ```ts
         // case 'held': for (const path of [notePath(...), processNote, socket]) await rm(path); drop(taken);
         // ```
-        Ok(crate::service_address_takeover_claim::Claim::Held(taken)) => {
+        Ok(crate::service::service_address_takeover_claim::Claim::Held(taken)) => {
             for path in [note_path(runtime_dir, instance), process_note, socket] {
                 if let Err(error) = std::fs::remove_file(path.as_path())
                     && error.kind() != std::io::ErrorKind::NotFound
@@ -147,7 +147,7 @@ pub fn forget_stopped_instance(
         // ```ts
         // case 'anotherProcessTakesOver': default: warn(`${instance} is kept: a takeover of its address is in flight`); return;
         // ```
-        Ok(crate::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => warn(
+        Ok(crate::service::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => warn(
             TAG,
             format!("the files of {instance} are kept: another process is taking its address over, so a service may be arriving").as_str(),
         ),

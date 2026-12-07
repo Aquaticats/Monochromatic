@@ -56,22 +56,22 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::ObjectId;
-use crate::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::iso_time::now_iso;
-use crate::path_bytes::path_bytes_of;
-use crate::service_work::work_directory;
-use crate::subvolume_sha::sha256;
-use crate::transaction_git::GitContext;
-use crate::work_item::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::foundation::iso_time::now_iso;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     Enqueued,
     WorkItem,
     WorkKind,
     enqueue,
     requeue_after_giving_up,
 };
-// What:     `use crate::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;`
+use crate::policy::path_bytes::path_bytes_of;
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::subvolume_sha::sha256;
+use crate::transaction::transaction_git::GitContext;
+// What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;`
 //           imports the reference a record of a subvolume delete carries.
 // Why:      The record this file enqueues is written by the file that owns it, and
 //           naming that file keeps the snapshots off the hand-over record.
@@ -80,11 +80,13 @@ use crate::work_item::{
 // ```ts
 // import { DELETE_REFERENCE } from './worktree_removal_leaves_a_subvolume_for_the_service';
 // ```
-use crate::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;
-use crate::worktree_snapshot_ahead_asks::TAG;
-use crate::worktree_snapshot_ahead_asks::wake_the_service;
-use crate::worktree_snapshot_index_step::Proof;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;
+use crate::worktree::worktree_snapshot_ahead_asks::{
+    TAG,
+    wake_the_service,
+};
+use crate::worktree::worktree_snapshot_index_step::Proof;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{
     OsStr,
     OsString,
@@ -95,7 +97,7 @@ use std::path::{
 };
 
 /// The seams and the records that ask the commit service for a snapshot ahead.
-pub use crate::worktree_snapshot_ahead_asks::{
+pub use crate::worktree::worktree_snapshot_ahead_asks::{
     AHEAD_REFERENCE,
     AheadService,
     ask_with,
@@ -104,7 +106,7 @@ pub use crate::worktree_snapshot_ahead_asks::{
 /// The names a snapshot ahead carries,
 /// the pool it stands in,
 /// and which of its entries a source keeps.
-pub use crate::worktree_snapshot_ahead_names::{
+pub use crate::worktree::worktree_snapshot_ahead_names::{
     AHEAD_KEPT,
     AHEAD_OLDEST,
     AHEAD_PREFIX,
@@ -112,7 +114,7 @@ pub use crate::worktree_snapshot_ahead_names::{
     kept_in,
 };
 /// The same names for the parts of this crate that read a pool's entries.
-pub(crate) use crate::worktree_snapshot_ahead_names::{
+pub(crate) use crate::worktree::worktree_snapshot_ahead_names::{
     POLL,
     ahead_key,
     candidates,

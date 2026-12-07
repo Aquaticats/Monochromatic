@@ -18,14 +18,14 @@
 //! const stream = connect(address); const heard = listen(reader, within); writeWithin(stream, line, 5_000, 10_000);
 //! ```
 
-use crate::service_client_connect_within_a_bound::connect_within;
-use crate::service_protocol::{
+use crate::service::service_client_connect_within_a_bound::connect_within;
+use crate::service::service_protocol::{
     MAX_LINE_BYTES,
     ServiceMessage,
     decode_service,
     encode_retire,
 };
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 use std::io::{
     BufRead,
     BufReader,
@@ -279,7 +279,7 @@ fn listen_within(
             // if (bytes.length === 0) { noteAClose('eof'); return 'closed'; }
             // ```
             Ok(bytes) if bytes.is_empty() => {
-                crate::service_step_instants::note_a_close("eof");
+                crate::service::service_step_instants::note_a_close("eof");
                 return Heard::Closed;
             }
             Ok(bytes) => bytes.len(),
@@ -306,7 +306,7 @@ fn listen_within(
             // if (error.kind === 'interrupted') continue; // the same line, the same bound
             // ```
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
-                crate::service_step_instants::note_a_close(
+                crate::service::service_step_instants::note_a_close(
                     format!("interrupted-and-read-again/{error}").as_str(),
                 );
                 continue;
@@ -319,7 +319,7 @@ fn listen_within(
             // noteAClose(`error/${error.code}`); return 'closed';
             // ```
             Err(error) => {
-                crate::service_step_instants::note_a_close(
+                crate::service::service_step_instants::note_a_close(
                     format!("error/{:?} {error}", error.kind()).as_str(),
                 );
                 return Heard::Closed;
@@ -344,14 +344,14 @@ fn listen_within(
             // ```ts
             // noteAClose('too-long'); return 'closed';
             // ```
-            crate::service_step_instants::note_a_close("too-long");
+            crate::service::service_step_instants::note_a_close("too-long");
             return Heard::Closed;
         }
         if line.last() != Some(&b'\n') {
             continue;
         }
         let Ok(text) = String::from_utf8(line) else {
-            crate::service_step_instants::note_a_close("not-text");
+            crate::service::service_step_instants::note_a_close("not-text");
             return Heard::Closed;
         };
         // What: What the line came to: a message, or bytes this build cannot read as one.
@@ -372,7 +372,9 @@ fn listen_within(
         // if (decoded.error) noteAClose(`not-a-message: ${decoded.error}`);
         // ```
         if let Err(reason) = &decoded {
-            crate::service_step_instants::note_a_close(format!("not-a-message: {reason}").as_str());
+            crate::service::service_step_instants::note_a_close(
+                format!("not-a-message: {reason}").as_str(),
+            );
         }
         // What: The message, or the close a line this build cannot read is.
         // Why:  A caller's `address_book_answers` reads one variant or the other and cannot see both.
@@ -441,7 +443,7 @@ fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
             // if (error.kind === 'interrupted') continue;
             // ```
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
-                crate::service_step_instants::note_a_close(
+                crate::service::service_step_instants::note_a_close(
                     format!("interrupted-and-read-again/{error}").as_str(),
                 );
                 continue;
@@ -467,7 +469,7 @@ fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
 /// ```ts
 /// import { Wrote, writeWithin } from './service_client_listen_and_ask_to_retire_write_within';
 /// ```
-pub(crate) use crate::service_client_listen_and_ask_to_retire_write_within::{
+pub(crate) use crate::service::service_client_listen_and_ask_to_retire_write_within::{
     Wrote,
     write_within,
 };
@@ -550,7 +552,8 @@ pub(crate) fn a_message_is_already_here(reader: &mut BufReader<UnixStream>) -> b
 /// ```
 pub fn ask_to_retire(address: &Bind) {
     // A connect that waits in the kernel for a queue nothing empties is no one to ask, and the wait has an end.
-    let Ok(stream) = crate::service_client_connect_within_a_bound::connect_within(address) else {
+    let Ok(stream) = crate::service::service_client_connect_within_a_bound::connect_within(address)
+    else {
         return;
     };
     let _timeout = stream.set_read_timeout(Some(START_WAIT));
@@ -568,8 +571,8 @@ pub fn ask_to_retire(address: &Bind) {
     let _sent = write_within(
         reader.get_ref(),
         retire.as_bytes(),
-        crate::wait_ceilings::REQUEST_WRITE_SILENCE,
-        crate::wait_ceilings::REQUEST_WRITE_CEILING,
+        crate::service::wait_ceilings::REQUEST_WRITE_SILENCE,
+        crate::service::wait_ceilings::REQUEST_WRITE_CEILING,
     );
 }
 

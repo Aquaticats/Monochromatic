@@ -16,24 +16,24 @@
 //! const { gone, unmapped, journalsWithoutUnits, present } = survey(folders);
 //! ```
 
-use crate::service_files_of_a_stopped_instance::{
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::service::service_files_of_a_stopped_instance::{
     NOTE_ENDING,
     NOTES_FOLDER,
     note_path,
 };
-use crate::service_instance::{
+use crate::service::service_instance::{
     INSTANCE_LENGTH,
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
-use crate::service_unit_folders_and_the_worktree_of_an_instance::{
+use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
+use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
     worktree_is_gone,
     worktree_of,
 };
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::Path;
 
 /// Which instances have a unit,

@@ -16,18 +16,18 @@
 //! ```
 
 /// The object format the names and the entries are read in.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The kind of an object,
 /// and the length of a name in this format.
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,
 };
 /// The objects themselves.
-use crate::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The parsed commit and tree,
 /// and the modes an entry can have.
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     CommitFields,
     MODE_GITLINK,
     is_tree_mode,
@@ -140,7 +140,7 @@ impl<'a> Scan<'a> {
     fn tree(
         &self,
         name: &[u8],
-    ) -> Option<Vec<crate::repo_read_tree::TreeEntry>> {
+    ) -> Option<Vec<crate::repo_read::repo_read_tree::TreeEntry>> {
         let object = self.database.read(name)?;
         if object.kind != ObjectKind::Tree {
             return None;
@@ -193,7 +193,7 @@ impl<'a> Scan<'a> {
                 continue;
             }
             // The entry of the same name in each parent that has one, in parent order.
-            let mut counterparts: Vec<&crate::repo_read_tree::TreeEntry> = Vec::new();
+            let mut counterparts: Vec<&crate::repo_read::repo_read_tree::TreeEntry> = Vec::new();
             for list in &parent_entries {
                 for candidate in list {
                     if candidate.name == entry.name {

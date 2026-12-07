@@ -28,14 +28,14 @@ use super::{
     record_control,
     strip_global_controls,
 };
-use crate::command_add::ADD_ESCAPE_HATCH;
-use crate::command_test_support::os_arguments;
-use crate::escape_hatch::{
+use crate::command::command_add::ADD_ESCAPE_HATCH;
+use crate::command::command_test_support::os_arguments;
+use crate::invocation::escape_hatch::{
     BRANCH_WORKTREE_ESCAPE_HATCH,
     WORKTREE_COPY_ESCAPE_HATCH,
     WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
 };

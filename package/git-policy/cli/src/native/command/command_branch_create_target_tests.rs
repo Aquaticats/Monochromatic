@@ -23,7 +23,7 @@ use super::{
     BranchCreationRegion,
     parse_branch_creation_region,
 };
-use crate::command_test_support::os_arguments;
+use crate::command::command_test_support::os_arguments;
 
 /// Parse a space-separated region Git accepts,
 ///  with no other wrapper flags.
@@ -236,7 +236,7 @@ fn switch_creates_explicitly() {
 #[cfg(unix)]
 #[test]
 fn names_a_non_utf8_candidate() {
-    use crate::command_test_support::byte_argument;
+    use crate::command::command_test_support::byte_argument;
     for command in [Checkout, Switch] {
         let found: BranchCreationRegion = parse_branch_creation_region(
             command,

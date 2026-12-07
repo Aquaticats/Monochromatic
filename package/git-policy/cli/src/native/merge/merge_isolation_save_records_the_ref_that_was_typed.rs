@@ -19,7 +19,7 @@
 //! ```
 
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 
 /// What:
 ///  The full ref name the source of a merge names,

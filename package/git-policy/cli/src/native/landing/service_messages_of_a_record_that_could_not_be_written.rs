@@ -18,7 +18,7 @@
 //! recordNotWritten({ built, cause }) // string
 //! ```
 
-use crate::service_messages_what_a_failure_gives_a_person::{
+use crate::landing::service_messages_what_a_failure_gives_a_person::{
     NOTHING_CHANGED,
     the_built_commit_stands,
 };

@@ -16,27 +16,27 @@
 //! expect(startsFor({ core: { fsmonitor: true } })).toEqual(startsFor({}));
 //! ```
 
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationLayout,
     capture_invocation_layout,
 };
-use crate::landing_location::resolve_landing_location;
-use crate::recording_git::{
-    recorded_starts,
-    recording_context,
-};
-use crate::repo_read_layout::{
+use crate::landing::landing_location::resolve_landing_location;
+use crate::landing::service_route::worktree_git_dir;
+use crate::repo_read::repo_read_layout::{
     read_layout_after_success,
     read_layout_after_success_for,
 };
-use crate::service_route::worktree_git_dir;
-use crate::test_support::{
+use crate::testing::recording_git::{
+    recorded_starts,
+    recording_context,
+};
+use crate::testing::test_support::{
     fixture,
     isolated_overlay,
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

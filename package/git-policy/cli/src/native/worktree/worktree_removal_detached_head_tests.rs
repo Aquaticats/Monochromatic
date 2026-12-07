@@ -18,14 +18,14 @@
 //! ```
 
 use super::detached_head;
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,
     git_context,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use std::path::PathBuf;
 
 /// What:
@@ -151,7 +151,7 @@ fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
         "ref: refs/heads/.invalid",
         "a reftable repository keeps this line in a linked worktree's own HEAD file"
     );
-    let symbolic: std::process::Output = crate::test_support::git_output(
+    let symbolic: std::process::Output = crate::testing::test_support::git_output(
         fixture.worktree.as_path(),
         &["symbolic-ref", "--quiet", "HEAD"],
     );
@@ -201,7 +201,7 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
         "ref: refs/heads/.invalid",
         "a reftable repository keeps the same line in the record of a worktree on a branch"
     );
-    let symbolic: std::process::Output = crate::test_support::git_output(
+    let symbolic: std::process::Output = crate::testing::test_support::git_output(
         fixture.worktree.as_path(),
         &["symbolic-ref", "--quiet", "HEAD"],
     );

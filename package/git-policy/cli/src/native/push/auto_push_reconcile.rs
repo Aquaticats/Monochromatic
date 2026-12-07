@@ -35,11 +35,15 @@
 //! and never starts Git from a task of the runtime
 //! (`doc/planning/git-policy-cli-full-tokio.md`).
 
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+/// The auto-push's bounded `git push` with the Git LFS upload.
+use crate::lfs::lfs_bounded_push::run_push;
 /// The one reconcile run that is the only body of these decisions,
 /// the step it answers with,
 /// the way into the runtime for one step,
 /// and the seam a task publishes its merge through.
-use crate::auto_push_reconcile_awaiting::{
+use crate::push::auto_push_reconcile_awaiting::{
     ReconcileStep,
     Reconciling,
     enter_the_runtime,
@@ -47,41 +51,37 @@ use crate::auto_push_reconcile_awaiting::{
 /// What one reconcile run integrates,
 /// how it words itself and how it ended,
 /// shared with the loop.
-pub use crate::auto_push_reconcile_plan::{
+pub use crate::push::auto_push_reconcile_plan::{
     Integrated,
     Reconcile,
 };
 /// The plan an automatic push's reconcile is run with,
 /// and the attempt it answers with,
 /// which both faces build and answer with.
-use crate::auto_push_reconcile_plan::{
+use crate::push::auto_push_reconcile_plan::{
     attempt_of,
     auto_push_plan,
 };
 /// The coordinator's Git,
 /// its command builder,
 /// queries and error type.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     PushGit,
     SingleFlightError,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-/// The auto-push's bounded `git push` with the Git LFS upload.
-use crate::lfs_bounded_push::run_push;
 
 /// Where the plain push goes,
 /// as `auto_push_destination` decides it.
-pub use crate::auto_push_destination::Destination;
+pub use crate::push::auto_push_destination::Destination;
 /// The destination of the plain push of a branch,
 /// from the settings alone.
-use crate::auto_push_destination::read_destination;
+use crate::push::auto_push_destination::read_destination;
 
 /// The failed-attempt value a control of the loop still builds.
 #[cfg(test)]
-use crate::auto_push_reconcile_basics_and_limits::unpublished;
-pub use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::unpublished;
+pub use crate::push::auto_push_reconcile_basics_and_limits::{
     MAX_RECONCILE_ATTEMPTS,
     RECONCILE_FAILED_PREFIX,
     RECONCILE_LINE_PREFIX,
@@ -89,16 +89,16 @@ pub use crate::auto_push_reconcile_basics_and_limits::{
     run_line_prefix,
     was_rejected_as_stale,
 };
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     TAG,
     argv,
 };
 /// The synchronous branch move the control that compares the two faces still asks.
 #[cfg(test)]
-use crate::auto_push_reconcile_branch_advance::advance_local_branch;
+use crate::push::auto_push_reconcile_branch_advance::advance_local_branch;
 /// The synchronous merge commit the control that compares the two faces still asks.
 #[cfg(test)]
-use crate::auto_push_reconcile_merge_commit::commit_merge;
+use crate::push::auto_push_reconcile_merge_commit::commit_merge;
 
 /// What:
 ///  What publishes one merge commit to a destination.

@@ -32,18 +32,18 @@
 //! //   => true when `git-audit-external` is executable on Git's search path
 //! ```
 
-/// The environment overlay reader the wrapper uses for every variable it consults.
-use crate::child_environment::environment_value;
 /// Debug diagnostics.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// The environment overlay reader the wrapper uses for every variable it consults.
+use crate::invocation::child_environment::environment_value;
 /// The directories a caller's `-C` options move Git through.
-use crate::global_arguments::directory_changes;
+use crate::invocation::global_arguments::directory_changes;
 /// The directory a `--exec-path=` global names,
 ///  read from the caller's own options.
-use crate::global_arguments::exec_path_option;
+use crate::invocation::global_arguments::exec_path_option;
 /// Running real Git,
 ///  for the exec path only Git knows.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

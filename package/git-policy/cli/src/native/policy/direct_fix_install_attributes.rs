@@ -46,7 +46,7 @@ use std::path::Path;
 
 /// The calls that read the names and the values,
 ///  and the retry that survives a file changing under them.
-use crate::direct_fix_install_attributes_reading as reading;
+use crate::policy::direct_fix_install_attributes_reading as reading;
 
 /// What:
 ///  One extended attribute:

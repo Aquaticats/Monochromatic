@@ -33,21 +33,21 @@
 //! ```
 
 /// Whether a process's command name is Git's.
-use crate::git_command_name::names_git_command;
+use crate::lock::git_command_name::names_git_command;
 /// The sentences about a live holder.
-pub use crate::index_lock_holder_words::holder_way_out;
+pub use crate::lock::index_lock_holder_words::holder_way_out;
 /// Open-holder scans.
-use crate::index_lock_holders::{
+use crate::lock::index_lock_holders::{
     HolderEvidence,
     scan_platform_holders,
 };
 /// Process start times.
-use crate::process_start::{
+use crate::process::process_start::{
     ProcessStart,
     resolve_process_start,
 };
 /// Git's PID file path.
-use crate::recovery_files::lock_pid_path;
+use crate::transaction::recovery_files::lock_pid_path;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -327,9 +327,9 @@ fn is_missing(error: &std::io::Error) -> bool {
 /// parsePidFileText('pid 42\n') // 42
 /// ```
 pub fn parse_pid_file_text(text: &str) -> Option<i64> {
-    let trimmed: &str = crate::js_text::trim_javascript_end(text);
+    let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);
     let digits: &str = trimmed.strip_prefix("pid ")?;
-    return crate::js_text::decimal_attempt(digits);
+    return crate::foundation::js_text::decimal_attempt(digits);
 }
 
 /// What:
@@ -406,12 +406,14 @@ pub fn read_pid_file_evidence(
     pid_path: &Path,
     resolve: fn(i64) -> PidProcess,
 ) -> PidFile {
-    let text: String =
-        match crate::plain_file::read_plain_file(pid_path, crate::plain_file::SMALL_FILE_LIMIT) {
-            Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
-            Err(error) if is_missing(&error) => return PidFile::Absent,
-            Err(error) => return PidFile::Unreadable(error.to_string()),
-        };
+    let text: String = match crate::foundation::plain_file::read_plain_file(
+        pid_path,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    ) {
+        Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+        Err(error) if is_missing(&error) => return PidFile::Absent,
+        Err(error) => return PidFile::Unreadable(error.to_string()),
+    };
     let Some(pid) = parse_pid_file_text(text.as_str()) else {
         return PidFile::Malformed(quoted_prefix(text.as_str()));
     };
@@ -580,7 +582,7 @@ fn gather_when(
     if let PidFile::Owner(pid, process) = &pid_file
         && process.names_git()
     {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "gatherIndexLockEvidence",
             format!("PID file proves live owner {pid}").as_str(),
         );

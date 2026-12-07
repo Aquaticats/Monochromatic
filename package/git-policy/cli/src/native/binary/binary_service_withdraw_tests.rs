@@ -43,19 +43,19 @@ use super::support::{
     Fixture,
     fixture,
 };
-use git_policy_cli::service_client::{
+use git_policy_cli::landing::service_messages::ClientFailure;
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
     Submitted,
     submit,
 };
-use git_policy_cli::service_messages::ClientFailure;
-use git_policy_cli::service_protocol::{
+use git_policy_cli::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -146,7 +146,7 @@ fn request_for(
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(fixture, repo, &["rev-parse", "HEAD"])
             .trim()
             .to_string(),
@@ -182,7 +182,7 @@ fn config_for(
     answer_ceiling: Duration,
 ) -> ClientConfig {
     let git_dir: PathBuf = fixture.root.join("repo/.git");
-    let socket: PathBuf = git_policy_cli::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
         runtime_for(name).as_path(),
         git_dir.as_path(),
     );
@@ -196,7 +196,7 @@ fn config_for(
         answer_ceiling,
         withdraw_ceiling: PATIENCE,
         waiting_notice_after: PATIENCE,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
         start_ceiling: PATIENCE,
     };
 }

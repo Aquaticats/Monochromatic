@@ -20,7 +20,7 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -278,7 +278,7 @@ impl GitRequest {
     ///  so `full_arguments` drops those options here.
     pub fn own_pathspecs(mut self) -> Self {
         self.own_pathspecs = true;
-        for name in crate::conflict_side_modes::MODE_VARIABLES {
+        for name in crate::conflict::conflict_side_modes::MODE_VARIABLES {
             self.unset.push(OsString::from(name));
         }
         return self;
@@ -330,7 +330,7 @@ impl GitRequest {
         if !self.without_prefix {
             if self.own_pathspecs {
                 arguments.extend(
-                    crate::global_arguments_pathspec_modes::without_pathspec_mode_options(
+                    crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options(
                         global_prefix,
                     ),
                 );

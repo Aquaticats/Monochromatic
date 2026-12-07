@@ -35,52 +35,52 @@
 //! `worktree_clone_conversion_fence_write.rs`.
 //!
 
-use crate::diagnostic_log::debug;
-use crate::transaction_git::GitContext;
+use crate::foundation::diagnostic_log::debug;
+use crate::transaction::transaction_git::GitContext;
 /// The change a rung cannot serve,
 /// and why,
 /// re-exported so every caller of this fence names it here.
-pub use crate::worktree_change_a_rung_cannot_serve::{
+pub use crate::worktree::worktree_change_a_rung_cannot_serve::{
     ChangeNotServed,
     WhyNotServed,
 };
 /// How many paths a rule of their own converts,
 /// and the share that declines the rung,
 /// re-exported so every caller of this fence names them here.
-pub use crate::worktree_clone_conversion_decline::{
+pub use crate::worktree::worktree_clone_conversion_decline::{
     DECLINE_PATHS_FLOOR,
     DECLINE_SHARE_DIVISOR,
     converting_paths,
     declines,
 };
-use crate::worktree_clone_conversion_decline::{
+use crate::worktree::worktree_clone_conversion_decline::{
     MODE_SYMLINK,
     MODE_TYPE_MASK,
 };
 /// The attributes half of the fence,
 /// re-exported so every caller of this fence names it here.
-pub use crate::worktree_clone_conversion_fence_attributes::{
+pub use crate::worktree::worktree_clone_conversion_fence_attributes::{
     AttributeFence,
     fence_the_attributes,
     refuse_untracked_attributes,
 };
 /// The one Git run that writes the paths the fence leaves to Git,
 /// re-exported so every caller of this fence names it here.
-pub use crate::worktree_clone_conversion_fence_write::{
+pub use crate::worktree::worktree_clone_conversion_fence_write::{
     checkout_index_through_git,
     checkout_index_through_the_index_at,
     write_through_git,
 };
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     blob_sizes,
 };
-use crate::worktree_clone_conversion_rules::{
+use crate::worktree::worktree_clone_conversion_rules::{
     FenceVerdict,
     PathAttributes,
     decide,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashSet;
 
 /// Tag used for diagnostics from this module.

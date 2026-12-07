@@ -31,21 +31,21 @@
 //! const bytes = indexOfTheTree({ tree, stats, hashLength }); // throws the reason a tree path cannot be an entry
 //! ```
 
-use crate::index_full::{
+use crate::index::index_full::{
     FullEntry,
     FullIndex,
 };
-use crate::index_full_write::{
+use crate::index::index_full_write::{
     Trailer,
     write_full_index,
 };
-use crate::index_stat::StatData;
-use crate::repo_read_tree::FlatEntry;
-use crate::subvolume_index::{
+use crate::index::index_stat::StatData;
+use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::subvolume::subvolume_index::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };

@@ -3,7 +3,7 @@
 //!  and both faces of the plan that read it.
 
 use super::*;
-use crate::lfs_upload_settings::GitQueryAwaiting;
+use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
 
 /// What a stubbed Git answers:
 /// the answer by the first word of the question,
@@ -130,11 +130,9 @@ fn both_faces(
         asked: 0,
     };
     let (awaited, _ticks): (ConfirmedTrackingRefs, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(tracking_refs_confirmed_by_awaiting(
-            "origin",
-            None,
-            &mut awaited_stub,
-        ));
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
+            tracking_refs_confirmed_by_awaiting("origin", None, &mut awaited_stub),
+        );
     return ((planned, synchronous_asked), (awaited, awaited_stub.asked));
 }
 

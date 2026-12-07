@@ -22,30 +22,30 @@
 //! // recordAudited({ facts, arguments: ['worktree', 'remove', '--force', '../topic'] })
 //! ```
 
-use crate::branch_delete_audit::deletion_facts;
-use crate::command_branch_delete::branch_deletion;
-use crate::command_worktree::{
+use crate::command::branch_delete_audit::deletion_facts;
+use crate::command::command_branch_delete::branch_deletion;
+use crate::command::command_worktree::{
     WorktreeRemoval,
     worktree_removal,
 };
-use crate::discard_audit::{
+use crate::command::rule_linked_worktree::AuditedCommand;
+use crate::conflict::discard_audit::{
     AuditOutcome,
     record_audit_with_facts,
 };
-use crate::discard_audit_facts::AuditFact;
-use crate::global_arguments::command_tokens;
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_location::{
+use crate::conflict::discard_audit_facts::AuditFact;
+use crate::invocation::global_arguments::command_tokens;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
-use crate::rule_linked_worktree::AuditedCommand;
-use crate::transaction_git::GitContext;
-use crate::worktree_audit::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_audit::{
     removal_facts,
     removal_target,
 };
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 use std::ffi::OsString;
 use std::path::{
     Path,

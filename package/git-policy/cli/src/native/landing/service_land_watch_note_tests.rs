@@ -43,24 +43,24 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_claim_watch::{
+use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
     next_service_note_point,
 };
-use crate::service_client::Submitted;
-use crate::service_fault::hooks::{
-    HoldOnAnyThread,
-    hold_on_any_thread,
-};
-use crate::service_handoff::{
+use crate::landing::service_handoff::{
     ServiceHandoff,
     hand_over,
     promote_the_push,
 };
-use crate::service_messages::ClientFailure;
-use crate::service_server::ServeSettings;
-use crate::test_support::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client::Submitted;
+use crate::service::service_fault::hooks::{
+    HoldOnAnyThread,
+    hold_on_any_thread,
+};
+use crate::service::service_server::ServeSettings;
+use crate::testing::test_support::{
     git_text,
     remove,
 };
@@ -154,7 +154,7 @@ impl HeldNoteWrite {
     fn wait_until_written(&mut self) {
         let reached: tokio::sync::oneshot::Receiver<()> =
             self.reached.take().expect("the hold was armed");
-        let waited = crate::lazy_runtime::run_on_runtime(async move {
+        let waited = crate::foundation::lazy_runtime::run_on_runtime(async move {
             return tokio::time::timeout(PATIENCE, reached).await;
         });
         assert!(
@@ -286,7 +286,7 @@ fn after_the_gate(
         config: client(serving, PATIENCE, PATIENCE),
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         parent: String::from(parent),
     };
     promote_the_push(&handoff, landed).expect("the push the landing held is promoted");
@@ -306,7 +306,7 @@ fn after_the_gate(
 /// which a watch of the store reads here while the held write has still not returned.
 #[test]
 fn the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceiling() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceiling",
         || {
@@ -360,7 +360,7 @@ fn the_commit_whose_note_the_store_has_not_answered_is_answered_within_the_ceili
 /// which a watch of the store reads once that answer's wake has been taken.
 #[test]
 fn the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it",
         || {
@@ -440,7 +440,7 @@ fn the_commit_behind_a_note_the_store_has_not_answered_is_not_queued_behind_it()
 /// so the bound costs a commit nothing where storage answers.
 #[test]
 fn a_commit_whose_note_the_store_answers_does_not_wait_for_that_ceiling() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_whose_note_the_store_answers_does_not_wait_for_that_ceiling",
         || {

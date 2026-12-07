@@ -222,8 +222,9 @@ fn commit_paths(
 /// Why:
 ///  The record is what a settlement reads and what names the side reference,
 ///  so a control that asks about a held commit keeps the question to the state the wrapper left.
-fn held_record_of(repo: &Path) -> git_policy_cli::held_commit_record::Held {
-    let (records, damaged) = git_policy_cli::held_commit_record::list(repo.join(".git").as_path());
+fn held_record_of(repo: &Path) -> git_policy_cli::landing::held_commit_record::Held {
+    let (records, damaged) =
+        git_policy_cli::landing::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");
     assert_eq!(records.len(), 1, "one commit is held");
     return records[0].clone();
@@ -589,9 +590,9 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     assert!(said.contains("is held"), "the commit is held: {said}");
-    let record: git_policy_cli::held_commit_record::Held = held_record_of(repo.as_path());
+    let record: git_policy_cli::landing::held_commit_record::Held = held_record_of(repo.as_path());
     let held: String = record.new.clone();
-    let side: String = git_policy_cli::held_commit_settle_move::kept_reference(record.seq);
+    let side: String = git_policy_cli::landing::held_commit_settle_move::kept_reference(record.seq);
     assert_eq!(
         git_text(&fixture, &repo, &["rev-parse", side.as_str()]).trim(),
         held,
@@ -769,7 +770,7 @@ fn a_held_commit_returns_with_its_standard_error_full() {
         Some(0),
         "the commit is made and held, so the command succeeds"
     );
-    let held: git_policy_cli::held_commit_record::Held = held_record_of(repo.as_path());
+    let held: git_policy_cli::landing::held_commit_record::Held = held_record_of(repo.as_path());
     assert_eq!(
         git_text(&fixture, &repo, &["rev-parse", "HEAD"]).trim(),
         held.old,

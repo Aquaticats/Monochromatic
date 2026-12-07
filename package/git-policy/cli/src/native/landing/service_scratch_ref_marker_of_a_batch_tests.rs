@@ -3,7 +3,7 @@
 //! and a record an earlier release wrote still names its worktree.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -21,8 +21,10 @@ use super::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::test_support::AStreamThatRefusesEveryByte;
-use crate::test_support::SharedSink;
+use crate::testing::test_support::{
+    AStreamThatRefusesEveryByte,
+    SharedSink,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
     REMOVED_EXIT_CODE,
     TheRemovalAnswer,
@@ -217,7 +219,7 @@ fn each_arm_says_what_it_promises() {
 ///  The body it runs writes on a thread that waits for a reader,
 ///  so a body that waited there would hold the child and never reach its removal;
 ///  the child is this control's own process and the runner ends it at this bound
-///  (`crate::child_test_process`),
+///  (`crate::testing::child_test_process`),
 ///  which turns a wait with no end into a failed control that names it.
 const STALLED_READER_DEADLINE: Duration = Duration::from_secs(10);
 
@@ -241,13 +243,13 @@ fn a_reader_that_stopped_draining_keeps_no_removal_from_running() {
     // const [reads, writes] = aFullPipeNobodyReads();
     // ```
     let (reads, writes): (std::os::fd::OwnedFd, std::os::fd::OwnedFd) = a_full_pipe_nobody_reads();
-    let _output: std::process::Output = crate::child_test_process::passed(
-        crate::child_test_process::ChildTest {
+    let _output: std::process::Output = crate::testing::child_test_process::passed(
+        crate::testing::child_test_process::ChildTest {
             exact_test: "worktree_copying::worktree_removal_said_before_it_runs::tests::a_reader_that_stopped_draining_still_lets_the_removal_run",
             ignored: true,
             deadline: STALLED_READER_DEADLINE,
             standard_error: std::process::Stdio::from(writes),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         },
     );
     // The read end is dropped here, after the child ended, and no byte of the pipe was ever read.
@@ -328,9 +330,9 @@ fn a_reader_that_stopped_draining_still_lets_the_removal_run() {
     // ```ts
     // const notices = new StandardErrorOffTheCallingThread();
     // ```
-    let mut notices: crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-        crate::standard_error_off_the_calling_thread::StandardErrorHand,
-    > = crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
+    let mut notices: crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+        crate::foundation::standard_error_off_the_calling_thread::StandardErrorHand,
+    > = crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
     let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
         said: THE_LINE,
         said_to: &mut notices,

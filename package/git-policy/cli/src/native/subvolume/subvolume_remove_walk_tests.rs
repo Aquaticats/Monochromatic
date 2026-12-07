@@ -8,10 +8,10 @@
 //! a nested subvolume that stops the walk before anything is deleted.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -113,18 +113,20 @@ fn btrfs_a_subvolume_made_after_a_directory_was_listed_stops_the_emptying_there_
     std::fs::write(tree.join("a/file"), b"x").expect("file");
     let boundary: PathBuf = tree.join("a/boundary-made-after-the-listing");
     let made: PathBuf = boundary.clone();
-    crate::subvolume_remove_listing_test_support::act_after_each_listing(move |listed: &Path| {
-        if listed.file_name() != Some(std::ffi::OsStr::new("a")) {
-            return;
-        }
-        subvolume_create_at(made.as_path())
-            .expect("a nested subvolume made while the emptying runs");
-        std::fs::write(made.join("inside"), b"independent").expect("a file inside it");
-    });
+    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_listing(
+        move |listed: &Path| {
+            if listed.file_name() != Some(std::ffi::OsStr::new("a")) {
+                return;
+            }
+            subvolume_create_at(made.as_path())
+                .expect("a nested subvolume made while the emptying runs");
+            std::fs::write(made.join("inside"), b"independent").expect("a file inside it");
+        },
+    );
     let held: File = open_root(tree.as_path()).expect("open the top");
     let error: std::io::Error =
         empty_directory(&held, tree.as_path()).expect_err("a nested subvolume is a boundary");
-    crate::subvolume_remove_listing_test_support::stop_acting();
+    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
     assert!(
         error
             .to_string()
@@ -159,7 +161,7 @@ fn btrfs_a_snapshot_is_emptied_and_the_original_nested_subvolume_stays() {
     std::fs::write(original.join("inner/keep"), b"independent").expect("nested file");
     std::fs::write(original.join("file"), b"x").expect("file");
     let copy: PathBuf = root.join("copy");
-    crate::fs_btrfs_ioctl::snapshot_create_at(original.as_path(), copy.as_path())
+    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(original.as_path(), copy.as_path())
         .expect("snapshot");
     assert!(
         copy.join("inner").is_dir(),

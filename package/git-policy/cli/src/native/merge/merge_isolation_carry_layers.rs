@@ -32,7 +32,7 @@
 
 /// The kind of entry a side holds,
 /// and the mode one layer ends with.
-use crate::merge_isolation_carry_layer_sides::{
+use crate::merge::merge_isolation_carry_layer_sides::{
     Kind,
     end_mode,
     mode_of,
@@ -41,12 +41,12 @@ use crate::merge_isolation_carry_layer_sides::{
 };
 /// The two sides of one layer,
 /// named here so a caller of the decision keeps one path.
-pub use crate::merge_isolation_carry_layer_sides::{
+pub use crate::merge::merge_isolation_carry_layer_sides::{
     Layer,
     Side,
 };
-use crate::merge_second_pass::AttributeSource;
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::AttributeSource;
+use crate::merge::merge_second_pass::{
     Conflict,
     GitRunner,
     Left,
@@ -56,8 +56,8 @@ use crate::merge_second_pass::{
     unfit,
     write_blob,
 };
-use crate::word_merge::MergedPart;
-use crate::word_merge::{
+use crate::merge::word_merge::MergedPart;
+use crate::merge::word_merge::{
     WordMerge,
     keep_both,
     merge_by_word,

@@ -23,7 +23,7 @@ use super::{
     read_file_only_root_may_write,
     read_file_only_root_may_write_owned_by,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

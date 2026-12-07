@@ -22,10 +22,10 @@
 //! ```
 
 /// The sizes the plan gives the multi-thread runtime.
-use crate::runtime_plan::RuntimePlan;
+use crate::foundation::runtime_plan::RuntimePlan;
 /// How a built runtime came out,
 /// and the runtime itself.
-use crate::what_a_built_runtime_is::{
+use crate::foundation::what_a_built_runtime_is::{
     BuiltFlavor,
     BuiltRuntime,
 };
@@ -104,7 +104,7 @@ pub const SLOW_BUILD_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_BUILD_MILLIS";
 pub(crate) fn the_pause_a_control_asks_for() -> Duration {
     // The milliseconds a control named, or nothing in every shipped build.
     let named: Option<u64> =
-        crate::test_only_switches::text(SLOW_BUILD_VARIABLE).and_then(milliseconds_of);
+        crate::foundation::test_only_switches::text(SLOW_BUILD_VARIABLE).and_then(milliseconds_of);
     return named.map_or(Duration::ZERO, Duration::from_millis);
 }
 
@@ -126,7 +126,7 @@ pub(crate) fn multi_thread(
     return tokio::runtime::Builder::new_multi_thread()
         .worker_threads(workers)
         .max_blocking_threads(blocking)
-        .thread_stack_size(crate::runtime_plan::THREAD_STACK_BYTES)
+        .thread_stack_size(crate::foundation::runtime_plan::THREAD_STACK_BYTES)
         .thread_name("git-policy-worker")
         .enable_all()
         .build();
@@ -274,7 +274,7 @@ where
         .spawn(move || {
             // A refused thread panics inside tokio's build; the panic is caught here and reported as a replaced runtime.
             let outcome: std::thread::Result<std::io::Result<Runtime>> =
-                crate::panic_notice::while_panics_are_expected(
+                crate::invocation::panic_notice::while_panics_are_expected(
                     (multi_thread_builder, workers, blocking_threads),
                     run_multi_thread_builder::<B>,
                 );

@@ -30,7 +30,7 @@
 //! ```
 
 /// Escaping of a word inside a JSON string.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// A lock around the shared list.
 use std::sync::Mutex;
 

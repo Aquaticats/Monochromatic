@@ -21,7 +21,7 @@ use super::{
     remove_record,
     write_if_absent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -134,14 +134,14 @@ fn removing_the_record_leaves_the_folder_empty() {
 fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("kept-reference-named-pipe");
     std::fs::create_dir_all(record_folder(root.as_path()).as_path()).expect("the record folder");
-    crate::subvolume_sync_attrs::make_fifo(
+    crate::subvolume::subvolume_sync_attrs::make_fifo(
         record_folder(root.as_path()).join("a-record").as_path(),
         0o600,
     )
     .expect("a named pipe where a record goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::test_support::finished_within(move || {
-        crate::kept_reference_record::sweep_records_of_references_that_are_gone(
+    let answered = crate::testing::test_support::finished_within(move || {
+        crate::kept_references::kept_reference_record::sweep_records_of_references_that_are_gone(
             inside.as_path(),
             &[],
             10_000_000,

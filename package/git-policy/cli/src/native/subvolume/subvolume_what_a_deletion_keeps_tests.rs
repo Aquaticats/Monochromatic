@@ -4,7 +4,7 @@
 //! so the rule holds on any filesystem and needs no subvolume.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

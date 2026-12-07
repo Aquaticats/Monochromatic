@@ -16,16 +16,16 @@
 /// The scan,
 /// the state reader and the in-memory workspace.
 use super::bundled_development_edges;
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,
     TrackedPath,
     WorkspaceContent,
 };
-use crate::dependent_version_states::{
+use crate::dependent_version::dependent_version_states::{
     ManifestState,
     read_manifest_states,
 };
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_test_support::{
     MemoryWorkspace,
     Read,
     unchanged,
@@ -54,7 +54,7 @@ fn manifest(
     name: &str,
     runtime: &[&str],
     dev: &[&str],
-) -> crate::dependent_version_test_support::MemoryFile {
+) -> crate::dependent_version::dependent_version_test_support::MemoryFile {
     let list = |names: &[&str]| {
         return names
             .iter()

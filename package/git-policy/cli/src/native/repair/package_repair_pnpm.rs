@@ -15,7 +15,7 @@
 //! const finding = await repairPnpm(destination, environment); // undefined when pnpm has nothing to relink
 //! ```
 
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolLimits,
     ToolRun,
@@ -23,16 +23,16 @@ use crate::package_repair_command::{
     run_refused,
     run_tool_awaiting,
 };
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Tool,
     finding_from,
     missing_tool,
 };
-use crate::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::RepairEnvironment;
 /// Whether the directory the relink writes in is still inside the worktree it serves.
-use crate::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
-use crate::shell_quote::shell_quote;
+use crate::repair::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
+use crate::worktree::shell_quote::shell_quote;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -142,7 +142,7 @@ fn prepare_relink(
 ) -> PnpmRepair {
     let modules: PathBuf = destination.join(MODULES);
     if !destination.join(LOCKFILE).is_file() || !modules.is_dir() {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "packageRepairPnpm",
             format!(
                 "{}: no lockfile or no node_modules, nothing to relink",
@@ -155,7 +155,7 @@ fn prepare_relink(
     // A copied `node_modules` can be a link to the source checkout's, and an install here would rewrite that directory's
     //  files in the checkout this repair does not serve.
     if !is_inside_the_worktree(destination, modules.as_path()) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "packageRepairPnpm",
             format!("{}: node_modules is a link that leaves the worktree, so the relink would rewrite another directory's files and nothing was started", destination.display()).as_str(),
         );
@@ -169,7 +169,7 @@ fn prepare_relink(
     let command: ToolCommand = ToolCommand {
         arguments: ARGUMENTS.iter().map(OsString::from).collect(),
         directory: PathBuf::from(destination),
-        set: crate::package_repair_request::with_the_persons_path(environment),
+        set: crate::repair::package_repair_request::with_the_persons_path(environment),
     };
     return PnpmRepair::Relink(Relink {
         program,
@@ -248,7 +248,7 @@ fn relink_finding(
     destination: &Path,
     run: &ToolRun,
 ) -> Finding {
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "packageRepairPnpm",
         format!(
             "{}: {} ended {:?} after {} ms",
@@ -292,11 +292,12 @@ pub fn repair_pnpm(
         PnpmRepair::NoPnpm(finding) => Some(finding),
         PnpmRepair::Relink(work) => {
             let started: Instant = Instant::now();
-            let run: ToolRun = match crate::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
-                Ok(run) => run,
-                // No relink was made, and the runtime's own reason is what the person is told.
-                Err(refusal) => run_refused(work.program.as_path(), started, &refusal),
-            };
+            let run: ToolRun =
+                match crate::foundation::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
+                    Ok(run) => run,
+                    // No relink was made, and the runtime's own reason is what the person is told.
+                    Err(refusal) => run_refused(work.program.as_path(), started, &refusal),
+                };
             Some(relink_finding(&work, destination, &run))
         }
     };

@@ -9,7 +9,7 @@ use super::{
     exchange_the_git_entry,
     prepare_the_exchange,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

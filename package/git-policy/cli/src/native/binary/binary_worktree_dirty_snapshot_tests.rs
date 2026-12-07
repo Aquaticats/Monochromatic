@@ -287,7 +287,7 @@ fn a_dirty_main_checkout_is_snapshotted_and_restored_to_gits_own_result() {
     );
     let text: String = stderr_of(&created);
     assert!(
-        text.contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        text.contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "{text}"
     );
     assert!(
@@ -413,7 +413,7 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
         return observe(
             wrapped(&fixture)
                 .env(
-                    git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                    git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                     journal.as_str(),
                 )
                 .current_dir(repo.as_path())
@@ -434,7 +434,8 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
             stderr_of(observed)
         );
         assert!(
-            !stderr_of(observed).contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+            !stderr_of(observed)
+                .contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
             "{name}: no snapshot served it"
         );
     };
@@ -469,7 +470,7 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
     let after: Observed = attempt("after");
     assert_eq!(after.code, Some(0), "{}", stderr_of(&after));
     assert!(
-        stderr_of(&after).contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        stderr_of(&after).contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "positive control: with the marks gone a snapshot serves it: {}",
         stderr_of(&after)
     );
@@ -500,7 +501,7 @@ fn a_changed_attributes_file_sends_the_add_the_slow_way() {
         stderr_of(&created)
     );
     assert!(
-        !stderr_of(&created).contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        !stderr_of(&created).contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "{}",
         stderr_of(&created)
     );
@@ -583,7 +584,7 @@ fn assert_snapshotted_without_changes(
         b"module.exports = 1;\n"
     );
     assert!(
-        text.contains(git_policy_cli::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        text.contains(git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "{text}"
     );
     assert!(
@@ -673,7 +674,7 @@ fn the_journal_records_that_changes_were_left_out_even_when_quiet() {
     let created: Observed = observe(
         wrapped(&fixture)
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(repo.as_path())

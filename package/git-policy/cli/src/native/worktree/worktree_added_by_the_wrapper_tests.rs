@@ -10,13 +10,13 @@
 //! expect(addedByTheWrapper(admin, worktree)).toBe(true);
 //! ```
 
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     repository,
 };
-use crate::worktree_added_by_the_wrapper::{
+use crate::worktree::worktree_added_by_the_wrapper::{
     ADDED_RECORD_NAME,
     added_by_the_wrapper,
     record,
@@ -188,7 +188,7 @@ fn the_registration_is_read_from_a_pointer_that_ends_in_a_space() {
     std::fs::rename(administration.as_path(), spaced.as_path())
         .expect("the administrative directory is renamed");
     let mut pointer: Vec<u8> = Vec::from(b"gitdir: ".as_slice());
-    pointer.extend_from_slice(crate::path_bytes::path_bytes_of(spaced.as_path()));
+    pointer.extend_from_slice(crate::policy::path_bytes::path_bytes_of(spaced.as_path()));
     pointer.push(b'\n');
     std::fs::write(added.worktree.join(".git"), pointer).expect("pointer file");
     record(added.common.as_path(), added.worktree.as_path())

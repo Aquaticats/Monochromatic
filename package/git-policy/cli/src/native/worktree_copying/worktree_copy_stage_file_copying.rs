@@ -21,11 +21,11 @@
 //! const stamp = copyFileExclusiveWith({ sourcePath, stagePath, clone }); // undefined when bytes were copied
 //! ```
 
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     FileStamp,
     stamp_of,
 };
@@ -84,8 +84,12 @@ pub fn try_clone(
     destination: &std::fs::File,
 ) -> bool {
     // The one `FICLONE` call lives with the other Linux filesystem primitives, which the cheap-worktree ladder shares.
-    return crate::fs_clone_exchange::clone_file(source, destination, std::path::Path::new(""))
-        .is_ok();
+    return crate::subvolume::fs_clone_exchange::clone_file(
+        source,
+        destination,
+        std::path::Path::new(""),
+    )
+    .is_ok();
 }
 
 /// What:
@@ -256,7 +260,7 @@ pub fn copy_file_exclusive_with(
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<Option<FileStamp>, std::io::Error> {
-    let mut input: std::fs::File = crate::plain_file::open_plain_file(source)?;
+    let mut input: std::fs::File = crate::foundation::plain_file::open_plain_file(source)?;
     let mut output: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)

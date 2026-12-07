@@ -6,16 +6,16 @@
 //! so two controls of a threaded run took each other's place and both could not pass (issue 6497).
 
 use super::*;
-use crate::service_claim_watch::{
+use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
     next_service_note_point,
 };
-use crate::service_fault::hooks::{
+use crate::landing::work_item::WORK_DIRECTORY;
+use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
-use crate::work_item::WORK_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,
@@ -67,7 +67,7 @@ fn git_dir_with_work(
 /// so "while a write has not ended" is a state and not a duration.
 #[test]
 fn a_second_note_is_not_handed_over_while_the_first_has_not_ended() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_second_note_is_not_handed_over_while_the_first_has_not_ended",
         || {
@@ -160,15 +160,15 @@ fn a_second_note_is_not_handed_over_while_the_first_has_not_ended() {
 /// so the control cannot be starved of threads by whatever else runs on the machine.
 #[test]
 fn a_note_whose_thread_was_refused_leaves_the_place_free_for_the_next_landing() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_note_whose_thread_was_refused_leaves_the_place_free_for_the_next_landing",
         || {
             let root: PathBuf = scratch("refused-thread");
             let git_dir: PathBuf = git_dir_with_work(root.as_path(), "repo.git");
             let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
-            let refused: crate::work_awaited_within_a_ceiling::ThreadsRefusedForTheControl =
-                crate::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
+            let refused: crate::foundation::work_awaited_within_a_ceiling::ThreadsRefusedForTheControl =
+                crate::foundation::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
             let refused_answer: NoteForTheNextService = note_for_the_next_service_within(
                 A_HELD_NOTES_CEILING,
                 store.as_path(),

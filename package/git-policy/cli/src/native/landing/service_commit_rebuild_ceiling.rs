@@ -14,13 +14,13 @@
 //! if (!rebuildMayContinue(sinceFirstBuild, rebuildCeiling())) fail(); sayRebuilding(branch, builds, sinceFirstBuild);
 //! ```
 
-use crate::service_messages::rebuild_notice;
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::standard_error_off_the_calling_thread::{
+use crate::foundation::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::wait_ceilings::MOVED_BRANCH_REBUILD_CEILING;
+use crate::landing::service_messages::rebuild_notice;
+use crate::service::wait_ceilings::MOVED_BRANCH_REBUILD_CEILING;
 
 /// The environment variable that sets the ceiling of the rebuilding in whole seconds,
 /// for a control that must watch the ceiling end a branch that never stops moving without waiting the measured twenty minutes.
@@ -124,10 +124,10 @@ mod tests;
 /// ```
 pub(crate) enum AfterAPrepareAgain {
     /// What this preparation captured is merged onto the branch by the next one.
-    Retry(crate::service_replay::Captured),
+    Retry(crate::landing::service_replay::Captured),
     /// The command stops,
     /// naming the branch.
-    Stopped(crate::commit_transaction::TransactionStop),
+    Stopped(crate::commit::commit_transaction::TransactionStop),
 }
 
 /// What:
@@ -136,26 +136,34 @@ pub(crate) enum AfterAPrepareAgain {
 pub(crate) fn after_a_prepare_again(
     native: bool,
     amend: bool,
-    ready: &crate::service_prepare::Ready,
-    invocation: &crate::commit_transaction::CommitInvocation<'_>,
-    landed: Vec<crate::service_protocol::LandedCapture>,
+    ready: &crate::landing::service_prepare::Ready,
+    invocation: &crate::commit::commit_transaction::CommitInvocation<'_>,
+    landed: Vec<crate::service::service_protocol::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
 ) -> AfterAPrepareAgain {
     if native || amend {
-        return AfterAPrepareAgain::Stopped(crate::service_branch_shows::branch_moved(ready));
+        return AfterAPrepareAgain::Stopped(crate::landing::service_branch_shows::branch_moved(
+            ready,
+        ));
     }
     let branch: String = ready.reference.short().spoken();
     if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-        let failure: crate::service_messages::ClientFailure =
-            crate::service_messages::ClientFailure::BranchKeepsChanging {
+        let failure: crate::landing::service_messages::ClientFailure =
+            crate::landing::service_messages::ClientFailure::BranchKeepsChanging {
                 branch,
                 times: attempt + 1,
             };
-        return AfterAPrepareAgain::Stopped(crate::commit_transaction::client_stop(failure));
+        return AfterAPrepareAgain::Stopped(crate::commit::commit_transaction::client_stop(
+            failure,
+        ));
     }
-    return match crate::service_replay::retry_of(invocation.context, invocation.cwd, ready, landed)
-    {
+    return match crate::landing::service_replay::retry_of(
+        invocation.context,
+        invocation.cwd,
+        ready,
+        landed,
+    ) {
         Ok(next) => AfterAPrepareAgain::Retry(next),
         Err(stop) => AfterAPrepareAgain::Stopped(stop),
     };

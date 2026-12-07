@@ -24,14 +24,14 @@
 //! judgeName({ name: 'feat/ccc-push' }); // 'shortNamespacedTail'
 //! ```
 
-use crate::name_description_markers::{
+use crate::policy::name_description_markers::{
     all_alphabetic_words_uppercase,
     ends_verb_like,
     has_specificity_marker,
     is_bare_camel_identifier,
 };
-use crate::name_description_namespace::namespace_parts;
-use crate::name_description_thresholds::{
+use crate::policy::name_description_namespace::namespace_parts;
+use crate::policy::name_description_thresholds::{
     MIN_DISTINCT_WORD_COUNT,
     MIN_NAMESPACED_TAIL_WORD_COUNT,
     MIN_WORD_COUNT,
@@ -39,7 +39,7 @@ use crate::name_description_thresholds::{
     NEGATION_PREFIX_NOT,
     SHORT_PHRASE_WORD_COUNT,
 };
-use crate::name_description_words::{
+use crate::policy::name_description_words::{
     lower_words,
     split_description_words,
 };

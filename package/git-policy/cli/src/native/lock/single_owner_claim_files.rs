@@ -29,17 +29,17 @@
 
 /// The record a claim file's text holds,
 ///  and the text an owner's record is written as.
-use crate::single_owner_claim_record::{
+use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     encode,
 };
 /// The refusal a claim fails with,
 ///  which names the item and what was being done to it.
-use crate::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_error::MigrateError;
 /// The shared write steps:
 ///  the flush-and-sync of a written file,
 ///  and the sync of the directory that holds it.
-use crate::subvolume_file_write_steps::{
+use crate::subvolume::subvolume_file_write_steps::{
     sync_directory_to_disk,
     write_all_then_sync,
 };
@@ -174,12 +174,13 @@ pub(crate) fn publish_new(
 /// or nothing when the file is gone,
 /// or an error when it is not a claim of this command.
 pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
-    let bytes: Vec<u8> = match crate::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(MigrateError::io("read the claim", path, &error)),
-    };
-    return match crate::single_owner_claim_record::decode(
+    let bytes: Vec<u8> =
+        match crate::foundation::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(MigrateError::io("read the claim", path, &error)),
+        };
+    return match crate::lock::single_owner_claim_record::decode(
         String::from_utf8_lossy(bytes.as_slice()).as_ref(),
     ) {
         Some(record) => Ok(Some(record)),

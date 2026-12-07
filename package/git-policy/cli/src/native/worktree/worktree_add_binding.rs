@@ -26,11 +26,11 @@
 //! await verifyAssociation(bound); // throws when the objects are no longer where and what they were
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_of,
     open_root,
 };
-pub use crate::worktree_add_binding_record::{
+pub use crate::worktree::worktree_add_binding_record::{
     Binding,
     OwedCopy,
     OwedSelection,
@@ -44,22 +44,22 @@ pub use crate::worktree_add_binding_record::{
     registered_record_with,
     running_child_of,
 };
-pub use crate::worktree_add_binding_registration_owner::{
+pub use crate::worktree::worktree_add_binding_registration_owner::{
     REGISTRATION_OWNER_NAME,
     RegistrationOwner,
     claim_registration,
 };
-pub use crate::worktree_add_binding_registration_path::path_identity;
-use crate::worktree_add_binding_registration_path::{
+pub use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::worktree::worktree_add_binding_registration_path::{
     not_canonical,
     read_through,
     recorded_destination,
 };
-pub(crate) use crate::worktree_add_binding_registration_path::{
+pub(crate) use crate::worktree::worktree_add_binding_registration_path::{
     pointer_target,
     resolve_lexically,
 };
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::path::{

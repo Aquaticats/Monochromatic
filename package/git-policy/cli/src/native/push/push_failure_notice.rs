@@ -102,21 +102,21 @@ use super::push_failure_notice_worktrees::{
     FullCommitName,
     is_for,
 };
-/// Publish the hash a record's name is built from,
-/// which the file that names one branch's push files defines.
-pub use crate::auto_push_branch_key::fnv_hex;
-#[cfg(test)]
-use crate::lfs_output_mask::mask_url_secrets_text;
 /// Import the private storage a record is written through,
 /// which makes the directory and replaces the file in one rename.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+#[cfg(test)]
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+/// Publish the hash a record's name is built from,
+/// which the file that names one branch's push files defines.
+pub use crate::push::auto_push_branch_key::fnv_hex;
 /// Import the name a command holds a record under while it shows it,
 /// and who may take one over.
-use crate::push_failure_notice_claimed_by_one_command::{
+use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
     claim,
     claimed_by_a_live_command,
@@ -126,22 +126,22 @@ use crate::push_failure_notice_claimed_by_one_command::{
 };
 /// Publish whether a command's output is read by a program,
 /// so that no notice is shown to it.
-pub use crate::push_failure_notice_machine_output::is_machine_read;
-use crate::push_failure_notice_reports::REPORT_MAGIC;
+pub use crate::push::push_failure_notice_machine_output::is_machine_read;
+use crate::push::push_failure_notice_reports::REPORT_MAGIC;
 /// Publish the record of what a push that succeeded did,
 /// and the first line that tells it from a failure.
-pub use crate::push_failure_notice_reports::record_push_report;
+pub use crate::push::push_failure_notice_reports::record_push_report;
 /// Publish one record as a command holds it before it shows it,
 /// with the claim it was taken under and the step that removes that claim.
-pub use crate::push_failure_notice_shown_then_removed::Notice;
+pub use crate::push::push_failure_notice_shown_then_removed::Notice;
 /// Publish the words a notice carries,
 /// the text of the failed backup push,
 /// and what the push came to.
-pub use crate::push_failure_notice_words::{
+pub use crate::push::push_failure_notice_words::{
     PushOutcome,
     push_failure_text,
 };
-pub(crate) use crate::push_failure_notice_words::{
+pub(crate) use crate::push::push_failure_notice_words::{
     worded,
     worded_lost,
     worded_no_remote_address,
@@ -398,7 +398,7 @@ fn read_records_from(
             continue;
         }
         // A notice that is a named pipe answers as unreadable at once instead of holding the command that shows notices.
-        let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
@@ -437,7 +437,7 @@ fn word_records_at(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<Notice> {
-    let Ok(text) = crate::plain_file::read_plain_text(path) else {
+    let Ok(text) = crate::foundation::plain_file::read_plain_text(path) else {
         return Vec::new();
     };
     let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);

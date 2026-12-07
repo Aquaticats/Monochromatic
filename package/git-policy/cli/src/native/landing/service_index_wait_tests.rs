@@ -6,7 +6,7 @@
 //! and the ceiling that ends a wait on a holder proven to run.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -252,7 +252,8 @@ fn a_hold_that_outlasts_the_ceiling_ends_the_wait_and_stays() {
     let root: PathBuf = fixture("index-wait-ceiling");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -285,7 +286,8 @@ fn where_no_watch_can_be_set_the_services_hold_is_polled_for() {
     let root: PathBuf = fixture("index-wait-no-watch-poll");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -328,7 +330,8 @@ fn a_holder_the_mark_proves_to_run_is_waited_for_until_it_lets_go() {
     let root: PathBuf = fixture("index-wait-no-bound");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}9 {} {identity}\n", std::process::id()),
@@ -488,7 +491,8 @@ fn a_hold_whose_process_runs_is_not_stale_by_age() {
     let root: PathBuf = fixture("index-wait-live-old");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     std::fs::write(
         &lock,
         format!("{LOCK_MARKER}8 {} {identity}\n", std::process::id()),
@@ -566,7 +570,7 @@ fn the_wait_drops_an_ended_watch_before_it_sets_the_next() {
             std::fs::remove_dir(&decoy).expect("the watched directory goes");
             return Some(ending);
         }
-        if crate::service_index_watch::live_watches_on_this_thread() > 0 {
+        if crate::landing::service_index_watch::live_watches_on_this_thread() > 0 {
             return None;
         }
         std::fs::remove_file(&lock).expect("release");
@@ -625,7 +629,8 @@ fn a_hold_of_another_pid_namespace_is_neither_gone_nor_proven() {
     let root: PathBuf = fixture("index-wait-foreign-namespace");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    let identity: String = crate::service_index_identity::own_identity().expect("identity");
+    let identity: String =
+        crate::landing::service_index_identity::own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // A process number nothing runs under here, in a namespace this process is not in.
     std::fs::write(
@@ -681,21 +686,22 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     let root: PathBuf = fixture("index-wait-pipe");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::subvolume_sync_attrs::make_fifo(lock.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(lock.as_path(), 0o600).expect("named pipe");
     let named_pipe: PathBuf = lock.clone();
-    let named_pipe_look: Option<Holder> = crate::test_support::finished_within(move || {
-        return holder_of(named_pipe.as_path());
-    });
+    let named_pipe_look: Option<Holder> =
+        crate::testing::test_support::finished_within(move || {
+            return holder_of(named_pipe.as_path());
+        });
     let Some(named_pipe_holder) = named_pipe_look else {
         panic!("looking at a named pipe lock did not finish within five seconds")
     };
     assert_eq!(named_pipe_holder, Holder::Foreign);
     std::fs::remove_file(lock.as_path()).expect("the pipe goes");
     let pipe: PathBuf = root.join("pipe");
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     std::os::unix::fs::symlink(pipe.as_path(), lock.as_path()).expect("a link to the pipe");
     let linked: PathBuf = lock.clone();
-    let linked_look: Option<Holder> = crate::test_support::finished_within(move || {
+    let linked_look: Option<Holder> = crate::testing::test_support::finished_within(move || {
         return holder_of(linked.as_path());
     });
     let Some(linked_holder) = linked_look else {
@@ -722,13 +728,14 @@ fn a_command_waits_for_no_hold_of_a_named_pipe() {
     let root: PathBuf = fixture("index-wait-pipe-command");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::subvolume_sync_attrs::make_fifo(lock.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(lock.as_path(), 0o600).expect("named pipe");
     let bounded: PathBuf = index.clone();
-    let waited: Option<(Waited, Vec<u8>)> = crate::test_support::finished_within(move || {
-        let mut out: Vec<u8> = Vec::new();
-        let waited: Waited = wait_for_service_hold(bounded.as_path(), "add", QUICK, &mut out);
-        return (waited, out);
-    });
+    let waited: Option<(Waited, Vec<u8>)> =
+        crate::testing::test_support::finished_within(move || {
+            let mut out: Vec<u8> = Vec::new();
+            let waited: Waited = wait_for_service_hold(bounded.as_path(), "add", QUICK, &mut out);
+            return (waited, out);
+        });
     let Some((outcome, out)) = waited else {
         panic!("waiting over a named pipe lock did not finish within five seconds")
     };

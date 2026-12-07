@@ -20,8 +20,8 @@ use super::{
     source_root,
     write_tree,
 };
-use crate::source_scan_tests::walk::discover;
-use crate::test_support::{
+use crate::source_guard::source_scan_tests::walk::discover;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

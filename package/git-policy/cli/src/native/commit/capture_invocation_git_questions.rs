@@ -16,12 +16,12 @@
 
 /// Trim with JavaScript's whitespace rules,
 /// as `String.prototype.trim` does.
-use crate::js_text::trim_javascript;
+use crate::foundation::js_text::trim_javascript;
 /// The transaction Git wrapper:
 ///  the request a question is asked with,
 ///  the failure its answer is reported as,
 ///  and the two starts that differ only in what a nonzero exit means.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -74,8 +74,10 @@ fn transaction_request<S: AsRef<OsStr>>(
 ) -> GitRequest {
     let mut request: GitRequest = GitRequest::new(cwd, arguments);
     request.without_prefix = true;
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+        cwd,
+        context.global_prefix.as_slice(),
+    );
     return request;
 }
 
@@ -101,8 +103,8 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             // The words are a message here, so a name that is not text is shown as the shell reads it back.
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
-                shown.push(crate::shell_quote::shell_quote(
-                    crate::path_bytes::argument_bytes(argument.as_ref()),
+                shown.push(crate::worktree::shell_quote::shell_quote(
+                    crate::policy::path_bytes::argument_bytes(argument.as_ref()),
                 ));
             }
             Err(GitFailure(format!(

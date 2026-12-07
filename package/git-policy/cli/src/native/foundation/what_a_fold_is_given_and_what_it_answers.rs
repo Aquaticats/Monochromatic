@@ -21,12 +21,12 @@
 //! type FoldReport = { held?: Hold; outcomes: [RenamedName, Outcome][] };
 //! ```
 
-/// The reason a look at an earlier program can hold a fold back,
-/// which a report carries when it did.
-use crate::earlier_service_process_look::Hold;
 /// The pair of spellings of one kept name:
 /// the current one and the one an earlier release used.
-use crate::wrapper_names_old_and_new::RenamedName;
+use crate::foundation::wrapper_names_old_and_new::RenamedName;
+/// The reason a look at an earlier program can hold a fold back,
+/// which a report carries when it did.
+use crate::landing::earlier_service_process_look::Hold;
 /// The OS string an environment variable holds.
 use std::ffi::OsString;
 /// The state folder and the process table a fold reads.

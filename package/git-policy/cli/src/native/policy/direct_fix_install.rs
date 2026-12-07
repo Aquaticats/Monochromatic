@@ -51,26 +51,26 @@
 //! ```
 
 /// The journal a correction is installed through.
-use crate::direct_fix_install_journal::{
+use crate::policy::direct_fix_install_journal::{
     content_of,
     remove,
 };
 /// The judgement of what a name holds.
-use crate::direct_fix_install_judging::{
+use crate::policy::direct_fix_install_judging::{
     displaced_is_unchanged,
     holds_exactly,
 };
 /// The sentences the install reports.
-use crate::direct_fix_install_messages::{
+use crate::policy::direct_fix_install_messages::{
     could_not_remove,
     install_failure,
     kept_bytes_notice,
     kept_notice,
 };
 /// The preparation of every correction this command swaps.
-use crate::direct_fix_install_preparing::prepare_replacements;
+use crate::policy::direct_fix_install_preparing::prepare_replacements;
 /// The two file-system primitives.
-use crate::direct_fix_install_writes::exchange;
+use crate::policy::direct_fix_install_writes::exchange;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -81,7 +81,7 @@ use std::path::{
 ///  the site it prepared,
 ///  and what it leaves for the person,
 ///  which the sibling file defines and every caller of this one names.
-pub use crate::direct_fix_install_records::{
+pub use crate::policy::direct_fix_install_records::{
     InstallChange,
     InstallOutcome,
     Prepared,

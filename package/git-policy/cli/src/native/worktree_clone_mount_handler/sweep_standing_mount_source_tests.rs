@@ -96,7 +96,7 @@ fn mount_tmpfs(
 /// The unique mount number of the mount a folder is on.
 fn unique_number_of(path: &std::path::Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::fs_beneath_mount_facts::unique_mount_number_of(&opened)
+    return crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of(&opened)
         .expect("this kernel reports a unique mount number");
 }
 
@@ -179,7 +179,7 @@ fn the_kernel_names_the_source_of_one_mount_by_its_unique_number() {
     if !crate::testing::root_namespace_test_support::in_a_root_namespace(INSIDE, control) {
         return;
     }
-    let root: std::path::PathBuf = crate::test_support::fixture("standing-mount-source");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("standing-mount-source");
     let folder: std::path::PathBuf = root.join("slot");
     std::fs::create_dir_all(folder.as_path()).expect("the folder is made");
     mount_tmpfs(THE_SOURCE_THE_RELEASE_CONTROL_MOUNTS, folder.as_path());
@@ -232,7 +232,8 @@ fn the_answer_reads_its_strings_at_the_offsets_it_names() {
     if !crate::testing::root_namespace_test_support::in_a_root_namespace(INSIDE, control) {
         return;
     }
-    let root: std::path::PathBuf = crate::test_support::fixture("standing-mount-source-offsets");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("standing-mount-source-offsets");
     let folder: std::path::PathBuf = root.join("slot");
     std::fs::create_dir_all(folder.as_path()).expect("the folder is made");
     mount_tmpfs(THE_SOURCE_THE_LAYOUT_CONTROL_MOUNTS, folder.as_path());

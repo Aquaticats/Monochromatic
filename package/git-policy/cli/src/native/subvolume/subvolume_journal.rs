@@ -39,12 +39,12 @@ use super::subvolume_journal_writes::{
     broken_journal,
     write_and_rename,
 };
-use crate::iso_time::{
+use crate::foundation::iso_time::{
     format_iso_milliseconds,
     now_iso,
 };
-use crate::plain_file::read_plain_text;
-use crate::subvolume_error::MigrateError;
+use crate::foundation::plain_file::read_plain_text;
+use crate::subvolume::subvolume_error::MigrateError;
 use serde_json::{
     Map,
     Value,
@@ -203,7 +203,7 @@ impl Journal {
     /// const began = journal.startedAt(); // Date | undefined
     /// ```
     pub(crate) fn started_at(&self) -> Option<std::time::SystemTime> {
-        return crate::iso_time::instant_of_iso(self.started.as_str());
+        return crate::foundation::iso_time::instant_of_iso(self.started.as_str());
     }
 
     /// The journal file's path.
@@ -334,7 +334,7 @@ impl Journal {
     ///  creates the stage.
     pub fn record_stage_identity(
         &mut self,
-        identity: crate::fs_beneath::ObjectId,
+        identity: crate::subvolume::fs_beneath::ObjectId,
     ) {
         self.set_value(STAGE_ROOT, identity.encode().as_str());
     }
@@ -344,10 +344,10 @@ impl Journal {
     /// nothing when the journal records none or holds a value that is not an identity,
     /// which the
     ///  callers treat the same way and refuse to destroy what they cannot name.
-    pub fn stage_identity(&self) -> Option<crate::fs_beneath::ObjectId> {
+    pub fn stage_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
         return self
             .value(STAGE_ROOT)
-            .and_then(crate::fs_beneath::ObjectId::decode);
+            .and_then(crate::subvolume::fs_beneath::ObjectId::decode);
     }
 
     /// Write the journal as it stands,

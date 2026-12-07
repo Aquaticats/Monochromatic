@@ -23,26 +23,26 @@ use super::{
     tracked_mode,
 };
 /// The modes and object names entries carry.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
 /// The store the view reads through.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// The planner's seam and its types.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,
     TrackedMode,
     TrackedPath,
     WorkspaceContent,
 };
 /// A corrected file.
-use crate::direct_fix_install::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// The object name of a revision.
-use crate::git_metadata::strip_git_line;
+use crate::repo_read::git_metadata::strip_git_line;
 /// Shared fixture directories and real Git.
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -272,7 +272,7 @@ fn refuses_listings_that_are_not_the_candidate_state() {
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let _ = crate::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
     let mut conflicted_store: CandidateStore = store(repo.as_path());
     let mut conflicted = lifecycle_workspace(&mut conflicted_store, &corrected, &[]);

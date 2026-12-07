@@ -64,7 +64,7 @@
 //! standsInItsOwnMountNamespace('/proc/4242', '/proc', '/home/me/repo/.claude/worktrees/one') // boolean
 //! ```
 
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MountFacts,
     mount_holding,
     parse_mount_table,
@@ -156,8 +156,11 @@ struct WrittenTable {
 /// theTableTheKernelWrote('/proc/4242/mountinfo') // { text, mounts } | undefined
 /// ```
 fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
-    let bytes: Vec<u8> =
-        crate::plain_file::read_plain_file(table, crate::plain_file::MOUNT_TABLE_LIMIT).ok()?;
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        table,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+    )
+    .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());
     let lines: usize = bytes
         .split(|byte| return *byte == b'\n')

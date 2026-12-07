@@ -22,17 +22,17 @@ use super::{
     rules_candidate_paths,
     rules_source,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     parse_object_id,
 };
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::{
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateIdentity,
 };
-use crate::config_schema::RulesFileEntry;
-use crate::scanner_adapter::RulesSource;
+use crate::candidate::scanner_adapter::RulesSource;
+use crate::config::config_schema::RulesFileEntry;
 use forbidden_strings::{
     RulesEntry,
     parse_rules_list,

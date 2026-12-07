@@ -25,7 +25,7 @@
 //! const line = settledWords(seq, held, settled); // one sentence per state, each naming the repository
 //! ```
 
-use crate::held_commit_record::Held;
+use crate::landing::held_commit_record::Held;
 use std::path::PathBuf;
 
 /// What became of one held commit.
@@ -94,14 +94,15 @@ pub fn settled_words(
     held: &Held,
     settled: &Settled,
 ) -> String {
-    let repository: String = crate::service_timing::in_the_repository_at(held.repository.as_path());
+    let repository: String =
+        crate::service::service_timing::in_the_repository_at(held.repository.as_path());
     let branch: String = held.reference.spoken();
     return match settled {
         Settled::WaitsForLocks(locks) => format!(
             "batch {seq} {repository} is still held: the commit {} is kept, and the move of {branch} waits for {}. The branch moves as soon as the lock is gone, on this command or the next one in that worktree; nothing is needed from you unless no Git process is using that repository, and then removing the lock with `{}` lets the commit land.",
             held.new,
-            crate::held_commit_words::locks_named(locks.as_slice()),
-            crate::held_commit_words::removal(locks.as_slice())
+            crate::landing::held_commit_words::locks_named(locks.as_slice()),
+            crate::landing::held_commit_words::removal(locks.as_slice())
         ),
         Settled::Landed {
             commit,

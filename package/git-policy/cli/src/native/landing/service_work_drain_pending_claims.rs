@@ -65,35 +65,35 @@ use super::service_work_drain_waves_of_one_kind::{
     ask_trash,
 };
 use super::service_work_handlers_replanning_and_acceptance::*;
-use crate::claim_time::ClaimTime;
-use crate::housekeeping_of_one_round::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::housekeeping_of_one_round::{
     HousekeepingOfOneRound,
     LOOK_AGAIN_AFTER_DEFERRING,
 };
-use crate::parallel_budget::TheHostOfABatch;
-use crate::service_claim_renewal::{
+use crate::landing::service_claim_renewal::{
     HeldClaims,
     held_claims,
     renewal_interval,
 };
-use crate::service_claim_renewal_running::{
+use crate::landing::service_claim_renewal_running::{
     ClaimRenewal,
     Renewal,
 };
-use crate::service_work_drain_deletes_subvolumes::delete_subvolumes_awaiting;
-use crate::service_work_items_side_by_side::{
+use crate::landing::service_work_drain_deletes_subvolumes::delete_subvolumes_awaiting;
+use crate::landing::service_work_items_side_by_side::{
     run_and_settle_side_by_side,
     run_and_settle_what_the_round_may_start,
     slow_items_side_by_side,
 };
-use crate::service_work_storage_awaited::{
+use crate::landing::service_work_storage_awaited::{
     acceptable_awaiting,
     claim_all_awaiting,
     requeue_expired_awaiting,
     settle_all_awaiting,
     still_held_awaiting,
 };
-use crate::work_item::{
+use crate::landing::work_item::{
     Claimed,
     ClaimsOfALook,
     FAILED,
@@ -191,8 +191,8 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         //  claimed while that command lives (`push_record_waiting_for_its_programs.rs`); the look it was left by owes the
         //  moment when the command may be gone, which is the same pause every other later look takes.
         if !claims.waiting_for_programs.is_empty() {
-            crate::service_timing::log(
-                crate::push_record_waiting_for_its_programs::the_look_left_them_waiting(
+            crate::service::service_timing::log(
+                crate::landing::push_record_waiting_for_its_programs::the_look_left_them_waiting(
                     claims.waiting_for_programs.as_slice(),
                     LOOK_AGAIN_AFTER_DEFERRING,
                 )
@@ -245,7 +245,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         }
         // A snapshot ahead is the one kind of work a person's own command waits for, so it runs before the upkeep
         //  and before every kind that frees space.
-        match crate::service_work_drains_a_snapshot_ahead::drain_a_snapshot_ahead(
+        match crate::landing::service_work_drains_a_snapshot_ahead::drain_a_snapshot_ahead(
             held,
             work_dir.as_path(),
             ahead,

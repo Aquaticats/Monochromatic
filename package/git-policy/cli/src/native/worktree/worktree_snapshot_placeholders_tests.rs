@@ -9,36 +9,36 @@
 //! which a snapshot shows as stand-ins.
 
 use super::*;
-use crate::fixture_content_decision::content_environment;
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     identity_of,
     open_root,
 };
-use crate::fs_btrfs_ioctl::{
+use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,
 };
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::fixture_content_decision::content_environment;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
 };
-use crate::worktree_ladder_run::discard_stage;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_run::discard_stage;
+use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
     subvolume_repository,
 };
-use crate::worktree_snapshot::take_snapshot;
-use crate::worktree_snapshot_placeholders_entries::is_an_empty_stand_in;
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot::take_snapshot;
+use crate::worktree::worktree_snapshot_placeholders_entries::is_an_empty_stand_in;
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     choose_snapshot_source,
 };
-use crate::worktree_trash::{
+use crate::worktree::worktree_trash::{
     TRASH_PARENT,
     TrashManifest,
     entry_name,
@@ -214,7 +214,7 @@ fn source_of(
         root: root.to_path_buf(),
         git_dir: root.join(".git"),
         common_dir: root.join(".git"),
-        clean: crate::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean::CleanSource {
             head_commit: String::new(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -224,7 +224,8 @@ fn source_of(
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config_snapshot::ConfigSnapshot::parse(&[], true).expect("an empty listing"),
+        config: crate::config::config_snapshot::ConfigSnapshot::parse(&[], true)
+            .expect("an empty listing"),
         trash_ignored,
         dirty: None,
     };
@@ -685,7 +686,7 @@ fn btrfs_a_folder_whose_put_back_is_blocked_is_kept_where_the_stage_cleanup_cann
     let kept: Vec<String> = names_in(trash_parent.as_path())
         .into_iter()
         .filter(|name: &String| {
-            return name.starts_with(crate::worktree_kept_folders::KEPT_PREFIX);
+            return name.starts_with(crate::worktree::worktree_kept_folders::KEPT_PREFIX);
         })
         .collect();
     assert_eq!(

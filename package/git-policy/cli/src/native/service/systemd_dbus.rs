@@ -99,7 +99,7 @@ use super::systemd_dbus_manager_calls_and_error_names::{
 #[cfg(test)]
 pub(crate) use super::systemd_dbus_session_address::is_the_system_bus;
 pub use super::systemd_dbus_session_address::session_bus_path;
-pub use crate::systemd_dbus_wire_format::{
+pub use crate::service::systemd_dbus_wire_format::{
     CallError,
     Reply,
     Target,
@@ -149,7 +149,7 @@ where
     F: std::future::Future<Output = Result<T, CallError>>,
 {
     let left: Duration = remaining(deadline)?;
-    let outcome = crate::lazy_runtime::run_on_runtime(async move {
+    let outcome = crate::foundation::lazy_runtime::run_on_runtime(async move {
         return match tokio::time::timeout(left, work).await {
             Ok(result) => result,
             Err(_elapsed) => Err(CallError::TimedOut),

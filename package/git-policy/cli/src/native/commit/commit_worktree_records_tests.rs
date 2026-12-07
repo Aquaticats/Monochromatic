@@ -2,11 +2,11 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::direct_fix_install::InstallChange;
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::policy::direct_fix_install::InstallChange;
 /// The object format a repository hashes its blobs under.
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -30,7 +30,7 @@ fn context() -> GitContext {
         ],
         global_prefix: Vec::new(),
         // The context names no repository, so input files are made in the scratch directory beside the fixtures.
-        common_dir: Some(crate::test_support::fixture_root()),
+        common_dir: Some(crate::testing::test_support::fixture_root()),
         step_record: CurrentStepRecord::nothing(),
     };
 }
@@ -57,7 +57,7 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped());
             let mut child: std::process::Child =
-                crate::test_support::spawn_owned(&mut command).expect("hash-object");
+                crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
             std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes)
                 .expect("write");
             String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -123,7 +123,7 @@ fn a_correction_below_the_top_is_recorded_by_its_repository_relative_name() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -185,7 +185,7 @@ fn a_completion_record_reads_its_entry_under_the_callers_conflicting_glob_modes(
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -256,7 +256,7 @@ fn a_changed_mode_or_an_unchanged_blob_gets_no_completion() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes).expect("write");
         return String::from_utf8_lossy(
             child.wait_with_output().expect("output").stdout.as_slice(),
@@ -317,7 +317,7 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -415,7 +415,7 @@ fn only_a_stage_zero_entry_is_settled() {
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("update-index");
+        crate::testing::test_support::spawn_owned(&mut command).expect("update-index");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), entries.as_bytes())
         .expect("write");
     assert!(child.wait().expect("wait").success());
@@ -451,12 +451,13 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     let index: PathBuf = repo.join(".git/index");
     let mut corrected: Vec<String> = Vec::new();
     for name in names {
-        let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-            repo.as_path(),
-            // The scratch file this one name is read from, per path so no read races another.
-            root.join(format!("corrected-{name}")).as_path(),
-            format!("{name} without a newline\n").as_bytes(),
-        );
+        let blob: String =
+            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+                repo.as_path(),
+                // The scratch file this one name is read from, per path so no read races another.
+                root.join(format!("corrected-{name}")).as_path(),
+                format!("{name} without a newline\n").as_bytes(),
+            );
         git(
             repo.as_path(),
             &["update-index", "--cacheinfo", "100644", blob.as_str(), name],
@@ -465,7 +466,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     }
     // The context whose Git logs every start and then runs the real Git, so a start per path shows in the log.
     let (recording, log): (GitContext, PathBuf) =
-        crate::recording_git::recording_context(root.as_path());
+        crate::testing::recording_git::recording_context(root.as_path());
     // The worktree copies still hold the bytes the policy read.
     let mut changes: Vec<InstallChange> = Vec::new();
     for name in names {
@@ -486,7 +487,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     )
     .expect("records");
     assert_eq!(records.len(), names.len(), "{records:?}");
-    let starts: Vec<String> = crate::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path());
     assert_eq!(
         starts.len(),
         1,
@@ -507,7 +508,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
         );
         assert_eq!(
             records[position].original_oid,
-            crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 root.join(format!("original-{name}")).as_path(),
                 format!("{name} without a newline").as_bytes(),
@@ -536,11 +537,12 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     std::fs::write(repo.join("a.txt"), b"old").expect("a");
     git(repo.as_path(), &["add", "--", "a.txt"]);
     let index: PathBuf = repo.join(".git/index");
-    let corrected: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
-        repo.as_path(),
-        root.join("corrected-a.txt").as_path(),
-        b"old\n",
-    );
+    let corrected: String =
+        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join("corrected-a.txt").as_path(),
+            b"old\n",
+        );
     git(
         repo.as_path(),
         &[
@@ -568,7 +570,7 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(
         records[0].original_oid,
-        crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("original-a.txt").as_path(),
             b"old",

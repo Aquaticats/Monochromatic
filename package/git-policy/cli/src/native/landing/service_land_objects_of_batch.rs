@@ -14,37 +14,37 @@
 //! const { commits, newTip } = await objectsOfBatch(...)
 //! ```
 
-use crate::service_built_checks::{
+use crate::landing::service_built_checks::{
     BuiltCommit,
     adds_only_present_objects,
     read_commit,
 };
-use crate::service_fault::reach;
-use crate::service_land_follow::classify;
-use crate::service_land_git_steps_and_import_stream::{
+use crate::landing::service_land_follow::classify;
+use crate::landing::service_land_git_steps_and_import_stream::{
     commits_from_marks,
     import_stream,
     run,
 };
-use crate::service_land_settings::Settings;
-use crate::service_land_side_reference_write::{
+use crate::landing::service_land_settings::Settings;
+use crate::landing::service_land_side_reference_write::{
     ASideRefWrite,
     keep_on_the_scratch_reference,
     remember_the_tip_a_side_reference_does_not_hold,
 };
-use crate::service_land_without_its_scratch_reference::remember_why_it_has_none;
-use crate::service_protocol::{
-    CommitRequest,
-    FailureCode,
-    is_zero_object,
-};
-use crate::service_scratch_ref_marker_of_a_batch::record_scratch_ref;
-use crate::side_reference_written_here::{
+use crate::landing::service_land_without_its_scratch_reference::remember_why_it_has_none;
+use crate::landing::service_scratch_ref_marker_of_a_batch::record_scratch_ref;
+use crate::landing::side_reference_written_here::{
     SideReferenceWrite,
     SideReferenceWritePlan,
     write_side_reference,
 };
-use crate::transaction_git::{
+use crate::service::service_fault::reach;
+use crate::service::service_protocol::{
+    CommitRequest,
+    FailureCode,
+    is_zero_object,
+};
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
@@ -219,7 +219,7 @@ pub(crate) fn objects_of_batch(
         let mut refused_reference: Option<String> = None;
         let (made, last): (Vec<String>, String) = if imported.succeeded() {
             // The import carries no `--quiet`, so its `--stats` report is kept in the service's log.
-            crate::inner_git_words::record_words(&["fast-import", "--done"], &imported);
+            crate::worktree::inner_git_words::record_words(&["fast-import", "--done"], &imported);
             let marks_text: String = match std::fs::read_to_string(&marks) {
                 Ok(read_marks) => read_marks,
                 Err(_unreadable) => return Err(FailureCode::Unavailable),
@@ -239,9 +239,9 @@ pub(crate) fn objects_of_batch(
             // The whole of Git's words go to the service's log, and the person reads the line that names the refusal: the
             //  import follows it with its statistics report, which is no sentence for a person (`the_refusal_line_of`).
             let refused: String =
-                crate::service_land_side_reference_write::refused_words_of(&imported);
+                crate::landing::service_land_side_reference_write::refused_words_of(&imported);
             let told: String =
-                crate::service_land_side_reference_write::the_refusal_line_of(&imported);
+                crate::landing::service_land_side_reference_write::the_refusal_line_of(&imported);
             let whole: Option<Vec<String>> = match imported.code.is_some()
                 && marks_are_this_attempts
             {

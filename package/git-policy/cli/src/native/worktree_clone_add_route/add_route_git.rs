@@ -18,18 +18,18 @@
 //! const runner = { run: (step) => runRealGit(realGit, step.arguments, [...overlay, ...step.environment]) };
 //! ```
 
-use crate::forwarding::{
+use crate::invocation::forwarding::ChildStarted;
+use crate::invocation::forwarding::{
     ChildOutcome,
     run_real_git_naming,
 };
-use crate::hooks_off::StartOwner;
-use crate::invocation::forwarding::ChildStarted;
-use crate::worktree_copy::{
+use crate::invocation::hooks_off::StartOwner;
+use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
     GitStep,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::ffi::OsString;
 use std::path::Path;
 

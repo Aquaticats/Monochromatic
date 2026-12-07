@@ -46,16 +46,16 @@
 
 /// The two markers Git prints for a refused ref:
 /// the stale `[rejected]` and the remote's own `[remote rejected]`.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     REJECTED_MARKER,
     REMOTE_REJECTED_MARKER,
 };
 /// The synchronous query the control of the synchronous face still asks.
 #[cfg(test)]
-use crate::auto_push_single_flight::run_query;
+use crate::push::auto_push_single_flight::run_query;
 /// The real Git of a push and the failure type of its coordination,
 /// with the queries that ask it.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
     run_query_awaiting,

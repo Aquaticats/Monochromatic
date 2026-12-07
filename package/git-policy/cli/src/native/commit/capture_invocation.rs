@@ -20,40 +20,40 @@
 
 /// The one layout report of this capture,
 ///  asked of Git when the file system cannot answer for the directory.
-use crate::capture_invocation_layout_report::layout_report_from_git;
+use crate::commit::capture_invocation_layout_report::layout_report_from_git;
 /// The preparation base and the empty tree an unborn base starts from;
 ///  the symbolic `HEAD`,
 ///  the conclusion kind and the ref storage are re-exported below.
-use crate::capture_invocation_ref_storage_and_base::{
+use crate::commit::capture_invocation_ref_storage_and_base::{
     resolve_empty_tree,
     resolve_ref_commit,
 };
 /// The one configuration read the invocation's consumers share.
-use crate::config_snapshot::{
+use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-/// The Git start a repository layout is read with the real Git of the invocation named.
-use crate::git_system_config::with_real_git;
 /// Invocation start time,
 /// ISO-8601 with milliseconds.
-use crate::iso_time::now_iso;
-/// Where one worktree's ref files live.
-use crate::ref_files::RefFilesLayout;
+use crate::foundation::iso_time::now_iso;
 /// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
+use crate::foundation::ref_name::RefName;
+/// The Git start a repository layout is read with the real Git of the invocation named.
+use crate::repo_read::git_system_config::with_real_git;
+/// Where one worktree's ref files live.
+use crate::repo_read::ref_files::RefFilesLayout;
 /// The in-process repository layout,
 /// tried before the `rev-parse` report,
 ///  and the report shape it answers with.
-use crate::repo_read_adapter::{
+use crate::repo_read::repo_read_adapter::{
     InvocationReport,
     invocation_report,
 };
-use crate::repo_read_layout::read_layout_in;
+use crate::repo_read::repo_read_layout::read_layout_in;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure its answer is reported as.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -61,7 +61,7 @@ use crate::transaction_git::{
 ///  the base,
 /// the symbolic `HEAD`,
 /// the conclusion and the ref backend.
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     Base,
     Conclusion,
     RefFormat,
@@ -153,13 +153,13 @@ pub struct InvocationCapture {
 /// export { resolveConclusionKind, resolveSymbolicHead } from './head-and-conclusion';
 /// export { resolveRefFormatWith } from './ref-storage-and-base';
 /// ```
-pub use crate::capture_invocation_head_and_conclusion::{
+pub use crate::commit::capture_invocation_head_and_conclusion::{
     resolve_conclusion_kind,
     resolve_symbolic_head,
 };
 /// The ref storage backend read where a configuration snapshot cannot prove `files`,
 ///  re-exported where every caller of it already looks.
-pub use crate::capture_invocation_ref_storage_and_base::resolve_ref_format_with;
+pub use crate::commit::capture_invocation_ref_storage_and_base::resolve_ref_format_with;
 /// What:
 ///  Captures every invocation fact except the preparation base,
 ///  before any Git mutation.
@@ -181,9 +181,11 @@ pub fn capture_invocation_layout(
     let config_snapshot: Option<ConfigSnapshot> = read_config_snapshot(context, cwd);
     // The readers answer for the directory they are given and cannot honour a repository the caller named, so a command line
     //  that names one asks Git.
-    let named: bool =
-        !crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice())
-            .is_empty();
+    let named: bool = !crate::invocation::repository_selection::from_global_options(
+        cwd,
+        context.global_prefix.as_slice(),
+    )
+    .is_empty();
     // A plain layout is read from the file system; Git is asked only when the reader declines it.
     let read_in_process: Option<InvocationReport> = if named {
         None

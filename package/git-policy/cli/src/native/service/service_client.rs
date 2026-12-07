@@ -52,18 +52,18 @@
 /// The notification that a request was written,
 /// the wait to start the service,
 /// and the ask of an older service to retire.
-pub use crate::service_client_listen_and_ask_to_retire::{
+pub use crate::service::service_client_listen_and_ask_to_retire::{
     START_WAIT,
     ask_to_retire,
 };
 /// Sends a commit request and waits until it is answered,
 /// leaving in its trace how the service was reached and how long the answer took.
-pub use crate::service_client_send_and_wait::{
+pub use crate::service::service_client_send_and_wait::{
     submit,
     submit_traced,
 };
 /// The settings of one client run and the watch on the service manager's answer.
-pub use crate::service_client_settings_and_watches::{
+pub use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
     FreshScratch,
@@ -73,14 +73,14 @@ pub use crate::service_client_settings_and_watches::{
 };
 /// The plain failure a person reads for a code the service answered with,
 /// and the read-only one that asks whether a repository move froze this repository.
-pub use crate::service_client_the_failure_a_person_reads::{
+pub use crate::service::service_client_the_failure_a_person_reads::{
     failure_for,
     read_only_failure,
 };
 /// The client's one-way message that work items were written for a repository.
-pub use crate::service_client_wake::wake;
+pub use crate::service::service_client_wake::wake;
 /// What a request came to.
-pub use crate::service_client_what_a_request_came_to::Submitted;
+pub use crate::service::service_client_what_a_request_came_to::Submitted;
 
 /// The client's bounds and how it reads the service's lines.
 #[cfg(test)]

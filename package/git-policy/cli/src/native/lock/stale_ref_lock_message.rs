@@ -17,8 +17,8 @@
 //! process.stderr.write(outcome.notice()); // "monochromatic-git-policy-cli: left the reference lock ... alone: ...\nmonochromatic-git-policy-cli:   rm -- '...'\n"
 //! ```
 
-use crate::iso_time::format_iso_milliseconds;
-use crate::stale_ref_lock_found::{
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::lock::stale_ref_lock_found::{
     Found,
     Outcome,
     PidFile,
@@ -37,7 +37,7 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 
 /// A path as a shell word that stands for exactly that path.
 ///  One function decides how a value printed inside a command is quoted:
-///  `crate::shell_quote::shell_quote`.
+///  `crate::worktree::shell_quote::shell_quote`.
 ///  This takes the path's bytes to it.
 ///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
@@ -55,7 +55,7 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 /// ```
 pub fn shell_quote(path: &Path) -> String {
     let bytes: &[u8] = path.as_os_str().as_bytes();
-    return crate::shell_quote::shell_quote(bytes);
+    return crate::worktree::shell_quote::shell_quote(bytes);
 }
 
 /// How long ago,

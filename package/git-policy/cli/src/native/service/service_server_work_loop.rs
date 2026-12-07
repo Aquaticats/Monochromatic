@@ -25,13 +25,13 @@
 //! for await (const dir of wakesOrDueRetries) await drain(dir, handlers)
 //! ```
 
-use crate::push_retry::PushRetries;
-use crate::service_claim_watch::ClaimWatch;
-use crate::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::service_work::{
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::landing::service_work::{
     GitHandlers,
     Wake,
 };
+use crate::push::push_retry::PushRetries;
+use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -57,7 +57,7 @@ pub fn work_loop(
     push_retries: PushRetries,
     watch: ClaimWatch,
 ) {
-    if let Err(refusal) = crate::lazy_runtime::run_on_runtime(work_loop_awaiting(
+    if let Err(refusal) = crate::foundation::lazy_runtime::run_on_runtime(work_loop_awaiting(
         receiver,
         handlers,
         busy,

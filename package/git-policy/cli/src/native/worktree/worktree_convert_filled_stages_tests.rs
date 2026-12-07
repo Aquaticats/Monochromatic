@@ -5,17 +5,17 @@
 //! and a claim this release cannot read refuses rather than rules a container out.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     remove,
 };
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage_for_add_as,
 };

@@ -49,13 +49,13 @@
 //! ```
 
 /// Copying the person's index into a scratch directory of this repository.
-use crate::commit_index_bytes::copy_index_with_timestamps;
+use crate::commit::commit_index_bytes::copy_index_with_timestamps;
 /// A unique name for the question's own index.
-use crate::random_id::random_uuid;
+use crate::foundation::random_id::random_uuid;
 /// The directory a refused commit's scratch files are made in.
-use crate::scratch_location::prepare_repository_scratch;
+use crate::foundation::scratch_location::prepare_repository_scratch;
 /// Running one real-Git start and reading its answer.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,

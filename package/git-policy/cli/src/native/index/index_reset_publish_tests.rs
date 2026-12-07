@@ -4,7 +4,7 @@
 //! to fail or run short.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -53,9 +53,10 @@ fn the_private_copy_has_a_directory_of_its_own_beside_the_live_index() {
     let root: PathBuf = fixture("index-reset-publish-copy-directory");
     let live: PathBuf = root.join("index");
     std::fs::write(&live, b"live").expect("live");
-    let lock = crate::service_index_lock::try_acquire(live.as_path(), 7).expect("the lock is free");
-    let first = crate::service_land_follow::PrivateCopy::make(&lock, 7).expect("a copy");
-    let second = crate::service_land_follow::PrivateCopy::make(&lock, 7)
+    let lock = crate::landing::service_index_lock::try_acquire(live.as_path(), 7)
+        .expect("the lock is free");
+    let first = crate::landing::service_land_follow::PrivateCopy::make(&lock, 7).expect("a copy");
+    let second = crate::landing::service_land_follow::PrivateCopy::make(&lock, 7)
         .expect("another copy of the same batch");
     assert_eq!(first.directory().parent(), Some(root.as_path()));
     assert_ne!(first.directory(), second.directory());
@@ -91,7 +92,7 @@ fn shared_modes_follow_calc_shared_perm() {
 /// and the file is empty when its mode is set.
 #[test]
 fn the_mode_is_set_before_any_byte_is_written() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_mode_is_set_before_any_byte_is_written",
         0o022,
@@ -497,7 +498,7 @@ fn a_read_inside_each_step_of_a_publication_sees_one_whole_payload() {
 /// the widened one for `group` and the replaced one for a file mode value.
 #[test]
 fn the_published_mode_under_a_real_umask_is_gits() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_published_mode_under_a_real_umask_is_gits",
         0o077,

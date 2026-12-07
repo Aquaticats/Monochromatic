@@ -25,7 +25,7 @@ use super::support::{
     repository,
     stderr_of,
 };
-use git_policy_cli::bounded_push::{
+use git_policy_cli::push::bounded_push::{
     PUSH_DEADLINE_VARIABLE,
     STOP_GRACE,
 };

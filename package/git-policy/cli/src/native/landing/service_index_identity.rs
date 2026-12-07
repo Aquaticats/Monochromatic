@@ -32,6 +32,11 @@
 //! const identity = ownIdentity(); const state = holderState(holder, readerView); // 'gone' | 'running' | 'unknown'
 //! ```
 
+use crate::landing::service_index_marker::{
+    MARKER_LIMIT,
+    Marked,
+    parse_marker,
+};
 /// A boot ID without its dashes and in its one spelling,
 /// a PID namespace number and a machine ID,
 /// the kinds of text the parts after the birth stand for,
@@ -39,7 +44,7 @@
 /// The rule itself lives where a stage's maker record may reach it too
 /// (`what_a_reader_makes_of_a_holders_identity.rs`),
 /// and this module keeps the paths its callers already use.
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     ReaderView as TheReadersOwnFacts,
     current_boot_id,
     current_machine_id,
@@ -49,17 +54,12 @@ use crate::holder_identity_parts_and_the_readers_own_facts::{
     pid_of_stat,
     split_identity,
 };
-use crate::process_identity::{
+use crate::process::process_identity::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
 };
-use crate::service_index_marker::{
-    MARKER_LIMIT,
-    Marked,
-    parse_marker,
-};
-use crate::what_a_reader_makes_of_a_holders_identity::{
+use crate::process::what_a_reader_makes_of_a_holders_identity::{
     HolderState as Verdict,
     holder_is_elsewhere_in as a_holder_is_elsewhere_in,
     holder_state_in as a_holders_state_in,
@@ -77,7 +77,7 @@ use std::path::Path;
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 pub fn marker_of(path: &Path) -> Option<Marked> {
     let mut text: String = String::new();
-    crate::plain_file::open_plain_file(path)
+    crate::foundation::plain_file::open_plain_file(path)
         .ok()?
         .take(MARKER_LIMIT)
         .read_to_string(&mut text)
@@ -99,7 +99,7 @@ pub fn is_reclaimable(lock: &Path) -> bool {
 /// where a stage's maker record reads it too,
 /// in `holder_identity_parts_and_the_readers_own_facts.rs`.
 pub const BOOT_SEPARATOR: char =
-    crate::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
+    crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// What a reader makes of the holder a marker names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -158,7 +158,7 @@ impl ReaderView<'static> {
 ///  The reading stands where a stage's maker record may reach it too,
 /// and this path stays the one its callers use.
 pub fn current_pid_scope() -> Option<&'static str> {
-    return crate::holder_identity_parts_and_the_readers_own_facts::current_pid_scope();
+    return crate::process::holder_identity_parts_and_the_readers_own_facts::current_pid_scope();
 }
 
 /// What:
@@ -291,7 +291,9 @@ pub fn check_procfs_view(
     stat: &[u8],
     own: u32,
 ) -> Result<(), ProcessIdentityError> {
-    return crate::holder_identity_parts_and_the_readers_own_facts::check_procfs_view(stat, own);
+    return crate::process::holder_identity_parts_and_the_readers_own_facts::check_procfs_view(
+        stat, own,
+    );
 }
 
 /// Whether the record `read` returned from `/proc/self/stat` numbers the process `own` as the operating system does:
@@ -301,7 +303,9 @@ pub fn procfs_agrees_with(
     read: std::io::Result<Vec<u8>>,
     own: u32,
 ) -> bool {
-    return crate::holder_identity_parts_and_the_readers_own_facts::procfs_agrees_with(read, own);
+    return crate::process::holder_identity_parts_and_the_readers_own_facts::procfs_agrees_with(
+        read, own,
+    );
 }
 
 /// The number inside the `pid:[...]` a `/proc/self/ns/pid` link reads,
@@ -315,7 +319,7 @@ pub fn procfs_agrees_with(
 /// /^pid:\[(\d+)\]$/.exec(text)?.[1]
 /// ```
 pub fn scope_of_link(text: &str) -> Option<String> {
-    return crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link(text);
+    return crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link(text);
 }
 
 /// What:
@@ -346,7 +350,7 @@ pub fn holder_state_in(
     };
     let named: Option<(
         i64,
-        crate::holder_identity_parts_and_the_readers_own_facts::HolderParts<'_>,
+        crate::process::holder_identity_parts_and_the_readers_own_facts::HolderParts<'_>,
     )> = Some((*pid, split_identity(birth.as_str())));
     let facts: TheReadersOwnFacts<'_> = TheReadersOwnFacts {
         boot: view.boot,

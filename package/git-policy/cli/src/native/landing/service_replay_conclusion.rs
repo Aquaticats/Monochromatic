@@ -14,11 +14,11 @@
 //! await theSameConclusion({ context, cwd, capture, expected, branch });
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -43,11 +43,11 @@ use std::path::Path;
 pub(crate) fn the_same_conclusion(
     context: &GitContext,
     cwd: &Path,
-    capture: &crate::capture_invocation::InvocationCapture,
+    capture: &crate::commit::capture_invocation::InvocationCapture,
     expected: &str,
     branch: &str,
 ) -> Result<(), TransactionStop> {
-    let now: String = crate::conclusion_copy::conclusion_state_text(
+    let now: String = crate::commit::conclusion_copy::conclusion_state_text(
         context,
         cwd,
         capture.layout.git_dir.as_path(),
@@ -57,16 +57,18 @@ pub(crate) fn the_same_conclusion(
     if now == expected {
         return Ok(());
     }
-    let failure: crate::service_messages::ClientFailure =
-        crate::service_messages::ClientFailure::ConclusionStateChanged {
+    let failure: crate::landing::service_messages::ClientFailure =
+        crate::landing::service_messages::ClientFailure::ConclusionStateChanged {
             branch: branch.to_string(),
         };
-    return Err(crate::commit_transaction::client_stop(failure));
+    return Err(crate::commit::commit_transaction::client_stop(failure));
 }
 
 /// The failure of reading the conclusion state,
 /// as the stop that names what could not be read.
-pub(crate) fn the_state_read_failure(error: crate::transaction_git::GitFailure) -> TransactionStop {
+pub(crate) fn the_state_read_failure(
+    error: crate::transaction::transaction_git::GitFailure
+) -> TransactionStop {
     return failed(format!(
         "reading the state of the merge, cherry-pick or revert this commit concludes failed: {error}"
     ));

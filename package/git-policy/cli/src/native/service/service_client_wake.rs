@@ -19,9 +19,10 @@
 //! await wake(config, gitDir, reviewKey, pushPrograms); await forgetPrograms(config, gitDir, recordIds);
 //! ```
 
-use crate::commit_timing::ReachTrace;
-use crate::diagnostic_log::debug;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::commit::commit_timing::ReachTrace;
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     Reached,
     Wrote,
@@ -30,16 +31,15 @@ use crate::service_client_listen_and_ask_to_retire::{
     read_message,
     write_within,
 };
-use crate::service_client_reach_service::reach_current;
-use crate::service_client_settings_and_watches::ClientConfig;
-use crate::service_messages::ClientFailure;
-use crate::service_protocol::{
+use crate::service::service_client_reach_service::reach_current;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
     ServiceMessage,
     encode_client,
 };
-use crate::service_review_key::ReviewKey;
+use crate::service::service_review_key::ReviewKey;
 use std::io::{
     BufReader,
     Write,
@@ -92,7 +92,7 @@ pub fn wake(
     review_key: Option<&ReviewKey>,
     push_programs: &[(
         String,
-        crate::service_push_programs_held_in_memory::PushPrograms,
+        crate::service::service_push_programs_held_in_memory::PushPrograms,
     )],
     notices: &mut dyn Write,
 ) -> Result<(), ClientFailure> {
@@ -219,8 +219,8 @@ fn send_to_a_running_service(
     let written: Wrote = write_within(
         reader.get_ref(),
         line.as_bytes(),
-        crate::wait_ceilings::REQUEST_WRITE_SILENCE,
-        crate::wait_ceilings::REQUEST_WRITE_CEILING,
+        crate::service::wait_ceilings::REQUEST_WRITE_SILENCE,
+        crate::service::wait_ceilings::REQUEST_WRITE_CEILING,
     );
     if written == Wrote::Ended {
         // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
@@ -268,8 +268,8 @@ fn send_one(
     let written: Wrote = write_within(
         reader.get_ref(),
         line.as_bytes(),
-        crate::wait_ceilings::REQUEST_WRITE_SILENCE,
-        crate::wait_ceilings::REQUEST_WRITE_CEILING,
+        crate::service::wait_ceilings::REQUEST_WRITE_SILENCE,
+        crate::service::wait_ceilings::REQUEST_WRITE_CEILING,
     );
     if written == Wrote::Ended {
         // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.

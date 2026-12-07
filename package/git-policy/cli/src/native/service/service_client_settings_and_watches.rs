@@ -12,8 +12,8 @@
 //! type ClientConfig = { activation: Activation; startWait: number; keepFresh?: FreshScratch; managerWatch?: ManagerWatch; ... }
 //! ```
 
-use crate::service_messages::Platform;
-use crate::service_server::Bind;
+use crate::landing::service_messages::Platform;
+use crate::service::service_server::Bind;
 use std::time::Duration;
 /// How long a start takes before the client says it is starting the service.
 pub const START_NOTICE_GRACE: Duration = Duration::from_secs(1);

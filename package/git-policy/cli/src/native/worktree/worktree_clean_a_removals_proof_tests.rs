@@ -16,7 +16,7 @@
 //! because their files are clean and only Git's own state is unusual.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -25,7 +25,7 @@ use crate::test_support::{
     git_text,
     remove,
 };
-use crate::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_clean::CleanRefusalKind;
 use crate::worktree_copying::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use std::path::{
     Path,

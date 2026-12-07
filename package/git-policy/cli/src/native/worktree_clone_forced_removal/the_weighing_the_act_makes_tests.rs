@@ -37,7 +37,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheAct,
     TheRestOfTheRemoval,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;

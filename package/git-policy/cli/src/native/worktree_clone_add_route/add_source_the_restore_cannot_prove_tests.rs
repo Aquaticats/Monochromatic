@@ -19,15 +19,15 @@
 //!  a question that declined it would send an add to the ladder for no reason.
 
 use super::reasons_the_restore_cannot_prove;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     source_or_dirty,
 };
@@ -257,7 +257,7 @@ fn a_clean_checkout_is_asked_nothing() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "main")).expect("the checkout's path");
     std::fs::write(repo.join("tracked.txt"), b"first\n").expect("the tracked file");
-    crate::test_support::age(repo.join("tracked.txt").as_path());
+    crate::testing::test_support::age(repo.join("tracked.txt").as_path());
     git(repo.as_path(), &["add", "--", "tracked.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
     git(repo.as_path(), &["update-index", "--refresh"]);

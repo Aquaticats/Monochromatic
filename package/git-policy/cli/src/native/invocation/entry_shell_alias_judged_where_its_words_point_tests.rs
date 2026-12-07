@@ -34,16 +34,16 @@ use super::tests::{
     inputs,
     text,
 };
-use crate::action::Action;
-use crate::test_support::{
+use crate::invocation::action::Action;
+/// The child a control runs its body in when the control needs an environment of its own.
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
     repository,
 };
-/// The child a control runs its body in when the control needs an environment of its own.
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -304,7 +304,8 @@ fn a_bare_git_is_judged_for_the_worktree_its_callers_words_name() {
         !has_uncommitted_state(fixture_worktrees.linked.as_path()),
         "the linked worktree is clean"
     );
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let main_targets: Vec<Vec<OsString>> = spellings_of_the_target(
         fixture_worktrees.main.join(".git").as_path(),
         fixture_worktrees.main.as_path(),
@@ -489,7 +490,8 @@ fn a_bare_git_is_judged_as_the_direct_spelling_of_the_place_its_callers_options_
         !has_uncommitted_state(fixture_worktrees.linked.as_path()),
         "the linked worktree is clean"
     );
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let place_options: Vec<Vec<OsString>> =
         options_that_name_the_place_before_the_alias(&fixture_worktrees);
     let toward_main: Vec<OsString> = spellings_of_the_target(
@@ -674,7 +676,8 @@ fn a_shell_alias_is_judged_as_the_state_its_nested_git_acts_in() {
         the_git_dir_git_gives_a_shell_in(fixture_worktrees.main.as_path()).is_empty(),
         "the main checkout's alias shell is given none, and the nested Git finds the repository itself"
     );
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let toward_clean: Vec<OsString> = spellings_of_the_target(
         fixture_worktrees
             .main
@@ -888,7 +891,8 @@ fn a_checkout_naming_its_own_work_tree_is_the_state_the_shell_has() {
         !has_uncommitted_state(fixture_worktrees.clean.as_path()),
         "the worktree the words name holds nothing, which is why the guard let the command run"
     );
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let toward_clean: Vec<OsString> = spellings_of_the_target(
         fixture_worktrees
             .main
@@ -987,7 +991,8 @@ fn a_refusal_of_a_state_that_is_two_worktrees_names_both_of_them() {
         has_uncommitted_state(fixture_worktrees.dirty.as_path()),
         "the caller holds the work the refusal is about"
     );
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let toward_clean: Vec<OsString> = vec![
         OsString::from("-C"),
         fixture_worktrees.clean.as_os_str().to_os_string(),
@@ -1149,7 +1154,8 @@ fn an_alias_row_is_judged_with_the_git_dir_its_callers_environment_names() {
                 !has_uncommitted_state(target.as_path()),
                 "the worktree the words name holds nothing, so a guard that judged it alone would run the command"
             );
-            let resolution: crate::real_git::ResolutionInputs = inputs(fixture_root.as_path());
+            let resolution: crate::invocation::real_git::ResolutionInputs =
+                inputs(fixture_root.as_path());
             // The state the caller's Git directory makes, spelled directly: that index over the target's files.
             let the_state: Vec<OsString> = vec![
                 OsString::from("--git-dir"),
@@ -1199,7 +1205,8 @@ fn an_alias_row_is_judged_with_the_git_dir_its_callers_environment_names() {
 fn the_worktree_a_caller_names_runs_when_no_git_dir_reaches_the_facts() {
     let fixture_worktrees: ACallerHoldingAStagedEntry =
         a_caller_holding_a_staged_entry("guard-alias-git-dir-absent");
-    let resolution: crate::real_git::ResolutionInputs = inputs(fixture_worktrees.root.as_path());
+    let resolution: crate::invocation::real_git::ResolutionInputs =
+        inputs(fixture_worktrees.root.as_path());
     let the_target_alone: Verdict = verdict(plan_invocation(
         directly(
             &[

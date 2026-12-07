@@ -36,11 +36,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     BusyOwner,
     live_owner_of,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -52,7 +52,7 @@ use crate::single_owner_claim::{
 /// ```ts
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
-use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::testing::test_process_owner::own_group_of_number;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
@@ -121,8 +121,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_origin_full_name;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -143,6 +141,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     complete_with_the_arm,
     the_budget,
     the_checks_pool,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
+    TheHoldersAForceAsksAboutOwned,
+    the_origin_full_name,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
@@ -549,7 +551,7 @@ const THE_HOLD_A_HOLDER_KEEPS: &str = "120";
 ///  the helper in ///  `worktree_clone_forced_removal/blocker_end_tests.rs` says why a read taken at once could name ///  this process's own.
 fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     use std::os::unix::process::CommandExt as _;
-    let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
+    let mount: PathBuf = crate::testing::test_support::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
     let mut command: std::process::Command = std::process::Command::new(UNSHARE);
     command.args(A_NAMESPACE_OF_ITS_OWN);
@@ -632,7 +634,7 @@ fn the_holders_own_mount_namespace(pid: i32) -> String {
             // A link this account may not read is not a namespace of the holder's own.
             .unwrap_or(false);
     };
-    let waited: bool = crate::test_support::wait_until(&differs);
+    let waited: bool = crate::testing::test_support::wait_until(&differs);
     // What: the namespace the holder's link names once the wait is over, or what the link refused with.
     // Why: the assertion names the read that decided it, so a failure says which link answered what.
     //
@@ -818,11 +820,12 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 /// ```
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
-    let ready: PathBuf = crate::test_support::fixture("forced-act-a-task-no-reader-looks-into")
-        .join("it-hid-itself");
+    let ready: PathBuf =
+        crate::testing::test_support::fixture("forced-act-a-task-no-reader-looks-into")
+            .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::test_support::wait_until(&|| return ready.exists()),
+        crate::testing::test_support::wait_until(&|| return ready.exists()),
         "the task this control plants says it hid itself"
     );
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
@@ -911,7 +914,7 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::test_support::finished_within(move || return hidden.wait());
+        crate::testing::test_support::finished_within(move || return hidden.wait());
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
@@ -963,14 +966,16 @@ const THE_BODY_NO_READER_MAY_LOOK_INTO: &str = "worktree_clone_removal_proof_and
 /// const hidden = started({ exactTest: THE_BODY, environment: [[A_TASK_NO_READER_LOOKS_INTO, ready]], ignored: true, stdout: 'ignore', stderr: 'ignore' });
 /// ```
 fn a_task_no_reader_may_look_into(ready: &Path) -> Child {
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: THE_BODY_NO_READER_MAY_LOOK_INTO,
-        environment: &[(A_TASK_NO_READER_LOOKS_INTO, ready.as_os_str())],
-        ignored: true,
-        standard_output: std::process::Stdio::null(),
-        standard_error: std::process::Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: THE_BODY_NO_READER_MAY_LOOK_INTO,
+            environment: &[(A_TASK_NO_READER_LOOKS_INTO, ready.as_os_str())],
+            ignored: true,
+            standard_output: std::process::Stdio::null(),
+            standard_error: std::process::Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// What:
@@ -1106,11 +1111,11 @@ impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
 #[test]
 fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
     let ready: PathBuf =
-        crate::test_support::fixture("forced-act-a-task-no-reader-looks-into-read")
+        crate::testing::test_support::fixture("forced-act-a-task-no-reader-looks-into-read")
             .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::test_support::wait_until(&|| return ready.exists()),
+        crate::testing::test_support::wait_until(&|| return ready.exists()),
         "the task this control plants says it hid itself"
     );
     // What: the planted task's own process folder, which is what every read of it names.
@@ -1189,7 +1194,7 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::test_support::finished_within(move || return hidden.wait());
+        crate::testing::test_support::finished_within(move || return hidden.wait());
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
@@ -1992,7 +1997,8 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
     let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
-    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let number_file: PathBuf =
+        crate::testing::test_support::fixture(name).join("the-held-childs-number");
     let window: TimeoutWindow =
         TimeoutWindow::of_the_constants().expect("this build's three waits are set");
     // What: the pipe the held child waits on, made after the holder started.
@@ -2048,7 +2054,7 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     // ```
     let birth_now: String = format!(
         "{:?}",
-        crate::process_identity::process_birth_identity(i64::from(number))
+        crate::process::process_identity::process_birth_identity(i64::from(number))
     );
     assert!(
         matches!(&owner, Some(busy) if busy.pid == i64::from(number) && busy.forced_act_since.is_some()),
@@ -2342,7 +2348,8 @@ fn a_sentence_that_says_the_act_may_be_running_names_the_lock_two_forces_deleted
     // ```ts
     // const numberFile = join(fixture(name), 'the-held-childs-number');
     // ```
-    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let number_file: PathBuf =
+        crate::testing::test_support::fixture(name).join("the-held-childs-number");
     // What: the three waits this build ships, whose give-up window the planted hold is a multiple of.
     // Why:  a hold sized from a number here would stop holding when the code's own bound moved.
     //
@@ -2461,7 +2468,8 @@ fn a_sentence_that_says_the_act_may_be_running_after_no_act_of_force_names_none(
         name,
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
-    let number_file: PathBuf = crate::test_support::fixture(name).join("the-held-childs-number");
+    let number_file: PathBuf =
+        crate::testing::test_support::fixture(name).join("the-held-childs-number");
     let window: TimeoutWindow =
         TimeoutWindow::of_the_constants().expect("this build's three waits are set");
     let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
@@ -3787,7 +3795,7 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
         // ```ts
         // const noReceipt = runOnRuntime(waitForAnswer(folder, request, deadline));
         // ```
-        let _no_receipt = crate::lazy_runtime::run_on_runtime(
+        let _no_receipt = crate::foundation::lazy_runtime::run_on_runtime(
             crate::worktree_clone_mount_protocol::mount_request_wait::wait_for_answer(
                 &self.folder,
                 &request,
@@ -4017,7 +4025,7 @@ fn the_names_one_reading_has_more_of(
 /// expect(without.atTheFork).toEqual(without.before);
 /// ```
 fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOneArm) {
-    let here: PathBuf = crate::test_support::fixture("the-threads-at-the-hand-over-fork");
+    let here: PathBuf = crate::testing::test_support::fixture("the-threads-at-the-hand-over-fork");
     let reading_without: PathBuf = here.join("without-the-runtime.txt");
     let reading_with: PathBuf = here.join("with-the-runtime.txt");
     let without_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(
@@ -4070,7 +4078,7 @@ fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOn
 /// ```
 #[test]
 fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads",
         || {
@@ -4115,7 +4123,7 @@ fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_thread
 /// ```
 #[test]
 fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_fork_before_the_first_runtime_names_no_thread_the_removal_added",
         || {
@@ -4153,7 +4161,7 @@ fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
 #[ignore = "a measurement for the record, not a control"]
 #[test]
 fn the_threads_at_the_hand_over_fork() {
-    crate::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
         module_path!(),
         "the_threads_at_the_hand_over_fork",
         || {
@@ -4186,12 +4194,12 @@ fn the_threads_at_the_hand_over_fork() {
                 with_the_runtime.at_the_fork.len(),
                 with_the_runtime.at_the_fork
             );
-            let built: Option<crate::lazy_runtime::BuiltFlavor> =
-                crate::lazy_runtime::built_flavor();
+            let built: Option<crate::foundation::lazy_runtime::BuiltFlavor> =
+                crate::foundation::lazy_runtime::built_flavor();
             println!(
                 "the-runtime-this-process-built {}",
                 match built {
-                    Some(flavor) => crate::lazy_runtime::flavor_words(flavor),
+                    Some(flavor) => crate::foundation::lazy_runtime::flavor_words(flavor),
                     None => String::from("no runtime at all"),
                 }
             );

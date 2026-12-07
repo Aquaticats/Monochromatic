@@ -4,7 +4,7 @@
 //! and what the person can do with it.
 
 use super::*;
-use crate::merge_isolation_carry_kept_path::{
+use crate::merge::merge_isolation_carry_kept_path::{
     Holds,
     MergeHolds,
     Staged,

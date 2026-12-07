@@ -15,14 +15,14 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_instance::instance_of;
-use crate::service_journal::{
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal::{
     OPEN_EXTENSION,
     batch_path,
     parse_intent,
     write_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -132,7 +132,7 @@ fn a_reference_that_is_missing_still_drops_the_intent() {
     let landed: CommitRequest = request(&world, "gone", "gone.txt", "gone\n");
     land_with_failed_index(&world, 1, &[landed]);
     let mut intent: Intent = open_intent(&world, 1);
-    intent.reference = crate::ref_name::RefName::from_text("refs/heads/no-such-branch");
+    intent.reference = crate::foundation::ref_name::RefName::from_text("refs/heads/no-such-branch");
     write_intent(world.context.journal.as_path(), &intent).expect("rewritten intent");
     assert_eq!(
         decisions(&recover(&world.context)),

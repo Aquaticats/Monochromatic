@@ -38,26 +38,26 @@
 //! and `held_commit_settle_what_the_move_owes.rs`;
 //! this file holds the settlement that runs them in order.
 
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     Held,
     forget,
     list,
 };
-use crate::held_commit_replay::value_now;
-use crate::held_commit_settle_carrying_the_change::carry;
-use crate::held_commit_settle_the_intent_of_a_batch::{
+use crate::landing::held_commit_replay::value_now;
+use crate::landing::held_commit_settle_carrying_the_change::carry;
+use crate::landing::held_commit_settle_the_intent_of_a_batch::{
     finished_of,
     intent_of,
     landed_below,
 };
-use crate::held_commit_settle_what_stands_in_the_way::readiness;
-use crate::held_commit_settle_what_the_move_owes::{
+use crate::landing::held_commit_settle_what_stands_in_the_way::readiness;
+use crate::landing::held_commit_settle_what_the_move_owes::{
     finish,
     finish_a_moved_branch,
     index_lock_of,
 };
-use crate::service_journal::Intent;
-use crate::transaction_git::GitContext;
+use crate::service::service_journal::Intent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -66,11 +66,11 @@ use std::path::{
 /// What became of one held commit,
 /// and the words the service writes about it:
 /// both live beside the settlement (`held_commit_settle_outcomes.rs`).
-pub use crate::held_commit_settle_outcomes::Settled;
+pub use crate::landing::held_commit_settle_outcomes::Settled;
 
 /// Whether a settlement may remove a reference lock that the judgement proves stale,
 /// which every caller names through this file.
-pub use crate::held_commit_settle_what_stands_in_the_way::Clearing;
+pub use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
 
 /// How many times the settlement reads the branch again when another writer moved it.
 const ATTEMPTS: usize = 3;
@@ -170,7 +170,7 @@ fn context_of(
     held: &Held,
 ) -> GitContext {
     let mut prefix: Vec<std::ffi::OsString> = git.global_prefix.clone();
-    prefix.extend(crate::repository_selection::of_paths(
+    prefix.extend(crate::invocation::repository_selection::of_paths(
         held.git_dir.as_path(),
         held.repository.as_path(),
     ));
@@ -207,10 +207,11 @@ fn one_for(
     };
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
-    let mut lock: Option<crate::service_index_lock::IndexLock> = index_lock_of(held, &intent);
+    let mut lock: Option<crate::landing::service_index_lock::IndexLock> =
+        index_lock_of(held, &intent);
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).
-    crate::service_fault::reach("held-before-a-settlement-decides");
+    crate::service::service_fault::reach("held-before-a-settlement-decides");
     for _attempt in 0..ATTEMPTS {
         let Some(current) = value_now(git, held) else {
             return Settled::Cannot {
@@ -234,8 +235,8 @@ fn one_for(
         if landed_below(git, held, &intent, current.as_str()) {
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
-        let unborn: bool =
-            current.is_empty() && crate::service_protocol::is_zero_object(intent.old.as_str());
+        let unborn: bool = current.is_empty()
+            && crate::service::service_protocol::is_zero_object(intent.old.as_str());
         let (written, commit): (Intent, String) = if current == intent.old || unborn {
             (intent.clone(), intent.new.clone())
         } else {
@@ -244,7 +245,7 @@ fn one_for(
                 Err(settled) => return settled,
             }
         };
-        match crate::held_commit_settle_move::move_the_branch(
+        match crate::landing::held_commit_settle_move::move_the_branch(
             git,
             held,
             &written,

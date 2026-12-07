@@ -23,12 +23,12 @@
 //! await runOrdered({ items, lanes, workers, work: new Convert(), onEvent: new Printer() });
 //! ```
 
-use crate::line_sink::LineSink;
-use crate::scoped_start::{
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::scoped_start::{
     Started,
     start_or_run_with,
 };
-use crate::side_by_side_threads::{
+use crate::foundation::side_by_side_threads::{
     ScopeBody,
     in_thread_scope,
 };

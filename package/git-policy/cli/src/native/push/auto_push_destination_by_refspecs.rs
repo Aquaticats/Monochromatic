@@ -27,20 +27,20 @@ use super::auto_push_destination_settings::{
 };
 /// Import the judgement of the configured refspecs,
 /// and the reading of one refspec.
-use crate::auto_push_refspec_judging::{
+use crate::push::auto_push_refspec_judging::{
     Judged,
     judge,
     parse_refspec,
 };
 /// Import the probe's Git runner and its two faces of one query.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
     run_query,
     run_query_awaiting,
 };
 /// Import the finished answer of a bounded query.
-use crate::bounded_query::QueryOutput;
+use crate::push::bounded_query::QueryOutput;
 
 ///  The one `for-each-ref` question the configured refspecs ask,
 /// for the local refs they can name.
@@ -160,18 +160,20 @@ fn named_by_refspecs_of(
                 &format!(
                     "no `remote.{remote}.push` refspec sends it anywhere, so Git pushes other refs or nothing for it. Add a refspec for it, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote =
-                        crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
-                    quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
+                    operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                        remote.as_bytes()
+                    ),
+                    quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Refused(reason) => skip(
                 branch,
                 &format!(
                     "{reason} Fix `remote.{remote}.push`, or push it with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote =
-                        crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
-                    quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
+                    operand_remote = crate::worktree::shell_quote::operand_after_the_end_of_options(
+                        remote.as_bytes()
+                    ),
+                    quoted_branch = crate::worktree::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Unjudged(text) => skip(

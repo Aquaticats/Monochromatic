@@ -13,7 +13,7 @@
 //! runTransactionGit({ gitPath, cwd, indexPath, objectDirectory, args })
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
@@ -66,8 +66,10 @@ pub fn indexed_request<S: AsRef<OsStr>>(
 ) -> GitRequest {
     let mut request: GitRequest = GitRequest::new(cwd, arguments);
     request.without_prefix = true;
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+        cwd,
+        context.global_prefix.as_slice(),
+    );
     request.index = index.map(Path::to_path_buf);
     request.object_directory = object_directory.map(Path::to_path_buf);
     return request;
@@ -109,7 +111,7 @@ pub fn caller_pathspec_request(
     object_directory: Option<&Path>,
 ) -> GitRequest {
     let mut words: Vec<std::ffi::OsString> =
-        crate::global_arguments_pathspec_modes::pathspec_mode_options(
+        crate::invocation::global_arguments_pathspec_modes::pathspec_mode_options(
             context.global_prefix.as_slice(),
         );
     words.extend(arguments.iter().cloned());

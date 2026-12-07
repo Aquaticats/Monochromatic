@@ -30,8 +30,8 @@ use super::{
     process_resolution_inputs,
     resolve_real_git,
 };
-use crate::real_git_candidate::CandidateKind;
-use crate::test_support::{
+use crate::invocation::real_git_candidate::CandidateKind;
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
@@ -75,7 +75,7 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         // ```ts
         // serviceUnit: undefined
         // ```
-        record_folder: Some(root.join(crate::service_instance::SOCKET_DIRECTORY)),
+        record_folder: Some(root.join(crate::service::service_instance::SOCKET_DIRECTORY)),
     };
 }
 
@@ -114,7 +114,8 @@ fn write_the_record(
             .expect("the record sits in the instance's own folder"),
     )
     .expect("the folder this worktree's service files sit in");
-    crate::real_git_record::write_recorded_git(record.as_path(), git).expect("the record");
+    crate::invocation::real_git_record::write_recorded_git(record.as_path(), git)
+        .expect("the record");
 }
 
 /// What:
@@ -130,9 +131,10 @@ fn write_the_record(
 /// const theRecordOf = (root) => recordFile(join(root, SOCKET_DIRECTORY), instanceOf(join(root, '.git')));
 /// ```
 fn the_record_of(root: &Path) -> PathBuf {
-    let instance: String = crate::service_instance::instance_of(root.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
-    return crate::real_git_record::record_file(folder.as_path(), instance.as_str());
+    let instance: String =
+        crate::service::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+    return crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());
 }
 
 /// A Git that `PATH` does not show,
@@ -185,15 +187,20 @@ fn the_record_beside_the_worktrees_socket_is_the_git_the_fallback_is_given() {
     std::fs::create_dir_all(worktree.join(".git")).expect("a worktree's Git directory");
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
-    let instance: String = crate::service_instance::instance_of(worktree.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
+    let instance: String =
+        crate::service::service_instance::instance_of(worktree.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
-    let record: PathBuf = crate::real_git_record::record_file(folder.as_path(), instance.as_str());
+    let record: PathBuf =
+        crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());
     let mut resolution: ResolutionInputs = only_the_wrapper(root.as_path());
     resolution.record_folder = Some(folder.clone());
     resolution.current_directory = worktree.clone();
-    crate::real_git_record::write_recorded_git(record.as_path(), root.join("beside/git").as_path())
-        .expect("the record is written");
+    crate::invocation::real_git_record::write_recorded_git(
+        record.as_path(),
+        root.join("beside/git").as_path(),
+    )
+    .expect("the record is written");
     let resolved: ResolvedGit = resolve_real_git(&resolution).expect("the record is usable");
     assert_eq!(resolved.path, root.join("beside/git"));
     let notice: String = resolved.notice.expect("a fallback is announced");
@@ -370,7 +377,7 @@ fn process_inputs_name_the_record_folder_below_the_runtime_directory_or_the_home
         }
         return process_resolution_inputs(
             environment.as_slice(),
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
         )
         .expect("process inputs")
         .record_folder;

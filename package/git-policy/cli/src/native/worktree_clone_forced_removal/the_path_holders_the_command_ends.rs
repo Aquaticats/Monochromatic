@@ -63,14 +63,14 @@
 //! made.lines; // [ 'two forces were given, so this removal ended process 4242 (...) …', "forced-removal blocker-ended …" ]
 //! ```
 
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderItCannotEnd,
     TheEndingsItMade,
-};
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
 };
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,

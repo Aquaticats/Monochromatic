@@ -27,7 +27,7 @@ use super::{
     mark_not_removed_line,
     mark_unreadable_line,
 };
-use crate::single_owner_claim::BusyOwner;
+use crate::lock::single_owner_claim::BusyOwner;
 use std::path::PathBuf;
 
 /// A pass that holds the claim,

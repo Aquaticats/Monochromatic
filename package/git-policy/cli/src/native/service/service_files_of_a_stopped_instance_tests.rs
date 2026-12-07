@@ -6,33 +6,34 @@
 //! which an earlier release loaded.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::push_retry::PLAN_DIRECTORY;
-use crate::service_claim_watch::{
+use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::service_commit_looking_for_what_landed::{
+use crate::landing::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     looking_for_what_landed,
 };
-use crate::service_files_of_a_stopped_instance_journal_entries::{
+use crate::push::push_retry::PLAN_DIRECTORY;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::{
     A_LOST_ANSWER_MAY_READ_IT,
     LANDING_RECORD_DIRECTORY,
 };
-use crate::service_instance::{
+use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
     socket_path,
 };
-use crate::service_instance_fixture_test_support::{
+use crate::service::service_instance_fixture_test_support::{
     Machine,
     age_a_journal,
     machine,
     write_a_claim_watch_note,
 };
-use crate::service_journal::{
+use crate::service::service_journal::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,
     DONE_EXTENSION,
@@ -43,17 +44,16 @@ use crate::service_journal::{
     TEMPORARY_EXTENSION,
     intent_text,
 };
-use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
-use crate::service_unit_manager_recorder_test_support::Recorder;
-use crate::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
-use crate::test_support::{
+use crate::service::service_journal_folder_of_an_instance::journal_of;
+use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
+use crate::service::service_unit_manager_recorder_test_support::Recorder;
+use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
 };
-use crate::transaction_git::GitContext;
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::transaction::transaction_git::GitContext;
 use std::time::Duration;
 use std::time::SystemTime;
 
@@ -137,8 +137,11 @@ fn the_sweep_takes_the_note_the_socket_file_and_the_journal_of_a_stopped_instanc
         "the note goes with the units"
     );
     assert!(
-        !crate::service_instance::socket_path(machine.runtime.as_path(), instance.as_str())
-            .exists(),
+        !crate::service::service_instance::socket_path(
+            machine.runtime.as_path(),
+            instance.as_str()
+        )
+        .exists(),
         "the socket file goes with the units"
     );
     assert!(
@@ -371,7 +374,7 @@ fn a_landed_batch(
         seq: 7,
         repository: PathBuf::from("/nowhere/repository"),
         common_dir: PathBuf::from("/nowhere/repository/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: "2".repeat(40),
         new: String::from(commit),
         ids: vec![String::from(request)],
@@ -566,7 +569,8 @@ fn a_finished_record_of_an_earlier_release_is_judged_by_its_modification_time() 
     );
     let long_ago: SystemTime = SystemTime::now()
         .checked_sub(
-            crate::wait_ceilings::A_FINISHED_RECORD_IS_READ.saturating_add(Duration::from_secs(1)),
+            crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ
+                .saturating_add(Duration::from_secs(1)),
         )
         .expect("a fixture time after the epoch");
     set_time(journal.as_path(), long_ago);
@@ -668,15 +672,15 @@ fn the_journal_of_finished_batches_and_the_remembered_repository_goes_with_the_u
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     let remembered: String = String::from("/nowhere/a-repository\n");
     std::fs::write(
-        journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
         remembered.as_bytes(),
     )
     .expect("the repository the service remembered");
     std::fs::write(
         journal.join(format!(
             "{}{}",
-            crate::service_rules_precompile::REMEMBERED_FILE,
-            crate::service_rules_precompile::REMEMBERED_STAGING_ENDING
+            crate::landing::service_rules_precompile::REMEMBERED_FILE,
+            crate::landing::service_rules_precompile::REMEMBERED_STAGING_ENDING
         )),
         remembered.as_bytes(),
     )
@@ -790,7 +794,7 @@ fn a_journal_of_a_batch_that_did_not_land_keeps_the_entries_the_removal_would_di
     machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     std::fs::write(
-        journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
         b"/nowhere/a-repository\n",
     )
     .expect("the repository the service remembered");
@@ -843,12 +847,12 @@ fn the_sweep_clears_a_journal_of_a_removed_worktree_that_no_note_or_socket_names
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::path_bytes_in_records::hex_of_path(gone.as_path())
+            crate::foundation::path_bytes_in_records::hex_of_path(gone.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
     std::fs::write(
-        journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
         b"/nowhere/a-repository\n",
     )
     .expect("the repository the service remembered");
@@ -969,7 +973,7 @@ fn the_journal_goes_once_nothing_of_the_service_is_there() {
     machine.a_killed_services_socket_of(instance.as_str());
     // The note a killed service leaves: its number with another birth identity, in this boot,
     // which is the shape this release writes and the one the sweep proves before it ends anything.
-    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance.as_str(),
     );
@@ -977,7 +981,7 @@ fn the_journal_goes_once_nothing_of_the_service_is_there() {
         note.as_path(),
         format!(
             "1 {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000000")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a killed service's note");
@@ -1058,7 +1062,7 @@ fn the_copy_of_a_batchs_conclusion_state_goes_with_the_journal_of_a_stopped_inst
     std::fs::write(copy.join("shadow/MERGE_MSG"), b"a message\n")
         .expect("a copy of the shadow's state file");
     // The copy was made by a landing that has long ended, so the journal is as old as the records beside it.
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
     assert!(
@@ -1084,12 +1088,12 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where the note goes");
     let git_dir: PathBuf = root.join("worktree/.git");
     let over_runtime: PathBuf = runtime.clone();
     let over_git_dir: PathBuf = git_dir.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return record_worktree(over_runtime.as_path(), instance, over_git_dir.as_path())
             .map_err(|error| return error.to_string());
     });
@@ -1101,8 +1105,8 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
         std::fs::read_to_string(note.as_path()).expect("the note"),
         format!(
             "{}{}\n",
-            crate::path_bytes_in_records::GITDIR_HEX_PREFIX,
-            crate::path_bytes_in_records::hex_of_path(git_dir.as_path())
+            crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX,
+            crate::foundation::path_bytes_in_records::hex_of_path(git_dir.as_path())
         )
     );
     remove(root.as_path());

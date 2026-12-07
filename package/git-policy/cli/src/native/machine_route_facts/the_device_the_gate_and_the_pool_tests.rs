@@ -26,15 +26,15 @@ use super::{
     the_pools_name,
 };
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::CHECKOUT_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts::CHECKOUT_DATASET;
 /// The device's state and the pool's facts.
-use crate::doctor_zfs_route::zfs_checks::{
+use crate::health::doctor_zfs_route::zfs_checks::{
     DeviceFacts,
     DeviceState,
     PoolFacts,
 };
 /// What a pool read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The three names a layout holds.

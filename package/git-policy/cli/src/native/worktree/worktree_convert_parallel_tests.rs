@@ -7,28 +7,28 @@
 //! and the output equals the one-at-a-time output.
 
 use super::*;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::parallel_test_support::{
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_test_support::{
+    PlainPlatform,
+    backdate,
+    make_checkout,
+};
+use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     Rendezvous,
     hold_the_only_place,
     room_for,
 };
-use crate::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    make_checkout,
-};
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     wait_until,
 };
-use crate::worktree_convert::CONVERTING_SUFFIX;
-use crate::worktree_convert_arguments::RISK_NOTICE;
-use crate::worktree_convert_journal::JOURNAL_NAME;
+use crate::worktree::worktree_convert::CONVERTING_SUFFIX;
+use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
+use crate::worktree::worktree_convert_journal::JOURNAL_NAME;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -106,7 +106,7 @@ impl Platform for Watched {
     fn filesystem_facts(
         &self,
         path: &Path,
-    ) -> Result<(crate::fs_kind::FilesystemKind, u64), PrimitiveError> {
+    ) -> Result<(crate::subvolume::fs_kind::FilesystemKind, u64), PrimitiveError> {
         return self.inner.filesystem_facts(path);
     }
     fn is_subvolume_root(
@@ -156,7 +156,9 @@ impl Platform for Watched {
         (self.on_exchange)(first);
         return self.inner.exchange(first, second);
     }
-    fn conversion_environment(&self) -> crate::worktree_clean_content::ConversionEnvironment {
+    fn conversion_environment(
+        &self
+    ) -> crate::worktree::worktree_clean_content::ConversionEnvironment {
         return self.inner.conversion_environment();
     }
 }
@@ -258,7 +260,7 @@ fn is_converting_of(
 /// and a serial run waits there until its patience ends.
 #[test]
 fn worktrees_are_converted_side_by_side() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "worktrees_are_converted_side_by_side",
         || {
@@ -300,7 +302,7 @@ fn worktrees_are_converted_side_by_side() {
 /// and its lines still come first.
 #[test]
 fn the_report_keeps_input_order_whichever_worktree_finishes_first() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_report_keeps_input_order_whichever_worktree_finishes_first",
         || {
@@ -522,7 +524,7 @@ fn busiest_of(
     // The patience bounds only how long a run that never reaches the bound waits before it fails.
     let point: Arc<Rendezvous> = Arc::new(Rendezvous::impatient(
         meeting,
-        crate::parallel_test_support::PATIENCE,
+        crate::testing::parallel_test_support::PATIENCE,
     ));
     let (live, most, at_the_point, leaving) = (
         Arc::clone(&running),
@@ -562,7 +564,7 @@ fn busiest_of(
 /// on a host that may run few threads the overlap reaches that many and no more.
 #[test]
 fn the_budget_of_the_host_bounds_the_overlap() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_of_the_host_bounds_the_overlap",
         || {
@@ -587,7 +589,7 @@ fn the_budget_of_the_host_bounds_the_overlap() {
 /// a host with room for one conversion converts one at a time.
 #[test]
 fn the_free_memory_of_the_host_bounds_the_overlap() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_free_memory_of_the_host_bounds_the_overlap",
         || {
@@ -603,7 +605,7 @@ fn the_free_memory_of_the_host_bounds_the_overlap() {
 /// The person's cap bounds the overlap on a host that allows more.
 #[test]
 fn jobs_caps_the_overlap() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "jobs_caps_the_overlap",
         || {
@@ -858,7 +860,7 @@ fn the_conversions_run_on_the_processs_runtime() {
 /// and a conversion run on a worker of the runtime instead would start at once.
 #[test]
 fn the_conversions_take_places_of_the_processs_bound_on_blocking_jobs() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_conversions_take_places_of_the_processs_bound_on_blocking_jobs",
         || {
@@ -927,20 +929,20 @@ fn the_conversions_take_places_of_the_processs_bound_on_blocking_jobs() {
 /// a run that had looked before it waited could not.
 #[test]
 fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "what_a_run_covers_is_found_after_it_first_waits_rather_than_before",
         || {
             let (parent, root) =
                 checkout_with_worktrees("convert-finds-targets-after-waiting", ONE_CONVERSION);
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
-                crate::parallel_test_support::ONE_PLACE,
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                crate::testing::parallel_test_support::ONE_PLACE,
             );
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::lazy_runtime::spawn_on_runtime(async move {
+            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome =
-                    crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             let _ = waiting.recv();
@@ -975,7 +977,7 @@ fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
             });
             // The run has asked for a place, so whatever it does before its first wait is done by now.
             assert!(
-        crate::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
+        crate::foundation::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
             PATIENCE
         ),
         "the run asked for a place of the process's bound"

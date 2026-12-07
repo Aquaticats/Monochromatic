@@ -72,7 +72,7 @@ fn child_numbers_of(pid: i32) -> Option<Vec<i32>> {
     let mut found: Vec<i32> = Vec::new();
     let mut read_one: bool = false;
     for task in tasks.flatten() {
-        let Ok(text) = crate::plain_file::read_plain_text_at(
+        let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
             task.path().join("children").as_path(),
             CHILDREN_BYTES_AT_MOST,
         ) else {

@@ -13,13 +13,13 @@
 //! await setToHeadPaths(git, gitDir, commitIndex, paths);
 //! ```
 
-use crate::owed_index_entries::{
+use crate::landing::owed_index_entries::{
     Entry,
     head_entries,
     specs_of,
 };
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
@@ -51,14 +51,14 @@ pub(super) fn set_to_head_with(
     }
     let kept: PathBuf = index.with_extension("before-head");
     if let Err(error) = std::fs::copy(index, kept.as_path()) {
-        crate::diagnostic_log::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
+        crate::foundation::diagnostic_log::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
         return Err(FailureCode::Unavailable);
     }
     let restored: Result<(), FailureCode> = set_to_head_unchecked(git, repository, index, paths);
     if restored.is_err()
         && let Err(error) = std::fs::copy(kept.as_path(), index)
     {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "servicePrepare",
             format!("the commit's own index could not be put back after a refused step ({error})")
                 .as_str(),
@@ -93,8 +93,14 @@ pub(super) fn set_to_head_unchecked(
         Ok(output) if output.succeeded() => {}
         _ => return Err(FailureCode::Unavailable),
     }
-    if crate::service_land_follow::reset_entries(git, repository, Some(index), "HEAD", paths)
-        .is_ok()
+    if crate::landing::service_land_follow::reset_entries(
+        git,
+        repository,
+        Some(index),
+        "HEAD",
+        paths,
+    )
+    .is_ok()
     {
         return Ok(());
     }

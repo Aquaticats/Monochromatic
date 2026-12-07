@@ -19,7 +19,7 @@ use super::{
     signal_datagram,
     signal_line,
 };
-use crate::service_timing::LOG_PREFIX;
+use crate::service::service_timing::LOG_PREFIX;
 
 /// The line states the signal and the uptime in whole milliseconds,
 /// ends in a newline,

@@ -37,12 +37,12 @@
 //! const facts = theRoutesAdd(identity, destination, mounts); // null: the ordinary add
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_binding_record::slot_of;
-use crate::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,

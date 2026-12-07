@@ -23,13 +23,13 @@
 //! const back = await drainASnapshotAhead(held, workDir, itemsTaken, handlers);
 //! ```
 
+use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::service_work_handlers_replanning_and_acceptance::{
     WorkHandlers,
     is_acceptable,
 };
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_work_storage_awaited::still_held_awaiting;
-use crate::work_item::{
+use crate::landing::service_work_storage_awaited::still_held_awaiting;
+use crate::landing::work_item::{
     Claimed,
     DONE,
     FAILED,
@@ -75,17 +75,17 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             back = settle(back, work_dir, item, FAILED).await?;
             continue;
         }
-        let verdict: crate::service_work_handlers_and_verdicts::Verdict =
+        let verdict: crate::landing::service_work_handlers_and_verdicts::Verdict =
             handlers.snapshot_ahead_awaiting(&item.item).await;
         let settle_as: Option<&'static str> = match &verdict {
-            crate::service_work_handlers_and_verdicts::Verdict::Done
-            | crate::service_work_handlers_and_verdicts::Verdict::Skipped(_) => Some(DONE),
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Done
+            | crate::landing::service_work_handlers_and_verdicts::Verdict::Skipped(_) => Some(DONE),
             // Only a push answers this, and the upkeep of this kind settles nothing a push said; a record of a snapshot ahead
             //  that landed is the state it asks for.
-            crate::service_work_handlers_and_verdicts::Verdict::Delivered {
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Delivered {
                 ..
             } => Some(DONE),
-            crate::service_work_handlers_and_verdicts::Verdict::Failed(reason) => {
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Failed(reason) => {
                 crate::service_warn!(
                     "the snapshot ahead of {} could not be made: {reason}",
                     item.item.repository.display()
@@ -94,7 +94,7 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             }
             // Only a push answers this, and nothing of this kind's work is a push, so its words are said and the record is
             //  settled as a failed one rather than left to a lease that would ask again for the same reason.
-            crate::service_work_handlers_and_verdicts::Verdict::NoRemoteAtTheAddress {
+            crate::landing::service_work_handlers_and_verdicts::Verdict::NoRemoteAtTheAddress {
                 address,
                 said,
             } => {
@@ -106,7 +106,7 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             }
             // The copy could not be made for a reason that can pass, so nothing is settled: the claim keeps its lease,
             //  and the lease running out queues the record again with one more try.
-            crate::service_work_handlers_and_verdicts::Verdict::Retry(reason) => {
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Retry(reason) => {
                 crate::service_warn!(
                     "the snapshot ahead of {} could not be made yet: {reason}; this is tried again when its claim runs out",
                     item.item.repository.display()
@@ -138,7 +138,7 @@ async fn settle(
     item: Claimed,
     state: &'static str,
 ) -> Option<HeldClaims> {
-    return crate::service_work_storage_awaited::settle_all_awaiting(
+    return crate::landing::service_work_storage_awaited::settle_all_awaiting(
         held,
         work_dir,
         vec![item],

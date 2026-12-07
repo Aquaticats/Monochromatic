@@ -64,32 +64,32 @@ pub use super::push_retry_store_plan_record::{
     PLAN_VERSION,
     StoredPlan,
 };
-/// Import the hash a plan's name is built from,
-/// which the person's own notice record is named by too.
-use crate::auto_push_branch_key::fnv_hex;
 /// Import the blocked job a plan's step runs as,
 /// and the answer it gives.
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_once_awaited_no_longer_than,
 };
 /// Import the reader and writer of a path's bytes in a record,
 /// which is what a directory whose name is not text needs.
-use crate::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records as path_bytes;
 /// Import the storage that makes the directory,
 /// reads a record whole and writes the file whole.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     read_regular_file,
     write_private_file_unsynced,
 };
-/// Import the ceiling the after-commit work's state step is given,
-/// which names the plan among what it covers.
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 /// Import the push item a plan's record holds,
 /// which the controls build their own plans from.
 #[cfg(test)]
-use crate::work_item::WorkItem;
+use crate::landing::work_item::WorkItem;
+/// Import the hash a plan's name is built from,
+/// which the person's own notice record is named by too.
+use crate::push::auto_push_branch_key::fnv_hex;
+/// Import the ceiling the after-commit work's state step is given,
+/// which names the plan among what it covers.
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 /// Import the borrowed and owned path types a plan's directory is named with.
 use std::path::{
     Path,

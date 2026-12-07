@@ -28,8 +28,8 @@ use super::support::{
     run_direct,
     run_wrapped,
 };
-use git_policy_cli::doctor_filesystem::SECTION_MARKER;
-use git_policy_cli::fs_kind::{
+use git_policy_cli::health::doctor_filesystem::SECTION_MARKER;
+use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
@@ -368,7 +368,7 @@ const SECONDS_BEFORE_ANY_CATCH_UP: u64 = 5;
 /// sorted,
 /// read from the folder the writer keeps them in.
 fn records_of(tree: &Path) -> Vec<PathBuf> {
-    let folder: PathBuf = git_policy_cli::lock_holder_records::folder_of(&tree.join(".git"));
+    let folder: PathBuf = git_policy_cli::lock::lock_holder_records::folder_of(&tree.join(".git"));
     let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
         return Vec::new();
     };

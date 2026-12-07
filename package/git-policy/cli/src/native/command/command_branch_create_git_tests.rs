@@ -21,21 +21,21 @@ use super::{
     BranchCreationRegion,
     parse_branch_creation_region,
 };
-use crate::command_branch_table::BRANCH_TABLE;
-use crate::command_checkout_table::{
+use crate::command::command_branch_table::BRANCH_TABLE;
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     SWITCH_TABLE,
 };
-use crate::command_options::OptionError;
-use crate::command_test_cases::{
+use crate::command::command_options::OptionError;
+use crate::command::command_test_cases::{
     across_workers,
     copy_tree,
 };
-use crate::command_test_completion::{
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     fixture,
     git,

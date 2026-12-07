@@ -24,28 +24,28 @@
 //! const { stream, version } = await reach(config, notices, announced, trace, serviceSeen);
 //! ```
 
-use crate::commit_timing::ReachTrace;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::commit::commit_timing::ReachTrace;
+use crate::landing::service_messages::{
+    ClientFailure,
+    starting_notice,
+};
+use crate::landing::service_messages_of_a_start_the_manager_did_not_finish::{
+    ManagerLastWords,
+    RequestedStart,
+};
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     Reached,
     listen,
 };
-use crate::service_client_settings_and_watches::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     CONNECT_PAUSE,
     ClientConfig,
     ManagerAnswer,
     START_NOTICE_GRACE,
 };
-use crate::service_messages::{
-    ClientFailure,
-    starting_notice,
-};
-use crate::service_messages_of_a_start_the_manager_did_not_finish::{
-    ManagerLastWords,
-    RequestedStart,
-};
-use crate::service_protocol::ServiceMessage;
+use crate::service::service_protocol::ServiceMessage;
 use std::io::{
     BufReader,
     Write,
@@ -117,7 +117,7 @@ pub(crate) fn reach(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_client_settings_and_watches::the_scope_of(config);
+        crate::service::service_client_settings_and_watches::the_scope_of(config);
     loop {
         trace.tries += 1;
         // What: One connection try of this wait.
@@ -128,9 +128,9 @@ pub(crate) fn reach(
         // ```ts
         // mark(scope, 'client/try-began');
         // ```
-        crate::service_step_instants::mark(scope, "client/try-began");
+        crate::service::service_step_instants::mark(scope, "client/try-began");
         // The account-aware call of this file's own name for its wait loop: nothing else asks who took the connection.
-        match crate::service_client_listen_and_ask_to_retire::reach(&config.address) {
+        match crate::service::service_client_listen_and_ask_to_retire::reach(&config.address) {
             Reached::Ours(stream) => {
                 connected = true;
                 // What: The connection this try took was accepted by the kernel's socket.
@@ -141,7 +141,7 @@ pub(crate) fn reach(
                 // ```ts
                 // mark(scope, 'client/connected');
                 // ```
-                crate::service_step_instants::mark(scope, "client/connected");
+                crate::service::service_step_instants::mark(scope, "client/connected");
                 let patience: Duration = match (&config.start_watch, service_seen) {
                     (_, true) => config.heartbeat_silence,
                     (Some(watch), false) => watch.every,
@@ -161,7 +161,7 @@ pub(crate) fn reach(
                         // ```ts
                         // mark(scope, 'client/greeted');
                         // ```
-                        crate::service_step_instants::mark(scope, "client/greeted");
+                        crate::service::service_step_instants::mark(scope, "client/greeted");
                         let _widened = reader
                             .get_ref()
                             .set_read_timeout(Some(config.heartbeat_silence));
@@ -183,7 +183,7 @@ pub(crate) fn reach(
                         // ```ts
                         // mark(scope, 'client/no-greeting');
                         // ```
-                        crate::service_step_instants::mark(scope, "client/no-greeting");
+                        crate::service::service_step_instants::mark(scope, "client/no-greeting");
                         trace.refused += 1;
                         refused_here = true;
                     }
@@ -207,7 +207,7 @@ pub(crate) fn reach(
                     // ```ts
                     // mark(scope, 'client/nothing-listening');
                     // ```
-                    crate::service_step_instants::mark(scope, "client/nothing-listening");
+                    crate::service::service_step_instants::mark(scope, "client/nothing-listening");
                     trace.refused += 1;
                     refused_here = true;
                 }
@@ -296,7 +296,7 @@ pub(crate) fn reach(
         // ```
         if !*announced && started.elapsed() >= START_NOTICE_GRACE {
             *announced = true;
-            let address: String = crate::service_server::address_text(&config.address);
+            let address: String = crate::service::service_server::address_text(&config.address);
             let who: String = match (&config.start_watch, last_answer.as_ref()) {
                 (None, _) => String::from("and no service manager can be asked to start it"),
                 (Some(watch), Some(ManagerAnswer::State(state))) => {
@@ -410,7 +410,7 @@ fn nothing_answered(
         };
     }
     return ClientFailure::NothingAnswered {
-        address: crate::service_server::address_text(&config.address),
+        address: crate::service::service_server::address_text(&config.address),
         waited,
     };
 }

@@ -18,8 +18,8 @@
 //! const installed = rewriteAndInstall(bytes, indexMtime, [indexPath, tree, lockPath], options, lockFile);
 //! ```
 
-use crate::subvolume_file_write_steps::write_all_then_sync;
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_file_write_steps::write_all_then_sync;
+use crate::subvolume::subvolume_index::{
     IndexOutcome,
     RewriteContext,
     StatFields,
@@ -28,11 +28,11 @@ use crate::subvolume_index::{
     StoredStat,
     rewrite_index_stat_with,
 };
-use crate::subvolume_index_file_options::{
+use crate::subvolume::subvolume_index_file_options::{
     RefreshOptions,
     RefreshStatus,
 };
-use crate::subvolume_index_file_stat_fields::{
+use crate::subvolume::subvolume_index_file_stat_fields::{
     matches_stored_exactly,
     stat_fields,
 };

@@ -14,12 +14,12 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_journal::OPEN_EXTENSION;
-use crate::test_support::{
+use crate::service::service_journal::OPEN_EXTENSION;
+use crate::testing::test_support::{
     git_text,
     remove,
 };
@@ -123,11 +123,11 @@ fn hold_the_index(
 ) -> (PathBuf, std::process::Child) {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     let script: PathBuf = world.root.join("hold-the-index.sh");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         script.as_path(),
         b"#!/bin/sh\nexec 9>\"$1\"\nwhile [ ! -e \"$2\" ]; do /usr/bin/sleep 0.02; done\nrm -f \"$1\"\n".as_slice(),
     );
-    let holder: std::process::Child = crate::test_support::spawn_owned(
+    let holder: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new(script.as_path())
             .arg(lock.as_path())
             .arg(release),
@@ -172,12 +172,16 @@ fn a_commit_whose_client_is_gone_is_not_made() {
         "the worktree is as it was"
     );
     assert!(
-        !crate::service_journal::batch_path(world.context.journal.as_path(), 1, OPEN_EXTENSION)
-            .exists(),
+        !crate::service::service_journal::batch_path(
+            world.context.journal.as_path(),
+            1,
+            OPEN_EXTENSION
+        )
+        .exists(),
         "no batch is left open"
     );
     assert!(
-        !crate::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
+        !crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
         "a batch that did not land owes nothing"
     );
     remove(world.root.as_path());
@@ -218,12 +222,16 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         "the worktree is as it was"
     );
     assert!(
-        !crate::service_journal::batch_path(world.context.journal.as_path(), 1, OPEN_EXTENSION)
-            .exists(),
+        !crate::service::service_journal::batch_path(
+            world.context.journal.as_path(),
+            1,
+            OPEN_EXTENSION
+        )
+        .exists(),
         "the batch the wait took is given back"
     );
     assert!(
-        !crate::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
+        !crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
         "a batch that did not land owes nothing"
     );
     let _ended = holder.wait();
@@ -286,17 +294,17 @@ fn the_rest_of_a_batch_lands_when_one_of_its_clients_is_gone() {
 ///  and the sweep takes it by age otherwise.
 #[test]
 fn a_batch_whose_client_is_gone_makes_no_commit() {
-    use crate::service_captures::CaptureMemory;
-    use crate::service_reply::Reply;
-    use crate::service_server_land_group::land_group;
-    use crate::service_timing::Arrival;
+    use crate::landing::service_captures::CaptureMemory;
+    use crate::service::service_reply::Reply;
+    use crate::service::service_server_land_group::land_group;
+    use crate::service::service_timing::Arrival;
     let world: World = world("land-group-client-gone");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let asked: CommitRequest = request(&world, "gone", "gone.txt", "gone\n");
     let (reply, messages) = Reply::new();
     // The client is gone: the task that writes its connection ended, so nothing reads what the landing would answer.
     drop(messages);
-    let group: Vec<crate::service_server_queue_types_and_send::Queued> = vec![(
+    let group: Vec<crate::service::service_server_queue_types_and_send::Queued> = vec![(
         Box::new(asked),
         reply,
         Arrival {
@@ -315,10 +323,10 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
         group,
         &mut landed,
         &mut captures,
-        crate::wait_ceilings::WAITING_NOTICE_AFTER,
-        crate::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
+        crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
+        crate::service::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
         &mut handed_back,
-        &crate::service_shadow_draw::DrawnShadows::none_yet(),
+        &crate::service::service_shadow_draw::DrawnShadows::none_yet(),
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),

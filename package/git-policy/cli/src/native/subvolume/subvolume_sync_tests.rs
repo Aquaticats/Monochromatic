@@ -17,13 +17,13 @@
 //! the clone path is the btrfs control's.
 
 use super::*;
-use crate::subvolume_anchor::Anchor;
-use crate::subvolume_sync_attrs::make_fifo;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_anchor::Anchor;
+use crate::subvolume::subvolume_sync_attrs::make_fifo;
+use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

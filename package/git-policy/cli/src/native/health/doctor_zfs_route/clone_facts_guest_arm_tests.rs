@@ -545,7 +545,7 @@ fn stop_the_removal(
         origin_snapshot_guid: recorded.origin_snapshot_guid,
         origin_snapshot_createtxg: recorded.origin_snapshot_createtxg,
         registration_id: Vec::from(slot.as_bytes()),
-        admin: crate::fs_beneath::identity_of(
+        admin: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(registration(fixture, slot)).expect("the registration opens"),
         )
         .expect("the registration's identity")
@@ -598,7 +598,8 @@ fn hold_the_clone(
         .env("PATH", fixture.search_path());
     // The guest has no service manager and this helper is the arm's own, so it
     // is started by the one shape every helper of this crate is started with.
-    return crate::test_support::spawn_owned(&mut command).expect("the guest starts `unshare`");
+    return crate::testing::test_support::spawn_owned(&mut command)
+        .expect("the guest starts `unshare`");
 }
 
 //endregion

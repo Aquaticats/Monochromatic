@@ -18,9 +18,9 @@
 //! ```
 
 use super::*;
-use crate::index_full::FullIndex;
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::index::index_full::FullIndex;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

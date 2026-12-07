@@ -81,7 +81,7 @@ use super::modules_a_library_root_reaches_tests::{
     chain_the_target_reaches,
     read_the_tree,
 };
-use crate::source_scan_tests::declaration::{
+use crate::source_guard::source_scan_tests::declaration::{
     is_test_gate,
     leading_attributes,
 };
@@ -862,7 +862,7 @@ fn carried_names(text: &str) -> Vec<CarriedOfAStatement> {
 /// Why:
 ///  The library root re-exports each of its folders with a glob,
 ///  and a facade may write a path that names a module through one of them
-///  (`crate::the_guarded_commands` for `command::the_guarded_commands`).
+///  (`crate::command::the_guarded_commands` for `command::the_guarded_commands`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

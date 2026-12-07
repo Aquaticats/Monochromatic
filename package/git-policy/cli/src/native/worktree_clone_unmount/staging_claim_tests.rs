@@ -19,8 +19,8 @@ use super::{
     staging_claim_path,
     write_claim,
 };
-use crate::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use std::path::{
     Path,
     PathBuf,

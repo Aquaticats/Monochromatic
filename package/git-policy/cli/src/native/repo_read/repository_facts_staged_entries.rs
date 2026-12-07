@@ -21,13 +21,13 @@
 
 /// The captured-query runner's output type,
 ///  the path of raw Git bytes and its reading.
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     path_from_git_bytes,
 };
 /// The provider whose Git,
 ///  global options and environment answer the two listings.
-use crate::repository_facts_git_provider::GitFacts;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 

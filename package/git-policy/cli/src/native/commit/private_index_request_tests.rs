@@ -1,13 +1,13 @@
 //! Controls for the request that selects a private index.
 
 use super::*;
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 
 /// The request carries the private index and object store,
 /// and drops the invocation's prefix.
 #[test]
 fn the_request_selects_the_private_state() {
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let request: GitRequest = indexed_request(
         &context,
         Path::new("/work"),
@@ -24,7 +24,7 @@ fn the_request_selects_the_private_state() {
 /// Without a private index or object store the request leaves both to Git.
 #[test]
 fn the_request_may_select_neither() {
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let request: GitRequest =
         indexed_request(&context, Path::new("/work"), &["status"], None, None);
     assert_eq!(request.index, None);
@@ -35,7 +35,7 @@ fn the_request_may_select_neither() {
 /// so the reading holds whatever language the person's shell asks for.
 #[test]
 fn the_request_whose_words_are_read_asks_for_english_ones() {
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let request: GitRequest = caller_pathspec_request(
         &context,
         Path::new("/work"),

@@ -15,10 +15,9 @@
 //! for (const stale of claimed.filter(expired)) requeue(stale)
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::private_storage::create_private_directory_all;
-use crate::service_timing::log;
-use crate::work_item::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::work_item::{
     CLAIMED,
     FAILED,
     PENDING,
@@ -32,6 +31,7 @@ use crate::work_item::{
     parse_claim_name,
     state_directory,
 };
+use crate::service::service_timing::log;
 use std::path::{
     Path,
     PathBuf,
@@ -429,7 +429,7 @@ fn recover(
             .is_ok();
         log(format!(
             "the claim {name:?} is not of a kind and a suffix of at most {} characters, so it was {}",
-            crate::work_item_ids_and_names::MAX_ID_SUFFIX_LENGTH,
+            crate::landing::work_item_ids_and_names::MAX_ID_SUFFIX_LENGTH,
             if moved { "moved to failed" } else { "left where it is because moving it failed" }
         )
         .as_str());
@@ -450,10 +450,10 @@ fn recover(
     }
     // A record that cannot be read after it was taken is settled like one that cannot be decoded: leaving it in `recovering`
     //  would have every later pass take it, fail the same way, and keep the service waiting on it for good.
-    //  A named pipe at its name answers as unreadable at once (`crate::plain_file::read_plain_text`), where a plain read would
+    //  A named pipe at its name answers as unreadable at once (`crate::foundation::plain_file::read_plain_text`), where a plain read would
     //  wait for a writer that may never come.
     let failed_folder: PathBuf = state_directory(work_dir, FAILED);
-    let Ok(text) = crate::plain_file::read_plain_text(owned.as_path()) else {
+    let Ok(text) = crate::foundation::plain_file::read_plain_text(owned.as_path()) else {
         // The folder is made first, as the queue's own writer makes it, so a queue whose `failed` folder was removed still
         //  settles the record instead of taking it again every pass.
         return (create_private_directory_all(failed_folder.as_path()).is_ok()

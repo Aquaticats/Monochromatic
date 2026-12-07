@@ -8,8 +8,8 @@
 //! so a stale one says a published commit is held.
 
 use super::*;
-use crate::auto_push_single_flight::PushGit;
-use crate::test_support::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -42,7 +42,7 @@ fn push_git(root: &Path) -> PushGit {
         return (OsString::from(name), OsString::from(value));
     })
     .collect();
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return PushGit {
         real_git: PathBuf::from(REAL_GIT),
         cwd: root.to_path_buf(),

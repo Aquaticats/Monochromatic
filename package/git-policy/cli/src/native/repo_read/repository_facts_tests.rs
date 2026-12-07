@@ -22,24 +22,24 @@ use super::{
     git_facts,
     head_file_exists,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git,
     git_status,
     repository,
     repository_with_tracked_file,
     start_conflicted_merge,
 };
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_sequencer::SequencerState;
-use crate::test_support::{
+use crate::command::rule_add_explicit::StagedSelection;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
     remove,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::{
     OsStr,
     OsString,
@@ -60,7 +60,7 @@ fn facts_in(directories: &[&Path]) -> GitFacts {
     return git_facts(
         Path::new(REAL_GIT),
         prefix.as_slice(),
-        crate::test_support::isolated_overlay().as_slice(),
+        crate::testing::test_support::isolated_overlay().as_slice(),
     );
 }
 

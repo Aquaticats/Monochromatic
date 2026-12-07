@@ -20,37 +20,37 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The person's own work a merge captured,
 /// which says which bytes are the merge's own.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The change one path of a merge makes,
 /// and the worktree path it writes.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };
 /// The records still there,
 /// and whether the merge each names still runs.
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     list_merge_intents,
     parse_merge_intent,
 };
 /// The copies a merge kept,
 /// and the record of each.
-use crate::merge_isolation_kept_copies::{
+use crate::merge::merge_isolation_kept_copies::{
     KeptCopy,
     kept_copies,
 };
 /// The one decision every command makes about a copy.
-use crate::merge_isolation_kept_copies_decisions::settle_kept_copy_awaiting;
+use crate::merge::merge_isolation_kept_copies_decisions::settle_kept_copy_awaiting;
 /// Whether an unfinished merge names one copy.
-use crate::merge_isolation_kept_copies_decisions_evidence::an_unfinished_merge_names_it_of;
+use crate::merge::merge_isolation_kept_copies_decisions_evidence::an_unfinished_merge_names_it_of;
 /// The place a command's recovery runs in.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The private names a take leaves,
 /// which say which merge took a copy.
-use crate::merge_isolation_take_aside_names::{
+use crate::merge::merge_isolation_take_aside_names::{
     Aside,
     asides_of,
     live_merge_keys,
@@ -58,9 +58,9 @@ use crate::merge_isolation_take_aside_names::{
     stale_carry_names_of,
 };
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Whether the process that owns a merge still runs.
-use crate::transaction_owner::OwnerLiveness;
+use crate::transaction::transaction_owner::OwnerLiveness;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -118,7 +118,7 @@ pub(crate) async fn sweep_kept_copies_awaiting<W: Write + ?Sized>(
         // A records folder the pool never read names no copy this command could decide, so it decides none and the next command
         //  meets them.
         Err(refused) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "sweepKeptCopies",
                 format!(
                     "the copies kept beside this worktree's paths could not be read: {refused}"
@@ -210,17 +210,18 @@ pub(crate) fn merges_whose_owner_runs(git_dir: &Path) -> Vec<String> {
     };
     for record in records {
         // A record that is a pipe is no record this command can read, so it names no merge that runs and the
-        //  read answers at once rather than waiting for a writer (`crate::plain_file`).
-        let Ok(bytes) = crate::plain_file::read_plain_file(
+        //  read answers at once rather than waiting for a writer (`crate::foundation::plain_file`).
+        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
             record.as_path(),
-            crate::plain_file::SMALL_FILE_LIMIT,
+            crate::foundation::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };
         let Some(intent) = parse_merge_intent(bytes.as_slice()) else {
             continue;
         };
-        let liveness = crate::merge_isolation_journal::owner_liveness(&intent, record.as_path());
+        let liveness =
+            crate::merge::merge_isolation_journal::owner_liveness(&intent, record.as_path());
         if matches!(liveness, Ok(OwnerLiveness::Alive)) {
             keys.push(merge_key_of_a_record(record.as_path()));
         }
@@ -261,7 +262,7 @@ pub(crate) async fn settle_the_asides_of_a_merge_awaiting<W: Write + ?Sized>(
         // A folder the pool never read names no merge whose copies are its own, so the caller is answered none and the next
         //  command decides them.
         Err(refused) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "settleTheAsidesOfAMerge",
                 format!("the merges whose copies live beside this worktree's paths could not be read: {refused}").as_str(),
             );

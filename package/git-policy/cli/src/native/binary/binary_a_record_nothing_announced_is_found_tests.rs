@@ -38,11 +38,10 @@ use super::support::{
     start_fixture_service,
     ticks_per_second,
 };
-use git_policy_cli::service_claim_watch::LOOK_AGAIN_AFTER;
-use git_policy_cli::service_fault::AFTER_PROMOTE;
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
+use git_policy_cli::landing::work_item::{
     DONE,
     FAILED,
     PENDING,
@@ -50,6 +49,7 @@ use git_policy_cli::work_item::{
     enqueue,
     state_directory,
 };
+use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -161,8 +161,8 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     );
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
-    let instance: String = git_policy_cli::service_instance::instance_of(real.as_path());
-    git_policy_cli::service_units_of_removed_worktrees::record_worktree(
+    let instance: String = git_policy_cli::service::service_instance::instance_of(real.as_path());
+    git_policy_cli::service::service_units_of_removed_worktrees::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),
         real.as_path(),
@@ -265,7 +265,10 @@ fn commit_and_die_after_promote(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    command.env(git_policy_cli::service_fault::FAULT_VARIABLE, AFTER_PROMOTE);
+    command.env(
+        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        AFTER_PROMOTE,
+    );
     let output: Output = command.output().expect("the wrapped commit runs");
     assert!(
         !output.status.success(),
@@ -389,7 +392,7 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
             branch_ref: String::from("refs/heads/main"),
             oid: tip.clone(),
             parent: parent.clone(),
-            created: git_policy_cli::iso_time::now_iso(),
+            created: git_policy_cli::foundation::iso_time::now_iso(),
             tries: 0,
             transport: false,
         };

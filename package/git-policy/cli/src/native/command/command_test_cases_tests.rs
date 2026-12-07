@@ -1,7 +1,7 @@
 //! Controls for the per-case copies and the worker runner.
 
 use super::*;
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };

@@ -18,7 +18,7 @@
 
 /// The journal's own shape,
 /// record and removal.
-use crate::direct_fix_install_journal::{
+use crate::policy::direct_fix_install_journal::{
     JOURNAL_PREFIX,
     content_of,
     read_record,
@@ -26,9 +26,9 @@ use crate::direct_fix_install_journal::{
 };
 /// The permission bits,
 ///  owner and extended attributes a journal's record names.
-use crate::direct_fix_install_writes::Kept;
+use crate::policy::direct_fix_install_writes::Kept;
 /// The proof that the process which wrote a record still runs.
-use crate::worktree_copy_owner::token_owner_is_dead;
+use crate::worktree_copying::worktree_copy_owner::token_owner_is_dead;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -143,7 +143,7 @@ pub(crate) fn reap_interrupted_installs(
             gid: record.gid,
             attributes: record.attributes.clone(),
         };
-        match crate::direct_fix_install_judging::holds_digest(
+        match crate::policy::direct_fix_install_judging::holds_digest(
             content.as_path(),
             record.replacement.as_str(),
             &recorded,

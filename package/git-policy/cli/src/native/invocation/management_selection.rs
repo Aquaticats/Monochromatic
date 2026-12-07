@@ -17,14 +17,14 @@
 //! ```
 
 /// Import the refusal's error type.
-use crate::config_error::ConfigError;
+use crate::config::config_error::ConfigError;
 /// Import the severities in effect.
-use crate::config_schema::{
+use crate::config::config_schema::{
     PolicyConfig,
     PolicySetting,
 };
 /// Import the registry rows and the severity spellings.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
@@ -34,7 +34,7 @@ use crate::policy_registry::{
     severity_name,
 };
 /// Import the lifecycle points and which policy runs at which.
-use crate::policy_trigger::{
+use crate::policy::policy_trigger::{
     Trigger,
     policy_runs_on,
 };

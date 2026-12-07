@@ -39,13 +39,19 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::service_client::{
+use git_policy_cli::landing::service_messages::{
+    ClientFailure,
+    Platform,
+    STARTING_NOTICE,
+    UPDATING_NOTICE,
+};
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
     Submitted,
     submit,
 };
-use git_policy_cli::service_fault::{
+use git_policy_cli::service::service_fault::{
     FAULT_POINTS,
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
@@ -53,22 +59,16 @@ use git_policy_cli::service_fault::{
     PRESTAGE_STAGED,
     PRESTAGE_START,
 };
-use git_policy_cli::service_instance::{
+use git_policy_cli::service::service_instance::{
     instance_of,
     socket_path,
 };
-use git_policy_cli::service_journal::{
+use git_policy_cli::service::service_journal::{
     DONE_EXTENSION,
     DONE_RETAINED,
     landed_commits,
 };
-use git_policy_cli::service_messages::{
-    ClientFailure,
-    Platform,
-    STARTING_NOTICE,
-    UPDATING_NOTICE,
-};
-use git_policy_cli::service_protocol::{
+use git_policy_cli::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -80,8 +80,8 @@ use git_policy_cli::service_protocol::{
     encode_retire,
     encode_service,
 };
-use git_policy_cli::service_server::Bind;
-use git_policy_cli::service_units_of_removed_worktrees::record_worktree;
+use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::service_units_of_removed_worktrees::record_worktree;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,
@@ -269,7 +269,7 @@ fn ended_at_fault(
 /// which is how it is judged by its modification time.
 fn age_past_a_client_s_life(path: &Path) {
     let past: Duration =
-        git_policy_cli::wait_ceilings::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
+        git_policy_cli::service::wait_ceilings::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
     let when: std::time::SystemTime = std::time::SystemTime::now()
         .checked_sub(past)
         .expect("a fixture time after the epoch");
@@ -287,10 +287,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }
@@ -339,7 +339,7 @@ fn request(
         repository: repo.to_path_buf(),
         common_dir: repo.join(".git"),
         git_dir: repo.join(".git"),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: query(fixture, repo, &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(path),
@@ -816,7 +816,8 @@ fn leave_a_batch_open(
         })
         .collect();
     assert_eq!(finished.len(), 1, "one landed batch");
-    let open: PathBuf = finished[0].with_extension(git_policy_cli::service_journal::OPEN_EXTENSION);
+    let open: PathBuf =
+        finished[0].with_extension(git_policy_cli::service::service_journal::OPEN_EXTENSION);
     std::fs::rename(&finished[0], &open).expect("reopen the batch");
     return (open, finished[0].clone());
 }
@@ -967,13 +968,13 @@ fn the_settle_command_names_a_batch_it_could_not_examine_and_exits_nonzero() {
         earlier.as_path(),
         "unanswered",
     );
-    let mut intent = git_policy_cli::service_journal::parse_intent(
+    let mut intent = git_policy_cli::service::service_journal::parse_intent(
         std::fs::read_to_string(&open).expect("read").as_str(),
     )
     .expect("parse");
     intent.seq += 1;
     intent.repository = fixture.root.join("repository-that-is-not-there");
-    git_policy_cli::service_journal::write_intent(earlier.as_path(), &intent)
+    git_policy_cli::service::service_journal::write_intent(earlier.as_path(), &intent)
         .expect("an intent whose repository is gone");
     let unavailable: PathBuf = earlier.join(format!("{}.intent", intent.seq));
     let settled = run_settle_past_a_refusal(&fixture, &repo);
@@ -1284,8 +1285,9 @@ fn the_settle_command_is_not_held_by_a_program_whose_relative_journal_folder_is_
     let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(settled.stderr.as_slice()).into_owned();
     drop(unrelated.stdin.take());
-    let _ended =
-        git_policy_cli::child_waited_for_within_a_ceiling::wait_within(unrelated, PATIENCE);
+    let _ended = git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+        unrelated, PATIENCE,
+    );
     assert_eq!(settled.code, Some(0), "{stdout}{stderr}");
     assert!(
         stdout.contains("finished batch 1"),
@@ -1687,7 +1689,7 @@ fn hostile_input_is_refused_and_the_service_keeps_serving() {
     wait_until_reachable(name.as_str());
     let hostile_lines: Vec<String> = vec![
         String::from("not json at all"),
-        "x".repeat(git_policy_cli::service_protocol::MAX_LINE_BYTES + 10),
+        "x".repeat(git_policy_cli::service::service_protocol::MAX_LINE_BYTES + 10),
         encode_client(&ClientMessage::Commit(Box::new({
             let mut escaping: CommitRequest = request(&fixture, &repo, "evil-1", "e.txt", "e\n");
             escaping.changes[0].path = PathBuf::from("../outside.txt");
@@ -1761,8 +1763,8 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
         submit_quietly(&nobody, &sent),
         Err(ClientFailure::DidNotStart {
             unit: None,
-            answer: git_policy_cli::service_messages::ManagerLastWords::Silent,
-            asked: git_policy_cli::service_messages::RequestedStart::Nothing,
+            answer: git_policy_cli::landing::service_messages::ManagerLastWords::Silent,
+            asked: git_policy_cli::landing::service_messages::RequestedStart::Nothing,
         }),
         "nothing listens and no manager can be asked, so nothing was told about the commit"
     );
@@ -1969,7 +1971,9 @@ fn a_service_that_ignores_changed_path_bytes_is_retired_and_never_given_a_commit
                 stream.set_nonblocking(false).expect("blocking");
                 let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                     version: PROTOCOL_BEFORE_CHANGED_PATH_BYTES,
-                    release: Some(String::from(git_policy_cli::service_protocol::RELEASE)),
+                    release: Some(String::from(
+                        git_policy_cli::service::service_protocol::RELEASE,
+                    )),
                 });
                 greeting.push('\n');
                 let _sent = (&stream).write_all(greeting.as_bytes());
@@ -2039,7 +2043,9 @@ fn a_newer_service_leaves_the_user_a_plain_instruction() {
         if let Ok((stream, _)) = future.accept() {
             let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                 version: PROTOCOL_VERSION + 1,
-                release: Some(String::from(git_policy_cli::service_protocol::RELEASE)),
+                release: Some(String::from(
+                    git_policy_cli::service::service_protocol::RELEASE,
+                )),
             });
             greeting.push('\n');
             let _sent = (&stream).write_all(greeting.as_bytes());
@@ -2187,7 +2193,7 @@ fn a_landing_waits_for_the_index_lock_before_the_branch_moves() {
             .flatten()
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
-                    return extension == git_policy_cli::service_journal::OPEN_EXTENSION;
+                    return extension == git_policy_cli::service::service_journal::OPEN_EXTENSION;
                 });
             })
             .count();

@@ -16,7 +16,7 @@
 //! const gone = !couldBeAWorktree(source) ? 'the worktree it copies from, ..., is no longer a worktree of this repository' : undefined;
 //! ```
 
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 use std::path::Path;
 
 /// What:

@@ -22,21 +22,21 @@
 //! type Answer = { stdout: Uint8Array; stderr: Uint8Array; code: number };
 //! ```
 
-use crate::index_cache_tree::CacheTree;
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_index::{
+use crate::index::index_cache_tree::CacheTree;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_index::{
     INTENT_TO_ADD,
     IndexEntry,
     ParsedIndex,
     parse_index_with_tree,
 };
-use crate::repo_read_layout::RepoLayout;
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_layout::RepoLayout;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     parse_commit,
 };
@@ -192,8 +192,11 @@ impl Context {
 
     /// The index entries and the cache-tree extension.
     pub(crate) fn index_with_tree(&self) -> Option<ParsedIndex> {
-        let bytes: Vec<u8> =
-            crate::private_storage::read_regular_file(self.index_path.as_path(), 1 << 30).ok()?;
+        let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+            self.index_path.as_path(),
+            1 << 30,
+        )
+        .ok()?;
         return parse_index_with_tree(bytes.as_slice(), self.layout.object_format);
     }
 

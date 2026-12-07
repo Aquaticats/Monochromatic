@@ -28,7 +28,7 @@
 //! ```
 
 use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;

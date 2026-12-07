@@ -286,11 +286,12 @@ fn an_exclude_that_does_not_compile_stops_only_markdown_work() {
     let repo: PathBuf = lfs_repository(&fixture, "[\"warn\", { \"exclude\": [\"a\\\\\"] }]");
     std::fs::write(repo.join("a.md"), RELATIVE).expect("markdown");
     std::fs::write(repo.join("b.txt"), b"text\n").expect("text");
-    let reason: String = git_policy_cli::markdown_exclude::compile_exclude(&[String::from("a\\")])
-        .map(|_| {
-            return String::new();
-        })
-        .expect_err("the pattern does not compile");
+    let reason: String =
+        git_policy_cli::markdown::markdown_exclude::compile_exclude(&[String::from("a\\")])
+            .map(|_| {
+                return String::new();
+            })
+            .expect_err("the pattern does not compile");
     let stopped: Observed = run_with(&fixture, &path, &repo, &["add", "--", "a.md"]);
     assert_eq!(
         (
@@ -387,7 +388,7 @@ fn a_markdown_commit_is_checked_in_process_with_no_linter_on_the_path() {
         stderr.contains(
             format!(
                 "markdown/autofix/{}",
-                git_policy_cli::policy_markdown::MARKDOWN_VIOLATION_CODE
+                git_policy_cli::markdown::policy_markdown::MARKDOWN_VIOLATION_CODE
             )
             .as_str()
         ),

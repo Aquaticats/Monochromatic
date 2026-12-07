@@ -36,45 +36,45 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::current_step_record::CurrentStepRecord;
-use git_policy_cli::transaction_git::GitContext;
-use git_policy_cli::worktree_add_binding::{
+use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
+use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::worktree::worktree_add_binding::{
     bind_registration,
     path_identity,
 };
-use git_policy_cli::worktree_copy_ceiling::CopyCeiling;
-use git_policy_cli::worktree_copy_journal::{
+use git_policy_cli::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     journal_root,
 };
-use git_policy_cli::worktree_copy_journal_encoding_and_validation::{
+use git_policy_cli::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     JournalRefusal,
     parse_journal_reading,
 };
-use git_policy_cli::worktree_copy_owner::CopyOwner;
-use git_policy_cli::worktree_copy_selection::CopySelection;
-use git_policy_cli::worktree_copy_stage::{
+use git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner;
+use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
+use git_policy_cli::worktree_copying::worktree_copy_stage::{
     StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
     stage_ignored_snapshot_for,
 };
-use git_policy_cli::worktree_copy_stage_binding::{
+use git_policy_cli::worktree_copying::worktree_copy_stage_binding::{
     BindingFile,
     STAGE_BINDING_NAME,
     stage_binding_reading,
 };
-use git_policy_cli::worktree_copy_stage_claim::claim_stage_for_add_as;
-use git_policy_cli::worktree_copy_stage_claim_record::{
+use git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use git_policy_cli::worktree_copying::worktree_copy_stage_claim_record::{
     ClaimFile,
     claim_file_reading,
 };
-use git_policy_cli::worktree_copy_unfilled_record::{
+use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::{
     decode_unfilled,
     remember_unfilled,
     unfilled_path_of,
 };
-use git_policy_cli::worktree_copy_unreadable_records::{
+use git_policy_cli::worktree_copying::worktree_copy_unreadable_records::{
     UNREADABLE_FOLDER,
     unreadable_record_names,
 };
@@ -490,8 +490,10 @@ fn an_unreadable_unfilled_record_never_stops_a_command() {
     let identity = path_identity(one.as_path()).expect("the worktree's identity");
     let owner: CopyOwner = dead_copy_owner();
     let _root: PathBuf =
-        git_policy_cli::worktree_copy_journal::ensure_journal_root(common.as_path())
-            .expect("the records folder of this repository");
+        git_policy_cli::worktree_copying::worktree_copy_journal::ensure_journal_root(
+            common.as_path(),
+        )
+        .expect("the records folder of this repository");
     let journal: PathBuf = journal_root(common.as_path()).join("8f14e45f.unread.json");
     let path: PathBuf = unfilled_path_of(journal.as_path());
     let whole: Vec<u8> = {

@@ -4,7 +4,7 @@
 
 use super::*;
 
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
@@ -58,7 +58,7 @@ fn request(root: &std::path::Path) -> (PathBuf, Vec<(OsString, OsString)>, Vec<O
             root.join("state").into_os_string(),
         ),
         (
-            OsString::from(crate::bounded_push::PUSH_DEADLINE_VARIABLE),
+            OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
             OsString::from(STALL_SECONDS),
         ),
     ];

@@ -129,15 +129,15 @@ fn the_words_are_bounded_and_the_rest_counted() {
 fn a_word_with_a_quote_cannot_break_the_record() {
     let arguments: Vec<OsString> = vec![OsString::from("log"), OsString::from("--format=%H\"%n\\")];
     let words: String = named_arguments(arguments.as_slice());
-    let figure: crate::transaction_step_durations::StepFigure =
-        crate::transaction_step_durations::StepFigure {
+    let figure: crate::transaction::transaction_step_durations::StepFigure =
+        crate::transaction::transaction_step_durations::StepFigure {
             name: String::from("git log"),
             arguments: Some(words),
             offset_ms: 1,
             duration_ms: 1500,
         };
     assert_eq!(
-        crate::transaction_step_durations::steps_json(&[figure]),
+        crate::transaction::transaction_step_durations::steps_json(&[figure]),
         "[{\"name\":\"git log\",\"arguments\":\"log --format=%H\\\"%n\\\\\",\"offsetMs\":1,\"durationMs\":1500}]"
     );
 }

@@ -12,7 +12,7 @@
 
 /// The hint that follows an engine failure line,
 /// and the field a line carries it in.
-use crate::invocation_config::{
+use crate::config::invocation_config::{
     engine_failure_hint,
     push_hint_field,
 };

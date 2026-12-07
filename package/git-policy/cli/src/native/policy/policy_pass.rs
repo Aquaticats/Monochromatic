@@ -29,28 +29,28 @@
 /// ```ts
 /// import { runPolicyStage } from './policy_engine.ts';
 /// ```
-use crate::guarded_forwarded_command::GuardedForwarded;
-use crate::policy_checks::{
+use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::policy::policy_checks::{
     ShippedChecks,
     guarded_forwarded,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     StageResult,
     run_policy_stage,
 };
-use crate::policy_events::PolicyEvent;
-use crate::policy_registry::{
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
 };
-use crate::policy_transforms::{
+use crate::policy::policy_transforms::{
     TransformResult,
     apply_fixed_transforms,
 };
-use crate::policy_trigger::Trigger;
-use crate::repository_facts::RepositoryFacts;
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

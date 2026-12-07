@@ -129,13 +129,13 @@ fn samples() -> Vec<ClientFailure> {
             took_nothing: false,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::Made,
+            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::NotMade,
+            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::service_messages::WhatTheBranchShows::Unread,
+            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
         },
         ClientFailure::StepTooSlow,
         ClientFailure::StillWithService {
@@ -182,12 +182,14 @@ fn samples() -> Vec<ClientFailure> {
         // ```
         ClientFailure::Unavailable {
             built: None,
-            cause: Some(crate::service_busy::the_record_that_could_not_be_written(
-                std::path::Path::new(
-                    "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy",
+            cause: Some(
+                crate::service::service_busy::the_record_that_could_not_be_written(
+                    std::path::Path::new(
+                        "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy",
+                    ),
+                    &std::io::Error::from_raw_os_error(libc::ENOSPC),
                 ),
-                &std::io::Error::from_raw_os_error(libc::ENOSPC),
-            )),
+            ),
         },
         ClientFailure::ProgramMissing(String::from(
             "/opt/monochromatic-git-policy-cli/cli-git-service",
@@ -598,7 +600,8 @@ fn messages_quote_their_constants_and_facts() {
     // What: The failure that a program other than this release answers names the link whose pointing decides it.
     // Why:  A link that cannot be pointed is what keeps that program being started, and a person can only look at it by name.
     assert!(
-        render(&ClientFailure::OtherRelease).contains(crate::service_instance::PROGRAM_LINK),
+        render(&ClientFailure::OtherRelease)
+            .contains(crate::service::service_instance::PROGRAM_LINK),
         "the ending names the link: {}",
         render(&ClientFailure::OtherRelease)
     );
@@ -1029,7 +1032,7 @@ fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
         LOG_COMMAND,
         format!(
             "journalctl --identifier={}",
-            crate::journald_native::IDENTIFIER
+            crate::service::journald_native::IDENTIFIER
         ),
         "the command reads the lines the service stamps with its own identifier"
     );

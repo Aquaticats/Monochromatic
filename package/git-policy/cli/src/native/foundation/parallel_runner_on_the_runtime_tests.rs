@@ -8,14 +8,14 @@
 //! and a lane set that leaves an item out is refused.
 
 use super::*;
-use crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
-use crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
-use crate::parallel_runner::Event;
-use crate::parallel_test_support::{
+use crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
+use crate::foundation::parallel_runner::Event;
+use crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
+use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
+use crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -285,7 +285,7 @@ impl OrderedEvents<u64> for CountEnds {
 /// one place means one item at a time and a run as long as the items one after another.
 #[test]
 fn the_process_bound_holds_the_items_to_one_at_a_time() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_process_bound_holds_the_items_to_one_at_a_time",
         || {

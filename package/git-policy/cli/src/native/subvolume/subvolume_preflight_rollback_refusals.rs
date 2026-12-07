@@ -16,9 +16,9 @@
 //! const refusals = removeOldRefusals(layout, journal);
 //! ```
 
-use crate::subvolume_journal::Journal;
-use crate::subvolume_preflight_paths::Layout;
-use crate::subvolume_preflight_refusal::{
+use crate::subvolume::subvolume_journal::Journal;
+use crate::subvolume::subvolume_preflight_paths::Layout;
+use crate::subvolume::subvolume_preflight_refusal::{
     Refusal,
     refuse,
 };

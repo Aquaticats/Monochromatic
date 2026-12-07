@@ -22,7 +22,7 @@
 // The fixture starts real Git and reads its lock files, which only Unix children offer here.
 #![cfg(unix)]
 
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,

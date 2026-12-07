@@ -85,9 +85,9 @@ fn a_member_that_never_leaves_uninterruptible_sleep_is_forced_at_the_ceiling() {
 fn the_real_ceiling_is_three_times_the_worst_delay_and_lies_past_the_grace() {
     assert_eq!(
         STOP_CEILING,
-        crate::worst_delay_seen_on_this_host::LONGEST_DELAY_SEEN * 3
+        crate::foundation::worst_delay_seen_on_this_host::LONGEST_DELAY_SEEN * 3
     );
-    assert!(STOP_CEILING > crate::bounded_push::STOP_GRACE);
+    assert!(STOP_CEILING > crate::push::bounded_push::STOP_GRACE);
 }
 
 /// The real state of this test's own process is not uninterruptible sleep while it runs the check,
@@ -96,13 +96,13 @@ fn the_real_ceiling_is_three_times_the_worst_delay_and_lies_past_the_grace() {
 #[test]
 fn the_state_look_reads_a_real_process_and_refuses_a_gone_one() {
     let me: TreeMember =
-        crate::process_tree::member_of(i32::try_from(std::process::id()).expect("pid"))
+        crate::process::process_tree::member_of(i32::try_from(std::process::id()).expect("pid"))
             .expect("this process");
     assert!(
         !in_uninterruptible_sleep(&me),
         "a process running this check is not in uninterruptible sleep"
     );
-    assert!(crate::process_tree::state_letter_of(&me).is_some());
+    assert!(crate::process::process_tree::state_letter_of(&me).is_some());
     assert!(!in_uninterruptible_sleep(&TreeMember {
         pid: i32::MAX,
         started: 0

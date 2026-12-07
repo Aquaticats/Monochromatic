@@ -5,36 +5,36 @@
 //! both histories reach the remote and the active worktree stays byte-identical.
 
 use super::*;
-use crate::auto_push::{
+use crate::merge::merge_second_pass::GitRunner;
+use crate::merge::merge_second_pass::tests::await_it;
+use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,
     PUSH_FAILED_NOTE,
 };
-use crate::auto_push_awaiting::push_once;
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_awaiting::push_once;
+use crate::push::auto_push_reconcile_basics_and_limits::{
     fetch_remote_tip,
     fetch_remote_tip_awaiting,
     is_ancestor,
     is_ancestor_awaiting,
 };
-use crate::auto_push_reconcile_branch_advance::status_differs;
-use crate::auto_push_reconcile_merge_commit::PushRunner;
-use crate::auto_push_reconcile_merge_commit::{
+use crate::push::auto_push_reconcile_branch_advance::status_differs;
+use crate::push::auto_push_reconcile_merge_commit::PushRunner;
+use crate::push::auto_push_reconcile_merge_commit::{
     common_dir_of,
     common_dir_of_awaiting,
     signs_commits,
     signs_commits_awaiting,
 };
-use crate::auto_push_single_flight::PushGit;
-use crate::merge_second_pass::GitRunner;
-use crate::merge_second_pass::tests::await_it;
-use crate::test_support::{
+use crate::push::auto_push_single_flight::PushGit;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -65,7 +65,7 @@ struct SwitchThenMove {
     local: PathBuf,
 }
 
-impl crate::auto_push_reconcile_branch_advance::BranchMove for SwitchThenMove {
+impl crate::push::auto_push_reconcile_branch_advance::BranchMove for SwitchThenMove {
     fn move_branch<'a>(
         &'a self,
         git_ref: &'a PushGit,
@@ -81,7 +81,7 @@ impl crate::auto_push_reconcile_branch_advance::BranchMove for SwitchThenMove {
     > {
         return Box::pin(async move {
             git(&self.local, &["switch", "--quiet", "topic"]);
-            return crate::auto_push_reconcile_branch_advance::move_the_named_branch(
+            return crate::push::auto_push_reconcile_branch_advance::move_the_named_branch(
                 git_ref, branch_ref, local, merge_oid,
             )
             .await;
@@ -121,7 +121,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -1026,7 +1026,7 @@ fn a_merge_driver_that_keeps_working_is_stopped_at_the_merge_ceiling() {
     let main: String = text_of(&s.local, &["rev-parse", "origin/main"]);
     let mut git_under_test: PushGit = push_git(&s.local);
     git_under_test.environment.push((
-        OsString::from(crate::push_deadline_and_patience_settings::MERGE_CEILING_VARIABLE),
+        OsString::from(crate::push::push_deadline_and_patience_settings::MERGE_CEILING_VARIABLE),
         OsString::from("2"),
     ));
     let started: std::time::Instant = std::time::Instant::now();
@@ -1105,7 +1105,7 @@ fn a_merge_driver_that_never_returns_stops_the_reconcile_merge() {
     let main: String = text_of(&s.local, &["rev-parse", "origin/main"]);
     let mut git_under_test: PushGit = push_git(&s.local);
     git_under_test.environment.push((
-        OsString::from(crate::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let started: std::time::Instant = std::time::Instant::now();
@@ -1148,7 +1148,7 @@ fn a_merge_driver_that_never_returns_stops_the_reconcile_merge() {
 ///  let the file be word-merged and published.
 #[test]
 fn a_rule_the_remote_introduces_keeps_the_reconcile_merge_from_merging_the_file() {
-    use crate::merge_second_pass::tests::corpus;
+    use crate::merge::merge_second_pass::tests::corpus;
     let s = scenario("ar-introduced-rule");
     std::fs::write(s.local.join("data.txt"), corpus("md1b", "base")).expect("the base file");
     git(&s.local, &["add", "--", "data.txt"]);
@@ -1393,7 +1393,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     ) {
         return;
     }
-    use crate::merge_isolation_journal::{
+    use crate::merge::merge_isolation_journal::{
         MERGE_INTENT_DIRECTORY,
         list_merge_intents,
     };
@@ -1426,12 +1426,12 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     let mut watching: PushGit = push_git(repo.as_path());
     watching.real_git = shim;
     let _moved: () = await_it(
-        crate::auto_push_reconcile_branch_advance::fast_forward_recorded(
+        crate::push::auto_push_reconcile_branch_advance::fast_forward_recorded(
             &watching,
             "refs/heads/main",
             old.as_str(),
             target.as_str(),
-            &crate::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
         ),
     )
     .expect("git")
@@ -2436,7 +2436,7 @@ fn a_word_merged_answer_bigger_than_the_push_output_cap_is_published() {
     let s = scenario("ar-word-large");
     // The answer holds the shared text around the one conflict, so shared text past the cap makes the answer larger than
     // the cap; the margin is the region, the marker lines and the text the push reports around them.
-    let shared: usize = usize::try_from(crate::bounded_push::MAX_PUSH_OUTPUT)
+    let shared: usize = usize::try_from(crate::push::bounded_push::MAX_PUSH_OUTPUT)
         .expect("the cap is a size")
         + 512 * 1024;
     let mut base: String = String::new();
@@ -2447,7 +2447,7 @@ fn a_word_merged_answer_bigger_than_the_push_output_cap_is_published() {
     base.push_str(tail);
     assert!(
         u64::try_from(base.len()).expect("the fixture's size")
-            < crate::merge_second_pass::LARGEST_STAGE_BYTES,
+            < crate::merge::merge_second_pass::LARGEST_STAGE_BYTES,
         "the fixture is a stage the pass takes"
     );
     let both: &str = base.strip_suffix(tail).expect("the tail is there");
@@ -2706,7 +2706,7 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
     let s = scenario("ar-no-quiet");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let (context, log) = crate::recording_git::recording_context(s.root.as_path());
+    let (context, log) = crate::testing::recording_git::recording_context(s.root.as_path());
     let mut git = push_git(&s.local);
     git.real_git = context.real_git.clone();
     let mut err: Vec<u8> = Vec::new();
@@ -2718,7 +2718,7 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
         "{}",
         String::from_utf8_lossy(&err)
     );
-    let starts: Vec<String> = crate::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path());
     let named = |word: &str| -> usize {
         return starts
             .iter()
@@ -2748,7 +2748,7 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
         "one update of the branch, named: {starts:?}"
     );
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -2764,7 +2764,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
     let s = scenario("ar-words");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let (result, err) = run(&s, &landed);
         assert_eq!(
             (result.outcome, result.exit_code),
@@ -2772,7 +2772,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
             "{err}"
         );
     });
-    let said = |command: &str| -> Vec<&crate::service_timing::capture::Captured> {
+    let said = |command: &str| -> Vec<&crate::service::service_timing::capture::Captured> {
         return entries
             .iter()
             .filter(|entry| {
@@ -2867,8 +2867,8 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
 /// The starts are refused to this thread by the seam of `scoped_start`.
 #[test]
 fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported() {
-    let root: PathBuf = crate::test_support::fixture("reconcile-no-input-thread");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::test_support::fixture("reconcile-no-input-thread");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
     let runner: PushRunner<'_> = PushRunner {
         git: &git,
@@ -2876,7 +2876,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
     let positive = await_it(runner.run(&["hash-object", "--stdin"], Some(b"x".as_slice()), None))
         .expect("positive control: the command runs with a thread");
     assert_eq!(positive.code, Some(0));
-    let _refused = crate::scoped_start::RefusedStarts::here();
+    let _refused = crate::foundation::scoped_start::RefusedStarts::here();
     let reported: String =
         await_it(runner.run(&["hash-object", "--stdin"], Some(b"x".as_slice()), None))
             .expect_err("no thread to give it its input");
@@ -2884,7 +2884,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
         reported.contains("no thread could be started") && reported.contains("hash-object"),
         "{reported}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// How long the stand-in of the stalled second pass sleeps:
@@ -2903,8 +2903,8 @@ const STALLED_WINDOW: &str = "1";
 /// its claim and the drain of that repository for good.
 #[test]
 fn a_second_pass_command_that_stalls_is_stopped_and_named() {
-    let root: PathBuf = crate::test_support::fixture("reconcile-stalled-second-pass");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::test_support::fixture("reconcile-stalled-second-pass");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
     std::fs::write(
         &shim,
@@ -2919,7 +2919,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let mut git: PushGit = push_git(repo.as_path());
     git.real_git = shim;
     git.environment.push((
-        OsString::from(crate::bounded_push::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from(STALLED_WINDOW),
     ));
     let runner: PushRunner<'_> = PushRunner {
@@ -2934,7 +2934,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
         waited < STALLED_STAND_IN_SLEEP,
         "the command was stopped at its window: {reported}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A `git switch` that lands in the window between the checks and the move moves only the branch this command checked:
@@ -2955,7 +2955,7 @@ fn a_switch_in_the_window_moves_only_the_branch_this_command_checked() {
         local: s.local.clone(),
     };
     let moved: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3008,16 +3008,18 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
     // The switch lands in the instant between the look at the checkout and the write of its files.
     let switching = std::path::PathBuf::from(&s.local);
     let _played =
-        crate::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(move || {
-            git(&switching, &["switch", "--quiet", "topic"]);
-        });
+        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+            move || {
+                git(&switching, &["switch", "--quiet", "topic"]);
+            },
+        );
     let moved: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3078,18 +3080,20 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
     let switching = std::path::PathBuf::from(&s.local);
     // In the window: the switch, then an intentional reversal of b.txt that the person stages.
     let _played =
-        crate::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(move || {
-            git(&switching, &["switch", "--quiet", "topic"]);
-            std::fs::write(switching.join("b.txt"), "base\n").expect("the reversal of b.txt");
-            git(&switching, &["add", "--", "b.txt"]);
-        });
+        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+            move || {
+                git(&switching, &["switch", "--quiet", "topic"]);
+                std::fs::write(switching.join("b.txt"), "base\n").expect("the reversal of b.txt");
+                git(&switching, &["add", "--", "b.txt"]);
+            },
+        );
     let moved: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3134,16 +3138,18 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
     git(&s.local, &["branch", "topic", tip.as_str()]);
     let switching = std::path::PathBuf::from(&s.local);
     let _played =
-        crate::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(move || {
-            git(&switching, &["switch", "--quiet", "topic"]);
-        });
+        crate::push::auto_push_reconcile_branch_advance::between_look_and_write_in_a_control(
+            move || {
+                git(&switching, &["switch", "--quiet", "topic"]);
+            },
+        );
     let moved: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
             &target,
-            &crate::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
+            &crate::push::auto_push_reconcile_branch_advance::SHIPPED_MOVE,
         ),
     )
     .expect("git");
@@ -3183,23 +3189,25 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
     // No process can have this number, so the ref is one a killed instance left.
     let leaked: String = format!(
         "{}4294967294",
-        crate::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX
+        crate::push::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX
     );
     git(&s.local, &["update-ref", leaked.as_str(), target.as_str()]);
     let mut living: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a live process to name");
     let live_ref: String = format!(
         "{}{}",
-        crate::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX,
+        crate::push::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX,
         living.id()
     );
     git(
         &s.local,
         &["update-ref", live_ref.as_str(), target.as_str()],
     );
-    crate::auto_push_reconcile_basics_and_limits::sweep_private_fetch_refs(&push_git(&s.local))
-        .expect("the sweep");
+    crate::push::auto_push_reconcile_basics_and_limits::sweep_private_fetch_refs(&push_git(
+        &s.local,
+    ))
+    .expect("the sweep");
     let left: String = text_of(&s.local, &["for-each-ref", "refs/cli-git"]);
     assert!(
         !left.contains(leaked.as_str()),
@@ -3241,7 +3249,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     ] {
         let synchronous = is_ancestor(&context, ancestor, descendant);
         let (awaited, _ticks): (Result<Option<bool>, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
                 &context, ancestor, descendant,
             ));
         assert_eq!(
@@ -3251,7 +3259,9 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         );
         let common = common_dir_of(&context);
         let (awaited_common, _common_ticks): (Result<PathBuf, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(&context));
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(
+                &context,
+            ));
         assert_eq!(format!("{awaited_common:?}"), format!("{common:?}"));
     }
     // Both faces ask the same signing question, and the answer is the same whichever face asks it.
@@ -3259,7 +3269,9 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         git(&scenario.local, &["config", "commit.gpgsign", value]);
         let synchronous = signs_commits(&context);
         let (awaited, _ticks): (Result<bool, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(&context));
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(
+                &context,
+            ));
         assert_eq!(
             format!("{awaited:?}"),
             format!("{synchronous:?}"),
@@ -3269,7 +3281,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     // The same remote tip is fetched by both faces, and each leaves no private ref behind.
     let synchronous = fetch_remote_tip(&context, &destination);
     let (awaited, _ticks): (Result<Result<String, PushAttempt>, SingleFlightError>, u32) =
-        crate::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
+        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
             &context,
             &destination,
         ));
@@ -3297,8 +3309,8 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
     let target = fetched_remote_tip(&s);
     let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
     // The positive control: the synchronous face inside the runtime is refused, not silently run.
-    let refused = crate::lazy_runtime::run_on_runtime(async {
-        return crate::auto_push_reconcile_branch_advance::advance_local_branch(
+    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
+        return crate::push::auto_push_reconcile_branch_advance::advance_local_branch(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3322,7 +3334,7 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
         "the refused face moved nothing"
     );
     let moved: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3368,7 +3380,7 @@ fn a_fast_forward_that_loses_the_race_in_a_task_settles_its_record_from_a_thread
     let mut racing = push_git(&s.local);
     racing.real_git = shim;
     let result: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &racing,
             "refs/heads/main",
             &old,
@@ -3414,7 +3426,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
         output: String::from(" ! [rejected] main -> main (fetch first)"),
     };
     let remote_before: String = text_of(&s.remote, &["rev-parse", "main"]);
-    let refused = crate::lazy_runtime::run_on_runtime(async {
+    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
         return reconcile_divergent_push(
             &push_git(&s.local),
             "refs/heads/main",
@@ -3439,7 +3451,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
         "the refused face published nothing"
     );
     let attempt: PushAttempt = await_it(
-        crate::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting(
+        crate::push::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
             &tip_of_local(&s),
@@ -3517,7 +3529,7 @@ fn a_refused_fast_forward_is_settled_inside_the_task_that_asked_for_it() {
     let mut racing = push_git(&s.local);
     racing.real_git = shim;
     let result: Result<bool, String> = await_it(
-        crate::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::push::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &racing,
             "refs/heads/main",
             &old,
@@ -3565,7 +3577,7 @@ fn a_merge_push_starts_git_outside_the_runtime_that_runs_the_reconcile() {
         |destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
             not_inside_the_runtime = tokio::runtime::Handle::try_current().is_err();
             // The synchronous face of a read-only query, which the planner of the person's own push also asks.
-            let read = crate::auto_push_single_flight::run_query(
+            let read = crate::push::auto_push_single_flight::run_query(
                 &push_git(&s.local),
                 &argv(&["rev-parse", "--verify", "HEAD^{commit}"]),
             )

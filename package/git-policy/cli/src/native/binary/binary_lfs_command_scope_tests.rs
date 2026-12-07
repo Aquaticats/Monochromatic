@@ -118,8 +118,9 @@ fn commit_pointer(
     name: &str,
 ) -> String {
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
-    let digest: [u8; 32] = git_policy_cli::subvolume_sha::sha256(content.as_slice());
-    let oid: String = git_policy_cli::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    let digest: [u8; 32] = git_policy_cli::subvolume::subvolume_sha::sha256(content.as_slice());
+    let oid: String =
+        git_policy_cli::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     let pointer: String = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         content.len()

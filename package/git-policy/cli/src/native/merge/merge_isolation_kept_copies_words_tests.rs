@@ -14,17 +14,17 @@
 //! ```
 
 use super::*;
-use crate::helper_process_test_support::{
+use crate::foundation::plain_file::open_plain_file;
+use crate::lock::index_lock_holders::{
+    Holder,
+    scan_proc_fd_holders_until,
+};
+use crate::merge::merge_isolation_kept_copies::KeptCopy;
+use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper,
     verdict_in_a_helper,
 };
-use crate::index_lock_holders::{
-    Holder,
-    scan_proc_fd_holders_until,
-};
-use crate::merge_isolation_kept_copies::KeptCopy;
-use crate::plain_file::open_plain_file;
 use std::path::PathBuf;
 use std::time::{
     Duration,
@@ -97,7 +97,8 @@ fn the_holder_of_this_process(
     // ```ts
     // const deadline = Date.now() + 2_000;
     // ```
-    let deadline: Instant = Instant::now() + crate::index_lock_holders::HOLDER_SCAN_TIME_BUDGET;
+    let deadline: Instant =
+        Instant::now() + crate::lock::index_lock_holders::HOLDER_SCAN_TIME_BUDGET;
     // What: how the walk is told which process to leave out, which is none here.
     // Why:  the holder this control proves is this very process, so a walk that skipped it would name nobody holding the copy.
     //

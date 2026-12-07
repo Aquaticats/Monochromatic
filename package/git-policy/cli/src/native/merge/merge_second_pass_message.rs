@@ -27,22 +27,22 @@
 //! if (aMergeIsWaiting(gitDir, operation)) keepThePassLines(gitDir, merged); // writes the block into MERGE_MSG
 //! ```
 
-/// What a stopped operation is,
-/// which says whether the message written here is a merge's.
-use crate::merge_second_pass_finish_stops::Operation;
-/// The message without the conflict hint Git appended when it stopped.
-use crate::merge_second_pass_finish_words::without_conflicts_hint;
-use crate::merge_second_pass_tree::report;
-/// What the pass merged,
-/// which the block lists.
-use crate::merge_second_pass_verdicts::Merged;
 /// The reader and the writer of a plain file,
 /// which open without blocking and bound what they read.
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
     write_plain_file,
 };
+/// What a stopped operation is,
+/// which says whether the message written here is a merge's.
+use crate::merge::merge_second_pass_finish_stops::Operation;
+/// The message without the conflict hint Git appended when it stopped.
+use crate::merge::merge_second_pass_finish_words::without_conflicts_hint;
+use crate::merge::merge_second_pass_tree::report;
+/// What the pass merged,
+/// which the block lists.
+use crate::merge::merge_second_pass_verdicts::Merged;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -235,7 +235,7 @@ pub(crate) fn cut_the_conflict_hint(git_dir: &Path) {
         write_plain_file(message_at.as_path(), cut.as_slice())
     };
     if let Err(error) = written {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "wordMergeMessage",
             format!(
                 "the conflict hint could not be cut from {}: {error}",
@@ -285,7 +285,7 @@ pub(crate) fn prepare_the_message(
         return;
     }
     if let Err(reason) = add_the_block_to_the_message(git_dir, lines) {
-        crate::diagnostic_log::warn("wordMergeMessage", reason.as_str());
+        crate::foundation::diagnostic_log::warn("wordMergeMessage", reason.as_str());
     }
 }
 

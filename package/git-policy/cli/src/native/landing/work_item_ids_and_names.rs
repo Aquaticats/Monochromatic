@@ -14,8 +14,8 @@
 //! const branchDigest = (ref) => sha256(ref).slice(0, 8); const isIdSuffix = (kind, suffix) => …
 //! ```
 
-use crate::subvolume_sha::sha256;
-use crate::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::subvolume::subvolume_sha::sha256;
 
 /// The most characters an object name has:
 /// 64 hexadecimal digits of a SHA-256 name.
@@ -53,7 +53,7 @@ pub(crate) fn is_valid_id(id: &str) -> bool {
         WorkKind::SnapshotAhead,
     ] {
         if let Some(rest) = id.strip_prefix(format!("{}-", kind.name()).as_str())
-            && crate::work_item_ids_and_names::is_id_suffix(&kind, rest)
+            && crate::landing::work_item_ids_and_names::is_id_suffix(&kind, rest)
         {
             return true;
         }
@@ -98,7 +98,9 @@ const BRANCH_DIGEST_LENGTH: usize = 16;
 /// ```
 pub(crate) fn digest_of(text: &str) -> String {
     let full: [u8; 32] = sha256(text.as_bytes());
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(&full[..BRANCH_DIGEST_LENGTH / 2]);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        &full[..BRANCH_DIGEST_LENGTH / 2],
+    );
 }
 
 /// What:

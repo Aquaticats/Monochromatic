@@ -24,7 +24,7 @@
 //! const limits = { maxAge: 30 * DAY, maxBytes: 64 * MiB, floor: HOUR };
 //! ```
 
-use crate::push_deadline_and_patience_settings::positive_seconds;
+use crate::push::push_deadline_and_patience_settings::positive_seconds;
 use std::ffi::OsString;
 use std::time::Duration;
 
@@ -145,7 +145,7 @@ pub fn positive_bytes(
     return match parsed {
         Some(count) if count > 0 => Some(count),
         Some(_) | None => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 TAG,
                 format!("{name} is not a positive whole number of bytes; ignoring it").as_str(),
             );

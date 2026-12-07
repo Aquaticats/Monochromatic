@@ -18,11 +18,11 @@
 //! const [mode, object, stage] = frontFields(record); const entries = await indexEntries(index, names);
 //! ```
 
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     FailureCode,
     is_zero_object,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
@@ -135,7 +135,7 @@ pub(crate) fn with_specs(
     index: Option<&Path>,
     words: &[&str],
     names: &[Vec<u8>],
-) -> Result<crate::transaction_git::GitOutput, FailureCode> {
+) -> Result<crate::transaction::transaction_git::GitOutput, FailureCode> {
     let specs: Vec<OsString> = specs_of(names);
     let mut arguments: Vec<&OsStr> = words.iter().map(OsStr::new).collect();
     arguments.push(OsStr::new("--"));
