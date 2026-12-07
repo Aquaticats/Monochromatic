@@ -25,6 +25,7 @@ import {
 } from './daily-update-plan-shapes.ts';
 
 export {
+  INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
   miseExec,
@@ -303,10 +304,15 @@ export function dailyUpdateGroups({
       steps: [
         {
           name: 'update the pnpm lock',
-          commands: [miseTask({
-            task: 'deps:update',
-            timeoutMs: INSTALL_TIMEOUT_MS,
-          },),],
+          commands: [{
+            ...miseTask({
+              task: 'deps:update',
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
+            // `pnpm update --recursive --no-save` (`package/deps-update/cli/src/update.ts:51-55`) lays the tree down before
+            // it can fail, so a night that fails here leaves an install the files put back do not name.
+            installsDependencies: true,
+          },],
           soft: true,
           touches: PNPM_FILES,
         },
@@ -333,24 +339,33 @@ export function dailyUpdateGroups({
               task: 'sync:files',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
-            miseExec({
-              words: [
-                'pnpm',
-                'install',
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            {
+              ...miseExec({
+                words: [
+                  'pnpm',
+                  'install',
+                ],
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              // The plain install lays the tree down, so a failure after it leaves an install the files put back do
+              // not name.
+              installsDependencies: true,
+            },
             // The proof that the lock records the catalog and the manifest edits this step just wrote: the frozen
             // install the release workflows run, so a lock left out of step fails here and the tail lands nothing
             // instead of failing a release days later (doc/troubleshooting/pnpm-frozen-install-validation-drift.md).
-            miseExec({
-              words: [
-                'pnpm',
-                'install',
-                '--frozen-lockfile',
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            {
+              ...miseExec({
+                words: [
+                  'pnpm',
+                  'install',
+                  '--frozen-lockfile',
+                ],
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              // It lays the tree down from the lock it finds before it refuses a lock that does not match the catalog.
+              installsDependencies: true,
+            },
             miseExec({
               words: [
                 'cargo-shadow',

@@ -302,10 +302,79 @@ and no unit of a round failed.
 Pi's own package (`@earendil-works/pi-coding-agent`) and the driver's nine dependencies were not among the lines that differed,
 checked before the install with a count of each name in the lock as the positive control.
 
-Open,
-as issue 6748:
-the daily update leaves this state whenever its pnpm step fails after installing,
-so it returns at the next such failure.
+Amended 2026-12-07T16:46:24-05:00 by the round that made the change;
+still unapproved and non-final,
+because only the owner closes what the issue asked for.
+
+A step of the daily update that fails after one of its commands laid the dependency tree down
+now installs again from the lock it has just put back,
+before the night reports,
+so a failed night no longer leaves the main checkout ahead of its `pnpm-lock.yaml` with no run of its own to mend it,
+unless that install fails too,
+which the night then says,
+or the group throws,
+which this paragraph comes to.
+The branch that carries the change and the controls that hold it is
+`fix/monorepo-task-core-exec-a-failed-pnpm-step-installs-from-the-lock-it-put-back`.
+
+What holds it:
+the plan declares which of its commands lay the tree down
+(`installsDependencies` in `package/monorepo-task/core-exec/src/daily-update-plan-shapes.ts`),
+the group's steps remember that one of them ran,
+and the install that follows a restore is `mise exec -- pnpm install` over the files as they now stand,
+the command the 08:37 repair above ran by hand.
+Five controls stand in that file,
+and each is red on `main`'s source by name before the change:
+three in the two lock files,
+where the pnpm update fails after installing,
+where the tail fails at its own install,
+and where the tail fails at the frozen install,
+and two for a re-install that fails,
+one where it laid the tree down before it failed,
+so the two lock files are in step and the night still says the tree is not known to be,
+and one where it refused before laying anything down,
+so the two differ and the night says the same.
+The first of the three also holds the sentence a repaired night's notification carries,
+so a reader of the notification learns the tree is in step without opening the journal.
+Two more keep the plan's shape,
+and both are red on `main`'s source:
+the declaration that a command laying the tree down says so,
+and the install's own words and time bound.
+Three guards stand beside them:
+a night whose every step goes through runs exactly the commands it ran before the change,
+and a night that first fails in a group that installs none pays no install,
+which is every toolchain night,
+both of them green on `main`'s source,
+and a dependency night whose failed step laid nothing down pays one install and no other,
+which expects the repair and so cannot pass on `main`;
+that one is red there.
+The rules this paragraph rests on were read on both trees,
+by running this branch's test file against `main`'s source as well as against the branch's.
+
+The path where a group throws is not covered:
+`daily-update-run.ts:300-330` runs the same restore,
+and no install follows it,
+so a throw after an install still leaves the state this section records.
+Covering it would mean the same install between that restore and the failure it reports,
+and no run has met that state yet.
+The other way the issue names is not built either:
+`mise run deps:update` is still `pnpm update --recursive --no-save`
+(`package/deps-update/cli/src/update.ts:51-55`),
+and the Pi driver's `installDiffersFromTheLock` is unchanged.
+One night reads differently on the branch,
+and the peer hold's control records it
+(`package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`):
+a night whose pnpm update meets a conflict naming no family the lock can put back
+used to fail whole at the tail's own install,
+because the tree the failed resolution left installed still held the version that resolution failed on;
+now the failed step installs again from the lock it put back,
+the tail's install reuses the version that lock names,
+and the group lands what the tail proves,
+still telling the owner that the family could not be held.
+That is a change of outcome on a failing night and not only a repair of the install,
+so it is the owner's to confirm or veto.
+The machine the failure left the state on is not mended by this:
+its next install is still the one `mise run prepare:pnpm:install` makes.
 
 ## Verification
 

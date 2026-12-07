@@ -372,7 +372,12 @@ and what would end the hold;
 and a night that held nothing deletes it.
 A conflict that names no package the lock records a catalog version for,
 or no catalog entry to put back,
-fails the group as it did before and says why.
+fails the command that met it and says why,
+and the group then does what its remaining steps decide.
+Since the update installs again from the lock a failed step put back
+(`src/daily-update-run-steps.ts`),
+the tail of such a night reads the version that lock names rather than the one the failed resolution left installed,
+so the night can land where it once failed whole.
 `src/daily-update-peer-hold.unit.test.ts` runs the night the 2026-11-30 journal captured,
 over a scripted pnpm that answers the way pnpm 12 does;
 the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.

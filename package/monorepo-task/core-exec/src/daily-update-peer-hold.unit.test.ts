@@ -690,7 +690,7 @@ await describe({
       },
     },),
     it({
-      name: 'fails the group and says why when the conflict names no package the lock can put back',
+      name: 'says the conflict names no package the lock can put back, and leaves the tail to land what it proves',
       fn: async () => {
         const { effects, world, } = scriptedNight({ unattributable: true, },);
         const reports = await runDailyUpdate({
@@ -698,14 +698,22 @@ await describe({
           groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
         },);
         const dependencyGroup = reports.at(-1,);
-        expect(dependencyGroup?.outcome,).toBe('failed',);
-        expect(dependencyGroup?.committed,).toEqual([],);
-        expect(world.files.get(`${REPOSITORY}/pnpm-workspace.yaml`,),).toBe(WORKSPACE,);
+        // The pnpm update is a soft step: its own files go back, and the tree its failed resolution left installed is
+        // installed again from the lock those files went back to. The tail's own install then reuses the version that
+        // lock names rather than the one the resolution failed on, so it goes through and the group lands what it
+        // proves. Before the failed step installed again, this night failed at the tail's install instead, which is
+        // the drift doc/troubleshooting/pnpm-frozen-install-validation-drift.md records.
+        expect(dependencyGroup?.outcome,).toBe('landed',);
+        expect([...(dependencyGroup?.committed ?? []),].toSorted(),).toEqual([
+          'package/a/Cargo.lock',
+          'pnpm-lock.yaml',
+          'pnpm-workspace.yaml',
+        ],);
         /**
          Everything the owner was told.
          */
         const told = toldOf(world,);
-        expect(told,).toContain('nothing from this group was landed',);
+        expect(told,).toContain('the rest of the group went on',);
         expect(told,).toContain('@luma.gl/shadertoolkit',);
         // The group says what it could not do, rather than failing on a resolution with no word about a hold.
         expect(told,).toContain('could not be held',);
