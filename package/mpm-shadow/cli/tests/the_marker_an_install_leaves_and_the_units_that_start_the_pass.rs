@@ -45,11 +45,73 @@ use mpm_shadow::toolchain::lock::{
 };
 /// Imports the scope kind a lock is parsed for.
 use mpm_shadow::toolchain::scope::ScopeKind;
-/// Imports the two file names the toolchain commands look for at the worktree root.
+/// Imports the two file names the toolchain commands look for at the worktree root,
+/// and the two scopes a control builds from the fixture's own environment.
 use mpm_shadow::toolchain::scope::{
+    EnvMap,
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
+    Scope,
+    global_scope,
+    repo_scope,
 };
+/// Imports the writers that make the two unit texts,
+/// so a control plants exactly what an earlier release wrote rather than a copy of it that could drift,
+/// and the exposure link the service's `ExecStart=` names.
+use mpm_shadow::toolchain::the_units_that_start_the_pass::{
+    exposure_link,
+    path_unit_text,
+    service_unit_text,
+};
+
+/// What:
+/// The names an earlier release wrote its pair at,
+/// which every control about the retirement plants or looks for.
+/// Why:
+/// The two names are what the retirement judges,
+/// and a control that spelled them by hand would keep its own copy of a name the program builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_EARLIER_PATH_UNIT = 'mpm-shadow-prune.path'; const THE_EARLIER_SERVICE_UNIT = 'mpm-shadow-prune.service'
+/// ```
+const THE_EARLIER_PATH_UNIT: &str = "mpm-shadow-prune.path";
+const THE_EARLIER_SERVICE_UNIT: &str = "mpm-shadow-prune.service";
+
+/// What:
+/// The text an earlier release wrote at the earlier path unit's name,
+/// for the store whose marker is `marker`.
+/// Why:
+/// The control plants what that release wrote and not a copy of it,
+/// so the retirement's comparison and the control's expectation are the same writer's text;
+/// the module's history shows this text unchanged since the pair was first written
+/// (`7cf8087d80`),
+/// with only the escaping of the value it holds revised (`6f6c87310b`),
+/// and the value here is written by that same writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEarlierPathUnitText = (marker: string): string => pathUnitText(marker)
+/// ```
+fn the_earlier_path_unit_text(marker: &Path) -> String {
+    return path_unit_text(marker).expect("the fixture's marker is a path a unit file carries");
+}
+
+/// What:
+/// The text an earlier release wrote at the earlier service unit's name,
+/// for `scope`'s store.
+/// Why:
+/// The service's two values differ by scope,
+/// so the control builds the text from the scope whose pair it is planting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEarlierServiceUnitText = (scope: Scope): string => serviceUnitText(scope, exposureLink(scope))
+/// ```
+fn the_earlier_service_unit_text(scope: &Scope) -> String {
+    return service_unit_text(scope, &exposure_link(scope))
+        .expect("the fixture's farm link is a path a unit file carries");
+}
 
 /// What:
 /// The plan the prune arms read:
@@ -493,7 +555,6 @@ impl Fixture {
     ) -> Output {
         return self.command(arguments).output().expect("run mpm-shadow");
     }
-
     /// What:
     /// Runs the binary with the fixture's program folder first on `PATH`,
     /// which is where a stand-in `systemctl` sits.
@@ -518,6 +579,56 @@ impl Fixture {
             ),
         );
         return command.output().expect("run mpm-shadow");
+    }
+
+    /// What:
+    /// The environment every run of the binary is given,
+    /// as the map a scope is built from.
+    /// Why:
+    /// A control that plants the text an earlier release wrote needs the same scope the command computes,
+    /// and a scope is built from these three folders rather than from the process's own environment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// env(): EnvMap { return EnvMap.fromPairs({ HOME: home, XDG_DATA_HOME: data, XDG_CONFIG_HOME: config }) }
+    /// ```
+    fn env(&self) -> EnvMap {
+        let home: String = self.home().display().to_string();
+        let data: String = self.data().display().to_string();
+        let config: String = self.config().display().to_string();
+        return EnvMap::from_pairs(&[
+            ("HOME", &home),
+            ("XDG_DATA_HOME", &data),
+            ("XDG_CONFIG_HOME", &config),
+        ]);
+    }
+
+    /// What:
+    /// The scope of the fixture's checkout.
+    /// Why:
+    /// A checkout's earlier service unit names that checkout's root in `WorkingDirectory=`,
+    /// so the text an earlier release wrote at that name is built from this scope.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// repoScope(): Scope { return repoScope(this.work(), this.env()) }
+    /// ```
+    fn repo_scope(&self) -> Scope {
+        return repo_scope(&self.work(), &self.env()).expect("the fixture's checkout scope");
+    }
+
+    /// What:
+    /// The machine-wide scope of the fixture's environment.
+    /// Why:
+    /// A machine-wide earlier service unit carries no `WorkingDirectory=` line,
+    /// so the text an earlier release wrote at that name is built from this scope.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// globalScope(): Scope { return globalScope(this.env()) }
+    /// ```
+    fn global_scope(&self) -> Scope {
+        return global_scope(&self.env()).expect("the fixture's machine-wide scope");
     }
 }
 
@@ -1000,8 +1111,8 @@ fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
 }
 
 /// What:
-/// The control that the install which writes a store's own pair removes what an earlier release left at names carrying
-/// no store word:
+/// The control that the install which writes a store's own pair removes what an earlier release wrote at names
+/// carrying no store word:
 /// its path unit,
 /// its service,
 /// and the enable link a manager made for that path unit.
@@ -1010,14 +1121,18 @@ fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
 /// and an install that wrote the store's own pair beside them would leave two path units watching two stores'
 /// markers with only one of them named from now on.
 /// Each removed path is a line of its own in the report,
-/// so a person reading the install's output learns what it took away.
-/// The three files planted here stand for what an earlier release wrote;
-/// the removal never reads them.
+/// so a person reading the install's output learns what it took away,
+/// and the line for the path unit names the store that unit watched,
+/// which is this install's own store here.
+/// The three files planted here are the text this build's own writer makes for this store's marker,
+/// which is the text every release since the pair was first written has made of it;
+/// the enable link carries the relative target `systemctl --user enable` writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeEarlierPair(units); symlinkEarlierEnableLink(units); install('repo')
+/// writeEarlierPair(units); symlink('../mpm-shadow-prune.path', wants); install('repo')
 /// expect(existsSync(join(units, 'mpm-shadow-prune.path'))).toBe(false); expect(stdout).toContain(earlierPathUnit)
+/// expect(stdout).toContain(`that pair watched ${store}, which this install's own pair watches from now on`)
 /// ```
 #[test]
 fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
@@ -1027,20 +1142,26 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     fixture.plant_the_exposure_link();
     let units = fixture.directory.path().join("units-retired");
     fs::create_dir_all(&units).expect("make the unit folder");
-    let earlier_path_unit = units.join("mpm-shadow-prune.path");
-    let earlier_service_unit = units.join("mpm-shadow-prune.service");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
     fs::write(
         &earlier_path_unit,
-        b"[Path]\nPathExists=<somewhere>/an-install-finished\n",
+        the_earlier_path_unit_text(&fixture.marker()),
     )
     .expect("plant the path unit an earlier release wrote");
-    fs::write(&earlier_service_unit, b"[Service]\nType=oneshot\n")
-        .expect("plant the service an earlier release wrote");
+    fs::write(
+        &earlier_service_unit,
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
     let wants = units.join("default.target.wants");
     fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
-    let earlier_enable_link = wants.join("mpm-shadow-prune.path");
-    symlink(&earlier_path_unit, &earlier_enable_link)
-        .expect("plant the enable link a manager made for the earlier path unit");
+    let earlier_enable_link = wants.join(THE_EARLIER_PATH_UNIT);
+    symlink(
+        Path::new("..").join(THE_EARLIER_PATH_UNIT),
+        &earlier_enable_link,
+    )
+    .expect("plant the enable link a manager made for the earlier path unit");
     let output = fixture.run_with_programs(&[
         "service-install",
         "--no-enable",
@@ -1074,6 +1195,14 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
         );
     }
     assert!(
+        text(&output.stdout).contains(&format!(
+            "it watched {}, which this install's own pair watches from now on",
+            fixture.store().display()
+        )),
+        "the line for the retired path unit names the store it watched: {}",
+        text(&output.stdout)
+    );
+    assert!(
         units.join("mpm-shadow-prune-repo.path").is_file()
             && units.join("mpm-shadow-prune-repo.service").is_file(),
         "the store's own pair is written beside the removals: {}",
@@ -1082,35 +1211,375 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
 }
 
 /// What:
-/// The control that an earlier release's pair the install cannot remove makes it refuse in words,
-/// with the store's own pair already written.
+/// The control that the line a retirement prints for a pair the other store watched names that store and the command
+/// that starts that store's pass again.
 /// Why:
-/// The pair is written before the earlier one goes,
-/// so a removal that fails leaves two pairs rather than none,
-/// and a person learns which path stayed and the kernel's own words for it.
-/// A directory at the earlier path unit's own name is the one state that refuses the removal and nothing before it:
-/// the unit folder is there and writable,
-/// and only that name cannot be unlinked as a file.
+/// The pair an earlier release wrote served the one store whose `service-install` ran last,
+/// so a checkout's install can retire the machine-wide store's unit,
+/// and after that nothing watches the machine-wide store's marker until a person installs its pair.
+/// The command the line names has to be the machine-wide one,
+/// because `mpm-shadow service-install` without `--global` writes the checkout's pair and leaves that store bare
+/// (the second-pass read of `0.2.7-alpha.39`,
+/// L1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// mkdirSync(join(units, 'mpm-shadow-prune.path'))
-/// const output = install('repo')
-/// expect(output.status.code).not.toBe(0); expect(output.stderr).toContain('Is a directory'); expect(existsSync(join(units, 'mpm-shadow-prune-repo.path'))).toBe(true)
+/// writeEarlierPair(units, globalStore); install('repo')
+/// expect(stdout).toContain(`that pair watched ${globalStore}, the machine-wide store, and nothing starts its pass again until a person runs \`mpm-shadow service-install -g\``)
 /// ```
 #[test]
-fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
+fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_command() {
     let fixture = Fixture::new();
     fixture.plant_the_exposure_link();
-    let units = fixture.directory.path().join("units-stuck-earlier-pair");
-    let stuck = units.join("mpm-shadow-prune.path");
-    fs::create_dir_all(&stuck).expect("plant a directory at the earlier path unit's name");
+    let units = fixture
+        .directory
+        .path()
+        .join("units-retired-for-the-machine");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
+    let machine_wide_marker: PathBuf = fixture.global_store().join("an-install-finished");
+    fs::write(
+        &earlier_path_unit,
+        the_earlier_path_unit_text(&machine_wide_marker),
+    )
+    .expect("plant the machine-wide path unit an earlier release wrote");
+    fs::write(
+        &earlier_service_unit,
+        the_earlier_service_unit_text(&fixture.global_scope()),
+    )
+    .expect("plant the machine-wide service an earlier release wrote");
     let output = fixture.run_with_programs(&[
         "service-install",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
     ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install of the checkout's pair ends 0: {}",
+        text(&output.stderr)
+    );
+    for path in [&earlier_path_unit, &earlier_service_unit] {
+        assert!(
+            !path.exists(),
+            "the machine-wide pair is retired by the checkout's install: {}",
+            text(&stdout_and_stderr(&output))
+        );
+    }
+    let said: String = text(&output.stdout);
+    assert!(
+        said.contains(&format!(
+            "it watched {}, the machine-wide store, and nothing starts its pass again until a person runs \
+             `mpm-shadow service-install -g`",
+            fixture.global_store().display()
+        )),
+        "the line names the store that unit watched and the machine-wide command: {said}"
+    );
+}
+
+/// What:
+/// The control that a file a person changed at one of the earlier names keeps its whole pair where it is,
+/// and that the install says so.
+/// Why:
+/// The retirement judged these names by unlinking them whatever they held,
+/// so a service file with a hand-added line was gone with no copy
+/// (the second-pass read of `0.2.7-alpha.39`,
+/// L2).
+/// A path unit and its service are one unit,
+/// so this tool's own file of the pair stays with the person's,
+/// and the link stays with the pair.
+/// No real run has met an edited file here;
+/// the fixture is the first to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeEarlierPair(units); append('Nice=19\n', service); install('repo')
+/// expect(readFileSync(service, 'utf8')).toBe(handEdited); expect(existsSync(pathUnit)).toBe(true)
+/// expect(stdout).toContain(`left ${service} where it is`)
+/// ```
+#[test]
+fn a_unit_file_a_person_changed_keeps_its_pair_and_is_named() {
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-hand-edited");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
+    fs::write(
+        &earlier_path_unit,
+        the_earlier_path_unit_text(&fixture.marker()),
+    )
+    .expect("plant the path unit an earlier release wrote");
+    let hand_edited: String = format!(
+        "{}Nice=19\n",
+        the_earlier_service_unit_text(&fixture.repo_scope())
+    );
+    fs::write(&earlier_service_unit, &hand_edited)
+        .expect("plant the service a person added a line to");
+    let wants = units.join("default.target.wants");
+    fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
+    let earlier_enable_link = wants.join(THE_EARLIER_PATH_UNIT);
+    symlink(
+        Path::new("..").join(THE_EARLIER_PATH_UNIT),
+        &earlier_enable_link,
+    )
+    .expect("plant the enable link a manager made for the earlier path unit");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 with a person's file at the earlier name: {}",
+        text(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(&earlier_service_unit).expect("the edited file is still there"),
+        hand_edited,
+        "the line the person added is still there, byte for byte"
+    );
+    assert!(
+        earlier_path_unit.is_file(),
+        "the path unit of the pair stays with the file the person edited"
+    );
+    assert!(
+        fs::symlink_metadata(&earlier_enable_link).is_ok(),
+        "the link stays with the unit it enables"
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        said.contains(&format!(
+            "left {} where it is",
+            earlier_service_unit.display()
+        )),
+        "the report names the file it left: {said}"
+    );
+    assert!(
+        said.contains(&format!("left {} where it is", earlier_path_unit.display())),
+        "the report names this tool's own file of the pair as left too: {said}"
+    );
+}
+
+/// What:
+/// The control that a path unit which is a link into a person's dotfiles folder stays there,
+/// with the file it points at and the service of its pair.
+/// Why:
+/// The retirement followed the name and unlinked whatever stood at it,
+/// and the second-pass read staged exactly this state:
+/// a path unit that was a link into a dotfiles folder,
+/// reported as retired
+/// (L2).
+/// `fs::write` makes a plain file,
+/// so a link at that name was never an earlier release's writing,
+/// and the person's own arrangement is theirs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(dotfiles, 'cleanup.path'), earlierPathText); symlinkSync(that, pathUnit); install('repo')
+/// expect(lstatSync(pathUnit).isSymbolicLink()).toBe(true); expect(existsSync(join(dotfiles, 'cleanup.path'))).toBe(true)
+/// ```
+#[test]
+fn a_path_unit_that_is_a_link_into_a_dotfiles_folder_is_kept_and_named() {
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-dotfiles-link");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let dotfiles = fixture.directory.path().join("dotfiles");
+    fs::create_dir_all(&dotfiles).expect("make the person's dotfiles folder");
+    let in_dotfiles = dotfiles.join("cleanup.path");
+    fs::write(&in_dotfiles, the_earlier_path_unit_text(&fixture.marker()))
+        .expect("plant the unit the person keeps in their dotfiles folder");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    symlink(&in_dotfiles, &earlier_path_unit)
+        .expect("plant the link a person made from the unit folder into their dotfiles folder");
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
+    fs::write(
+        &earlier_service_unit,
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 with a link at the earlier name: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        fs::symlink_metadata(&earlier_path_unit).is_ok(),
+        "the link itself stays where the person put it"
+    );
+    assert!(
+        in_dotfiles.is_file(),
+        "the file it points at stays in the dotfiles folder"
+    );
+    assert!(
+        earlier_service_unit.is_file(),
+        "the service of its pair stays with it"
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        said.contains(&format!("left {} where it is", earlier_path_unit.display())),
+        "the report names the link it left: {said}"
+    );
+}
+
+/// What:
+/// The control that a link a person made at the earlier path unit's name stays while the pair it sits beside goes.
+/// Why:
+/// The link this tool may remove is the one `enable` made for the earlier path unit in its own folder,
+/// and a link pointing anywhere else is a person's arrangement.
+/// The pair itself is this tool's writing,
+/// so it goes,
+/// and only the link stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeEarlierPair(units); symlinkSync(elsewhere, wants); install('repo')
+/// expect(existsSync(pathUnit)).toBe(false); expect(lstatSync(wantsLink).isSymbolicLink()).toBe(true); expect(stdout).toContain('points somewhere other than')
+/// ```
+#[test]
+fn a_link_a_person_made_at_the_earlier_path_units_name_stays() {
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-a-persons-link");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
+    fs::write(
+        &earlier_path_unit,
+        the_earlier_path_unit_text(&fixture.marker()),
+    )
+    .expect("plant the path unit an earlier release wrote");
+    fs::write(
+        &earlier_service_unit,
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
+    let someone_elses = fixture.directory.path().join("someone-elses.path");
+    fs::write(&someone_elses, b"[Path]\n").expect("plant the unit the person's link points at");
+    let wants = units.join("default.target.wants");
+    fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
+    let earlier_enable_link = wants.join(THE_EARLIER_PATH_UNIT);
+    symlink(&someone_elses, &earlier_enable_link)
+        .expect("plant the link the person made for another unit");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 with a person's link at the earlier name: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        !earlier_path_unit.exists() && !earlier_service_unit.exists(),
+        "the pair this tool wrote goes: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    assert!(
+        fs::symlink_metadata(&earlier_enable_link).is_ok(),
+        "the link the person made stays where it is"
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        said.contains(&format!(
+            "left {} where it is",
+            earlier_enable_link.display()
+        )),
+        "the report names the link it left: {said}"
+    );
+}
+
+/// What:
+/// The control that a removal which fails makes the install refuse in words,
+/// with the store's own pair already written and nothing enabled.
+/// Why:
+/// The pair is written before the earlier one goes,
+/// so a removal that fails leaves this store's own pair on disk,
+/// names the path that stayed with the kernel's own words for it,
+/// and ends 1 before anything is enabled.
+/// The enable link goes first,
+/// so the one state that refuses a removal and nothing before it is a link the run may not unlink:
+/// the unit folder is there and writable,
+/// the earlier pair is written inside it,
+/// and the `default.target.wants` folder that holds the link is one this account may read and not write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeEarlierPair(units); symlink('../mpm-shadow-prune.path', wants); chmodSync(wants, 0o500); const output = install('repo'); chmodSync(wants, 0o755)
+/// expect(output.status.code).not.toBe(0); expect(output.stderr).toContain('Permission denied'); expect(existsSync(join(units, 'mpm-shadow-prune-repo.path'))).toBe(true)
+/// ```
+#[test]
+fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-stuck-earlier-pair");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let earlier_path_unit = units.join(THE_EARLIER_PATH_UNIT);
+    let earlier_service_unit = units.join(THE_EARLIER_SERVICE_UNIT);
+    fs::write(
+        &earlier_path_unit,
+        the_earlier_path_unit_text(&fixture.marker()),
+    )
+    .expect("plant the path unit an earlier release wrote");
+    fs::write(
+        &earlier_service_unit,
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
+    let wants = units.join("default.target.wants");
+    fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
+    let stuck = wants.join(THE_EARLIER_PATH_UNIT);
+    symlink(Path::new("..").join(THE_EARLIER_PATH_UNIT), &stuck)
+        .expect("plant the enable link a manager made for the earlier path unit");
+    // What: the wants folder with no write bit, which is the one state where the first removal of the three fails.
+    // Why: unlinking a name needs write permission on the folder that holds it, so the pair inside the unit folder is
+    //  written and the link beside it cannot go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(wants, 0o500)
+    // ```
+    fs::set_permissions(&wants, fs::Permissions::from_mode(0o500))
+        .expect("make the wants folder one this account may read and not write");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    // What: the folder's write bit back, so the fixture's own removal can empty it.
+    // Why: a folder nobody may write to cannot be emptied by the disposable tree's teardown either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(wants, 0o755)
+    // ```
+    fs::set_permissions(&wants, fs::Permissions::from_mode(0o755))
+        .expect("make the wants folder writable again");
     assert_ne!(
         output.status.code(),
         Some(0),
@@ -1123,7 +1592,7 @@ fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
         "the sentence names the path that stayed: {said}"
     );
     assert!(
-        said.contains("Is a directory"),
+        said.contains("Permission denied"),
         "the sentence carries the kernel's own words: {said}"
     );
     assert!(
@@ -1509,6 +1978,71 @@ fn the_command_refuses_when_the_farm_link_is_not_there() {
     assert!(
         said.contains(&fixture.exposure_link().display().to_string()),
         "the refusal names the path the unit would have run: {said}"
+    );
+}
+
+/// What:
+/// The control that the refusal for a farm link that is not there names the install of the scope the command was
+/// asked for:
+/// `mpm-shadow install -g` for the machine-wide store,
+/// and `mpm-shadow install` for a checkout's.
+/// Why:
+/// The sentence read the same in both scopes until this round,
+/// and for the machine-wide store the command it named is not one that makes that link:
+/// a person who typed it met the same refusal again,
+/// or exited 2 outside every checkout
+/// (the second-pass read of `0.2.7-alpha.39`,
+/// M1).
+/// The program's other refusals spell the scope in the command they name,
+/// and `the_command` is the one builder that spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const global = install(['--global']); expect(global.stderr).toContain('mpm-shadow install -g')
+/// const repo = install([]); expect(repo.stderr).toContain('mpm-shadow install')
+/// ```
+#[test]
+fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
+    let fixture = Fixture::new();
+    let units = fixture.directory.path().join("units-no-farm");
+    let global = fixture.run(&[
+        "service-install",
+        "--global",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        global.status.code(),
+        Some(0),
+        "a machine-wide install with no farm link refuses: {}",
+        text(&global.stdout)
+    );
+    let said = text(&global.stderr);
+    assert!(
+        said.contains("mpm-shadow install -g"),
+        "the machine-wide refusal names the command that makes the machine-wide link: {said}"
+    );
+    let repo = fixture.run(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        repo.status.code(),
+        Some(0),
+        "a checkout's install with no farm link refuses: {}",
+        text(&repo.stdout)
+    );
+    let said_in_a_checkout: String = text(&repo.stderr);
+    assert!(
+        said_in_a_checkout.contains("mpm-shadow install"),
+        "the checkout's refusal names the install of its own scope: {said_in_a_checkout}"
+    );
+    assert!(
+        !said_in_a_checkout.contains(" -g"),
+        "the checkout's refusal names no scope word: {said_in_a_checkout}"
     );
 }
 
