@@ -243,12 +243,10 @@ impl NoteSource for NothingToSay {
 ///   A client queued behind a write that never ends is told what the service is stuck in (`service_busy.rs`);
 /// the note is a read of the journal,
 ///  which can wait on storage,
-/// and that read is a job of the blocking pool a round of the after-commit work holds while it removes a
-///  trash,
+/// and that read is a job of the blocking pool a round of the after-commit work holds while it removes a trash,
 /// so it is asked once an interval and held until it answers,
 ///  and a read that outlives many intervals is made once and never queued behind itself.
-///   The ask opens its interval (`write_the_interval`)
-/// because the answer is one turn of the pool away:
+///   The ask opens its interval (`write_the_interval`) because the answer is one turn of the pool away:
 /// a client's ceiling is a whole number of beats away from its request,
 /// so an ask made at the interval's end leaves the read one interval and no more,
 ///  and a pool turn of one interval then carries the words past that ceiling
