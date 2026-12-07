@@ -803,6 +803,146 @@ fn an_install_asks_no_manager() {
 }
 
 /// What:
+/// The control that each store gets a pair of its own,
+/// named for that store,
+/// and that a second install of one store replaces that store's pair alone.
+/// Why:
+/// The owner's answer of 2026-12-07 takes one pair of units per store
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// the section "`mpm-shadow`'s cleanup unit is one pair per store"),
+/// so a machine that installs both stores' pairs has four files,
+/// and each store's install starts only that store's pass.
+/// A pair whose name carries no store word is one file per account,
+/// and the second install replaces the first,
+/// which is the state this holds against.
+/// The four names are spelled here as literals rather than built from the crate's own builders,
+/// because they are what a person types at `systemctl --user` and what the README names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// install('repo'); install('--global');
+/// expect(entriesOf(units)).toEqual(['mpm-shadow-prune-global.path', 'mpm-shadow-prune-global.service', 'mpm-shadow-prune-repo.path', 'mpm-shadow-prune-repo.service'])
+/// const globalPair = readPair('global'); install('repo'); expect(readPair('global')).toEqual(globalPair)
+/// ```
+#[test]
+fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    fixture.plant_the_machine_wide_farm();
+    let units = fixture.directory.path().join("units-per-store");
+    let checkout_path_unit = String::from("mpm-shadow-prune-repo.path");
+    let checkout_service_unit = String::from("mpm-shadow-prune-repo.service");
+    let machine_wide_path_unit = String::from("mpm-shadow-prune-global.path");
+    let machine_wide_service_unit = String::from("mpm-shadow-prune-global.service");
+    let four = vec![
+        machine_wide_path_unit.clone(),
+        machine_wide_service_unit.clone(),
+        checkout_path_unit.clone(),
+        checkout_service_unit.clone(),
+    ];
+    let checkout = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        checkout.status.code(),
+        Some(0),
+        "the checkout's install ends 0: {}",
+        text(&checkout.stderr)
+    );
+    let machine_wide = fixture.run_with_programs(&[
+        "service-install",
+        "--global",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        machine_wide.status.code(),
+        Some(0),
+        "the machine-wide install ends 0: {}",
+        text(&machine_wide.stderr)
+    );
+    assert_eq!(
+        entries_of(&units),
+        four,
+        "both stores' pairs are there, and the machine-wide install added its pair to the checkout's"
+    );
+    let checkout_path = fs::read_to_string(units.join(&checkout_path_unit))
+        .expect("read the checkout's path unit");
+    let checkout_service = fs::read_to_string(units.join(&checkout_service_unit))
+        .expect("read the checkout's service unit");
+    let machine_wide_path = fs::read_to_string(units.join(&machine_wide_path_unit))
+        .expect("read the machine-wide path unit");
+    let machine_wide_service = fs::read_to_string(units.join(&machine_wide_service_unit))
+        .expect("read the machine-wide service unit");
+    assert!(
+        checkout_path.contains(&format!("PathExists={}", fixture.marker().display())),
+        "the checkout's path unit watches the checkout's store: {checkout_path}"
+    );
+    assert!(
+        checkout_service.contains(&format!("WorkingDirectory={}", fixture.work().display()))
+            && checkout_service.contains("prune --toolchain\n")
+            && !checkout_service.contains("--global"),
+        "the checkout's service runs the checkout's pass: {checkout_service}"
+    );
+    assert!(
+        machine_wide_path.contains(&format!(
+            "PathExists={}",
+            fixture.global_store().join("an-install-finished").display()
+        )),
+        "the machine-wide path unit watches the machine-wide store: {machine_wide_path}"
+    );
+    assert!(
+        machine_wide_service.contains("prune --global --toolchain\n")
+            && !machine_wide_service.contains("WorkingDirectory="),
+        "the machine-wide service runs the machine-wide pass: {machine_wide_service}"
+    );
+    let again = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        again.status.code(),
+        Some(0),
+        "the checkout's second install ends 0: {}",
+        text(&again.stderr)
+    );
+    assert_eq!(
+        entries_of(&units),
+        vec![
+            machine_wide_path_unit.clone(),
+            machine_wide_service_unit.clone(),
+            checkout_path_unit.clone(),
+            checkout_service_unit.clone(),
+        ],
+        "the checkout's second install replaced its own pair and added no file beside the machine-wide pair"
+    );
+    assert_eq!(
+        fs::read_to_string(units.join(&machine_wide_path_unit))
+            .expect("read the machine-wide path unit again"),
+        machine_wide_path,
+        "the checkout's second install left the machine-wide path unit as it was"
+    );
+    assert_eq!(
+        fs::read_to_string(units.join(&machine_wide_service_unit))
+            .expect("read the machine-wide service unit again"),
+        machine_wide_service,
+        "the checkout's second install left the machine-wide service unit as it was"
+    );
+    assert!(
+        fs::read_to_string(units.join(&checkout_path_unit))
+            .expect("read the checkout's path unit again")
+            .contains(&format!("PathExists={}", fixture.marker().display())),
+        "the checkout's own pair still names the checkout's store"
+    );
+}
+
+/// What:
 /// The control that a second run over the pair of one scope leaves that scope's pair again,
 /// and a run of the other scope leaves that other scope's pair and nothing else.
 /// Why:
