@@ -27,6 +27,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
+    check_the_folder,
     read_an_existing_plan,
     read_the_plan,
 };
@@ -69,7 +70,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
@@ -90,6 +94,24 @@ const INHERITED_SNAPSHOT_OWN_NAME: &str = "origin";
 
 /// The own name the origin-side bookmark of these controls carries.
 const ORIGIN_SIDE_BOOKMARK_OWN_NAME: &str = "from-origin";
+
+/// What:
+///  `A_PLAN_FOLDER_MODE_THE_CHECK_REFUSES` is a folder mode the removal's own plan-folder
+///  check refuses,
+///  written as the four octal permission bits a folder carries `u32` (the sibling would be
+///  `u8`, which every `set_mode` call widens anyway, or `u64`, which no mode API takes).
+/// Why:
+///  The check wants `0700` and a folder this account owns,
+///  so a control that hands the removal `0755`, which a person's own `mkdir` under the usual
+///  umask leaves, reaches the folder's refusal after the unmount instead of before it.
+///  The mode is named rather than typed into the assertion,
+///  so a change of the wanted mode moves one constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PLAN_FOLDER_MODE_THE_CHECK_REFUSES = 0o755;
+/// ```
+const A_PLAN_FOLDER_MODE_THE_CHECK_REFUSES: u32 = 0o755;
 
 /// What:
 ///  The clock a control answers,
@@ -1305,5 +1327,94 @@ fn an_unmount_the_slot_refuses_after_a_persons_lock_went_prints_the_lock_and_the
         fixture.the_plan_folder_holds(),
         0,
         "no plan was written by a removal that stopped at its unmount"
+    );
+}
+
+/// What:
+///  A plan folder the removal's own check refuses stops a fresh entry once the clone is
+///  unmounted,
+///  and the sentence a person reads names the clone unmounted at its slot,
+///  says the removal unmounted it,
+///  and gives the way on that a slot with no plan allows.
+/// Why:
+///  The folder and the publish come after the unmount request and its verified answer,
+///  so this stop is reached with the clone out of its slot,
+///  and the sentence used to say "this removal unmounted nothing and destroyed nothing".
+///  That told a person the clone stood where it does not,
+///  sent them to work in an underlay the next mount covers,
+///  and asked for a run that a removal of an unmounted clone refuses in other words
+///  (the second-pass read of 0.6.1-alpha.63, its L1 and Case 1).
+#[test]
+fn a_stop_of_a_plan_the_removal_could_not_write_names_the_clone_it_unmounted_and_the_way_on() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-plan-write-stop");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let plans: PathBuf = fixture.plan_folder();
+    std::fs::create_dir_all(plans.as_path()).expect("the plan folder is made");
+    let mut permissions: std::fs::Permissions = std::fs::metadata(plans.as_path())
+        .expect("the plan folder's metadata reads")
+        .permissions();
+    // What: the folder takes the mode the check refuses, and nothing else about the fixture changes.
+    // Why:  the control is about the step that refuses, not about a broken repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmod(plans, A_PLAN_FOLDER_MODE_THE_CHECK_REFUSES);
+    // ```
+    std::os::unix::fs::PermissionsExt::set_mode(
+        &mut permissions,
+        A_PLAN_FOLDER_MODE_THE_CHECK_REFUSES,
+    );
+    std::fs::set_permissions(plans.as_path(), permissions).expect("the folder takes that mode");
+    let common: std::fs::Metadata =
+        std::fs::metadata(fixture.common()).expect("the common directory's metadata reads");
+    let owner: u32 = std::os::unix::fs::MetadataExt::uid(&common);
+    assert!(
+        check_the_folder(plans.as_path(), owner).is_err(),
+        "the fixture's plan folder is one the removal's own check refuses"
+    );
+    let stop: RemovalStop = enter_the_removal(
+        &entry(&fixture),
+        &pool,
+        &unmount,
+        &ScriptedClock,
+        &AStagingFolderAControlAnswers::making_nothing(),
+    )
+    .expect_err("a plan folder this removal may not write stops the removal");
+    assert_eq!(
+        unmount.times_asked(),
+        1,
+        "the clone was unmounted, and its answer verified, before the plan was written"
+    );
+    assert!(
+        matches!(
+            &stop,
+            RemovalStop::PlanUnreadable {
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+                ..
+            }
+        ),
+        "the stop is the plan's own folder, not another step: {stop:?}"
+    );
+    let said: String = stop.message();
+    assert!(
+        !said.contains("unmounted nothing"),
+        "a stop after a verified unmount never says this removal unmounted nothing: {said}"
+    );
+    assert!(
+        said.contains("unmounted the clone from its slot"),
+        "the sentence says this removal unmounted the clone: {said}"
+    );
+    assert!(
+        said.contains("the clone stands unmounted at its slot"),
+        "the sentence names the clone out of its slot: {said}"
+    );
+    assert!(
+        said.contains("mount the clone at its slot again"),
+        "no plan stands, so the way back this sentence names is mounting the clone again: {said}"
+    );
+    assert!(
+        !said.contains("cancel-worktree-removal"),
+        "no plan stands, so the cancellation command is no way back here: {said}"
     );
 }
