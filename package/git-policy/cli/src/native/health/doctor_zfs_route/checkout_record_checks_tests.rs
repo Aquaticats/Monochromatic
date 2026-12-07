@@ -3,7 +3,8 @@
 //!  a record that stands prints its path and the checkout it names,
 //!  a record that is not there is a finding carrying the command that records one,
 //!  a file that is not the record is unknown with the reader's reason,
-//!  and the command prints a mode word this build's own grammar accepts.
+//!  the command prints a mode word this build's own grammar accepts,
+//!  and a checkout path a shell would split or expand reaches the command as one word.
 //! Why:
 //!  the three states are what the line exists for,
 //!  and the guest run of 2026-12-04 took the record away and read a section
@@ -24,7 +25,11 @@ use super::{
     CheckoutRecordFacts,
     TheRecordAtThePath,
     check_checkout_record,
+    the_words_to_record,
 };
+/// The run that asks a real shell what the printed command's words are,
+/// and ends it at a ceiling of this control's own.
+use crate::captured_child_run_to_its_end::output_of_within_bound;
 /// What one check answered,
 /// and the line its report prints.
 use crate::doctor_zfs_route::check_outcome::{
@@ -220,5 +225,137 @@ fn the_command_prints_a_mode_word_the_grammar_accepts() {
     assert!(
         MODE_WORDS.contains(&RECORD_CHECKOUT_WORD),
         "the grammar accepts {RECORD_CHECKOUT_WORD}: {MODE_WORDS:?}"
+    );
+}
+
+/// What:
+///  The ceiling the shell of the control below is given.
+/// Why:
+///   A `printf` of a few bytes answers in milliseconds,
+///  and a shell that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORDS_CEILING = Duration.seconds(20);
+/// ```
+const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// What:
+///  The words a POSIX shell reads from a printed command's text,
+///  each its own list of bytes.
+/// Why:
+///  The command is one a person pastes,
+///  so the words the pasted line hands the program are what settles whether the operand survived.
+///  `bash` answers here because it is the shell the crate's own quoting was measured in
+///  (`worktree/shell_quote_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wordsAShellReads = (command: string): Buffer[] => bashOutput(['-c', `printf '%s\\0' ${command}`]).split(NUL);
+/// ```
+fn words_a_shell_reads(command: &str) -> Vec<Vec<u8>> {
+    // What: the script that asks the shell to write each word followed by a NUL byte, so the words need no parsing.
+    // Why:  splitting that output at the NUL bytes is exactly what a program would be handed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `printf '%s\\0' ${command}`;
+    // ```
+    let script: String = format!("printf '%s\\0' {command}");
+    // What: a `Command` names the program to start and the words it is given; nothing has run yet.
+    // Why:  the words have to come back from a shell rather than from the printer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('bash', ['-c', script]);
+    // ```
+    let mut shell: std::process::Command = std::process::Command::new("bash");
+    // What: `.arg` adds one word to that command and answers the same command again.
+    // Why:  `-c` makes the word after it the script the shell runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // shell.arg('-c').arg(script);
+    // ```
+    shell.arg("-c").arg(script.as_str());
+    let output: std::process::Output =
+        output_of_within_bound(&mut shell, WORDS_CEILING).expect("bash runs within the ceiling");
+    assert!(
+        output.status.success(),
+        "{command} is no command text bash reads: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    // What: one list of bytes per word, split at the NUL bytes the script wrote between them.
+    // Why:  an empty tail follows the last NUL, and a word is never empty in a command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = output.stdout.split(0).filter((word) => word.length > 0);
+    // ```
+    let mut words: Vec<Vec<u8>> = Vec::new();
+    for word in output.stdout.split(|byte: &u8| {
+        return *byte == 0;
+    }) {
+        if word.is_empty() {
+            continue;
+        }
+        words.push(word.to_vec());
+    }
+    return words;
+}
+
+/// What:
+///  A checkout path holding a space and a `$` reaches the printed command as one word,
+///  and the shell reads that word back as the path itself.
+/// Why:
+///  `SPEC.md` makes `crate::shell_quote` the one owner of a path inside a printed command,
+///  and a path printed bare is split at its space and expands its `$` instead of reaching the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printed = theWordsToRecord({ ...theRecordStands(), checkout: '/mnt/work space/$bucket/repo' });
+/// expect(wordsAShellReads(printed)).toEqual(['/opt/…', 'git-worktree-clone', 'record-checkout', '--checkout', '/mnt/work space/$bucket/repo']);
+/// ```
+#[test]
+fn the_recording_command_quotes_a_checkout_a_shell_would_split_or_expand() {
+    // What: a checkout path holding both bytes a bare word is split or expanded at, as a path only root may record can.
+    // Why:  the configuration admits any absolute path text, so this is a path the route can serve.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const awkward = '/mnt/work space/$bucket/repo';
+    // ```
+    let awkward: &str = "/mnt/work space/$bucket/repo";
+    let facts: CheckoutRecordFacts = CheckoutRecordFacts {
+        path: PathBuf::from(CHECKOUT_RECORD_PATH),
+        checkout: PathBuf::from(awkward),
+        reading: TheRecordAtThePath::Absent,
+    };
+    // What: the command text exactly as the finding prints it.
+    // Why:  the control has to read the words of the text a person copies, not of a builder beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = theWordsToRecord(facts);
+    // ```
+    let command: String = the_words_to_record(&facts);
+    // What: the five words a shell reads, the last of them the checkout the run records.
+    // Why:  a space adds a word and a `$` replaces the path, so any difference here is a run handed another checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = [installPath, programName, 'record-checkout', '--checkout', awkward];
+    // ```
+    let expected: Vec<Vec<u8>> = vec![
+        ROOT_MODE_INSTALL_PATH.as_bytes().to_vec(),
+        root_modes_name().as_bytes().to_vec(),
+        RECORD_CHECKOUT_WORD.as_bytes().to_vec(),
+        CHECKOUT_OPTION.as_bytes().to_vec(),
+        awkward.as_bytes().to_vec(),
+    ];
+    assert_eq!(
+        words_a_shell_reads(command.as_str()),
+        expected,
+        "the shell reads the checkout operand as the one path: {command}"
     );
 }
