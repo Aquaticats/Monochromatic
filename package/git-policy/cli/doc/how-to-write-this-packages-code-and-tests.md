@@ -749,8 +749,9 @@ the gate's container gives its first process to the suite's own account,
 and that process is the program that started the whole suite
 (`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
 A control of a call that signals reads the process table either side of it,
-this process's own tree and the runner above it among the rows,
-so a signal that left the fixture is a list of changes rather than a silent pass.
+the pids it states and the runner above it among the rows,
+so a signal that left the fixture is a list of changes rather than a silent pass
+(`doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 
 ## The kernel lists a step command before the driver has recorded it
 
