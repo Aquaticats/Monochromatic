@@ -5394,3 +5394,38 @@ the retirement removes the earlier pair whichever store installs first,
 so the other store's pass starts only at its own install;
 `repo` and `global` are the round's pick,
 and the owner's veto stays open.
+
+### What `0.2.7-alpha.39` did on this machine when its units went in (2026-12-07)
+
+Released by crate-release run 47811153759,
+its lock row moved alone in `774b8b39d4`,
+and installed here at 2026-12-07T06:37:49-05:00;
+`mpm-shadow --version` printed `mpm-shadow 0.2.7-alpha.39`.
+The coordinating session then installed one unit pair per store,
+as it determined that morning,
+veto open,
+taking one dry listing of each store first.
+
+The checkout's store's dry listing named its install marker and one download,
+`downloads/android-sdk-24.0-commandlinetools-linux-17093898_latest.zip`.
+`mpm-shadow service-install` wrote and enabled `mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service`,
+and the pass the path unit started deleted exactly those two
+(the service's journal,
+`Result=success`).
+
+The machine-wide store's dry listing named its marker,
+`cargo/md-viewer/0.3.19`,
+and the llama.cpp builds `b1392` and `b1398`.
+`mpm-shadow service-install --global` first refused with exit 1:
+the store's exposure farm held no `mpm-shadow` link,
+so the unit would have run nothing,
+and the refusal named `mpm-shadow install` as the way on.
+`mpm-shadow install --global --frozen-lockfile` then installed nothing
+(0 installed,
+60 unchanged)
+and gave the farm its link to the installed `0.2.7-alpha.39`,
+as "The farm also carries the running `mpm-shadow`" in the README says a sync does.
+The second `service-install --global` wrote and enabled `mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service`,
+and its pass deleted exactly the four entries its listing named
+(`Result=success`).
+No earlier pair with no store in its name stood on this machine to retire.
