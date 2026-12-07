@@ -251,7 +251,7 @@ const CORRECTS: Budget = Budget {
         ("diff-index", 1),
         ("diff-tree", 0),
         ("for-each-ref", 0),
-        ("hash-object", 1),
+        ("hash-object", 0),
         ("hook run", 0),
         ("index-pack", 0),
         ("init", 0),

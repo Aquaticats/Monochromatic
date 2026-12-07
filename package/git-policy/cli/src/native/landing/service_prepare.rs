@@ -182,7 +182,7 @@ pub fn prepare<F: RepositoryFacts>(
     // ```ts
     // const [wordMergeEvents, staged] = theCommitIndex(...);
     // ```
-    let (word_merge_events, staged): (Option<PolicyEvent>, StagedNamedFiles) =
+    let (word_merge_events, mut staged): (Option<PolicyEvent>, StagedNamedFiles) =
         match the_commit_index(invocation, &setup, &index_selection, retry, inputs.first)? {
             IndexBuilt::Ended(prepared) => return Ok(prepared),
             IndexBuilt::Ready {
@@ -276,7 +276,7 @@ pub fn prepare<F: RepositoryFacts>(
         request,
         &setup,
         candidate_paths.as_slice(),
-        &staged,
+        &mut staged,
     )?;
     let code: i32 = pass_exit_code(pass.events.as_slice(), pass.end);
     if code != 0 {

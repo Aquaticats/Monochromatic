@@ -44,6 +44,7 @@ use crate::private_index_stage::{
     PrivateStage,
     stage_correction,
     stage_corrections,
+    update_entries_through_git,
 };
 use crate::repository_facts::RepositoryFacts;
 use std::collections::BTreeMap;
@@ -79,6 +80,9 @@ pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
     pub checks: &'a mut ShippedChecks<F>,
     /// The private index and object store the corrections are written to.
     pub stage: PrivateStage<'a>,
+    /// The commit's own pack, when a selection this commit named wrote one:
+    ///  a pass's corrected bytes join the same pack, so no `git hash-object` start runs for it.
+    pub pack: Option<&'a mut crate::commit_objects_pack::Pack>,
 }
 
 /// What:
@@ -119,6 +123,8 @@ struct CommitPasses<'a, F: RepositoryFacts> {
     checks: &'a mut ShippedChecks<F>,
     /// The private index and object store.
     stage: PrivateStage<'a>,
+    /// The commit's own pack, when the staging wrote one.
+    pack: Option<&'a mut crate::commit_objects_pack::Pack>,
     /// The most recent pass.
     last: Option<PassResult>,
     /// The pass that failed to write its corrections,
@@ -147,6 +153,7 @@ impl<'a, F: RepositoryFacts> CommitPasses<'a, F> {
             request: input.request,
             checks: input.checks,
             stage: input.stage,
+            pack: input.pack,
             last: None,
             blocked: None,
             states: vec![BTreeMap::new()],
@@ -192,7 +199,20 @@ impl<F: RepositoryFacts> FixPasses for CommitPasses<'_, F> {
         // ```ts
         // if (!await stageCorrections(stage, proposals)) for (const correction of proposals) await stageCorrection(stage, correction);
         // ```
-        if stage_corrections(&self.stage, proposals.as_slice()).is_err() {
+        // What: the corrected bytes go into the commit's own pack when the staging wrote one,
+        //       and then only the entries are written, in the one start that already wrote them.
+        // Why:  a pass's `hash-object` start is 1,188 ms of a 10,000-file correction, and the pack is written anyway.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stored = pack ? pack.add(proposals.map((c) => c.after)) && pack.write() : false;
+        // if (stored) stageEntries(stage, proposals, namesOf(proposals, pack.format())); else await stageCorrections(stage, proposals);
+        // ```
+        let stored: bool = match self.pack.as_mut() {
+            Some(pack) => stage_from_the_pack(pack, &self.stage, proposals.as_slice()),
+            None => false,
+        };
+        if !stored && stage_corrections(&self.stage, proposals.as_slice()).is_err() {
             for correction in &proposals {
                 if let Err(message) = stage_correction(&self.stage, correction) {
                     self.blocked = Some(patch_conflict_pass(
@@ -329,6 +349,41 @@ pub fn converge_commit_policies<F: RepositoryFacts>(
         pass,
         changed_paths: passes.changed_paths,
     };
+}
+
+/// What:
+///  Adds these corrections' bytes to the commit's own pack, writes it, and points their entries at them,
+///  answering whether both landed.
+/// Why:
+///  The corrected bytes are the bytes to store, and the pack already holds the worktree's,
+///  so one file carries the commit's whole object store and no `git hash-object` start runs.
+///  A pack that cannot take them answers `false`, and the caller then writes them in the two starts that
+///  answered before this route existed, which costs the time and never the commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stageFromThePack(pack, stage, corrections): boolean { const contents = corrections.map((c) => c.after); if (!pack.add(contents) || !pack.write()) return false; return stageEntries(stage, corrections, contents.map((b) => blobName(b, pack.format()))); }
+/// ```
+fn stage_from_the_pack(
+    pack: &mut crate::commit_objects_pack::Pack,
+    stage: &PrivateStage<'_>,
+    corrections: &[Correction],
+) -> bool {
+    let mut contents: Vec<Vec<u8>> = Vec::with_capacity(corrections.len());
+    for correction in corrections {
+        contents.push(correction.after.to_vec());
+    }
+    if !pack.add(contents.as_slice()) || !pack.write() {
+        return false;
+    }
+    let format = pack.format();
+    let mut blobs: Vec<String> = Vec::with_capacity(corrections.len());
+    for correction in corrections {
+        let name: Vec<u8> =
+            crate::index_reset_worktree_stat_proofs::blob_name(correction.after.as_ref(), format);
+        blobs.push(crate::path_bytes_in_records::hex_of_bytes(name.as_slice()));
+    }
+    return update_entries_through_git(stage, corrections, blobs.as_slice()).is_ok();
 }
 
 /// What:

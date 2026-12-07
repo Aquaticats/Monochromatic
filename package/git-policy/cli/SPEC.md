@@ -24536,8 +24536,11 @@ A commit whose named paths the policies all correct therefore starts no `git add
 The owner's answer of 2026-12-07 builds this shape
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The 10,000-file commit is built inside the cost rule"),
-and records what it gives up: a file under a clean filter or an end-of-line rule is judged on the bytes the worktree
-holds and not on the bytes Git would store, because the staging reads the file as it stands on disk.
+and keeps the bytes such a path is meant to hold by leaving it to Git: a path a clean filter rewrites, and a path whose
+`text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
+are asked of Git in one `git check-attr` start over the whole selection and staged by `git add`,
+which runs the filter and stores what Git stores.
+The staging therefore never stores a byte native Git would have transformed.
 Only the final unchanged pass emits findings.
 A commit prepared again after a moved branch runs every policy again
 (see "Policy re-run after a retried landing").
@@ -24654,9 +24657,13 @@ For injected commit-only semantics:
     and an element that names a directory or a pattern is a pathspec only Git resolves,
     and those are staged here, before the policies read the candidates,
     with the start and the words below.
-    A file under a clean filter or an end-of-line rule is read here as the bytes the worktree holds and not as the
-    bytes Git would store,
-    which the owner's answer of 2026-12-07 gives up
+    A path Git itself would store as other bytes than the worktree holds is left to Git,
+    which is what the owner's answer of 2026-12-07 asks for where it records the give-up such a shape could otherwise
+    take:
+    a path whose `filter` attribute names a clean filter,
+    and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
+    are asked of Git in one `git check-attr -z --stdin` start over the whole selection
+    and staged by the start below, so the filter runs and the stored bytes are Git's
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:
@@ -24755,14 +24762,18 @@ For injected commit-only semantics:
     naming the path Git named;
     a pathspec file this wrapper cannot read is left to Git alone.
 4.  Apply policy patches to the commit index.
-    A corrected entry is written once, by the pass's own two Git starts,
-    which replace the entry step 3 wrote at that path.
-    After the passes settle,
-    the selected paths step 3 wrote in process that no pass corrected are added with the start and the words step 3
-    names,
-    because only `git add` writes the blob such an entry names and records the file's stat data.
-    A commit whose named paths the policies all correct therefore starts no `git add` at all,
-    which the spawn budget of `binary_budget_tests.rs` counts.
+    A corrected pass's bytes join the commit's own pack, which step 3 wrote and which holds the worktree's bytes at the
+    paths it took,
+    and the pass then writes the entries in one `git update-index --add -z --index-info` start,
+    so a correcting pass starts no `git hash-object` at all
+    (`commit_convergence.rs`,
+    `commit_objects_pack.rs`).
+    An entry step 3 wrote at a path no pass corrected already names an object the pack holds,
+    so nothing stages those paths again,
+    and a commit whose named paths the policies all correct stages nothing after the policies run.
+    A pack that cannot take a pass's bytes sends that pass back to the two starts that wrote them before,
+    which costs the time and never the commit.
+    The spawn budget of `binary_budget_tests.rs` counts what each shape starts.
 5.  Remove pathspecs and internal `--only` before invoking native Git
     because the private index is the complete intended tree.
     Only a token in option position is removed:

@@ -193,6 +193,7 @@ fn the_elements_this_took_are_not_asked_of_git_again() {
         taken: vec![0, 2],
         spelled: vec![b"a.txt".to_vec(), b"b.txt".to_vec(), b"c.txt".to_vec()],
         bytes: Vec::new(),
+        pack: None,
     };
     assert!(
         staged.is_taken(),

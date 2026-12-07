@@ -63,7 +63,7 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
     request: &StageRequest,
     setup: &Preparation,
     candidate_paths: &[Vec<u8>],
-    staged: &StagedNamedFiles,
+    staged: &mut StagedNamedFiles,
 ) -> Result<
     (
         ShippedChecks<PrivateIndexFacts<&'a mut F>>,
@@ -112,6 +112,15 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
                     index: setup.indexes.commit_index.as_path(),
                     object_directory: Some(setup.indexes.object_directory.as_path()),
                 },
+                // What: the commit's own pack, so a corrected pass's bytes join it.
+                // Why:  the pack already holds the worktree's bytes, and adding them here is what removes a pass's
+                //  `git hash-object` start.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // pack: staged.pack ?? undefined
+                // ```
+                pack: staged.pack.as_mut(),
             });
             let passes: u64 = settled_passes(&outcome.convergence);
             (outcome.pass, passes, outcome.changed_paths)

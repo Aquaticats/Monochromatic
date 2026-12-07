@@ -912,3 +912,82 @@ fn a_correcting_commit_leaves_a_pack_that_git_fsck_accepts() {
     assert_nothing_left(&fixture, repo.as_path());
     remove_settled(&fixture);
 }
+
+/// What:
+///  A correcting commit in a SHA-256 repository lands,
+///  and `git fsck --no-dangling` accepts the pack it left.
+/// Why:
+///  The pack's object names and its own checksum take the repository's object format,
+///  so a repository whose names are 32 bytes is the case that tells a writer which hardcoded one format from one that
+///  read it: every name in such a pack is wrong, and Git refuses the store.
+///  The staging asks the layout for the format it found, and this is the control that holds it to that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = initWith('--object-format=sha256'); expect(catFileE(name)).toBe(0); expect(fsck.status).toBe(0);
+/// ```
+#[test]
+fn a_correcting_commit_in_a_sha256_repository_leaves_a_pack_git_accepts() {
+    let fixture: Fixture = fixture("shape-sha256-pack");
+    let repo: PathBuf = fixture.root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("repository directory");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--initial-branch=main",
+            "--object-format=sha256",
+        ],
+    );
+    let format: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["rev-parse", "--show-object-format"],
+    );
+    assert_eq!(
+        format.trim(),
+        "sha256",
+        "the fixture holds a SHA-256 repository"
+    );
+    std::fs::write(repo.join("a.txt"), b"base\n").expect("base a");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "a.txt"],
+    );
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    // The bytes a pass corrects: no final newline, and nothing staged them.
+    std::fs::write(repo.join("a.txt"), b"one").expect("edit without a newline");
+    let landed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=corrected", "--", "a.txt"],
+    );
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the wrapper committed in a SHA-256 repository: {}",
+        stderr_of(&landed)
+    );
+    let held: String = git_text(&fixture, repo.as_path(), &["show", "HEAD:a.txt"]);
+    assert_eq!(held, "one\n", "the commit holds the corrected bytes");
+    let fsck: std::process::Output =
+        native_git(&fixture, repo.as_path(), &["fsck", "--no-dangling"]);
+    assert!(
+        fsck.status.success(),
+        "git fsck --no-dangling accepts the SHA-256 store: status {:?}, stdout {}, stderr {}",
+        fsck.status.code(),
+        String::from_utf8_lossy(&fsck.stdout),
+        String::from_utf8_lossy(&fsck.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&fsck.stdout).trim(),
+        "",
+        "git fsck reports nothing about the SHA-256 store"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}

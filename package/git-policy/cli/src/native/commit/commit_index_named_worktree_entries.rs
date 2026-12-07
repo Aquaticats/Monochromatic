@@ -177,6 +177,10 @@ pub struct StagedNamedFiles {
     /// The bytes each written entry names,
     /// by object name.
     pub(crate) bytes: Vec<(ObjectId, Rc<[u8]>)>,
+    /// The commit's own pack,
+    /// which holds the worktree's bytes now and takes a pass's corrected bytes as it learns them,
+    /// and which no selection this route declined has at all.
+    pub(crate) pack: Option<crate::commit_objects_pack::Pack>,
 }
 
 impl StagedNamedFiles {
@@ -195,6 +199,7 @@ impl StagedNamedFiles {
             taken: Vec::new(),
             spelled: Vec::new(),
             bytes: Vec::new(),
+            pack: None,
         };
     }
 
@@ -571,16 +576,19 @@ pub(crate) fn write_named_worktree_entries(
             cache.invalidate_path(entry.path.as_slice());
         }
     }
-    // What: the blobs these entries name, written into one pack before the index that names them is published.
+    // What: the blobs these entries name, written into this commit's pack before the index that names them is
+    //  published, and the pack kept so that a pass's corrected bytes join the same one.
     // Why:  `git write-tree` refuses an index that names an object no store holds, and this is the one write that
     //  makes them exist; a pack that cannot be written leaves the whole selection to `git add`, which writes the same
     //  blobs as loose objects and costs the start this step was meant to remove.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!writeThePack(objects, contents)) return StagedNamedFiles.none();
+    // const pack = new Pack(objects, format); if (!pack.add(contents) || !pack.write()) return StagedNamedFiles.none();
     // ```
-    if !crate::commit_objects_pack::write_the_pack(objects, contents.as_slice()) {
+    let mut pack: crate::commit_objects_pack::Pack =
+        crate::commit_objects_pack::Pack::new(objects, format);
+    if !pack.add(contents.as_slice()) || !pack.write() {
         return StagedNamedFiles::none();
     }
     let mut held: Vec<FullEntry> = std::mem::take(&mut whole.entries);
@@ -603,6 +611,7 @@ pub(crate) fn write_named_worktree_entries(
         taken,
         spelled,
         bytes: seeded,
+        pack: Some(pack),
     };
 }
 
