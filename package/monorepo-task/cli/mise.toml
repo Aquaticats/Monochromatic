@@ -10,6 +10,9 @@ extends = "build:js:node"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 

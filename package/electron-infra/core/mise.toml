@@ -43,6 +43,9 @@ extends = "lint:types"
 # that folder, named as `package/mvm/cli` names it for its own type check.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 # Every unit test file imports `dist/final/node`, which only a build writes, so a copy older than the sources fails them to load or

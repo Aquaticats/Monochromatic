@@ -31,6 +31,10 @@ hide = true
 
 # The suite imports the built bundle, so the artifact must exist before any test
 # file loads; without this a fresh worktree's run fails on a missing dist file.
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 depends = ["//package/figma/to-penpot:build"]
