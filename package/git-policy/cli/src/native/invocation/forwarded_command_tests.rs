@@ -8,8 +8,8 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -17,7 +17,7 @@ use crate::test_support::{
     isolated_overlay,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 use std::path::{
@@ -46,7 +46,7 @@ fn context_with_aliases(pairs: &[(&str, &str)]) -> GitContext {
         ));
     }
     return GitContext {
-        real_git: std::path::PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: std::path::PathBuf::from(crate::testing::test_support::REAL_GIT),
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
@@ -395,7 +395,7 @@ fn an_alias_shadowed_by_an_external_command_is_left_to_git() {
     assert!(!resolved.missing_word);
     // Git runs the program, so the alias's own command is not what the caller gets.
     let mut command: std::process::Command =
-        std::process::Command::new(crate::test_support::REAL_GIT);
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(root.as_path())
         .env_clear()
@@ -508,15 +508,16 @@ fn real_git_stdout(
     path: &str,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(directory)
-        .env_clear()
-        .env("PATH", path)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(arguments)
-        .output()
-        .expect("native Git fixture command");
+    let output: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .current_dir(directory)
+            .env_clear()
+            .env("PATH", path)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .args(arguments)
+            .output()
+            .expect("native Git fixture command");
     return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 
@@ -726,7 +727,8 @@ fn every_byte_the_shell_does_not_pass_through_leaves_a_git_value_unread() {
     let mut left_unread: Vec<u8> = Vec::new();
     for byte in 0..=u8::MAX {
         let value: Vec<u8> = a_git_value_holding(byte);
-        let read: bool = crate::alias_value::shell_git_words(value.as_slice()).is_some();
+        let read: bool =
+            crate::invocation::alias_value::shell_git_words(value.as_slice()).is_some();
         if read && !BYTES_THE_SHELL_READS.contains(&byte) {
             read_through.push(byte);
         }

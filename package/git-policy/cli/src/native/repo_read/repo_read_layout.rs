@@ -40,49 +40,49 @@
 //! const layout: RepoLayout | undefined = readLayout({ globalPrefix, overlay }); // undefined: ask Git
 //! ```
 
-use crate::private_storage::read_regular_file;
-use crate::repo_read_config_scan::{
+use crate::foundation::private_storage::read_regular_file;
+use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     discovery_key,
     entries_avoid_keys,
     outer_scopes_avoid_keys,
 };
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_text::{
     CONFIG_TEXT_LIMIT,
     ConfigEntry,
     parse_config_text,
 };
-use crate::repo_read_config_typed::{
+use crate::repo_read::repo_read_config_typed::{
     entries_are_accepted,
     environment_is_accepted,
     outer_scopes_are_accepted,
 };
-pub(crate) use crate::repo_read_layout_disk_and_directory_facts::start_directory;
-use crate::repo_read_layout_disk_and_directory_facts::{
+pub(crate) use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory;
+use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     device_of,
     has_git_directory_entries,
     has_git_directory_entries_split,
     owned_by_current_user,
     small_file,
 };
-pub use crate::repo_read_layout_environment_rules::{
+pub use crate::repo_read::repo_read_layout_environment_rules::{
     WRAPPER_ENVIRONMENT_PREFIX,
     env_config_avoids,
 };
-pub(crate) use crate::repo_read_layout_environment_rules::{
+pub(crate) use crate::repo_read::repo_read_layout_environment_rules::{
     effective_environment,
     environment_is_plain,
 };
-pub use crate::repo_read_layout_git_entry_and_head::dot_git_target;
-use crate::repo_read_layout_git_entry_and_head::head_is_valid;
-use crate::repo_read_layout_repository_format::{
+pub use crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target;
+use crate::repo_read::repo_read_layout_git_entry_and_head::head_is_valid;
+use crate::repo_read::repo_read_layout_repository_format::{
     WORKTREE_CONFIG_NAME,
     format_of,
     without_false_bare,
     worktree_entries,
 };
-pub use crate::repo_read_object_format::ObjectFormat;
-use crate::the_switch_that_turns_the_answers_off::enabled;
+pub use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
 use std::ffi::OsString;
 use std::path::{
@@ -170,7 +170,8 @@ fn finish(
         return None;
     }
     let common_dir: PathBuf =
-        match crate::common_directory_of_a_git_directory::bytes_named(git_dir.as_path()) {
+        match crate::foundation::common_directory_of_a_git_directory::bytes_named(git_dir.as_path())
+        {
             // Git strips every trailing carriage return and line feed here too (`get_common_dir_noenv` in `path.c`).
             Ok(Some(bytes)) => std::fs::canonicalize(
                 git_dir.join(
@@ -446,7 +447,7 @@ pub fn read_layout_after_success_for(
 pub(crate) fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
     return ScopeEnvironment::from_variables(
         variables,
-        crate::git_system_config::system_default_for(variables),
+        crate::repo_read::git_system_config::system_default_for(variables),
     );
 }
 

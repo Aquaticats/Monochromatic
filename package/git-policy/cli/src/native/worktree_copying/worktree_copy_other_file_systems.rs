@@ -27,11 +27,11 @@
 //! if (leavesOut(own, fileSystemOf(entry))) continue;
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MountFacts,
     mount_holding,
     the_mount_rows_on_this_machine,

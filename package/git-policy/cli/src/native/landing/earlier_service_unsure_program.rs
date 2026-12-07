@@ -33,7 +33,7 @@
 //! const programOf = (words: Uint8Array[]): string => maskedWords(cutAtFirstSpace(words[0] ?? ''))
 //! ```
 
-use crate::lfs_output_mask::mask_url_secrets;
+use crate::lfs::lfs_output_mask::mask_url_secrets;
 
 /// A running program that may be an earlier commit service:
 /// its `--journal` folder could not be resolved,

@@ -4,20 +4,20 @@
 //! private storage and removal on disk.
 
 use super::*;
-use crate::path_bytes_in_records::hex_of_bytes;
-use crate::path_bytes_in_records::hex_of_path;
-use crate::private_storage::{
+use crate::foundation::path_bytes_in_records::hex_of_bytes;
+use crate::foundation::path_bytes_in_records::hex_of_path;
+use crate::foundation::private_storage::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_copy_install_entry::InstalledPath;
-use crate::worktree_copy_journal_encoding_and_validation::*;
-use crate::worktree_copy_journal_removal::*;
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::*;
+use crate::worktree_copying::worktree_copy_journal_removal::*;
 use std::os::unix::fs::PermissionsExt;
 
 /// A valid staged journal whose paths live under one fixture root.
@@ -601,7 +601,7 @@ fn only_a_journals_own_temporaries_are_removed() {
 /// issue 6477).
 #[test]
 fn the_removal_workers_take_places_of_the_processs_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_removal_workers_take_places_of_the_processs_bound",
         || {
@@ -613,7 +613,7 @@ fn the_removal_workers_take_places_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::parallel_test_support::hold_the_only_place();
+            ) = crate::testing::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("journal-split-removal-places");
             let stage: PathBuf = root.join("stage");
             for subtree in 0..9 {
@@ -626,7 +626,7 @@ fn the_removal_workers_take_places_of_the_processs_bound() {
             assert!(!stage.exists(), "every subtree is removed");
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  removals reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so no worker of the split removal took a place of the process's bound"
@@ -688,7 +688,7 @@ fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
             .expect("skipped")
             .is_none()
     );
-    crate::private_storage::write_private_file(
+    crate::foundation::private_storage::write_private_file(
         journals.join("corrupt.json").as_path(),
         b"not json",
     )
@@ -713,7 +713,7 @@ fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
 /// and a name without one has no owner.
 #[test]
 fn a_journal_names_its_owner() {
-    let owner = crate::worktree_copy_owner::current_copy_owner().expect("owner");
+    let owner = crate::worktree_copying::worktree_copy_owner::current_copy_owner().expect("owner");
     let path: PathBuf = PathBuf::from(format!("/journals/abc.{}.json", owner.token()));
     assert_eq!(owner_token_of(path.as_path()), Some(owner.token()));
     assert_eq!(
@@ -738,7 +738,7 @@ fn a_journal_names_its_owner() {
 /// and a name of another shape has none.
 #[test]
 fn a_temporary_names_its_writer() {
-    let owner = crate::worktree_copy_owner::current_copy_owner().expect("owner");
+    let owner = crate::worktree_copying::worktree_copy_owner::current_copy_owner().expect("owner");
     let temporary: PathBuf = temporary_path(Path::new("/journals/abc.stage"), &owner, "0f1e");
     let name: String = temporary
         .file_name()
@@ -765,7 +765,7 @@ fn a_temporary_names_its_writer() {
         None,
         "only temporaries have writers"
     );
-    assert!(crate::worktree_copy_owner::CopyOwner::from_token("stage").is_none());
+    assert!(crate::worktree_copying::worktree_copy_owner::CopyOwner::from_token("stage").is_none());
 }
 
 /// A write onto a name that cannot be replaced fails and removes its own temporary.
@@ -793,7 +793,7 @@ fn a_failed_write_removes_its_temporary() {
 /// whatever the platform's identity is.
 #[test]
 fn the_longest_names_fit_a_file_name() {
-    let owner = crate::worktree_copy_owner::CopyOwner {
+    let owner = crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid: 4_194_304,
         birth_identity: String::from("linux:123456789012"),
         pid_namespace: Some(String::from("pid:[4026531836]")),
@@ -809,12 +809,12 @@ fn the_longest_names_fit_a_file_name() {
 /// every thread.
 #[test]
 fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_split_removal_where_no_thread_can_start_removes_the_whole_tree",
         || {
             let root: std::path::PathBuf =
-                crate::test_support::fixture("journal-removal-no-threads");
+                crate::testing::test_support::fixture("journal-removal-no-threads");
             let tree: std::path::PathBuf = root.join("stage");
             for branch in 0..4 {
                 let deep: std::path::PathBuf = tree.join(format!("a{branch}/b/c/d"));
@@ -823,7 +823,7 @@ fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
             }
             remove_tree_split(tree.as_path()).expect("every subtree is removed here");
             assert!(!tree.exists());
-            crate::test_support::remove(root.as_path());
+            crate::testing::test_support::remove(root.as_path());
         },
     );
 }
@@ -834,13 +834,13 @@ fn staged_for_destination(
     name: &str,
     parent_bytes: &[u8],
 ) -> (PathBuf, PathBuf, PathBuf, StagedSnapshot) {
-    use crate::test_support::{
+    use crate::testing::test_support::{
         git,
         git_context,
         repository,
     };
-    use crate::worktree_copy_selection::CopySelection;
-    use crate::worktree_copy_stage::{
+    use crate::worktree_copying::worktree_copy_selection::CopySelection;
+    use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
         stage_ignored_snapshot,
     };
@@ -903,14 +903,14 @@ fn earlier_release_roots(text: &str) -> Option<Vec<String>> {
 /// so a write under a directory that is not text renames onto the real name.
 #[test]
 fn a_temporary_beside_a_path_that_is_not_text_keeps_its_bytes() {
-    use crate::test_support::dead_copy_owner;
+    use crate::testing::test_support::dead_copy_owner;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-temporary-bytes");
     let path: PathBuf = root
         .join(OsStr::from_bytes(b"journals\xff"))
         .join("id.json");
-    let owner: crate::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner = dead_copy_owner();
     let temporary: PathBuf = temporary_path(path.as_path(), &owner, "unique");
     let mut expected: std::ffi::OsString = path.clone().into_os_string();
     expected.push(format!(".{}.unique.tmp", owner.token()));
@@ -937,8 +937,8 @@ fn recovery_installs_into_a_destination_whose_path_is_not_text() {
     ) {
         return;
     }
-    use crate::test_support::dead_copy_owner;
-    use crate::worktree_copy_recovery::recover_worktree_copy_transactions;
+    use crate::testing::test_support::dead_copy_owner;
+    use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
     let (root, common, destination, snapshot) =
         staged_for_destination("journal-recovery-bytes", b"par\xffnt");
     let pending: PendingJournal = create_journal_for(
@@ -986,17 +986,17 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
     ) {
         return;
     }
-    use crate::test_support::dead_copy_owner;
-    use crate::worktree_copy_recovery::recover_worktree_copy_transactions;
-    use crate::worktree_copy_selection::CopySelection;
-    use crate::worktree_copy_stage::{
+    use crate::testing::test_support::dead_copy_owner;
+    use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
+    use crate::worktree_copying::worktree_copy_selection::CopySelection;
+    use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
         stage_ignored_snapshot,
     };
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-two-byte-names");
-    let main: PathBuf = crate::test_support::repository(root.as_path(), "source");
+    let main: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
     std::fs::write(main.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(main.join("cache")).expect("cache");
     std::fs::write(main.join("cache/data"), b"payload").expect("data");
@@ -1015,14 +1015,14 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
             .map(std::ffi::OsString::from)
             .chain([destination.clone().into_os_string()])
             .collect();
-        crate::test_support::git(main.as_path(), arguments.as_slice());
+        crate::testing::test_support::git(main.as_path(), arguments.as_slice());
         destinations.push(std::fs::canonicalize(destination).expect("canonical destination"));
     }
     let source: PathBuf = std::fs::canonicalize(main.as_path()).expect("canonical source");
     let mut journals: Vec<PendingJournal> = Vec::new();
     for destination in &destinations {
         let snapshot: StagedSnapshot = stage_ignored_snapshot(
-            &crate::test_support::git_context(),
+            &crate::testing::test_support::git_context(),
             source.as_path(),
             new_stage_container(destination.as_path())
                 .expect("container")
@@ -1096,7 +1096,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
     ) {
         return;
     }
-    use crate::test_support::dead_copy_owner;
+    use crate::testing::test_support::dead_copy_owner;
     let (text_root, text_common, text_destination, text_snapshot) =
         staged_for_destination("journal-earlier-text", b"parent");
     let text_journal: PendingJournal = create_journal_for(
@@ -1144,7 +1144,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
 /// so it is refused by name and kept.
 #[test]
 fn a_journal_file_that_is_not_text_reads_as_a_record_nothing_can_read() {
-    use crate::private_storage::write_private_file;
+    use crate::foundation::private_storage::write_private_file;
     let root: PathBuf = fixture("journal-not-text");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
@@ -1189,12 +1189,12 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     ) {
         return;
     }
-    use crate::test_support::dead_copy_owner;
-    use crate::worktree_copy_recovery::recover_worktree_copy_transactions;
-    use crate::worktree_copy_selection::CopySelection;
+    use crate::testing::test_support::dead_copy_owner;
+    use crate::worktree_copying::worktree_copy_recovery::recover_worktree_copy_transactions;
+    use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-ignored-name-bytes");
-    let source: PathBuf = crate::test_support::repository(root.as_path(), "source");
+    let source: PathBuf = crate::testing::test_support::repository(root.as_path(), "source");
     std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
     std::fs::create_dir_all(source.join("cache")).expect("cache");
     let mut awkward: PathBuf = source.join("cache");
@@ -1204,7 +1204,7 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     let parent: PathBuf = root.join("destinations");
     std::fs::create_dir_all(parent.as_path()).expect("parent");
     let named: PathBuf = parent.join("topic");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         source.as_path(),
         &[
             "worktree",
@@ -1218,16 +1218,19 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     let destination: PathBuf = std::fs::canonicalize(named).expect("canonical destination");
     let canonical_source: PathBuf =
         std::fs::canonicalize(source.as_path()).expect("canonical source");
-    let snapshot: StagedSnapshot = crate::worktree_copy_stage::stage_ignored_snapshot(
-        &crate::test_support::git_context(),
-        canonical_source.as_path(),
-        crate::worktree_copy_stage::new_stage_container(destination.as_path())
+    let snapshot: StagedSnapshot =
+        crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot(
+            &crate::testing::test_support::git_context(),
+            canonical_source.as_path(),
+            crate::worktree_copying::worktree_copy_stage::new_stage_container(
+                destination.as_path(),
+            )
             .expect("container")
             .as_path(),
-        &[],
-        &CopySelection::Ignored,
-    )
-    .expect("staged");
+            &[],
+            &CopySelection::Ignored,
+        )
+        .expect("staged");
     let pending: PendingJournal = create_journal_for(
         common.as_path(),
         destination.as_path(),
@@ -1367,8 +1370,9 @@ fn the_journal_and_its_removal_flush_nothing() {
         "the journal and its stage are gone"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::private_storage::write_private_file(control.as_path(), b"control").expect("control");
-    crate::private_storage::sync_directory(root.as_path()).expect("control directory");
+    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+        .expect("control");
+    crate::foundation::private_storage::sync_directory(root.as_path()).expect("control directory");
     assert!(
         !take_file_syncs().is_empty() && !take_directory_syncs().is_empty(),
         "the recorders see a durable write"

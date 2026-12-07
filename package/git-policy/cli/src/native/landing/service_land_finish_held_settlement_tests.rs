@@ -23,14 +23,23 @@
 //!  (a Kimi K3.1 Pro review of the jam-fix integration,
 //! its finding that a settled held batch is left out of the report).
 
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     Held,
     Holding,
     hold,
 };
-use crate::owed_index_update;
-use crate::service_fault::hooks;
-use crate::service_journal::{
+use crate::landing::owed_index_update;
+use crate::landing::service_land::{
+    LandContext,
+    recover,
+};
+use crate::landing::service_land_finish::{
+    Handled,
+    RecoveryReport,
+};
+use crate::landing::service_land_start::witness_of;
+use crate::service::service_fault::hooks;
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     Recovery,
@@ -39,23 +48,14 @@ use crate::service_journal::{
     write_intent,
     write_start,
 };
-use crate::service_land::{
-    LandContext,
-    recover,
-};
-use crate::service_land_finish::{
-    Handled,
-    RecoveryReport,
-};
-use crate::service_land_start::witness_of;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -110,11 +110,11 @@ fn world(name: &str) -> World {
     let context: LandContext = LandContext {
         git: GitContext {
             common_dir: Some(git_dir),
-            ..crate::test_support::git_context()
+            ..crate::testing::test_support::git_context()
         },
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     return World {
         root,
@@ -166,7 +166,7 @@ fn held_batch(world: &World) -> Held {
         &[
             "update-ref",
             "--no-deref",
-            crate::held_commit_settle_move::kept_reference(SEQ).as_str(),
+            crate::landing::held_commit_settle_move::kept_reference(SEQ).as_str(),
             held_commit.as_str(),
         ],
     );
@@ -181,7 +181,7 @@ fn held_batch(world: &World) -> Held {
         seq: SEQ,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -367,7 +367,8 @@ fn a_hold_the_restart_finishes_is_reported_as_finished() {
         "the index shows the landing"
     );
     assert!(
-        !crate::held_commit_record::path_of(world.repo.join(".git").as_path(), SEQ).exists(),
+        !crate::landing::held_commit_record::path_of(world.repo.join(".git").as_path(), SEQ)
+            .exists(),
         "nothing of the hold is left"
     );
 }

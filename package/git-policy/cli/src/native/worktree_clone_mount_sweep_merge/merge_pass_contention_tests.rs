@@ -20,7 +20,7 @@
 //! const held = runAMergePass(folder, pass); expect(held.refused).toBe(true); expect(theMark(folder)).toBe('present');
 //! ```
 
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount_sweep_merge::merge_pass::{
     MOST_PASSES,
     run_a_merge_pass,

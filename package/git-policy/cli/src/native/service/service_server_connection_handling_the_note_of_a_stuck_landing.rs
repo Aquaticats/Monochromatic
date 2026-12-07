@@ -15,10 +15,10 @@
 //! class StuckNotice { board; request; last; async note() { ... } }
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::service_busy::LandingBoard;
-use crate::service_protocol::ServiceMessage;
-use crate::service_reply::NoteSource;
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_reply::NoteSource;
 use std::sync::Arc;
 /// What:
 ///  The point at which a beat's note of `request` reads the journal,
@@ -73,8 +73,10 @@ pub(crate) fn stuck_notice(
 /// ```ts
 /// type NoteFromTheBoard = { message?: ServiceMessage; saidLast?: string } | BlockingJobError;
 /// ```
-type NoteFromTheBoard =
-    Result<(Option<ServiceMessage>, Option<String>), crate::blocking_job::BlockingJobError>;
+type NoteFromTheBoard = Result<
+    (Option<ServiceMessage>, Option<String>),
+    crate::foundation::blocking_job::BlockingJobError,
+>;
 
 /// What:
 ///  The note source of a connection's beat:
@@ -137,7 +139,7 @@ fn note_from_the_board(
     // ```ts
     // step(board.directory, `service/note-read-began ${request ?? ''}`); ... step(..., 'service/note-read-ended');
     // ```
-    crate::service_step_instants::step_of(
+    crate::service::service_step_instants::step_of(
         board.directory.as_path(),
         "service/note-read-began",
         request.unwrap_or_default(),
@@ -146,7 +148,7 @@ fn note_from_the_board(
     #[cfg(test)]
     {
         let held_point: String = note_read_point(request);
-        crate::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
     }
     // A client whose own request is in the group being landed is told so when the write starts, because its commit may be on
     // the branch already; the key changes when the longer words of a minute's stuck write replace the first ones.
@@ -173,7 +175,7 @@ fn note_from_the_board(
         // ```ts
         // step(board.directory, 'service/note-read-ended-inside-the-write');
         // ```
-        crate::service_step_instants::step(
+        crate::service::service_step_instants::step(
             board.directory.as_path(),
             "service/note-read-ended-inside-the-write",
         );
@@ -192,7 +194,7 @@ fn note_from_the_board(
         // ```ts
         // step(board.directory, 'service/note-read-ended-with-nothing');
         // ```
-        crate::service_step_instants::step(
+        crate::service::service_step_instants::step(
             board.directory.as_path(),
             "service/note-read-ended-with-nothing",
         );
@@ -206,7 +208,7 @@ fn note_from_the_board(
         // ```ts
         // step(board.directory, 'service/note-read-ended-said-before');
         // ```
-        crate::service_step_instants::step(
+        crate::service::service_step_instants::step(
             board.directory.as_path(),
             "service/note-read-ended-said-before",
         );
@@ -219,7 +221,7 @@ fn note_from_the_board(
     // ```ts
     // step(board.directory, 'service/note-read-ended-with-words');
     // ```
-    crate::service_step_instants::step(
+    crate::service::service_step_instants::step(
         board.directory.as_path(),
         "service/note-read-ended-with-words",
     );
@@ -262,7 +264,7 @@ impl NoteSource for StuckNotice {
         // ```ts
         // stepOf(self.board.directory, 'service/note-asked', self.request ?? '');
         // ```
-        crate::service_step_instants::step_of(
+        crate::service::service_step_instants::step_of(
             self.board.directory.as_path(),
             "service/note-asked",
             self.request.as_deref().unwrap_or_default(),

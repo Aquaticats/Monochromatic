@@ -10,13 +10,13 @@
 //! and records that are not claims.
 
 use super::*;
-use crate::process_identity::current_birth_identity;
-use crate::single_owner_claim_liveness::{
+use crate::lock::single_owner_claim_liveness::{
     forced_act_since_of,
     own_record_for_a_process_that_makes_a_commands_own_removal,
     own_record_of_a_forced_acts_child,
 };
-use crate::test_support::{
+use crate::process::process_identity::current_birth_identity;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -452,7 +452,7 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -493,10 +493,10 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
 /// ```ts
 /// syncCounts.take(); const claim = takeClaim(dir); return syncCounts.take();
 /// ```
-fn syncs_of(work: impl FnOnce()) -> crate::subvolume_file_write_steps::SyncCounts {
-    let _taken = crate::subvolume_file_write_steps::take_sync_counts();
+fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::SyncCounts {
+    let _taken = crate::subvolume::subvolume_file_write_steps::take_sync_counts();
     work();
-    return crate::subvolume_file_write_steps::take_sync_counts();
+    return crate::subvolume::subvolume_file_write_steps::take_sync_counts();
 }
 
 /// A claim taken and given back on a thread that keeps its writes in memory makes no filesystem commit,
@@ -509,14 +509,14 @@ fn syncs_of(work: impl FnOnce()) -> crate::subvolume_file_write_steps::SyncCount
 /// issue 6496).
 #[test]
 fn a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice",
         || {
             let directory: PathBuf = fixture("claim-kept-in-memory");
             let counts = syncs_of(|| {
                 let _kept =
-                    crate::subvolume_file_write_steps::WritesKeptInMemory::for_this_thread();
+                    crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_this_thread();
                 let mut claim: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
                 claim.release().expect("released");
             });
@@ -534,7 +534,7 @@ fn a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice() {
 /// so the count above is a measurement and not a constant.
 #[test]
 fn a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory",
         || {
@@ -638,8 +638,12 @@ fn a_claim_a_child_took_over_names_the_child_and_stops_the_next_command() {
     // The child's own record, written over the one the command held, as the child writes it.
     let childs: ClaimRecord =
         own_record_of_a_forced_acts_child(moment).expect("this process's own identity");
-    crate::single_owner_claim_files::rewrite_as_owned(directory.as_path(), file.as_path(), &childs)
-        .expect("the claim file takes the child's record");
+    crate::lock::single_owner_claim_files::rewrite_as_owned(
+        directory.as_path(),
+        file.as_path(),
+        &childs,
+    )
+    .expect("the claim file takes the child's record");
     // The command's own hold gives the file back as if it had been released, which it must not do
     //  over a record a child wrote.
     held_claim.hand_over();
@@ -681,9 +685,9 @@ fn a_child_whose_claim_went_to_another_command_does_not_take_it_over() {
         namespace: None,
         forced_act_since: None,
     };
-    crate::single_owner_claim_files::publish_new(
+    crate::lock::single_owner_claim_files::publish_new(
         directory.as_path(),
-        crate::single_owner_claim_files::path_of(directory.as_path(), prefix(), FIRST + 1)
+        crate::lock::single_owner_claim_files::path_of(directory.as_path(), prefix(), FIRST + 1)
             .as_path(),
         &other,
     )

@@ -21,7 +21,7 @@
 //! await writeFile(join(gitDir, 'monochromatic-git-policy-cli-merges', `${id}.json`), encodeMergeIntent(intent), { flag: 'wx' });
 //! ```
 
-use crate::json_record::{
+use crate::foundation::json_record::{
     ObjectWriter,
     decode_fatal,
     number_equals,
@@ -29,37 +29,37 @@ use crate::json_record::{
     safe_integer_field,
     string_field,
 };
-/// The person's own work in the paths a merge changes,
-/// as the record holds it.
-use crate::merge_isolation_carry_parts::{
-    Capture,
-    decode,
-    encode,
-};
 /// The owner of a record.
-use crate::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records as path_bytes;
 /// Exclusive,
 /// synced,
 /// private files and directories.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory,
     sync_directory,
     write_exclusive_synced,
     write_private_file_unsynced,
 };
+/// Record writers and readers.
+use crate::foundation::wrapper_names_old_and_new::MERGE_INTENT_FOLDER;
+/// The person's own work in the paths a merge changes,
+/// as the record holds it.
+use crate::merge::merge_isolation_carry_parts::{
+    Capture,
+    decode,
+    encode,
+};
 /// The fail-closed recovery failure.
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction_owner::TransactionOwner;
-use crate::transaction_owner::classify_transaction_owner_record;
-use crate::transaction_owner::{
+use crate::transaction::transaction_owner::TransactionOwner;
+use crate::transaction::transaction_owner::classify_transaction_owner_record;
+use crate::transaction::transaction_owner::{
     OwnerLiveness,
     OwnerLivenessError,
 };
-/// Record writers and readers.
-use crate::wrapper_names_old_and_new::MERGE_INTENT_FOLDER;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

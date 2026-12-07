@@ -34,8 +34,8 @@
 //! const plan = parseRemovePlan(['worktree', 'remove', '../topic'], 0, cwd, commonDir); // undefined: Git removes it
 //! ```
 
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_operands::operands_after_options;
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_operands::operands_after_options;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -100,8 +100,10 @@ pub fn parse_remove_plan(
     }
     // Git matches the typed name against the registered paths first, and a name that matches one of them names that worktree.
     if let Some(common) = common_dir
-        && let Some(target) =
-            crate::worktree_remove_registry::path_git_picks_for_operand(common, operand.as_os_str())
+        && let Some(target) = crate::worktree::worktree_remove_registry::path_git_picks_for_operand(
+            common,
+            operand.as_os_str(),
+        )
     {
         return Some(RemovePlan {
             target,
@@ -119,7 +121,10 @@ pub fn parse_remove_plan(
     //  the removal takes. Nothing of that folder is this program's to delete, and no removal of this
     //  program names it, so the whole command is Git's.
     if let Some(common) = common_dir
-        && !crate::worktree_remove_registry::a_registration_names(common, target.as_path())
+        && !crate::worktree::worktree_remove_registry::a_registration_names(
+            common,
+            target.as_path(),
+        )
     {
         return None;
     }
@@ -189,11 +194,12 @@ pub fn parse_removal_target(
     //      removal would then delete that registration while the binding record and the clone it names stand, so the
     //      record's refusal has to be reached for that spelling too (`SPEC.md`, "Removal of a ZFS worktree clone").
     if let Some(common) = common_dir
-        && let Some(target) = crate::worktree_remove_registry::the_worktree_path_git_would_remove(
-            common,
-            start,
-            operand.as_os_str(),
-        )
+        && let Some(target) =
+            crate::worktree::worktree_remove_registry::the_worktree_path_git_would_remove(
+                common,
+                start,
+                operand.as_os_str(),
+            )
     {
         return Some(target);
     }

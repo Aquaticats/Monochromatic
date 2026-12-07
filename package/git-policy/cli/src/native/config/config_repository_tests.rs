@@ -23,18 +23,18 @@ use super::{
     load_repository_config,
     settings_file_of,
 };
-use crate::config_schema::{
+use crate::config::config_schema::{
     ForbiddenStringsOptions,
     MarkdownAutofixOptions,
     MarkdownRule,
     PolicySetting,
     RulesFileEntry,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

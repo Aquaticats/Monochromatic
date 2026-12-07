@@ -20,12 +20,12 @@
 //! fsmount(source, ATTACH_MOUNT_FLAGS);
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath_mount_facts::{
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MOUNTINFO_PATH,
     MountFacts,
     parse_mount_table,

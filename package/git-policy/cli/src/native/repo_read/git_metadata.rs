@@ -11,26 +11,15 @@
 //! // const { stdout } = await spawn(gitPath, ['rev-parse', '--git-dir'], { stdout: 'pipe' });
 //! ```
 
-/// The ceiling every read carries,
-///  and the watch that ends a read which reaches it.
-use crate::child_class::ChildClass;
-use crate::child_watch::{
-    StepBound,
-    WatchTerms,
-};
-use crate::child_watch_one_shot_run::output_watched_within_for_a_stop;
 /// Import the shared child-command builder.
-use crate::forwarding::git_command;
+use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::hooks_off::StartOwner;
-use crate::repo_read_hook::try_metadata;
-/// A start that rides out a short shortage of processes.
-use crate::start_retry::RetryStart;
+use crate::invocation::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
-use crate::step_output_read_whole_through_pipes::{
+use crate::process::step_output_read_whole_through_pipes::{
     CarriedCeiling,
     CeilingWhy,
     StepPipes,
@@ -38,12 +27,23 @@ use crate::step_output_read_whole_through_pipes::{
     carried_by,
     release_write_ends,
 };
+/// The ceiling every read carries,
+///  and the watch that ends a read which reaches it.
+use crate::push::child_class::ChildClass;
+use crate::push::child_watch::{
+    StepBound,
+    WatchTerms,
+};
+use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
+/// A start that rides out a short shortage of processes.
+use crate::push::start_retry::RetryStart;
+use crate::repo_read::repo_read_hook::try_metadata;
 /// The answer type this runner hands back,
 /// which the hook that tries an answer first also names,
 /// and which lives in a file of its own so that those two do not use each other.
-pub use crate::the_output_a_captured_query_gives::MetadataOutput;
+pub use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
-use crate::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -160,7 +160,7 @@ fn read_subject(
 /// ```
 fn takes_the_next_word(argument: &OsString) -> bool {
     let bytes: &[u8] = argument.as_encoded_bytes();
-    return crate::global_arguments::VALUE_OPTIONS.contains(&bytes);
+    return crate::invocation::global_arguments::VALUE_OPTIONS.contains(&bytes);
 }
 
 /// What:
@@ -386,10 +386,10 @@ fn run_a_metadata_read(
     // An exact read-only command line the in-process readers know costs no Git process, and the readers keep that answer
     //  whatever this start removes: they read the pathspec magic of the names the wrapper wrote and no pathspec mode at
     //  all, so a mode that reaches the start is the one case where their answer would differ from Git's.
-    if !crate::conflict_side_modes::a_mode_reaches_the_start(overlay, remove)
+    if !crate::conflict::conflict_side_modes::a_mode_reaches_the_start(overlay, remove)
         && let Some(answered) = try_metadata(
             arguments,
-            crate::git_system_config::with_real_git(overlay, real_git).as_slice(),
+            crate::repo_read::git_system_config::with_real_git(overlay, real_git).as_slice(),
         )
     {
         return Ok(answered);
@@ -423,9 +423,9 @@ fn run_a_metadata_read(
     // The wrapper reads the repository itself here, with the output captured and the input closed, so nothing of the
     //  person's runs under this start and a wrapper that arrives as its Git came from the file that Git is
     //  (`started_as_git.rs`).
-    crate::started_as_git::mark_real_git_start(
+    crate::invocation::started_as_git::mark_real_git_start(
         &mut command,
-        crate::started_as_git::StartMode::Query,
+        crate::invocation::started_as_git::StartMode::Query,
     );
     command.stdin(Stdio::null());
     // What: The clock of the child this read starts, kept as the step the commit's timing record lists.
@@ -440,13 +440,13 @@ fn run_a_metadata_read(
     let read: std::io::Result<std::process::Output> = match ending {
         ReadEnding::Watched => {
             let terms: WatchTerms =
-                crate::transaction_git::watch_terms_of(ChildClass::Plumbing, false);
+                crate::transaction::transaction_git::watch_terms_of(ChildClass::Plumbing, false);
             // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
             // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
             let after: Option<
-                std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+                std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
             > = Some(std::sync::Arc::new(
-                crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+                crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
                     &command,
                 ),
             ));
@@ -472,8 +472,8 @@ fn run_a_metadata_read(
     // ```ts
     // if (error.code === 'ETIMEDOUT') throw new Error(`${subject} showed no sign of work for ${quiet}s, or ran ${ceiling}s, and was ended; nothing changed; run the command again`);
     // ```
-    crate::transaction_step_durations::note_step(
-        crate::add_timing::git_step_label(arguments).as_str(),
+    crate::transaction::transaction_step_durations::note_step(
+        crate::worktree::add_timing::git_step_label(arguments).as_str(),
         began,
         began.elapsed(),
     );

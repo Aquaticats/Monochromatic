@@ -19,40 +19,40 @@
 
 /// The build phase's stretches,
 /// which the work that builds the commit marks as it goes.
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// How a stopped transaction ends.
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
 /// The commit the service builds from captured changes,
 /// and the one Git built.
-use crate::service_amend_replayed::request_for_git_built;
+use crate::landing::service_amend_replayed::request_for_git_built;
 /// The amended commit of an amend whose branch moved.
-use crate::service_amend_replayed::{
+use crate::landing::service_amend_replayed::{
     AmendedCommit,
     the_amendment_lands_as_new,
 };
 /// The message embedded in the command line,
 /// and the arguments after the subcommand.
-use crate::service_commit_input_notes_and_embedded_commit::{
+use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     arguments_after_subcommand,
 };
-use crate::service_commit_requests_and_landing_report::request_for_embedded;
+use crate::landing::service_commit_requests_and_landing_report::request_for_embedded;
 /// The commit Git builds in the scratch repository.
-use crate::service_native::{
+use crate::landing::service_native::{
     BuildInput,
     GitBuilt,
     build_with_git,
 };
 /// What a preparation handed back.
-use crate::service_prepare::{
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
 /// The commit's request shape.
-use crate::service_protocol::CommitRequest;
+use crate::service::service_protocol::CommitRequest;
 use std::ffi::OsString;
 
 /// What:
@@ -93,11 +93,11 @@ pub(crate) struct RequestOf<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service_server_socket_binding::Bind,
+    pub service: &'a crate::service::service_server_socket_binding::Bind,
     /// Where the drawn shadow this attempt was handed is kept:
     /// the arm that answers the service releases it,
     /// or leaves its removal to the service.
-    pub handed: &'a mut Option<crate::shadow_drawn::HandedShadow>,
+    pub handed: &'a mut Option<crate::shadow::shadow_drawn::HandedShadow>,
 }
 
 /// The rebuilt line as the arguments a Git start reads.

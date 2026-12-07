@@ -27,7 +27,7 @@ use super::{
     real_git_within,
 };
 /// The disposable fixture directory and its removal.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -223,7 +223,7 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     // const quotedName = shellQuote(facts.name);
     // ```
     let operand_name: String =
-        crate::shell_quote::operand_after_the_end_of_options(facts.name.as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(facts.name.as_bytes());
     // What: the container dataset the clone sits under, quoted the same way for its own read.
     // Why:  the second command takes a dataset name, and the same quoting decides its words.
     //
@@ -231,7 +231,7 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     // ```ts
     // const quotedContainer = shellQuote(steps.route.container_dataset);
     // ```
-    let operand_container: String = crate::shell_quote::operand_after_the_end_of_options(
+    let operand_container: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
         steps.route.container_dataset.as_bytes(),
     );
     return Err(StepRefusal::refused(format!(
@@ -331,7 +331,7 @@ fn record_mounted(
 pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-) -> Result<Option<crate::worktree_trash::PendingTrash>, StepRefusal> {
+) -> Result<Option<crate::worktree::worktree_trash::PendingTrash>, StepRefusal> {
     let admin_path: std::path::PathBuf = match record.registration_path() {
         Some(found) => found,
         None => {

@@ -14,7 +14,7 @@ use super::{
     LONGEST_STRETCH_WITHOUT_AN_END,
     StandardErrorOffTheCallingThread,
 };
-use crate::lines_written_by_a_thread::HandedOver;
+use crate::foundation::lines_written_by_a_thread::HandedOver;
 use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
@@ -269,12 +269,12 @@ fn a_line_the_stream_did_not_take_is_an_error_of_the_flush_that_handed_it_over()
 ///  and the answer is what `Notice::show` reads to keep its record.
 #[test]
 fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream",
         || {
-            crate::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
-                crate::test_support::AStreamThatRefusesEveryByte,
+            crate::foundation::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+                crate::testing::test_support::AStreamThatRefusesEveryByte,
             ));
             let mut stream = StandardErrorOffTheCallingThread::new();
             let refused: std::io::Result<()> = writeln!(stream, "a line nobody can read");
@@ -293,11 +293,11 @@ fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
 ///  from one that does not.
 #[test]
 fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_thread_of_this_process_took_is_no_error_of_the_stream",
         || {
-            crate::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+            crate::foundation::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
                 std::io::sink(),
             ));
             let mut stream = StandardErrorOffTheCallingThread::new();

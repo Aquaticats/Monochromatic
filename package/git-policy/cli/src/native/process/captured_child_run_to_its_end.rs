@@ -20,12 +20,12 @@
 //! const { status, stdout, stderr } = await execFile(program, args); // not throwing on a non-zero exit
 //! ```
 
-use crate::child_awaited_through_a_pidfd::adopt;
-use crate::output_capture::{
+use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::output_capture::{
     Capture,
     STEP_OUTPUT_LIMIT,
 };
-use crate::start_retry::spawn_retrying_without_blocking;
+use crate::push::start_retry::spawn_retrying_without_blocking;
 use std::process::{
     Child,
     Command,
@@ -91,17 +91,17 @@ pub fn output_of_within_bound(
     let capture: Capture = Capture::new()?;
     let (standard_output, standard_error) = capture.stdio()?;
     command.stdout(standard_output).stderr(standard_error);
-    let child: Child = crate::start_retry::RetryStart::spawn_retrying(command)?;
+    let child: Child = crate::push::start_retry::RetryStart::spawn_retrying(command)?;
     // This thread has not reaped the child, so the ceiling's kill reaches it and nothing else, and the reap here leaves no
     //  zombie behind.
     let status: std::process::ExitStatus =
-        match crate::child_waited_for_within_a_ceiling::wait_within(child, ceiling) {
+        match crate::process::child_waited_for_within_a_ceiling::wait_within(child, ceiling) {
             Ok(finished) => finished,
             Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-                let left_running: bool = crate::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(&error);
+                let left_running: bool = crate::process::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(&error);
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
-                    crate::child_waited_for_within_a_ceiling::ceiling_reached_text(
+                    crate::process::child_waited_for_within_a_ceiling::ceiling_reached_text(
                         program.as_str(),
                         ceiling,
                         left_running,

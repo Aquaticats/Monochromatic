@@ -6,22 +6,22 @@
 //! and `--quiet` silences only success.
 
 use super::*;
-use crate::package_repair_report::{
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
+    PENDING,
+    state_directory,
+};
+use crate::repair::package_repair_report::{
     Outcome,
     Tool,
     WhatTheRepairDid,
 };
-use crate::service_work::work_directory;
-use crate::test_support::executable;
-use crate::test_support::{
+use crate::testing::test_support::executable;
+use crate::testing::test_support::{
     SharedSink,
     fixture,
     git_context,
     remove,
-};
-use crate::work_item::{
-    PENDING,
-    state_directory,
 };
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -188,7 +188,7 @@ fn scene(name: &str) -> Scene {
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
         workers: 2,
-        start_directory: crate::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     };
     return Scene {
         root,
@@ -227,7 +227,7 @@ fn fake_pnpm(
 /// const ask = () => commonDirectoryAwaiting(git, destination);
 /// ```
 fn the_common_directory_ask(
-    context: &crate::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
@@ -240,7 +240,7 @@ fn the_common_directory_ask(
         let git = the_git.clone();
         let destination: PathBuf = the_worktree.clone();
         return Box::pin(async move {
-            return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+            return crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                 &git,
                 destination.as_path(),
             )
@@ -271,7 +271,7 @@ fn the_repair_of(
 ) -> WhatTheRepairDid {
     let context = git_context();
     let manifest_directories: Option<Result<Vec<PathBuf>, String>> = Some(
-        crate::the_git_facts_a_package_repair_is_given::manifest_directories(
+        crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
             &context,
             scene.destination.as_path(),
         ),
@@ -280,7 +280,7 @@ fn the_repair_of(
         the_common_directory_ask(&context, scene.destination.as_path()),
     );
     let request: RepairRequest<'_> = RepairRequest {
-        manifest_directories: crate::package_repair_request::lent_manifest_directories(
+        manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
             &manifest_directories,
         ),
         common_directory: &common_directory,
@@ -524,11 +524,12 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
 /// Make the scene's destination a Git repository,
 /// so the add can name the common directory a record lives in.
 fn a_repository_at(scene: &Scene) {
-    let made: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .args(["init", "--quiet", "--initial-branch=main"])
-        .current_dir(scene.destination.as_path())
-        .output()
-        .expect("git runs");
+    let made: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .args(["init", "--quiet", "--initial-branch=main"])
+            .current_dir(scene.destination.as_path())
+            .output()
+            .expect("git runs");
     assert!(
         made.status.success(),
         "{}",
@@ -568,19 +569,19 @@ fn with_a_recording_stale_launcher(scene: &Scene) {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_refused_system_is_reported_in_plain_words_and_changes_nothing() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_refused_system_is_reported_in_plain_words_and_changes_nothing",
         || {
             // The fixture tools are started as processes of their own, so the limit is lifted while the scene is made and put
             //  back for the part this control measures.
-            crate::no_threads_child_test_support::let_threads_start_again()
+            crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let scene: Scene = scene("repair-refused");
             fake_pnpm(&scene, 0);
             let lockfile: PathBuf = scene.destination.join("pnpm-lock.yaml");
             let before: Vec<u8> = std::fs::read(lockfile.as_path()).expect("the lockfile");
-            crate::no_threads_child_test_support::refuse_threads_again()
+            crate::testing::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let (findings, printed) = repair(&scene, RepairSwitch::default());
             let Outcome::Failed {
@@ -646,7 +647,7 @@ fn unique(names: &[String]) -> Vec<String> {
 /// ```
 #[test]
 fn the_add_s_record_carries_every_step_the_repair_measured() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_add_s_record_carries_every_step_the_repair_measured",
         || {
@@ -656,7 +657,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::add_timing::begin(common.clone(), true);
+            crate::worktree::add_timing::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.
@@ -673,15 +674,17 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
                     return name.clone();
                 })
                 .collect();
-            crate::worktree_copy_after_lock::note_the_steps_the_repair_measured(did);
-            crate::add_timing::finish(0);
+            crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+                did,
+            );
+            crate::worktree::add_timing::finish(0);
             assert!(
                 !measured.is_empty(),
                 "the repair measured no step at all, so this control would hold nothing: {}",
                 sink.text()
             );
             let text: String =
-                std::fs::read_to_string(common.join(crate::add_timing::ADD_TIMING_FILE))
+                std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
                     .expect("the add's timing record");
             let line: &str = text.lines().last().expect("a line the recording wrote");
             // What: `serde_json::Value` is the record's line as a tree of JSON values.

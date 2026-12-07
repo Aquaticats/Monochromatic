@@ -37,19 +37,19 @@
 //! ```
 
 /// The watched run for a caller that is a task of the runtime.
-use crate::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
-/// An in-process answer to an exact read-only command line.
-use crate::repo_read_hook::try_request;
+use crate::push::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
 /// Starts that ride out a short shortage of processes,
 /// awaited on the runtime's timer.
-use crate::start_retry::{
+use crate::push::start_retry::{
     RefusableAwaitingStart,
     START_RETRY_BUDGET,
     retry_refused_awaiting_start,
 };
+/// An in-process answer to an exact read-only command line.
+use crate::repo_read::repo_read_hook::try_request;
 /// Building a Git child from an argument array and an overlay,
 /// the private input file and the subject a notice names.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -62,7 +62,7 @@ use crate::transaction_git::{
 };
 /// The step both faces start,
 /// and what it answers once it ended.
-use crate::transaction_git_step_about_to_start::{
+use crate::transaction::transaction_git_step_about_to_start::{
     StepAboutToStart,
     answer_of_a_start,
     start_failure,
@@ -71,7 +71,7 @@ use crate::transaction_git_step_about_to_start::{
     step_is_run_again,
 };
 /// The rules for which steps may be run again.
-use crate::transaction_git_step_rerun_and_end_rules::may_be_rerun;
+use crate::transaction::transaction_git_step_rerun_and_end_rules::may_be_rerun;
 /// A span of time,
 /// for the retry budget.
 use std::time::Duration;
@@ -101,11 +101,11 @@ pub async fn run_git_awaiting(
     if let Some(answered) = try_request(context, request) {
         return Ok(answered);
     }
-    let label: String = crate::add_timing::git_step_label(request.arguments.as_slice());
-    let entered: bool = crate::add_timing::begin_step(label.as_str());
+    let label: String = crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
+    let entered: bool = crate::worktree::add_timing::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> =
         run_git_pausing_awaiting(context, request, START_RETRY_BUDGET).await;
-    crate::add_timing::end_step(entered);
+    crate::worktree::add_timing::end_step(entered);
     return output;
 }
 
@@ -244,7 +244,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::child_watch::is_ceiling(&error) =>
+                && !crate::push::child_watch::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched_awaiting(context, request, terms.terms()).await
@@ -270,7 +270,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
 async fn run_git_watched_awaiting(
     context: &GitContext,
     request: &GitRequest,
-    terms: crate::child_watch::WatchTerms,
+    terms: crate::push::child_watch::WatchTerms,
 ) -> std::io::Result<GitOutput> {
     // What:     `step_about_to_start(...)` makes the command, the words, the terms, the bound and the record of the step,
     //           exactly as the synchronous face does.
@@ -293,9 +293,11 @@ async fn run_git_watched_awaiting(
     //           sweep inside its own task once a stop has ended the child.
     // Why:      The sweep stays in the watch's task, so this face awaits the step and never the sweep.
     let after: Option<
-        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     > = Some(std::sync::Arc::new(
-        crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&step.command),
+        crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+            &step.command,
+        ),
     ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop_awaiting(
         &mut step.command,

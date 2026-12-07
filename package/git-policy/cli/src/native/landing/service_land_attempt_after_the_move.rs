@@ -17,14 +17,14 @@
 //! return finishTheAttempt(the, built, held);
 //! ```
 
-use crate::service_fault::reach;
-use crate::service_head::follows_move;
-use crate::service_land_attempt_batch_built::WhatTheBatchBuilt;
-use crate::service_land_attempt_index_lock::Held;
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_finish::finish_after_move;
-use crate::service_land_outcomes::Outcome;
-use crate::service_protocol::FailureCode;
+use crate::landing::service_head::follows_move;
+use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
+use crate::landing::service_land_attempt_index_lock::Held;
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_finish::finish_after_move;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::service::service_fault::reach;
+use crate::service::service_protocol::FailureCode;
 use std::time::Instant;
 
 /// What:
@@ -74,7 +74,8 @@ pub(crate) fn finish_the_attempt(
     the.timing.hold += held.since.elapsed();
     if settled {
         reach("after-index");
-        let _marked = crate::service_journal::mark_done(the.context.journal.as_path(), the.seq);
+        let _marked =
+            crate::service::service_journal::mark_done(the.context.journal.as_path(), the.seq);
     }
     for (slot, (index, _request)) in the.landing.iter().enumerate() {
         the.outcomes[*index] = Outcome::Landed {

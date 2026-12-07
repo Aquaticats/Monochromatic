@@ -18,22 +18,22 @@
 /// The two starts a question is asked with:
 ///  one whose failure is an answer the caller reads,
 ///  and one whose failure is an error.
-use crate::capture_invocation_git_questions::required;
+use crate::commit::capture_invocation_git_questions::required;
 /// The answers of one report,
 ///  and the pathname each of them names.
-use crate::git_report_answers::{
+use crate::commit::git_report_answers::{
     absolute_reported,
     answers_of,
     object_format_of,
 };
 /// The in-process repository layout,
 ///  and the report shape it answers with.
-use crate::repo_read_adapter::InvocationReport;
+use crate::repo_read::repo_read_adapter::InvocationReport;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

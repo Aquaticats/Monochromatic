@@ -7,18 +7,18 @@ use super::*;
 /// The words a refusal writes when the upload plan could not be worked out,
 /// and the refusal for a program that was found and would not start,
 /// which the record must tell apart from a missing one.
-use crate::lfs_pre_push::{
+use crate::lfs::lfs_pre_push::{
     PLAN_NOT_WORKED_OUT,
     plan_failed_message,
     start_failed_message,
 };
 /// The marker the commit service puts on a push it runs,
 /// which makes the refusal name the service's own list rather than a shell's.
-use crate::lfs_program_search::PUSH_FROM_SERVICE;
+use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
 /// The LFS step's refusal of a push whose `PATH` holds no program,
 /// read through the code that makes it rather than through words written here.
-use crate::lfs_push_precheck::lfs_refusal;
-use crate::push_retry::pause_before;
+use crate::lfs::lfs_push_precheck::lfs_refusal;
+use crate::push::push_retry::pause_before;
 use std::ffi::OsString;
 use std::time::Duration;
 
@@ -354,7 +354,7 @@ fn a_retried_failure_with_no_words_of_ours_keeps_the_programs_own() {
 ///  and its copy wrote `ssh <host>` where the words below named the machine.
 #[test]
 fn a_record_of_a_push_whose_hook_already_said_the_sentence_keeps_it_once_and_adds_the_promise() {
-    let explained: String = crate::lfs_upload_explanations::explanation_after_failure(
+    let explained: String = crate::lfs::lfs_upload_explanations::explanation_after_failure(
         "exited with status 2",
         std::ffi::OsStr::new("ssh://git@git.example.invalid/owner/repo.git"),
         b"Host key verification failed.\nfatal: Could not read from remote repository.",
@@ -631,7 +631,7 @@ fn an_lfs_server_error_is_tried_again_by_the_plan() {
         );
         let output: String = format!(
             "{program_words}\n{}",
-            crate::lfs_pre_push::failed_message("exited with status 2")
+            crate::lfs::lfs_pre_push::failed_message("exited with status 2")
         );
         assert_eq!(final_failure(output.as_str()), None, "{output}");
         assert_eq!(

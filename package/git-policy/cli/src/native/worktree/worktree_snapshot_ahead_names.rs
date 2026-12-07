@@ -28,14 +28,14 @@
 //! const mine = candidates(pool, key(root)); // newest first
 //! ```
 
-use crate::fs_beneath::{
+use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::foundation::random_id::random_uuid;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::subvolume::fs_beneath::{
     handle_path,
     open_root,
 };
-use crate::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::path_bytes::path_bytes_of;
-use crate::random_id::random_uuid;
-use crate::subvolume_sha::sha256;
+use crate::subvolume::subvolume_sha::sha256;
 use std::ffi::{
     OsStr,
     OsString,

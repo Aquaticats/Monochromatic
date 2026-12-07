@@ -281,12 +281,13 @@ pub fn prove_the_adds_registration(
             reason: error.to_string(),
         };
     })?;
-    let identity: ObjectId = crate::fs_beneath::identity_of(&folder).map_err(|error| {
-        return RemovalStop::DoesNotAnswer {
-            object: registration.display().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    let identity: ObjectId =
+        crate::subvolume::fs_beneath::identity_of(&folder).map_err(|error| {
+            return RemovalStop::DoesNotAnswer {
+                object: registration.display().to_string(),
+                reason: error.to_string(),
+            };
+        })?;
     let recorded_birth: Option<(i64, u32)> = recorded.registration_identity.birth();
     if identity.inode != recorded.registration_identity.inode() || identity.birth != recorded_birth
     {

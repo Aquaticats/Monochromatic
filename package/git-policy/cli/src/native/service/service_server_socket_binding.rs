@@ -202,13 +202,13 @@ pub(crate) fn bind_path_seamed(
     };
     // What: The claim on this address, held until this call's own takeover ends.
     // Why:  Two servers that both take one stale address over are the defect the claim exists for.
-    let _claim: crate::service_address_takeover_claim::AddressTakeoverClaim =
-        match crate::service_address_takeover_claim::claim(path) {
-            Ok(crate::service_address_takeover_claim::Claim::Held(held)) => held,
+    let _claim: crate::service::service_address_takeover_claim::AddressTakeoverClaim =
+        match crate::service::service_address_takeover_claim::claim(path) {
+            Ok(crate::service::service_address_takeover_claim::Claim::Held(held)) => held,
             // What: Another process is taking this address over right now, so this one takes nothing.
             // Why:  It is mid-takeover: it has asked, and it will unlink and bind. Unlinking now would remove the
             //       socket it binds.
-            Ok(crate::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => {
+            Ok(crate::service::service_address_takeover_claim::Claim::AnotherProcessTakesOver) => {
                 return Err(first);
             }
             // What: A claim that could not be made is no takeover.

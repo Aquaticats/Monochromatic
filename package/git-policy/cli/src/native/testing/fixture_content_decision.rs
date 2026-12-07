@@ -11,8 +11,8 @@
 //! const environment = contentEnvironment(); // no system or global file, no system attributes file
 //! ```
 
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::worktree_clean_content::{
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::worktree::worktree_clean_content::{
     ConversionEnvironment,
     SystemAttributes,
 };

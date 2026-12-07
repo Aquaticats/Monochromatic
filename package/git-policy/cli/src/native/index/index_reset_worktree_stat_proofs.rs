@@ -34,11 +34,11 @@ use super::index_reset_worktree_stat_request::{
     TYPE_BITS,
 };
 /// The stat fields an index entry records.
-use crate::index_stat::StatData;
+use crate::index::index_stat::StatData;
 /// The object hash the entry's name is compared in.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The SHA-1 and SHA-256 the object name is computed with.
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };

@@ -42,7 +42,7 @@ use std::path::{
 
 /// The record shape every scan reports,
 ///  and the reader of a descriptor's open file.
-use crate::holder_scan_evidence::{
+use crate::lock::holder_scan_evidence::{
     Holder,
     HolderEvidence,
     OpenedFileReader,
@@ -133,13 +133,15 @@ fn scan_process(
         //  removal does not act through; another account's process cannot write into a file of this account's, and that reason
         //  is the one the commit service's lock removal tolerates.
         Err(error)
-            if crate::index_lock_holders_accounts::another_account_owns(process.as_path()) =>
+            if crate::lock::index_lock_holders_accounts::another_account_owns(
+                process.as_path(),
+            ) =>
         {
             return (
                 false,
                 Some(format!(
                     "{}{pid}: {error}",
-                    crate::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON
+                    crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON
                 )),
                 None,
             );
@@ -153,7 +155,7 @@ fn scan_process(
         let Ok(entry) = item else {
             continue;
         };
-        match crate::process_use::descriptor_is_file_with(
+        match crate::process::process_use::descriptor_is_file_with(
             process.as_path(),
             entry.file_name().as_os_str(),
             device,
@@ -164,7 +166,7 @@ fn scan_process(
             Ok(false) => {}
             // The record of this descriptor could not be read: the process's descriptors are what the scan could not look
             // at, which the service tolerates as it always has (the owner, 2026-11-07, "Service removes it").
-            Err(crate::process_use::Unread::Process(reason)) => {
+            Err(crate::process::process_use::Unread::Process(reason)) => {
                 if partial.is_none() {
                     partial = Some(format!(
                         "PID {pid} fd {}: {reason}",
@@ -173,7 +175,7 @@ fn scan_process(
                 }
             }
             // The record named the file, and the file could not be identified: the process may hold it.
-            Err(crate::process_use::Unread::File(reason)) => {
+            Err(crate::process::process_use::Unread::File(reason)) => {
                 if unresolvable.is_none() {
                     unresolvable = Some(format!(
                         "PID {pid} fd {}: {reason}",
@@ -217,7 +219,7 @@ pub fn scan_proc_fd_holders(
 ///   A control's `/proc` is a directory of links and its numbers are not processes the kernel copies a descriptor for,
 ///  so the control reads the file from the link,
 ///  which is the way the scan no longer reads it in a judgement
-///  (`crate::process_use::descriptor_is_file_with`).
+///  (`crate::process::process_use::descriptor_is_file_with`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -343,7 +345,7 @@ pub fn scan_proc_fd_holders_stopping(
         inode,
         self_pid,
         limit,
-        crate::open_file_of_a_descriptor::opened_file_of,
+        crate::process::open_file_of_a_descriptor::opened_file_of,
     );
 }
 
@@ -425,7 +427,7 @@ pub fn scan_proc_fd_holders_stopping_with(
             evidence.unresolvable.push(reason);
         }
     }
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "scanProcFdHolders",
         format!(
             "scanned {} processes: {} holders, {} unreadable",
@@ -449,5 +451,5 @@ pub fn scan_proc_fd_holders_stopping_with(
 /// ```
 #[cfg(unix)]
 fn trimmed(text: String) -> String {
-    return String::from(crate::js_text::trim_javascript(text.as_str()));
+    return String::from(crate::foundation::js_text::trim_javascript(text.as_str()));
 }

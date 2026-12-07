@@ -38,11 +38,11 @@ use super::support::{
     spawn_owned,
     while_test_lives,
 };
-use git_policy_cli::bounded_push::STOP_GRACE;
-use git_policy_cli::stop_of_the_service_noticed_by_its_children::{
+use git_policy_cli::process::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
 };
+use git_policy_cli::push::bounded_push::STOP_GRACE;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
     Path,

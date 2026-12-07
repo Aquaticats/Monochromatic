@@ -12,7 +12,7 @@
 //! const signs = (snapshot, arguments) => configSigns(snapshot) || arguments.some(asksForGpgSign);
 //! ```
 
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 use std::ffi::OsString;
 
 /// Whether the commit is signed:
@@ -21,12 +21,12 @@ pub fn signs_commit(
     snapshot: Option<&ConfigSnapshot>,
     commit_arguments: &[OsString],
 ) -> bool {
-    if crate::service_prepare::config_signs(snapshot) {
+    if crate::landing::service_prepare::config_signs(snapshot) {
         return true;
     }
     let mut asked: bool = false;
     for argument in commit_arguments {
-        let bytes: &[u8] = crate::path_bytes::argument_bytes(argument.as_os_str());
+        let bytes: &[u8] = crate::policy::path_bytes::argument_bytes(argument.as_os_str());
         if bytes == b"--" {
             break;
         }

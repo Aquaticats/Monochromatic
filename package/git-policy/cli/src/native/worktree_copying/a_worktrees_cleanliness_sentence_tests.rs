@@ -15,7 +15,7 @@
 //!  so each shape is followed from the repository to the sentence a person reads.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -23,7 +23,7 @@ use crate::test_support::{
     git_text,
     remove,
 };
-use crate::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_clean::CleanRefusalKind;
 use crate::worktree_copying::the_slots_cleanliness::TheLiveCleanliness;
 use crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck;
 use crate::worktree_copying::the_slots_cleanliness::TheSlotsCleanliness;
@@ -108,8 +108,8 @@ const MODIFIED_OR_UNTRACKED: &str = "modified or untracked";
 fn the_refusal_of(
     repository: &Repository,
     kind: CleanRefusalKind,
-) -> crate::worktree_clean::CleanRefusal {
-    let context: crate::transaction_git::GitContext = git_context();
+) -> crate::worktree::worktree_clean::CleanRefusal {
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let reading = TheLiveCleanliness {
         context: &context,
     };
@@ -494,7 +494,8 @@ fn every_kind_is_named_by_its_own_words() {
         ),
     ];
     for (label, kind, words) in named {
-        let refusal = crate::worktree_clean::CleanRefusal::new(kind, "a.txt is what it is");
+        let refusal =
+            crate::worktree::worktree_clean::CleanRefusal::new(kind, "a.txt is what it is");
         let sentence: String = a_worktrees_cleanliness_sentence("one", &refusal);
         assert!(
             sentence.contains(words),

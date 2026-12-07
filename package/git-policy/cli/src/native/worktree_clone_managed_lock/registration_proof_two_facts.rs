@@ -31,7 +31,7 @@ use super::reading_a_bounded_file::{
     read_a_bounded_file,
 };
 use super::recorded_lock_facts::RecordedLockFacts;
-use crate::hooks_path_values::without_trailing_newlines;
+use crate::health::hooks_path_values::without_trailing_newlines;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_mount::clone_slot_git_pointer::POINTER_BOUND;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
@@ -174,7 +174,7 @@ pub fn prove_the_registration(
         });
     }
     if let Some(common) = named_in_the_registration(&commondir, registration)
-        && !crate::real_git_candidate::same_file(common.as_path(), repository)
+        && !crate::invocation::real_git_candidate::same_file(common.as_path(), repository)
     {
         return Err(TwoFactRefusal::CommondirNamesAnotherRepository {
             found: common,

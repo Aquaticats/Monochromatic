@@ -16,7 +16,7 @@
 //! // git rev-parse --verify --quiet refs/stash  => exit 0 means an entry exists
 //! ```
 
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::ffi::OsString;
 
 /// The reference a stash entry lives on,

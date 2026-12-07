@@ -4,8 +4,8 @@
 //! and the length those keep inside a file name.
 
 use super::*;
-use crate::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
-use crate::work_item::MAX_OBJECT_NAME_LENGTH;
+use crate::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
+use crate::landing::work_item::MAX_OBJECT_NAME_LENGTH;
 
 /// A push's id carries a digest of its branch,
 /// which is sixteen lowercase hexadecimal digits and differs between two branches of one commit.

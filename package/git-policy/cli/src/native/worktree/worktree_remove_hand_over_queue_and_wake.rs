@@ -23,35 +23,19 @@
 //! await wakeTheService(context, gitDir); // the service that reads that queue
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::iso_time::now_iso;
-use crate::private_storage::write_private_file_unsynced;
-use crate::service_client::{
-    Activation,
-    ClientConfig,
-    wake,
-};
-use crate::service_messages::render;
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::landing::service_messages::render;
+use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-/// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::service_work::work_directory;
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::{
-    ANSWER_CEILING,
-    HAND_OVER_GREETING_WAIT,
-    SHORT_EXTRA_WAIT,
-    WITHDRAW_CEILING,
-    waiting_notice_after,
-};
-use crate::work_item::{
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     FAILED,
     PENDING,
     WorkItem,
@@ -59,16 +43,32 @@ use crate::work_item::{
     enqueue,
     state_directory,
 };
-use crate::worktree_removal_leaves_a_subvolume_for_the_service::{
+use crate::service::service_client::{
+    Activation,
+    ClientConfig,
+    wake,
+};
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
+/// The one step that starts this worktree's service and reports a start that sent no greeting.
+use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::service::wait_ceilings::{
+    ANSWER_CEILING,
+    HAND_OVER_GREETING_WAIT,
+    SHORT_EXTRA_WAIT,
+    WITHDRAW_CEILING,
+    waiting_notice_after,
+};
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
 };
-use crate::worktree_remove_hand_over_records_beside_the_registration::{
+use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::{
     identity_recorded,
     record_what_the_service_compares,
     removal_key,
 };
-use crate::worktree_remove_registry::registered_worktree;
+use crate::worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
     Path,
     PathBuf,
@@ -117,8 +117,9 @@ pub fn worktree_removal_item(
     target: &Path,
     registration: &Path,
 ) -> WorkItem {
-    let named: String = crate::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::subvolume_sha::sha1(removal_key(target, registration).as_slice()).as_slice(),
+    let named: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        crate::subvolume::subvolume_sha::sha1(removal_key(target, registration).as_slice())
+            .as_slice(),
     );
     return WorkItem {
         kind: WorkKind::SubvolumeDelete,
@@ -352,8 +353,9 @@ pub(crate) fn not_woken_warning(
     why: &str,
 ) -> String {
     let path: String = target.display().to_string();
-    let operand_path: String =
-        crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
+    let operand_path: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        target.as_os_str().as_encoded_bytes(),
+    );
     return format!(
         "the removal of {path} is recorded and not woken ({why}). Your next `git commit` here finishes it; `git worktree remove {operand_path}` removes it now."
     );
@@ -468,11 +470,11 @@ pub fn hand_over_worktree_removal(
 pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<String> {
     let mut said: Vec<String> = Vec::new();
     let work: PathBuf = work_directory(common_dir);
-    for (id, _queued) in crate::work_item::entries_oldest_first(work.as_path(), FAILED) {
+    for (id, _queued) in crate::landing::work_item::entries_oldest_first(work.as_path(), FAILED) {
         let failed: PathBuf = state_directory(work.as_path(), FAILED).join(id.as_str());
         // A record that is not a plain file is one this command cannot read: a named pipe there answers at once instead of
-        // waiting for a writer that may never come (`crate::plain_file::read_plain_text`).
-        let Ok(text) = crate::plain_file::read_plain_text(failed.as_path()) else {
+        // waiting for a writer that may never come (`crate::foundation::plain_file::read_plain_text`).
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(failed.as_path()) else {
             continue;
         };
         let Ok(item) = WorkItem::decode(text.as_str()) else {
@@ -505,7 +507,9 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
             ..item.clone()
         };
         let pending: PathBuf = state_directory(work.as_path(), PENDING);
-        if crate::private_storage::create_private_directory_all(pending.as_path()).is_err() {
+        if crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+            .is_err()
+        {
             continue;
         }
         if write_private_file_unsynced(

@@ -15,7 +15,7 @@
 //! waitingOperation({ mergeHead: true, /* ... */ }) === 'merge';
 //! ```
 
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 

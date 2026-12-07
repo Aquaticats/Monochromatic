@@ -7,26 +7,26 @@
 //!  budget bounds the overlap.
 
 use super::*;
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::parallel_test_support::{
-    PATIENCE,
-    Rendezvous,
-    hold_the_only_place,
-    room_for,
-};
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_index_refresh_of_every_worktree::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     AllIndexes,
     RewriteOne,
     refresh_all_indexes_awaiting,
     refresh_all_indexes_with,
 };
-use crate::subvolume_test_support::make_checkout;
-use crate::test_support::{
+use crate::subvolume::subvolume_test_support::make_checkout;
+use crate::testing::parallel_test_support::{
+    PATIENCE,
+    Rendezvous,
+    hold_the_only_place,
+    room_for,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -126,7 +126,7 @@ fn refresh_with(
 ///  parallel work.
 #[test]
 fn the_indexes_are_rewritten_side_by_side() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_indexes_are_rewritten_side_by_side",
         || {
@@ -166,7 +166,7 @@ const ORDERING_RUN_ALLOWED: Duration = Duration::from_secs(150);
 /// though the checkout's index finishes last.
 #[test]
 fn the_report_keeps_the_order_of_the_checkout_then_its_worktrees() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_report_keeps_the_order_of_the_checkout_then_its_worktrees",
         || {
@@ -200,14 +200,17 @@ fn the_report_keeps_the_order_of_the_checkout_then_its_worktrees() {
                 let compared_root: PathBuf = root.clone();
                 let held_rewrite: Arc<RewriteOne> = Arc::clone(&rewrite);
                 // `false` is the stand-in's flush policy, as in every other control of this file but the one that states it.
-                crate::parallel_test_support::finished_within_at(ORDERING_RUN_ALLOWED, move || {
-                    return refresh_with(
-                        compared_root.as_path(),
-                        &LARGE_HOST,
-                        &held_rewrite,
-                        false,
-                    );
-                })
+                crate::testing::parallel_test_support::finished_within_at(
+                    ORDERING_RUN_ALLOWED,
+                    move || {
+                        return refresh_with(
+                            compared_root.as_path(),
+                            &LARGE_HOST,
+                            &held_rewrite,
+                            false,
+                        );
+                    },
+                )
             };
             let Some((_count, lines)) = refreshed else {
                 panic!(
@@ -277,7 +280,7 @@ fn an_index_that_cannot_be_rewritten_leaves_the_others_rewritten() {
 /// on a host that may run few threads the overlap reaches that many and no more.
 #[test]
 fn the_budget_of_the_host_bounds_the_overlap() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_of_the_host_bounds_the_overlap",
         || {
@@ -403,7 +406,7 @@ fn the_rewrites_run_on_the_processs_runtime() {
 /// as the debt ledger's item 3a asks (issue 6496).
 #[test]
 fn the_rewrites_take_places_of_the_processs_bound_on_blocking_jobs() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_rewrites_take_places_of_the_processs_bound_on_blocking_jobs",
         || {
@@ -544,18 +547,18 @@ fn an_index_whose_rewrite_ended_without_a_result_is_not_promised_to_be_as_it_was
 fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewrite_it() {
     // The body refuses every thread of the process it runs in, so it belongs to the child alone (issue 6496),
     // which this helper starts and never runs in this process.
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewrite_it",
         || {
             // A runtime with workers of its own, and a fixture made by a Git that is allowed to start.
-            crate::no_threads_child_test_support::let_threads_start_again()
+            crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
-            crate::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
+            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
             let (parent, root) = checkout_with_linked("index-could-not-be-started");
             // Every thread this process starts is refused now, so the run's first job, the preparation, is queued and
             //  cannot start, and no rewrite is ever asked for.
-            crate::no_threads_child_test_support::refuse_threads_again()
+            crate::testing::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let ran: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
             let counter: Arc<AtomicUsize> = Arc::clone(&ran);
@@ -613,13 +616,13 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
             // ```ts
             // const afterTheQueue = await runOnRuntime(() => runBlockingJobWithinTheBudget(() => {}));
             // ```
-            crate::no_threads_child_test_support::let_threads_start_again()
+            crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let after_the_queue: Result<
-                Result<(), crate::blocking_job::BlockingJobError>,
-                crate::lazy_runtime::RuntimeError,
-            > = crate::lazy_runtime::run_on_runtime(async {
-                return crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                Result<(), crate::foundation::blocking_job::BlockingJobError>,
+                crate::foundation::lazy_runtime::RuntimeError,
+            > = crate::foundation::lazy_runtime::run_on_runtime(async {
+                return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),
                 )
                 .await;
@@ -663,7 +666,7 @@ const REFRESH_STOP_BY: Duration = Duration::from_millis(200);
 /// of that runtime stops with it ("nothing should ever wait forever").
 #[test]
 fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires",
         || {
@@ -688,14 +691,14 @@ fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires
             };
             // The process's only place is held by another job, so the preparation this run sends to the pool never starts and no
             //  reader ever opens the pipe: the state a reviewer of this control found the cleanup hanging in.
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
-                crate::parallel_test_support::ONE_PLACE,
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                crate::testing::parallel_test_support::ONE_PLACE,
             );
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::lazy_runtime::spawn_on_runtime(async move {
+            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome =
-                    crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             let _ = waiting.recv();
@@ -796,10 +799,10 @@ fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires
 /// because the rewrite jobs made them on threads of the pool,
 /// so a control that reads them runs its body in a child of its own
 /// and never takes another control's syncs (`process_wide_state_child_test_support.rs`).
-fn syncs_of(work: impl FnOnce()) -> crate::subvolume_file_write_steps::SyncCounts {
-    let _taken = crate::subvolume_file_write_steps::take_sync_counts();
+fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::SyncCounts {
+    let _taken = crate::subvolume::subvolume_file_write_steps::take_sync_counts();
     work();
-    return crate::subvolume_file_write_steps::take_sync_counts();
+    return crate::subvolume::subvolume_file_write_steps::take_sync_counts();
 }
 
 /// A run told that its writes stay in memory installs its indexes through the shared step and flushes nothing,
@@ -807,7 +810,7 @@ fn syncs_of(work: impl FnOnce()) -> crate::subvolume_file_write_steps::SyncCount
 /// which are not the calling thread's.
 #[test]
 fn a_run_kept_in_memory_flushes_no_index_though_its_rewrites_run_elsewhere() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_run_kept_in_memory_flushes_no_index_though_its_rewrites_run_elsewhere",
         || {
@@ -835,7 +838,7 @@ fn a_run_kept_in_memory_flushes_no_index_though_its_rewrites_run_elsewhere() {
 /// so the count above is a measurement and not a constant.
 #[test]
 fn a_run_that_flushes_reaches_the_disk_for_every_index() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_run_that_flushes_reaches_the_disk_for_every_index",
         || {

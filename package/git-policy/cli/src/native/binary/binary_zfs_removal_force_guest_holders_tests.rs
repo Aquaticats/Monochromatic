@@ -49,7 +49,7 @@ use super::zfs_sweep_guest::{
     mount_row,
     unmount_at,
 };
-use git_policy_cli::subvolume_command::REFUSED_EXIT_CODE;
+use git_policy_cli::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use std::path::{
     Path,
     PathBuf,

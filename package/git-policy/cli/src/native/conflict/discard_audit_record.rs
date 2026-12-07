@@ -11,22 +11,22 @@
 //! // auditLine(record) === '{"schemaVersion":1,"time":"...","level":"info",...}\n'
 //! ```
 
+/// The form the wrapper records without refusing it.
+use crate::command::rule_linked_worktree::AuditedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
 /// The release and the quoting helpers every field uses.
-use crate::discard_audit_facts::{
+use crate::conflict::discard_audit_facts::{
     AuditFact,
     facts_object,
 };
-use crate::iso_time::format_iso_milliseconds;
-use crate::json_record::{
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::foundation::json_record::{
     quote,
     string_array,
 };
 /// The bytes of a path as the hexadecimal digits a record holds beside its text.
-use crate::path_bytes_in_records::hex_of_path;
-/// The form the wrapper records without refusing it.
-use crate::rule_linked_worktree::AuditedCommand;
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::service_protocol::RELEASE;
+use crate::foundation::path_bytes_in_records::hex_of_path;
+use crate::service::service_protocol::RELEASE;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.

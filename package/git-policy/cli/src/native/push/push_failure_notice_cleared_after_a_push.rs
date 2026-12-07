@@ -20,7 +20,7 @@ use super::push_failure_notice_record_text::{
 };
 /// Import the suffix of the name a command holds a record under,
 /// because a claim belongs to the command holding it.
-use crate::push_failure_notice_claimed_by_one_command::CLAIM_SUFFIX;
+use crate::push::push_failure_notice_claimed_by_one_command::CLAIM_SUFFIX;
 /// Import the borrowed path type the records' directory is named with.
 use std::path::Path;
 

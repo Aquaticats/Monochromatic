@@ -39,34 +39,26 @@
 //! ```
 
 /// The candidate and version types.
-use crate::candidate_version::CandidateVersion;
+use crate::candidate::candidate_version::CandidateVersion;
 /// The planner's messages.
-use crate::dependent_version_content::plan_error_message;
+use crate::dependent_version::dependent_version_content::plan_error_message;
 /// The planner's view of the candidate state.
-use crate::dependent_version_lifecycle::{
+use crate::dependent_version::dependent_version_lifecycle::{
     LifecycleWorkspace,
     lifecycle_workspace,
 };
 /// The planner's request,
 ///  decision and findings.
-use crate::dependent_version_policy::{
+use crate::dependent_version::dependent_version_policy::{
     Candidate,
     DependentFinding,
     DependentRequest,
     find_dependent_bumps,
     should_plan,
 };
-/// The engine's failure codes.
-use crate::diagnostics::EngineFailureCode;
-/// The lifecycle's candidates and the correction a fix applies.
-use crate::policy_content::{
-    ContentState,
-    Correction,
-    LifecycleContent,
-};
 /// The commit path's notes,
 ///  real-index listing and per-bump correction.
-use crate::policy_dependent_version_commit::{
+use crate::dependent_version::policy_dependent_version_commit::{
     RealIndexListing,
     added_entries,
     committed_correction,
@@ -76,7 +68,7 @@ use crate::policy_dependent_version_commit::{
 };
 /// What this check answers with,
 /// and the step that reads one bump.
-use crate::policy_dependent_version_outcomes::{
+use crate::dependent_version::policy_dependent_version_outcomes::{
     candidate_path,
     clean,
     correction_of,
@@ -86,21 +78,29 @@ use crate::policy_dependent_version_outcomes::{
     planner_candidate,
     policy_finding,
 };
+/// The engine's failure codes.
+use crate::policy::diagnostics::EngineFailureCode;
+/// The lifecycle's candidates and the correction a fix applies.
+use crate::policy::policy_content::{
+    ContentState,
+    Correction,
+    LifecycleContent,
+};
 /// The finding,
 ///  note and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyNote,
     PolicyOutcome,
 };
 /// The lifecycle points.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// The facts interface that prepares candidates and locates the worktree.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The repository location the commit path names its Git reads with.
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The worktree's top level.
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -260,7 +260,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
                 notes.push(note_of(
                     finding.message.as_str(),
                     finding.path.as_deref(),
-                    Some(crate::policy_events::LEFT_ALONE_HINT),
+                    Some(crate::policy::policy_events::LEFT_ALONE_HINT),
                 ));
             } else {
                 kept.push(finding);

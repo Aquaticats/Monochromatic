@@ -21,15 +21,15 @@ use super::{
     parse_push_region,
     stackable_option_tokens,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     OptionErrorKind,
     WrapperOccurrence,
 };
-use crate::command_test_completion::{
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     git,
     git_status,

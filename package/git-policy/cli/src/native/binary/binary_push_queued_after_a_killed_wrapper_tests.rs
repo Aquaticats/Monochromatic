@@ -31,14 +31,14 @@ use super::support::{
     run_wrapped,
     start_fixture_service,
 };
-use git_policy_cli::service_claim_watch::LOOK_AGAIN_AFTER;
-use git_policy_cli::service_fault::AFTER_PROMOTE;
-use git_policy_cli::service_handoff::PUSH_QUEUED_AFTER;
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
+use git_policy_cli::landing::service_handoff::PUSH_QUEUED_AFTER;
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     PENDING,
     state_directory,
 };
+use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -130,7 +130,10 @@ fn commit_and_die_after_promote(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    command.env(git_policy_cli::service_fault::FAULT_VARIABLE, AFTER_PROMOTE);
+    command.env(
+        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        AFTER_PROMOTE,
+    );
     let output: Output = command.output().expect("the wrapped commit runs");
     assert!(
         !output.status.success(),
@@ -326,7 +329,10 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         "the line names the commit: {text}"
     );
     assert!(
-        text.contains(git_policy_cli::kept_reference_words::span_words(LOOK_AGAIN_AFTER).as_str()),
+        text.contains(
+            git_policy_cli::kept_references::kept_reference_words::span_words(LOOK_AGAIN_AFTER)
+                .as_str()
+        ),
         "the line names the bound the service looks in: {text}"
     );
     assert!(
@@ -334,7 +340,10 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         "the line says how long the record has waited: {text}"
     );
     assert!(
-        text.contains(git_policy_cli::kept_reference_words::age_words(waited.as_millis()).as_str()),
+        text.contains(
+            git_policy_cli::kept_references::kept_reference_words::age_words(waited.as_millis())
+                .as_str()
+        ),
         "and gives the wait as it is: {text}"
     );
     assert!(
@@ -448,7 +457,7 @@ fn a_queued_record_whose_commit_a_person_pushed_is_settled_and_not_named() {
     );
     let done: PathBuf = state_directory(
         work_directory(git_dir(&setup).as_path()).as_path(),
-        git_policy_cli::work_item::DONE,
+        git_policy_cli::landing::work_item::DONE,
     );
     assert!(
         std::fs::read_dir(done.as_path()).is_ok_and(|listing| {
@@ -522,7 +531,7 @@ fn commit_through(
 fn held_push_records(setup: &Setup) -> Vec<String> {
     let held: PathBuf = state_directory(
         work_directory(git_dir(setup).as_path()).as_path(),
-        git_policy_cli::work_item::HELD,
+        git_policy_cli::landing::work_item::HELD,
     );
     let mut names: Vec<String> = std::fs::read_dir(held)
         .map(|listing| {
@@ -560,8 +569,8 @@ fn commit_and_die_after_the_verdict(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service_fault::FAULT_VARIABLE,
-        git_policy_cli::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
     );
     let output: Output = command.output().expect("the wrapped commit runs");
     assert!(

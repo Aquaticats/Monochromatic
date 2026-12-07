@@ -12,9 +12,7 @@
 //! for (const value of awkwardValues()) expectWords(commandOf(line, 'rm --recursive'), ['rm', '--recursive', '--', value]);
 //! ```
 
-use crate::a_bound_slots_removal_sentences::an_unmounted_clones_sentence;
-use crate::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
-use crate::subvolume_remove_walk_boundary_and_refusal::{
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     Boundary,
 };
@@ -24,15 +22,17 @@ use crate::testing::a_printed_command_and_its_words::{
     expect_words,
     path_of,
 };
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanRefusalKind,
 };
-use crate::worktree_remove_reports::{
+use crate::worktree::worktree_remove_reports::{
     a_submodule_repository_left_in_the_registration_report,
     registration_volume_report,
     unwalkable_registration_report,
 };
+use crate::worktree_copying::a_bound_slots_removal_sentences::an_unmounted_clones_sentence;
+use crate::worktree_copying::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 
 /// What:
 ///  `fn awkward_values()` is every value the crate's printed commands are tried with,

@@ -31,10 +31,10 @@
 //! host.socket; host.journal; host.server;
 //! ```
 
-use crate::service_instance::SOCKET_DIRECTORY;
-use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::service_server_start_what_a_start_needs::ServerToStart;
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::service::service_instance::SOCKET_DIRECTORY;
+use crate::service::service_journal_folder_of_an_instance::journal_of;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use std::path::{
     Path,
     PathBuf,
@@ -114,8 +114,8 @@ impl ServiceHost {
     ///  once,
     /// from the two session facts the environment gave.
     pub(crate) fn server(&self) -> ServerToStart {
-        let address: crate::service_server::Bind =
-            crate::service_address_of_a_worktree::socket_address_of(
+        let address: crate::service::service_server::Bind =
+            crate::service::service_address_of_a_worktree::socket_address_of(
                 self.runtime_dir.as_path(),
                 self.instance.as_str(),
             );
@@ -128,11 +128,12 @@ impl ServiceHost {
             journal: self.journal(),
             git: self.git.clone(),
             program: self.service_binary.clone(),
-            manager: crate::service_server_start_through_the_manager::manager_of_this_session(
-                self.named_runtime_dir.as_deref(),
-                self.runtime_dir.as_path(),
-                self.bus_address.as_deref(),
-            ),
+            manager:
+                crate::service::service_server_start_through_the_manager::manager_of_this_session(
+                    self.named_runtime_dir.as_deref(),
+                    self.runtime_dir.as_path(),
+                    self.bus_address.as_deref(),
+                ),
         };
     }
 }

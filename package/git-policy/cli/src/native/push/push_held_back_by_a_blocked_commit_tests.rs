@@ -13,43 +13,43 @@
 //!  the question or the refspec is wrong.
 
 use super::*;
-use crate::auto_push::{
+/// The trait the service's push handler is reached through.
+use crate::landing::service_work::WorkHandlers;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
+    WorkKind,
+    hold,
+    state_directory,
+};
+use crate::landing::work_item_holding::{
+    BlockedVerdict,
+    block,
+};
+use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,
 };
-use crate::auto_push_awaiting::push_once;
-use crate::auto_push_single_flight::PushGit;
-use crate::blocked_commit_lines::{
+use crate::push::auto_push_awaiting::push_once;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::blocked_commit_lines::{
     held_back_line,
     unanswered_line,
 };
-use crate::blocked_commit_questions::{
+use crate::push::blocked_commit_questions::{
     ContextHistory,
     held_back_lines,
 };
-use crate::push_held_back_by_a_blocked_commit::{
+use crate::push::push_held_back_by_a_blocked_commit::{
     UNRECORDED_REASON,
     named_reason,
 };
-/// The trait the service's push handler is reached through.
-use crate::service_work::WorkHandlers;
-use crate::service_work::work_directory;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     git_output,
     git_text,
     remove,
-};
-use crate::work_item::{
-    WorkKind,
-    hold,
-    state_directory,
-};
-use crate::work_item_holding::{
-    BlockedVerdict,
-    block,
 };
 use std::path::{
     Path,
@@ -76,7 +76,7 @@ fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
         );
     })
     .collect();
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -84,7 +84,7 @@ fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
 /// for the repository at `root`.
 fn queue_git(root: &Path) -> PushGit {
     return PushGit {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         cwd: root.to_path_buf(),
         environment: fixture_environment(),
         lfs: false,
@@ -165,7 +165,7 @@ fn remote_has(
     world: &World,
     commit: &str,
 ) -> bool {
-    let asked: std::process::Output = Command::new(crate::test_support::REAL_GIT)
+    let asked: std::process::Output = Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(world.remote.as_path())
         .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
         .output()
@@ -190,14 +190,14 @@ fn record_the_verdict(
     commit: &str,
     reason: &str,
 ) -> Vec<BlockedVerdict> {
-    let item = crate::work_item::WorkItem {
+    let item = crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
         branch_ref: String::from(BRANCH),
         oid: String::from(commit),
         parent: String::new(),
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -207,12 +207,12 @@ fn record_the_verdict(
     hold(work.as_path(), &item, "").expect("the push is held while the gate decides");
     block(work.as_path(), &item, reason);
     assert!(
-        !state_directory(work.as_path(), crate::work_item::HELD)
+        !state_directory(work.as_path(), crate::landing::work_item::HELD)
             .join(item.id())
             .exists(),
         "a blocked push is not held"
     );
-    return crate::work_item_holding::blocked_verdicts(work.as_path());
+    return crate::landing::work_item_holding::blocked_verdicts(work.as_path());
 }
 
 /// Push the branch the way the service does,
@@ -245,15 +245,17 @@ fn await_push(
     undecided: &[String],
 ) -> AutoPushResult {
     let mut err: Vec<u8> = Vec::new();
-    let result: Result<AutoPushResult, crate::auto_push_single_flight::SingleFlightError> =
-        crate::lazy_runtime::run_on_runtime(crate::auto_push_awaiting::push_once_awaiting(
-            &queue_git(world.repo.as_path()),
-            BRANCH,
-            landed,
-            blocked,
-            undecided,
-            &mut err,
-        ))
+    let result: Result<AutoPushResult, crate::push::auto_push_single_flight::SingleFlightError> =
+        crate::foundation::lazy_runtime::run_on_runtime(
+            crate::push::auto_push_awaiting::push_once_awaiting(
+                &queue_git(world.repo.as_path()),
+                BRANCH,
+                landed,
+                blocked,
+                undecided,
+                &mut err,
+            ),
+        )
         .expect("the runtime runs the push");
     return result.expect("the push runs");
 }
@@ -437,7 +439,7 @@ fn the_line_names_the_branch_the_commit_and_its_verdict() {
     );
     let git_dir: PathBuf = world.repo.join(".git");
     // The questions are asked with the same Git context a command holds, in the worktree the command runs in.
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let history: ContextHistory<'_> = ContextHistory {
         context: &context,
         cwd: world.repo.as_path(),
@@ -643,15 +645,15 @@ impl BranchHistory for Unanswered {
 fn push_item_of(
     world: &World,
     commit: &str,
-) -> crate::work_item::WorkItem {
-    return crate::work_item::WorkItem {
+) -> crate::landing::work_item::WorkItem {
+    return crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
         branch_ref: String::from(BRANCH),
         oid: String::from(commit),
         parent: String::new(),
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -665,15 +667,18 @@ fn push_item_of(
 ///  and a child this control starts and waits for is the one such proof it can make without a race.
 fn a_command_that_has_ended() -> String {
     let mut child: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
     let _reaped = child.wait();
-    return format!("{}/{pid}/{birth}", crate::claim_time::current_boot_id());
+    return format!(
+        "{}/{pid}/{birth}",
+        crate::landing::claim_time::current_boot_id()
+    );
 }
 
 /// What:
@@ -690,20 +695,20 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let undecided: String = commit(&world, "undecided\n");
     let work: PathBuf = work_directory(world.repo.join(".git").as_path());
-    let item: crate::work_item::WorkItem = push_item_of(&world, undecided.as_str());
+    let item: crate::landing::work_item::WorkItem = push_item_of(&world, undecided.as_str());
     // This control's own process holds the record, so the command whose checks run is provably alive.
     hold(
         work.as_path(),
         &item,
-        crate::held_push_holder_and_verdict::this_command().as_str(),
+        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
     )
     .expect("the push is held while its checks run");
 
-    let handlers: crate::service_work::GitHandlers =
-        crate::service_work::GitHandlers::new(git_context());
-    let verdict: crate::service_work::Verdict = handlers.push(std::slice::from_ref(&item));
+    let handlers: crate::landing::service_work::GitHandlers =
+        crate::landing::service_work::GitHandlers::new(git_context());
+    let verdict: crate::landing::service_work::Verdict = handlers.push(std::slice::from_ref(&item));
 
-    let crate::service_work::Verdict::Retry(shown) = verdict else {
+    let crate::landing::service_work::Verdict::Retry(shown) = verdict else {
         panic!(
             "a push waiting for a running check is tried again, and the service answered {verdict:?}"
         )
@@ -742,31 +747,31 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
     let older: String = commit(&world, "older\n");
     let newer: String = commit(&world, "newer\n");
     let work: PathBuf = work_directory(world.repo.join(".git").as_path());
-    let older_item: crate::work_item::WorkItem = push_item_of(&world, older.as_str());
+    let older_item: crate::landing::work_item::WorkItem = push_item_of(&world, older.as_str());
     hold(work.as_path(), &older_item, "").expect("the push was held while its gate decided");
     // The command that landed `older` recorded its pass and died before it could promote the record.
     assert!(
-        crate::work_item::record_verdict(
+        crate::landing::work_item::record_verdict(
             work.as_path(),
             older_item.id().as_str(),
             a_command_that_has_ended().as_str(),
-            crate::held_push_holder_and_verdict::Verdict::Passed,
+            crate::landing::held_push_holder_and_verdict::Verdict::Passed,
             ""
         ),
         "the older record holds the pass its command left"
     );
-    let newer_item: crate::work_item::WorkItem = push_item_of(&world, newer.as_str());
+    let newer_item: crate::landing::work_item::WorkItem = push_item_of(&world, newer.as_str());
     hold(
         work.as_path(),
         &newer_item,
-        crate::held_push_holder_and_verdict::this_command().as_str(),
+        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
     )
     .expect("the newer commit's gate still runs");
 
-    let said: Vec<String> = crate::service_handoff::held_push_notices(
+    let said: Vec<String> = crate::landing::service_handoff::held_push_notices(
         world.repo.join(".git").as_path(),
-        &crate::held_push_commit_on_the_remote::NothingAsked,
-        &crate::held_push_release_wakes_the_service::NothingWoken,
+        &crate::landing::held_push_commit_on_the_remote::NothingAsked,
+        &crate::landing::held_push_release_wakes_the_service::NothingWoken,
     );
     assert!(
         said.iter().any(|line| {
@@ -775,12 +780,13 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
         "the older pass is released and said: {said:?}"
     );
 
-    let handlers: crate::service_work::GitHandlers =
-        crate::service_work::GitHandlers::new(git_context());
-    let verdict: crate::service_work::Verdict = handlers.push(std::slice::from_ref(&older_item));
+    let handlers: crate::landing::service_work::GitHandlers =
+        crate::landing::service_work::GitHandlers::new(git_context());
+    let verdict: crate::landing::service_work::Verdict =
+        handlers.push(std::slice::from_ref(&older_item));
 
     assert!(
-        matches!(verdict, crate::service_work::Verdict::Retry(_)),
+        matches!(verdict, crate::landing::service_work::Verdict::Retry(_)),
         "the push stops and is tried again, and the service answered {verdict:?}"
     );
     assert_eq!(
@@ -797,7 +803,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
         "the commit whose checks still run was not published"
     );
     assert!(
-        state_directory(work.as_path(), crate::work_item::HELD)
+        state_directory(work.as_path(), crate::landing::work_item::HELD)
             .join(newer_item.id())
             .exists(),
         "the newer record is still held"
@@ -836,17 +842,17 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     let first: String = commit(&world, "first\n");
     let racing: String = commit(&world, "racing\n");
     let work: PathBuf = work_directory(world.repo.join(".git").as_path());
-    let racing_item: crate::work_item::WorkItem = push_item_of(&world, racing.as_str());
+    let racing_item: crate::landing::work_item::WorkItem = push_item_of(&world, racing.as_str());
     hold(
         work.as_path(),
         &racing_item,
-        crate::held_push_holder_and_verdict::this_command().as_str(),
+        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
     )
     .expect("the racing commit's gate still runs");
     // The record of the commit whose gate runs is put aside, so the service reads a worktree that holds none, and the branch is
     //  put back to what it was at that reading.
     let held: PathBuf =
-        state_directory(work.as_path(), crate::work_item::HELD).join(racing_item.id());
+        state_directory(work.as_path(), crate::landing::work_item::HELD).join(racing_item.id());
     let staged: PathBuf = world.root.join("staged-held-record");
     std::fs::rename(held.as_path(), staged.as_path())
         .expect("the live record waits beside the worktree");
@@ -858,24 +864,26 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     let script: String = format!(
         "#!/bin/sh\ncase \"$*\" in\n  *'config'*'--list'*)\n    if [ ! -e '{marker}' ]; then\n      '{real}' -C '{repo}' update-ref refs/heads/main '{racing}'\n      mv '{staged}' '{held}'\n      : > '{marker}'\n    fi\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
         repo = world.repo.display(),
         racing = racing,
         staged = staged.display(),
         held = held.display(),
     );
     let stand_in: PathBuf = world.root.join("git-stand-in");
-    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
-    let mut context: crate::transaction_git::GitContext = git_context();
+    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.real_git = stand_in;
     // Every question the push asks starts the stand-in, so the one that lands the commit is the push's own reading of the
     //  configuration (`--list`), which it asks after the service read the worktree (`repo_read_hook.rs` answers a query in
     //  process otherwise). It hooks that reading and not `@{upstream}`, because the plan reads the upstream from
     //  `branch.<name>.remote` and `branch.<name>.merge` and asks Git nothing else.
-    let handlers: crate::service_work::GitHandlers = crate::service_work::GitHandlers::new(context)
-        .with_push_environment(&[(crate::repo_read_hook::SWITCH_VARIABLE, "off")]);
-    let first_item: crate::work_item::WorkItem = push_item_of(&world, first.as_str());
-    let verdict: crate::service_work::Verdict = handlers.push(std::slice::from_ref(&first_item));
+    let handlers: crate::landing::service_work::GitHandlers =
+        crate::landing::service_work::GitHandlers::new(context)
+            .with_push_environment(&[(crate::repo_read::repo_read_hook::SWITCH_VARIABLE, "off")]);
+    let first_item: crate::landing::work_item::WorkItem = push_item_of(&world, first.as_str());
+    let verdict: crate::landing::service_work::Verdict =
+        handlers.push(std::slice::from_ref(&first_item));
 
     assert!(
         marker.exists(),
@@ -887,7 +895,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         remote_branch(&world)
     );
     assert!(
-        matches!(&verdict, crate::service_work::Verdict::Delivered { commit, .. } if commit == &first),
+        matches!(&verdict, crate::landing::service_work::Verdict::Delivered { commit, .. } if commit == &first),
         "the push ran and delivered the commit it was for: {verdict:?}"
     );
     assert_eq!(
@@ -923,15 +931,15 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     let refused: String = commit(&world, "refused\n");
     let later: String = commit(&world, "later\n");
     let work: PathBuf = work_directory(world.repo.join(".git").as_path());
-    let refused_item: crate::work_item::WorkItem = push_item_of(&world, refused.as_str());
+    let refused_item: crate::landing::work_item::WorkItem = push_item_of(&world, refused.as_str());
     hold(
         work.as_path(),
         &refused_item,
-        crate::held_push_holder_and_verdict::this_command().as_str(),
+        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
     )
     .expect("the push is held while the gate decides");
     assert!(
-        crate::work_item::record_refusal(
+        crate::landing::work_item::record_refusal(
             work.as_path(),
             refused_item.id().as_str(),
             "final-newline: the file does not end with a newline"
@@ -940,7 +948,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     );
     // The one place a durable verdict lives cannot be used: its name is a regular file.
     std::fs::write(
-        state_directory(work.as_path(), crate::work_item_holding::BLOCKED).as_path(),
+        state_directory(work.as_path(), crate::landing::work_item_holding::BLOCKED).as_path(),
         "not a directory",
     )
     .expect("a file in the verdict directory's place");
@@ -953,17 +961,18 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
         "the verdict cannot be kept"
     );
     assert!(
-        state_directory(work.as_path(), crate::work_item::HELD)
+        state_directory(work.as_path(), crate::landing::work_item::HELD)
             .join(refused_item.id())
             .exists(),
         "the refusal survives only in the record the gate held"
     );
 
     // A later commit lands on the same branch, and the service pushes the branch for it.
-    let later_item: crate::work_item::WorkItem = push_item_of(&world, later.as_str());
-    let handlers: crate::service_work::GitHandlers =
-        crate::service_work::GitHandlers::new(git_context());
-    let verdict: crate::service_work::Verdict = handlers.push(std::slice::from_ref(&later_item));
+    let later_item: crate::landing::work_item::WorkItem = push_item_of(&world, later.as_str());
+    let handlers: crate::landing::service_work::GitHandlers =
+        crate::landing::service_work::GitHandlers::new(git_context());
+    let verdict: crate::landing::service_work::Verdict =
+        handlers.push(std::slice::from_ref(&later_item));
 
     println!(
         "unkept refusal: verdict={verdict:?}; refused={refused}; later={later}; remote={}",

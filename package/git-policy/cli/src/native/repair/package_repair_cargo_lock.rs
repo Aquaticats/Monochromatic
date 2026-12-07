@@ -64,18 +64,18 @@
 //!   putting the checked-out lock back without replacing a file nobody kept.
 
 /// Import the debug log of the repair.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the copy that survives the clean.
-pub(super) use crate::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+pub(super) use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
 /// Import the names a displaced lock's bytes are kept under,
 /// which this file's own reading and putting back name.
-pub use crate::package_repair_cargo_lock_names::{
+pub use crate::repair::package_repair_cargo_lock_names::{
     DISPLACED_DIRECTORY,
     LOCK_FILE,
 };
 /// Import the steps that put the checked-out bytes back,
 /// and the answer each of them gives.
-pub(super) use crate::package_repair_cargo_lock_never_replacing::{
+pub(super) use crate::repair::package_repair_cargo_lock_never_replacing::{
     Restored,
     replace_the_clean_s_own,
 };
@@ -265,12 +265,12 @@ fn put_the_checkout_back(
 // The names this module's controls reach through `super::`,
 // re-exported so a control sees the whole module.
 #[cfg(test)]
-pub(super) use crate::package_repair_cargo_lock_names::{
+pub(super) use crate::repair::package_repair_cargo_lock_names::{
     STAGING_SUFFIX,
     copies_directory,
 };
 #[cfg(test)]
-pub(super) use crate::package_repair_cargo_lock_never_replacing::{
+pub(super) use crate::repair::package_repair_cargo_lock_never_replacing::{
     BETWEEN_THE_READING_AND_THE_RESTORE,
     THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM,
 };

@@ -54,7 +54,7 @@ use crate::process::member_signalled_through_its_pidfd::{
     refuse_the_next_signal_with,
     state_the_task_has_not_ended,
 };
-use crate::test_support::spawn_owned_quiet;
+use crate::testing::test_support::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;

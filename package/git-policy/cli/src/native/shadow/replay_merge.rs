@@ -15,22 +15,22 @@
 //! ```
 
 /// The attribute tree a merge from objects reads.
-use crate::child_environment::environment_with_overlay;
-use crate::merge_second_pass::ContextRunner;
+use crate::invocation::child_environment::environment_with_overlay;
+use crate::merge::merge_second_pass::ContextRunner;
 /// The conflicts of a merge tree,
 /// with their stages,
 /// for the word-level second pass.
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     Conflict,
     conflicts_of_merge_tree,
 };
-use crate::merge_second_pass_tree::{
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };
 /// Shadow runs and the raw runner for a merge whose exit status matters.
-use crate::shadow_git::shadow_request;
-use crate::transaction_git::{
+use crate::shadow::shadow_git::shadow_request;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
@@ -136,7 +136,7 @@ pub fn merge_replay_tree(
     let variables =
         environment_with_overlay(process_environment.as_slice(), context.overlay.as_slice());
     // The attribute read keeps none of the caller's other options, and the repository the line named is carried here.
-    let repository = crate::repository_selection::from_global_options(
+    let repository = crate::invocation::repository_selection::from_global_options(
         worktree_root,
         context.global_prefix.as_slice(),
     );

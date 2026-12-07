@@ -24,36 +24,36 @@
 
 /// The table and the readings of `git clean`,
 ///  and the two sentences a failed reading is told apart by.
-use crate::command_clean::{
+use crate::command::command_clean::{
     CLEAN_TABLE,
     UNREADABLE_CLEAN_DELETION,
     clean_dry_run_arguments,
     parse_clean_region,
 };
 /// Which nested Git repositories that reading says the clean would delete.
-use crate::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
-use crate::command_options::parse_options;
+use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
+use crate::command::command_options::parse_options;
 /// Git's own option grammar,
 ///  for where the clean's options end.
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Boundary,
     DEFAULT_MODE,
     ParsedOptions,
 };
+/// The token copier of every transform that adds tokens.
+use crate::command::rule_argument_rewrite::insert_tokens;
 /// Where the subcommand starts in the invocation's arguments.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
 };
 /// The facts interface this transform asks.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The directory the paths Git prints are below,
 ///  and the one it printed them in.
-use crate::repository_location::effective_directory;
-/// The token copier of every transform that adds tokens.
-use crate::rule_argument_rewrite::insert_tokens;
-use crate::worktree_identity::worktree_root;
+use crate::repo_read::repository_location::effective_directory;
+use crate::worktree::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

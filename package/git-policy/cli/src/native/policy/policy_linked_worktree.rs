@@ -17,72 +17,7 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-/// The record of every decision.
-use crate::discard_audit::{
-    AuditOutcome,
-    record_audit,
-    record_audit_with_facts,
-};
-/// The named facts a record of an exemption carries.
-use crate::discard_audit_facts::AuditFact;
-/// The limits of the folder of saved copies.
-use crate::discarded_prune::Limits;
-/// Which worktree a command targets,
-///  for the linked-worktree rule.
-use crate::effective_target::{
-    EffectiveTarget,
-    ToolCacheDirectory,
-    classify_effective_target,
-    matching_allowed_worktree_dir_for_repository,
-};
-/// The tokens after the subcommand word.
-use crate::global_arguments::command_tokens;
-/// The guarded decision about the command Git will run,
-/// alias expansion included.
-use crate::guarded_forwarded_command::GuardedForwarded;
-/// The two commands that are recorded and never refused.
-use crate::policy_audited::record_audited;
-/// The engine's findings and outcomes.
-use crate::policy_engine::PolicyOutcome;
-/// The abort and skip carve-out,
-///  which answers before any status of the worktree is read.
-use crate::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
-/// The refusal of a checkout or a restore that would replace a conflict's resolution,
-///  asked of every command before the worktree's state is measured.
-use crate::policy_linked_worktree_conflicted_file_refusal::{
-    ConflictedFileForm,
-    refuse_a_form_that_would_replace_a_conflicted_file,
-};
-/// The one place a form is let through,
-/// which keeps a clean's nested repositories first.
-use crate::policy_linked_worktree_entries_in_the_way_refusal::{
-    EntriesInTheWay,
-    refuse_entries_a_form_would_write_over,
-};
-use crate::policy_linked_worktree_nested_repositories::{
-    AllowedForm,
-    allow_a_discarding_form,
-};
-/// The refusal of a write to the settings every worktree of one repository shares.
-use crate::policy_linked_worktree_shared_settings_refusal::refuse_shared_remote_settings;
-/// The two places a dirty refusal names,
-///  which are read from the identity the facts answered with.
-use crate::policy_linked_worktree_the_places_it_judged::dirty_worktree;
-/// The two readings of what work a form would take from the person.
-use crate::policy_linked_worktree_work_a_form_would_discard::{
-    clean_deletes_a_path_only_its_exclusions_ignore,
-    ends_an_operation,
-};
-/// The refusal of a form that would write over work an index mark or a submodule hides from the status.
-use crate::policy_linked_worktree_work_the_status_cannot_name::{
-    WorkTheStatusCannotName,
-    refuse_work_the_status_cannot_name,
-};
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// Where a command runs.
-use crate::repository_location::RepositoryLocation;
-use crate::rule_linked_worktree::{
+use crate::command::rule_linked_worktree::{
     DirtyQuestion,
     GuardedCommand,
     LINKED_WORKTREE_REQUIRED_CODE,
@@ -95,21 +30,86 @@ use crate::rule_linked_worktree::{
     target_tree,
 };
 /// The linked-worktree rule core.
-use crate::rule_linked_worktree_dirty_refusal::{
+use crate::command::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
 /// Whether a Git directory has no index file yet.
-use crate::rule_worktree_dirty::{
+use crate::command::rule_worktree_dirty::{
     DirtyScope,
     index_file_is_absent,
 };
+/// The record of every decision.
+use crate::conflict::discard_audit::{
+    AuditOutcome,
+    record_audit,
+    record_audit_with_facts,
+};
+/// The named facts a record of an exemption carries.
+use crate::conflict::discard_audit_facts::AuditFact;
+/// The limits of the folder of saved copies.
+use crate::conflict::discarded_prune::Limits;
+/// Which worktree a command targets,
+///  for the linked-worktree rule.
+use crate::invocation::effective_target::{
+    EffectiveTarget,
+    ToolCacheDirectory,
+    classify_effective_target,
+    matching_allowed_worktree_dir_for_repository,
+};
+/// The tokens after the subcommand word.
+use crate::invocation::global_arguments::command_tokens;
+/// The guarded decision about the command Git will run,
+/// alias expansion included.
+use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+/// The two commands that are recorded and never refused.
+use crate::policy::policy_audited::record_audited;
+/// The engine's findings and outcomes.
+use crate::policy::policy_engine::PolicyOutcome;
+/// The abort and skip carve-out,
+///  which answers before any status of the worktree is read.
+use crate::policy::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
+/// The refusal of a checkout or a restore that would replace a conflict's resolution,
+///  asked of every command before the worktree's state is measured.
+use crate::policy::policy_linked_worktree_conflicted_file_refusal::{
+    ConflictedFileForm,
+    refuse_a_form_that_would_replace_a_conflicted_file,
+};
+/// The one place a form is let through,
+/// which keeps a clean's nested repositories first.
+use crate::policy::policy_linked_worktree_entries_in_the_way_refusal::{
+    EntriesInTheWay,
+    refuse_entries_a_form_would_write_over,
+};
+use crate::policy::policy_linked_worktree_nested_repositories::{
+    AllowedForm,
+    allow_a_discarding_form,
+};
+/// The refusal of a write to the settings every worktree of one repository shares.
+use crate::policy::policy_linked_worktree_shared_settings_refusal::refuse_shared_remote_settings;
+/// The two places a dirty refusal names,
+///  which are read from the identity the facts answered with.
+use crate::policy::policy_linked_worktree_the_places_it_judged::dirty_worktree;
+/// The two readings of what work a form would take from the person.
+use crate::policy::policy_linked_worktree_work_a_form_would_discard::{
+    clean_deletes_a_path_only_its_exclusions_ignore,
+    ends_an_operation,
+};
+/// The refusal of a form that would write over work an index mark or a submodule hides from the status.
+use crate::policy::policy_linked_worktree_work_the_status_cannot_name::{
+    WorkTheStatusCannotName,
+    refuse_work_the_status_cannot_name,
+};
 /// The three endings every check shares.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     fact_unavailable,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
+/// Where a command runs.
+use crate::repo_read::repository_location::RepositoryLocation;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,

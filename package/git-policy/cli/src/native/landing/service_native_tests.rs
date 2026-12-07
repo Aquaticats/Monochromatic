@@ -138,7 +138,7 @@ fn commit_all_is_removed_only_when_the_index_already_holds_it() {
 /// ```
 #[test]
 fn a_message_that_is_not_text_reaches_git_with_its_own_bytes() {
-    let message: OsString = crate::path_bytes::os_from_path_bytes(b"message-\xff");
+    let message: OsString = crate::policy::path_bytes::os_from_path_bytes(b"message-\xff");
     let line: Vec<OsString> = vec![
         OsString::from("commit"),
         OsString::from("-m"),

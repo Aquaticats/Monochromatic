@@ -32,9 +32,9 @@ use super::support::{
     run_wrapped,
     spawn_owned,
 };
-use git_policy_cli::stale_ref_lock_judge::MARGIN;
+use git_policy_cli::lock::stale_ref_lock_judge::MARGIN;
 /// The name the PID file of a lock is written under.
-use git_policy_cli::stale_ref_lock_names::pid_file_beside;
+use git_policy_cli::lock::stale_ref_lock_names::pid_file_beside;
 use std::io::{
     BufRead,
     BufReader,
@@ -488,7 +488,7 @@ fn wrapped_fetch_with_a_stated_birth(stage: &Stage) -> Observed {
         .current_dir(stage.repo.as_path())
         .args(["fetch", "--prune", "--quiet", "origin"])
         .env(
-            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            git_policy_cli::lock::lock_birth_times::BIRTH_TIME_VARIABLE,
             "1000",
         );
     return super::support::observe(&mut command, b"");

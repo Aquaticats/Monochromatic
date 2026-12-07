@@ -37,7 +37,7 @@ use super::unmount_turn_answers::{
     UnmountOutcome,
 };
 use super::unmount_turn_request::UnmountRequest;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::ffi::OsStr;
 
 /// One topmost mount at the staging name.
@@ -237,7 +237,7 @@ pub(super) fn log_rolled_back(
     request: &UnmountRequest<'_>,
     mount_id: u64,
 ) {
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "worktreeCloneUnmount",
         format!(
             "the clone `{}` whose mount {mount_id} landed on a stacked mount is back at slot `{}`",

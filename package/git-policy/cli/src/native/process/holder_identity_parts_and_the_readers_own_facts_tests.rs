@@ -1,7 +1,7 @@
 //! Controls of the parts an identity is spelled in and of the facts a reader compares them with.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

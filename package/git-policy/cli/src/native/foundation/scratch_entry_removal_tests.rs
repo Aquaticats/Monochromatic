@@ -23,17 +23,17 @@ use super::{
     remove_within,
     unfinished_removals,
 };
+/// The record's count of removals that did not finish.
+use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
 /// Holding the process's places for blocking work to one,
 /// so a stalled removal has nowhere to go.
 /// The setter refuses outside the child this control runs its body in,
 /// because the bound belongs to the whole process.
-use crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-/// The record's count of removals that did not finish.
-use crate::time_spent_outside_the_phases::outside_the_phases;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -49,7 +49,7 @@ use std::time::{
 /// and a removal that cannot finish within its ceiling is counted as unfinished.
 #[test]
 fn a_removal_says_what_became_of_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_removal_says_what_became_of_it",
         || {
@@ -140,7 +140,7 @@ const REMOVALS_A_PLACE_MUST_COME_BACK_BEFORE: usize = 1000;
 ///  `a_removal_reported_failed_has_given_its_place_back` states the same of a refused removal.
 #[test]
 fn a_removal_reported_finished_has_given_its_place_back() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_removal_reported_finished_has_given_its_place_back",
         || {
@@ -176,7 +176,7 @@ fn a_removal_reported_finished_has_given_its_place_back() {
 ///  (`a_removal_reported_finished_has_given_its_place_back`).
 #[test]
 fn a_removal_reported_failed_has_given_its_place_back() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_removal_reported_failed_has_given_its_place_back",
         || {
@@ -224,7 +224,7 @@ fn a_removal_reported_failed_has_given_its_place_back() {
 ///  and a place comes back when the thread that took it ends.
 #[test]
 fn removals_that_outlast_their_ceiling_hold_a_bounded_number_of_places() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "removals_that_outlast_their_ceiling_hold_a_bounded_number_of_places",
         || {

@@ -32,15 +32,15 @@
 //! await forgetLeftoverStage(worktree);                         // once nothing is left
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::plain_file::read_plain_file;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     open_root,
 };
-use crate::plain_file::read_plain_file;
-use crate::subvolume_file_write_steps::write_beside_then_rename;
-use crate::worktree_convert_inspection::converting_path;
+use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
+use crate::worktree::worktree_convert_inspection::converting_path;
 use std::path::{
     Path,
     PathBuf,

@@ -28,17 +28,17 @@ use super::{
     worktree_refusal,
 };
 /// The modes and object names entries carry.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
 /// Shared fixture directories and real Git.
-use crate::policy_test_support::main_worktree;
+use crate::policy::policy_test_support::main_worktree;
 /// The repository location Git answers for an invocation.
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// Shared fixture directories and real Git.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -46,7 +46,7 @@ use crate::test_support::{
     repository,
 };
 /// The repository shape a location carries.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Unix permission bits.
 use std::os::unix::fs::PermissionsExt;
 /// Owned filesystem paths.
@@ -406,7 +406,8 @@ fn the_real_index_is_listed_in_the_repository_the_command_line_named() {
     assert_eq!(entry.0, CandidateMode::Regular);
     let mut oracle: Vec<String> = options;
     oracle.extend(["ls-files", "--stage", "--", "a.json"].map(str::to_string));
-    let answered: String = crate::test_support::git_text(work_tree.as_path(), oracle.as_slice());
+    let answered: String =
+        crate::testing::test_support::git_text(work_tree.as_path(), oracle.as_slice());
     assert!(
         answered.contains(entry.1.as_str()),
         "the listing names the blob the real index holds: {answered}"

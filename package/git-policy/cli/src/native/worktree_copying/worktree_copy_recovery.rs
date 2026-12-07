@@ -22,50 +22,50 @@
 //! await recoverPendingWorktreeCopies(commonDir);
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     adopt_journal,
     assert_private_path,
     journal_owner_is_dead,
     read_pending_journals,
 };
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     PendingJournal,
     Phase,
 };
-use crate::worktree_copy_journal_removal::remove_pending_journal;
-use crate::worktree_copy_owner::current_copy_owner;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_pending_journal;
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 /// Which destinations one pass may finish a copy into,
 /// and what a destination's own registration says:
 /// re-exported so a caller that recovers a copy keeps this module's path.
-pub use crate::worktree_copy_recovery_destinations::{
+pub use crate::worktree_copying::worktree_copy_recovery_destinations::{
     RecoveryDestinations,
     Registration,
     destination_registration,
     finishes_destination,
 };
-use crate::worktree_copy_stage_binding::{
+use crate::worktree_copying::worktree_copy_stage_binding::{
     stage_binding,
     verify_stage_binding,
 };
-use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-use crate::worktree_copy_stage_claim_reaping::{
+use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
+use crate::worktree_copying::worktree_copy_stage_claim_reaping::{
     judge_stage_owners,
     reap_judged_stages,
 };
-use crate::worktree_copy_transaction::{
+use crate::worktree_copying::worktree_copy_transaction::{
     Outcome,
     SnapshotSource,
     complete_journal,
 };
-use crate::worktree_copy_unfilled_record::report_unfilled_records;
+use crate::worktree_copying::worktree_copy_unfilled_record::report_unfilled_records;
 use std::io::Write;
 use std::path::{
     Path,
@@ -180,7 +180,7 @@ fn recover_transaction(
         // that installed, and one whose copy ended at its ceiling holds a worktree that got nothing; counting the second
         // as a recovered copy would call an unfilled worktree recovered and say nothing about it.
         let unfilled: bool =
-            crate::worktree_copy_unfilled_record_second_attempts::second_attempt_of(
+            crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::second_attempt_of(
                 common_dir,
                 pending.journal.destination_root.as_path(),
             )?
@@ -236,15 +236,18 @@ fn recover_transaction(
     //       releases it.
     // Why: the installation keeps a destination entry something wrote after that instant, and nothing else records it
     //       once the copy's own end settles the claim.
-    let (named_claim, claim_moment) = crate::worktree_copy_stage_claim::claim_moment_naming(
-        common_dir,
-        stage_container.as_path(),
-    );
+    let (named_claim, claim_moment) =
+        crate::worktree_copying::worktree_copy_stage_claim::claim_moment_naming(
+            common_dir,
+            stage_container.as_path(),
+        );
     // What: what the stage says this copy left out, read before the copy's end removes the stage that holds the record.
     // Why: the command that staged is not the one that finishes the copy after a kill, and a copy that installed without
     // a word about an entry it could not read or could not hold tells the person less than the interrupted one would.
-    let left: crate::worktree_copy_stage_left_out::StagedLeftOut =
-        crate::worktree_copy_stage_left_out::left_out_of(stage_container.as_path())?;
+    let left: crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut =
+        crate::worktree_copying::worktree_copy_stage_left_out::left_out_of(
+            stage_container.as_path(),
+        )?;
     // `match` on the outcome: a completed installation is recovered; a failed one becomes a notice.
     let outcome: Outcome = complete_journal(
         pending,
@@ -257,13 +260,16 @@ fn recover_transaction(
         // claim's release leaves both: the copy's own end settles it here, and a copy that finished settles it complete
         // while one that ended releases it, because the record of the unfilled worktree now names what is missing.
         Outcome::Installed(installed) => {
-            crate::worktree_copy_stage_claim::settled_by_the_copy(named_claim, true)?;
+            crate::worktree_copying::worktree_copy_stage_claim::settled_by_the_copy(
+                named_claim,
+                true,
+            )?;
             // What: the lines this finished copy says: the entries the worktree wrote after its claim and kept, and what
             //       the staging left out.
             // Why: this command finished a copy it did not start, so these lines are the only place the person learns
             //       what the worktree holds and what it does not.
             let notices: Vec<String> =
-                crate::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
+                crate::worktree_copying::worktree_copy_lines_of_a_finished_copy::the_lines_a_finished_copy_says(
                     journal_for_snapshot.journal.destination_root.as_path(),
                     journal_for_snapshot.journal.source_root.as_path(),
                     &installed,
@@ -272,15 +278,20 @@ fn recover_transaction(
             return Ok((true, notices));
         }
         Outcome::Ended(failure) => {
-            crate::worktree_copy_stage_claim::settled_by_the_copy(named_claim, false)?;
+            crate::worktree_copying::worktree_copy_stage_claim::settled_by_the_copy(
+                named_claim,
+                false,
+            )?;
             let mut notices: Vec<String> = vec![format!(
                 "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named, by every command run in it, as one whose ignored files are missing, until it is removed or replaced.",
                 failure.0
             )];
-            notices.extend(crate::worktree_copy_notices::left_out_notices(
-                journal_for_snapshot.journal.source_root.as_path(),
-                &left,
-            ));
+            notices.extend(
+                crate::worktree_copying::worktree_copy_notices::left_out_notices(
+                    journal_for_snapshot.journal.source_root.as_path(),
+                    &left,
+                ),
+            );
             return Ok((false, notices));
         }
     }
@@ -312,7 +323,7 @@ pub fn recover_worktree_copy_transactions(
 ) -> Result<RecoveryReport, WorktreeCopyError> {
     let mut verdicts: StageVerdicts = judge_stage_owners(common_dir)?;
     let mut settled: Vec<String> =
-        crate::worktree_copy_unreadable_records::settle_unreadable_records(
+        crate::worktree_copying::worktree_copy_unreadable_records::settle_unreadable_records(
             common_dir,
             &mut verdicts,
         )?;
@@ -368,7 +379,7 @@ fn recover_judged_transactions(
                 != Registration::Unregistered
         {
             notices.push(
-                crate::worktree_copy_owed_copy::owed_in_another_worktree_notice(
+                crate::worktree_copying::worktree_copy_owed_copy::owed_in_another_worktree_notice(
                     journal.journal.destination_root.as_path(),
                 ),
             );
@@ -448,12 +459,12 @@ pub fn report_recovered(
 pub fn recover_pending_worktree_copies(
     common_dir: &Path,
     destinations: RecoveryDestinations<'_>,
-    context: &crate::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     stderr: &mut dyn Write,
 ) -> Result<(), WorktreeCopyError> {
     // Any item at all is work: a journal to resume, a claim or a record to settle, a stage to reap, or a temporary a
     // killed write never renamed. An empty root costs this one listing and nothing else.
-    if !crate::worktree_copy_journal::journal_items_exist(common_dir)? {
+    if !crate::worktree_copying::worktree_copy_journal::journal_items_exist(common_dir)? {
         return Ok(());
     }
     // One judgement of every owner, before anything is changed: the copy an interrupted add owes is finished first,
@@ -462,27 +473,29 @@ pub fn recover_pending_worktree_copies(
     // The records nothing can read are settled before anything reads them, so one record a crash published before its
     // bytes never stops a command of this repository, in this worktree or any other.
     let mut settled: Vec<String> =
-        crate::worktree_copy_unreadable_records::settle_unreadable_records(
+        crate::worktree_copying::worktree_copy_unreadable_records::settle_unreadable_records(
             common_dir,
             &mut verdicts,
         )?;
     let ceiling: CopyCeiling =
-        CopyCeiling::lasting(crate::worktree_copy_ceiling::OWED_COPY_CEILING);
-    let mut finished: Vec<String> = crate::worktree_copy_owed_copy::finish_owed_worktree_copies(
-        common_dir,
-        &verdicts,
-        &destinations,
-        &ceiling,
-        context,
-        stderr,
-    )?;
+        CopyCeiling::lasting(crate::worktree_copying::worktree_copy_ceiling::OWED_COPY_CEILING);
+    let mut finished: Vec<String> =
+        crate::worktree_copying::worktree_copy_owed_copy::finish_owed_worktree_copies(
+            common_dir,
+            &verdicts,
+            &destinations,
+            &ceiling,
+            context,
+            stderr,
+        )?;
     let mut report: RecoveryReport =
         recover_judged_transactions(common_dir, &verdicts, &destinations, &ceiling)?;
     settled.append(&mut finished);
     settled.append(&mut report.notices);
     // What: the lines this command says, each once, whichever of its passes built one.
     // Why: one kill can leave one worktree's claim and its copy's journal, and the person then reads one line about it.
-    report.notices = crate::worktree_copy_recovery_lines_said_once::said_once(settled);
+    report.notices =
+        crate::worktree_copying::worktree_copy_recovery_lines_said_once::said_once(settled);
     return report_recovered(&report, stderr);
 }
 

@@ -17,11 +17,11 @@
 //! const after = SweepTheLocks.beforeStart(command); // one value, no ledger named outside
 //! ```
 
+/// The ledger of one watched step.
+use crate::lock::stopped_git_locks::LockLedger;
 /// The value a caller hands the watch,
 /// and what it runs.
-use crate::child_watch_clock_marks_and_stopping::AfterTheStop;
-/// The ledger of one watched step.
-use crate::stopped_git_locks::LockLedger;
+use crate::push::child_watch_clock_marks_and_stopping::AfterTheStop;
 /// A path to a file the sweep judges.
 use std::path::PathBuf;
 /// The command whose child may leave locks.

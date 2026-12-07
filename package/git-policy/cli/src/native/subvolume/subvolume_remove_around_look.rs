@@ -21,7 +21,7 @@ use super::subvolume_remove_walk::{
     EMPTY_SUBVOLUME_PLACEHOLDER_INODE,
     list,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     device_of,
     open_directory_at,
 };

@@ -21,17 +21,17 @@
 //! await recordGivenUp(gitDir, worktree, tools); for (const line of takeNotices(gitDir)) stderr.write(line + '\n');
 //! ```
 
-use crate::package_repair_pnpm::manual_command;
-use crate::package_repair_relink::{
+use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::repair::package_repair_pnpm::manual_command;
+use crate::repair::package_repair_relink::{
     RelinkEntry,
     RelinkTool,
     decode,
 };
-use crate::plain_file::read_plain_file;
-use crate::private_storage::create_private_directory_all;
-use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::worktree_convert_inspection::GIT_FILE_LIMIT;
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
 use std::path::{
     Path,
     PathBuf,
@@ -63,7 +63,7 @@ fn commands_for(
             RelinkTool::Pnpm => manual_command(worktree),
             RelinkTool::Toolchain => format!(
                 "cd -- {} && {MANUAL_COMMAND}",
-                crate::shell_quote::shell_quote(worktree.as_os_str().as_encoded_bytes())
+                crate::worktree::shell_quote::shell_quote(worktree.as_os_str().as_encoded_bytes())
             ),
         });
     }
@@ -161,7 +161,10 @@ pub fn git_dir_of_a_worktree(worktree: &Path) -> Option<PathBuf> {
     let bytes: Vec<u8> = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT).ok()?;
     // Git's own rule for the pointer (`git_directory_of_a_pointer_file`): the eight bytes `gitdir: `, then everything
     //  before the last carriage return or line feed, so a directory whose name ends in a space is that directory.
-    return crate::git_directory_of_a_pointer_file::directory_named_by(worktree, bytes.as_slice());
+    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        worktree,
+        bytes.as_slice(),
+    );
 }
 
 /// What:
@@ -197,9 +200,10 @@ pub fn notice_target_of_a_worktree(
     // The registration proves the directory is a worktree of this repository, at this path, with the back-links a
     //  working Git directory of it holds.
     let common: PathBuf =
-        crate::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
+        crate::foundation::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
     let proved: PathBuf =
-        crate::worktree_registration_proof::registration_of(common.as_path(), worktree).ok()?;
+        crate::worktree::worktree_registration_proof::registration_of(common.as_path(), worktree)
+            .ok()?;
     if std::fs::canonicalize(named.as_path()).ok().as_deref() != Some(proved.as_path()) {
         return None;
     }
@@ -210,7 +214,7 @@ pub fn notice_target_of_a_worktree(
         .ok()?
         .modified()
         .ok()?;
-    let queued: std::time::SystemTime = crate::iso_time::instant_of_iso(queued_at)?;
+    let queued: std::time::SystemTime = crate::foundation::iso_time::instant_of_iso(queued_at)?;
     if milliseconds_of(registered) > milliseconds_of(queued) {
         return None;
     }
@@ -312,7 +316,7 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
     for name in names.flatten() {
         let path: PathBuf = name.path();
         // A notice that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
-        let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         // The read is what the person is owed; a notice that cannot be removed is shown again rather than lost.
@@ -337,18 +341,20 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
 /// const noticeFor = (item) => item.kind === 'relink' && decode(item.parent) ? wordsFor(item.repository, decode(item.parent), MAX_TRIES, recall(item.gitDir, item.id)) : undefined;
 /// ```
 pub fn notice_for_given_up(
-    item: &crate::work_item::WorkItem,
+    item: &crate::landing::work_item::WorkItem,
     tries_the_record_allows: u32,
 ) -> Option<String> {
-    if item.kind != crate::work_item::WorkKind::Relink {
+    if item.kind != crate::landing::work_item::WorkKind::Relink {
         return None;
     }
     let entry: RelinkEntry = match decode(item.parent.as_str()) {
         Ok(decoded) => decoded,
         Err(_unreadable) => return None,
     };
-    let last_failure: Option<String> =
-        crate::package_repair_relink_failure::recall(item.git_dir.as_path(), item.id().as_str());
+    let last_failure: Option<String> = crate::repair::package_repair_relink_failure::recall(
+        item.git_dir.as_path(),
+        item.id().as_str(),
+    );
     return Some(words_for(
         item.repository.as_path(),
         &entry,

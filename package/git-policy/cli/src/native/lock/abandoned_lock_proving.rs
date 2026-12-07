@@ -122,58 +122,58 @@
 //! clearOne({ lock, commonDir }); // { lock, pid, evidence } | undefined
 //! ```
 
-/// How the file system holding a lock is looked at.
-use crate::fs_mount_options::read_mount_facts;
-/// The lock's metadata and its identity without following a link.
-use crate::index_lock_evidence::read_lock_metadata;
-/// The scan of the processes that hold one file open,
-/// for the platforms that offer no lease.
-#[cfg(not(target_os = "linux"))]
-use crate::index_lock_holders::{
-    HolderEvidence,
-    scan_platform_holders_bounded,
-};
-/// The one reason a removal may act through:
-/// another account owns the process whose descriptors the kernel refused.
-#[cfg(not(target_os = "linux"))]
-use crate::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
-/// The proof a record of this repository gives about the writer of a PID file,
-/// and the one read of every record of the repository a pass judges its locks against.
-use crate::lock_holder_record_reads::RecordedHolders;
-/// The proof that no program can write into a file,
-/// from the kernel where it offers leases and from the scan elsewhere.
-use crate::merge_isolation_take_asides_proof::{
-    ProofNothingCanWrite,
-    the_proof_that_nothing_can_write_into,
-};
 /// The commit service's marker,
 /// whose locks belong to the landing's own reclaimer.
-use crate::service_index_marker::marker_of_file;
+use crate::landing::service_index_marker::marker_of_file;
 /// The platform whose scans and placements this process uses.
-use crate::service_index_placement::SYSTEM;
+use crate::landing::service_index_placement::SYSTEM;
 /// The open that never waits,
 /// the comparison of one file with the name it was reached by,
 /// and the service's reclaimer.
-use crate::service_index_reclaim::{
+use crate::landing::service_index_reclaim::{
     Reclaimed,
     StaleMark,
     open_to_judge,
     reclaim_if,
     same_file,
 };
+/// The lock's metadata and its identity without following a link.
+use crate::lock::index_lock_evidence::read_lock_metadata;
+/// The scan of the processes that hold one file open,
+/// for the platforms that offer no lease.
+#[cfg(not(target_os = "linux"))]
+use crate::lock::index_lock_holders::{
+    HolderEvidence,
+    scan_platform_holders_bounded,
+};
+/// The one reason a removal may act through:
+/// another account owns the process whose descriptors the kernel refused.
+#[cfg(not(target_os = "linux"))]
+use crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
+/// The proof a record of this repository gives about the writer of a PID file,
+/// and the one read of every record of the repository a pass judges its locks against.
+use crate::lock::lock_holder_record_reads::RecordedHolders;
 /// How a lock's PID file is read and judged,
 /// and the file systems a lock of this machine sits on.
-use crate::stale_ref_lock_judge::{
+use crate::lock::stale_ref_lock_judge::{
     Judge,
     LOCAL_FILE_SYSTEMS,
 };
 /// The name a lock's PID file has,
 /// and the read of it this proof holds.
-use crate::stale_ref_lock_names::{
+use crate::lock::stale_ref_lock_names::{
     pid_file_beside,
     pid_file_contents,
     pid_named_in,
 };
+/// The proof that no program can write into a file,
+/// from the kernel where it offers leases and from the scan elsewhere.
+use crate::merge::merge_isolation_take_asides_proof::{
+    ProofNothingCanWrite,
+    the_proof_that_nothing_can_write_into,
+};
+/// How the file system holding a lock is looked at.
+use crate::subvolume::fs_mount_options::read_mount_facts;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -328,7 +328,7 @@ pub(crate) fn clear_one_against(
     }
     // The last looks before the removal: the name still refers to the very file that was judged, nothing wrote into it while
     //  the removal claimed it, and the PID file still names the number the record explained.
-    let after: crate::index_lock_evidence::LockMetadata = read_lock_metadata(lock).ok()??;
+    let after: crate::lock::index_lock_evidence::LockMetadata = read_lock_metadata(lock).ok()??;
     if after.device != judged.device
         || after.inode != judged.inode
         || after.ctime_ms != judged.ctime_ms
@@ -345,11 +345,11 @@ pub(crate) fn clear_one_against(
     if pid_named_in(judged_contents.as_slice()) != Some(i32::try_from(pid).ok()?) {
         return None;
     }
-    let pid_file_judged: Option<crate::index_lock_evidence::LockMetadata> =
+    let pid_file_judged: Option<crate::lock::index_lock_evidence::LockMetadata> =
         pid_file_metadata(pid_file.as_path());
     std::fs::remove_file(lock).ok()?;
     // A control reaches here to act as a Git that takes the freed name at this instant.
-    crate::service_fault::reach(UNLINKED_THE_LOCK);
+    crate::service::service_fault::reach(UNLINKED_THE_LOCK);
     // The contents are read again here, after the lock's name has gone, because the device, the inode and the change time
     //  are not enough on their own: a program that takes the freed lock and writes over the judged PID file truncates that
     //  very file, so its device, inode and millisecond change time can all be the judged ones and only the contents tell it
@@ -431,8 +431,8 @@ fn evidence_of_the_pid_file(
     records: &RecordedHolders,
 ) -> Option<(i64, Evidence)> {
     return match Judge::pid_file_state(lock, born) {
-        crate::stale_ref_lock_found::PidFile::Names(pid) => Some((pid, Evidence::PidFile)),
-        crate::stale_ref_lock_found::PidFile::Unproven(pid)
+        crate::lock::stale_ref_lock_found::PidFile::Names(pid) => Some((pid, Evidence::PidFile)),
+        crate::lock::stale_ref_lock_found::PidFile::Unproven(pid)
             if born.is_some()
                 && born_of(pid_file_beside(lock).as_path()) == born
                 && !records.identities_of(pid).is_empty() =>
@@ -457,11 +457,11 @@ fn evidence_of_the_pid_file(
 /// ```ts
 /// const judged = pidFileMetadata(pidFile); // the arm's term changed on the later read
 /// ```
-fn pid_file_metadata(pid_file: &Path) -> Option<crate::index_lock_evidence::LockMetadata> {
-    let found: Option<crate::index_lock_evidence::LockMetadata> =
+fn pid_file_metadata(pid_file: &Path) -> Option<crate::lock::index_lock_evidence::LockMetadata> {
+    let found: Option<crate::lock::index_lock_evidence::LockMetadata> =
         read_lock_metadata(pid_file).ok().flatten();
     #[cfg(test)]
-    return crate::lock_metadata_arm::armed(pid_file, found);
+    return crate::lock::lock_metadata_arm::armed(pid_file, found);
     #[cfg(not(test))]
     return found;
 }
@@ -478,7 +478,7 @@ fn pid_file_metadata(pid_file: &Path) -> Option<crate::index_lock_evidence::Lock
 /// ```ts
 /// const marked = markerOf(lock); // opened, read, closed
 /// ```
-fn marker_of(lock: &Path) -> Option<crate::service_index_marker::Marked> {
+fn marker_of(lock: &Path) -> Option<crate::landing::service_index_marker::Marked> {
     let file: std::fs::File = open_to_judge(lock).ok()?;
     return marker_of_file(&file);
 }
@@ -499,7 +499,7 @@ fn marker_of(lock: &Path) -> Option<crate::service_index_marker::Marked> {
 /// statSync(path).birthtimeMs
 /// ```
 fn born_of(path: &Path) -> Option<std::time::SystemTime> {
-    return crate::lock_birth_times::birth_time_of(path);
+    return crate::lock::lock_birth_times::birth_time_of(path);
 }
 
 /// What:
@@ -643,8 +643,8 @@ fn nothing_can_write_into(
 /// const empty = { method: 'lease', holders: [], partial: [], unresolvable: [] };
 /// ```
 #[cfg(target_os = "linux")]
-fn empty_evidence() -> crate::index_lock_holders::HolderEvidence {
-    return crate::index_lock_holders::HolderEvidence {
+fn empty_evidence() -> crate::lock::index_lock_holders::HolderEvidence {
+    return crate::lock::index_lock_holders::HolderEvidence {
         method: "lease",
         holders: Vec::new(),
         partial: Vec::new(),

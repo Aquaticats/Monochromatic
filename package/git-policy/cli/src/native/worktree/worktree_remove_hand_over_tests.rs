@@ -20,37 +20,37 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_ioctl::subvolume_id;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::service_work::Verdict;
-use crate::service_work::work_directory;
-use crate::shadow_pool::pool_root_for;
-use crate::test_support::{
+use crate::landing::service_work::Verdict;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
+    PENDING,
+    WorkKind,
+    enqueue,
+    state_directory,
+};
+use crate::shadow::shadow_pool::pool_root_for;
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::{
     an_empty_process_table,
     fixture,
     git_context,
     remove,
     the_same_object,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::work_item::{
-    PENDING,
-    WorkKind,
-    enqueue,
-    state_directory,
-};
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_remove::{
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_remove::{
     Held,
     RemoveOperations,
     RemoveOutcome,
     RemoveRequest,
     remove_with,
 };
-use crate::worktree_remove_hand_over as test_support;
+use crate::worktree::worktree_remove_hand_over as test_support;
 use std::path::PathBuf;
 
 /// What:
@@ -137,7 +137,7 @@ fn the_hand_over_renames_the_subvolume_and_records_where_it_stands() {
         vec![common.clone()],
         "the service of the common directory is told"
     );
-    let pending: PathBuf = crate::worktree_remove_hand_over::pending_record_path(
+    let pending: PathBuf = crate::worktree::worktree_remove_hand_over::pending_record_path(
         common.as_path(),
         &removal_item(common.as_path(), parent_path.as_path(), 7),
     );
@@ -226,12 +226,12 @@ fn the_service_deletes_the_subvolume_a_record_names_and_a_gone_path_is_done() {
 #[test]
 fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
     let root: PathBuf = fixture("remove-never-destroys");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked");
-    crate::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
-    crate::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
+    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
     let written: PathBuf = root.join("topic");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo.as_path(),
         &[
             "worktree",
@@ -243,14 +243,14 @@ fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
         ],
     );
     let target: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
-    crate::test_support::age(target.join("tracked.txt").as_path());
-    crate::test_support::git(target.as_path(), &["update-index", "--refresh"]);
+    crate::testing::test_support::age(target.join("tracked.txt").as_path());
+    crate::testing::test_support::git(target.as_path(), &["update-index", "--refresh"]);
     let stand = HandingOverStand {
         target: target.clone(),
         handed: std::cell::Cell::new(false),
         destroyed: std::cell::Cell::new(false),
     };
-    let context = crate::test_support::git_context();
+    let context = crate::testing::test_support::git_context();
     let plan = RemovePlan {
         target: target.clone(),
         operand: target.as_os_str().to_os_string(),
@@ -367,11 +367,11 @@ fn two_subvolumes_of_one_id_on_two_filesystems_are_two_records() {
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &first).expect("first enqueue"),
-        crate::work_item::Enqueued::Added
+        crate::landing::work_item::Enqueued::Added
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &second).expect("second enqueue"),
-        crate::work_item::Enqueued::Added,
+        crate::landing::work_item::Enqueued::Added,
         "a subvolume on another filesystem is its own work, whatever id it carries there"
     );
     remove(root.as_path());
@@ -411,9 +411,9 @@ fn a_claimed_record_whose_consumer_found_no_directory_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::work_item::Claimed = crate::work_item::claim_next_of(
+    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::SubvolumeDelete],
     )
     .expect("claim")
@@ -474,14 +474,14 @@ fn a_renamed_subvolume_whose_record_was_already_settled_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::work_item::Claimed = crate::work_item::claim_next_of(
+    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::SubvolumeDelete],
     )
     .expect("claim")
     .expect("the record is claimable");
-    crate::work_item::settle(work.as_path(), &claimed, crate::work_item::DONE)
+    crate::landing::work_item::settle(work.as_path(), &claimed, crate::landing::work_item::DONE)
         .expect("the service settles it before the rename");
     hand_over_with(
         common.as_path(),
@@ -740,14 +740,14 @@ impl Linked {
 
 fn a_repository_with_a_linked_worktree(name: &str) -> Linked {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
-    crate::test_support::age(tracked.as_path());
-    crate::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
-    crate::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::test_support::age(tracked.as_path());
+    crate::testing::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
+    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
     let written: PathBuf = root.join("topic");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo.as_path(),
         &[
             "worktree",
@@ -760,7 +760,7 @@ fn a_repository_with_a_linked_worktree(name: &str) -> Linked {
     );
     let worktree: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    crate::worktree_added_by_the_wrapper::record(common.as_path(), worktree.as_path())
+    crate::worktree::worktree_added_by_the_wrapper::record(common.as_path(), worktree.as_path())
         .expect("the record of a worktree this program made");
     return Linked {
         root,
@@ -785,17 +785,17 @@ fn a_repository_with_a_linked_worktree_and_ignore_rules(
     rules: &str,
 ) -> Linked {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
     let ignored: PathBuf = repo.join(".gitignore");
     std::fs::write(ignored.as_path(), rules.as_bytes()).expect("the ignore rules");
-    crate::test_support::age(tracked.as_path());
-    crate::test_support::age(ignored.as_path());
-    crate::test_support::git(repo.as_path(), &["add", "--", "tracked.txt", ".gitignore"]);
-    crate::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::test_support::age(tracked.as_path());
+    crate::testing::test_support::age(ignored.as_path());
+    crate::testing::test_support::git(repo.as_path(), &["add", "--", "tracked.txt", ".gitignore"]);
+    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
     let written: PathBuf = root.join("topic");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo.as_path(),
         &[
             "worktree",
@@ -808,7 +808,7 @@ fn a_repository_with_a_linked_worktree_and_ignore_rules(
     );
     let worktree: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    crate::worktree_added_by_the_wrapper::record(common.as_path(), worktree.as_path())
+    crate::worktree::worktree_added_by_the_wrapper::record(common.as_path(), worktree.as_path())
         .expect("the record of a worktree this program made");
     return Linked {
         root,
@@ -860,7 +860,7 @@ fn handed_over(
 /// read the way a command reads them.
 fn kept_notice_texts(common: &Path) -> Vec<String> {
     let mut texts: Vec<String> = Vec::new();
-    for notice in crate::worktree_kept_notices::kept_worktree_notices(common) {
+    for notice in crate::worktree::worktree_kept_notices::kept_worktree_notices(common) {
         let mut written: Vec<u8> = Vec::new();
         notice.show(&mut written).expect("a buffer takes the words");
         texts.push(String::from_utf8(written).expect("the words are UTF-8"));
@@ -881,9 +881,10 @@ fn kept_notice_texts(common: &Path) -> Vec<String> {
 /// const recordOf = (linked) => join(keptNoticeDirectory(linked.common), recordName(linked.worktree));
 /// ```
 fn the_record_of(linked: &Linked) -> PathBuf {
-    return crate::worktree_kept_notices::kept_notice_directory(linked.common.as_path()).join(
-        crate::worktree_kept_notices::record_name(linked.worktree.as_path()),
-    );
+    return crate::worktree::worktree_kept_notices::kept_notice_directory(linked.common.as_path())
+        .join(crate::worktree::worktree_kept_notices::record_name(
+            linked.worktree.as_path(),
+        ));
 }
 
 /// What:
@@ -936,18 +937,19 @@ fn removal_records_for(
     common: &Path,
     target: &Path,
 ) -> Vec<WorkItem> {
-    let work: PathBuf = crate::service_work::work_directory(common);
+    let work: PathBuf = crate::landing::service_work::work_directory(common);
     // What: `Vec::new()` makes an empty growable array, whose sibling is the fixed-length `[T; N]`.
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
     // What: `entries_oldest_first` lists one state of the queue and answers each entry's name with the time it was written.
-    for (name, _written) in crate::work_item::entries_oldest_first(work.as_path(), PENDING) {
+    for (name, _written) in crate::landing::work_item::entries_oldest_first(work.as_path(), PENDING)
+    {
         let path: PathBuf =
-            crate::work_item::state_directory(work.as_path(), PENDING).join(name.as_str());
+            crate::landing::work_item::state_directory(work.as_path(), PENDING).join(name.as_str());
         // What: `let ... else { continue }` is the language's early exit: the pattern is tried, and the block runs when it
         //       does not fit, so a file this control cannot read is skipped instead of ending the count.
         // Why: A queue can hold a record of another kind or one a kill cut short, and neither is this control's subject.
-        let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(record) = WorkItem::decode(text.as_str()) else {
@@ -1066,7 +1068,7 @@ fn a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal() {
     );
     let before: (i64, i64) = registration_change_time(registration.as_path());
     // The Git command the issue names, run where the issue ran it.
-    crate::test_support::git(linked.worktree.as_path(), &["status", "--short"]);
+    crate::testing::test_support::git(linked.worktree.as_path(), &["status", "--short"]);
     let after: (i64, i64) = registration_change_time(registration.as_path());
     assert_ne!(
         before, after,
@@ -1226,7 +1228,7 @@ fn the_warning_of_a_removal_the_service_was_not_told_names_both_commands_and_its
         line.contains(
             format!(
                 "`git worktree remove -- {}` removes it now",
-                crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
+                crate::worktree::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
             )
             .as_str()
         ),
@@ -1401,7 +1403,7 @@ fn the_service_keeps_a_worktree_another_worktree_was_added_inside_after_the_hand
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // A command that adds a worktree inside this one finishes after the record was written and exits.
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -1552,9 +1554,9 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     let tracked: PathBuf = linked.worktree.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked, edited in the worktree\n")
         .expect("a tracked file");
-    crate::test_support::age(tracked.as_path());
-    crate::test_support::git(linked.worktree.as_path(), &["add", "--", "tracked.txt"]);
-    crate::test_support::git(
+    crate::testing::test_support::age(tracked.as_path());
+    crate::testing::test_support::git(linked.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    crate::testing::test_support::git(
         linked.worktree.as_path(),
         &["commit", "--quiet", "--message=the branch's own work"],
     );
@@ -1562,9 +1564,11 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // The hold is recorded after the hand-over, as a commit whose branch move met a reference lock leaves it.
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
-    let tree: String =
-        crate::test_support::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD^{tree}"]);
-    let held: String = crate::test_support::git_text(
+    let tree: String = crate::testing::test_support::git_text(
+        linked.worktree.as_path(),
+        &["rev-parse", "HEAD^{tree}"],
+    );
+    let held: String = crate::testing::test_support::git_text(
         linked.worktree.as_path(),
         &[
             "commit-tree",
@@ -1576,7 +1580,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         ],
     );
     let reference: String = String::from("refs/worktree/cli-git-service/7");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.worktree.as_path(),
         &[
             "update-ref",
@@ -1585,28 +1589,33 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             held.as_str(),
         ],
     );
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.common.as_path(),
         &["reflog", "expire", "--expire=now", "--all"],
     );
-    let record: crate::held_commit_record::Held = crate::held_commit_record::Held {
-        seq: 7,
-        journal: linked.root.join("journal"),
-        repository: linked.worktree.clone(),
-        common_dir: linked.common.clone(),
-        git_dir: admin.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/topic"),
-        old: crate::test_support::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]),
-        new: held.clone(),
-        commits: vec![held.clone()],
-        index: admin.join("index"),
-        reflog: b"commit: the held edit".to_vec(),
-        locks: vec![linked.common.join("refs/heads/topic.lock")],
-        created: String::from("2026-01-01T00:00:00+00:00"),
-    };
-    crate::held_commit_record::write(admin.as_path(), &record).expect("the record of the hold");
+    let record: crate::landing::held_commit_record::Held =
+        crate::landing::held_commit_record::Held {
+            seq: 7,
+            journal: linked.root.join("journal"),
+            repository: linked.worktree.clone(),
+            common_dir: linked.common.clone(),
+            git_dir: admin.clone(),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/topic"),
+            old: crate::testing::test_support::git_text(
+                linked.worktree.as_path(),
+                &["rev-parse", "HEAD"],
+            ),
+            new: held.clone(),
+            commits: vec![held.clone()],
+            index: admin.join("index"),
+            reflog: b"commit: the held edit".to_vec(),
+            locks: vec![linked.common.join("refs/heads/topic.lock")],
+            created: String::from("2026-01-01T00:00:00+00:00"),
+        };
+    crate::landing::held_commit_record::write(admin.as_path(), &record)
+        .expect("the record of the hold");
     assert_eq!(
-        crate::test_support::git_text(
+        crate::testing::test_support::git_text(
             linked.worktree.as_path(),
             &[
                 "for-each-ref",
@@ -1626,7 +1635,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     );
     assert!(!linked.worktree.exists(), "the worktree is gone");
     assert_eq!(
-        crate::test_support::git_text(
+        crate::testing::test_support::git_text(
             linked.common.as_path(),
             &["rev-parse", "--verify", "refs/cli-git/kept/7"]
         )
@@ -1635,7 +1644,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         "the commit the reference lock held is named by a reference no removal deletes"
     );
     assert!(
-        std::process::Command::new(crate::test_support::REAL_GIT)
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
             .arg("-C")
             .arg(linked.common.as_path())
             .args(["gc", "--quiet", "--prune=now"])
@@ -1645,7 +1654,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         "the repository can be pruned"
     );
     assert!(
-        std::process::Command::new(crate::test_support::REAL_GIT)
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
             .arg("-C")
             .arg(linked.common.as_path())
             .args(["cat-file", "-e", held.as_str()])
@@ -1672,12 +1681,12 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     let commit: String =
-        crate::test_support::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]);
-    crate::push_failure_notice::record_push_failure(
+        crate::testing::test_support::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]);
+    crate::push::push_failure_notice::record_push_failure(
         admin.as_path(),
         "refs/heads/topic",
         commit.as_str(),
-        crate::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused after the hand over",
     )
     .expect("a failed push nobody has seen yet, recorded after the hand over");
@@ -1691,9 +1700,12 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
         "the removal took the record's original with the Git directory"
     );
     // What the next command does with the removal this one made.
-    crate::worktree_removal_rescue::settle_removals(linked.common.as_path());
-    let texts: Vec<String> = crate::test_support::shown_notices(
-        crate::push_failure_notice::orphaned_push_failures(linked.common.as_path(), &whole_name),
+    crate::worktree::worktree_removal_rescue::settle_removals(linked.common.as_path());
+    let texts: Vec<String> = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::orphaned_push_failures(
+            linked.common.as_path(),
+            &whole_name,
+        ),
     );
     assert!(
         texts
@@ -1726,7 +1738,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // The person takes the README's advice and removes the handed-over worktree by hand.
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -1740,7 +1752,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
         "the worktree the record names is gone"
     );
     // The next run of whatever launcher this is adds a worktree at the same path and writes ignored state there.
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -1769,7 +1781,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
 
 /// The work directory of one repository's queue.
 fn work_of(common: &Path) -> PathBuf {
-    return crate::service_work::work_directory(common);
+    return crate::landing::service_work::work_directory(common);
 }
 
 /// Write a record into one state of the queue,
@@ -1780,7 +1792,7 @@ fn put_a_record(
     item: &WorkItem,
 ) {
     let directory: PathBuf = work_of(common).join(state);
-    crate::private_storage::create_private_directory_all(directory.as_path())
+    crate::foundation::private_storage::create_private_directory_all(directory.as_path())
         .expect("the state directory");
     std::fs::write(
         directory.join(item.id()).as_path(),
@@ -1815,7 +1827,7 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
         std::fs::metadata(registration.as_path()).expect("the registration stands");
     // The bytes the release before this one computed: the path and the registration's device, inode and change time.
     let mut earlier_bytes: Vec<u8> =
-        crate::worktree_remove_hand_over_records_beside_the_registration::path_bytes(
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::path_bytes(
             linked.worktree.as_path(),
         );
     earlier_bytes.extend_from_slice(stamp.dev().to_le_bytes().as_slice());
@@ -1825,8 +1837,8 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
     // What: `..handed.clone()` copies every other field of the record and replaces the name it was queued under.
     // Why: Only the name is this control's subject; the record must otherwise be exactly the one the hand-over wrote.
     let earlier: WorkItem = WorkItem {
-        oid: crate::hexadecimal_of_bytes::hexadecimal_of_bytes(
-            crate::subvolume_sha::sha1(earlier_bytes.as_slice()).as_slice(),
+        oid: crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+            crate::subvolume::subvolume_sha::sha1(earlier_bytes.as_slice()).as_slice(),
         ),
         ..handed.clone()
     };
@@ -1953,7 +1965,7 @@ fn a_refused_record_with_nothing_left_to_do_is_left_where_it_is() {
         linked.common.join("worktrees/topic").as_path(),
     );
     // The worktree the record named is gone, as a person removing it by hand leaves it.
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -1990,8 +2002,10 @@ fn a_refused_record_with_nothing_left_to_do_is_left_where_it_is() {
 fn a_record_of_a_later_release_is_left_queued_for_it() {
     let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-a-later-release");
     let work: PathBuf = work_of(linked.common.as_path());
-    let tracked: String =
-        crate::test_support::git_text(linked.repo_root().as_path(), &["rev-parse", "HEAD"]);
+    let tracked: String = crate::testing::test_support::git_text(
+        linked.repo_root().as_path(),
+        &["rev-parse", "HEAD"],
+    );
     // A record of a kind this build does not know, under an id whose shape it does.
     let unknown_kind: String = format!(
         "{{\"v\":1,\"tries\":0,\"kind\":\"a kind a later release added\",\"id\":\"review-{tracked}\",\"repository\":\"{}\",\"gitDir\":\"{}\",\"ref\":\"refs/heads/main\",\"oid\":\"{tracked}\",\"parent\":\"\",\"created\":\"2026-11-01T00:00:00.000Z\"}}\n",
@@ -2014,9 +2028,12 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), unknown_kind.as_bytes())
         .expect("a record of a kind this build does not know");
     assert!(
-        crate::work_item::claim_next(work.as_path(), &crate::claim_time::ClaimTime::read())
-            .expect("a claim finds nothing to take")
-            .is_none(),
+        crate::landing::work_item::claim_next(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read()
+        )
+        .expect("a claim finds nothing to take")
+        .is_none(),
         "a kind this build does not know is no work of its own"
     );
     assert!(
@@ -2034,9 +2051,12 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), newer_version.as_bytes())
         .expect("a record of a version this build does not know");
     assert!(
-        crate::work_item::claim_next(work.as_path(), &crate::claim_time::ClaimTime::read())
-            .expect("a claim finds nothing to take")
-            .is_none(),
+        crate::landing::work_item::claim_next(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read()
+        )
+        .expect("a claim finds nothing to take")
+        .is_none(),
         "a version this build does not know is no work of its own"
     );
     assert!(
@@ -2053,9 +2073,12 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     // A record that is no record at all is still settled where nothing reads it again.
     std::fs::write(by_kind.as_path(), b"this is not a record\n").expect("a file that is no record");
     assert!(
-        crate::work_item::claim_next(work.as_path(), &crate::claim_time::ClaimTime::read())
-            .expect("a claim finds nothing to take")
-            .is_none(),
+        crate::landing::work_item::claim_next(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read()
+        )
+        .expect("a claim finds nothing to take")
+        .is_none(),
         "a file that is no record is no work"
     );
     assert!(
@@ -2195,14 +2218,14 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::work_item::Claimed = crate::work_item::claim_next_of(
+    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::SubvolumeDelete],
     )
     .expect("claim")
     .expect("the record is claimable");
-    crate::work_item::settle(work.as_path(), &claimed, crate::work_item::DONE)
+    crate::landing::work_item::settle(work.as_path(), &claimed, crate::landing::work_item::DONE)
         .expect("a round looked before the rename and settled a delete it found nothing for");
     // A subvolume inside the one being removed is a reason the kernel refuses its destroy, and one that lasts while it stands.
     let nested: PathBuf = made.join("nested");
@@ -2233,11 +2256,15 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
     );
     // The reason the kernel refused is gone, and the queued delete takes the directory.
     let held: File = File::open(hidden.as_path()).expect("the renamed subvolume");
-    crate::fs_btrfs_ioctl::snapshot_destroy_in(&held, OsStr::new("nested"), nested.as_path())
-        .expect("the subvolume inside it is destroyed");
-    let queued: crate::work_item::Claimed = crate::work_item::claim_next_of(
+    crate::subvolume::fs_btrfs_ioctl::snapshot_destroy_in(
+        &held,
+        OsStr::new("nested"),
+        nested.as_path(),
+    )
+    .expect("the subvolume inside it is destroyed");
+    let queued: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::SubvolumeDelete],
     )
     .expect("claim")
@@ -2259,12 +2286,12 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
     let common: PathBuf = root.join("common");
     let failed: PathBuf = state_directory(
         work_directory(common.as_path()).as_path(),
-        crate::work_item::FAILED,
+        crate::landing::work_item::FAILED,
     );
-    crate::private_storage::create_private_directory_all(failed.as_path())
+    crate::foundation::private_storage::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
-        crate::work_item::WorkItem {
+        crate::landing::work_item::WorkItem {
             kind: WorkKind::SubvolumeDelete,
             repository: PathBuf::new(),
             git_dir: PathBuf::new(),
@@ -2277,10 +2304,10 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         }
         .id(),
     );
-    crate::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return requeue_removals_an_earlier_release_refused(inside.as_path());
     });
     let Some(said) = answered else {
@@ -2316,7 +2343,7 @@ fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_on
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -2372,7 +2399,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -2392,7 +2419,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let before: Vec<u8> =
         std::fs::read(written.as_path()).expect("the record the first removal wrote");
     // The nested worktree goes and a file Git would keep appears, so the second removal is refused for another reason.
-    crate::test_support::git(
+    crate::testing::test_support::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -2484,9 +2511,9 @@ fn written_below(
     // const names = pathsBelow(home, []); // sorted relative names, or none when the folder cannot be read
     // ```
     return Written {
-        home: crate::worktree_ladder_test_support::paths_below(home, &[]).len(),
-        cache: crate::worktree_ladder_test_support::paths_below(cache, &[]).len(),
-        account: crate::worktree_ladder_test_support::paths_below(account, &[]).len(),
+        home: crate::worktree::worktree_ladder_test_support::paths_below(home, &[]).len(),
+        cache: crate::worktree::worktree_ladder_test_support::paths_below(cache, &[]).len(),
+        account: crate::worktree::worktree_ladder_test_support::paths_below(account, &[]).len(),
     };
 }
 
@@ -2535,7 +2562,7 @@ fn a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it
     // ```ts
     // const accountCache = cacheDirectory(Object.entries(process.env));
     // ```
-    let account_cache: PathBuf = crate::git_version_cache::cache_directory(
+    let account_cache: PathBuf = crate::invocation::git_version_cache::cache_directory(
         std::env::vars_os().collect::<Vec<_>>().as_slice(),
     )
     .expect("this account's environment names a cache place");
@@ -2679,7 +2706,9 @@ fn a_pointer_names_the_git_directory_git_reads_from_it() {
     )
     .expect("the pointer Git writes");
     assert_eq!(
-        crate::worktree_remove_hand_over_service_git_and_pool::the_pool_of(worktree.as_path()),
+        crate::worktree::worktree_remove_hand_over_service_git_and_pool::the_pool_of(
+            worktree.as_path()
+        ),
         Some((common.clone(), admin.clone())),
         "the space at the end of the registration's name is part of the path Git names"
     );

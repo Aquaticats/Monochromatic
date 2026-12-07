@@ -7,12 +7,12 @@
 //!  of earlier batches and the index reconciliation after corrections waited the same ten minutes for the same kind of holder.
 
 use super::*;
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::stop_of_the_service_noticed_by_its_children::{
+use crate::process::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
 };
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 
 /// The margin every ceiling of this file keeps over its longest measurement.
 const MARGIN: u32 = 5;
@@ -283,7 +283,9 @@ fn the_standing_notice_variable_is_the_one_the_client_reads() {
     assert_eq!(WAITING_NOTICE_VARIABLE, "CLI_GIT_STANDING_NOTICE_SECONDS");
     let source: &str = include_str!("../landing/service_commit_input_notes_and_embedded_commit.rs");
     assert!(
-        source.contains("waiting_notice_after: crate::wait_ceilings::waiting_notice_after()"),
+        source.contains(
+            "waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after()"
+        ),
         "the client's setting is read where the config is made"
     );
 }
@@ -350,7 +352,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             "{path} does not pay the commit's start ceiling either"
         );
         assert!(
-            !source.contains("start_ceiling: crate::wait_ceilings::START_CEILING"),
+            !source.contains("start_ceiling: crate::service::wait_ceilings::START_CEILING"),
             "{path} does not pay the commit's start ceiling either"
         );
     }
@@ -367,7 +369,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
         "a commit's own request keeps the start wait"
     );
     assert!(
-        commit.contains("start_ceiling: crate::wait_ceilings::START_CEILING"),
+        commit.contains("start_ceiling: crate::service::wait_ceilings::START_CEILING"),
         "and the start ceiling"
     );
 }
@@ -417,7 +419,7 @@ fn a_running_unit_that_greets_nothing_ends_at_the_start_ceiling_without_a_restar
 fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
     assert_eq!(REPAIR_TOOL_NOTICE_AFTER, Duration::from_secs(2));
     assert!(
-        REPAIR_TOOL_NOTICE_AFTER < crate::package_repair_request::REPAIR_TOOL_CEILING,
+        REPAIR_TOOL_NOTICE_AFTER < crate::repair::package_repair_request::REPAIR_TOOL_CEILING,
         "the notice comes long before the ceiling"
     );
     let request: &str = include_str!("../repair/package_repair_request.rs");

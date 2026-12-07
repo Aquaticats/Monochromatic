@@ -38,46 +38,46 @@
 //! const part = cloneTheUnchanged({ context, source, destination, admin, adminPath, fence }); // throws the reason Git's checkout is needed
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-};
-use crate::diagnostic_log::debug;
-use crate::parallel_budget::HostResources;
-use crate::subvolume_index::StatFields;
-use crate::transaction_git::GitContext;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::parallel_budget::HostResources;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree_clone::Created;
-use crate::worktree_clone::clone_these_bytes_beside;
-use crate::worktree_clone_conversion_beside_the_clone::fence_beside_the_clone;
-use crate::worktree_clone_conversion_fence::{
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+};
+use crate::worktree::worktree_clone::Created;
+use crate::worktree::worktree_clone::clone_these_bytes_beside;
+use crate::worktree::worktree_clone_conversion_beside_the_clone::fence_beside_the_clone;
+use crate::worktree::worktree_clone_conversion_fence::{
     AttributeFence,
     Fence,
 };
-use crate::worktree_clone_index::{
+use crate::worktree::worktree_clone_index::{
     PendingIndex,
     install_the_index_beside_the_write,
 };
-use crate::worktree_clone_partial_index::index_of_the_tree;
-use crate::worktree_clone_partial_split::{
+use crate::worktree::worktree_clone_partial_index::index_of_the_tree;
+use crate::worktree::worktree_clone_partial_split::{
     Split,
     split_the_tree,
 };
-use crate::worktree_clone_partial_staged::{
+use crate::worktree::worktree_clone_partial_staged::{
     a_staged_path_among_the_clones,
     staged_paths,
 };
-use crate::worktree_clone_partial_tracked::{
+use crate::worktree::worktree_clone_partial_tracked::{
     Tracked,
     read_tracked,
     the_recorded_stats,
     the_written_paths,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::{
     HashMap,
     HashSet,
@@ -146,7 +146,7 @@ pub(crate) struct PartialClone<'a> {
     pub source: &'a SnapshotSource,
     /// The index entries the limits already read,
     /// or nothing when this step must read them.
-    pub entries: Option<Vec<crate::worktree_clean::StatEntry>>,
+    pub entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
     /// The directory Git made for the new worktree,
     /// with no checkout,
     /// held open.
@@ -238,10 +238,10 @@ pub(crate) fn clone_the_unchanged(
     // const cut = theChangedFileCut(tracked.entries.length, kindOf(source));
     // if (split.writes.length > cut) throw `...`;
     // ```
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(
+    let cut: usize = crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(
         tracked.entries.len(),
-        crate::fs_kind::filesystem_kind(source.root.as_path())
-            .unwrap_or(crate::fs_kind::FilesystemKind::Other),
+        crate::subvolume::fs_kind::filesystem_kind(source.root.as_path())
+            .unwrap_or(crate::subvolume::fs_kind::FilesystemKind::Other),
     );
     if split.writes.len() > cut {
         let changed: usize = split.writes.len() - split.stale_times.len();
@@ -249,11 +249,15 @@ pub(crate) fn clone_the_unchanged(
             "Git must write {} of the {} tracked files of {}: the file times recorded for {} of them no longer match their files, and {} of them changed or were staged; that is more than the {} the add clones before Git writes the rest. Run `git status` once in {} to refresh the times, and the next add clones",
             split.writes.len(),
             tracked.entries.len(),
-            crate::worktree_snapshot_source::plain(source.root.display().to_string().as_str()),
+            crate::worktree::worktree_snapshot_source::plain(
+                source.root.display().to_string().as_str()
+            ),
             split.stale_times.len(),
             changed,
             cut,
-            crate::worktree_snapshot_source::plain(source.root.display().to_string().as_str())
+            crate::worktree::worktree_snapshot_source::plain(
+                source.root.display().to_string().as_str()
+            )
         ));
     }
     let staged_entered: bool = begin_step("partStaged");
@@ -394,7 +398,7 @@ pub fn prove_the_worktree(
         let shown: String = String::from_utf8_lossy(&first[3.min(first.len())..]).into_owned();
         return Err(format!(
             "the new worktree is not what Git's checkout makes: {} differs",
-            crate::worktree_snapshot_source::plain(shown.as_str())
+            crate::worktree::worktree_snapshot_source::plain(shown.as_str())
         ));
     }
     let (compared_code, _quiet) = ask_in_the_worktree(
@@ -450,7 +454,10 @@ fn ask_in_the_worktree(
             .map(std::ffi::OsString::from)
             .collect(),
         without_prefix: true,
-        environment: crate::worktree_ladder_target::checkout_environment(admin_path, destination),
+        environment: crate::worktree::worktree_ladder_target::checkout_environment(
+            admin_path,
+            destination,
+        ),
         ..GitRequest::default()
     };
     let output = match run_git(context, &request) {

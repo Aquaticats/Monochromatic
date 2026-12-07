@@ -16,12 +16,12 @@
 
 /// The merge another command left open in this checkout,
 /// which a saved merge's own line names.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
-use crate::merge_isolation_carry_parts::Capture;
-use crate::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The sentence that names the open merge,
 /// its `MERGE_HEAD` and its unmerged paths.
-use crate::merge_isolation_open_merge_words::the_merge_that_is_open;
+use crate::merge::merge_isolation_open_merge_words::the_merge_that_is_open;
 use std::path::Path;
 use std::time::Duration;
 
@@ -309,7 +309,7 @@ pub(crate) fn a_merge_that_could_not_be_kept(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(open),
         ending = how_a_person_ends_it(open),
-        operand_reference = crate::shell_quote::operand_after_the_end_of_options(reference.as_bytes())
+        operand_reference = crate::worktree::shell_quote::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
 
@@ -346,7 +346,7 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
         where = bytes.where_your_bytes_are(),
         waits_for = when_the_bytes_come_back(open),
         ending = how_a_person_ends_it(open),
-        operand_side_ref = crate::shell_quote::operand_after_the_end_of_options(side_ref.as_bytes())
+        operand_side_ref = crate::worktree::shell_quote::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }
 

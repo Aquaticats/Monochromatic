@@ -25,7 +25,7 @@ use std::ffi::OsString;
 // What: `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
 // What: The first word after Git's global options, and the words after it.
-use crate::global_arguments::command_tokens;
+use crate::invocation::global_arguments::command_tokens;
 // What: The reading that finds the remote among those words, with Git's own option table.
 // Why:  A value of an option is not the remote, and only that table says which token is which.
 //
@@ -76,7 +76,8 @@ pub fn typed_command(
     // ```ts
     // const prefix = argv.slice(0, globalLayout(argv).prefix_len);
     // ```
-    let prefix_len: usize = crate::global_arguments::global_layout(arguments).prefix_len;
+    let prefix_len: usize =
+        crate::invocation::global_arguments::global_layout(arguments).prefix_len;
     let prefix: &[OsString] = arguments.get(..prefix_len).unwrap_or(&[]);
     // What: `as_encoded_bytes` reads the word as its raw bytes without decoding them.
     // Why:   The comparison is with Git's own command words, which are ASCII.
@@ -281,14 +282,14 @@ fn ask_for_a_url(
     // const output = runCaptured(gitCommand(git, asking, overlay, 'wrapper'), PLUMBING_STEP_CEILING);
     // ```
     let output: std::process::Output =
-        crate::captured_child_run_to_its_end::output_of_within_bound(
-            &mut crate::forwarding::git_command(
+        crate::process::captured_child_run_to_its_end::output_of_within_bound(
+            &mut crate::invocation::forwarding::git_command(
                 real_git,
                 asking.as_slice(),
                 overlay,
-                crate::hooks_off::StartOwner::Wrapper,
+                crate::invocation::hooks_off::StartOwner::Wrapper,
             ),
-            crate::wait_ceilings::PLUMBING_STEP_CEILING,
+            crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
         )
         .ok()?;
     if !output.status.success() {

@@ -43,7 +43,7 @@
 //! ```
 
 /// Whether the destination confirms this clone's tracking refs.
-use crate::lfs_destination_confirms_tracking_refs::{
+use crate::lfs::lfs_destination_confirms_tracking_refs::{
     ConfirmedTrackingRefs,
     DestinationHeads,
     tracking_refs_confirmed_by,
@@ -51,7 +51,7 @@ use crate::lfs_destination_confirms_tracking_refs::{
 /// The host a URL names,
 /// with any userinfo left out.
 /// What the arguments and the configuration decide before Git is asked anything.
-use crate::lfs_upload_plan_arguments::{
+use crate::lfs::lfs_upload_plan_arguments::{
     Destinations,
     a_bare_push,
     a_branch_is_needed,
@@ -64,7 +64,7 @@ use crate::lfs_upload_plan_arguments::{
     unique_refs,
     uploads_nothing,
 };
-pub use crate::lfs_upload_settings::{
+pub use crate::lfs::lfs_upload_settings::{
     GitQuery,
     GitQueryAwaiting,
     PlanError,
@@ -77,7 +77,7 @@ pub use crate::lfs_upload_settings::{
     settings_from_snapshot,
 };
 /// The configuration the plan reads.
-use crate::lfs_upload_settings::{
+use crate::lfs::lfs_upload_settings::{
     current_branch,
     git_says_true,
 };
@@ -89,12 +89,12 @@ use std::path::Path;
 /// What an upload sends,
 /// re-exported under the path this file had for it,
 /// so the callers that name the plan here keep compiling.
-pub use crate::lfs_upload_plan_itself::UploadPlan;
+pub use crate::lfs::lfs_upload_plan_itself::UploadPlan;
 
 /// The source of one refspec,
 /// and the refs a pattern of it names,
 /// which `lfs_upload_refspecs.rs` owns.
-use crate::lfs_upload_refspecs::{
+use crate::lfs::lfs_upload_refspecs::{
     Source,
     expand_pattern,
     list,
@@ -102,7 +102,7 @@ use crate::lfs_upload_refspecs::{
 };
 
 /// The server an upload is connected to.
-pub use crate::lfs_upload_plan_destination::lfs_server_of;
+pub use crate::lfs::lfs_upload_plan_destination::lfs_server_of;
 
 /// What:
 ///  What to upload for a push,

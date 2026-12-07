@@ -23,7 +23,7 @@
 //! answer.lines(); // ['finding: section-order: ...', 'correction: move the [a] section below [b]']
 //! ```
 
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     CheckOutcome,
     finding,
     pass,

@@ -19,7 +19,7 @@ use super::support::{
     start_fixture_service,
     system_temporary_directories,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -313,7 +313,7 @@ fn a_fixture_service_outlives_the_thread_that_started_it() {
             .join()
             .expect("the thread that starts the service ends");
     });
-    let socket: PathBuf = git_policy_cli::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
         service.runtime.as_path(),
         std::fs::canonicalize(&git_dir)
             .expect("canonical")
@@ -474,8 +474,10 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
     let created: Fixture = fixture("service-after-dying");
     let services: FixtureService = start_fixture_service(&created);
     let git_dir: PathBuf = created.root.join("repo").join(".git");
-    let socket: PathBuf =
-        git_policy_cli::service_instance::socket_for(services.runtime.as_path(), git_dir.as_path());
+    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
+        services.runtime.as_path(),
+        git_dir.as_path(),
+    );
     let dying: std::os::unix::net::UnixListener =
         std::os::unix::net::UnixListener::bind(&socket).expect("the stand-in listener");
     let lingering = std::thread::spawn(move || {
@@ -494,8 +496,8 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
         .expect("the service greets");
     assert!(
         matches!(
-            git_policy_cli::service_protocol::decode_service(greeting.trim_end()),
-            Ok(git_policy_cli::service_protocol::ServiceMessage::Welcome { .. })
+            git_policy_cli::service::service_protocol::decode_service(greeting.trim_end()),
+            Ok(git_policy_cli::service::service_protocol::ServiceMessage::Welcome { .. })
         ),
         "the new service must greet, said {greeting:?}"
     );
@@ -724,21 +726,24 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     let held: Fixture = fixture("service-hand-back-order");
     let git_dir: PathBuf = held.root.join("repo").join(".git");
     let runtime: PathBuf = super::support::short_runtime_directory(&held);
-    let instance: String = git_policy_cli::service_instance::instance_of(git_dir.as_path());
-    let address: Bind = git_policy_cli::service_address_of_a_worktree::socket_address_of(
+    let instance: String =
+        git_policy_cli::service::service_instance::instance_of(git_dir.as_path());
+    let address: Bind = git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
         runtime.as_path(),
         instance.as_str(),
     );
     assert!(
         matches!(address, Bind::Path(_)),
         "this control gives its stand-in a socket file to bind, and the fixture's runtime directory answered {} instead",
-        git_policy_cli::service_server::address_text(&address)
+        git_policy_cli::service::service_server::address_text(&address)
     );
     let greeted_token: PathBuf = held.root.join("greeted-after-listening");
-    let greeting: String = git_policy_cli::service_protocol::encode_service(
-        &git_policy_cli::service_protocol::ServiceMessage::Welcome {
-            version: git_policy_cli::service_protocol::PROTOCOL_VERSION,
-            release: Some(String::from(git_policy_cli::service_protocol::RELEASE)),
+    let greeting: String = git_policy_cli::service::service_protocol::encode_service(
+        &git_policy_cli::service::service_protocol::ServiceMessage::Welcome {
+            version: git_policy_cli::service::service_protocol::PROTOCOL_VERSION,
+            release: Some(String::from(
+                git_policy_cli::service::service_protocol::RELEASE,
+            )),
         },
     );
     let seconds: String = THE_STAND_IN_LISTENS_BEFORE_IT_GREETS

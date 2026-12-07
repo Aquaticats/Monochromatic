@@ -18,14 +18,14 @@
 //! type SyncOptions = { delete: boolean; updateOnly: boolean; excluded: string[] };
 //! ```
 
-use crate::subvolume_anchor::Anchor;
-use crate::subvolume_error::{
+use crate::subvolume::subvolume_anchor::Anchor;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_platform::Platform;
-use crate::subvolume_remove::remove_tree;
-use crate::subvolume_sync_attrs::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_remove::remove_tree;
+use crate::subvolume::subvolume_sync_attrs::{
     AttributeFailure,
     AttributeLosses,
 };

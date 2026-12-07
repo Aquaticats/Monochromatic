@@ -15,9 +15,9 @@
 //! ```
 
 /// The intent record a refusal names.
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The fail-closed recovery failure a refusal is spelled in.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -99,7 +99,7 @@ pub fn no_commit_names_the_merges_parent(
         root.display(),
         intent.old_oid,
         record.display(),
-        quoted_target = crate::shell_quote::shell_quote(target.as_bytes())
+        quoted_target = crate::worktree::shell_quote::shell_quote(target.as_bytes())
     ));
 }
 

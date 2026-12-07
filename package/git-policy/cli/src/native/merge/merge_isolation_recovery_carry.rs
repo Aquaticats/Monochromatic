@@ -17,28 +17,28 @@
 //! const carried = await carryTheCapture({ place, root, intent, stderr });
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::merge_isolation_carry_apply::{
+use crate::foundation::diagnostic_log::debug;
+use crate::merge::merge_isolation_carry_apply::{
     LandedFile,
     LockWait,
     carry_awaiting,
     changes_between_awaiting,
     restore_awaiting,
 };
-use crate::merge_isolation_carry_notice::report_lines;
-use crate::merge_isolation_carry_write_failures::CarryFailure;
-use crate::merge_isolation_changes::Change;
-use crate::merge_isolation_journal::MergeIntent;
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_record::MergeRefusal;
-use crate::merge_isolation_recovery_record::partly_installed;
-use crate::merge_isolation_recovery_steps::merge_changes_awaiting;
-use crate::recovery_error::RecoveryError;
+use crate::merge::merge_isolation_carry_notice::report_lines;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
+use crate::merge::merge_isolation_recovery_record::partly_installed;
+use crate::merge::merge_isolation_recovery_steps::merge_changes_awaiting;
+use crate::transaction::recovery_error::RecoveryError;
 use std::io::Write;
 use std::path::Path;
 
-use crate::merge_isolation_recovery_cleanup::SideRef;
-use crate::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record;
 /// What:
 ///  Merge the person's own work in the merge's paths with the merge,
 /// and say whether it is back.
@@ -158,7 +158,7 @@ pub(crate) async fn carry_onto_awaiting<W: std::io::Write + ?Sized>(
         written_paths.push(entry.path.clone());
     }
     let written: Vec<LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(root, written_paths.as_slice());
+        crate::merge::merge_isolation_carry_landed::landed_of(root, written_paths.as_slice());
     match carry_awaiting(
         &place.git,
         root,
@@ -262,7 +262,7 @@ pub(crate) fn the_work_could_not_be_carried(failure: &CarryFailure) -> String {
         CarryFailure::Foreign(path) | CarryFailure::Changed(path) => {
             format!(
                 "{} changed after the merge captured it",
-                crate::path_bytes::path_message_text(path.as_slice())
+                crate::policy::path_bytes::path_message_text(path.as_slice())
             )
         }
     };
@@ -289,7 +289,7 @@ fn the_change_of<'a>(
     path: &[u8],
 ) -> Option<&'a Change> {
     for change in changes {
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         if change.path == path {
             return Some(change);
         }

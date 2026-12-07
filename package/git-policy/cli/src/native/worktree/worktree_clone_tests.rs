@@ -9,37 +9,37 @@
 //! and an empty run through the slices on any filesystem.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
-use crate::subvolume_index::StatFields;
-use crate::test_support::{
+use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::testing::test_support::{
     git,
     git_context,
     git_text,
     remove,
     repository,
 };
-use crate::worktree_clean::StatEntry;
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clone_entries::clone_with;
-use crate::worktree_clone_entry::{
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clone_entries::clone_with;
+use crate::worktree::worktree_clone_entry::{
     Seams,
     Work,
     clone_entry,
 };
-use crate::worktree_clone_paths::{
+use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,
     entry_names,
 };
-use crate::worktree_clone_slices::A_HOST_THAT_BOUNDS_NO_WORKER;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_clone_slices::A_HOST_THAT_BOUNDS_NO_WORKER;
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     tracked,
 };
-use crate::worktree_snapshot_source::common_source;
+use crate::worktree::worktree_snapshot_source::common_source;
 use std::collections::{
     HashMap,
     HashSet,
@@ -73,7 +73,7 @@ fn clone_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     .expect("executable");
     tracked(repo.as_path(), "empty.txt", b"");
     std::os::unix::fs::symlink("plain.txt", repo.join("link")).expect("link");
-    crate::test_support::age(repo.join("link").as_path());
+    crate::testing::test_support::age(repo.join("link").as_path());
     commit_all(repo.as_path(), "files");
     git(
         repo.as_path(),
@@ -172,7 +172,7 @@ fn btrfs_a_changed_source_is_refused_and_the_partial_destination_is_left_for_the
     let (repo, destination, admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     std::fs::write(repo.join("plain.txt"), b"PLAIN\n").expect("edit after the check");
-    crate::test_support::age(repo.join("plain.txt").as_path());
+    crate::testing::test_support::age(repo.join("plain.txt").as_path());
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");
     assert!(
@@ -325,7 +325,7 @@ fn sliced_handles(
 /// ```
 #[test]
 fn the_slices_clone_every_empty_entry_without_a_reflink() {
-    let root: PathBuf = crate::test_support::fixture("clone-slices-empty");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-empty");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -399,7 +399,7 @@ fn the_slices_clone_every_empty_entry_without_a_reflink() {
 /// ```
 #[test]
 fn the_slices_answer_beside_a_job_that_runs_with_the_copies() {
-    let root: PathBuf = crate::test_support::fixture("clone-slices-beside");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-beside");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -457,14 +457,14 @@ fn double_it(state: usize) -> usize {
 /// ```
 #[test]
 fn the_wait_for_the_slices_is_a_step_of_the_record() {
-    let root: PathBuf = crate::test_support::fixture("clone-slices-step");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-step");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,
@@ -474,9 +474,10 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
         None,
     )
     .expect("clones");
-    crate::add_timing::finish(0);
-    let text: String = std::fs::read_to_string(common.join(crate::add_timing::ADD_TIMING_FILE))
-        .expect("the add's record");
+    crate::worktree::add_timing::finish(0);
+    let text: String =
+        std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
+            .expect("the add's record");
     let record: serde_json::Value = serde_json::from_str(text.trim_end()).expect("one JSON object");
     assert_eq!(
         record["steps"]["cloneEntries"]["calls"], 1,
@@ -500,14 +501,14 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
 /// ```
 #[test]
 fn the_record_names_the_slices_the_run_was_split_into() {
-    let root: PathBuf = crate::test_support::fixture("clone-slices-note");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-note");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,
@@ -517,9 +518,10 @@ fn the_record_names_the_slices_the_run_was_split_into() {
         None,
     )
     .expect("clones");
-    crate::add_timing::finish(0);
-    let text: String = std::fs::read_to_string(common.join(crate::add_timing::ADD_TIMING_FILE))
-        .expect("the add's record");
+    crate::worktree::add_timing::finish(0);
+    let text: String =
+        std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
+            .expect("the add's record");
     let record: serde_json::Value = serde_json::from_str(text.trim_end()).expect("one JSON object");
     let expected: String = format!(
         "{MANY_FILES} entries in {SLICES_OF_A_CONTROL} slices, up to {SLICES_OF_A_CONTROL} workers"
@@ -620,7 +622,7 @@ fn btrfs_a_changed_entry_ends_a_sliced_run_and_keeps_what_the_slices_made() {
     let held: File = open_root(destination.as_path()).expect("destination");
     let changed: String = many_path(MANY_FILES / 2);
     std::fs::write(repo.join(changed.as_str()), b"CHANGED\n").expect("edit after the check");
-    crate::test_support::age(repo.join(changed.as_str()).as_path());
+    crate::testing::test_support::age(repo.join(changed.as_str()).as_path());
     let mut created: Vec<Created> = Vec::new();
     let refused: Result<(HashMap<Vec<u8>, StatFields>, Option<()>), String> =
         clone_in_slices::<(), ()>(
@@ -893,7 +895,7 @@ fn btrfs_a_failed_run_removes_nothing_and_counts_what_stays() {
     std::fs::create_dir(destination.join("bin")).expect("a directory that was there");
     std::fs::write(destination.join("bin/mine"), b"mine").expect("its content");
     std::fs::write(repo.join("plain.txt"), b"PLAIN\n").expect("edit after the check");
-    crate::test_support::age(repo.join("plain.txt").as_path());
+    crate::testing::test_support::age(repo.join("plain.txt").as_path());
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");
     assert!(
@@ -1118,7 +1120,7 @@ fn btrfs_a_destination_directory_on_another_device_is_refused() {
     };
     let (repo, destination, admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
-    crate::fs_btrfs_ioctl::subvolume_create_at(destination.join("bin").as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(destination.join("bin").as_path())
         .expect("a subvolume where bin goes");
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");
@@ -1222,7 +1224,7 @@ fn btrfs_a_destination_link_replaced_before_the_index_is_not_certified() {
 /// ```
 #[test]
 fn a_file_with_bytes_is_offered_to_the_clone_wherever_the_run_is() {
-    let root: PathBuf = crate::test_support::fixture("clone-non-empty-file");
+    let root: PathBuf = crate::testing::test_support::fixture("clone-non-empty-file");
     let (repo, destination, _admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, source_root, destination_root) =

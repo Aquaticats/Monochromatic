@@ -7,20 +7,20 @@
 //!  worktree which stays loses nothing and shows nothing.
 
 use super::*;
-use crate::push_failure_notice::{
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::WorkItem;
+use crate::landing::work_item::enqueue;
+use crate::push::push_failure_notice::{
     ORPHAN_NOTICE_DIRECTORY,
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::service_work::work_directory;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::work_item::WorkItem;
-use crate::work_item::enqueue;
-use crate::worktree_removal_snapshot_promotion::{
+use crate::worktree::worktree_removal_snapshot_promotion::{
     NOTICES,
     WORK,
     files_of,
@@ -91,7 +91,7 @@ fn item(
 
 fn shown(repo: &Repo) -> Vec<String> {
     // A record goes only once its words are out, so these controls read them through the step a command shows them by.
-    return crate::test_support::shown_notices(orphaned_push_failures(
+    return crate::testing::test_support::shown_notices(orphaned_push_failures(
         repo.common.as_path(),
         &plain,
     ));
@@ -120,7 +120,7 @@ fn records(repo: &Repo) {
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -504,7 +504,7 @@ fn a_recorded_failure_keeps_its_words_over_the_pending_push_of_the_same_commit()
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push_failure_notice::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -531,9 +531,9 @@ fn a_claimed_push_is_reported_and_other_work_is_not() {
     let work: PathBuf = work_directory(repo.linked.as_path());
     enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
     enqueue(work.as_path(), &item(WorkKind::Maintenance, OTHER_COMMIT)).expect("upkeep");
-    let claimed = crate::work_item::claim_next_of(
+    let claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::Push],
     )
     .expect("claim");
@@ -755,9 +755,9 @@ fn a_push_record_that_moved_between_states_is_found_where_it_is() {
         .expect("read")
         .expect("found");
     assert_eq!(pending.0, PENDING);
-    let claimed = crate::work_item::claim_next_of(
+    let claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::Push],
     )
     .expect("claim");

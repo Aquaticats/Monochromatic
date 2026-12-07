@@ -62,7 +62,7 @@ use super::owed_index_repair_the_entries_it_reads::{
     moved_since,
     worktree_object,
 };
-use crate::owed_index_entries::{
+use crate::landing::owed_index_entries::{
     Entry,
     head_entries,
     index_entries,
@@ -72,9 +72,9 @@ use crate::owed_index_entries::{
     names_in,
     tree_entries,
 };
-use crate::service_protocol::FailureCode;
-use crate::the_record_of_an_owed_index_update::Owed;
-use crate::transaction_git::{
+use crate::landing::the_record_of_an_owed_index_update::Owed;
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
@@ -96,7 +96,7 @@ fn names_of(
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> = crate::service_land_follow::derived_names(
+    let names: Vec<u8> = crate::landing::service_land_follow::derived_names(
         git,
         repository,
         owed.old.as_str(),
@@ -141,7 +141,7 @@ pub fn exclude_what_a_landed_commit_left(
     live_index: &Path,
     commit_index: Option<&Path>,
     captured_index: Option<&Path>,
-    captured: &crate::service_land_start::IndexWitness,
+    captured: &crate::landing::service_land_start::IndexWitness,
 ) -> Result<Vec<String>, String> {
     let mut note: Option<String> = None;
     let left: Vec<String> = exclude_with_note(
@@ -179,12 +179,12 @@ pub fn exclude_with_note(
     live_index: &Path,
     commit_index: Option<&Path>,
     captured_index: Option<&Path>,
-    captured: &crate::service_land_start::IndexWitness,
+    captured: &crate::landing::service_land_start::IndexWitness,
     note: &mut Option<String>,
 ) -> Result<Vec<String>, String> {
     let mut left: Vec<String> = Vec::new();
     let (owed_records, unreadable): (Vec<Owed>, usize) =
-        crate::the_record_of_an_owed_index_update::records_and_unreadable(git_dir);
+        crate::landing::the_record_of_an_owed_index_update::records_and_unreadable(git_dir);
     // An obligation that cannot be read names no path, so nothing can be repaired for it: what is known is that a landed file could
     //  be recorded as deleted. The commit goes through with such a deletion left out, and says why.
     if unreadable > 0 {
@@ -201,7 +201,9 @@ pub fn exclude_with_note(
             }
         }
         for path in &at_risk {
-            left.push(crate::path_bytes::path_message_text(path.as_slice()));
+            left.push(crate::policy::path_bytes::path_message_text(
+                path.as_slice(),
+            ));
         }
         *note = Some(unreadable_notice(unreadable, left.as_slice()));
     }
@@ -216,7 +218,7 @@ pub fn exclude_with_note(
     if let (Some(index), Some(copy), Ok(now)) = (
         commit_index,
         captured_index,
-        crate::service_land_start::witness_of(live_index),
+        crate::landing::service_land_start::witness_of(live_index),
     ) && now != *captured
     {
         // Only a path a record names may be changed: a move another command made to a path no record names is that command's own
@@ -255,7 +257,9 @@ pub fn exclude_with_note(
                 ));
             }
             for path in &owned {
-                left.push(crate::path_bytes::path_message_text(path.as_slice()));
+                left.push(crate::policy::path_bytes::path_message_text(
+                    path.as_slice(),
+                ));
             }
         }
     }
@@ -313,7 +317,9 @@ pub fn exclude_with_note(
         if commit_index.is_none() {
             for name in &names {
                 if held.get(name) == replaced.get(name) && !is_unmerged(held.get(name)) {
-                    left.push(crate::path_bytes::path_message_text(name.as_slice()));
+                    left.push(crate::policy::path_bytes::path_message_text(
+                        name.as_slice(),
+                    ));
                 }
             }
             continue;
@@ -355,7 +361,9 @@ pub fn exclude_with_note(
             ));
         }
         for path in &excluded {
-            left.push(crate::path_bytes::path_message_text(path.as_slice()));
+            left.push(crate::policy::path_bytes::path_message_text(
+                path.as_slice(),
+            ));
         }
     }
     return Ok(left);

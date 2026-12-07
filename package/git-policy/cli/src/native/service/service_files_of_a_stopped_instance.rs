@@ -79,10 +79,10 @@ pub use super::service_files_of_a_stopped_instance_note_beside_socket::{
     note_worktree,
     record_worktree,
 };
-use crate::claim_time::ClaimTime;
-use crate::diagnostic_log::warn;
-use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::landing::claim_time::ClaimTime;
+use crate::service::service_journal_folder_of_an_instance::journal_of;
 use std::path::{
     Path,
     PathBuf,

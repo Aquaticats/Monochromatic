@@ -25,10 +25,10 @@
 //! await moveEntries('.git/cli-git', '.git/monochromatic-git-policy-cli'); // then rmdir('.git/cli-git')
 //! ```
 
-use crate::earlier_log_lines_added_to_current_log::FoldSteps;
-use crate::private_storage::rename_noreplace;
-use crate::private_storage::sync_directory;
-use crate::wrapper_names_old_and_new::{
+use crate::foundation::earlier_log_lines_added_to_current_log::FoldSteps;
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::private_storage::sync_directory;
+use crate::foundation::wrapper_names_old_and_new::{
     KEPT_BESIDE_SUFFIX,
     RenamedName,
 };

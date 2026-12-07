@@ -26,25 +26,23 @@ use super::service_prepare_selection_refusals::{
     pathspec_matching_nothing_ending,
 };
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit_index::{
+use crate::commit::commit_index::{
     IndexSelection,
     initialize_commit_index,
     initialize_retry_index,
 };
-use crate::commit_selection_staging::SelectionStagingFailure;
-use crate::commit_transaction::{
+use crate::commit::commit_selection_staging::SelectionStagingFailure;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::merge_second_pass::Merged as MergedFile;
-use crate::policy_events::PolicyEvent;
-use crate::preparation_notice::deliver_notice;
-use crate::service_prepare_ready_shapes::{
+use crate::landing::preparation_notice::deliver_notice;
+use crate::landing::service_prepare_ready_shapes::{
     Prepared,
     ReplayConflict,
 };
-use crate::service_replay::{
+use crate::landing::service_replay::{
     MergeSite,
     Merged,
     Retry,
@@ -52,8 +50,10 @@ use crate::service_replay::{
     merge_captured,
     word_merge_notice,
 };
-use crate::service_replay_conclusion::the_same_conclusion;
-use crate::transaction_git::GitContext;
+use crate::landing::service_replay_conclusion::the_same_conclusion;
+use crate::merge::merge_second_pass::Merged as MergedFile;
+use crate::policy::policy_events::PolicyEvent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -113,9 +113,9 @@ pub(crate) fn the_commit_index(
     let mut word_merge_events: Option<PolicyEvent> = None;
     // The file the commit copies its index from, as it was before the copy: a live index that is another file later has entries
     //  the copy does not, and those are what the commit must not record.
-    let index_witness: crate::service_land_start::IndexWitness =
-        crate::service_land_start::witness_of(capture.layout.real_index_path.as_path())
-            .unwrap_or(crate::service_land_start::IndexWitness::Absent);
+    let index_witness: crate::landing::service_land_start::IndexWitness =
+        crate::landing::service_land_start::witness_of(capture.layout.real_index_path.as_path())
+            .unwrap_or(crate::landing::service_land_start::IndexWitness::Absent);
     if let Some(again) = retry {
         // A conclusion is made again only over the state it was prepared over: another session that concluded or
         //  abandoned the merge, the cherry-pick or the revert meanwhile leaves nothing this commit could conclude, and an
@@ -228,7 +228,7 @@ pub(crate) fn the_commit_index(
     //  (`owed_index_repair.rs`, `doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`). An explicit-path commit names
     //  its own selection, so only the notice is given for it.
     let (excluded, unreadable_note): (Vec<String>, Option<String>) =
-        crate::owed_index_update::exclude_or_stop(
+        crate::landing::owed_index_update::exclude_or_stop(
             context,
             capture,
             indexes,
@@ -239,7 +239,10 @@ pub(crate) fn the_commit_index(
         // A notice is worth less than a commit that returns: what cannot be said within the ceiling is left unsaid.
         let _delivered = deliver_notice(format!("{note}\n"));
     }
-    if first && let Some(notice) = crate::owed_index_update::excluded_notice(excluded.as_slice()) {
+    if first
+        && let Some(notice) =
+            crate::landing::owed_index_update::excluded_notice(excluded.as_slice())
+    {
         let _delivered = deliver_notice(notice);
     }
     // What: `IndexBuilt::Ready` is the index being ready, with the word passes' events when a replay merged parts of the change.

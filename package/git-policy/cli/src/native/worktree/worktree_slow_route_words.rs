@@ -20,11 +20,11 @@
 //! const route = new SlowRoute({ word, lead, detail, sentence }); route.tell(plan);
 //! ```
 
-use crate::client_journal::record_entry;
-use crate::diagnostic_log::debug;
-use crate::journald_native::Priority;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::foundation::diagnostic_log::debug;
+use crate::service::client_journal::record_entry;
+use crate::service::journald_native::Priority;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::io::Write;
 
 /// Tag used for diagnostics from this module.

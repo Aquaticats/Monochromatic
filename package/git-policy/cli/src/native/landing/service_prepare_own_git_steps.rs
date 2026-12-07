@@ -24,18 +24,18 @@
 //! await stageTheUnmergedFiles(git, cwd, indexes, files); const tree = await baseTreeOf(git, cwd, base);
 //! ```
 
-use crate::commit_transaction::TransactionStop;
-use crate::private_index_request::{
+use crate::commit::commit_transaction::TransactionStop;
+use crate::commit::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
-use crate::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction_git::{
+use crate::landing::service_prepare_unmerged_staging::unmerged_staging_request;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::path::Path;
 
 /// What:

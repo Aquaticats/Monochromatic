@@ -19,7 +19,7 @@
 
 use super::staged_folder_identity::StagedFolderIdentity;
 use super::staging_folder_name::staging_claim_name;
-use crate::json_record::{
+use crate::foundation::json_record::{
     parse_object,
     string_field,
 };
@@ -273,16 +273,15 @@ pub fn write_claim(
 ) -> Result<(), ClaimRefusal> {
     let temporary: OsString = OsString::from(format!("{}.tmp", staging_claim_name(claim.guid)));
     let final_name: OsString = OsString::from(staging_claim_name(claim.guid));
-    let _stale = crate::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
+    let _stale = crate::subvolume::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644).map_err(
-            |error| {
+        crate::subvolume::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644)
+            .map_err(|error| {
                 return ClaimRefusal::Unreadable {
                     path: temporary.to_string_lossy().to_string(),
                     reason: error.to_string(),
                 };
-            },
-        )?;
+            })?;
     file.write_all(claim.encode().as_bytes()).map_err(|error| {
         return ClaimRefusal::Unreadable {
             path: temporary.to_string_lossy().to_string(),
@@ -296,7 +295,7 @@ pub fn write_claim(
         };
     })?;
     drop(file);
-    crate::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath::rename_at(
         directory,
         temporary.as_os_str(),
         directory,
@@ -324,16 +323,17 @@ pub fn read_claim(
     guid: DatasetGuid,
 ) -> Result<Option<StagingClaim>, ClaimRefusal> {
     let name: OsString = OsString::from(staging_claim_name(guid));
-    let file: std::fs::File = match crate::fs_beneath::open_file_at(directory, name.as_os_str()) {
-        Ok(file) => file,
-        Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
-        Err(error) => {
-            return Err(ClaimRefusal::Unreadable {
-                path: name.to_string_lossy().to_string(),
-                reason: error.to_string(),
-            });
-        }
-    };
+    let file: std::fs::File =
+        match crate::subvolume::fs_beneath::open_file_at(directory, name.as_os_str()) {
+            Ok(file) => file,
+            Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
+            Err(error) => {
+                return Err(ClaimRefusal::Unreadable {
+                    path: name.to_string_lossy().to_string(),
+                    reason: error.to_string(),
+                });
+            }
+        };
     let facts: std::fs::Metadata = file.metadata().map_err(|error| {
         return ClaimRefusal::Unreadable {
             path: name.to_string_lossy().to_string(),
@@ -362,11 +362,12 @@ pub fn read_claim(
             bound: MAXIMUM_CLAIM_BYTES,
         });
     }
-    let text: &str = crate::json_record::decode_fatal(bytes.as_slice()).ok_or_else(|| {
-        return ClaimRefusal::Malformed {
-            said: String::from("the file is not UTF-8 text"),
-        };
-    })?;
+    let text: &str =
+        crate::foundation::json_record::decode_fatal(bytes.as_slice()).ok_or_else(|| {
+            return ClaimRefusal::Malformed {
+                said: String::from("the file is not UTF-8 text"),
+            };
+        })?;
     return claim_from_text(text, guid).map(Some);
 }
 

@@ -42,26 +42,26 @@ use super::{
     prune,
     prune_with,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     audit_records,
     fixture,
     remove,
 };
-use crate::discard_audit::AUDIT_FILE;
+use crate::conflict::discard_audit::AUDIT_FILE;
 /// The listing of the folder with a step run for each directory between the two looks the listing takes at it,
 /// which is how a control arranges a meeting with a sibling pass.
-use crate::discarded_prune_listing::list_in_with;
+use crate::conflict::discarded_prune_listing::list_in_with;
 /// The removal one directory of a pass goes through,
 /// which the control of a directory whose change time did not move calls directly.
-use crate::discarded_prune_removal::{
+use crate::conflict::discarded_prune_removal::{
     Removal,
     remove_entry,
 };
 /// The folder of saved copies,
 /// opened once without following a link.
-use crate::discarded_store::Store;
-use crate::iso_time::format_iso_milliseconds;
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::conflict::discarded_store::Store;
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::foundation::iso_time::format_iso_milliseconds;
 /// `MetadataExt` reads an entry's device,
 /// inode and change time as the system reports them.
 use std::os::unix::fs::MetadataExt;

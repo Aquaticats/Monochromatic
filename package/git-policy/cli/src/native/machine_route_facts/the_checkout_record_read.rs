@@ -30,7 +30,7 @@ use super::the_route_places::TheRoutePlaces;
 /// The record's five facts,
 /// the three states one read of its path answers,
 /// and the path and checkout the line prints.
-use crate::doctor_zfs_route::checkout_record_checks::{
+use crate::health::doctor_zfs_route::checkout_record_checks::{
     CheckoutRecordFacts,
     TheRecordAtThePath,
 };

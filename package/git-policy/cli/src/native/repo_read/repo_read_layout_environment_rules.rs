@@ -17,7 +17,7 @@
 //! function effectiveEnvironment(overlay: [string, string][]): [string, string][];
 //! ```
 
-use crate::child_environment::{
+use crate::invocation::child_environment::{
     COUNT_VARIABLE,
     environment_value,
     parse_config_count,

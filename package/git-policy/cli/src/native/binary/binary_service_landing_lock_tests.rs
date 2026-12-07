@@ -78,7 +78,7 @@ pub(super) fn service_with_arguments(
     let runtime: PathBuf = runtime_for(name);
     let git_dir: PathBuf = fixture.root.join("repo/.git");
     let socket: PathBuf =
-        git_policy_cli::service_instance::socket_for(runtime.as_path(), git_dir.as_path());
+        git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir.as_path());
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let child: Child = spawn_owned(
         super::support::service_command()
@@ -94,7 +94,7 @@ pub(super) fn service_with_arguments(
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 super::support::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -419,24 +419,24 @@ impl std::io::Write for SignalOnNotice {
 ///  the control of the client's side.
 #[test]
 fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_hold() {
-    use git_policy_cli::service_client::{
+    use git_policy_cli::service::service_client::{
         Activation,
         ClientConfig,
         Submitted,
         submit,
     };
-    use git_policy_cli::service_protocol::{
+    use git_policy_cli::service::service_protocol::{
         ALLOWED_MODES,
         Change,
         CommitRequest,
     };
-    use git_policy_cli::service_server::Bind;
+    use git_policy_cli::service::service_server::Bind;
     let fixture: Fixture = fixture("landing-lock-heartbeat");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("ll-beat-{}", std::process::id());
     let _service: Held = service_for(&fixture, name.as_str(), QUIET_NOTICE_SECONDS);
     let git_dir: PathBuf = fixture.root.join("repo/.git");
-    let socket: PathBuf = git_policy_cli::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
         runtime_for(name.as_str()).as_path(),
         git_dir.as_path(),
     );
@@ -451,7 +451,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         repository: repo.clone(),
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(&fixture, &repo, &["rev-parse", "HEAD"]).trim().to_string(),
         changes: vec![Change { path: PathBuf::from("a.txt"), mode: ALLOWED_MODES[0], blob: Some(blob) }],
         message: String::from("mine\n"),
@@ -476,10 +476,10 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         heartbeat_silence: CLIENT_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
     let (told, hearing) = std::sync::mpsc::channel::<()>();

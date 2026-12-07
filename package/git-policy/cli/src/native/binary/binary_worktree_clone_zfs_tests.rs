@@ -52,8 +52,8 @@ use super::worktree_snapshot::{
     tracked,
     tracked_content,
 };
-use git_policy_cli::fs_kind::filesystem_kind;
-use git_policy_cli::fs_mount_options::read_mount_facts;
+use git_policy_cli::subvolume::fs_kind::filesystem_kind;
+use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;
 use std::ffi::OsStr;
 use std::os::unix::io::AsRawFd;
 use std::path::{
@@ -296,7 +296,7 @@ fn a_same_dataset_add_is_served_by_clones_that_share_blocks() {
     }
     assert_eq!(
         filesystem_kind(fixture.root.as_path()),
-        Ok(git_policy_cli::fs_kind::FilesystemKind::Zfs)
+        Ok(git_policy_cli::subvolume::fs_kind::FilesystemKind::Zfs)
     );
     let repo: PathBuf = ordinary_repository(&fixture);
     let source_dataset: String = dataset_of(repo.as_path());
@@ -564,7 +564,7 @@ fn same_dataset_reflink_bytes(
         .open(destination_path.as_path())
         .expect("the reflink's destination");
     let before: BlockCloneCounters = counters(fixture);
-    git_policy_cli::fs_clone_exchange::clone_file(
+    git_policy_cli::subvolume::fs_clone_exchange::clone_file(
         &source,
         &destination,
         destination_path.as_path(),

@@ -1,7 +1,7 @@
 //! Controls for the shadow `config` file and the copied repository format.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -212,7 +212,7 @@ fn the_snapshot_format_equals_the_file_format() {
     ] {
         std::fs::write(common.join("config"), text).expect("config");
         let snapshot: ConfigSnapshot =
-            crate::config_snapshot::read_config_snapshot(&context, repo.as_path())
+            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
                 .expect("snapshot");
         let from_snapshot: RepositoryFormat =
             repository_format_from_snapshot(&snapshot).expect("no includes");
@@ -231,7 +231,7 @@ fn entries_from_other_scopes_do_not_enter_the_snapshot_format() {
     let common: PathBuf = repo.join(".git");
     let global: PathBuf = root.join("global");
     std::fs::write(global.as_path(), "[extensions]\n\tfromglobal = yes\n").expect("global config");
-    let mut overlay = crate::test_support::isolated_overlay();
+    let mut overlay = crate::testing::test_support::isolated_overlay();
     overlay.retain(|(name, _value)| {
         return name != "GIT_CONFIG_GLOBAL";
     });
@@ -256,7 +256,8 @@ fn entries_from_other_scopes_do_not_enter_the_snapshot_format() {
         ..git_context()
     };
     let snapshot: ConfigSnapshot =
-        crate::config_snapshot::read_config_snapshot(&context, repo.as_path()).expect("snapshot");
+        crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
+            .expect("snapshot");
     assert!(snapshot.entries().iter().any(|entry| {
         return entry.key == "extensions.fromglobal";
     }));
@@ -292,7 +293,7 @@ fn includes_and_global_options_leave_the_format_to_git() {
         )
         .expect("config");
         let snapshot: ConfigSnapshot =
-            crate::config_snapshot::read_config_snapshot(&context, repo.as_path())
+            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
                 .expect("snapshot");
         assert!(
             repository_format_from_snapshot(&snapshot).is_none(),
@@ -312,7 +313,8 @@ fn includes_and_global_options_leave_the_format_to_git() {
         ..git_context()
     };
     let snapshot: ConfigSnapshot =
-        crate::config_snapshot::read_config_snapshot(&optioned, repo.as_path()).expect("snapshot");
+        crate::config::config_snapshot::read_config_snapshot(&optioned, repo.as_path())
+            .expect("snapshot");
     assert!(repository_format_from_snapshot(&snapshot).is_none());
     remove(root.as_path());
 }

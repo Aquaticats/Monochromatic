@@ -5,20 +5,21 @@
 //!  and that creating it leaves the real refs and index unchanged.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::path_bytes::path_bytes_of;
-use crate::shadow_git::shadow_request;
-use crate::shadow_init_attempts::{
+use crate::policy::path_bytes::path_bytes_of;
+use crate::shadow::shadow_git::shadow_request;
+use crate::shadow::shadow_init_attempts::{
     clear_the_planted_cut,
     cut_the_first_init_attempt_at,
     init_attempts,
     note_init_attempt,
     reset_init_attempts,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -26,13 +27,12 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitOutput,
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 
 /// Captures the invocation of a repository's working directory,
@@ -564,7 +564,7 @@ fn the_repository_format_comes_from_the_snapshot_unless_the_configuration_includ
     let root: PathBuf = fixture("shadow-create-format-source");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let trace: PathBuf = root.join("trace2.txt");
-    let mut overlay = crate::test_support::isolated_overlay();
+    let mut overlay = crate::testing::test_support::isolated_overlay();
     overlay.push((
         std::ffi::OsString::from("GIT_TRACE2_PERF"),
         trace.clone().into_os_string(),
@@ -681,7 +681,7 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
     );
     let capture: InvocationCapture = capture_of(reftable.as_path());
     assert_eq!(capture.layout.ref_format, RefFormat::Reftable);
-    let (mut context, log) = crate::recording_git::recording_context(root.as_path());
+    let (mut context, log) = crate::testing::recording_git::recording_context(root.as_path());
     // The shadow's ref writes hand their paths on standard input, which a request makes in the common directory.
     context.common_dir = Some(reftable.join(".git"));
     let transaction: PathBuf = root.join("transaction-init-no-quiet");
@@ -694,7 +694,7 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
         transaction.as_path(),
     )
     .expect("shadow");
-    let inits: Vec<String> = crate::recording_git::recorded_starts(log.as_path())
+    let inits: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
         .into_iter()
         .filter(|start| {
             return start.starts_with("init ");
@@ -706,7 +706,7 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
         "the shadow is made by one start of init: {inits:?}"
     );
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -784,11 +784,11 @@ fn reftable_with_hanging_init(
     );
     let capture: InvocationCapture = capture_of(reftable.as_path());
     let shim: PathBuf = root.join("hanging-init-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do last=\"$argument\"; if [ \"$argument\" = init ]; then is_init=1; fi; done\nif [ -n \"$is_init\" ]; then\n  if [ \"${variable}\" -le {hang} ]; then mkdir -p \"$last\"; : > \"$last/PARTIAL\"; exec sleep 600; fi\n  if [ \"${variable}\" -gt {hang} ]; then sleep {second_start_seconds}; fi\nfi\nexec /usr/bin/git \"$@\"\n",
-            variable = crate::shadow_init_attempts::INIT_ATTEMPT_VARIABLE,
+            variable = crate::shadow::shadow_init_attempts::INIT_ATTEMPT_VARIABLE,
             second_start_seconds = THE_START_MADE_AGAIN_TAKES.as_secs_f64(),
         )
         .as_bytes(),
@@ -877,7 +877,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
     // Every start of this control hangs, so each attempt is waited for this ceiling and no shorter.
     let ceiling: std::time::Duration = std::time::Duration::from_millis(500);
     reset_init_attempts();
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(ceiling));
     });
     let began: std::time::Instant = std::time::Instant::now();
@@ -889,7 +889,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
         transaction.as_path(),
     );
     let waited: std::time::Duration = began.elapsed();
-    crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     let failure: GitFailure = made.expect_err("every start was cut");
@@ -900,8 +900,10 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
         "an attempt ended before its ceiling, which a cut of this control's plant cannot do: {waited:?}"
     );
     assert!(waited < std::time::Duration::from_secs(60), "{waited:?}");
-    let shadow: PathBuf =
-        crate::shadow_git::shadow_repository_path(reftable.join(".git").as_path(), TRANSACTION);
+    let shadow: PathBuf = crate::shadow::shadow_git::shadow_repository_path(
+        reftable.join(".git").as_path(),
+        TRANSACTION,
+    );
     assert!(!shadow.exists(), "the partial directory is discarded");
     remove(root.as_path());
 }
@@ -973,7 +975,8 @@ fn a_ref_name_that_is_not_text_does_not_stop_the_shadow() {
     let root: PathBuf = fixture("shadow-create-non-utf8-ref");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let tag: std::ffi::OsString = crate::path_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
+    let tag: std::ffi::OsString =
+        crate::policy::path_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
     git(
         repo.as_path(),
         &[
@@ -1040,13 +1043,15 @@ fn a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared() {
     cut_the_first_init_attempt_at(THE_FIRST_START_IS_CUT_AT);
     note_init_attempt(&mut request, 1);
     assert_eq!(
-        crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(std::cell::Cell::get),
+        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+            .with(std::cell::Cell::get),
         Some(THE_FIRST_START_IS_CUT_AT),
         "the plant is in force during the attempt it plants"
     );
     clear_the_planted_cut();
     assert_eq!(
-        crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(std::cell::Cell::get),
+        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+            .with(std::cell::Cell::get),
         None,
         "the thread's ceiling is given back, so no creation after this one inherits it"
     );
@@ -1054,7 +1059,8 @@ fn a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared() {
     // so a first attempt made now is not cut either.
     note_init_attempt(&mut request, 1);
     assert_eq!(
-        crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(std::cell::Cell::get),
+        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+            .with(std::cell::Cell::get),
         None,
         "the plant is forgotten once it is cleared, so no first attempt after it is cut"
     );

@@ -16,9 +16,9 @@
 //! function attributeBytes(file, before, room) { /* read in chunks and charge each one */ }
 //! ```
 
-use crate::worktree_clean_content::ContentJudge;
-use crate::worktree_clean_content::same_state;
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_clean_content::ContentJudge;
+use crate::worktree::worktree_clean_content::same_state;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::os::unix::fs::MetadataExt;
 
 /// The bytes one attribute read asks for at most.

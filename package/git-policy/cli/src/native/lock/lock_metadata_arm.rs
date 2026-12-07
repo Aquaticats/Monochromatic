@@ -24,7 +24,7 @@
 /// `LockMetadata` is what a removal compares:
 /// a device,
 /// an inode and a change time in whole milliseconds.
-use crate::index_lock_evidence::LockMetadata;
+use crate::lock::index_lock_evidence::LockMetadata;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

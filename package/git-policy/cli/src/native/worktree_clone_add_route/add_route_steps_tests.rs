@@ -3,7 +3,7 @@
 //!  and the stop switch's steps are named in the add's order.
 
 use super::StepRefusal;
-use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_add_route::add_route_plan::STOP_STEPS;
 
 #[test]

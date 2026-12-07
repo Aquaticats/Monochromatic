@@ -22,15 +22,15 @@
 //! const rows = new LiveMountedDatasets().mountedDatasets(); // MountedDatasetInstance[]
 //! ```
 
-use crate::fs_mount_options::{
+use crate::foundation::plain_file::{
+    MOUNT_TABLE_LIMIT,
+    read_plain_file,
+};
+use crate::subvolume::fs_mount_options::{
     MOUNTINFO_PATH,
     MountFacts,
     parse_mount_table,
     read_mount_facts,
-};
-use crate::plain_file::{
-    MOUNT_TABLE_LIMIT,
-    read_plain_file,
 };
 use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
 use std::path::{

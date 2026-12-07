@@ -18,16 +18,16 @@
 //! const reapWithin = (child, budgetMs) => Promise<boolean>; // false: a background task reaps it later
 //! ```
 
+/// Import the runtime entry the late reaper of a stopped leader runs on.
+use crate::foundation::lazy_runtime::spawn_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use crate::child_awaited_through_a_pidfd::{
+use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-/// Import the runtime entry the late reaper of a stopped leader runs on.
-use crate::lazy_runtime::spawn_on_runtime;
 /// Import the captured output a stopped leader's reaper is handed.
-use crate::output_capture::Capture;
+use crate::process::output_capture::Capture;
 /// Import the owned filesystem path a control's seam is named by.
 #[cfg(test)]
 use std::path::PathBuf;
@@ -53,7 +53,7 @@ pub(super) async fn reap_within_stop_grace(
 ) -> bool {
     return reap_within(
         leader,
-        crate::child_watch_clock_marks_and_stopping::STOP_GRACE,
+        crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
     )
     .await;
 }

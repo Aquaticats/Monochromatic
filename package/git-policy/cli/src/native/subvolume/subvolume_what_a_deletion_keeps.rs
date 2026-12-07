@@ -28,9 +28,9 @@
 //! for (const line of whatWasKept(folder, kept)) say(line);
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_preflight::Refusal;
-use crate::subvolume_tree_proof::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_preflight::Refusal;
+use crate::subvolume::subvolume_tree_proof::{
     is_bookkeeping_of_this_program,
     proved_to_stand,
     same_bytes,

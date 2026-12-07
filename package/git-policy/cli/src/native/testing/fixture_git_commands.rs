@@ -172,7 +172,7 @@ pub(crate) use query_ending::{
 ///  The two paths of a fixture that run real Git:
 /// one that answers and one that requires success.
 /// Why:
-///  `crate::test_support` re-exports these names,
+///  `crate::testing::test_support` re-exports these names,
 /// which many controls call.
 pub(crate) use with_no_account_setting::{
     git,

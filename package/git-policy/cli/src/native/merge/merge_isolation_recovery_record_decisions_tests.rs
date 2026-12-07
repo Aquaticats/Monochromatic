@@ -31,23 +31,23 @@ use super::readings::{
     snapshot,
     the_action_for,
 };
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     intent_path,
     parse_merge_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
 };
-use crate::transaction_owner::{
+use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
 };
 use std::path::PathBuf;
 
-use crate::merge_isolation_recovery_records::merge_intents_to_recover;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::merge_intents_to_recover;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// A merge killed before it touched anything is discarded,
 /// and the checkout is as it was.
 #[test]
@@ -598,7 +598,8 @@ fn the_recovery_checks_files_out_without_quiet() {
         dead_owner("88888888-0000-4000-8000-000000000008"),
         Some("refs/heads/main"),
     );
-    let (mut recording, log) = crate::recording_git::recording_context(world.parent.as_path());
+    let (mut recording, log) =
+        crate::testing::recording_git::recording_context(world.parent.as_path());
     // The checkout and the index update hand their paths on standard input, which a request makes in the common directory.
     recording.common_dir = Some(world.git_dir.clone());
     let recording_place: RecoveryPlace = RecoveryPlace {
@@ -611,7 +612,7 @@ fn the_recovery_checks_files_out_without_quiet() {
         recover_interrupted_merges(&recording_place, world.git_dir.as_path(), &mut Vec::new())
             .expect("recovery");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);
-    let checkouts: Vec<String> = crate::recording_git::recorded_starts(log.as_path())
+    let checkouts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
         .into_iter()
         .filter(|start| {
             return start.contains("checkout-index");
@@ -623,7 +624,7 @@ fn the_recovery_checks_files_out_without_quiet() {
         "one start checks the files out: {checkouts:?}"
     );
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );

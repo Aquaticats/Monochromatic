@@ -23,23 +23,23 @@
 //! const answer: StepAnswer = answering(git, request);
 //! ```
 
-use crate::child_watch::{
+use crate::landing::landing_state_carried_by_its_task::{
+    LandingState,
+    on_the_landing_state,
+};
+use crate::push::child_watch::{
     is_ceiling,
     is_ended_by_stop,
     is_not_known,
 };
-use crate::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 
 /// Keeps the sentence of a step that was ended at its ceiling,
 /// for the landing that answers it.

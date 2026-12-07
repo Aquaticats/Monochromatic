@@ -16,7 +16,7 @@
 //! // git status --porcelain=v1 --untracked-files=no  => dirty when it prints anything
 //! ```
 
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::ffi::{
     OsStr,
     OsString,

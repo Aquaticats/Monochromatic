@@ -14,7 +14,7 @@
 //! const plain = pathIsPlain(path, mode); // false: leave the reset to Git
 //! ```
 
-use crate::index_byte_search::is_slash;
+use crate::index::index_byte_search::is_slash;
 
 /// The mode of a symbolic link.
 const MODE_LINK: u32 = 0o120_000;

@@ -15,12 +15,12 @@
 //! const plan = planRuntime(host, limits); // { kind: 'current' } | { kind: 'multi', workers, blockingThreads }
 //! ```
 
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::runtime_limits::RuntimeLimits;
+use crate::foundation::runtime_limits::RuntimeLimits;
 
 /// The stack of every worker and blocking-pool thread,
 /// set explicitly on the builder so the figure below does not depend on

@@ -12,7 +12,7 @@ use super::{
     of_paths,
     without_repository_selection,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{
     Path,

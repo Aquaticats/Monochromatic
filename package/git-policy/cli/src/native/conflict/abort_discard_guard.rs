@@ -34,21 +34,21 @@
 //! // 'left-to-git' | 'allowed' | { kind: 'refused', text }
 //! ```
 
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_facts_abort_discard::AbortDiscard;
-use crate::rule_abort_messages::{
+use crate::command::rule_abort_messages::{
     discard_refusal_text,
     ignored_file_refusal_text,
     unreadable_refusal_text,
     untracked_file_text,
 };
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     ended_operation,
 };
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::rule_linked_worktree_messages::ignored_file_message;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree_messages::ignored_file_message;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
 
 /// What the policy does with an abort or a skip.
 ///  An `enum` is a closed set of named alternatives.

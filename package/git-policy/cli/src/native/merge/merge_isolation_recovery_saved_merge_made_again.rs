@@ -24,38 +24,38 @@
 //! const action: MergeRecoveryAction | undefined = await theSavedMergeMadeAgain({ place, root, record, intent, head, out });
 //! ```
 
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The paths the merge changes and how the worktree stands at each.
-use crate::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_changes::Change;
 /// The intent record,
 /// and the ref the person typed as the record keeps it.
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The merging of the second merge's record and both of its refs once that merge landed.
-use crate::merge_isolation_recovery_carry::drop_the_records_refs_then_the_record_or_say;
+use crate::merge::merge_isolation_recovery_carry::drop_the_records_refs_then_the_record_or_say;
 /// Which of a dropped record's refs go with it.
-use crate::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// The install of the merge's index entries and files,
 /// and the branch move after them.
-use crate::merge_isolation_recovery_complete::complete_awaiting;
+use crate::merge::merge_isolation_recovery_complete::complete_awaiting;
 /// The line that says the saved merge was made again,
 /// and the line a merge waits behind an index lock with.
-use crate::merge_isolation_recovery_notice::{
+use crate::merge::merge_isolation_recovery_notice::{
     saved_merge_waits_for_the_index_lock,
     the_saved_merge_made_again,
 };
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The reads this decision rests on:
 /// the commit a ref names,
 /// and whether one commit is behind another.
-use crate::merge_isolation_recovery_reads::{
+use crate::merge::merge_isolation_recovery_reads::{
     is_ancestor_awaiting,
     resolve_commit_awaiting,
 };
 /// What recovery did for one record,
 /// the refusal that carries whether the merge began,
 /// and what came of writing the index entries and the files.
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     Installed,
     MergeRecoveryAction,
@@ -65,22 +65,22 @@ use crate::merge_isolation_recovery_record::{
 /// the paths of a merge,
 /// the index's standing at each of them,
 /// and the judgement of each in the worktree.
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     index_standings_awaiting,
     judge_changes_awaiting,
     merge_changes_awaiting,
 };
 /// What one changed path's standing is,
 /// so a path holding the person's own bytes is recognised.
-use crate::merge_isolation_the_merges_paths_judged::{
+use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
 /// The request one Git command of this decision is written as.
-use crate::transaction_git::GitRequest;
+use crate::transaction::transaction_git::GitRequest;
 /// The awaited start of a Git command,
 /// which is the only face a task of the runtime can use.
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Owned operating-system text,
 /// which a Git command's arguments are.
 use std::ffi::OsString;
@@ -686,7 +686,7 @@ async fn the_merge_tree_awaiting(
     // ```ts
     // const [tree, conflicts] = conflictsOfMergeTree(found.stdout);
     // ```
-    let (tree, conflicts) = crate::merge_second_pass::conflicts_of_merge_tree(&found.stdout);
+    let (tree, conflicts) = crate::merge::merge_second_pass::conflicts_of_merge_tree(&found.stdout);
     // What: nothing when the command named no tree or named conflicted paths.
     // Why:  both are the merge this decision does not make.
     //

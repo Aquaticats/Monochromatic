@@ -21,12 +21,12 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_config_list::{
+use crate::repo_read::repo_read_config_list::{
     ListedEntry,
     list_config,
     listing_bytes,
 };
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Context,
     Parsed,

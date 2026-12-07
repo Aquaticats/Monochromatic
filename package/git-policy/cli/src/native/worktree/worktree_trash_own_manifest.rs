@@ -29,7 +29,8 @@
 //! const leaving = itsOwnManifest({ trash, name });      // { manifest, file } when the emptying may remove it
 //! ```
 
-use crate::fs_beneath::{
+use crate::foundation::plain_file::write_plain_file;
+use crate::subvolume::fs_beneath::{
     handle_path,
     identity_of,
     open_directory_at,
@@ -37,13 +38,12 @@ use crate::fs_beneath::{
     open_root,
     plain_components,
 };
-use crate::plain_file::write_plain_file;
-use crate::the_names_and_the_manifest_of_the_trash::{
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     MANIFEST_FILE_NAME,
     OwnManifest,
     TRASH_PARENT,
 };
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -156,7 +156,7 @@ pub fn its_own(
     if !file.metadata().ok()?.file_type().is_file() {
         return None;
     }
-    let carrier: crate::fs_beneath::ObjectId = identity_of(&file).ok()?;
+    let carrier: crate::subvolume::fs_beneath::ObjectId = identity_of(&file).ok()?;
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(
         &mut std::io::Read::take(&file, MANIFEST_LIMIT + 1),

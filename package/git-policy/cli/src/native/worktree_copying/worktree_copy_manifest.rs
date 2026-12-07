@@ -15,10 +15,10 @@
 //! await applyEntryModes({ root: stageRoot, entries });
 //! ```
 
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_error::raw_failure_of;
-use crate::worktree_copy_other_file_systems::{
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_error::raw_failure_of;
+use crate::worktree_copying::worktree_copy_other_file_systems::{
     FileSystemReads,
     ThisMachinesFileSystems,
     Verdict,
@@ -26,13 +26,13 @@ use crate::worktree_copy_other_file_systems::{
     device_of_entry,
     leaves_out_another_file_system,
 };
-use crate::worktree_copy_prune::Prune;
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_selection::{
     by_repository_path_order,
     filesystem_path,
     join_repository_path,
 };
-use crate::worktree_copy_vanished_entry::{
+use crate::worktree_copying::worktree_copy_vanished_entry::{
     lstat_or_absent,
     names_or_absent,
 };

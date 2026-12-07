@@ -108,8 +108,8 @@
 //! const answer = board.withdrawEarly(id);                                      // a connection thread
 //! ```
 
-use crate::private_storage::write_private_file_unsynced;
-use crate::service_busy_answers_and_name_checks::{
+use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::service::service_busy_answers_and_name_checks::{
     CANCELLED_EXTENSION,
     Decision,
     Naming,
@@ -119,11 +119,11 @@ use crate::service_busy_answers_and_name_checks::{
     modified_and_path,
     withdrawal_token,
 };
-pub use crate::service_busy_answers_and_name_checks::{
+pub use crate::service::service_busy_answers_and_name_checks::{
     EarlyAnswer,
     GroupAdmission,
 };
-use crate::service_journal::{
+use crate::service::service_journal::{
     DONE_EXTENSION,
     DONE_RETAINED,
     OPEN_EXTENSION,
@@ -196,7 +196,8 @@ pub struct LandingBoard {
 /// const recordText = (path) => { try { return readFileSync(openRegularFile(path), 'utf8'); } catch { return undefined; } };
 /// ```
 pub(crate) fn record_text(path: &std::path::Path) -> Option<String> {
-    let mut file: std::fs::File = crate::private_storage::open_regular_file(path).ok()?;
+    let mut file: std::fs::File =
+        crate::foundation::private_storage::open_regular_file(path).ok()?;
     let mut text: String = String::new();
     std::io::Read::read_to_string(&mut file, &mut text).ok()?;
     return Some(text);

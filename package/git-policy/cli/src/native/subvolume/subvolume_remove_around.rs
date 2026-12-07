@@ -38,7 +38,7 @@ use super::subvolume_remove_walk::{
     refused_as_not_empty,
     what_is_there_now,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     device_of,
     handle_directory_at,
     handle_path,
@@ -288,7 +288,7 @@ pub fn empty_directory_around(
         // name in the moment between cannot be the object whose mode changes.
         let _opened_to_its_owner = widen_through_a_handle(&handle);
         #[cfg(test)]
-        crate::subvolume_remove_listing_test_support::after_check(path.as_path());
+        crate::subvolume::subvolume_remove_listing_test_support::after_check(path.as_path());
         // The directory is opened for reading, and the name is proved to lead to the object that was checked: the kernel
         // resolves the name a second time here, so what it returns is compared with the handle before anything of it is
         // read, widened or removed.
@@ -325,7 +325,9 @@ pub fn empty_directory_around(
             mode,
         });
         #[cfg(test)]
-        crate::subvolume_remove_listing_test_support::after_listing(just_listed.as_path());
+        crate::subvolume::subvolume_remove_listing_test_support::after_listing(
+            just_listed.as_path(),
+        );
     }
     return Ok(());
 }

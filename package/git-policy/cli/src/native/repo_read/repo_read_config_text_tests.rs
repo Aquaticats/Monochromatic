@@ -5,7 +5,7 @@
 //! the reader declines.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_output,
     remove,

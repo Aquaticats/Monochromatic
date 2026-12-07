@@ -11,9 +11,9 @@
 //! ```ts `${shown} holds less than ${source} ignores:
 //! the ignored-state copy ended before it finished (${reason}).` ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_unfilled_record_words::Ended;
-use crate::worktree_copy_unfilled_record_words::UnfilledCopy;
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::Ended;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
@@ -50,7 +50,9 @@ pub(crate) fn unfilled_notice(
     let shown: String = quote(worktree.to_string_lossy().as_ref());
     let source: String = quote(copy.source.to_string_lossy().as_ref());
     let commands_destination: String =
-        crate::shell_quote::operand_after_the_end_of_options(worktree.as_os_str().as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(
+            worktree.as_os_str().as_bytes(),
+        );
     let head: String = format!(
         "monochromatic-git-policy-cli: {shown} holds less than {source} ignores: the ignored-state copy ended before it finished ({}). Nothing in that worktree was changed by this command, and the files it did not receive are still in {source}.",
         copy.reason

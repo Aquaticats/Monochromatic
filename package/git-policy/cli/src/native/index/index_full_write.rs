@@ -24,17 +24,17 @@
 //! const bytes = writeFullIndex(index, (data) => sha1(data), { kind: 'hashed' }); // undefined: a name or size outside what the format holds
 //! ```
 
-use crate::index_byte_search::common_prefix_length;
-use crate::index_fsmonitor::write_fsmonitor;
-use crate::index_full::{
+use crate::index::index_byte_search::common_prefix_length;
+use crate::index::index_fsmonitor::write_fsmonitor;
+use crate::index::index_full::{
     EXTENDED,
     FullEntry,
     FullIndex,
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::index_stat::encode_varint;
-use crate::index_untracked_io::write_untracked;
+use crate::index::index_stat::encode_varint;
+use crate::index::index_untracked_io::write_untracked;
 
 /// What:
 ///  What the file ends with,
@@ -69,8 +69,10 @@ const NAME_MASK: usize = 0x0fff;
 /// ```ts
 /// const checksumOf = (format: ObjectFormat) => (data: Uint8Array) => nameLength(format) === 20 ? sha1Bytes(data) : sha256Bytes(data);
 /// ```
-pub fn checksum_of(format: crate::repo_read_layout::ObjectFormat) -> fn(&[u8]) -> Vec<u8> {
-    if crate::repo_read_object::name_length(format) == 20 {
+pub fn checksum_of(
+    format: crate::repo_read::repo_read_layout::ObjectFormat
+) -> fn(&[u8]) -> Vec<u8> {
+    if crate::repo_read::repo_read_object::name_length(format) == 20 {
         return sha1_bytes;
     }
     return sha256_bytes;
@@ -79,13 +81,13 @@ pub fn checksum_of(format: crate::repo_read_layout::ObjectFormat) -> fn(&[u8]) -
 /// The SHA-1 of one whole index file's bytes,
 /// which is a SHA-1 repository's trailer.
 fn sha1_bytes(bytes: &[u8]) -> Vec<u8> {
-    return crate::subvolume_sha::sha1(bytes).to_vec();
+    return crate::subvolume::subvolume_sha::sha1(bytes).to_vec();
 }
 
 /// The SHA-256 of one whole index file's bytes,
 /// which is a SHA-256 repository's trailer.
 fn sha256_bytes(bytes: &[u8]) -> Vec<u8> {
-    return crate::subvolume_sha::sha256(bytes).to_vec();
+    return crate::subvolume::subvolume_sha::sha256(bytes).to_vec();
 }
 
 /// Whether the entry has an extended flag Git keeps.

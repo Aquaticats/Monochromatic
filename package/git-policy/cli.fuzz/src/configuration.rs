@@ -15,20 +15,20 @@
 
 /// Import the schema under test,
 ///  its typed settings and the event renderer.
-use git_policy_cli::config_error::ConfigError;
-use git_policy_cli::config_parse::parse_config;
-use git_policy_cli::config_schema::{
+use git_policy_cli::config::config_error::ConfigError;
+use git_policy_cli::config::config_parse::parse_config;
+use git_policy_cli::config::config_schema::{
     CliGitConfig,
     MarkdownRule,
     PolicySetting,
     RulesFileEntry,
     markdown_rule_name,
 };
-use git_policy_cli::diagnostics::{
+use git_policy_cli::policy::diagnostics::{
     EngineFailureCode,
     render_engine_failure,
 };
-use git_policy_cli::policy_registry::{
+use git_policy_cli::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,

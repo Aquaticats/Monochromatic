@@ -31,7 +31,7 @@ use super::probe_walk_arm::{
     WalkFailure,
     errno_of_call,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_of,
     open_directory_at,

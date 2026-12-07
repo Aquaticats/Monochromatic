@@ -17,31 +17,31 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Tree removal and private files.
-use crate::private_storage::remove_tree;
+use crate::foundation::private_storage::remove_tree;
+/// Shadow commands.
+use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
 /// Exact reads and existence probes.
-use crate::recovery_files::{
+use crate::transaction::recovery_files::{
     path_present,
     read_optional,
     remove_file_if_present,
 };
-/// Shadow commands.
-use crate::shadow_git::shadow_request;
 /// Running real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
     run_git_checked,
 };
 /// The ref storage backend.
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 /// `BTreeMap` is a sorted map.
 use std::collections::BTreeMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -125,12 +125,14 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::transaction_git::GitOutput = run_git(context, &request).ok()?;
+    let output: crate::transaction::transaction_git::GitOutput = run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;
     }
     let text: &str = std::str::from_utf8(output.stdout.as_slice()).ok()?;
-    return Some(String::from(crate::js_text::trim_javascript(text)));
+    return Some(String::from(crate::foundation::js_text::trim_javascript(
+        text,
+    )));
 }
 
 /// What:
@@ -254,7 +256,7 @@ fn read_store_record(
         }
         Err(error) => return Err(io_failure("reading", path.as_path(), &error)),
     };
-    let Some(text) = crate::json_record::decode_fatal(bytes.as_slice()) else {
+    let Some(text) = crate::foundation::json_record::decode_fatal(bytes.as_slice()) else {
         return Err(RecoveryError(format!("{} is not UTF-8.", path.display())));
     };
     match serde_json::from_str::<serde_json::Value>(text) {

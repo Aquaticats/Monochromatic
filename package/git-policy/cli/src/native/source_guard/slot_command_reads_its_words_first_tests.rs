@@ -25,7 +25,7 @@
 use std::path::PathBuf;
 
 use super::blocking_code_off_the_runtime_tests::read_the_code_of;
-use crate::source_scan_tests::source_root;
+use crate::source_guard::source_scan_tests::source_root;
 
 /// The one release file whose order this check reads,
 /// relative to the source root.

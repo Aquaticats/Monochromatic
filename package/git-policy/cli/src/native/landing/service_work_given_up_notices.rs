@@ -18,11 +18,11 @@
 //! ```
 
 use super::service_work_kinds_and_a_wake::MAX_TRIES;
-use crate::push_failure_notice::record_push_skip;
-use crate::work_item::{
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
 };
+use crate::push::push_failure_notice::record_push_skip;
 use std::path::{
     Path,
     PathBuf,
@@ -52,13 +52,14 @@ fn tell_one_abandoned_relink(
     drain_git_dir: &Path,
     text: &str,
 ) -> bool {
-    let target: Option<PathBuf> = crate::package_repair_relink_notice::notice_target_of_a_worktree(
-        drain_git_dir,
-        item.repository.as_path(),
-        item.created.as_str(),
-    );
+    let target: Option<PathBuf> =
+        crate::repair::package_repair_relink_notice::notice_target_of_a_worktree(
+            drain_git_dir,
+            item.repository.as_path(),
+            item.created.as_str(),
+        );
     if let Some(worktree_git_dir) = target.as_ref() {
-        match crate::package_repair_relink_notice::record_notice(
+        match crate::repair::package_repair_relink_notice::record_notice(
             worktree_git_dir.as_path(),
             item.id().as_str(),
             text,
@@ -67,12 +68,12 @@ fn tell_one_abandoned_relink(
             Err(problem) => crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded in the worktree's own Git directory ({}), so it is recorded where the record was drained from instead: {problem}",
                 item.id(),
-                crate::service_timing::in_the_repository_at(item.repository.as_path()),
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path()),
                 worktree_git_dir.display()
             ),
         }
     }
-    match crate::package_repair_relink_notice::record_notice(
+    match crate::repair::package_repair_relink_notice::record_notice(
         drain_git_dir,
         item.id().as_str(),
         text,
@@ -82,7 +83,7 @@ fn tell_one_abandoned_relink(
             crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded for the person: {problem}",
                 item.id(),
-                crate::service_timing::in_the_repository_at(item.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             return false;
         }
@@ -127,7 +128,8 @@ pub(crate) fn tell_about_given_up(
         //  the words name what the last try failed with and the command that finishes the job, and the notice waits in that
         //  worktree's own Git directory for the next command there.
         if item.kind == WorkKind::Relink {
-            match crate::package_repair_relink_notice::notice_for_given_up(item, MAX_TRIES) {
+            match crate::repair::package_repair_relink_notice::notice_for_given_up(item, MAX_TRIES)
+            {
                 Some(text) => {
                     // The words replace any an earlier telling of this record left: a pass killed between them and the move
                     //  to `failed` is told again, and says the same thing because the reason is still kept
@@ -141,7 +143,9 @@ pub(crate) fn tell_about_given_up(
                     crate::service_error!(
                         "the abandoned relink of {} {} names no tool this release knows, so no notice names a command to run",
                         item.id(),
-                        crate::service_timing::in_the_repository_at(item.repository.as_path())
+                        crate::service::service_timing::in_the_repository_at(
+                            item.repository.as_path()
+                        )
                     );
                     told = false;
                 }
@@ -164,7 +168,7 @@ pub(crate) fn tell_about_given_up(
             crate::service_error!(
                 "the abandoned push of {} {} could not be recorded for the person: {problem}",
                 item.oid,
-                crate::service_timing::in_the_repository_at(item.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             told = false;
         }
@@ -187,7 +191,7 @@ pub(crate) fn tell_about_given_up(
 /// ```
 pub(crate) struct SkipNotice<'a>(pub(crate) &'a Path);
 
-impl crate::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
+impl crate::landing::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
     fn tell(
         &self,
         given_up: &WorkItem,
@@ -219,13 +223,13 @@ impl crate::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
         given_up: &WorkItem,
     ) {
         if given_up.kind == WorkKind::Relink {
-            crate::package_repair_relink_failure::forget(
+            crate::repair::package_repair_relink_failure::forget(
                 given_up.git_dir.as_path(),
                 given_up.id().as_str(),
             );
         }
         if given_up.kind == WorkKind::Push {
-            crate::service_push_programs_held_in_memory::forget(
+            crate::service::service_push_programs_held_in_memory::forget(
                 given_up.git_dir.as_path(),
                 given_up.id().as_str(),
             );

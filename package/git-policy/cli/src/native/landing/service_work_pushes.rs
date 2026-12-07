@@ -26,22 +26,22 @@ use super::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::auto_push::AutoPushOutcome;
-use crate::auto_push_awaiting::push_once_awaiting;
-use crate::auto_push_single_flight::PushGit;
+use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_holding::{
+    BlockedVerdict,
+    blocked_verdicts,
+};
+use crate::push::auto_push::AutoPushOutcome;
+use crate::push::auto_push_awaiting::push_once_awaiting;
+use crate::push::auto_push_single_flight::PushGit;
 /// The proof that the address the push went to can never hold a repository,
 /// which ends the plan of that branch.
-use crate::push_address_that_cannot_be_a_remote::proved_awaiting;
-use crate::push_retry_failure::{
+use crate::push::push_address_that_cannot_be_a_remote::proved_awaiting;
+use crate::push::push_retry_failure::{
     final_failure,
     plain_words,
     retried_failure_record,
     unrecognised_rejection,
-};
-use crate::work_item::WorkItem;
-use crate::work_item_holding::{
-    BlockedVerdict,
-    blocked_verdicts,
 };
 use std::path::PathBuf;
 
@@ -49,7 +49,7 @@ pub(super) fn push(
     handlers: &GitHandlers,
     items: &[WorkItem],
 ) -> Verdict {
-    return match crate::lazy_runtime::run_on_runtime(handlers.push_awaiting(items)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(handlers.push_awaiting(items)) {
         Ok(verdict) => verdict,
         // The work did not happen, so the item is tried again rather than reported as a push that failed.
         Err(refusal) => Verdict::Retry(format!("the push could not run: {refusal}")),
@@ -70,15 +70,16 @@ pub(super) fn push_awaiting<'a>(
         // Why:  Those settings live only in the memory of the service that received them, so running the push through the
         //  manager's environment would speak a transport nobody asked for; nothing was sent, so the person is told why and
         //  given the command that pushes.
-        let held: Option<crate::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service_push_programs_held_in_memory::held(
+        let held: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
+            crate::service::service_push_programs_held_in_memory::held(
                 newest.git_dir.as_path(),
                 newest.id().as_str(),
             );
-        if let Some(gone) = crate::push_without_its_transport::gone(held.as_ref(), newest.transport)
+        if let Some(gone) =
+            crate::push::push_without_its_transport::gone(held.as_ref(), newest.transport)
         {
             return Verdict::Skipped(
-                crate::push_without_its_transport::words(&git, newest, gone).await,
+                crate::push::push_without_its_transport::words(&git, newest, gone).await,
             );
         }
         // The commit this push may send is fixed before the worktree's records are read. Every commit's record is written before its
@@ -103,8 +104,10 @@ pub(super) fn push_awaiting<'a>(
         let blocked: Vec<BlockedVerdict> = blocked_verdicts(work.as_path());
         // A commit whose own gate still runs is not decided either, and a push of the branch sends every commit up to the tip: the
         //  record is what keeps the tip where the gate has not answered yet (`work_item_holding.rs`).
-        let undecided: Vec<String> =
-            crate::work_item_holding::undecided_commits(work.as_path(), newest.branch_ref.as_str());
+        let undecided: Vec<String> = crate::landing::work_item_holding::undecided_commits(
+            work.as_path(),
+            newest.branch_ref.as_str(),
+        );
         let mut output: Vec<u8> = Vec::new();
         return match push_once_awaiting(
             &git,
@@ -130,7 +133,7 @@ pub(super) fn push_awaiting<'a>(
                 // A matching push can carry a sibling the remote refused while this branch arrived: the branch is done, and the
                 //  refused sibling is published nowhere, so the journal names it here and the record the next command shows carries
                 //  it to the person.
-                for line in crate::matching_push_delivered_the_recorded_branch::refused_lines(
+                for line in crate::push::matching_push_delivered_the_recorded_branch::refused_lines(
                     result.shown.as_str(),
                 ) {
                     crate::service_warn!(
@@ -193,7 +196,7 @@ pub(super) fn push_awaiting<'a>(
                             if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
                                 crate::service_warn!(
                                     "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
-                                    crate::service_timing::in_the_repository_at(
+                                    crate::service::service_timing::in_the_repository_at(
                                         newest.repository.as_path()
                                     )
                                 );

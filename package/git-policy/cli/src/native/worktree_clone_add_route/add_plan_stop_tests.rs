@@ -89,7 +89,7 @@ const THE_CANCEL_WORDS: &str = "cancel-worktree-removal";
 ///  a repository that never saw a removal has none,
 ///  and the removal's own writer makes it `0700` when it publishes the first plan.
 fn a_route(name: &str) -> RouteFacts {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
     return RouteFacts {

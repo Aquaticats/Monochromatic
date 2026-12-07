@@ -20,24 +20,24 @@
 //! await installLeaves({ stageRoot, destinationRoot, entries, leaves, created });
 //! ```
 
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     HostResources,
     sliced_workers,
 };
-use crate::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
-use crate::worktree_copy_compare::lstat_or_absent;
-use crate::worktree_copy_error::{
+use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::worktree_copying::worktree_copy_compare::lstat_or_absent;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copy_install_entry::{
+use crate::worktree_copying::worktree_copy_install_entry::{
     InstalledPath,
     capture_installed_path,
     create_selected_entry,
 };
-use crate::worktree_copy_manifest::WorktreeCopyEntry;
-use crate::worktree_copy_selection::filesystem_path;
-use crate::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
+use crate::worktree_copying::worktree_copy_manifest::WorktreeCopyEntry;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
 use std::path::{
     Path,
     PathBuf,
@@ -75,7 +75,7 @@ use std::sync::Arc;
 /// const PARALLEL_INSTALL_MIN_LEAVES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
 pub(crate) const PARALLEL_INSTALL_MIN_LEAVES: usize =
-    crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+    crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What:
 ///  Install one staged entry unless something is already at its destination.
@@ -205,7 +205,7 @@ pub(crate) fn install_leaves(
     leaves: &[usize],
     created: &mut Vec<InstalledPath>,
 ) -> Result<(), WorktreeCopyError> {
-    return match crate::lazy_runtime::run_on_runtime(install_leaves_awaiting(stage_root, destination_root, entries, leaves)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(install_leaves_awaiting(stage_root, destination_root, entries, leaves)) {
         Ok((made, stopped)) => {
             // Rollback must know every path that exists, including those created before a failure.
             created.extend(made);
@@ -267,7 +267,7 @@ async fn install_leaves_awaiting(
     for answer in run_all_side_by_side_on_the_runtime(states, install_a_slice_of).await {
         results.push(match answer {
             Ok(done) => done,
-            Err(crate::blocking_job::BlockingJobError::Panicked) => (
+            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => (
                 Vec::new(),
                 Some(failure_with_cause(
                     "monochromatic-git-policy-cli: an install worker panicked.",

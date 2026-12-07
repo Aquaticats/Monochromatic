@@ -181,7 +181,7 @@ pub fn a_plan_for(
 pub fn the_registrations_identity(fixture: &RemovalFixture) -> String {
     let opened: std::fs::File = std::fs::File::open(fixture.registration.as_path())
         .expect("the fixture's registration opens");
-    return crate::fs_beneath::identity_of(&opened)
+    return crate::subvolume::fs_beneath::identity_of(&opened)
         .expect("the registration's identity reads")
         .encode();
 }

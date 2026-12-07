@@ -10,7 +10,7 @@ use super::{
     FoundKind,
     walk_paths,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

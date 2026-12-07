@@ -19,7 +19,7 @@ use super::{
 // ```ts
 // import { KEPT_TAIL_BYTES } from './the-relayed-bytes';
 // ```
-use crate::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL_BYTES;
+use crate::invocation::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL_BYTES;
 // What: `ChildTest` is a request for this test binary running one named test, and `passed` is that request plus the check
 //       that exactly one test ran and passed.
 // Why:  A stream belongs to one process, so the answer below is read in a child whose own standard error this control
@@ -29,12 +29,12 @@ use crate::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL_BYTES;
 // ```ts
 // import { ChildTest, passed } from '../../child-test-process';
 // ```
-use crate::child_test_process::{
+use crate::invocation::forwarding::ChildOutcome;
+use crate::testing::child_test_process::{
     ChildTest,
     passed,
 };
-use crate::forwarding::ChildOutcome;
-use crate::test_process_owner::own_group_of_number;
+use crate::testing::test_process_owner::own_group_of_number;
 // What: `Stdio` is how one of a child's streams is connected, and `From<OwnedFd>` builds it from a terminal's slave.
 // Why:  One child gets a pseudo-terminal's slave as its standard error and the other keeps the plain pipe.
 use std::process::Stdio;
@@ -159,7 +159,8 @@ fn the_kept_tail_is_the_stream_s_end_and_no_more() {
 /// and what the child left is ended and waited for before the control returns.
 #[test]
 fn a_process_that_outlives_the_child_does_not_hold_the_relay() {
-    let root: std::path::PathBuf = crate::test_support::fixture("relay-ends-with-the-child");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("relay-ends-with-the-child");
     let group_file: std::path::PathBuf = root.join("group");
     // What: `$$` is the shell's own process number, which is also the number of the group it leads, and the job it puts
     //  in the background stays in that group.
@@ -278,7 +279,7 @@ fn end_the_group(group: libc::pid_t) {
             "the group {group} still holds a process {:?} after the child ended",
             began.elapsed()
         );
-        std::thread::sleep(crate::test_support::WAIT_LOOK_EVERY);
+        std::thread::sleep(crate::testing::test_support::WAIT_LOOK_EVERY);
     }
 }
 
@@ -374,7 +375,7 @@ fn the_shape_a_child_gets_is_the_standard_error_this_process_has() {
     // const [master, slave] = openATerminalPair();
     // ```
     let (master, slave): (std::os::fd::OwnedFd, std::os::fd::OwnedFd) =
-        crate::typed_network_command_relay::a_terminal_the_child_writes_its_error_stream_to::open_a_terminal_pair()
+        crate::invocation::typed_network_command_relay::a_terminal_the_child_writes_its_error_stream_to::open_a_terminal_pair()
             .expect("this control's own terminal opens");
     // What: `passed(..)` starts the child, waits for it with a deadline, and fails this control when its one test failed.
     // Why:   The child's own assertion is the answer, so nothing here can read it inverted.

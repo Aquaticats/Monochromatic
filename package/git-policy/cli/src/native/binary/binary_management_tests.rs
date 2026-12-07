@@ -55,7 +55,7 @@ fn stderr_text(observed: &Observed) -> String {
 /// which depends on the host the controls run on.
 fn before_filesystem_section(text: &str) -> &str {
     return text
-        .split(git_policy_cli::doctor_filesystem::SECTION_MARKER)
+        .split(git_policy_cli::health::doctor_filesystem::SECTION_MARKER)
         .next()
         .unwrap_or("");
 }
@@ -552,7 +552,7 @@ fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
     assert_eq!(stdout_text(&clean), "");
     assert_eq!(
         before_filesystem_section(stderr_text(&clean).as_str()),
-        git_policy_cli::doctor_fsmonitor::render_fsmonitor(&[]),
+        git_policy_cli::health::doctor_fsmonitor::render_fsmonitor(&[]),
         "only the fsmonitor line and the informational filesystem section may be on standard error"
     );
     super::support::executable(repo.join(".git/hooks/commit-msg").as_path(), b"#!/bin/sh\n");

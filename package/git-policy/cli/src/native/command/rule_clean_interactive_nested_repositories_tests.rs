@@ -21,15 +21,15 @@ use super::{
     ONE_FORCE,
     keep_nested_repositories_out_of_an_interactive_menu,
 };
-use crate::command_clean::UNREADABLE_CLEAN_DELETION;
-use crate::command_test_support::{
+use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
+use crate::command::command_test_support::{
     fixture,
     git,
     git_output,
     os_arguments,
     remove,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     scripted_facts,

@@ -6,27 +6,27 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::child_class::{
+use crate::process::output_capture::Capture;
+use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
-use crate::child_watch_one_shot_run::{
+use crate::push::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
 };
-use crate::child_watch_step_bounds_and_errors::StepBound;
-use crate::child_watch_step_bounds_and_errors::output_of;
-use crate::output_capture::Capture;
-use crate::test_support::{
+use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use crate::push::child_watch_step_bounds_and_errors::output_of;
+use crate::push::wait_progress::Cadence;
+use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::test_support::{
     ActionSink,
     SharedSink,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     reader_subject,
     watch_terms_of,
 };
-use crate::wait_ceilings::OBJECT_STEP_CEILING;
-use crate::wait_progress::Cadence;
 use std::io::Write;
 use std::os::fd::AsFd as _;
 use std::os::unix::process::ExitStatusExt;
@@ -79,7 +79,7 @@ fn terms(
         cadence: QUICK,
         notices: Box::new(sink.clone()),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
     };
 }
@@ -114,9 +114,9 @@ fn terms(
 /// const THE_WAIT_FOR_A_HELD_STREAM_OWES = BUILD_DEADLINE + OUTPUT_DRAIN_AFTER_EXIT + PROCESS_SCAN_CEILING; // 4 s
 /// const A_CONTROLS_WINDOW = THE_WAIT_FOR_A_HELD_STREAM_OWES * 2; // 8 s
 /// ```
-const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::lazy_runtime::BUILD_DEADLINE
-    .saturating_add(crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT)
-    .saturating_add(crate::process_use::PROCESS_SCAN_CEILING);
+const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::foundation::lazy_runtime::BUILD_DEADLINE
+    .saturating_add(crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT)
+    .saturating_add(crate::process::process_use::PROCESS_SCAN_CEILING);
 
 /// The window a control that times the wait for a step whose output is held open gives it:
 /// twice what the code owes,
@@ -131,7 +131,8 @@ const A_CONTROLS_WINDOW: Duration =
 /// so nothing here is signalled.
 const THE_HOLDERS_LIFE: Duration = Duration::from_secs(
     A_CONTROLS_WINDOW.as_secs()
-        + 2 * crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT.as_secs(),
+        + 2 * crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT
+            .as_secs(),
 );
 
 /// The sentence for a stopped wait names it,
@@ -240,7 +241,8 @@ impl Write for LineSignal {
 fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
     let sink: SharedSink = SharedSink::default();
     let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30")).expect("sleeper");
+        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
         child.id(),
@@ -278,7 +280,8 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
 fn a_wait_that_ends_inside_the_grace_prints_nothing() {
     let sink: SharedSink = SharedSink::default();
     let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30")).expect("sleeper");
+        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
         child.id(),
@@ -290,7 +293,7 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
         },
     );
@@ -321,7 +324,8 @@ fn a_wait_that_has_ended_is_announced_no_more() {
     let shared: SharedSink = SharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30")).expect("sleeper");
+        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
         child.id(),
@@ -333,7 +337,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
         },
     );
@@ -387,7 +391,8 @@ fn each_wait_is_announced_from_its_own_start() {
     let shared: SharedSink = SharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30")).expect("sleeper");
+        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
         child.id(),
@@ -399,7 +404,7 @@ fn each_wait_is_announced_from_its_own_start() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
         },
     );
@@ -428,14 +433,14 @@ fn each_wait_is_announced_from_its_own_start() {
 #[test]
 fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
     let shared: SharedSink = SharedSink::default();
-    let root: PathBuf = crate::test_support::fixture("child-watch-long");
+    let root: PathBuf = crate::testing::test_support::fixture("child-watch-long");
     let release: PathBuf = root.join("release");
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg(format!(
             "while [ ! -e \"$1\" ] && {}; do sleep 0.02; done; printf out; printf err >&2",
-            crate::test_support::while_test_lives(root.as_path())
+            crate::testing::test_support::while_test_lives(root.as_path())
         ))
         .arg("sh")
         .arg(&release)
@@ -452,7 +457,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             cadence: QUICK,
             notices: Box::new(counted),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
         },
         StepBound::EndAt(OBJECT_STEP_CEILING),
@@ -471,7 +476,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
         ),
         "{text}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A command that outlasts the bound is stopped and reported as a timeout that names it,
@@ -531,7 +536,7 @@ fn is_the_helper(
 /// so the observation does not depend on how fast the reaper is.
 fn helper_is_running(pid: i32) -> bool {
     return !matches!(
-        crate::process_identity::process_birth_identity(i64::from(pid)),
+        crate::process::process_identity::process_birth_identity(i64::from(pid)),
         Ok(None)
     );
 }
@@ -544,9 +549,10 @@ fn helper_is_running(pid: i32) -> bool {
 /// and this makes it deterministic.
 #[test]
 fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
-    let mut child: std::process::Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("30").stdin(Stdio::null()))
-            .expect("a process");
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("30").stdin(Stdio::null()),
+    )
+    .expect("a process");
     let pid: i32 = i32::try_from(child.id()).expect("a process ID");
     assert!(helper_is_running(pid), "a sleeping process runs");
     // SAFETY: `kill` takes two integers and touches no memory of this process.
@@ -580,7 +586,7 @@ fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
 ///  so the wait for the output outlasts the bound by as long as the helper lives.
 #[test]
 fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
-    let root: PathBuf = crate::test_support::fixture("child-watch-tree");
+    let root: PathBuf = crate::testing::test_support::fixture("child-watch-tree");
     let helper_file: PathBuf = root.join("helper-pid");
     let helper_seconds: u64 = 25;
     let sink: SharedSink = SharedSink::default();
@@ -632,7 +638,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         !helper_alive,
         "the helper the step started is still running after the step was stopped"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -648,15 +654,16 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_root_that_could_not_be_pinned_is_not_signalled() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a sleeper");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a sleeper");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     assert!(helper_is_running(pid), "the premise: the process runs");
     // The state of a stop whose read proved nothing about the root.
-    let delivered: crate::member_signalled_through_its_pidfd::Delivered =
-        crate::child_watch_clock_marks_and_stopping::send_to_the_root(
-            &crate::member_signalled_through_its_pidfd::Pinned::Unproven,
+    let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
+        crate::push::child_watch_clock_marks_and_stopping::send_to_the_root(
+            &crate::process::member_signalled_through_its_pidfd::Pinned::Unproven,
             pid,
             libc::SIGKILL,
         );
@@ -666,7 +673,7 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
     sleeper.wait().expect("the sleeper is collected");
     assert_eq!(
         delivered,
-        crate::member_signalled_through_its_pidfd::Delivered::Unproven,
+        crate::process::member_signalled_through_its_pidfd::Delivered::Unproven,
         "a signal nothing was pinned for is not taken"
     );
     assert!(
@@ -738,29 +745,34 @@ fn the_root_is_pinned_when_its_child_starts() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_root_pinned_at_its_start_never_follows_the_number() {
-    let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a child of this control");
+    let mut child: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a child of this control");
     let pid: u32 = child.id();
     let started: i32 = i32::try_from(pid).expect("a process number");
     // The pin is taken while this process's child is running and has not been reaped: the state of a watch at its start.
-    let pin: crate::child_watch_clock_marks_and_stopping::RootPin =
-        crate::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+    let pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
+        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
     assert!(
         matches!(
             pin,
-            crate::member_signalled_through_its_pidfd::Pinned::Held(_)
+            crate::process::member_signalled_through_its_pidfd::Pinned::Held(_)
         ),
         "the child that was just started was not pinned"
     );
     // The child ends and is reaped, so its number is free for another process; the pin still names the child that ended.
     child.kill().expect("the control ends its child");
     child.wait().expect("the child is collected");
-    let delivered: crate::member_signalled_through_its_pidfd::Delivered =
-        crate::child_watch_clock_marks_and_stopping::send_to_the_root(&pin, started, libc::SIGKILL);
+    let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
+        crate::push::child_watch_clock_marks_and_stopping::send_to_the_root(
+            &pin,
+            started,
+            libc::SIGKILL,
+        );
     assert_eq!(
         delivered,
-        crate::member_signalled_through_its_pidfd::Delivered::Gone,
+        crate::process::member_signalled_through_its_pidfd::Delivered::Gone,
         "the pin of a child that has ended signalled something"
     );
 }
@@ -781,7 +793,7 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
 ///  so a wait that outlasts the step shows.
 #[test]
 fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
-    let root: PathBuf = crate::test_support::fixture("child-watch-held-output");
+    let root: PathBuf = crate::testing::test_support::fixture("child-watch-held-output");
     let holder_file: PathBuf = root.join("holder-pid");
     let sink: SharedSink = SharedSink::default();
     let mut command: Command = Command::new("sh");
@@ -815,7 +827,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         unsafe { libc::kill(holder, libc::SIGKILL) };
     }
     assert!(
-        crate::step_output_read_whole_through_pipes::is_output_held_open(&failure),
+        crate::process::step_output_read_whole_through_pipes::is_output_held_open(&failure),
         "the wait names the program that held the output open: {failure}"
     );
     assert!(
@@ -835,11 +847,11 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::lazy_runtime::BUILD_DEADLINE,
-        crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process_use::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -899,9 +911,9 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::lazy_runtime::BUILD_DEADLINE,
-        crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process_use::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
 }
 
@@ -921,17 +933,17 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
 /// so a wait that outlasts the step shows.
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's watcher is refused with it
 /// (issue 6511).
 #[test]
 fn a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so",
         || {
-            let refused: crate::lazy_runtime::RefusalForTheControl =
-                crate::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
+                crate::foundation::lazy_runtime::a_control_refuses_every_task();
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sleep");
             command.arg("6").stdin(Stdio::null());
@@ -1129,14 +1141,14 @@ fn processes_of_this_control_group() -> (u64, Option<u64>) {
 /// the round that ran the gate read that line as the failure's cause and could not tell which limit refused
 ///  the thread (issue 6590).
 /// No limit did.
-/// The refusal is `crate::lazy_runtime::a_control_refuses_every_task`,
+/// The refusal is `crate::foundation::lazy_runtime::a_control_refuses_every_task`,
 /// the stand-in a control
 ///  arms for a system that cannot make another thread,
 /// and that gate's own suite container held 504 to 576 of its 1,024 processes
 ///  while the line was said.
 /// So a reader who meets the sentence in a log knows a control may have said it,
 /// while a release that a
-///  real limit refuses says the sentence `crate::scoped_start::refused_thread_sentence` words,
+///  real limit refuses says the sentence `crate::foundation::scoped_start::refused_thread_sentence` words,
 /// with the system's own error beside it (issue 6476).
 ///  This control reads the three limits that sentence sends a person to,
 /// in the process the stand-in stands in,
@@ -1144,15 +1156,15 @@ fn processes_of_this_control_group() -> (u64, Option<u64>) {
 ///  fails naming the one that had no room.
 ///  The stand-in belongs to the whole process,
 /// so this body runs in a child of its own
-/// (`crate::process_wide_state_child_test_support`).
+/// (`crate::testing::process_wide_state_child_test_support`).
 #[test]
 fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_thread_a_watch_is_refused_is_no_limit_this_process_reached",
         || {
-            let refused: crate::lazy_runtime::RefusalForTheControl =
-                crate::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
+                crate::foundation::lazy_runtime::a_control_refuses_every_task();
             // What:     every figure below is read while the stand-in stands, which is the state a watch is refused in.
             // Why:      a limit read after the stand-in was dropped would answer for a state no watch met.
             //
@@ -1160,7 +1172,7 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
             // ```ts
             // const aTaskCanRun = tasksCanRun(); const tasks = tasksByOwner(); const limits = limitsOfThisProcess();
             // ```
-            let a_task_can_run: bool = crate::lazy_runtime::tasks_can_run();
+            let a_task_can_run: bool = crate::foundation::lazy_runtime::tasks_can_run();
             let (of_this_account, of_this_machine): (u64, u64) =
                 tasks_of_this_account_and_this_machine();
             let max_processes: Option<u64> = soft_limit_of("Max processes");
@@ -1213,7 +1225,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
         },
         StepBound::EndAt(OBJECT_STEP_CEILING),
@@ -1284,9 +1296,10 @@ fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
 #[test]
 fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() {
     let sink: SharedSink = SharedSink::default();
-    let mut sibling: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("31").stdin(Stdio::null()))
-            .expect("sibling");
+    let mut sibling: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("31").stdin(Stdio::null()),
+    )
+    .expect("sibling");
     let mut command: Command = Command::new("sleep");
     command.arg("30").stdin(Stdio::null());
     let failure: std::io::Error = output_watched(
@@ -1402,7 +1415,7 @@ const HELD_POLL: Duration = Duration::from_millis(50);
 /// twice the ending a watch is given,
 /// so a fixture that never records its process holds the watch for no longer than one that does.
 const THE_WATCH_IS_HELD_FOR: Duration =
-    crate::child_watch_running_task::THE_WATCH_HAS_ITS_ENDING.saturating_mul(2);
+    crate::push::child_watch_running_task::THE_WATCH_HAS_ITS_ENDING.saturating_mul(2);
 
 /// Whether the process the step wrote down is gone;
 /// a step that recorded none is not gone,
@@ -1458,7 +1471,7 @@ impl Write for AWriteTheControlHolds {
 ///  and nothing else is started to make it happen.
 #[test]
 fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
-    let directory: PathBuf = crate::test_support::fixture("child-watch-held-back");
+    let directory: PathBuf = crate::testing::test_support::fixture("child-watch-held-back");
     let pid_file: PathBuf = directory.join("pid");
     let (began, held): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
         std::sync::mpsc::channel();
@@ -1470,7 +1483,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
             pid_file: pid_file.clone(),
         }),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
     };
     let (answer, the_end) = std::sync::mpsc::channel::<std::io::Result<Output>>();
@@ -1497,7 +1510,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
         .recv_timeout(Duration::from_secs(120))
         .expect("the step ended; a wait that never ends is reported here");
     let _joined = step.expect("the control's thread").join();
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
     let error: std::io::Error = result.expect_err("a step past its ceiling is not an answer");
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut, "{error}");
     assert!(is_ceiling(&error), "{error}");
@@ -1547,7 +1560,7 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
 #[test]
 fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
     let sink: SharedSink = SharedSink::default();
-    let directory: PathBuf = crate::test_support::fixture("child-watch-left-running");
+    let directory: PathBuf = crate::testing::test_support::fixture("child-watch-left-running");
     let pid_file: PathBuf = directory.join("pid");
     let mut command: Command = Command::new("sh");
     command.args([
@@ -1590,7 +1603,7 @@ fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
     assert_eq!(unsafe { libc::kill(pid, 0) }, 0, "the step was not ended");
     // SAFETY: the control ends the process it started, by the number it recorded.
     let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
 }
 
 /// A step that ends within the extra wait is not an error:
@@ -1683,7 +1696,7 @@ fn left_running_helper() {
 /// The control runs the command as a separate process of this test binary.
 #[test]
 fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
-    let directory: PathBuf = crate::test_support::fixture("child-watch-survives-exit");
+    let directory: PathBuf = crate::testing::test_support::fixture("child-watch-survives-exit");
     let release: PathBuf = directory.join("release");
     let finished: PathBuf = directory.join("finished");
     let pid_file: PathBuf = directory.join("pid");
@@ -1700,13 +1713,15 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
     .expect("the step");
     // The command is this test binary on its own helper, owned by this thread, and its streams answer nothing read here.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(HELPER_DIRECTORY, directory.as_os_str())];
-    let mut running = crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: "push::child_watch::tests::left_running_helper",
-        environment: environment.as_slice(),
-        standard_output: Stdio::null(),
-        standard_error: Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    let mut running = crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: "push::child_watch::tests::left_running_helper",
+            environment: environment.as_slice(),
+            standard_output: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
     // A command that waits for the step it left (the defect under test) must fail this test and not hang it (sol-1 round 2).
     let command_began: Instant = Instant::now();
     let helper = loop {
@@ -1744,7 +1759,7 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
         );
         std::thread::sleep(Duration::from_millis(50));
     }
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
 }
 
 /// What a step wrote is released once it is read (sol-1 round 3,
@@ -1763,7 +1778,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
         .expect("the child");
     let output: Output = output_of(status, Some(&capture));
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("kept-for-the-reader"));
-    let again: crate::output_capture::Captured = capture.snapshot(1024);
+    let again: crate::process::output_capture::Captured = capture.snapshot(1024);
     assert!(
         again.stdout.is_empty() && again.stderr.is_empty(),
         "the files were emptied after the read"
@@ -1784,33 +1799,36 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_wait_after_the_kill_is_bounded() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a sleeper");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a sleeper");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
-    let member: crate::process_tree::TreeMember = match crate::process_tree::member_read(pid) {
-        crate::process_tree::MemberRead::Found {
-            member,
-            ..
-        } => member,
-        other => panic!("the control's process is found: {other:?}"),
-    };
-    let tree: [crate::process_tree::TreeMember; 1] = [member];
-    let inside: bool = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+    let member: crate::process::process_tree::TreeMember =
+        match crate::process::process_tree::member_read(pid) {
+            crate::process::process_tree::MemberRead::Found {
+                member,
+                ..
+            } => member,
+            other => panic!("the control's process is found: {other:?}"),
+        };
+    let tree: [crate::process::process_tree::TreeMember; 1] = [member];
+    let inside: bool = crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
         Duration::from_millis(1),
         tree.as_slice(),
     );
-    let past_the_grace: bool = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-        crate::bounded_push::STOP_GRACE + Duration::from_secs(1),
-        tree.as_slice(),
-    );
+    let past_the_grace: bool =
+        crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+            crate::push::bounded_push::STOP_GRACE + Duration::from_secs(1),
+            tree.as_slice(),
+        );
     let past_the_ceiling: bool =
-        crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            crate::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
+        crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+            crate::process::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
                 + Duration::from_secs(1),
             tree.as_slice(),
         );
-    let nothing: bool = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+    let nothing: bool = crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
         Duration::from_millis(1),
         &[],
     );
@@ -1861,7 +1879,7 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
         .spawn(move || {
             // The descriptor of the pin the watch takes at the child's start is refused: nothing can prove which process to
             //  stop, so the watch cannot end this step.
-            crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+            crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
             let _abandoned = sender.send(output_watched_within(
                 &mut command,
                 "a step the watch cannot end",
@@ -1912,44 +1930,49 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
-    let mut sleeper: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a sleeper");
+    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a sleeper");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
-    let member: crate::process_tree::TreeMember = match crate::process_tree::member_read(pid) {
-        crate::process_tree::MemberRead::Found {
-            member,
-            ..
-        } => member,
-        other => panic!("the control's process is found: {other:?}"),
-    };
-    let tree: [crate::process_tree::TreeMember; 1] = [member];
+    let member: crate::process::process_tree::TreeMember =
+        match crate::process::process_tree::member_read(pid) {
+            crate::process::process_tree::MemberRead::Found {
+                member,
+                ..
+            } => member,
+            other => panic!("the control's process is found: {other:?}"),
+        };
+    let tree: [crate::process::process_tree::TreeMember; 1] = [member];
     // The stop's ceiling is a multiple of the longest delay measured, so it sits above the grace; a control keeps that order.
-    let ceiling: Duration = crate::bounded_push::STOP_GRACE * 2;
+    let ceiling: Duration = crate::push::bounded_push::STOP_GRACE * 2;
     let inside_grace: bool;
     let after_the_grace: bool;
     let past_the_ceiling: bool;
     {
-        let _rules = crate::stop_waits_while_a_member_cannot_be_interrupted::rules_for_this_thread(
-            crate::stop_waits_while_a_member_cannot_be_interrupted::ControlRules {
-                blocked: |_member| {
-                    return true;
+        let _rules =
+            crate::process::stop_waits_while_a_member_cannot_be_interrupted::rules_for_this_thread(
+                crate::process::stop_waits_while_a_member_cannot_be_interrupted::ControlRules {
+                    blocked: |_member| {
+                        return true;
+                    },
+                    ceiling,
                 },
-                ceiling,
-            },
-        );
-        inside_grace = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+            );
+        inside_grace = crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
             Duration::ZERO,
             tree.as_slice(),
         );
-        after_the_grace = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            crate::bounded_push::STOP_GRACE,
-            tree.as_slice(),
-        );
-        past_the_ceiling = crate::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            ceiling + Duration::from_millis(1),
-            tree.as_slice(),
-        );
+        after_the_grace =
+            crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+                crate::push::bounded_push::STOP_GRACE,
+                tree.as_slice(),
+            );
+        past_the_ceiling =
+            crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
+                ceiling + Duration::from_millis(1),
+                tree.as_slice(),
+            );
     }
     sleeper.kill().expect("the control ends its sleeper");
     sleeper.wait().expect("the sleeper is collected");
@@ -1984,7 +2007,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
 /// so the state the review describes is the one this step is in.
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's watcher is refused with it
 /// (issue 6511).
 ///  What that refusal is,
@@ -1999,12 +2022,12 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
 /// (issue 6590).
 #[test]
 fn a_step_that_finishes_inside_its_ceiling_is_answered() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_that_finishes_inside_its_ceiling_is_answered",
         || {
-            let refused: crate::lazy_runtime::RefusalForTheControl =
-                crate::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
+                crate::foundation::lazy_runtime::a_control_refuses_every_task();
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sh");
             // The helper holds the standard error alone, and the step finishes at once with its whole answer on the standard output.
@@ -2039,9 +2062,9 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
                  control gives it, {A_CONTROLS_WINDOW:?}: twice the build of the runtime's {:?}, the drain after the step \
                  ended of {:?} and the scan of the process table that names the holder of {:?}. It took {waited:?}, and no \
                  watch ran for it, because this control refused every task as a system that refuses a thread does",
-                crate::lazy_runtime::BUILD_DEADLINE,
-                crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
-                crate::process_use::PROCESS_SCAN_CEILING
+                crate::foundation::lazy_runtime::BUILD_DEADLINE,
+                crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+                crate::process::process_use::PROCESS_SCAN_CEILING
             );
         },
     );
@@ -2098,9 +2121,9 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
         "the wait for a watched step whose output a program it started held open did not answer inside the window this \
          control gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step \
          ended of {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::lazy_runtime::BUILD_DEADLINE,
-        crate::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process_use::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
 }
 
@@ -2138,7 +2161,7 @@ fn each_stream_is_found_by_its_own_pipe() {
     );
     // A program of this control holds the write end of one pipe as its standard error and writes nothing into it.
     let (error_read, error_write) = std::io::pipe().expect("a pipe");
-    let mut holder: Child = crate::test_support::spawn_owned(
+    let mut holder: Child = crate::testing::test_support::spawn_owned(
         Command::new("sleep")
             .arg("6")
             .stdin(Stdio::null())
@@ -2148,20 +2171,20 @@ fn each_stream_is_found_by_its_own_pipe() {
     .expect("a holder of the pipe");
     let holder_pid: i32 = i32::try_from(holder.id()).expect("a process number");
     let identity: Option<(u64, u64)> =
-        crate::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
+        crate::process::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
     let named: Vec<i64> = match identity {
-        Some((mount, inode)) => {
-            crate::process_use::processes_using(&crate::process_use::UseTarget::Mounted {
+        Some((mount, inode)) => crate::process::process_use::processes_using(
+            &crate::process::process_use::UseTarget::Mounted {
                 mount,
                 inode,
-            })
-            .users
-            .iter()
-            .map(|user| {
-                return user.pid;
-            })
-            .collect()
-        }
+            },
+        )
+        .users
+        .iter()
+        .map(|user| {
+            return user.pid;
+        })
+        .collect(),
         None => Vec::new(),
     };
     let _ended = holder.kill();
@@ -2185,7 +2208,7 @@ fn each_stream_is_found_by_its_own_pipe() {
 #[test]
 fn the_tree_of_a_root_that_has_ended_is_not_read() {
     // A control process with a child of its own: the tree a reused number could offer.
-    let mut shell: Child = crate::test_support::spawn_owned(
+    let mut shell: Child = crate::testing::test_support::spawn_owned(
         Command::new("sh")
             .args(["-c", "sleep 600 & echo $!; wait"])
             .stdin(Stdio::null())
@@ -2200,24 +2223,25 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
     .expect("the child's number");
     let shell_pid: i32 = i32::try_from(shell.id()).expect("a process number");
     // A child of this control, pinned at its start and then ended and reaped: its pin names a process that has gone.
-    let mut gone_child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a child");
-    let gone_pin: crate::child_watch_clock_marks_and_stopping::RootPin =
-        crate::child_watch_clock_marks_and_stopping::pin_at_start(gone_child.id());
+    let mut gone_child: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a child");
+    let gone_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
+        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(gone_child.id());
     gone_child.kill().expect("the control ends its child");
     gone_child.wait().expect("the child is collected");
     // A root that is still there is the positive control: its tree is read.
-    let live_pin: crate::child_watch_clock_marks_and_stopping::RootPin =
-        crate::child_watch_clock_marks_and_stopping::pin_at_start(
+    let live_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
+        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(
             u32::try_from(shell_pid).expect("a process number"),
         );
-    let for_a_gone_root: Vec<crate::process_tree::TreeMember> =
-        crate::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
+    let for_a_gone_root: Vec<crate::process::process_tree::TreeMember> =
+        crate::push::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
             &gone_pin, shell_pid,
         );
-    let for_a_live_root: Vec<crate::process_tree::TreeMember> =
-        crate::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
+    let for_a_live_root: Vec<crate::process::process_tree::TreeMember> =
+        crate::push::child_watch_clock_marks_and_stopping::descendants_of_a_root_that_still_runs(
             &live_pin, shell_pid,
         );
     // SAFETY: `kill` takes two integers and touches no memory; the number is this control's own process group leader.
@@ -2254,20 +2278,21 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
 fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceiling_again() {
     // A child this control started and then ended and reaped: the pin taken at its start reports it gone, which is the state
     //  a step that finished before its ceiling leaves.
-    let mut child: Child =
-        crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-            .expect("a child of this control");
+    let mut child: Child = crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a child of this control");
     let pid: u32 = child.id();
-    let pin: crate::child_watch_clock_marks_and_stopping::RootPin =
-        crate::child_watch_clock_marks_and_stopping::pin_at_start(pid);
+    let pin: crate::push::child_watch_clock_marks_and_stopping::RootPin =
+        crate::push::child_watch_clock_marks_and_stopping::pin_at_start(pid);
     child.kill().expect("the control ends its child");
     child.wait().expect("the child is collected");
     assert!(
-        !crate::child_watch_clock_marks_and_stopping::the_root_is_still_there(&pin),
+        !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(&pin),
         "the control's child ended, so its pin must report it gone"
     );
     let answering: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
-        crate::lazy_runtime::run_on_runtime(async move {
+        crate::foundation::lazy_runtime::run_on_runtime(async move {
             let sink: SharedSink = SharedSink::default();
             let flags: WatchFlags = WatchFlags {
                 expired: Arc::new(AtomicBool::new(false)),
@@ -2288,7 +2313,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
-                connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
                 window_variable: CHILD_WAIT_VARIABLE,
             };
             let (marks, incoming) = unbounded_channel::<Mark>();
@@ -2330,20 +2355,20 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
 ///  this control shows that nothing reached it.
 ///  The stand-in that refuses every task belongs to this whole process,
 /// so this control's body runs in a child of its own
-///  (`crate::process_wide_state_child_test_support`),
+///  (`crate::testing::process_wide_state_child_test_support`),
 /// where no other control's watcher is refused with it
 /// (issue 6511).
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_with_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_with_it",
         || {
-            let refused: crate::lazy_runtime::RefusalForTheControl =
-                crate::lazy_runtime::a_control_refuses_every_task();
+            let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
+                crate::foundation::lazy_runtime::a_control_refuses_every_task();
             let directory: PathBuf =
-                crate::test_support::fixture("child-watch-tree-at-the-ceiling");
+                crate::testing::test_support::fixture("child-watch-tree-at-the-ceiling");
             let helper_file: PathBuf = directory.join("helper");
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sh");
@@ -2372,18 +2397,19 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
             //  process that still runs, and `member_read` answers both with `Gone`.
             let looked_from: Instant = Instant::now();
             while looked_from.elapsed() < Duration::from_secs(2)
-                && crate::process_tree::member_read(helper) != crate::process_tree::MemberRead::Gone
+                && crate::process::process_tree::member_read(helper)
+                    != crate::process::process_tree::MemberRead::Gone
             {
                 std::thread::sleep(Duration::from_millis(20));
             }
-            let gone: bool =
-                crate::process_tree::member_read(helper) == crate::process_tree::MemberRead::Gone;
+            let gone: bool = crate::process::process_tree::member_read(helper)
+                == crate::process::process_tree::MemberRead::Gone;
             // The assertions come after the cleanup, so a failing control leaves nothing running.
             if !gone {
                 // SAFETY: `kill` takes two integers and touches no memory; the number is the helper this control started.
                 let _ended = unsafe { libc::kill(helper, libc::SIGKILL) };
             }
-            crate::test_support::remove(directory.as_path());
+            crate::testing::test_support::remove(directory.as_path());
             assert!(
                 failure
                     .to_string()
@@ -2413,7 +2439,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
-    let directory: PathBuf = crate::test_support::fixture("child-watch-refused-waiter");
+    let directory: PathBuf = crate::testing::test_support::fixture("child-watch-refused-waiter");
     let pid_file: PathBuf = directory.join("pid");
     let release: PathBuf = directory.join("release");
     let script: PathBuf = directory.join("step.sh");
@@ -2426,7 +2452,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
         ),
     )
     .expect("the step");
-    crate::child_watch::refuse_the_next_left_running_waiter(1);
+    crate::push::child_watch::refuse_the_next_left_running_waiter(1);
     let sink: SharedSink = SharedSink::default();
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
@@ -2454,7 +2480,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     }
     let pid: i32 = recorded.expect("the step recorded its process");
     // The start time proves which process the number names, so a number that passed to another one is not read as the step.
-    let started: u64 = crate::process_tree::use_of(pid)
+    let started: u64 = crate::process::process_tree::use_of(pid)
         .expect("the step runs as it waits")
         .started;
     // The step ends now, and its end must be collected by whoever owns it.
@@ -2462,7 +2488,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     let looked_from: Instant = Instant::now();
     let mut collected: bool = false;
     while !collected && looked_from.elapsed() < Duration::from_secs(10) {
-        match crate::process_tree::use_of(pid) {
+        match crate::process::process_tree::use_of(pid) {
             // The step is gone, or its number names a process that started later: this one's end was collected.
             None => collected = true,
             Some(seen) if seen.started != started => collected = true,
@@ -2476,7 +2502,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
         //  ignores it.
         let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
     }
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
     assert!(
         failure
             .to_string()
@@ -2515,7 +2541,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
 #[test]
 fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
     let directory: PathBuf =
-        crate::test_support::fixture("child-watch-refused-waiter-names-the-limit");
+        crate::testing::test_support::fixture("child-watch-refused-waiter-names-the-limit");
     let pid_file: PathBuf = directory.join("pid");
     let release: PathBuf = directory.join("release");
     let script: PathBuf = directory.join("step.sh");
@@ -2528,7 +2554,7 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
         ),
     )
     .expect("the step");
-    crate::child_watch::refuse_the_next_left_running_waiter(1);
+    crate::push::child_watch::refuse_the_next_left_running_waiter(1);
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
     let sink: SharedSink = SharedSink::default();
@@ -2557,17 +2583,20 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
     if let Some(pid) = recorded {
         let looked_from: Instant = Instant::now();
         while looked_from.elapsed() < Duration::from_secs(10)
-            && crate::process_tree::member_read(pid) != crate::process_tree::MemberRead::Gone
+            && crate::process::process_tree::member_read(pid)
+                != crate::process::process_tree::MemberRead::Gone
         {
             std::thread::sleep(Duration::from_millis(20));
         }
         // A step still there after its release is ended here, so the fixture goes with nothing running in it.
-        if crate::process_tree::member_read(pid) != crate::process_tree::MemberRead::Gone {
+        if crate::process::process_tree::member_read(pid)
+            != crate::process::process_tree::MemberRead::Gone
+        {
             // SAFETY: `kill` takes two integers and touches no memory; the number is the step this control started.
             let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
         }
     }
-    crate::test_support::remove(directory.as_path());
+    crate::testing::test_support::remove(directory.as_path());
     let failure: std::io::Error =
         refused.expect_err("no thread could be started to wait for the step");
     let said: String = failure.to_string();

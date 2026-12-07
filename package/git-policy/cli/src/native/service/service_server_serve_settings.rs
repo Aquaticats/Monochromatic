@@ -18,9 +18,9 @@
 //! ```ts
 //! const settings = new ServeSettings(IDLE_EXIT); settings.stuck_after = 5000;
 //! ```
-use crate::service_protocol::RELEASE;
-use crate::service_server_batch_and_idle_limits::OWN_WORKTREE_CHECK;
-use crate::wait_ceilings::{
+use crate::service::service_protocol::RELEASE;
+use crate::service::service_server_batch_and_idle_limits::OWN_WORKTREE_CHECK;
+use crate::service::wait_ceilings::{
     NEVER_ENDED_STEP_SLOW_AFTER,
     START_CEILING,
 };
@@ -94,13 +94,13 @@ impl ServeSettings {
             release: String::from(RELEASE),
             instance: None,
             stuck_after: NEVER_ENDED_STEP_SLOW_AFTER,
-            place_after: crate::wait_ceilings::WAITING_NOTICE_AFTER,
-            note_ceiling: crate::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
+            place_after: crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
+            note_ceiling: crate::service::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
             own_git_dir: None,
             own_worktree_check: OWN_WORKTREE_CHECK,
             journal_restore_ceiling: START_CEILING,
             own_units_stop:
-                crate::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_when_the_worktree_is_gone,
+                crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_when_the_worktree_is_gone,
         };
     }
 }

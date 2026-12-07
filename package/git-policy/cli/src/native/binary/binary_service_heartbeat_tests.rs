@@ -22,12 +22,17 @@
 //! const outcome = await submit(config, request); // while the fake service sends beats, however long
 //! ```
 
-use git_policy_cli::commit_timing::SubmitTrace;
-use git_policy_cli::scratch_location::{
+use git_policy_cli::commit::commit_timing::SubmitTrace;
+use git_policy_cli::foundation::scratch_location::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
-use git_policy_cli::service_client::{
+use git_policy_cli::landing::service_messages::{
+    ClientFailure,
+    position_notice,
+    silent_notice,
+};
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
     FreshScratch,
@@ -37,17 +42,12 @@ use git_policy_cli::service_client::{
     submit,
     submit_traced,
 };
-use git_policy_cli::service_messages::{
-    ClientFailure,
-    position_notice,
-    silent_notice,
-};
 
 /// The words a commit the service named no place for is told,
 /// as the person reads them,
 /// without the seconds it waited.
 const UNPLACED_SAID: &str = "has not said where this commit stands";
-use git_policy_cli::service_protocol::{
+use git_policy_cli::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -58,7 +58,7 @@ use git_policy_cli::service_protocol::{
     decode_client,
     encode_service,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::io::{
     BufRead,
     BufReader,
@@ -152,7 +152,7 @@ fn request() -> CommitRequest {
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: PathBuf::from("/nowhere/.git"),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: vec![Change {
             path: PathBuf::from("a.txt"),
@@ -187,10 +187,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: QUICK_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: QUICK_NOTICE,
     };
 }
@@ -1048,8 +1048,8 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
         matches!(
             answered,
             Err(ClientFailure::DidNotStart {
-                answer: git_policy_cli::service_messages::ManagerLastWords::Silent,
-                asked: git_policy_cli::service_messages::RequestedStart::Nothing,
+                answer: git_policy_cli::landing::service_messages::ManagerLastWords::Silent,
+                asked: git_policy_cli::landing::service_messages::RequestedStart::Nothing,
                 ..
             })
         ),
@@ -1110,7 +1110,7 @@ fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
         root.as_path(),
         std::time::SystemTime::now(),
         SCRATCH_STALE_AFTER,
-        git_policy_cli::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        git_policy_cli::foundation::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
     );
     let commit: String = "f".repeat(40);
     if let Err(error) = (&stream).write_all(&line(&ServiceMessage::Landed {
@@ -1426,7 +1426,7 @@ fn traced_client(
 fn trace_after(
     label: &str,
     notices: Vec<ServiceMessage>,
-) -> git_policy_cli::commit_timing::SubmitTrace {
+) -> git_policy_cli::commit::commit_timing::SubmitTrace {
     let name: String = address(label);
     let service: UnixListener = listen(name.as_str());
     let waiting = traced_client(config(name.as_str()));
@@ -1458,13 +1458,13 @@ fn trace_after(
 
 /// The notice that names a holder proven alive.
 fn proven_notice() -> ServiceMessage {
-    let end: git_policy_cli::index_lock_evidence_words::WaitEnd<'_> =
-        git_policy_cli::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::service_index_attempts::COMMIT_WITHDRAWN,
+    let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
+        git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
+            within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
+            ending: git_policy_cli::landing::service_index_attempts::COMMIT_WITHDRAWN,
         };
     return ServiceMessage::Waiting {
-        text: git_policy_cli::index_lock_evidence_words::proven_holder_line(
+        text: git_policy_cli::lock::index_lock_evidence_words::proven_holder_line(
             4242,
             true,
             Some("git commit"),
@@ -1776,13 +1776,13 @@ fn a_holder_proven_alive_stays_proven_when_a_later_notice_names_no_proof() {
 /// the proof counts when it comes.
 #[test]
 fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
-    let end: git_policy_cli::index_lock_evidence_words::WaitEnd<'_> =
-        git_policy_cli::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::service_index_attempts::COMMIT_WITHDRAWN,
+    let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
+        git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
+            within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
+            ending: git_policy_cli::landing::service_index_attempts::COMMIT_WITHDRAWN,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {
-        text: git_policy_cli::index_lock_evidence_words::unproven_wait_line(
+        text: git_policy_cli::lock::index_lock_evidence_words::unproven_wait_line(
             Path::new("/r/.git/index.lock"),
             None,
             end,

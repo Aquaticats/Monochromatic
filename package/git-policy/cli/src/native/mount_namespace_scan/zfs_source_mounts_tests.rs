@@ -18,7 +18,7 @@ use super::{
     is_of_source,
     mounts_of_source,
 };
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MountFacts,
     parse_mount_table,
 };

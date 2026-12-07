@@ -26,7 +26,7 @@ use super::{
     release_sources_in,
     squeezed,
 };
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
 };

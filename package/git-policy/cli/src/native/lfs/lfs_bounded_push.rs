@@ -22,40 +22,19 @@
 //! const failed = plan && await uploadBounded(plan); if (failed) return failed; return await runBoundedPush(pushCommand(git, args));
 //! ```
 
-/// The attempt record,
-/// the coordinator's Git and its error type.
-use crate::auto_push_single_flight::{
-    PushAttempt,
-    PushGit,
-    SingleFlightError,
-    git_command,
-    run_query,
-    run_query_awaiting,
-};
 /// What to upload and the bounded run of it.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-/// The patience,
-/// the grace and the two faces of the push itself.
-use crate::bounded_push::{
-    STOP_GRACE,
-    push_patience,
-    run_bounded_push,
-    run_bounded_push_awaiting,
-    strip_one_line_break,
-};
-/// The repository found from the files.
-use crate::git_system_config::with_real_git;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Narrows the plan to the objects the push introduces.
-use crate::lfs_object_plan::narrow_plan;
-use crate::lfs_pre_push::plan_failed_message;
+use crate::lfs::lfs_object_plan::narrow_plan;
+use crate::lfs::lfs_pre_push::plan_failed_message;
 /// The check that the program can start.
-use crate::lfs_push_precheck::lfs_refusal;
-use crate::lfs_upload::{
+use crate::lfs::lfs_push_precheck::lfs_refusal;
+use crate::lfs::lfs_upload::{
     refused_job,
     run_upload_bounded,
     run_upload_bounded_awaiting,
 };
-use crate::lfs_upload_plan::{
+use crate::lfs::lfs_upload_plan::{
     GitQuery,
     GitQueryAwaiting,
     PlanError,
@@ -67,8 +46,29 @@ use crate::lfs_upload_plan::{
 };
 /// The same plan,
 /// worked out with every wait on the runtime.
-use crate::lfs_upload_plan_awaiting::plan_upload_awaiting;
-use crate::repo_read_layout::read_layout_after_success;
+use crate::lfs::lfs_upload_plan_awaiting::plan_upload_awaiting;
+/// The attempt record,
+/// the coordinator's Git and its error type.
+use crate::push::auto_push_single_flight::{
+    PushAttempt,
+    PushGit,
+    SingleFlightError,
+    git_command,
+    run_query,
+    run_query_awaiting,
+};
+/// The patience,
+/// the grace and the two faces of the push itself.
+use crate::push::bounded_push::{
+    STOP_GRACE,
+    push_patience,
+    run_bounded_push,
+    run_bounded_push_awaiting,
+    strip_one_line_break,
+};
+/// The repository found from the files.
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_layout::read_layout_after_success;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// The directory the worktree's layout is read from.

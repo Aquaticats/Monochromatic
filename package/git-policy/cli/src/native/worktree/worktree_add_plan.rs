@@ -24,30 +24,30 @@
 /// The Git global option table this reading was copied from,
 /// which only a control reads.
 #[cfg(test)]
-pub(crate) use crate::worktree_add_plan_copy_destination::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
+pub(crate) use crate::worktree::worktree_add_plan_copy_destination::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
 /// Import the two words of that reading a control names,
 /// which the release build never reads.
 #[cfg(test)]
-use crate::worktree_add_plan_copy_destination::{
+use crate::worktree::worktree_add_plan_copy_destination::{
     copy_add_operands,
     creating_destination,
 };
 /// Import the copy's destination reading,
 /// and hand it on under this module's name,
 /// which is the name every caller already writes.
-pub use crate::worktree_add_plan_copy_destination::{
+pub use crate::worktree::worktree_add_plan_copy_destination::{
     copy_start_directory,
     parse_copy_destination,
 };
 /// Import the questions about a path that the plan's own destination asks.
-use crate::worktree_add_plan_path_questions::{
+use crate::worktree::worktree_add_plan_path_questions::{
     is_slash,
     is_symbolic_link,
     names_parent_directory,
 };
 /// The plan these questions fill in,
 /// which the forwarded run's facts carry.
-use crate::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_command_facts::AddPlan;
 use std::ffi::{
     OsStr,
     OsString,
@@ -303,7 +303,7 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
     {
         return format!(
             "because the folder it goes in, {}, does not exist yet",
-            crate::json_record::quote(parent.to_string_lossy().as_ref())
+            crate::foundation::json_record::quote(parent.to_string_lossy().as_ref())
         );
     }
     return String::from("because the command's form is not one the wrapper reads");

@@ -36,16 +36,15 @@
 //! const watch = watchBefore(forward); const code = await runGit(forward); if (code !== 0) await resolveAfter(watch, forward, stderr);
 //! ```
 
-use crate::conflict_side_state::conflicted_paths;
+use crate::conflict::conflict_side_state::conflicted_paths;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::diagnostic_log::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::index_writer_forward::CoordinatedForward;
-use crate::journald_native::CLIENT_IDENTIFIER;
-use crate::merge_second_pass::{
+use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::merge::merge_second_pass::{
     AttributeSource,
     Conflict,
     ContextRunner,
@@ -55,33 +54,33 @@ use crate::merge_second_pass::{
     config_options,
     is_attributes_path,
 };
-use crate::merge_second_pass_finish::{
+use crate::merge::merge_second_pass_finish::{
     plan_finish,
     split_cmdline,
 };
 /// The finish a resolved operation is ended by,
 /// and the words of one that failed.
-use crate::merge_second_pass_finish_step::finishing;
-use crate::merge_second_pass_message::{
+use crate::merge::merge_second_pass_finish_step::finishing;
+use crate::merge::merge_second_pass_message::{
     a_merge_is_waiting,
     keep_the_pass_lines,
     part_lines_block,
     prepare_the_message,
 };
-use crate::merge_second_pass_tree::announce;
+use crate::merge::merge_second_pass_tree::announce;
 /// What a second pass leaves for the caller that ends the operation,
 /// and the words a finish that failed adds.
-pub(crate) use crate::merge_second_pass_worktree_resolution::{
+pub(crate) use crate::merge::merge_second_pass_worktree_resolution::{
     Resolution,
     UnfinishedOperation,
     WhatAFailedFinishLeft,
     the_words_of_a_failed_finish,
 };
-use crate::merge_second_pass_worktree_unchanged::{
+use crate::merge::merge_second_pass_worktree_unchanged::{
     Held,
     held_paths,
 };
-use crate::merge_second_pass_worktree_words::{
+use crate::merge::merge_second_pass_worktree_words::{
     closing_words,
     moved_words,
     unreadable_words,
@@ -89,31 +88,32 @@ use crate::merge_second_pass_worktree_words::{
 /// The words a control of the unfinished report reads,
 /// which the resolution file writes.
 #[cfg(test)]
-use crate::merge_second_pass_worktree_words::{
+use crate::merge::merge_second_pass_worktree_words::{
     ending_command,
     unfinished_words,
 };
-use crate::path_bytes::path_message_text;
-use crate::transaction_git::GitContext;
+use crate::policy::path_bytes::path_message_text;
+use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::{
     BTreeMap,
     BTreeSet,
 };
 use std::io::Write;
 
-use crate::merge_second_pass_worktree_remerge::{
+use crate::merge::merge_second_pass_worktree_remerge::{
     SecondPassParts,
     second_pass_parts,
 };
 /// The paths an operation had already left unmerged when it started,
 /// and the conflicts the index holds for the paths it created,
 /// reachable at this module's path as they were before the split.
-pub use crate::merge_second_pass_worktree_watch::{
+pub use crate::merge::merge_second_pass_worktree_watch::{
     Watch,
     conflicts_of_index,
     watch_before,
 };
-use crate::merge_second_pass_worktree_watch::{
+use crate::merge::merge_second_pass_worktree_watch::{
     index_entries,
     layout_of,
     why_no_second_pass,
@@ -122,7 +122,7 @@ use crate::merge_second_pass_worktree_watch::{
 /// Import the tag this module's diagnostics carry.
 use crate::merge::merge_second_pass_worktree_remerge::TAG;
 
-pub(super) use crate::merge_second_pass_worktree_words::LINE_PREFIX;
+pub(super) use crate::merge::merge_second_pass_worktree_words::LINE_PREFIX;
 
 /// What:
 ///  After a forwarded operation that exited with a non-zero status,
@@ -142,7 +142,7 @@ pub(crate) fn resolve_after(
     forward: &CoordinatedForward,
     code: i32,
     stderr: &mut dyn Write,
-    finishes: &mut crate::merge_second_pass_finish_nesting::FinishingDepth,
+    finishes: &mut crate::merge::merge_second_pass_finish_nesting::FinishingDepth,
 ) -> Resolution {
     if code == 0 {
         return Resolution::Nothing;
@@ -198,7 +198,7 @@ pub(crate) fn resolve_after(
     //  beside the work tree is found only when it is named, and the pair Git answered is the per-worktree directory a
     //  linked worktree needs rather than the common one.
     let repository: Vec<std::ffi::OsString> =
-        crate::repository_selection::of_identity(&forward.identity);
+        crate::invocation::repository_selection::of_identity(&forward.identity);
     let runner: ContextRunner<'_> = ContextRunner {
         context: &context,
         cwd: layout.worktree_root.as_path(),
@@ -220,14 +220,16 @@ pub(crate) fn resolve_after(
         AttributeSource::Invocation
     };
     // The pass and the write of its files await every Git start they make, so the person's command reaches them through one entry of the runtime.
-    let parts: SecondPassParts = match crate::lazy_runtime::run_on_runtime(second_pass_parts(
-        &runner,
-        conflicts.as_slice(),
-        source,
-        &layout,
-        &held,
-        stderr,
-    )) {
+    let parts: SecondPassParts = match crate::foundation::lazy_runtime::run_on_runtime(
+        second_pass_parts(
+            &runner,
+            conflicts.as_slice(),
+            source,
+            &layout,
+            &held,
+            stderr,
+        ),
+    ) {
         Ok(Some(found)) => found,
         Ok(None) => return Resolution::Nothing,
         Err(refusal) => {
@@ -253,7 +255,7 @@ pub(crate) fn resolve_after(
         .saturating_sub(installed.len());
     // Every conflicted file resolved: end the operation the way a clean run does, if the options say how.
     let planned = if remaining == 0 {
-        match crate::lazy_runtime::run_on_runtime(branch_merge_options(
+        match crate::foundation::lazy_runtime::run_on_runtime(branch_merge_options(
             &runner,
             layout.git_dir.as_path(),
             &forward.command,
@@ -381,14 +383,14 @@ pub(crate) fn resolve_after(
 async fn branch_merge_options(
     runner: &ContextRunner<'_>,
     git_dir: &std::path::Path,
-    command: &crate::forwarded_command::ResolvedCommand,
+    command: &crate::invocation::forwarded_command::ResolvedCommand,
 ) -> Option<Vec<std::ffi::OsString>> {
     if !matches!(command.word(), b"merge" | b"pull") {
         return Some(Vec::new());
     }
-    let head: String = crate::plain_file::read_plain_text_at(
+    let head: String = crate::foundation::plain_file::read_plain_text_at(
         git_dir.join("HEAD").as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     let Some(branch) = head.trim().strip_prefix("ref: refs/heads/") else {

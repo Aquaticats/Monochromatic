@@ -6,9 +6,9 @@
 //! and the removal and the flush leave the folder without the staging name.
 
 use super::*;
-use crate::entries_of_one_open_folder::open_entry_for_reading;
-use crate::entries_of_one_open_folder::open_folder;
-use crate::test_support::{
+use crate::foundation::entries_of_one_open_folder::open_entry_for_reading;
+use crate::foundation::entries_of_one_open_folder::open_folder;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

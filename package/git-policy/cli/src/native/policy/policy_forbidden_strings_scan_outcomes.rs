@@ -17,20 +17,20 @@
 //! ```
 
 /// Import the candidates whose content a parent commit's tree already holds.
-use crate::candidate_known_content::KnownContent;
+use crate::candidate::candidate_known_content::KnownContent;
+/// Import the code of each scan failure.
+use crate::candidate::scanner_failure_code::finding_failure_code;
 /// Import the debug diagnostics on standard error.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the engine-failure codes.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// Import the event form of a pathname.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
-/// Import the code of each scan failure.
-use crate::scanner_failure_code::finding_failure_code;
 /// Import the scanner library's per-candidate result and per-match finding.
 use forbidden_strings::{
     CandidateScan,

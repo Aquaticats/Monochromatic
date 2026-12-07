@@ -27,69 +27,69 @@
 //! That file exists because the one walk a look makes put this file over the limit,
 //! which is the repository linter's `rust/max-lines` of 300 code lines.
 
-/// The walk of the process table one look makes,
-///  with the answers it gave.
-use crate::index_lock_evidence::HoldersWalk;
-/// The sentences a wait's ceiling and an unproven removal are reported in.
-use crate::index_lock_evidence_words::{
-    ceiling_line,
-    unproven_removal_advice,
-};
-/// The holders one walk of the process table reported,
-///  which this file keeps for the look that follows the removal.
-use crate::index_lock_holders::HolderEvidence;
-use crate::service_index_found::{
+use crate::landing::service_index_found::{
     WaitNotes,
     describe_lock,
 };
 /// The words a wait's ceiling line says becomes of the commit.
-pub use crate::service_index_holder_look::COMMIT_WITHDRAWN;
+pub use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
 /// What one look at the held lock proved,
 /// the words it answered with,
 /// and the one look that reads Git's evidence about the holder.
-use crate::service_index_holder_look::{
+use crate::landing::service_index_holder_look::{
     COMMIT_NOT_MADE,
     Looked,
     Proved,
     earlier_commit_line,
     look_at_holder,
 };
-use crate::service_index_next_wake::until_next_wake;
-use crate::service_index_placement::{
+use crate::landing::service_index_next_wake::until_next_wake;
+use crate::landing::service_index_placement::{
     Placed,
     Platform,
     log_placement_failure,
     place_lock,
 };
-use crate::service_index_reclaim::{
+use crate::landing::service_index_reclaim::{
     Reclaimed,
     reclaim,
 };
-use crate::service_index_reclaim::{
+use crate::landing::service_index_reclaim::{
     foreign_words,
     stale_lock_words,
     unjudged_words,
 };
-use crate::service_index_refused_lock::{
+use crate::landing::service_index_refused_lock::{
     forget,
     recall,
     remember,
 };
-use crate::service_index_staging::refresh_age;
-use crate::service_index_unheld_removal::{
+use crate::landing::service_index_staging::refresh_age;
+use crate::landing::service_index_unheld_removal::{
     Unheld,
     remove_if_unheld,
     told_words,
 };
-use crate::service_index_watch::Watch;
-use crate::service_protocol::FailureCode;
-use crate::the_names_of_the_index_lock::{
+use crate::landing::service_index_watch::Watch;
+use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
     LockFailure,
     notice_every,
     storage_failure,
 };
+/// The walk of the process table one look makes,
+///  with the answers it gave.
+use crate::lock::index_lock_evidence::HoldersWalk;
+/// The sentences a wait's ceiling and an unproven removal are reported in.
+use crate::lock::index_lock_evidence_words::{
+    ceiling_line,
+    unproven_removal_advice,
+};
+/// The holders one walk of the process table reported,
+///  which this file keeps for the look that follows the removal.
+use crate::lock::index_lock_holders::HolderEvidence;
+use crate::service::service_protocol::FailureCode;
 use std::path::Path;
 use std::time::{
     Duration,

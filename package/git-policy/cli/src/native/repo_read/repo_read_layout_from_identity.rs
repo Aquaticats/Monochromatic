@@ -23,22 +23,22 @@
 //! const layout = layoutFromIdentity(identity, globalPrefix, overlay); // undefined: ask Git
 //! ```
 
-use crate::private_storage::read_regular_file;
-use crate::repo_read_config_text::{
+use crate::foundation::private_storage::read_regular_file;
+use crate::repo_read::repo_read_config_text::{
     CONFIG_TEXT_LIMIT,
     ConfigEntry,
     parse_config_text,
 };
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     prefix_below,
 };
-use crate::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
-use crate::repo_read_layout_repository_format::format_of;
-use crate::repo_read_object_format::ObjectFormat;
-use crate::the_switch_that_turns_the_answers_off::enabled;
+use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
+use crate::repo_read::repo_read_layout_repository_format::format_of;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

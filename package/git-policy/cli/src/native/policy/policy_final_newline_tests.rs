@@ -22,25 +22,25 @@ use super::{
     is_final_newline_excluded,
     normalized_final_newline,
 };
-use crate::candidate_object::CandidateMode;
-use crate::candidate_prediction::CandidateRequest;
-use crate::diagnostics::EngineFailureCode;
-use crate::event_path::EventPath;
-use crate::policy_content::Correction;
-use crate::policy_content::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_content::Correction;
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::policy_trigger::Trigger;
-use crate::test_support::{
+use crate::policy::policy_trigger::Trigger;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -261,7 +261,7 @@ fn the_check_reports_each_noncanonical_text_file() {
     std::fs::create_dir_all(repo.join("pkg/dist/final/node")).expect("bundle directory");
     std::fs::write(repo.join("pkg/dist/final/node/index.mjs"), b"bundle").expect("bundle");
     let script: PathBuf = repo.join("script.sh");
-    crate::test_support::executable(script.as_path(), b"#!/bin/sh");
+    crate::testing::test_support::executable(script.as_path(), b"#!/bin/sh");
     let mut facts: ScriptedFacts = scripted_facts();
     facts.candidates_repository = Some(repo.clone());
     let lifecycle: LifecycleContent =
@@ -368,7 +368,7 @@ fn the_check_reports_each_noncanonical_text_file() {
     let only: LifecycleContent =
         LifecycleContent::Requested(CandidateRequest::Add(vec![OsString::from("b-missing.txt")]));
     let mut unreadable: ContentState = ContentState::new();
-    let listed: std::rc::Rc<crate::candidate_version::CandidateVersion> = unreadable
+    let listed: std::rc::Rc<crate::candidate::candidate_version::CandidateVersion> = unreadable
         .version(&only, &mut unreadable_facts)
         .expect("listed")
         .expect("candidates");

@@ -13,8 +13,8 @@
 //! const doomed = plan(entries, nowMillis, limits, "the-new-one"); // [[0, "age"], [3, "size"]]
 //! ```
 
-use crate::discarded_prune_limits::Limits;
-use crate::discarded_prune_stamps::{
+use crate::conflict::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune_stamps::{
     DAY_MILLISECONDS,
     STAMP_RESOLUTION_MILLISECONDS,
     Stamped,

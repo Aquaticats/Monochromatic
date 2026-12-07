@@ -19,8 +19,8 @@
 
 #![cfg(unix)]
 
-use crate::index_cache_tree::CacheTree;
-use crate::repo_read_diff::{
+use crate::index::index_cache_tree::CacheTree;
+use crate::repo_read::repo_read_diff::{
     PathFilter,
     diff_sorted,
     name_lines,
@@ -28,19 +28,19 @@ use crate::repo_read_diff::{
     raw_lines,
     select,
 };
-use crate::repo_read_object::to_hex;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_object::to_hex;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Context,
     Parsed,
     flags_are,
 };
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree_shared,
 };
-use crate::repo_read_tree_cached::changes_with_cache;
+use crate::repo_read::repo_read_tree_cached::changes_with_cache;
 use std::rc::Rc;
 
 /// `ls-files --stage -z` and `ls-files --unmerged -z`.
@@ -89,7 +89,7 @@ pub(crate) fn diff_cached(
 ) -> Option<Answer> {
     // The exit status alone, for the checks of the wrapper that print nothing.
     if !porcelain && parsed.flags.contains(&"--quiet") {
-        return crate::repo_read_query_quiet::diff_index_quiet(context, parsed);
+        return crate::repo_read::repo_read_query_quiet::diff_index_quiet(context, parsed);
     }
     let raw: bool = parsed.flags.contains(&"--raw");
     let mut required: Vec<&str> = vec!["--cached", "-z"];

@@ -117,13 +117,13 @@ use std::time::{
 /// import { ServerToStart } from './service_server_start_what_a_start_needs.js';
 /// import { Detached, spawn, argument, textArgument } from './service_server_start_spawns_a_detached_process.js';
 /// ```
-use crate::service_server_start_spawns_a_detached_process::{
+use crate::service::service_server_start_spawns_a_detached_process::{
     Detached,
     argument,
     spawn,
     text_argument,
 };
-use crate::service_server_start_what_a_start_needs::ServerToStart;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 
 /// What:
 ///  The manager's own client program,
@@ -511,7 +511,7 @@ fn probe_with(
     // ```ts
     // let child; try { child = spawnRetrying(command); } catch { return false; }
     // ```
-    let Ok(mut child) = crate::start_retry::RetryStart::spawn_retrying(&mut command) else {
+    let Ok(mut child) = crate::push::start_retry::RetryStart::spawn_retrying(&mut command) else {
         return false;
     };
     // What: `Instant::now() + PROBE_WAIT` is the moment the probe is over.

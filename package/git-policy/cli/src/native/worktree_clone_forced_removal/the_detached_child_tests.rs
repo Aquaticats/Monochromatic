@@ -39,7 +39,7 @@ use super::{
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     BusyOwner,
     plant_claim_for_tests,
 };
@@ -1313,14 +1313,14 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
     // ```ts
     // const owner = liveOwnerOf(folder, prefix);   // names the child, with the moment
     // ```
-    let owner: BusyOwner = match crate::single_owner_claim::take_claim(
+    let owner: BusyOwner = match crate::lock::single_owner_claim::take_claim(
         request.folder.as_path(),
         OsStr::new(THE_CLAIMS_PREFIX),
     )
     .expect("the claim answers")
     {
-        crate::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
-        crate::single_owner_claim::ClaimOutcome::Held(_claim) => {
+        crate::lock::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
+        crate::lock::single_owner_claim::ClaimOutcome::Held(_claim) => {
             panic!("a second command took the claim while the child still acts")
         }
     };

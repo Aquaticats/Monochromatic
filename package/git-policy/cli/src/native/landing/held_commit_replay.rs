@@ -26,20 +26,20 @@
 //! const replay = await replayOnto(held, current); // { kind: 'replayed', commit } | { kind: 'conflict', paths } | { kind: 'cannot', because }
 //! ```
 
-use crate::child_environment::environment_with_overlay;
-use crate::held_commit_record::Held;
-use crate::merge_second_pass::ContextRunner;
-use crate::merge_second_pass::conflicts_of_merge_tree;
-use crate::merge_second_pass_tree::{
-    AttributeProbe,
-    attribute_tree_variables_on_the_runtime,
-};
-use crate::service_amend_replayed::{
+use crate::invocation::child_environment::environment_with_overlay;
+use crate::landing::held_commit_record::Held;
+use crate::landing::service_amend_replayed::{
     BuildSite,
     rebuilt_onto,
     stored_commit_fields,
 };
-use crate::transaction_git::{
+use crate::merge::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass::conflicts_of_merge_tree;
+use crate::merge::merge_second_pass_tree::{
+    AttributeProbe,
+    attribute_tree_variables_on_the_runtime,
+};
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -183,8 +183,10 @@ fn merged_tree(
     // The probe keeps none of the caller's options, so the repository the record names is carried here: a Git directory beside
     //  the work tree is found only when it is named, and a plain layout needs no argument at all
     //  (`repository_selection.rs`, `of_paths`).
-    let repository: Vec<OsString> =
-        crate::repository_selection::of_paths(held.git_dir.as_path(), held.repository.as_path());
+    let repository: Vec<OsString> = crate::invocation::repository_selection::of_paths(
+        held.git_dir.as_path(),
+        held.repository.as_path(),
+    );
     let probing: ContextRunner = ContextRunner {
         context: git,
         cwd: held.repository.as_path(),
@@ -267,7 +269,8 @@ pub fn onto(
     current: &str,
     common_dir: &Path,
 ) -> Replay {
-    let Ok(scratch) = crate::scratch_location::prepare_repository_scratch(common_dir) else {
+    let Ok(scratch) = crate::foundation::scratch_location::prepare_repository_scratch(common_dir)
+    else {
         return Replay::Cannot {
             because: String::from("the repository's scratch directory cannot be written"),
         };

@@ -6,29 +6,29 @@
 //! and the host budget bounds the overlap.
 
 use super::*;
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     HostResources,
     TheHostOfABatch,
 };
-use crate::parallel_test_support::{
-    PATIENCE,
-    Rendezvous,
-    SERIAL_PATIENCE,
-};
-use crate::service_work::{
+use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::work_item::{
     DONE,
     WorkItem,
     WorkKind,
     enqueue,
     state_directory,
+};
+use crate::testing::parallel_test_support::{
+    PATIENCE,
+    Rendezvous,
+    SERIAL_PATIENCE,
+};
+use crate::testing::test_support::{
+    fixture,
+    remove,
 };
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -174,7 +174,7 @@ impl WorkHandlers for Handlers {
                 return Verdict::Done;
             }
             let on_push: Arc<dyn Fn(&Path) + Sync + Send + 'static> = Arc::clone(&self.on_push);
-            crate::blocking_job::run_blocking_job(move || {
+            crate::foundation::blocking_job::run_blocking_job(move || {
                 (on_push)(directory.as_path());
             })
             .await
@@ -273,7 +273,7 @@ fn repositories_are_drained_side_by_side() {
             return repository.common.clone();
         })
         .collect();
-    let ran = crate::test_support::finished_within_at(PATIENCE, move || {
+    let ran = crate::testing::test_support::finished_within_at(PATIENCE, move || {
         let assignments: Vec<Assignment> = directories
             .iter()
             .map(|directory: &PathBuf| {
@@ -370,7 +370,7 @@ fn the_retry_list_keeps_the_order_the_directories_were_named() {
             &foreign,
         )
         .expect("enqueue");
-        crate::work_item::claim_next_of(
+        crate::landing::work_item::claim_next_of(
             work_directory(repository.common.as_path()).as_path(),
             &ClaimTime::read(),
             &[WorkKind::Review],
@@ -596,7 +596,7 @@ fn planned_world(
             &foreign,
         )
         .expect("enqueue");
-        crate::work_item::claim_next_of(
+        crate::landing::work_item::claim_next_of(
             work_directory(repository.common.as_path()).as_path(),
             &ClaimTime::read(),
             &[WorkKind::Review],
@@ -687,7 +687,7 @@ fn drain_one_after_another(
     let mut answer: RoundAnswer = RoundAnswer::default();
     for assignment in directories.iter() {
         let (wait, changes): (Option<Duration>, Vec<RetryChange>) =
-            crate::merge_second_pass::tests::await_it(drain_one(
+            crate::merge::merge_second_pass::tests::await_it(drain_one(
                 handlers,
                 now,
                 assignment,
@@ -881,7 +881,7 @@ fn a_panicking_push_fails_its_record_alone_and_its_lane_goes_on() {
         Assignment::plain(made[1].common.clone()),
     ];
     let (answered, stopped) =
-        crate::merge_second_pass::tests::await_it(drain_directories_awaiting(&RoundDrain {
+        crate::merge::merge_second_pass::tests::await_it(drain_directories_awaiting(&RoundDrain {
             directories: directories.as_slice(),
             handlers: Arc::new(handlers),
             now: &ClaimTime::read(),
@@ -899,22 +899,22 @@ fn a_panicking_push_fails_its_record_alone_and_its_lane_goes_on() {
         answered.changes
     );
     assert_eq!(
-        in_state(&made[0].common, crate::work_item::FAILED),
+        in_state(&made[0].common, crate::landing::work_item::FAILED),
         1,
         "the record whose push panicked is settled as failed"
     );
     assert_eq!(
-        in_state(&made[0].common, crate::work_item::CLAIMED),
+        in_state(&made[0].common, crate::landing::work_item::CLAIMED),
         0,
         "its claim is released, so no later round pushes it again"
     );
     assert_eq!(
-        in_state(&linked, crate::work_item::DONE),
+        in_state(&linked, crate::landing::work_item::DONE),
         1,
         "the record behind it in the same lane ran, because that lane went on"
     );
     assert_eq!(
-        in_state(&linked, crate::work_item::PENDING),
+        in_state(&linked, crate::landing::work_item::PENDING),
         0,
         "that record is not left waiting for another round"
     );
@@ -1006,17 +1006,20 @@ impl WorkHandlers for PanicsOn {
 #[test]
 fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let root: PathBuf = fixture("round-git-inside-a-job");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
-    let context = crate::test_support::git_context();
-    let request: crate::transaction_git::GitRequest =
-        crate::transaction_git::GitRequest::new(repo.as_path(), &["rev-parse", "--show-toplevel"]);
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let context = crate::testing::test_support::git_context();
+    let request: crate::transaction::transaction_git::GitRequest =
+        crate::transaction::transaction_git::GitRequest::new(
+            repo.as_path(),
+            &["rev-parse", "--show-toplevel"],
+        );
     let asked: Result<
-        std::io::Result<crate::transaction_git::GitOutput>,
-        crate::blocking_job::BlockingJobError,
-    > = crate::lazy_runtime::run_on_runtime(async move {
-        return crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+        std::io::Result<crate::transaction::transaction_git::GitOutput>,
+        crate::foundation::blocking_job::BlockingJobError,
+    > = crate::foundation::lazy_runtime::run_on_runtime(async move {
+        return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
             move || {
-                return crate::transaction_git::run_git(&context, &request);
+                return crate::transaction::transaction_git::run_git(&context, &request);
             },
         )
         .await;
@@ -1029,7 +1032,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
         refused.to_string().contains("inside itself"),
         "the refusal names the runtime that was asked for from inside itself: {refused}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -1038,7 +1041,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
 /// Why:
 ///  A pipe is what a person or another program can leave where a file belongs,
 /// and a reader that opened it without flags would wait for a writer that may never come.
-/// The round's readers open without blocking (`crate::plain_file`),
+/// The round's readers open without blocking (`crate::foundation::plain_file`),
 /// so a control that reads through this pipe answers at once,
 /// and one that waited would be ended by its own deadline.
 ///
@@ -1086,7 +1089,7 @@ const THE_STEPS_CEILING: Duration = Duration::from_millis(200);
 /// and the after-commit queue made no further progress.
 /// The read is a job of the blocking pool,
 /// and it opens the file without blocking
-///  (`crate::plain_file`,
+///  (`crate::foundation::plain_file`,
 /// `common_directory_of_a_git_directory.rs`),
 /// so a pipe left where that file belongs cannot hold a reader at all:
 /// the question answers at once as a Git directory with no common directory.
@@ -1100,7 +1103,7 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
     stall_a_file(git_dir.join("commondir").as_path());
     let directories: Vec<Assignment> = vec![Assignment::plain(git_dir.clone())];
     let answered =
-        crate::parallel_test_support::finished_within_at(THE_STEPS_DEADLINE, move || {
+        crate::testing::parallel_test_support::finished_within_at(THE_STEPS_DEADLINE, move || {
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(1)
                 .enable_all()
@@ -1124,7 +1127,7 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
         vec![git_dir],
         "a pipe at `commondir` says nothing, so the directory's own lane is the lane of the round"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -1153,19 +1156,22 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
 /// issue 6487).
 #[test]
 fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step() {
-    use crate::parallel_test_support::ONE_PLACE;
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    use crate::testing::parallel_test_support::ONE_PLACE;
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step",
         || {
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(ONE_PLACE);
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                ONE_PLACE,
+            );
             let root: PathBuf = fixture("round-place-held-past-its-ceiling");
             let work_dir: PathBuf = root.join("work");
             let measured: PathBuf = root.clone();
             // The end of the job that takes the place: the control lets go of it once the step has answered.
             let (let_go, holds) = std::sync::mpsc::channel::<()>();
-            let answered =
-                crate::parallel_test_support::finished_within_at(THE_STEPS_DEADLINE, move || {
+            let answered = crate::testing::parallel_test_support::finished_within_at(
+                THE_STEPS_DEADLINE,
+                move || {
                     let runtime = tokio::runtime::Builder::new_current_thread()
                         .enable_all()
                         .build()
@@ -1182,10 +1188,10 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                         )
                         .await;
                         // The drain's first storage step, given the same ceiling here so the control reaches its bound in a moment.
-                        let step = crate::service_work_storage_awaited::claim_all_within_awaiting(
+                        let step = crate::landing::service_work_storage_awaited::claim_all_within_awaiting(
                             THE_STEPS_CEILING,
                             work_dir.as_path(),
-                            crate::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS,
+                            crate::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS,
                         )
                         .await;
                         return (read, step);
@@ -1195,7 +1201,8 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                     drop(let_go);
                     drop(runtime);
                     return (read, step);
-                });
+                },
+            );
             let (read, step) = answered.expect(
         "the drain's first storage step never answered within the control's deadline, so it waited for the place a job that outlasted its ceiling holds and the round never ends",
     );
@@ -1214,7 +1221,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                 said.contains("no place"),
                 "the step names the place it waited for: {said}"
             );
-            crate::test_support::remove(measured.as_path());
+            crate::testing::test_support::remove(measured.as_path());
         },
     );
 }

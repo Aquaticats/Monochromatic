@@ -17,36 +17,36 @@
 //! const conflicts = conflictsOfIndex(entriesAfter, created); // [{ path, base, ours, theirs }]
 //! ```
 
-use crate::child_environment::environment_value;
-use crate::conflict_side_state::conflicted_paths;
-use crate::index_writer_forward::CoordinatedForward;
-use crate::merge_second_pass::{
+use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::foundation::private_storage::read_regular_file;
+use crate::invocation::child_environment::environment_value;
+use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::merge::merge_second_pass::{
     Conflict,
     Stage,
 };
 /// The bound every index read here takes,
 ///  and the windowed read that answers the one question this file asks of a named index,
 ///  whose own file carries the value's reason and the measurement behind it.
-use crate::merge_second_pass_worktree_watch_index::{
+use crate::merge::merge_second_pass_worktree_watch_index::{
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,
 };
 /// The sentence a command with an index of its own is told.
-use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
-use crate::private_storage::read_regular_file;
-use crate::repo_read_index::{
+use crate::merge::merge_second_pass_worktree_words::an_index_of_its_own_words;
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_after_success_for,
 };
 /// The start directory of a command line whose global options may name the repository.
-use crate::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
+use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
 /// The layout of a repository whose places Git already answered.
-use crate::repo_read_layout_from_identity::layout_from_identity;
-use crate::repo_read_object::to_hex;
+use crate::repo_read::repo_read_layout_from_identity::layout_from_identity;
+use crate::repo_read::repo_read_object::to_hex;
 use std::collections::BTreeSet;
 /// Owned operating-system text (sibling `&OsStr` borrows it).
 use std::ffi::OsString;

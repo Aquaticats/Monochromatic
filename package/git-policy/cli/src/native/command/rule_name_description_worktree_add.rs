@@ -12,11 +12,11 @@
 //! worktreeAddNames({ region: ['-b', 'feat/ccc-push', '../ccc-push'] }); // ['feat/ccc-push', 'ccc-push']
 //! ```
 
-use crate::rule_name_description_text::{
+use crate::command::rule_name_description_text::{
     last_path_component,
     text_of,
 };
-use crate::rule_name_description_worktree_add_options::{
+use crate::command::rule_name_description_worktree_add_options::{
     AddReading,
     read_a_long_option,
     read_short_options,

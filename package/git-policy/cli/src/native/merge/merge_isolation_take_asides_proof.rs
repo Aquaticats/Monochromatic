@@ -19,27 +19,27 @@
 
 /// One file call of a removal handed to the blocking pool,
 ///  so a disk that makes it wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::index_lock_holders::scan_platform_holders_bounded;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// Every process this platform can read,
 ///  as one scan of the file's holders found them.
-use crate::index_lock_holders::{
+use crate::lock::index_lock_holders::{
     Holder,
     HolderEvidence,
 };
 /// The scan's reason for a process another account owns,
 ///  which a platform without leases acts through.
 #[cfg(not(target_os = "linux"))]
-use crate::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
-use crate::merge_isolation_changes::FileIdentity;
-use crate::merge_isolation_changes::file_identity;
-use crate::merge_isolation_changes::the_objects_a_link_hashes_to_awaiting;
-use crate::merge_isolation_changes::worktree_path;
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction_git_request_and_reply_types::GitOutput;
-use crate::transaction_git_request_and_reply_types::GitRequest;
+use crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
+use crate::merge::merge_isolation_changes::FileIdentity;
+use crate::merge::merge_isolation_changes::file_identity;
+use crate::merge::merge_isolation_changes::the_objects_a_link_hashes_to_awaiting;
+use crate::merge::merge_isolation_changes::worktree_path;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// `Path` is a borrowed filesystem path of raw OS bytes,
 /// and `PathBuf` is the owned one a job of the pool can carry.
 use std::path::{
@@ -432,7 +432,7 @@ pub(crate) async fn may_remove_the_copy_awaiting(
         return CopyRemoval::HeldBy(scanned.holders);
     }
     // A control reaches here to write as a program that kept its descriptor would, after the scan and before the last look.
-    crate::service_fault::reach("copy-scanned");
+    crate::service::service_fault::reach("copy-scanned");
     // The proof is taken before the last looks, so what they read cannot change before the name goes. It is a read lease the
     //  kernel grants on an opened file, so a job of the blocking pool asks for it.
     let named: PathBuf = aside.to_path_buf();

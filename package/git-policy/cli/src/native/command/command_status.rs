@@ -13,8 +13,8 @@
 //! // parseStatusPreRegion(pre).hasStatusHintsOverride; parseStatusPostRegion(post).isMachineReadable
 //! ```
 
-use crate::command_options::parse_options;
-use crate::command_options_query::is_enabled;
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::is_enabled;
 /// What:
 ///  Bring the tokenizer,
 ///  its table builder,
@@ -30,7 +30,7 @@ use crate::command_options_query::is_enabled;
 /// import { Arity, DEFAULT_MODE, OptionError, OptionSpec, ParsedOptions, UNREAD, WrapperOccurrence, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionError,
@@ -40,7 +40,7 @@ use crate::command_options_types::{
     WrapperOccurrence,
     row,
 };
-use crate::global_arguments::VALUE_OPTIONS;
+use crate::invocation::global_arguments::VALUE_OPTIONS;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

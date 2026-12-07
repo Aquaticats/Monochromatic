@@ -17,22 +17,22 @@
 //! const stamps = await copyManifestEntries(sourceRoot, stageRoot, entries); // one stamp per cloned file
 //! ```
 
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     HostResources,
     sliced_workers,
 };
-use crate::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::{
+use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     FileStamp,
     WorktreeCopyEntry,
 };
-use crate::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
 use std::path::{
     Path,
     PathBuf,
@@ -44,24 +44,24 @@ use std::sync::atomic::{
 };
 // What: the names the rest of the crate reaches through this file, defined in the two files beside it.
 // Why: a split moves code, never a caller, so every path outside this folder stays what it was.
-pub use crate::worktree_copy_stage_entry_copying::CopiedLeaf;
-pub use crate::worktree_copy_stage_entry_copying::copy_one_leaf;
-pub use crate::worktree_copy_stage_file_copying::copy_file_exclusive;
-pub use crate::worktree_copy_stage_file_copying::copy_file_exclusive_with;
-pub use crate::worktree_copy_stage_file_copying::create_private_tree;
-pub(crate) use crate::worktree_copy_stage_file_copying::stamp_is_settled;
-pub use crate::worktree_copy_stage_file_copying::try_clone;
+pub use crate::worktree_copying::worktree_copy_stage_entry_copying::CopiedLeaf;
+pub use crate::worktree_copying::worktree_copy_stage_entry_copying::copy_one_leaf;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tree;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_is_settled;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 
 // What: the four names only a control asks for, so a release build holds no copy of them.
 // Why: the controls that pin a clock or read a settled stamp are the only readers outside this folder.
 #[cfg(test)]
-pub(crate) use crate::worktree_copy_stage_file_copying::ClockPin;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin;
 #[cfg(test)]
-pub(crate) use crate::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS;
 #[cfg(test)]
-pub(crate) use crate::worktree_copy_stage_file_copying::clock_reads;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::clock_reads;
 #[cfg(test)]
-pub(crate) use crate::worktree_copy_stage_file_copying::stamp_nanos;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_nanos;
 
 /// What:
 ///  The entries below which a copy stays on one thread:
@@ -95,7 +95,8 @@ pub(crate) use crate::worktree_copy_stage_file_copying::stamp_nanos;
 /// ```ts
 /// const PARALLEL_COPY_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
-pub const PARALLEL_COPY_MIN_ENTRIES: usize = crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+pub const PARALLEL_COPY_MIN_ENTRIES: usize =
+    crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What:
 ///  The most threads one copy starts.
@@ -407,7 +408,7 @@ pub fn copy_manifest_entries_with(
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
     ceiling: &CopyCeiling,
 ) -> Result<CopiedManifest, WorktreeCopyError> {
-    return match crate::lazy_runtime::run_on_runtime(copy_manifest_entries_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(copy_manifest_entries_awaiting(
         source_root,
         stage_root,
         Arc::from(entries),
@@ -475,7 +476,7 @@ async fn copy_manifest_entries_awaiting(
     for answer in run_all_side_by_side_on_the_runtime(states, copy_slice_and_flag_failure).await {
         outcomes.push(match answer {
             Ok(outcome) => outcome,
-            Err(crate::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
+            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
                 &std::io::Error::other("a copy worker panicked"),
             )),
             Err(refused) => Err(raw_failure(&std::io::Error::other(format!(

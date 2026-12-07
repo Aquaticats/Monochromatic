@@ -18,10 +18,10 @@
 
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The tool runner and its result words,
 /// for the face that awaits and the one that enters the runtime.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolEnd,
     ToolLimits,

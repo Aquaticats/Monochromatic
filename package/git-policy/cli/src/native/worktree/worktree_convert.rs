@@ -29,29 +29,29 @@
 //! const verdict = await convertWorktree({ platform, path, options, interrupt, say });
 //! ```
 
-use crate::fs_beneath::ObjectId;
-use crate::line_sink::LineSink;
-use crate::single_owner_claim::{
+use crate::foundation::line_sink::LineSink;
+use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,
 };
-use crate::subvolume_error::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_lock::is_ours;
-use crate::subvolume_platform::Platform;
-use crate::worktree_convert_abandon::{
+use crate::subvolume::subvolume_lock::is_ours;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert_abandon::{
     abandon,
     abandon_leftover_stage,
 };
 #[cfg(test)]
-use crate::worktree_convert_abandon::{
+use crate::worktree::worktree_convert_abandon::{
     abandon_leftover_stage_seamed,
     abandon_seamed,
 };
-pub use crate::worktree_convert_inspection::{
+pub use crate::worktree::worktree_convert_inspection::{
     CONVERTING_SUFFIX,
     Candidate,
     Owned,
@@ -61,20 +61,20 @@ pub use crate::worktree_convert_inspection::{
     inspect,
     refusals,
 };
-use crate::worktree_convert_journal::{
+use crate::worktree::worktree_convert_journal::{
     CLAIM_PREFIX,
     Journal,
     legacy_lock_is_held,
 };
-pub use crate::worktree_convert_journal::{
+pub use crate::worktree::worktree_convert_journal::{
     JOURNAL_NAME,
     Phase,
 };
-use crate::worktree_convert_leftover_stage_record::{
+use crate::worktree::worktree_convert_leftover_stage_record::{
     LeftoverStage,
     record_leftover_stage,
 };
-use crate::worktree_convert_phases::{
+use crate::worktree::worktree_convert_phases::{
     Job,
     Where,
     copy_phase,
@@ -88,7 +88,7 @@ use crate::worktree_convert_phases::{
     swap_phase,
     verify_swap,
 };
-pub use crate::worktree_convert_verdict_and_options::{
+pub use crate::worktree::worktree_convert_verdict_and_options::{
     ConvertOptions,
     Verdict,
 };
@@ -136,8 +136,8 @@ pub fn convert_worktree(
 ) -> Result<Verdict, MigrateError> {
     // The platform's answer holds for the whole conversion, and a conversion on a platform that flushes turns the
     // flushes back on even inside a stand-in's extent, as a command's does.
-    let _flushes: crate::subvolume_file_write_steps::WritesKeptInMemory =
-        crate::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
+    let _flushes: crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory =
+        crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
             platform.flushes_to_disk(),
         );
     return convert_in_phases(platform, path, options, interrupt, say);
@@ -181,7 +181,7 @@ fn convert_in_phases(
                         candidate.path.display(),
                         candidate
                             .admin
-                            .join(crate::worktree_convert_journal::LOCK_NAME)
+                            .join(crate::worktree::worktree_convert_journal::LOCK_NAME)
                             .display()
                     )]));
                 }
@@ -248,10 +248,11 @@ fn convert_in_phases(
                     candidate.admin.join("index.lock").as_path(),
                     found.token.as_str(),
                 ),
-                stage: crate::worktree_convert_unrecorded_stage::stage_is_this_conversions(
-                    found,
-                    candidate.path.as_path(),
-                )?,
+                stage:
+                    crate::worktree::worktree_convert_unrecorded_stage::stage_is_this_conversions(
+                        found,
+                        candidate.path.as_path(),
+                    )?,
             },
             None => Owned::default(),
         };

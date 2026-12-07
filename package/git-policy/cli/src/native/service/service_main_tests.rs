@@ -12,13 +12,13 @@ use super::*;
 // ```ts
 // import { releaseSourcesIn, sourceText, sourceRoot, realRoots } from './source_guard'
 // ```
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::source_guard::release_sources_in;
 use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
     source_text,
 };
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
 use std::path::Path;
 
 fn words(texts: &[&str]) -> Vec<OsString> {

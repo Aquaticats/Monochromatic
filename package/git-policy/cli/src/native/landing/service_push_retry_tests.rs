@@ -20,29 +20,31 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::lazy_runtime::spawn_on_runtime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::push_failure_notice::{
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::service_claim_watch::{
+    ClaimWatch,
+    WATCH_DIRECTORY,
+};
+use crate::landing::service_retry::RETRY_SLACK;
+use crate::landing::service_work_run_round::run_planned_round;
+use crate::landing::work_item::WorkKind;
+use crate::landing::work_item::enqueue;
+use crate::push::push_failure_notice::{
     notice_directory,
     push_failures,
 };
-use crate::push_retry::PLAN_DIRECTORY;
-use crate::push_retry::{
+use crate::push::push_retry::PLAN_DIRECTORY;
+use crate::push::push_retry::{
     Due,
     PushRetries,
     RetryChange,
     pause_before,
 };
-use crate::push_retry_failure::PROTECTED_BRANCH_TRIES;
-use crate::service_claim_watch::{
-    ClaimWatch,
-    WATCH_DIRECTORY,
-};
-use crate::service_retry::RETRY_SLACK;
-use crate::service_server::work_loop;
-use crate::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::service_work_run_round::run_planned_round;
-use crate::test_support::{
+use crate::push::push_retry_failure::PROTECTED_BRANCH_TRIES;
+use crate::service::service_server::work_loop;
+use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::testing::test_support::{
     REAL_GIT,
     WaitingFor,
     fixture,
@@ -54,8 +56,6 @@ use crate::test_support::{
     wait_until,
     wait_until_for,
 };
-use crate::work_item::WorkKind;
-use crate::work_item::enqueue;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -327,11 +327,11 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    printf '%s\\n' 'Host key verification failed.' 'fatal: Could not read from remote repository.' '' 'Please make sure you have the correct access rights' 'and the repository exists.' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
-    let mut context: crate::transaction_git::GitContext = git_context();
+    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.real_git = stand_in;
     let handlers: GitHandlers = GitHandlers::new(context);
     let verdict: Verdict = handlers.push(std::slice::from_ref(&stage.item));
@@ -390,7 +390,7 @@ fn an_accepted_push_leaves_the_servers_own_remote_lines_for_the_person() {
         "the control's push delivered the commit, so the hook really spoke"
     );
     let shown: String =
-        crate::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "the accepted push's server line was discarded; the person was shown {shown:?}"
@@ -447,7 +447,7 @@ fn a_delivered_push_whose_tracking_reference_was_locked_tells_the_person() {
         "the tracking reference stayed behind, so Git's refusal is still true"
     );
     let shown: String =
-        crate::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains("cannot lock ref"),
         "Git's tracking-reference refusal was discarded; the person was shown {shown:?}"
@@ -623,8 +623,8 @@ fn a_protected_branch_refusal_that_keeps_coming_back_ends_and_tells_the_person()
         "the stored record keeps what GitHub said: {record}"
     );
     // What the person reads at the next command, which is the record through the words the notice gives it.
-    let shown: Vec<String> = crate::test_support::shown_notices(
-        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
     let shown_record: &str = shown[0].as_str();
@@ -698,8 +698,8 @@ fn a_stall_before_a_protected_branch_refusal_spends_the_same_tries() {
         "the push was given its tries and no more, though the earlier ones met a stall"
     );
     assert!(retries.directories().is_empty(), "no plan is left");
-    let shown: Vec<String> = crate::test_support::shown_notices(
-        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let record: &str = shown[0].as_str();
@@ -885,14 +885,14 @@ const RESTART_PATIENCE: Duration = LONGEST_CONTENDED_PUSH
 #[test]
 fn the_controls_window_covers_the_longest_push_measured_under_the_suite() {
     assert!(
-        crate::test_support::STILL_WORKING_WINDOW > LONGEST_CONTENDED_PUSH,
+        crate::testing::test_support::STILL_WORKING_WINDOW > LONGEST_CONTENDED_PUSH,
         "{:?} is not above the {LONGEST_CONTENDED_PUSH:?} a contended push measured",
-        crate::test_support::STILL_WORKING_WINDOW
+        crate::testing::test_support::STILL_WORKING_WINDOW
     );
     assert!(
-        crate::test_support::STILL_WORKING_WINDOW > RESTART_PATIENCE,
+        crate::testing::test_support::STILL_WORKING_WINDOW > RESTART_PATIENCE,
         "{:?} is not above the {RESTART_PATIENCE:?} main allowed a delivery",
-        crate::test_support::STILL_WORKING_WINDOW
+        crate::testing::test_support::STILL_WORKING_WINDOW
     );
 }
 
@@ -1083,9 +1083,9 @@ fn a_stopped_push_is_still_tried_again_after_the_service_restarts() {
             "nothing was delivered before the restart"
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
-        let _shown = crate::test_support::shown_notices(crate::push_failure_notice::push_failures(
-            git_dir.as_path(),
-        ));
+        let _shown = crate::testing::test_support::shown_notices(
+            crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        );
         let (nobody, second) = start_service(scope, &handlers, plans.as_path(), &busy);
         assert!(
             wait_until(&|| {
@@ -1154,14 +1154,14 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
             "nothing was delivered before the restart"
         );
         assert_eq!(
-            crate::push_retry_store::load(plans.as_path()).len(),
+            crate::push::push_retry_store::load(plans.as_path()).len(),
             1,
             "the plan of the push is on disk for the restart"
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
-        let _shown = crate::test_support::shown_notices(crate::push_failure_notice::push_failures(
-            git_dir.as_path(),
-        ));
+        let _shown = crate::testing::test_support::shown_notices(
+            crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        );
         let (nobody, second) =
             start_service_that_could_not_read_its_plan(scope, &handlers, plans.as_path(), &busy);
         // Bounded by a window of its own, so a service that never reads its plan again fails here instead of holding the suite.
@@ -1405,7 +1405,7 @@ fn a_failed_push_of_a_branch_that_exists_is_not_settled_as_a_gone_branch() {
         "the push is planned again, because main is still there"
     );
     assert!(
-        names_in(work.as_path(), crate::work_item::DONE).is_empty(),
+        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
         "and it is not settled as done"
     );
     let record: String = std::fs::read_dir(notice_directory(git_dir.as_path()))
@@ -1509,7 +1509,7 @@ fn names_in(
     work: &Path,
     state: &str,
 ) -> Vec<String> {
-    let directory: PathBuf = crate::work_item::state_directory(work, state);
+    let directory: PathBuf = crate::landing::work_item::state_directory(work, state);
     let mut names: Vec<String> = std::fs::read_dir(directory.as_path())
         .into_iter()
         .flatten()
@@ -1608,7 +1608,8 @@ fn deleted_branch_world(
 /// The names a work directory holds as done,
 /// sorted.
 fn settled_names(work: &Path) -> Vec<String> {
-    let done: PathBuf = crate::work_item::state_directory(work, crate::work_item::DONE);
+    let done: PathBuf =
+        crate::landing::work_item::state_directory(work, crate::landing::work_item::DONE);
     let mut names: Vec<String> = std::fs::read_dir(done.as_path())
         .into_iter()
         .flatten()
@@ -1828,7 +1829,7 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         "a failure no reading calls a decline is planned again"
     );
     assert_eq!(
-        crate::push_retry_store::load(plans.as_path()).len(),
+        crate::push::push_retry_store::load(plans.as_path()).len(),
         1,
         "the plan the service began is in its journal"
     );
@@ -1845,8 +1846,8 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         stage.landed,
         "the server refused the try"
     );
-    let kept: Vec<crate::push_retry_store::StoredPlan> =
-        crate::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
+        crate::push::push_retry_store::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -1858,7 +1859,8 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
     );
     let stored: String = notice_text(&stage);
     // What the person reads at the next command, which is the record through the words the notice gives it.
-    let shown: Vec<String> = crate::test_support::shown_notices(push_failures(git_dir.as_path()));
+    let shown: Vec<String> =
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path()));
     assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
     let record: &str = shown[0].as_str();
     for said in [
@@ -1925,8 +1927,8 @@ fn a_push_a_server_refuses_with_gh009_is_tried_again_and_lands_without_a_new_com
         stage.landed,
         "the server refused the first push the service made"
     );
-    let kept: Vec<crate::push_retry_store::StoredPlan> =
-        crate::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
+        crate::push::push_retry_store::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -2079,7 +2081,7 @@ fn recorder(
     log: &Path,
 ) -> PathBuf {
     let program: PathBuf = root.join("recorded-askpass");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nprintf '%s\\n' \"$1\" >> '{}'\nprintf 'probe-user\\n'\n",
@@ -2129,7 +2131,7 @@ fn git_logs_the_recorders_question(
         .current_dir(stage.repo.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin");
-    for (name, value) in crate::test_support::isolated_overlay() {
+    for (name, value) in crate::testing::test_support::isolated_overlay() {
         command.env(name, value);
     }
     for (name, value) in names {
@@ -2242,7 +2244,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     let seen: PathBuf = stage.root.join("lfs-terminal-prompt");
     let bin: PathBuf = stage.root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("bin directory");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         bin.join("git-lfs").as_path(),
         format!("#!/bin/sh\nprintf '%s' \"$GIT_TERMINAL_PROMPT\" > '{}'\nasker=\"${{GIT_ASKPASS-$SSH_ASKPASS}}\"\nif [ -n \"$asker\" ]; then \"$asker\" 'Username for \"http://127.0.0.1\"' > /dev/null; fi\nexit 2\n", seen.display()).as_bytes(),
     );
@@ -2261,7 +2263,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         tries: 0,
         transport: false,
     };
-    let plan: crate::lfs_upload_plan::UploadPlan = crate::lfs_upload_plan::UploadPlan {
+    let plan: crate::lfs::lfs_upload_plan::UploadPlan = crate::lfs::lfs_upload_plan::UploadPlan {
         remotes: vec![std::ffi::OsString::from("origin")],
         refs: vec![std::ffi::OsString::from("main")],
         everything: false,
@@ -2272,7 +2274,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         lfs_server: None,
     };
     // The lookup of `git-lfs` takes the first `PATH` of the environment, so the stand-in's directory replaces the inherited one.
-    let mut git: crate::auto_push_single_flight::PushGit = handlers.push_git(&item);
+    let mut git: crate::push::auto_push_single_flight::PushGit = handlers.push_git(&item);
     git.environment.retain(|(name, _)| {
         return name != "PATH";
     });
@@ -2283,7 +2285,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     // The arm: the same runner, the same environment and the same plan, with the empty `GIT_ASKPASS` the rule sets replaced
     //  by the recorder, so an empty log below can only mean the rule kept the question away and not that the stand-in never
     //  asked.
-    let mut named: crate::auto_push_single_flight::PushGit = git.clone();
+    let mut named: crate::push::auto_push_single_flight::PushGit = git.clone();
     named.environment.retain(|(name, _value)| {
         return name != "GIT_ASKPASS";
     });
@@ -2291,7 +2293,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         std::ffi::OsString::from("GIT_ASKPASS"),
         program.clone().into_os_string(),
     ));
-    let asked = crate::lfs_upload::run_upload_bounded(&named, &plan)
+    let asked = crate::lfs::lfs_upload::run_upload_bounded(&named, &plan)
         .expect("the arm's upload ran")
         .expect("the stand-in failed the arm's upload");
     assert_eq!(asked.exit_code, 2, "{}", asked.output);
@@ -2302,7 +2304,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         asked.output
     );
     std::fs::remove_file(log.as_path()).expect("the arm's log goes before the control reads it");
-    let outcome = crate::lfs_upload::run_upload_bounded(&git, &plan);
+    let outcome = crate::lfs::lfs_upload::run_upload_bounded(&git, &plan);
     let failed = outcome
         .expect("the upload ran")
         .expect("the stand-in failed the upload");
@@ -2387,7 +2389,8 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
         "the scan finds a file that holds the credentials"
     );
     std::fs::remove_file(planted.as_path()).expect("the planted file goes");
-    let direct = crate::test_support::git_output(stage.repo.as_path(), &["push", "origin", "main"]);
+    let direct =
+        crate::testing::test_support::git_output(stage.repo.as_path(), &["push", "origin", "main"]);
     assert!(
         String::from_utf8_lossy(direct.stderr.as_slice()).contains(SENTINEL_URL_USERINFO),
         "Git's own words carry the credentials, so the scan below is not vacuous"
@@ -2395,7 +2398,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let _wake = round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
     });
     let record: String = notice_text(&stage);
@@ -2460,7 +2463,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so the line names that commit and the branch it goes to.
 #[test]
 fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal() {
-    use crate::journald_native::Priority;
+    use crate::service::journald_native::Priority;
     let stage: Stage = stage("push-retry-unknown-rejection");
     // The stage's hook stalls the first push; this control is about the answer of the server, so the hook goes.
     std::fs::remove_file(stage.remote.join("hooks").join("pre-receive"))
@@ -2483,7 +2486,7 @@ fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut verdict: Option<Verdict> = None;
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         verdict = Some(handlers.push(std::slice::from_ref(&item)));
     });
     assert!(matches!(verdict, Some(Verdict::Retry(_))), "{verdict:?}");
@@ -2555,11 +2558,13 @@ fn claim_as_a_dead_service_did(
     let work: PathBuf = work_directory(stage.repo.join(".git").as_path());
     let id: String = push_record_id(commit);
     let last_renewal: ClaimTime = ClaimTime::read().rewound(age);
-    let claimed: PathBuf = work.join("claimed").join(crate::work_item::claim_file_name(
-        id.as_str(),
-        "0123456789abcdef0123456789abcdef",
-        &last_renewal,
-    ));
+    let claimed: PathBuf = work
+        .join("claimed")
+        .join(crate::landing::work_item::claim_file_name(
+            id.as_str(),
+            "0123456789abcdef0123456789abcdef",
+            &last_renewal,
+        ));
     std::fs::create_dir_all(work.join("claimed")).expect("the claimed directory");
     std::fs::rename(work.join("pending").join(id), claimed.as_path())
         .expect("claimed by the service that died");
@@ -2622,7 +2627,7 @@ fn a_claim_left_by_a_killed_service_is_run_by_its_successor_with_no_wake() {
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
     );
     let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
@@ -2786,7 +2791,7 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
     );
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let planned: WorkItem = WorkItem {
@@ -2800,9 +2805,9 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
         tries: 0,
         transport: false,
     };
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
             item: planned,
             attempt: 1,
@@ -2924,7 +2929,7 @@ fn a_store_that_could_not_be_listed_at_the_start_is_listed_again_and_its_claim_i
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
     );
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
@@ -3194,7 +3199,7 @@ fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -3210,8 +3215,8 @@ fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
         "the branch's plan was dropped"
     );
     // The wording is applied when the notice is shown, so that is what the person reads.
-    let shown: Vec<String> = crate::test_support::shown_notices(
-        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let notice: &str = shown[0].as_str();
@@ -3272,7 +3277,7 @@ fn a_due_push_with_a_kept_plan_is_worded_as_one_the_service_keeps_trying() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -3282,8 +3287,8 @@ fn a_due_push_with_a_kept_plan_is_worded_as_one_the_service_keeps_trying() {
         }),
         "a new try was planned"
     );
-    let shown: Vec<String> = crate::test_support::shown_notices(
-        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let notice: &str = shown[0].as_str();
@@ -3379,9 +3384,10 @@ fn the_awaited_push_of_the_handlers_answers_what_the_synchronous_one_answers() {
         thread_repo.as_path(),
         thread_landed.as_str(),
     )));
-    let from_a_task: Verdict = crate::merge_second_pass::tests::await_it(handlers.push_awaiting(
-        std::slice::from_ref(&push_item(task_repo.as_path(), task_landed.as_str())),
-    ));
+    let from_a_task: Verdict =
+        crate::merge::merge_second_pass::tests::await_it(handlers.push_awaiting(
+            std::slice::from_ref(&push_item(task_repo.as_path(), task_landed.as_str())),
+        ));
     // Each answer names the commit of its own fixture, so the two are compared by what they say a push came to and by the
     //  commit each names.
     let Verdict::Delivered {
@@ -3437,7 +3443,7 @@ fn the_awaited_maintenance_of_the_handlers_answers_what_the_synchronous_one_answ
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let from_a_thread: Verdict =
         handlers.maintenance(&push_item(thread_repo.as_path(), thread_landed.as_str()));
-    let from_a_task: Verdict = crate::merge_second_pass::tests::await_it(
+    let from_a_task: Verdict = crate::merge::merge_second_pass::tests::await_it(
         handlers.maintenance_awaiting(&push_item(task_repo.as_path(), task_landed.as_str())),
     );
     assert_eq!(
@@ -3487,9 +3493,9 @@ fn a_plan_the_start_could_not_list_is_listed_again_and_its_push_is_made() {
     );
     // The fault is mended, and the plan an earlier service's worker published is in the journal.
     std::fs::remove_file(plans.as_path()).expect("the blocker goes");
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
             item: WorkItem {
                 kind: WorkKind::Push,
@@ -3593,7 +3599,7 @@ fn a_push_of_a_commit_that_landed_after_its_record_keeps_the_earlier_commits_acc
     // The accepted push of the claimed commit, made by a service that was killed before it settled its record: its account is
     //  written and nobody has read it.
     git(stage.repo.as_path(), &["push", "--quiet", "origin", "main"]);
-    crate::push_failure_notice::record_push_report(
+    crate::push::push_failure_notice::record_push_report(
         git_dir.as_path(),
         "refs/heads/main",
         stage.landed.as_str(),
@@ -3620,7 +3626,8 @@ fn a_push_of_a_commit_that_landed_after_its_record_keeps_the_earlier_commits_acc
         later,
         "the push sent the commit the branch named, not the one its record named"
     );
-    let shown: Vec<String> = crate::test_support::shown_notices(push_failures(git_dir.as_path()));
+    let shown: Vec<String> =
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path()));
     let of_earlier: Option<&String> = shown.iter().find(|text| {
         return text.contains(stage.landed.as_str());
     });
@@ -3666,7 +3673,7 @@ fn the_words_of_an_accepted_push_whose_record_was_refused_are_said_and_it_is_not
     let git_dir: PathBuf = stage.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
     // A file stands where the notice directory must be, so no record can be created there and the fault is the storage's.
-    let directory: PathBuf = crate::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3682,12 +3689,12 @@ fn the_words_of_an_accepted_push_whose_record_was_refused_are_said_and_it_is_not
         "the push was accepted, so its words exist"
     );
     assert!(
-        names_in(work.as_path(), crate::work_item::DONE).is_empty(),
+        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
         "an item is done although no record of it exists"
     );
     // The words the record refused are in the service journal, which this process writes on the round's worker thread and cannot
     //  read back; the run's stderr holds them. What the work item says is asserted here: it is not done.
-    let failed: Vec<String> = names_in(work.as_path(), crate::work_item::FAILED);
+    let failed: Vec<String> = names_in(work.as_path(), crate::landing::work_item::FAILED);
     assert_eq!(
         failed.len(),
         1,
@@ -3720,7 +3727,7 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
         .expect("hook is executable");
     let git_dir: PathBuf = stage.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
-    let directory: PathBuf = crate::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3736,14 +3743,14 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
         "the server refused the push, so its words exist"
     );
     assert!(
-        names_in(work.as_path(), crate::work_item::DONE).is_empty(),
+        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
         "a refused push is settled as done"
     );
     assert!(
-        names_in(work.as_path(), crate::work_item::FAILED).is_empty(),
+        names_in(work.as_path(), crate::landing::work_item::FAILED).is_empty(),
         "a refusal nothing recorded is settled as failed, and nothing tries it again"
     );
-    let claimed: Vec<String> = names_in(work.as_path(), crate::work_item::CLAIMED);
+    let claimed: Vec<String> = names_in(work.as_path(), crate::landing::work_item::CLAIMED);
     assert!(
         claimed.iter().any(|name| {
             return name.contains(&stage.landed);
@@ -3774,7 +3781,7 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
     .expect("the work is recorded again");
     let _again: Option<Duration> = round_with_real_git(&stage, &mut retries);
     let shown: String =
-        crate::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "the refusal the service could not write reached nobody on the next try: {shown:?}"
@@ -3806,7 +3813,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("hook is executable");
     let git_dir: PathBuf = repo.join(".git");
-    let directory: PathBuf = crate::push_failure_notice::notice_directory(git_dir.as_path());
+    let directory: PathBuf = crate::push::push_failure_notice::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3817,9 +3824,9 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     let plans: PathBuf = root.join("journal").join(PLAN_DIRECTORY);
     // The plan of a protected-branch refusal whose last try has just been refused.
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
             item: item.clone(),
             attempt: PROTECTED_BRANCH_TRIES - 1,
@@ -3836,8 +3843,8 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         landed,
         "the server refused the push, so its words exist"
     );
-    let kept: Vec<crate::push_retry_store::StoredPlan> =
-        crate::push_retry_store::load(plans.as_path());
+    let kept: Vec<crate::push::push_retry_store::StoredPlan> =
+        crate::push::push_retry_store::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -3852,13 +3859,13 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
     let shown: String =
-        crate::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains("GH006"),
         "the refusal the plan kept reached nobody on its next look: {shown:?}"
     );
     assert!(
-        crate::push_retry_store::load(plans.as_path()).is_empty(),
+        crate::push::push_retry_store::load(plans.as_path()).is_empty(),
         "the plan is gone once its refusal is written"
     );
     remove(root.as_path());
@@ -3889,9 +3896,9 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
     let git_dir: PathBuf = repo.join(".git");
     let plans: PathBuf = root.join("journal").join(PLAN_DIRECTORY);
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
-    crate::push_retry_store::save(
+    crate::push::push_retry_store::save(
         plans.as_path(),
-        &crate::push_retry_store::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
             item,
             attempt: 1,
@@ -3908,7 +3915,7 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
         "the plan's push landed the commit"
     );
     let shown: String =
-        crate::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "what the server said about the landed push reached nobody; the person was shown {shown:?}"
@@ -3958,17 +3965,19 @@ fn a_due_push_ending_with(
         tries: 0,
         transport: true,
     };
-    crate::service_push_programs_held_in_memory::remember(
+    crate::service::service_push_programs_held_in_memory::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("GIT_SSH_COMMAND"),
             std::ffi::OsString::from("ssh -i /nowhere/control-fake"),
         )]),
     );
-    let held_before: bool =
-        crate::service_push_programs_held_in_memory::held(git_dir.as_path(), item.id().as_str())
-            .is_some();
+    let held_before: bool = crate::service::service_push_programs_held_in_memory::held(
+        git_dir.as_path(),
+        item.id().as_str(),
+    )
+    .is_some();
     let due: Due = Due {
         git_dir: git_dir.clone(),
         item: item.clone(),
@@ -3983,14 +3992,16 @@ fn a_due_push_ending_with(
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
-    let still_held: bool =
-        crate::service_push_programs_held_in_memory::held(git_dir.as_path(), item.id().as_str())
-            .is_some();
-    crate::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    let still_held: bool = crate::service::service_push_programs_held_in_memory::held(
+        git_dir.as_path(),
+        item.id().as_str(),
+    )
+    .is_some();
+    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
     remove(root.as_path());
     return (held_before, still_held);
 }
@@ -4108,10 +4119,10 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         tries: 0,
         transport: false,
     };
-    crate::service_push_programs_held_in_memory::remember(
+    crate::service::service_push_programs_held_in_memory::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service_push_programs_held_in_memory::of(&[(
+        crate::service::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/gone/bin:/usr/bin"),
         )]),
@@ -4130,7 +4141,7 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -4140,11 +4151,14 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         "a push of a repository that is gone is not started"
     );
     assert_eq!(
-        crate::service_push_programs_held_in_memory::held(git_dir.as_path(), item.id().as_str()),
+        crate::service::service_push_programs_held_in_memory::held(
+            git_dir.as_path(),
+            item.id().as_str()
+        ),
         None,
         "the record can never run again, so it keeps no value of the command that asked for it"
     );
-    crate::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
     remove(root.as_path());
 }
 
@@ -4194,8 +4208,8 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
         2,
         "the standing plan was tried once and not again"
     );
-    let record: String = crate::test_support::shown_notices(
-        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    let record: String = crate::testing::test_support::shown_notices(
+        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
     )
     .join("\n");
     for said in [
@@ -4275,9 +4289,10 @@ fn a_push_to_an_address_that_can_never_be_a_remote_ends_its_plan_and_tells_the_p
         retries.directories()
     );
     assert_eq!(notices(&stage), 1, "the person is told once");
-    let shown: String =
-        crate::test_support::shown_notices(push_failures(stage.repo.join(".git").as_path()))
-            .join("\n");
+    let shown: String = crate::testing::test_support::shown_notices(push_failures(
+        stage.repo.join(".git").as_path(),
+    ))
+    .join("\n");
     for said in [
         "branch main",
         AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
@@ -4440,10 +4455,10 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    cat '{words}' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
         words = words.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
     git(
         stage.repo.as_path(),
         &[
@@ -4454,7 +4469,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
             AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
         ],
     );
-    let mut context: crate::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.real_git = stand_in;
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(context).with_push_environment(NO_PROMPT));

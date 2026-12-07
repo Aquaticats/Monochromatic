@@ -43,7 +43,7 @@ use super::removal_plan_checks::PlanFileReading;
 /// and the three answers a read of one object gives.
 use super::zfs_checks::Reading;
 /// Every ZFS dataset mount one process's table listed.
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_managed_lock::Classification;
 /// The pool's own GUID for one dataset.
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

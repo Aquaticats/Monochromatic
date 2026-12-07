@@ -14,18 +14,18 @@
 //! const location = locationOf(layout); // same value `parseLocationOutput(rev-parse output)` gives
 //! ```
 
-use crate::landing_location::LandingLocation;
-use crate::repo_read_layout::{
-    RepoLayout,
-    git_path,
-};
-use crate::repository_location::RepositoryLocation;
-use crate::rule_commit_sequencer::{
+use crate::commit::rule_commit_sequencer::{
     SequencerFacts,
     SequencerState,
     sequencer_state,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::landing::landing_location::LandingLocation;
+use crate::repo_read::repo_read_layout::{
+    RepoLayout,
+    git_path,
+};
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

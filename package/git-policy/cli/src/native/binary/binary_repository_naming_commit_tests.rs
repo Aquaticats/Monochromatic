@@ -555,7 +555,10 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
             "tracked.txt",
         ],
     )
-    .env(git_policy_cli::repo_read_hook::SWITCH_VARIABLE, "off")
+    .env(
+        git_policy_cli::repo_read::repo_read_hook::SWITCH_VARIABLE,
+        "off",
+    )
     .output()
     .expect("the wrapped commit runs");
     assert!(

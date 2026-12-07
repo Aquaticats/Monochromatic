@@ -19,27 +19,15 @@
 //! // lfs-upload-explanations.ts: failedMessage, stoppedWords, loginNeeded, captureFailed, guardFailed, explained
 //! ```
 
-/// The failure record of a push the wrapper ran.
-use crate::auto_push_single_flight::PushAttempt;
-/// The limit a stopped child was ended by,
-/// which window it was,
-/// and the status the wrapper's own stop carries.
-use crate::bounded_push::{
-    PUSH_DEADLINE_VARIABLE,
-    STOPPED_EXIT_CODE,
-    StopCause,
-    StopReport,
-    StopWindow,
-};
 /// The masks and the hosts a destination or a failure names.
-use crate::lfs_output_mask::{
+use crate::lfs::lfs_output_mask::{
     host_of,
     hosts_in,
     mask_url_secrets_text,
 };
 /// The texts of a failed or refused upload,
 /// and the reading that says a login was needed.
-use crate::lfs_pre_push::{
+use crate::lfs::lfs_pre_push::{
     LFS_PROGRAM,
     failed_message,
     host_key_not_known_sentence,
@@ -50,15 +38,27 @@ use crate::lfs_pre_push::{
     start_failed_message,
 };
 /// The folders searched and the refusal that names them.
-use crate::lfs_program_search::{
+use crate::lfs::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };
+/// The failure record of a push the wrapper ran.
+use crate::push::auto_push_single_flight::PushAttempt;
+/// The limit a stopped child was ended by,
+/// which window it was,
+/// and the status the wrapper's own stop carries.
+use crate::push::bounded_push::{
+    PUSH_DEADLINE_VARIABLE,
+    STOPPED_EXIT_CODE,
+    StopCause,
+    StopReport,
+    StopWindow,
+};
 /// The variable that sets the floor,
 /// which is how a person on a slower line gets through.
-use crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 /// What a stop says the connection carried.
-use crate::stop_cause_and_words::traffic_clause;
+use crate::push::stop_cause_and_words::traffic_clause;
 
 /// The most standard error text one run keeps and relays;
 /// the rest is dropped,
@@ -125,7 +125,7 @@ pub fn stopped_upload_words(
                 "made no progress for {} seconds and was stopped (bytes_moved={}); {}",
                 report.limit.as_secs(),
                 report.moved,
-                crate::push_deadline_advice::extend_clause()
+                crate::push::push_deadline_advice::extend_clause()
             ),
             StopWindow::Connected => format!(
                 "held its connection to {other_end} open for {} seconds {} and was stopped (carried_bytes={}, \

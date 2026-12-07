@@ -2,8 +2,8 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::service_server_queue_types_and_send::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::service::service_server_queue_types_and_send::{
     GroupKey,
     place_in_groups,
 };
@@ -244,23 +244,23 @@ fn a_request_that_lands_alone_neither_joins_nor_is_joined() {
 /// because that is where the person finds the commit.
 #[test]
 fn a_restart_says_each_batch_it_settled() {
-    use crate::journald_native::Priority;
-    use crate::service_journal::{
+    use crate::service::journald_native::Priority;
+    use crate::service::service_journal::{
         Intent,
         write_intent,
     };
-    use crate::transaction_git::GitContext;
-    let root = crate::test_support::fixture("server-settled");
+    use crate::transaction::transaction_git::GitContext;
+    let root = crate::testing::test_support::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
     //  Git cannot read gives no answer, and the batch then stays open with an error entry instead.)
-    let worktree = crate::test_support::repository(root.as_path(), "worktree");
+    let worktree = crate::testing::test_support::repository(root.as_path(), "worktree");
     let git_dir = worktree.join(".git");
-    let head = crate::test_support::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
+    let head = crate::testing::test_support::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
     // The batch's commit, which the intent names because the objects are written before it: nothing points at it while the
     //  branch stays where it was.
-    let built = crate::test_support::git_text(
+    let built = crate::testing::test_support::git_text(
         worktree.as_path(),
         &[
             "commit-tree",
@@ -275,7 +275,7 @@ fn a_restart_says_each_batch_it_settled() {
         seq: 41,
         repository: worktree.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: head,
         new: built,
         ids: vec![String::from("r")],
@@ -300,9 +300,9 @@ fn a_restart_says_each_batch_it_settled() {
         },
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let _reports = settle_open_batches(&context, None);
     });
     assert_eq!(entries.len(), 2, "{entries:?}");
@@ -341,7 +341,7 @@ fn a_restart_says_each_batch_it_settled() {
         "{:?}",
         entries[1].fields
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The batch cap is the size the measured landing cost had not yet doubled at,
@@ -368,9 +368,12 @@ fn a_requests_tree_goes_only_after_the_landing_that_reads_it() {
     let index: std::path::PathBuf = tree.join("commit.index");
     std::fs::write(&index, b"the private index").expect("a private index");
     let named: Vec<std::path::PathBuf> =
-        crate::service_scratch_release_removal::the_tree_of(tree.as_path(), git_dir.as_path())
-            .into_iter()
-            .collect();
+        crate::service::service_scratch_release_removal::the_tree_of(
+            tree.as_path(),
+            git_dir.as_path(),
+        )
+        .into_iter()
+        .collect();
     assert_eq!(
         named,
         vec![tree.clone()],
@@ -387,7 +390,7 @@ fn a_requests_tree_goes_only_after_the_landing_that_reads_it() {
         index.exists() && tree.exists(),
         "the landing has the tree it reads"
     );
-    crate::service_server_scratch_trees_of_a_group::remove_the_trees(
+    crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
         trees.as_slice(),
         &std::collections::HashSet::new(),
     );
@@ -424,17 +427,17 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
     );
     std::fs::create_dir_all(tree.as_path()).expect("the tree a request names");
     let trees: Vec<(String, std::path::PathBuf)> = vec![(String::from("a-request"), tree.clone())];
-    crate::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
+    crate::service::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
     assert!(
-        crate::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the landing of the queued request has still to read the tree"
     );
-    crate::service_server_scratch_trees_of_a_group::remove_the_trees(
+    crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
         trees.as_slice(),
         &std::collections::HashSet::new(),
     );
     assert!(
-        !crate::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the tree goes back to the age rule with the request that named it"
     );
     // A tree handed back to its client is the client's to remove, so the service holds it no longer either.
@@ -442,13 +445,13 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         vec![(String::from("sent-back"), tree.clone())];
     let handed_back: std::collections::HashSet<String> =
         [String::from("sent-back")].into_iter().collect();
-    crate::service_scratch_trees_of_queued_requests::note("sent-back", tree.as_path());
-    crate::service_server_scratch_trees_of_a_group::remove_the_trees(
+    crate::service::service_scratch_trees_of_queued_requests::note("sent-back", tree.as_path());
+    crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
         sent_back.as_slice(),
         &handed_back,
     );
     assert!(
-        !crate::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
+        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "a tree the service handed back is its client's"
     );
     remove_short(root.as_path());
@@ -482,20 +485,26 @@ fn a_group_that_is_over_leaves_the_tree_of_the_next_attempt_held() {
     std::fs::create_dir_all(retried.as_path()).expect("the tree of the next attempt");
     let request: String = String::from("a-request-prepared-again");
     // The group's attempt was noted when it was queued, and the next attempt was noted when the client sent it inside the window.
-    crate::service_scratch_trees_of_queued_requests::note(request.as_str(), left.as_path());
-    crate::service_scratch_trees_of_queued_requests::note(request.as_str(), retried.as_path());
+    crate::service::service_scratch_trees_of_queued_requests::note(
+        request.as_str(),
+        left.as_path(),
+    );
+    crate::service::service_scratch_trees_of_queued_requests::note(
+        request.as_str(),
+        retried.as_path(),
+    );
     // The group answered this attempt by handing it back, so its tree is the client's and the service removes nothing.
     let trees: Vec<(String, std::path::PathBuf)> = vec![(request.clone(), left.clone())];
     let handed_back: std::collections::HashSet<String> = [request.clone()].into_iter().collect();
-    crate::service_server_scratch_trees_of_a_group::remove_the_trees(
+    crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
         trees.as_slice(),
         &handed_back,
     );
     assert!(
-        crate::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
+        crate::service::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
         "the attempt that is still queued keeps the tree its landing reads"
     );
-    crate::service_scratch_trees_of_queued_requests::release(request.as_str());
+    crate::service::service_scratch_trees_of_queued_requests::release(request.as_str());
     remove_short(root.as_path());
 }
 
@@ -514,7 +523,7 @@ fn a_handed_back_tree_is_not_removed_by_the_service() {
     let trees: Vec<(String, std::path::PathBuf)> = vec![(String::from("sent-back"), tree.clone())];
     let handed_back: std::collections::HashSet<String> =
         [String::from("sent-back")].into_iter().collect();
-    crate::service_server_scratch_trees_of_a_group::remove_the_trees(
+    crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
         trees.as_slice(),
         &handed_back,
     );
@@ -536,7 +545,10 @@ fn a_request_that_names_a_foreign_directory_names_no_tree() {
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
     std::fs::write(&precious, b"not the wrapper's").expect("a file the wrapper did not make");
     assert_eq!(
-        crate::service_scratch_release_removal::the_tree_of(precious.as_path(), git_dir.as_path()),
+        crate::service::service_scratch_release_removal::the_tree_of(
+            precious.as_path(),
+            git_dir.as_path()
+        ),
         None
     );
     remove_short(root.as_path());
@@ -571,7 +583,7 @@ fn only_a_tree_no_client_still_reads_is_released_to_the_service() {
             .into_iter()
             .collect();
     let released: Vec<&std::path::PathBuf> =
-        crate::service_server_scratch_trees_of_a_group::released_trees(
+        crate::service::service_server_scratch_trees_of_a_group::released_trees(
             trees.as_slice(),
             &handed_back,
         );
@@ -582,7 +594,7 @@ fn only_a_tree_no_client_still_reads_is_released_to_the_service() {
     );
     let nothing_kept: std::collections::HashSet<String> = std::collections::HashSet::new();
     assert_eq!(
-        crate::service_server_scratch_trees_of_a_group::released_trees(
+        crate::service::service_server_scratch_trees_of_a_group::released_trees(
             trees.as_slice(),
             &nothing_kept
         )

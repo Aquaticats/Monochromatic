@@ -14,14 +14,14 @@
 //! const fixed = judge.loadFixed(); // the attribute files that apply whatever the path is
 //! ```
 
-use crate::repo_read_config_list::list_config;
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_list::list_config;
+use crate::repo_read::repo_read_config_text::{
     ConfigEntry,
     last_entry,
 };
-use crate::worktree_clean_content::ContentJudge;
-use crate::worktree_clean_content::unmodelled;
-use crate::worktree_clean_content_attribute_sources::{
+use crate::worktree::worktree_clean_content::ContentJudge;
+use crate::worktree::worktree_clean_content::unmodelled;
+use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
     SystemAttributes,

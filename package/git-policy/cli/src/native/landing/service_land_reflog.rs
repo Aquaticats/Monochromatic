@@ -94,7 +94,7 @@ pub fn conclusion_copy(
     if !cleanup {
         return None;
     }
-    return Some(crate::conclusion_state_copy::path_of(journal, seq));
+    return Some(crate::landing::conclusion_state_copy::path_of(journal, seq));
 }
 
 /// What:
@@ -201,7 +201,7 @@ pub fn message(
     text.extend_from_slice(action.as_bytes());
     text.extend_from_slice(b": ");
     text.extend_from_slice(subject);
-    return crate::path_bytes::os_from_path_bytes(text.as_slice());
+    return crate::policy::path_bytes::os_from_path_bytes(text.as_slice());
 }
 
 /// Controls for this module stay out of the release executable.

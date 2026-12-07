@@ -22,7 +22,7 @@
 
 /// The start of one job on a scoped thread,
 /// or its run here when no thread starts.
-use crate::scoped_start::{
+use crate::foundation::scoped_start::{
     Started,
     start_or_run_with,
 };

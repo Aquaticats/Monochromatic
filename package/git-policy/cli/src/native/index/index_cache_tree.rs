@@ -18,7 +18,7 @@
 //! const tree = CacheTree.read(bytes, hashLength); tree.invalidate(path); const out = tree.write();
 //! ```
 
-use crate::index_byte_search::{
+use crate::index::index_byte_search::{
     first_index_of_byte,
     leading_digit_count,
     leading_run_length,

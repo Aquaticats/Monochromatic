@@ -20,12 +20,12 @@
 //! const indexPath = stripOneLineFeed((await nanoSpawn(gitPath, [...globalArgs, 'rev-parse', '--path-format=absolute', '--git-path', 'index'])).stdout);
 //! ```
 
-use crate::git_system_config::with_real_git;
 /// Running real Git for the location queries.
-use crate::path_bytes::os_from_path_bytes;
-use crate::repo_read_adapter::landing_of;
-use crate::repo_read_layout::read_layout;
-use crate::transaction_git::{
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_adapter::landing_of;
+use crate::repo_read::repo_read_layout::read_layout;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

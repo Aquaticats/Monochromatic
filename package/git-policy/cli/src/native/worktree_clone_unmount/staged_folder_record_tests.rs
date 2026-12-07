@@ -12,15 +12,15 @@
 //! writeStagedFolderRecord(cache, record); const text = readRecord(cache, guid);
 //! ```
 
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staged_folder_record::{
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staged_folder_record::{
     StagedFolderRecord,
     StagedFolderRefusal,
     read_record_text,
     record_from_text,
     write_record,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::os::unix::fs::MetadataExt;
 
 /// The GUID the fixtures use.
@@ -31,7 +31,7 @@ fn guid() -> DatasetGuid {
 /// One whole record.
 fn record() -> StagedFolderRecord {
     return StagedFolderRecord {
-        component: crate::staging_folder_name::staging_folder_name(guid()),
+        component: crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()),
         dataset: String::from("pool/clones/one"),
         guid: guid(),
         identity: StagedFolderIdentity {
@@ -120,14 +120,14 @@ fn the_write_leaves_one_whole_record() {
         .expect("the record is read")
         .expect("the record is there");
     assert_eq!(record_from_text(text.as_str(), guid()), Ok(record()));
-    let temporary: std::path::PathBuf =
-        root.join(crate::staging_folder_name::staging_temporary_name(guid()));
+    let temporary: std::path::PathBuf = root
+        .join(crate::worktree_clone_unmount::staging_folder_name::staging_temporary_name(guid()));
     assert!(
         !temporary.exists(),
         "the temporary name is gone after the rename"
     );
     let written: std::path::PathBuf =
-        root.join(crate::staging_folder_name::staging_record_name(guid()));
+        root.join(crate::worktree_clone_unmount::staging_folder_name::staging_record_name(guid()));
     assert_eq!(
         written.metadata().expect("the record exists").mode() & 0o777,
         0o644
@@ -143,13 +143,15 @@ fn an_oversized_record_is_refused() {
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");
     let name: std::path::PathBuf =
-        root.join(crate::staging_folder_name::staging_record_name(guid()));
+        root.join(crate::worktree_clone_unmount::staging_folder_name::staging_record_name(guid()));
     std::fs::write(
         name.as_path(),
         vec![
             b'x';
-            usize::try_from(crate::staged_folder_record::MAXIMUM_RECORD_BYTES)
-                .expect("the bound fits")
+            usize::try_from(
+                crate::worktree_clone_unmount::staged_folder_record::MAXIMUM_RECORD_BYTES
+            )
+            .expect("the bound fits")
                 + 1
         ],
     )

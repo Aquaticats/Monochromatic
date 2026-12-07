@@ -56,7 +56,7 @@ use super::worktree_removal_what_a_record_holds::{
     read_a_record_or_nothing,
     refusal_words,
 };
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references Git keeps for one worktree are named only by Git, because it alone knows which namespaces those
 //           are, so that one question is put to it.
@@ -65,13 +65,13 @@ use super::worktree_removal_what_a_record_holds::{
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-// What:     `use crate::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
+// What:     `use crate::worktree::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
 //           named worktree rather than the one its working directory is in.
 // Why:      The references Git keeps per worktree are read from that worktree's own Git directory, which the caller's
 //           directory is not.
@@ -80,8 +80,8 @@ use crate::transaction_git::{
 // ```ts
 // import { checkoutEnvironment } from './worktree_ladder_target';
 // ```
-use crate::worktree_ladder_target::checkout_environment;
-// What:     `use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;` imports the objects the records
+use crate::worktree::worktree_ladder_target::checkout_environment;
+// What:     `use crate::worktree::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;` imports the objects the records
 //           of a `git notes merge` that stopped name.
 // Why:      Those records sit in the worktree's own Git directory like the others, so they are one more name dying with
 //           the worktree.
@@ -90,7 +90,7 @@ use crate::worktree_ladder_target::checkout_environment;
 // ```ts
 // import { notesMergeNames } from './worktree_removal_a_notes_merge_that_stopped';
 // ```
-use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;
+use crate::worktree::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //
@@ -269,15 +269,16 @@ pub(super) fn names_that_die_with_the_worktree(
             continue;
         }
         let holder: String = log_holder(admin, path.as_path());
-        let text: Vec<u8> =
-            crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT).map_err(
-                |refusal| {
-                    return format!(
-                        "{holder} cannot be read ({}), so nothing proves which commit it holds",
-                        refusal_words(&refusal)
-                    );
-                },
-            )?;
+        let text: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+            path.as_path(),
+            NAME_RECORD_LIMIT,
+        )
+        .map_err(|refusal| {
+            return format!(
+                "{holder} cannot be read ({}), so nothing proves which commit it holds",
+                refusal_words(&refusal)
+            );
+        })?;
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
                 continue;

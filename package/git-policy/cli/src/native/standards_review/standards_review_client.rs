@@ -56,10 +56,10 @@ use super::standards_review_client_failure_words::{
     fetch_failed_with_causes,
     text_of,
 };
+use crate::process::thread_quiet::QuietMeasurement;
 /// The measuring of a call's quiet gap,
 /// beside the call.
-use crate::standards_review_client_name_lookup_on_the_blocking_pool::PoolResolver;
-use crate::thread_quiet::QuietMeasurement;
+use crate::standards_review::standards_review_client_name_lookup_on_the_blocking_pool::PoolResolver;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -94,7 +94,8 @@ use std::time::{
 ///  logged,
 /// so if a measured answer ever approaches this figure,
 /// the relation to `INPUT_UNIT_CAP` has to be revisited.
-pub const MAX_RESPONSE_BYTES: usize = crate::standards_review_input::INPUT_UNIT_CAP * 4;
+pub const MAX_RESPONSE_BYTES: usize =
+    crate::standards_review::standards_review_input::INPUT_UNIT_CAP * 4;
 
 /// How long a call may stay silent before it is ended,
 /// when the caller sets nothing else (the script's own figure,
@@ -515,7 +516,7 @@ fn post_decision_unmeasured(
         last_ms: AtomicU64::new(0),
     });
     let (ceiling, window): (Duration, Duration) = (gateway.ceiling, gateway.quiet_window);
-    let outcome = crate::lazy_runtime::run_on_runtime(async {
+    let outcome = crate::foundation::lazy_runtime::run_on_runtime(async {
         return tokio::time::timeout(
             ceiling,
             race(

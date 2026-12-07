@@ -25,29 +25,29 @@
 
 /// The answer one look at the queue gives,
 /// which only this crate's drains and controls read.
-pub(crate) use crate::work_item_claim_taking::{
+pub(crate) use crate::landing::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,
 };
-pub use crate::work_item_claim_taking::{
+pub use crate::landing::work_item_claim_taking::{
     claim_next,
     claim_next_of,
     find_claim,
 };
 /// Controls reach the claim step with a stamp they can refuse.
 #[cfg(test)]
-pub(crate) use crate::work_item_claim_taking::{
+pub(crate) use crate::landing::work_item_claim_taking::{
     claim_next_stamped,
     stamp_modification_time,
 };
 /// The one producer of a record that names the command its programs come from.
-pub(crate) use crate::work_item_enqueue::enqueue_waiting_for_its_programs;
-pub use crate::work_item_enqueue::{
+pub(crate) use crate::landing::work_item_enqueue::enqueue_waiting_for_its_programs;
+pub use crate::landing::work_item_enqueue::{
     Enqueued,
     enqueue,
     enqueue_all,
 };
-pub use crate::work_item_holding::{
+pub use crate::landing::work_item_holding::{
     block,
     forget_held,
     hold,
@@ -57,22 +57,22 @@ pub use crate::work_item_holding::{
     record_verdict,
     requeue_after_giving_up,
 };
-pub use crate::work_item_kinds_and_their_names::WorkKind;
-pub(crate) use crate::work_item_names_a_writer_writes::the_names_a_writer_writes;
-pub use crate::work_item_queued_ids::queued_ids;
-pub use crate::work_item_record::{
+pub use crate::landing::work_item_kinds_and_their_names::WorkKind;
+pub(crate) use crate::landing::work_item_names_a_writer_writes::the_names_a_writer_writes;
+pub use crate::landing::work_item_queued_ids::queued_ids;
+pub use crate::landing::work_item_record::{
     Claimed,
     VERSION,
     WORK_DIRECTORY,
     WorkItem,
 };
-pub use crate::work_item_settling::{
+pub use crate::landing::work_item_settling::{
     oldest_pending_age,
     renew_claim,
     settle,
     settle_named,
 };
-pub use crate::work_item_state_directories_and_claim_names::{
+pub use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
@@ -83,7 +83,7 @@ pub use crate::work_item_state_directories_and_claim_names::{
     id_of_entry,
     state_directory,
 };
-pub(crate) use crate::work_item_state_directories_and_claim_names::{
+pub(crate) use crate::landing::work_item_state_directories_and_claim_names::{
     entries_oldest_first,
     new_generation,
     parse_claim_name,
@@ -91,14 +91,14 @@ pub(crate) use crate::work_item_state_directories_and_claim_names::{
 
 /// Controls reach the settlement step with a stamp they can refuse.
 #[cfg(test)]
-pub(crate) use crate::work_item_settling::renew_claim_stamped;
+pub(crate) use crate::landing::work_item_settling::renew_claim_stamped;
 
 #[cfg(test)]
-pub(crate) use crate::work_item_ids_and_names::MAX_OBJECT_NAME_LENGTH;
+pub(crate) use crate::landing::work_item_ids_and_names::MAX_OBJECT_NAME_LENGTH;
 /// The shape of an id,
 /// and the length an object name may have,
 /// beside the digest they work with.
-pub(crate) use crate::work_item_ids_and_names::is_valid_id;
+pub(crate) use crate::landing::work_item_ids_and_names::is_valid_id;
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

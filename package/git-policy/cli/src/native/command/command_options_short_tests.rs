@@ -15,7 +15,7 @@
 
 /// Tokenizer result types,
 ///  queries and the shared synthetic table.
-use crate::command_options::{
+use crate::command::command_options::{
     Arity,
     DEFAULT_MODE,
     Occurrence,
@@ -27,11 +27,11 @@ use crate::command_options::{
     parse_options,
     row,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     ALL,
     MESSAGE,
     NO_VERIFY,

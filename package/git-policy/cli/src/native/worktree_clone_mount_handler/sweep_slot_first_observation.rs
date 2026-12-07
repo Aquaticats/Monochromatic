@@ -26,7 +26,7 @@
 
 use super::sweep_clone_check::VerifiedClone;
 use super::sweep_turn_context_and_outcome::SweepContext;
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use crate::worktree_clone_mount::{
     HoldCloneSlotRequest,
     SlotIdentityStore,

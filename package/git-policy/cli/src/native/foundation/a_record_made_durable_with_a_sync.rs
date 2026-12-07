@@ -18,7 +18,7 @@
 //! ```
 
 /// Diagnostics for a decision no failure reports.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// An open file handle,
 /// which a flush needs and which opens a folder for its sync.
 use std::fs::File;

@@ -73,15 +73,15 @@
 //! const reason = entries && (source.dirty ? tooSmallATree(entries) : tooSmallAFilesMean(entries) ?? tooManyChangedPaths(source, entries));
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     StatEntry,
     stored_stats,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::path::Path;
 
 /// The fewest tracked bytes a source with changes must hold for the clone rung to serve its add.
@@ -814,7 +814,7 @@ pub fn changed_tracked_files(source: &SnapshotSource) -> usize {
 /// text.replace(/\p{Cc}/gu, '?')
 /// ```
 fn shown(path: &Path) -> String {
-    return crate::worktree_snapshot_source::plain(path.display().to_string().as_str());
+    return crate::worktree::worktree_snapshot_source::plain(path.display().to_string().as_str());
 }
 
 /// Controls for the two limits stay out of the release executable.

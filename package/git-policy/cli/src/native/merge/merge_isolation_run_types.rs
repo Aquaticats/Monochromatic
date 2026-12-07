@@ -17,17 +17,17 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The resolved command.
-use crate::forwarded_command::ResolvedCommand;
+use crate::invocation::forwarded_command::ResolvedCommand;
 /// The merge another command left open in this checkout.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The person's own work in the paths the merge changes.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The command-line reading.
-use crate::merge_options::MergeShape;
+use crate::merge::merge_options::MergeShape;
 /// The repository shape.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

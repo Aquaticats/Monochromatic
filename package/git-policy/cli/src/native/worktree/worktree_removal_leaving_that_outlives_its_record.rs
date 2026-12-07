@@ -39,15 +39,14 @@
 //! await queueTheDeleteAgain(commonDir, leaving);           // a record no round owes any more
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::private_storage::create_private_directory_all;
-use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::process_identity::current_birth_identity;
-use crate::service_work::work_directory;
-use crate::work_item::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     DONE,
     FAILED,
     PENDING,
@@ -55,6 +54,7 @@ use crate::work_item::{
     requeue_after_giving_up,
     state_directory,
 };
+use crate::process::process_identity::current_birth_identity;
 use std::path::{
     Path,
     PathBuf,
@@ -432,7 +432,7 @@ pub fn queue_the_delete_again(
         ..leaving.item.clone()
     };
     let mut queued_here: bool = false;
-    match crate::private_storage::write_private_file_unsynced(
+    match crate::foundation::private_storage::write_private_file_unsynced(
         pending.join(id.as_str()).as_path(),
         again.encode().as_bytes(),
     ) {

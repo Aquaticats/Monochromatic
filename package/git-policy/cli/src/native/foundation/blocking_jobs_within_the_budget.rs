@@ -29,14 +29,14 @@
 //! const value = await runBlockingJobWithinTheBudget(() => copyTree(source, target)); // Ok(value) | Err(NoThreadToStart)
 //! ```
 
-use crate::blocking_job::{
+use crate::foundation::blocking_job::{
     BlockingJobError,
     run_blocking_job,
 };
-use crate::parallel_budget::HostResources;
-use crate::runtime_limits::RuntimeLimits;
-use crate::the_claim_a_job_takes_before_running_it::TheClaimOnAJobsWork;
-use crate::the_place_of_one_blocking_job::{
+use crate::foundation::parallel_budget::HostResources;
+use crate::foundation::runtime_limits::RuntimeLimits;
+use crate::foundation::the_claim_a_job_takes_before_running_it::TheClaimOnAJobsWork;
+use crate::foundation::the_place_of_one_blocking_job::{
     APlaceGivenBackWhenItEnds,
     ThePlaceOfOneJob,
 };
@@ -106,7 +106,7 @@ fn decide_the_budget() -> TheBudget {
     // ```ts
     // const allowed = Math.max(1, Math.min(workersForThisProcess(host, limits), heldTo));
     // ```
-    let allowed: usize = crate::runtime_plan::workers_for_this_process(&host, &limits)
+    let allowed: usize = crate::foundation::runtime_plan::workers_for_this_process(&host, &limits)
         .min(HELD_TO.load(Ordering::SeqCst))
         .max(1);
     return TheBudget {
@@ -189,7 +189,7 @@ pub fn hold_blocking_jobs_to(cap: usize) {
     // refuseOutsideTheChild('the bound on blocking jobs');
     // ```
     #[cfg(test)]
-    crate::process_wide_state_child_test_support::refuse_outside_the_child(
+    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
         "the bound on blocking jobs",
     );
     HELD_TO.store(cap, Ordering::SeqCst);

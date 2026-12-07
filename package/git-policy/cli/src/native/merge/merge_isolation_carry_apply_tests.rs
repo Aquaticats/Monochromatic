@@ -5,11 +5,11 @@
 //! each in a disposable repository.
 
 use super::*;
-use crate::merge_isolation_carry::capture_work;
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry::capture_work;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// The ref of its own that keeps the capture's objects from `git gc`.
-use crate::merge_isolation_carry_ref::keep_capture;
-use crate::test_support::{
+use crate::merge::merge_isolation_carry_ref::keep_capture;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -127,8 +127,8 @@ fn entry(
 /// ```ts
 /// const theReading = (repo) => landedOf(repo, [Buffer.from('a.txt')]);
 /// ```
-fn the_reading(repo: &Path) -> Vec<crate::merge_isolation_carry_landed::LandedFile> {
-    return crate::merge_isolation_carry_landed::landed_of(repo, &[b"a.txt".to_vec()]);
+fn the_reading(repo: &Path) -> Vec<crate::merge::merge_isolation_carry_landed::LandedFile> {
+    return crate::merge::merge_isolation_carry_landed::landed_of(repo, &[b"a.txt".to_vec()]);
 }
 
 /// What:
@@ -478,7 +478,7 @@ fn a_path_changed_after_the_capture_is_left_alone() {
 /// const holder = spawnOwned(['sh', '-c', 'exec 3<>"$0"; exec sleep 30', location]);
 /// ```
 fn a_holder_of(location: &Path) -> std::process::Child {
-    let child: std::process::Child = crate::test_support::spawn_owned(
+    let child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sh")
             .args([
                 "-c",
@@ -545,7 +545,7 @@ fn a_holder_nobody_can_read(
     marker: &Path,
 ) -> std::process::Child {
     let program: &str = "import ctypes, os, sys, time\nfd = os.open(sys.argv[1], os.O_RDWR)\nctypes.CDLL(None, use_errno=True).prctl(4, 0, 0, 0, 0)\nopen(sys.argv[2], 'w').close()\ntime.sleep(30)\n";
-    return crate::test_support::spawn_owned(
+    return crate::testing::test_support::spawn_owned(
         std::process::Command::new("python3")
             .args([
                 "-c",
@@ -657,8 +657,10 @@ fn save_as_a_later_write(
     let began: Instant = Instant::now();
     loop {
         std::fs::write(location, bytes).expect("the save");
-        let standing: LandedFile =
-            crate::merge_isolation_carry_landed::landed_file_at(location, landed.path.as_slice());
+        let standing: LandedFile = crate::merge::merge_isolation_carry_landed::landed_file_at(
+            location,
+            landed.path.as_slice(),
+        );
         if standing != *landed {
             return;
         }
@@ -1035,7 +1037,7 @@ fn a_save_whose_bytes_accept_the_whole_merge_is_not_replaced_by_the_captured_lay
     let location: PathBuf = repo.join("a.txt");
     // What Git's own update left, read where the merge lands and before any save can arrive.
     let landed: Vec<LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(repo.as_path(), &[b"a.txt".to_vec()]);
+        crate::merge::merge_isolation_carry_landed::landed_of(repo.as_path(), &[b"a.txt".to_vec()]);
     let saved: Vec<u8> = std::fs::read(location.as_path()).expect("the file Git wrote");
     // The editor saves its buffer, which holds the merge's version and no longer the person's older line.
     save_as_a_later_write(&landed[0], location.as_path(), saved.as_slice());
@@ -1124,7 +1126,7 @@ fn a_save_that_lands_before_the_reading_keeps_both_sides() {
     //  and the reading is taken after that save, as a reading that arrives in that instant is.
     std::fs::write(location.as_path(), merged.as_slice()).expect("the save");
     let landed: Vec<LandedFile> =
-        crate::merge_isolation_carry_landed::landed_of(repo.as_path(), &[b"a.txt".to_vec()]);
+        crate::merge::merge_isolation_carry_landed::landed_of(repo.as_path(), &[b"a.txt".to_vec()]);
     let report: Report = carry(
         &context,
         repo.as_path(),

@@ -18,21 +18,21 @@
 //! }
 //! ```
 
-use crate::service_head::still_checked_out;
-use crate::service_index_lock::IndexLock;
-use crate::service_land_attempt_batch_built::WhatTheBatchBuilt;
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_hold_a_batch::{
+use crate::landing::service_head::still_checked_out;
+use crate::landing::service_index_lock::IndexLock;
+use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_hold_a_batch::{
     DropTheBatch,
     drop_the_batch,
 };
-use crate::service_land_outcomes::Outcome;
-use crate::service_land_requests_whose_client_is_gone::{
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_requests_whose_client_is_gone::{
     Wanted,
     take,
 };
-use crate::service_land_take_index_lock::take_index_lock;
-use crate::service_protocol::FailureCode;
+use crate::landing::service_land_take_index_lock::take_index_lock;
+use crate::service::service_protocol::FailureCode;
 use std::time::Instant;
 
 /// The index lock of one attempt,
@@ -108,14 +108,14 @@ pub(crate) fn hold_the_index_lock(
         &the.first.reference,
     );
     if !matches!(still, Ok(true)) {
-        let _intent_removed = std::fs::remove_file(crate::service_journal::batch_path(
+        let _intent_removed = std::fs::remove_file(crate::service::service_journal::batch_path(
             the.context.journal.as_path(),
             the.seq,
-            crate::service_journal::OPEN_EXTENSION,
+            crate::service::service_journal::OPEN_EXTENSION,
         ));
-        crate::service_server_land_group::forget_what_a_batch_owes(&built.intent);
+        crate::service::service_server_land_group::forget_what_a_batch_owes(&built.intent);
         let _let_go =
-            crate::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+            crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
                 &the.git,
                 the.repository,
                 the.scratch.as_str(),

@@ -21,7 +21,7 @@
 //! removeAroundWhatIsNotThisRemovals(context, item, target, registration): Verdict
 //! ```
 
-// What:     `use crate::service_work::Verdict;` imports the three answers a service call
+// What:     `use crate::landing::service_work::Verdict;` imports the three answers a service call
 //           gives: done, try again, or failed with words.
 // Why:      The caller of this removal is the service's own record handler, which reads
 //           exactly that answer.
@@ -30,8 +30,8 @@
 // ```ts
 // import type { Verdict } from '../service_work';
 // ```
-use crate::service_work::Verdict;
-// What:     `use crate::transaction_git::GitContext;` imports how a removal starts real
+use crate::landing::service_work::Verdict;
+// What:     `use crate::transaction::transaction_git::GitContext;` imports how a removal starts real
 //           Git, which the service reads from the repository it serves.
 // Why:      The removal makes the person's own checks, and each of them starts Git.
 //
@@ -39,8 +39,8 @@ use crate::service_work::Verdict;
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction_git::GitContext;
-// What:     `use crate::work_item::WorkItem;` imports the durable record of one
+use crate::transaction::transaction_git::GitContext;
+// What:     `use crate::landing::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.
 //
@@ -48,8 +48,8 @@ use crate::transaction_git::GitContext;
 // ```ts
 // import type { WorkItem } from '../work_item';
 // ```
-use crate::work_item::WorkItem;
-// What:     `use crate::worktree_command_facts::RemovePlan;` imports the plan of one
+use crate::landing::work_item::WorkItem;
+// What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the plan of one
 //           `git worktree remove`.
 // Why:      The person's removal is made here, so this file builds the plan the command
 //           line would build, unforced.
@@ -58,8 +58,8 @@ use crate::work_item::WorkItem;
 // ```ts
 // import type { RemovePlan } from './worktree_command_facts';
 // ```
-use crate::worktree_command_facts::RemovePlan;
-// What:     `use crate::worktree_landed_registrations::branch_of_registration;` imports the
+use crate::worktree::worktree_command_facts::RemovePlan;
+// What:     `use crate::worktree::worktree_landed_registrations::branch_of_registration;` imports the
 //           branch a registration has checked out.
 // Why:      The record of what was left names the branch, so a person can find it again.
 //
@@ -67,8 +67,8 @@ use crate::worktree_command_facts::RemovePlan;
 // ```ts
 // import { branchOfRegistration } from './worktree_landed_registrations';
 // ```
-use crate::worktree_landed_registrations::branch_of_registration;
-// What:     `use crate::worktree_remove_hand_over_begun_record::forget_begun;` imports the
+use crate::worktree::worktree_landed_registrations::branch_of_registration;
+// What:     `use crate::worktree::worktree_remove_hand_over_begun_record::forget_begun;` imports the
 //           forget of the record that says a removal of this worktree began.
 // Why:      The worktree is gone, so the record of a half-done removal of it goes too.
 //
@@ -76,8 +76,8 @@ use crate::worktree_landed_registrations::branch_of_registration;
 // ```ts
 // import { forgetBegun } from './worktree_remove_hand_over_begun_record';
 // ```
-use crate::worktree_remove_hand_over_begun_record::forget_begun;
-// What:     `use crate::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;`
+use crate::worktree::worktree_remove_hand_over_begun_record::forget_begun;
+// What:     `use crate::worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;`
 //           imports the notice that says a worktree was kept and why.
 // Why:      A refusal keeps the worktree and must say so where the next command reads it.
 //
@@ -85,8 +85,8 @@ use crate::worktree_remove_hand_over_begun_record::forget_begun;
 // ```ts
 // import { keepTheWorktree } from './worktree_remove_hand_over_kept_worktree_notice';
 // ```
-use crate::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
-// What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings a
+use crate::worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
+// What:     `use crate::worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a
 //           removal answers with.
 // Why:      The handler answers the service differently for each ending.
 //
@@ -94,8 +94,8 @@ use crate::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
 // ```ts
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
-use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_registry::Registration;` imports which worktree
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+// What:     `use crate::worktree::worktree_remove_registry::Registration;` imports which worktree
 //           registration this is.
 // Why:      The removal answers for that registration and for no other.
 //
@@ -103,8 +103,8 @@ use crate::worktree_remove_outcome::RemoveOutcome;
 // ```ts
 // import type { Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::Registration;
-// What:     `use crate::worktree_remove_request_and_last_look::RemoveRequest;` imports what
+use crate::worktree::worktree_remove_registry::Registration;
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;` imports what
 //           one removal is asked to do.
 // Why:      The request this handler builds is the person's own, with no last look.
 //
@@ -112,7 +112,7 @@ use crate::worktree_remove_registry::Registration;
 // ```ts
 // import type { RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
 // What:     `use std::path::Path;` imports the borrowed path type.
 // Why:      The target is lent to this removal by the caller that read the record.
 //
@@ -165,7 +165,10 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         common_dir: item.git_dir.as_path(),
         last_look: None,
     };
-    match crate::worktree_remove::remove_with(&crate::worktree_remove::LinuxOperations, &request) {
+    match crate::worktree::worktree_remove::remove_with(
+        &crate::worktree::worktree_remove::LinuxOperations,
+        &request,
+    ) {
         RemoveOutcome::Removed => {
             // The record that says which worktree a half-done removal of this id was belongs to that removal, and the
             // worktree is gone: a later attempt for the name must not read it as its own.
@@ -174,7 +177,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         }
         RemoveOutcome::RemovedAroundNothingLeft => {
             for line in
-                crate::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(target)
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(target)
                     .lines()
             {
                 crate::service_log!("{line}");
@@ -192,7 +195,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             let branch: String = branch_of_registration(registration.admin.as_path())
                 .unwrap_or_else(|| return String::from("a head with no branch"));
             if let Err(reason) =
-                crate::worktree_removal_goes_around_a_foreign_volume::record_left_in_place(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume::record_left_in_place(
                     item.git_dir.as_path(),
                     target,
                     branch.as_str(),
@@ -204,7 +207,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
                     target.display()
                 );
             }
-            for line in crate::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
+            for line in crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
                 target,
                 left.as_slice(),
             )

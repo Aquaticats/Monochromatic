@@ -316,8 +316,8 @@ fn the_environment_marker_is_read_by_name() {
 #[test]
 fn the_live_check_reads_this_process() {
     let own_pid: u32 = std::process::id();
-    let identity: String =
-        crate::process_identity::current_birth_identity().expect("this process has an identity");
+    let identity: String = crate::process::process_identity::current_birth_identity()
+        .expect("this process has an identity");
     let own_marker = |pid: u32, mode: StartMode| -> Vec<(OsString, OsString)> {
         return vec![(
             OsString::from(STARTED_AS_GIT_VARIABLE),
@@ -350,7 +350,7 @@ fn the_live_check_reads_this_process() {
     // SAFETY: `getppid` takes no argument, reads no memory and cannot fail.
     let parent: u32 = u32::try_from(unsafe { libc::getppid() }).expect("a parent number");
     let parent_identity: String =
-        crate::process_identity::process_birth_identity(i64::from(parent))
+        crate::process::process_identity::process_birth_identity(i64::from(parent))
             .expect("readable")
             .expect("parent runs");
     let named_parent: Vec<(OsString, OsString)> = vec![(
@@ -651,11 +651,11 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
     //       so it runs in a child of its own.
     // Why:  closing the record of a test process that shares it with the run's other tests leaves them writing into a
     //       closed descriptor; a child of its own makes the record this body holds its own.
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_of_this_process_is_read_even_when_an_older_marker_sits_above",
         || {
-            crate::process_wide_state_child_test_support::refuse_outside_the_child(
+            crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
                 "the chain record this process holds",
             );
             // What: every record this process inherited is closed before the control makes its own.
@@ -663,19 +663,21 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
             //       record this control makes; the lookup answers with the first one it finds, so a process holding two had the
             //       guard read the test process's record instead of this one (issue 6514, measured: the inherited record at
             //       descriptor 3 named the parent, the control's at 4 named the child, and the lookup answered 3).
-            while let Some(inherited) = crate::chain_starts_record::inherited_descriptor() {
+            while let Some(inherited) =
+                crate::invocation::chain_starts_record::inherited_descriptor()
+            {
                 // SAFETY: `close` takes one descriptor this process holds, reads no memory of it, and cannot fail.
                 let _closed = unsafe { libc::close(inherited) };
             }
-            let identity: String = crate::process_identity::current_birth_identity()
+            let identity: String = crate::process::process_identity::current_birth_identity()
                 .expect("this process has an identity");
             // What: the one record this process makes, which the guard then reads.
             // Why:  a launcher that `exec`s the wrapper out of its own process leaves no second process to ask, so the marker
             //       of that re-entering start survives only in this record.
-            let inherited: i32 =
-                crate::chain_starts_record::create_descriptor().expect("a record is made");
+            let inherited: i32 = crate::invocation::chain_starts_record::create_descriptor()
+                .expect("a record is made");
             assert_eq!(
-                crate::chain_starts_record::inherited_descriptor(),
+                crate::invocation::chain_starts_record::inherited_descriptor(),
                 Some(inherited),
                 "this process holds the record it made and no other, which is the one the guard reads"
             );
@@ -684,7 +686,10 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
                     .to_string_lossy()
                     .into_owned();
             assert!(
-                crate::chain_starts_record::write_marker_for_controls(inherited, written.as_str()),
+                crate::invocation::chain_starts_record::write_marker_for_controls(
+                    inherited,
+                    written.as_str()
+                ),
                 "the record holds the marker this start wrote"
             );
             // The chain's older marker names another process and matches nothing here.
@@ -726,8 +731,8 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
 /// ```
 #[test]
 fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
-    let identity: String =
-        crate::process_identity::current_birth_identity().expect("this process has an identity");
+    let identity: String = crate::process::process_identity::current_birth_identity()
+        .expect("this process has an identity");
     let own: u32 = std::process::id();
     let ancestors: [u32; 3] = [own, parent_pid(), own.wrapping_add(4_242)];
     let of_this_process: StartMarker = StartMarker {

@@ -13,12 +13,12 @@
 //! class ConversionReport implements OrderedEvents<Result<Verdict>> { refused = 0; converted = 0; failed = 0; }
 //! ```
 
-use crate::parallel_runner::{
+use crate::foundation::parallel_runner::{
     Event,
     OrderedEvents,
 };
-use crate::subvolume_error::MigrateError;
-use crate::worktree_convert::Verdict;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::worktree::worktree_convert::Verdict;
 use std::path::PathBuf;
 
 /// What:

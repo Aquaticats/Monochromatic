@@ -16,40 +16,40 @@
 
 /// The preparation a scripted repository runs,
 ///  and the cause it may fail with.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Real preparation,
 ///  for scripted facts given a repository,
 ///  and the request and answer its shapes are named by.
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
     prepare_candidates,
 };
+use crate::command::rule_add_explicit::StagedSelection;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_worktree_dirty::DirtyScope;
+use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_sequencer::SequencerState;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// The record these answers read.
-use crate::policy_test_support::ScriptedFacts;
+use crate::policy::policy_test_support::ScriptedFacts;
 /// The facts interface and the shapes it answers with.
-use crate::repository_facts::RepositoryFacts;
-use crate::repository_facts_abort_discard::AbortDiscard;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_sequencer::SequencerState;
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::rule_worktree_dirty::DirtyScope;
-use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-/// The image's real Git,
-///  which prepares candidates for scripted facts.
-use crate::test_support::REAL_GIT;
-use crate::the_facts_a_repository_reads::{
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use crate::transaction_git::GitContext;
+/// The image's real Git,
+///  which prepares candidates for scripted facts.
+use crate::testing::test_support::REAL_GIT;
+use crate::transaction::transaction_git::GitContext;
 /// Branch names and global options are operating-system text.
 use std::ffi::{
     OsStr,

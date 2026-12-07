@@ -20,6 +20,28 @@
 //! ```
 
 /// What:
+///  The pair of unit name spellings this release writes and the earlier releases wrote.
+/// Why:
+///  One service's pair is the earlier release's alone,
+///  and this file names it through that pair instead of spelling the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
+/// ```
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+/// What:
+///  Starting a child through the retry a shortage of processes rides out.
+/// Why:
+///  A fork the system refuses for lack of processes fails here for good,
+///  while the next attempt would have worked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RetryStart } from './start_retry.js';
+/// ```
+use crate::push::start_retry::RetryStart;
+/// What:
 ///  The names an earlier release gave one worktree's socket unit and the one every worktree shared.
 /// Why:
 ///  The stop names units and never files,
@@ -29,7 +51,7 @@
 /// ```ts
 /// import { earlierSocketUnitInstance } from './service_instance.js';
 /// ```
-use crate::service_instance::earlier_socket_unit_instance;
+use crate::service::service_instance::earlier_socket_unit_instance;
 /// What:
 ///  The most a look at a manager may take before that manager is one this command does without.
 /// Why:
@@ -41,29 +63,7 @@ use crate::service_instance::earlier_socket_unit_instance;
 /// ```ts
 /// import { PROBE_WAIT } from './service_server_start_through_the_manager.js';
 /// ```
-use crate::service_server_start_through_the_manager::PROBE_WAIT;
-/// What:
-///  Starting a child through the retry a shortage of processes rides out.
-/// Why:
-///  A fork the system refuses for lack of processes fails here for good,
-///  while the next attempt would have worked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RetryStart } from './start_retry.js';
-/// ```
-use crate::start_retry::RetryStart;
-/// What:
-///  The pair of unit name spellings this release writes and the earlier releases wrote.
-/// Why:
-///  One service's pair is the earlier release's alone,
-///  and this file names it through that pair instead of spelling the word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
-/// ```
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::service::service_server_start_through_the_manager::PROBE_WAIT;
 /// What:
 ///  `Path` is a borrowed file path,
 ///  and `PathBuf` owns one.
@@ -301,7 +301,7 @@ pub(crate) fn stop_unit_names(instance: &str) -> Vec<String> {
     return vec![
         earlier_socket_unit_instance(instance),
         format!("{}.socket", SERVICE_UNIT.earlier),
-        crate::service_instance::socket_unit_instance(instance),
+        crate::service::service_instance::socket_unit_instance(instance),
     ];
 }
 

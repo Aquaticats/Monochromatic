@@ -17,37 +17,37 @@
 //! ```
 
 /// The landed-commit object name and the candidate layer's landed-delta source.
-use crate::candidate_object::parse_object_id;
-use crate::candidate_prediction::CandidateRequest;
-/// The reading of the invocation's environment.
-use crate::child_environment::environment_value;
+use crate::candidate::candidate_object::parse_object_id;
+use crate::candidate::candidate_prediction::CandidateRequest;
+/// The variable naming the forbidden-strings rules file.
+use crate::candidate::scanner_selection::RULES_VARIABLE;
 /// The policy configuration the gate runs with.
-use crate::config_schema::PolicyConfig;
+use crate::config::config_schema::PolicyConfig;
+/// The reading of the invocation's environment.
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::wrapper_controls::Controls;
 /// The failure code and the event kinds the gate emits.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// The linter the Markdown policy finds on,
 /// and runs with,
 /// the invocation's environment.
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
-use crate::policy_events::PolicyEvent;
-use crate::policy_pass::run_policy_pass;
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_pass::run_policy_pass;
 /// The effective severity of a finding,
 /// and the registry row that names a policy the way the person configures it.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     Severity,
     policy_descriptor,
 };
-use crate::policy_trigger::Trigger;
-use crate::repository_facts::git_facts;
-/// The variable naming the forbidden-strings rules file.
-use crate::scanner_selection::RULES_VARIABLE;
-use crate::wrapper_controls::Controls;
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::git_facts;
 /// Owned OS strings for the replayed global options and the child environment.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
@@ -95,7 +95,7 @@ pub struct PostCommitRequest<'request> {
     /// The directory the command was started in,
     ///  read once by the executable's entry;
     ///  the policies of this gate read a relative path there.
-    pub start_directory: crate::start_directory::StartDirectory,
+    pub start_directory: crate::foundation::start_directory::StartDirectory,
 }
 
 /// What:
@@ -145,7 +145,7 @@ pub fn run_post_commit_gate(request: &PostCommitRequest) -> PostCommitGate {
             None => (
                 vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message: format!("landed commit {} is not an object name", request.landed_oid),
                     trigger: Some(Trigger::PostCommit),
                     policy: None,
@@ -175,7 +175,7 @@ pub fn run_post_commit_gate(request: &PostCommitRequest) -> PostCommitGate {
 /// ```
 fn run_staged_gate(
     request: &PostCommitRequest,
-    commit: crate::candidate_object::ObjectId,
+    commit: crate::candidate::candidate_object::ObjectId,
 ) -> (Vec<PolicyEvent>, StageEnd) {
     let facts = git_facts(request.real_git, request.global_prefix, request.overlay);
     let mut checks = shipped_checks(

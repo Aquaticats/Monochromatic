@@ -26,7 +26,7 @@
 //!  and for what nothing of it can end.
 
 use super::the_line_about_the_watches;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

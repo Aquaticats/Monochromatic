@@ -27,13 +27,13 @@
 //! appendLine(join(commonDir, 'monochromatic-git-policy-cli-kept-references.jsonl'), JSON.stringify({ timeMs: Date.now(), reference, commit, ageSeconds, worktree, batch, why }) + '\n', UNPINNED_LOG);
 //! ```
 
-use crate::iso_time::format_iso_milliseconds;
-use crate::kept_reference_pass_answers::{
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::kept_references::kept_reference_pass_answers::{
     Pruned,
     WhyPruned,
 };
-use crate::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::log_lines_appended_without_a_lock::append_line;
 use serde_json::{
     Map,
     Value,
@@ -78,7 +78,7 @@ pub fn log_path(common_dir: &Path) -> PathBuf {
 /// ```
 pub fn why_words(
     why: WhyPruned,
-    limits: crate::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
 ) -> String {
     return match why {
         WhyPruned::ReachedABranch => String::from(
@@ -86,7 +86,7 @@ pub fn why_words(
         ),
         WhyPruned::TooOld => format!(
             "it reached no branch and was older than the age limit of {}",
-            crate::kept_reference_words::span_words(limits.max_age)
+            crate::kept_references::kept_reference_words::span_words(limits.max_age)
         ),
         WhyPruned::TooMuchKept => format!(
             "it reached no branch, and the objects only kept references reached weighed more than the {} bytes the size limit allows, so the oldest went first",
@@ -130,7 +130,7 @@ pub fn line_of(
     pruned: &Pruned,
     outcome: &str,
     now: u128,
-    limits: crate::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
 ) -> String {
     let mut object: Map<String, Value> = Map::new();
     object.insert(String::from("outcome"), Value::from(outcome));
@@ -192,14 +192,14 @@ pub fn log_one_pruning(
     outcome: &str,
     now: u128,
 ) {
-    let limits = crate::kept_reference_limits::limits_from_the_environment();
+    let limits = crate::kept_references::kept_reference_limits::limits_from_the_environment();
     let line: String = line_of(pruned, outcome, now, limits);
     if let Err(error) = append_line(
         log_path(common_dir).as_path(),
         line.as_bytes(),
         &UNPINNED_LOG,
     ) {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "keptReferenceLog",
             format!(
                 "the line about the pruned kept reference {} could not be written: {error}",

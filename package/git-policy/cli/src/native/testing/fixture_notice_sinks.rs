@@ -20,7 +20,7 @@
 /// Why:
 ///  A control shows a notice through the release stream
 ///  to read what a record does whose line never reached the person.
-use crate::standard_error_off_the_calling_thread::{
+use crate::foundation::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -180,7 +180,7 @@ impl std::io::Write for AStreamThatRefusesEveryByte {
 /// ```
 pub(crate) fn standard_error_whose_writer_refuses_every_line()
 -> StandardErrorOffTheCallingThread<StandardErrorHand> {
-    crate::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+    crate::foundation::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
         AStreamThatRefusesEveryByte,
     ));
     return StandardErrorOffTheCallingThread::new();

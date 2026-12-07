@@ -20,7 +20,7 @@
 //! const table = ScriptedMountTable.holding([row(40, 1, '/', '/home/user/Monochromatic', 'zfs', 'pool/home/monochromatic-git-checkout')]);
 //! ```
 
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     mount_holding,
     parse_mount_table,
 };

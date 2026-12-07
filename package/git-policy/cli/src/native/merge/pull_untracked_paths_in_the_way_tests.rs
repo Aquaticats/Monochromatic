@@ -16,9 +16,9 @@ use super::{
     keep_the_untracked_paths_in_the_way,
     recovery_words,
 };
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use crate::pull_untracked_paths_in_the_way_kept_copies::KEPT_FOLDER_NAME;
-use crate::test_support::{
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::merge::pull_untracked_paths_in_the_way_kept_copies::KEPT_FOLDER_NAME;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -655,7 +655,7 @@ fn a_relative_directory_change_of_the_caller_is_not_applied_twice() {
         a_commit_that_adds(fixture_root.as_path(), "new.txt");
     std::fs::write(root.join("new.txt"), PRECIOUS.as_bytes()).expect("the untracked file");
     // The directory need not exist: what failed was the caller's `-C` reaching a start that already runs in the worktree.
-    let mut context: crate::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),
         std::ffi::OsString::from("a-directory-the-caller-named"),

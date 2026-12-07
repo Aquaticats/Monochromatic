@@ -4,19 +4,19 @@
 //! and the records it refuses for good.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     subvolume_repository,
     tracked,
 };
-use crate::worktree_snapshot_ahead::{
+use crate::worktree::worktree_snapshot_ahead::{
     AHEAD_KEPT,
     hand_over_with,
     kept_in,
@@ -35,7 +35,7 @@ fn request(repo: &Path) -> WorkItem {
 
 /// The folder one repository keeps its snapshots ahead in.
 fn request_pool(repo: &Path) -> PathBuf {
-    return crate::worktree_snapshot_ahead::pool_folder(repo.join(".git").as_path());
+    return crate::worktree::worktree_snapshot_ahead::pool_folder(repo.join(".git").as_path());
 }
 
 /// The service makes a snapshot of the worktree its record names,
@@ -58,7 +58,7 @@ fn btrfs_the_service_makes_one_snapshot_of_the_worktree_its_record_names() {
     );
     let copy: PathBuf = request_pool(repo.as_path()).join(&made[0]);
     assert!(
-        crate::fs_kind::is_subvolume_root(copy.as_path()).expect("probe"),
+        crate::subvolume::fs_kind::is_subvolume_root(copy.as_path()).expect("probe"),
         "the copy is a subvolume of the source"
     );
     assert_eq!(
@@ -248,7 +248,7 @@ fn btrfs_a_main_checkout_whose_git_directory_is_elsewhere_names_its_worktree() {
     };
     let checkout: PathBuf = root.join("checkout");
     let metadata: PathBuf = root.join("metadata");
-    crate::fs_btrfs_ioctl::subvolume_create_at(checkout.as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(checkout.as_path())
         .expect("a checkout that is a subvolume");
     std::fs::create_dir_all(metadata.as_path()).expect("the folder the Git directory goes in");
     git(
@@ -277,17 +277,17 @@ fn btrfs_a_main_checkout_whose_git_directory_is_elsewhere_names_its_worktree() {
     );
     // The add itself takes this checkout as a snapshot source, and the request it writes names the Git directory the pointer
     //  named: this is the shape whose requests the service used to refuse.
-    let identity: crate::worktree_identity::WorktreeIdentity =
-        crate::worktree_identity::WorktreeIdentity::MainWorktree {
+    let identity: crate::worktree::worktree_identity::WorktreeIdentity =
+        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree {
             common_dir: metadata.clone(),
             git_dir: metadata.clone(),
             worktree_root: checkout.clone(),
         };
-    let source: crate::worktree_snapshot_source::SnapshotSource =
-        crate::worktree_snapshot_source::choose_snapshot_source(
+    let source: crate::worktree::worktree_snapshot_source::SnapshotSource =
+        crate::worktree::worktree_snapshot_source::choose_snapshot_source(
             &git_context(),
             &identity,
-            &crate::worktree_ladder_test_support::plan_to(checkout.join("destination")),
+            &crate::worktree::worktree_ladder_test_support::plan_to(checkout.join("destination")),
         )
         .expect("the add takes this checkout as a source");
     assert_eq!(
@@ -350,10 +350,10 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     let root: PathBuf = fixture("snapshot-ahead-named-pipe-git");
     let repository: PathBuf = root.join("worktree");
     std::fs::create_dir_all(repository.as_path()).expect("the worktree");
-    crate::subvolume_sync_attrs::make_fifo(repository.join(".git").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(repository.join(".git").as_path(), 0o600)
         .expect("a named pipe where a worktree's .git goes");
     let item: WorkItem = WorkItem {
-        kind: crate::work_item::WorkKind::SnapshotAhead,
+        kind: crate::landing::work_item::WorkKind::SnapshotAhead,
         repository: repository.clone(),
         git_dir: repository.join(".git"),
         branch_ref: String::new(),
@@ -364,12 +364,13 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
         transport: false,
     };
     let requested: WorkItem = item.clone();
-    let answered = crate::test_support::finished_within(move || return snapshot_ahead(&requested));
+    let answered =
+        crate::testing::test_support::finished_within(move || return snapshot_ahead(&requested));
     let Some(verdict) = answered else {
         panic!("a .git that is a named pipe held the request")
     };
     assert!(
-        matches!(verdict, crate::service_work::Verdict::Failed(_)),
+        matches!(verdict, crate::landing::service_work::Verdict::Failed(_)),
         "a pipe names no Git directory, and no second try can change that"
     );
     remove(root.as_path());

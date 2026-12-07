@@ -37,13 +37,13 @@
 //! stopOwnSocketBeforeServingAnything(instance) // true: the socket was stopped
 //! ```
 
-use crate::service_instance::socket_unit_instance;
-use crate::systemd_dbus::{
+use crate::service::service_instance::socket_unit_instance;
+use crate::service::systemd_dbus::{
     Bus,
     EXCHANGE_WAIT,
     session_bus_path,
 };
-use crate::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
+use crate::service::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
 
 /// What:
 ///  Stops the socket of `instance` when this service is of one and was retired before it served anything.
@@ -66,11 +66,13 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
     // ```ts
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
-    let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime_dir) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return false;
     };
-    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
+    let address: Option<String> =
+        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
         crate::service_warn!(
             "this commit service of {instance} was retired before it served anything, but no session bus was found to stop its socket, so a connection starts it again"

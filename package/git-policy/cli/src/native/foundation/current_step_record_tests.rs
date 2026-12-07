@@ -5,8 +5,8 @@
 //! and the record a context carries is the one its clones answer.
 
 use super::*;
-use crate::landing_state_carried_by_its_task::in_a_landing;
-use crate::test_support::{
+use crate::landing::landing_state_carried_by_its_task::in_a_landing;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -8,7 +8,7 @@
 //! so `git show 642b6d72cb^` holds it.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -212,9 +212,9 @@ fn collecting_a_pushed_scope_looks_at_each_name_once() {
         scopes.push(UpdateScope::Commits(trees));
     }
     let names: usize = 4 * width + 2;
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let scope = pushed_scope(&scopes).expect("scope");
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         scope.commits.len(),
         2 * width,

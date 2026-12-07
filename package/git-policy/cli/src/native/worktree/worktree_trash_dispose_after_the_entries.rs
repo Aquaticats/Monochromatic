@@ -18,15 +18,15 @@
 //! function settleTrashRemoval(held: HeldTrash): void; // throws the reason something stays
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_beneath::{
     handle_path,
     remove_at,
 };
-use crate::idle_io_priority::with_idle_io_priority;
-use crate::worktree_path_failure_message::path_failure;
-use crate::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
-use crate::worktree_trash_dispose_the_trash_held_open::HeldTrash;
+use crate::worktree::idle_io_priority::with_idle_io_priority;
+use crate::worktree::worktree_path_failure_message::path_failure;
+use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
+use crate::worktree::worktree_trash_dispose_the_trash_held_open::HeldTrash;
 use std::fs::File;
 use std::path::Path;
 
@@ -83,15 +83,20 @@ fn remove_the_trash_parent(state: (&File, &Path)) -> std::io::Result<()> {
 pub(crate) fn remove_the_manifest(
     trash: &File,
     inside: &Path,
-    expected: crate::fs_beneath::ObjectId,
+    expected: crate::subvolume::fs_beneath::ObjectId,
 ) -> Result<(), TrashLeft> {
-    return match crate::fs_beneath::remove_if_identical(
+    return match crate::subvolume::fs_beneath::remove_if_identical(
         trash,
-        std::ffi::OsStr::new(crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME),
+        std::ffi::OsStr::new(
+            crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME,
+        ),
         expected,
     ) {
-        Ok(crate::fs_beneath::Owned::Removed | crate::fs_beneath::Owned::Absent) => Ok(()),
-        Ok(crate::fs_beneath::Owned::Kept(reason)) => Err(TrashLeft::kept(format!(
+        Ok(
+            crate::subvolume::fs_beneath::Owned::Removed
+            | crate::subvolume::fs_beneath::Owned::Absent,
+        ) => Ok(()),
+        Ok(crate::subvolume::fs_beneath::Owned::Kept(reason)) => Err(TrashLeft::kept(format!(
             "the manifest inside {} is not the file that was read as it ({reason}), so the trash directory is left alone",
             inside.display()
         ))),
@@ -124,8 +129,8 @@ pub(crate) fn settle_trash_removal(held: HeldTrash) -> Result<(), TrashLeft> {
         shown,
         names,
     } = held;
-    let own: Option<crate::the_names_and_the_manifest_of_the_trash::OwnManifest> =
-        crate::worktree_trash_own_manifest::its_own(
+    let own: Option<crate::worktree::the_names_and_the_manifest_of_the_trash::OwnManifest> =
+        crate::worktree::worktree_trash_own_manifest::its_own(
             &trash,
             trash_name_of(inside.as_path()).as_str(),
         );
@@ -143,7 +148,7 @@ pub(crate) fn settle_trash_removal(held: HeldTrash) -> Result<(), TrashLeft> {
         //  bytes were read through; a file of that name that is not that manifest keeps the whole directory, as every other thing
         //  the snapshot did not put there does.
         if own.is_some()
-            && name == crate::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME
+            && name == crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME
         {
             continue;
         }

@@ -14,18 +14,18 @@
 //! const names = await unfilledNames(root); const copy = await readUnfilled(join(root, names[0]));
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_error::failure_with_cause;
-use crate::worktree_copy_error::raw_failure;
-use crate::worktree_copy_error::raw_failure_of;
-use crate::worktree_copy_journal::Role;
-use crate::worktree_copy_journal::assert_private_path;
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_selection::js_order;
-use crate::worktree_copy_unfilled_record_words::UNFILLED_SUFFIX;
-pub(crate) use crate::worktree_copy_unfilled_record_words::UnfilledCopy;
-use crate::worktree_copy_unfilled_record_words::decode_unfilled;
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_error::failure_with_cause;
+use crate::worktree_copying::worktree_copy_error::raw_failure;
+use crate::worktree_copying::worktree_copy_error::raw_failure_of;
+use crate::worktree_copying::worktree_copy_journal::Role;
+use crate::worktree_copying::worktree_copy_journal::assert_private_path;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_selection::js_order;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::UNFILLED_SUFFIX;
+pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::decode_unfilled;
 use std::path::Path;
 
 /// What:

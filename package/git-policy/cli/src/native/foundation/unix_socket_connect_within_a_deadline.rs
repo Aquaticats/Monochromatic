@@ -22,7 +22,7 @@
 
 /// The bytes of a socket path,
 /// which the kernel compares as they are.
-use crate::path_bytes::path_bytes_of;
+use crate::policy::path_bytes::path_bytes_of;
 /// A failure and the descriptor the connection is made on.
 use std::io;
 /// Ownership of the descriptor once it is a connected socket.

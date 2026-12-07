@@ -10,7 +10,7 @@
 //!  and one that never ran removed none.
 
 use super::*;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 
 /// A bound short enough for a control that expects to reach it.
 const SHORT_BOUND: Duration = Duration::from_millis(50);

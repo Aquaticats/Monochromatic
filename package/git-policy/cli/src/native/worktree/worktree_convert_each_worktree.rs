@@ -14,15 +14,15 @@
 //! }
 //! ```
 
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
-use crate::subvolume_error::{
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::foundation::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_platform::Platform;
-use crate::worktree_convert::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert::{
     ConvertOptions,
     Verdict,
     convert_worktree,

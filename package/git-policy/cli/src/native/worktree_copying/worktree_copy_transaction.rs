@@ -15,32 +15,32 @@
 //! const outcome = await completeJournal({ pending, snapshot });
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::json_record::quote;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_install::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_install::{
     DestinationClaim,
     InstallRecorder,
     Installed,
     install_snapshot,
 };
-use crate::worktree_copy_install_entry::InstalledPath;
-use crate::worktree_copy_install_log::{
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_install_log::{
     InstallLog,
     open_install_log,
 };
-use crate::worktree_copy_journal::write_journal;
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal::write_journal;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     Journal,
     PendingJournal,
     Phase,
 };
-use crate::worktree_copy_journal_removal::remove_pending_journal;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_journal_removal::remove_pending_journal;
+use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
     collect_entry_manifest,
 };
-use crate::worktree_copy_stage::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_stage::StagedSnapshot;
 use std::collections::BTreeSet;
 use std::path::{
     Path,
@@ -162,10 +162,12 @@ fn stage_entries_holding_intents(
                 "monochromatic-git-policy-cli: worktree-copy journal intent is absent from private stage {}.",
                 quote(pending.journal.stage_root.to_string_lossy().as_ref())
             );
-            return Err(crate::worktree_copy_error::failure_with_cause(
-                message.as_str(),
-                None,
-            ));
+            return Err(
+                crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                    message.as_str(),
+                    None,
+                ),
+            );
         }
     }
     return Ok(entries);
@@ -197,10 +199,12 @@ pub fn snapshot_from_journal(
                 "monochromatic-git-policy-cli: could not recover staged ignored state at {}.",
                 quote(pending.journal.stage_root.to_string_lossy().as_ref())
             );
-            return Err(crate::worktree_copy_error::failure_with_cause(
-                message.as_str(),
-                Some(&error.0),
-            ));
+            return Err(
+                crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                    message.as_str(),
+                    Some(&error.0),
+                ),
+            );
         }
     };
     return Ok(StagedSnapshot {
@@ -290,7 +294,7 @@ impl SnapshotSource<'_> {
 fn install_recorded(
     pending: PendingJournal,
     snapshot: &SnapshotSource<'_>,
-    ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
+    ceiling: &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling,
     claim_moment: Option<SystemTime>,
 ) -> Result<(PendingJournal, Outcome), WorktreeCopyError> {
     let opened = open_install_log(pending.journal.stage_container.as_path())?;
@@ -323,9 +327,9 @@ fn install_recorded(
     // The last moment before the first entry: every entry is written through this path, and the registration the stage
     // was made for is the only destination this copy may fill. A check earlier in the command cannot cover a destination
     // that another command moved and made again since.
-    if let Some(bound) = crate::worktree_copy_stage_binding::stage_binding(
+    if let Some(bound) = crate::worktree_copying::worktree_copy_stage_binding::stage_binding(
         state.pending.journal.stage_container.as_path(),
-    )? && crate::worktree_add_binding::path_identity(bound.destination.as_path())
+    )? && crate::worktree::worktree_add_binding::path_identity(bound.destination.as_path())
         != Some(bound.destination_id)
     {
         let message: String = format!(
@@ -333,19 +337,21 @@ fn install_recorded(
             quote(destination.to_string_lossy().as_ref()),
             bound.admin.display()
         );
-        return Err(crate::worktree_copy_error::failure_with_cause(
-            message.as_str(),
-            None,
-        ));
+        return Err(
+            crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                message.as_str(),
+                None,
+            ),
+        );
     }
     // The record that names this worktree as one whose ignored state is not yet whole goes before the first entry:
     // a kill at any instruction after it leaves the promise that files are missing, and the installation that
     // completes removes it. A worktree whose identity cannot be read is not named: nothing could prove the record
     // still describes it later.
-    let destination_identity: Option<crate::fs_beneath::ObjectId> =
-        crate::worktree_add_binding::path_identity(destination.as_path());
+    let destination_identity: Option<crate::subvolume::fs_beneath::ObjectId> =
+        crate::worktree::worktree_add_binding::path_identity(destination.as_path());
     if let Some(identity) = destination_identity {
-        crate::worktree_copy_unfilled_record::remember_unfilled(
+        crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled(
             state.pending.path.as_path(),
             destination.as_path(),
             identity,
@@ -371,11 +377,11 @@ fn install_recorded(
     // every later command says which entry differs or which step failed, not only that something is missing.
     if let Some(identity) = destination_identity {
         match result.as_ref() {
-            Ok(_) => {
-                crate::worktree_copy_unfilled_record::forget_unfilled(state.pending.path.as_path())?
-            }
+            Ok(_) => crate::worktree_copying::worktree_copy_unfilled_record::forget_unfilled(
+                state.pending.path.as_path(),
+            )?,
             Err(failure) => {
-                crate::worktree_copy_unfilled_record::remember_unfilled_with_answer(
+                crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with_answer(
                     state.pending.path.as_path(),
                     destination.as_path(),
                     identity,
@@ -385,7 +391,7 @@ fn install_recorded(
                     // What: the answer an installation that failed records.
                     // Why: the stage was whole before this step ran, so a second attempt would pay for the whole stage
                     // again and stop at the same reason; only a failure while staging is one a later command may retry.
-                    crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+                    crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
                 )?;
             }
         }
@@ -418,7 +424,7 @@ fn install_recorded(
 pub fn complete_journal(
     pending: PendingJournal,
     snapshot: &SnapshotSource<'_>,
-    ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
+    ceiling: &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling,
     claim_moment: Option<SystemTime>,
 ) -> Result<Outcome, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();

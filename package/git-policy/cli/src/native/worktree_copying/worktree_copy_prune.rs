@@ -29,10 +29,10 @@
 //! const STAGE_PREFIX = '.cli-git-worktree-copy-';
 //! ```
 
-use crate::path_bytes::path_bytes_of;
-use crate::worktree_copy_repository_path::is_separator_byte;
-use crate::worktree_copy_stage_prefix::STAGE_PREFIX;
-use crate::worktree_trash_manifest::is_trash_name;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::worktree::worktree_trash_manifest::is_trash_name;
+use crate::worktree_copying::worktree_copy_repository_path::is_separator_byte;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -194,7 +194,7 @@ fn names_checkout_marker(child_names: &[Vec<u8>]) -> bool {
 /// const namesAWrappersTrash = (path) => { const [below, ...rest] = splitFirst(path, '/.claude/cli-git-trash/'); return isTrashName(below); };
 /// ```
 fn names_a_wrappers_trash(relative_path: &[u8]) -> bool {
-    let parent: &[u8] = crate::worktree_trash::TRASH_PARENT.as_bytes();
+    let parent: &[u8] = crate::worktree::worktree_trash::TRASH_PARENT.as_bytes();
     let Some(below_parent) = relative_path.strip_prefix(parent) else {
         return false;
     };

@@ -32,7 +32,7 @@
 //! ```
 
 /// Escaping of a step name inside a JSON string.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A span of time.
@@ -136,11 +136,11 @@ pub const POLICY_ENTRY_WRITE: &str = "policy entry write";
 /// ```
 pub fn policy_span_name(
     registry_name: &str,
-    trigger: crate::policy_trigger::Trigger,
+    trigger: crate::policy::policy_trigger::Trigger,
 ) -> String {
     return format!(
         "policy {registry_name} at {}",
-        crate::policy_trigger::trigger_name(trigger)
+        crate::policy::policy_trigger::trigger_name(trigger)
     );
 }
 

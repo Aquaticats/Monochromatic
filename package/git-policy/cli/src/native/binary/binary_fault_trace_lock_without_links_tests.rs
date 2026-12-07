@@ -49,7 +49,7 @@ use super::{
     took_effect,
     tracer,
 };
-use git_policy_cli::service_fault::{
+use git_policy_cli::service::service_fault::{
     FAULT_POINTS,
     FAULT_VARIABLE,
     LOCK_CREATED_UNMARKED,

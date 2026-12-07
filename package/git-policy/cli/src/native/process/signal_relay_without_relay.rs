@@ -21,7 +21,7 @@
 
 /// How the child ended,
 /// with the exit-code mapping the wrapper's exit uses.
-use crate::forwarding::ChildOutcome;
+use crate::invocation::forwarding::ChildOutcome;
 /// The I/O error type the install and the wait answer with.
 use std::io;
 /// The command that is started,
@@ -74,8 +74,8 @@ impl SignalGuard {
         command: &mut Command,
     ) -> io::Result<ChildOutcome> {
         let mut child: std::process::Child =
-            crate::start_retry::RetryStart::spawn_retrying(command)?;
+            crate::push::start_retry::RetryStart::spawn_retrying(command)?;
         let status: ExitStatus = child.wait()?;
-        return Ok(crate::forwarding::outcome_of(status));
+        return Ok(crate::invocation::forwarding::outcome_of(status));
     }
 }

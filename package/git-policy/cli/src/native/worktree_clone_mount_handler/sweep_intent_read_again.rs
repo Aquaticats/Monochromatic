@@ -38,7 +38,7 @@ use super::sweep_turn_context_and_outcome::{
     INTENT_STEP,
     SweepContext,
 };
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 use crate::worktree_clone_mount_protocol::{
     IntentReading,
     MountIntent,

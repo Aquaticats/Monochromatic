@@ -2,7 +2,7 @@
 //! and for the sentence that stops the merge there.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

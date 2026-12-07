@@ -125,32 +125,32 @@
 //! ```
 
 /// Whether a control holds a limit for an ordering it needs first.
-use crate::push_deadline_and_patience_settings::push_deadline;
+use crate::push::push_deadline_and_patience_settings::push_deadline;
 /// Whether a control holds a limit for an ordering it needs first.
-use crate::push_limit_held_for_an_ordering::limit_has_passed;
+use crate::push::push_limit_held_for_an_ordering::limit_has_passed;
 /// What the clock reads of the system itself.
-use crate::push_progress_meter::system_measures;
+use crate::push::push_progress_meter::system_measures;
 /// What a look at the push's tree found (`push_progress_meter.rs`),
 /// and the two readings of a `/proc` line the run-progress controls share.
-pub use crate::push_progress_meter::{
+pub use crate::push::push_progress_meter::{
     Meter,
     SAMPLE_INTERVAL,
     WaitReport,
 };
-pub(crate) use crate::push_progress_meter::{
+pub(crate) use crate::push::push_progress_meter::{
     RemoteConnection,
     is_working,
     parse_activity,
 };
 /// The patience a clock keeps,
 /// and what a stop reports.
-use crate::stop_cause_and_words::{
+use crate::push::stop_cause_and_words::{
     StopCause,
     StopReport,
     StopWindow,
 };
 /// The window a connected push may stay silent for.
-use crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 /// Operating-system text of the environment a push was started with.
 use std::ffi::OsString;
 /// Time spans and the monotonic clock.

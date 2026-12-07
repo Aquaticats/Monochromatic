@@ -22,19 +22,19 @@
 //! const refusal = hookIsActive(prefix, region) && !programOnPath(env.PATH) ? missingProgramMessage() : undefined;
 //! ```
 
-/// The invocation's environment values.
-use crate::child_environment::environment_value;
 /// The table-driven read of a push's options.
-use crate::command_push::parse_push_region;
+use crate::command::command_push::parse_push_region;
+/// The invocation's environment values.
+use crate::invocation::child_environment::environment_value;
 /// The hook switch,
 /// the lookup and the refusal text.
-use crate::lfs_pre_push::{
+use crate::lfs::lfs_pre_push::{
     hook_switched_off,
     program_on_path,
     skip_requested,
 };
 /// The folders searched and the refusal that names them.
-use crate::lfs_program_search::{
+use crate::lfs::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };

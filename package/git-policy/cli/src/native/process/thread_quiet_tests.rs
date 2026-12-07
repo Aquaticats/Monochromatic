@@ -6,7 +6,7 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -106,12 +106,12 @@ fn an_unreadable_thread_is_never_judged_quiet() {
 /// under the step's name.
 #[test]
 fn a_measured_job_leaves_its_gap_in_the_ledger() {
-    crate::quiet_ledger::drain();
+    crate::process::quiet_ledger::drain();
     let pause: Duration = Duration::from_millis(900);
     let measurement: QuietMeasurement = QuietMeasurement::begin("measured fixture");
     std::thread::sleep(pause);
     measurement.finish();
-    let figures = crate::quiet_ledger::drain();
+    let figures = crate::process::quiet_ledger::drain();
     let kept = figures
         .iter()
         .find(|(step, _)| {

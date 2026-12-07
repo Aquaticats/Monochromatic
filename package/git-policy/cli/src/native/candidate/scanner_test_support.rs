@@ -14,7 +14,7 @@
 //! ```
 
 /// Shared disposable-directory fixtures and native path and process types.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -66,11 +66,11 @@ pub(crate) fn run_isolated(
         ("FORBIDDEN_STRINGS_CACHE_DIR", cache.as_os_str()),
     ];
     // The child's pass is this control's assertion, and its two cache variables must not come in from this process.
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: test_path,
         environment: environment.as_slice(),
         cleared_environment: &["XDG_CACHE_HOME", "FORBIDDEN_STRINGS_RULES"],
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
     remove(root.as_path());
 }

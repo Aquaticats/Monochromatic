@@ -129,7 +129,8 @@ impl FolderIdentity {
     /// # Errors
     /// The handle's metadata cannot be read.
     pub fn of_open_folder(folder: &std::fs::File) -> std::io::Result<FolderIdentity> {
-        let object: crate::fs_beneath::ObjectId = crate::fs_beneath::identity_of(folder)?;
+        let object: crate::subvolume::fs_beneath::ObjectId =
+            crate::subvolume::fs_beneath::identity_of(folder)?;
         if object.inode == 0 {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,

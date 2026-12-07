@@ -24,7 +24,7 @@ use super::{
     markdown_rule_name,
     unlisted_severity,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,

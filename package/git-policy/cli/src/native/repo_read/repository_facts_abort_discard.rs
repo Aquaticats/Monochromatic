@@ -26,19 +26,7 @@
 //! // discard.kind === 'waiting' && discard.paths // ['a.rs', 'notes.md']
 //! ```
 
-/// `use` brings the names this file needs from the sibling modules that own them.
-use crate::git_metadata::MetadataOutput;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::StateAnswer;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::both_listings;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::listed_paths;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::merge_result_queries;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::state_answer;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::state_from_presence;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::state_query_arguments;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::uncommitted_queries;
-pub use crate::repository_facts_abort_discard_query_arguments_and_readings::unresolved_query;
-use crate::repository_facts_git_provider::GitFacts;
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     OperationState,
@@ -49,8 +37,20 @@ use crate::rule_abort_operation::{
     in_progress_operation,
     restored_revision,
 };
-use crate::rule_linked_worktree::GuardedCommand;
-pub use crate::the_facts_a_repository_reads::{
+use crate::command::rule_linked_worktree::GuardedCommand;
+/// `use` brings the names this file needs from the sibling modules that own them.
+use crate::repo_read::git_metadata::MetadataOutput;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::StateAnswer;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::both_listings;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::listed_paths;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::merge_result_queries;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_answer;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_from_presence;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_query_arguments;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::uncommitted_queries;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::unresolved_query;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+pub use crate::repo_read::the_facts_a_repository_reads::{
     AbortDiscard,
     DiscardBaseline,
 };
@@ -141,7 +141,8 @@ fn recorded_commit(
             record.to_string_lossy()
         ));
     };
-    let text: String = crate::repository_facts_abort_discard_record::read_the_record(path)?;
+    let text: String =
+        crate::repo_read::repository_facts_abort_discard_record::read_the_record(path)?;
     let commit: &str = text.trim();
     if commit.is_empty() || !commit.bytes().all(is_hex_digit) {
         return Err(format!(
@@ -244,10 +245,10 @@ pub(super) fn abort_discard(
     // A path the worktree no longer holds is no work of the person's: the reset writes the tree back over it.
     //  The answer is read from the filesystem, after the location Git already named.
     let top: Option<PathBuf> =
-        crate::repository_facts_abort_discard_worktree_entries::worktree_top(facts);
+        crate::repo_read::repository_facts_abort_discard_worktree_entries::worktree_top(facts);
     let mut held: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(worktree_paths.len());
     for path in worktree_paths {
-        if crate::repository_facts_abort_discard_worktree_entries::holds_an_entry(
+        if crate::repo_read::repository_facts_abort_discard_worktree_entries::holds_an_entry(
             top.as_deref(),
             path.as_slice(),
         ) {
@@ -258,8 +259,10 @@ pub(super) fn abort_discard(
     // The content a whole index entry holds is work the command would discard;
     //  a path whose index entry was erased holds none, and the reset writes the tree back over it,
     //  so it is no reason to refuse the command.
-    let staged: Vec<Vec<u8>> =
-        crate::repository_facts_staged_entries::staged_entries(facts, index_paths.as_slice())?;
+    let staged: Vec<Vec<u8>> = crate::repo_read::repository_facts_staged_entries::staged_entries(
+        facts,
+        index_paths.as_slice(),
+    )?;
     return Ok(AbortDiscard::Waiting {
         in_progress: in_progress_operation(aborted, state),
         ends,

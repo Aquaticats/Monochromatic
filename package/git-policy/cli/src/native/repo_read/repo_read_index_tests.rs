@@ -3,8 +3,8 @@
 //!  the listings built from it are compared with `git ls-files` in `repo_read_query_tests.rs`.
 
 use super::*;
-use crate::repo_read_object::to_hex;
-use crate::test_support::{
+use crate::repo_read::repo_read_object::to_hex;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -241,7 +241,7 @@ fn with_ieot_body(
     let (body, _size) = extension_body(written, b"IEOT").expect("the offset table is in the index");
     let mut changed: Vec<u8> = written[..written.len() - 20].to_vec();
     change(changed.as_mut_slice(), body);
-    let digest: [u8; 20] = crate::subvolume_sha::sha1(changed.as_slice());
+    let digest: [u8; 20] = crate::subvolume::subvolume_sha::sha1(changed.as_slice());
     changed.extend_from_slice(digest.as_slice());
     return changed;
 }
@@ -424,11 +424,11 @@ fn a_version_4_offset_block_that_starts_on_a_compressed_path_is_declined() {
         .expect("an offset this control writes")
         .to_be_bytes()
         .to_vec();
-    end_of_entries.extend_from_slice(&crate::subvolume_sha::sha1(
+    end_of_entries.extend_from_slice(&crate::subvolume::subvolume_sha::sha1(
         &table[..EXTENSION_HEADER_LENGTH],
     ));
     payload.extend(extension(b"EOIE", end_of_entries.as_slice()));
-    payload.extend_from_slice(&crate::subvolume_sha::sha1(payload.as_slice()));
+    payload.extend_from_slice(&crate::subvolume::subvolume_sha::sha1(payload.as_slice()));
     std::fs::write(repo.join(".git/index"), payload.as_slice()).expect("the hand-built index");
     // The premise: the table changes what Git lists, so the file is one this reader must not answer alone.
     let threaded: Vec<String> = staged_paths(

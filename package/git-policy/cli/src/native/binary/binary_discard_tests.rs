@@ -37,9 +37,9 @@ use super::support::{
     stub_manual_viewer,
     wrapped,
 };
-use git_policy_cli::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use git_policy_cli::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use git_policy_cli::rule_linked_worktree::GuardedCommand;
+use git_policy_cli::command::rule_linked_worktree::GuardedCommand;
+use git_policy_cli::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Output;
@@ -3494,7 +3494,7 @@ fn a_deletion_of_a_branch_name_that_is_not_utf8_records_its_commit() {
     reference_bytes.extend_from_slice(name.as_encoded_bytes());
     let exact: String = format!(
         "\"referenceHex\":\"{}\"",
-        git_policy_cli::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
+        git_policy_cli::foundation::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
     );
     assert!(line.contains(exact.as_str()), "{exact} missing from {line}");
     // The text field beside it is the display name, which holds replacement characters and restores nothing.

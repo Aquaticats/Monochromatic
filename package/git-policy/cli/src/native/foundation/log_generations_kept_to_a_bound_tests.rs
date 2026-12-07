@@ -25,13 +25,12 @@ use super::{
     append_line,
     move_aside_between,
 };
-use crate::add_timing::ADD_TIMING_FILE;
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::commit_timing::TIMING_FILE;
-use crate::log_generations_kept_to_a_bound::{
+use crate::commit::commit_timing::TIMING_FILE;
+use crate::foundation::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     UNPINNED_LOG,
     a_pass_is_running,
@@ -39,7 +38,8 @@ use crate::log_generations_kept_to_a_bound::{
     pass_ended,
     trim_generations,
 };
-use crate::push_trigger_log::TRIGGER_FILE;
+use crate::push::push_trigger_log::TRIGGER_FILE;
+use crate::worktree::add_timing::ADD_TIMING_FILE;
 use std::path::{
     Path,
     PathBuf,

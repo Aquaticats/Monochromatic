@@ -25,15 +25,15 @@
 //! const refusal = moveRefusalOf(command, commonDir) ?? pruneRefusalOf(command, commonDir, stderr);
 //! ```
 
-use crate::action::Action;
-use crate::forwarded_command::ResolvedCommand;
-use crate::global_arguments::{
+use crate::invocation::action::Action;
+use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
 };
-use crate::subvolume_command::REFUSED_EXIT_CODE;
-use crate::worktree_add_plan::{
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::worktree::worktree_add_plan::{
     copy_start_directory,
     start_directory,
 };
@@ -234,7 +234,7 @@ fn unread_global_of(command: &ResolvedCommand) -> Option<UnreadGlobal<'_>> {
         if token.as_encoded_bytes() != b"worktree" {
             // A repository-naming global here names one the reading stopped before, so the wrapper cannot follow it.
             if repository_named_by.is_none()
-                && crate::global_arguments::names_the_place_the_command_acts(
+                && crate::invocation::global_arguments::names_the_place_the_command_acts(
                     token.as_encoded_bytes(),
                 )
             {
@@ -282,7 +282,7 @@ fn unread_global_sentence(
     word: SlotCommandWord,
 ) -> String {
     let typed: std::borrow::Cow<'_, str> = option.to_string_lossy();
-    let what: String = crate::global_arguments::unread_global_words(option);
+    let what: String = crate::invocation::global_arguments::unread_global_words(option);
     return format!(
         "`git worktree {word}` is refused: {what}, so nothing proves which worktree the command names, and this repository holds the records of managed-clone slots. Nothing was {done} and Git did not run. Run the command again without `{typed}`, or write it as `git -C <repository> worktree {word} ...`: the options the wrapper reads leave the operand in view, so a slot a binding record proves is a whole clone is protected either way.",
         word = word.word(),
@@ -308,7 +308,7 @@ fn unknown_repository_sentence(
 ) -> String {
     let typed: std::borrow::Cow<'_, str> = option.to_string_lossy();
     let naming_typed: std::borrow::Cow<'_, str> = naming.to_string_lossy();
-    let what: String = crate::global_arguments::unread_global_words(option);
+    let what: String = crate::invocation::global_arguments::unread_global_words(option);
     return format!(
         "`git worktree {word}` is refused: {what}, and `{naming_typed}` after it names the repository, so nothing proves which repository the command names, and nothing proves whether that repository holds the records of managed-clone slots. Nothing was {done} and Git did not run. Run the command again without `{typed}`, or write it as `git -C <repository> worktree {word} ...` with no global option this wrapper does not read: the wrapper then reads that repository's records, and a slot a binding record proves is a whole clone is protected.",
         word = word.word(),
@@ -426,7 +426,7 @@ pub fn move_refusal_of(
     let common: &Path = common_dir?;
     let start: Option<PathBuf> =
         copy_start_directory(&command.arguments[..command.subcommand_index], current?);
-    let source = crate::worktree_move_source::parse_move_source(
+    let source = crate::worktree::worktree_move_source::parse_move_source(
         command.arguments.as_slice(),
         command.subcommand_index,
         start.as_deref(),

@@ -26,7 +26,7 @@
 /// ```ts
 /// import { DETACH, GUESS /* ... */ } from './command_checkout_table.ts';
 /// ```
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     DETACH,
     GUESS,
     NEW_BRANCH,
@@ -37,13 +37,13 @@ use crate::command_checkout_table::{
     STAGE,
     TRACK,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     last_occurrence,
     positional_tokens,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Boundary,
     ParsedOptions,
 };

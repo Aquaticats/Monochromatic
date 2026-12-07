@@ -50,25 +50,25 @@
 //! `subvolume_index_file_options` holds what a refresh is told and how it ended,
 //! and `subvolume_index_file_rewrite_and_install` rewrites one index and installs the result.
 
-use crate::plain_file::read_plain_file;
-pub use crate::subvolume_index_file_options::{
+use crate::foundation::plain_file::read_plain_file;
+pub use crate::subvolume::subvolume_index_file_options::{
     IndexLock,
     RefreshOptions,
     RefreshReport,
     RefreshStatus,
     repository_hash_length,
 };
-use crate::subvolume_index_file_rewrite_and_install::{
+use crate::subvolume::subvolume_index_file_rewrite_and_install::{
     remove_if_same_file,
     rewrite_and_install,
 };
-pub(crate) use crate::subvolume_index_file_stat_fields::{
+pub(crate) use crate::subvolume::subvolume_index_file_stat_fields::{
     fields_of,
     matches_stored,
     matches_stored_exactly,
 };
-pub use crate::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-pub use crate::subvolume_index_install_into_new_worktree::{
+pub use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
+pub use crate::subvolume::subvolume_index_install_into_new_worktree::{
     InstallSeams,
     discard_index_under_a_name,
     install_index_in,
@@ -76,7 +76,7 @@ pub use crate::subvolume_index_install_into_new_worktree::{
     publish_index_under_a_name,
     write_index_under_a_name,
 };
-use crate::subvolume_lock::is_ours;
+use crate::subvolume::subvolume_lock::is_ours;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -93,7 +93,7 @@ use std::path::{
 /// ```ts
 /// export * from './subvolume_registered_worktrees';
 /// ```
-pub use crate::subvolume_registered_worktrees::{
+pub use crate::subvolume::subvolume_registered_worktrees::{
     LeftOutWorktree,
     LinkedWorktree,
     LinkedWorktreeScan,

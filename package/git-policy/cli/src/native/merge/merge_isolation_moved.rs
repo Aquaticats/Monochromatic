@@ -30,27 +30,27 @@
 //! ```
 
 /// The raw differences and the worktree states.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     parse_raw_changes,
 };
-use crate::merge_isolation_index_reading::{
+use crate::merge::merge_isolation_index_reading::{
     entries_by_path,
     index_entries_awaiting,
     standing_of_index,
 };
 /// The intent record.
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The shared steps of recovery.
-use crate::merge_isolation_recovery_cleanup::an_installed_merge_behind_a_held_index;
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_cleanup::an_installed_merge_behind_a_held_index;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     Installed,
     MergeRecoveryAction,
     MergeRefusal,
 };
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     index_holds_the_merge_awaiting,
     install_entries_awaiting,
     judge_changes_awaiting,
@@ -58,16 +58,16 @@ use crate::merge_isolation_recovery_steps::{
     put_back_stranded_takes_awaiting,
     remove_record,
 };
-use crate::merge_isolation_the_merges_paths_judged::{
+use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// Running real Git.
-use crate::transaction_git::GitRequest;
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// The maps of records a settling asks by path.
 use std::collections::HashMap;
 /// `Path` is a borrowed filesystem path.
@@ -386,7 +386,7 @@ fn moved_head_holds_its_own_entry(
     beyond: &HashMap<&[u8], &Change>,
     path: &[u8],
 ) -> bool {
-    crate::collected_elements_looked_at::note_looked_at(1);
+    crate::foundation::collected_elements_looked_at::note_looked_at(1);
     return beyond.contains_key(path);
 }
 

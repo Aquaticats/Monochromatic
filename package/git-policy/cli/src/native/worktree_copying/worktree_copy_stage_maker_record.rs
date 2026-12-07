@@ -36,22 +36,22 @@
 //! const made = await stageMakerBeside(claim); // absent, unreadable, or the record
 //! ```
 
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::foundation::path_bytes_in_records::{
+    hex_of_path,
+    path_of_hex,
+};
+use crate::foundation::plain_file::read_plain_text;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
     current_machine_id,
     non_empty,
 };
-use crate::path_bytes_in_records::{
-    hex_of_path,
-    path_of_hex,
-};
-use crate::plain_file::read_plain_text;
-use crate::process_identity::is_birth_identity;
+use crate::process::process_identity::is_birth_identity;
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::write_atomic_unsynced;
-use crate::worktree_copy_journal_removal::remove_file_if_present;
-use crate::worktree_copy_owner::CopyOwner;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::write_atomic_unsynced;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
+use crate::worktree_copying::worktree_copy_owner::CopyOwner;
 use std::path::{
     Path,
     PathBuf,
@@ -77,7 +77,7 @@ pub(crate) const MAKER_SUFFIX: &str = ".maker";
 ///  (`holder_identity_parts_and_the_readers_own_facts.rs`),
 ///  so a release that widens one widens both.
 pub(crate) const BOOT_SEPARATOR: char =
-    crate::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
+    crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// The line that holds the container's bytes.
 const STAGE_LINE_PREFIX: &str = "stage=";
@@ -339,7 +339,7 @@ pub(crate) fn record_stage_maker(
     let Some(namespace) = owner
         .pid_namespace
         .as_deref()
-        .and_then(crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link)
+        .and_then(crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link)
     else {
         return Ok(());
     };

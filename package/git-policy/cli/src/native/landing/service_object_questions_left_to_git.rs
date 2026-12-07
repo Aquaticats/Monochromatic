@@ -19,7 +19,7 @@
 //! const bytes = await commitBytes(git, repo, name); const gone = await objectsMissing(git, repo, names); const one = await objectMissing(git, repo, name);
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -53,12 +53,17 @@ pub(crate) fn commit_bytes(
     // A landing reads one commit for its objects and again for the reflog row of a one-commit batch, and the bytes do not
     //  change between the two questions, so the second is answered from what the first read. A failed start is never
     //  remembered: the next question may start Git where this one could not.
-    if let Some(read) = crate::landing_state_carried_by_its_task::commit_bytes_already_read(name) {
+    if let Some(read) =
+        crate::landing::landing_state_carried_by_its_task::commit_bytes_already_read(name)
+    {
         return Some(read);
     }
     let output: GitOutput = run(git, repository, &["cat-file", "commit", name])?;
     let bytes: Vec<u8> = output.succeeded().then_some(output.stdout)?;
-    crate::landing_state_carried_by_its_task::remember_commit_bytes(name, bytes.as_slice());
+    crate::landing::landing_state_carried_by_its_task::remember_commit_bytes(
+        name,
+        bytes.as_slice(),
+    );
     return Some(bytes);
 }
 
@@ -198,7 +203,7 @@ fn a_named_object_is_gone(
     let output: GitOutput = match run_git(scoped, &request) {
         Ok(output) => output,
         Err(error) => {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!(
                     "Git was not asked whether the request's own objects are gone ({error}), so the walk answers \
@@ -335,7 +340,7 @@ fn asked_or_logged(asked: std::io::Result<GitOutput>) -> Option<GitOutput> {
     return match asked {
         Ok(output) => Some(output),
         Err(error) => {
-            crate::diagnostic_log::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
+            crate::foundation::diagnostic_log::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
             None
         }
     };

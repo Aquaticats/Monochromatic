@@ -8,20 +8,20 @@
 
 use super::keep_held_commits;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::held_commit_record::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::landing::held_commit_record::{
     Held,
     path_of,
     write,
 };
-use crate::service_land_side_reference_write::keep_on_a_side_ref;
-use crate::test_support::{
+use crate::landing::service_land_side_reference_write::keep_on_a_side_ref;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -41,13 +41,13 @@ const SEQ: u64 = 7;
 
 /// The reference of the common Git directory a held commit of batch `seq` is kept on.
 fn the_kept_name(seq: u64) -> String {
-    return crate::service_scratch_ref_of_a_dropped_batch::kept_ref(seq);
+    return crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref(seq);
 }
 
 /// The reference beside it,
 /// written when the batch's own kept reference cannot be written.
 fn the_rescue_name(seq: u64) -> String {
-    return crate::service_scratch_ref_of_a_dropped_batch::rescue_ref(seq);
+    return crate::landing::service_scratch_ref_of_a_dropped_batch::rescue_ref(seq);
 }
 
 /// A repository,
@@ -111,7 +111,9 @@ fn a_linked_worktree_with_a_held_commit(label: &str) -> (PathBuf, PathBuf, PathB
         repository: linked.clone(),
         common_dir: git_dir.clone(),
         git_dir: worktree_git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text(format!("refs/heads/{BRANCH}").as_str()),
+        reference: crate::foundation::ref_name::RefName::from_text(
+            format!("refs/heads/{BRANCH}").as_str(),
+        ),
         old: git_text(linked.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string(),

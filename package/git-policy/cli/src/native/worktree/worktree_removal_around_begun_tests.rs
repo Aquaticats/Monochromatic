@@ -14,9 +14,9 @@
 //! ```
 
 use super::*;
-use crate::fs_beneath::identity_of;
-use crate::fs_beneath::open_root;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::identity_of;
+use crate::subvolume::fs_beneath::open_root;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

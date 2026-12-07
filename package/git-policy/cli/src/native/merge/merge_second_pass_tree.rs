@@ -45,9 +45,11 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::diagnostic_log::debug;
-use crate::merge_second_pass::{
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::random_id::random_uuid;
+use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::merge::merge_second_pass::{
     AttributeSource,
     Conflict,
     GitRunner,
@@ -61,15 +63,13 @@ use crate::merge_second_pass::{
     tree_with_files,
     write_blob,
 };
-use crate::path_bytes::path_message_text;
-use crate::random_id::random_uuid;
-use crate::scratch_location::prepare_repository_scratch;
+use crate::policy::path_bytes::path_message_text;
 use std::path::Path;
 
 /// The tree a merge from objects reads its `merge` attribute from,
 /// and the attribute source that merge names,
 /// reachable at this module's path as they were before the split.
-pub use crate::merge_second_pass_tree_attributes::{
+pub use crate::merge::merge_second_pass_tree_attributes::{
     ATTRIBUTE_SOURCE_VARIABLE,
     AttributeProbe,
     attribute_tree_variables,
@@ -261,12 +261,12 @@ pub fn resolve_tree_on_the_runtime(
     conflicts: &[Conflict],
     probe: &AttributeProbe<'_>,
 ) -> Option<Resolved> {
-    return match crate::lazy_runtime::run_on_runtime(resolve_tree(
+    return match crate::foundation::lazy_runtime::run_on_runtime(resolve_tree(
         runner, common_dir, tree, conflicts, probe,
     )) {
         Ok(found) => found,
         Err(refusal) => {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!("the second pass could not be run, so the conflicts stay: {refusal}")
                     .as_str(),

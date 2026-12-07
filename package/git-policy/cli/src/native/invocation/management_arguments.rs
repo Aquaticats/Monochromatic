@@ -21,9 +21,13 @@
 
 /// The grammar of the subvolume migration command,
 /// parsed apart.
-use crate::subvolume_arguments::{
+use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     parse_migrate_arguments,
+};
+use crate::worktree::worktree_convert_arguments::{
+    ConvertArguments,
+    parse_convert_arguments,
 };
 /// The word the grammar reads for the settling command.
 use crate::worktree_clone_cancel_and_settle_commands::the_settling_commands_word::SETTLE_COMMAND_WORD;
@@ -42,10 +46,6 @@ use crate::worktree_clone_removal_cancel::cancel_arguments::{
     CancelInvocation,
     CancelMistake,
     parse_cancel_arguments,
-};
-use crate::worktree_convert_arguments::{
-    ConvertArguments,
-    parse_convert_arguments,
 };
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`

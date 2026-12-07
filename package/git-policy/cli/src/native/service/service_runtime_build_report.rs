@@ -21,7 +21,7 @@
 //! if (task === undefined) { console.error(noWorkerWords('the acceptor of connections')); process.exit(EXIT_NO_WORKER); }
 //! ```
 
-use crate::lazy_runtime::{
+use crate::foundation::lazy_runtime::{
     BUILD_DEADLINE,
     BuiltFlavor,
     RuntimeBuild,
@@ -30,7 +30,7 @@ use crate::lazy_runtime::{
     spawn_on_runtime_within,
     the_worker_answers,
 };
-use crate::wait_ceilings::RUNTIME_BUILD_PATIENCE;
+use crate::service::wait_ceilings::RUNTIME_BUILD_PATIENCE;
 
 /// The exit status of a service that has no worker thread to run a task it cannot serve without:
 /// its acceptor of connections,

@@ -23,7 +23,7 @@
 //! endStep(entered);
 //! ```
 
-use crate::add_timing_record::Recorder;
+use crate::worktree::add_timing_record::Recorder;
 use std::cell::RefCell;
 use std::ffi::{
     OsStr,
@@ -52,7 +52,7 @@ thread_local! {
     /// The notice this thread's add prints while it runs,
     /// which the recording's own end drops;
     /// none outside an add.
-    pub(crate) static NOTICE: RefCell<Option<crate::add_standing_notice::StandingNotice>> = const { RefCell::new(None) };
+    pub(crate) static NOTICE: RefCell<Option<crate::worktree::add_standing_notice::StandingNotice>> = const { RefCell::new(None) };
 }
 
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
@@ -97,7 +97,7 @@ pub fn begin_on_route(
     // "nothing should ever wait forever or indefinitely").
     // The steps published below are what it
     //  names, so the recording is what starts and ends it.
-    NOTICE.set(Some(crate::add_standing_notice::begin_for(quiet)));
+    NOTICE.set(Some(crate::worktree::add_standing_notice::begin_for(quiet)));
     if let Ok(mut work) = WORK.lock() {
         *work = Some(Vec::new());
     }
@@ -106,7 +106,7 @@ pub fn begin_on_route(
         //  once, because a plain add has one stretch of work from here to its answer.
         note("route", "plain");
         note("whyPlain", clause.as_str());
-        crate::add_standing_notice::the_plain_add_began(clause.as_str(), began);
+        crate::worktree::add_standing_notice::the_plain_add_began(clause.as_str(), began);
     }
 }
 
@@ -142,7 +142,7 @@ pub fn begin_step(name: &str) -> bool {
     ACTIVE.set(recording);
     // The step is published for the notice a long wait prints, so the add's own thread never holds a stream for it.
     if let Some((began, innermost)) = standing {
-        crate::add_standing_notice::a_step_began(innermost.as_deref(), began);
+        crate::worktree::add_standing_notice::a_step_began(innermost.as_deref(), began);
     }
     return entered;
 }
@@ -169,7 +169,7 @@ pub fn end_step(entered: bool) {
         }
         ACTIVE.set(recording);
         if let Some((began, innermost)) = standing {
-            crate::add_standing_notice::a_step_began(innermost.as_deref(), began);
+            crate::worktree::add_standing_notice::a_step_began(innermost.as_deref(), began);
         }
     }
 }

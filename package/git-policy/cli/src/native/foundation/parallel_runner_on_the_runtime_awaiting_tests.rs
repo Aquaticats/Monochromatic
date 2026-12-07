@@ -6,13 +6,13 @@
 //! and an item that awaits a Git child is what this form exists for.
 
 use super::*;
-use crate::line_sink::LineSink;
-use crate::parallel_runner::Event;
-use crate::parallel_test_support::{
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::parallel_runner::Event;
+use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
@@ -48,7 +48,7 @@ fn run_beside_each_other<R: Send + 'static>(
     on_event: &mut dyn OrderedEvents<R>,
 ) -> Result<(), OrderedRunError> {
     let count: usize = items.len();
-    return crate::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
+    return crate::foundation::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
         OrderedRunOfAwaitingOwned {
             items: Arc::from(items),
             lanes: single_lanes(count),
@@ -239,7 +239,7 @@ fn a_lane_runs_its_items_one_after_another() {
         order: Arc::clone(&order),
     });
     let mut counted: CountNothing = CountNothing::default();
-    crate::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
+    crate::foundation::lazy_runtime::run_on_runtime(run_ordered_awaiting_on_the_runtime(
         OrderedRunOfAwaitingOwned {
             items: Arc::from(vec![0; ITEMS]),
             lanes: Arc::from(vec![vec![0, 1], vec![2, 3]]),
@@ -275,7 +275,7 @@ fn a_lane_runs_its_items_one_after_another() {
 /// and the child's end is awaited through its pidfd.
 struct AskGit {
     /// The repository the question is put to.
-    context: crate::transaction_git::GitContext,
+    context: crate::transaction::transaction_git::GitContext,
     /// The directory of the repository.
     directory: PathBuf,
 }
@@ -288,14 +288,17 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
         _say: LinesToTheConsumer<Option<String>>,
     ) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>> {
         return Box::pin(async move {
-            let request: crate::transaction_git::GitRequest =
-                crate::transaction_git::GitRequest::new(
+            let request: crate::transaction::transaction_git::GitRequest =
+                crate::transaction::transaction_git::GitRequest::new(
                     self.directory.as_path(),
                     &["rev-parse", "--show-toplevel"],
                 );
-            let output = crate::transaction_git_awaiting::run_git_awaiting(&self.context, &request)
-                .await
-                .ok()?;
+            let output = crate::transaction::transaction_git_awaiting::run_git_awaiting(
+                &self.context,
+                &request,
+            )
+            .await
+            .ok()?;
             return Some(
                 String::from_utf8_lossy(output.stdout.as_slice())
                     .trim()
@@ -336,7 +339,7 @@ fn an_item_may_await_a_git_child() {
         directory: repo.clone(),
     });
     let mut seen: SeenAnswers = SeenAnswers::default();
-    let finished: Result<(), OrderedRunError> = crate::lazy_runtime::run_on_runtime(
+    let finished: Result<(), OrderedRunError> = crate::foundation::lazy_runtime::run_on_runtime(
         run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
             items: Arc::from(vec![0; ITEMS]),
             lanes: single_lanes(ITEMS),
@@ -378,7 +381,7 @@ impl OrderedAwaitingWork<u64, u64> for SayFromThePool {
             let seen: Arc<Rendezvous> = Arc::clone(&self.seen_by_the_consumer);
             // The job takes the sink: it is `'static`, and a sink the item owns may travel with it.
             let said: bool =
-                crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     move || {
                         let mut sink: LinesToTheConsumer<u64> = say;
                         sink.say("halfway");
@@ -499,7 +502,7 @@ fn a_lane_task_that_panics_ends_the_run_and_the_item_behind_it_is_not_run() {
         ran: Arc::clone(&ran),
     });
     let mut seen: SeenText = SeenText::default();
-    let finished: Result<(), OrderedRunError> = crate::lazy_runtime::run_on_runtime(
+    let finished: Result<(), OrderedRunError> = crate::foundation::lazy_runtime::run_on_runtime(
         run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
             items: Arc::from(vec![0, 1, 2]),
             lanes: Arc::from(vec![vec![0, 1], vec![2]]),

@@ -87,7 +87,7 @@ fn the_running_process_is_alive_and_a_killed_one_is_dead() {
     let anchor: &Path = Path::new("/");
     assert!(here.is_alive(anchor).expect("answer"));
     assert!(
-        !crate::test_support::dead_copy_owner()
+        !crate::testing::test_support::dead_copy_owner()
             .is_alive(anchor)
             .expect("answer")
     );
@@ -120,7 +120,11 @@ fn only_a_proven_dead_or_nameless_owner_is_dead() {
     assert!(!token_owner_is_dead(Some(here.token().as_str()), anchor).expect("judged"));
     assert!(
         token_owner_is_dead(
-            Some(crate::test_support::dead_copy_owner().token().as_str()),
+            Some(
+                crate::testing::test_support::dead_copy_owner()
+                    .token()
+                    .as_str()
+            ),
             anchor
         )
         .expect("judged")
@@ -133,7 +137,7 @@ fn only_a_proven_dead_or_nameless_owner_is_dead() {
 /// it stays alive while its item is recent.
 #[test]
 fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
-    let root: PathBuf = crate::test_support::fixture("owner-foreign");
+    let root: PathBuf = crate::testing::test_support::fixture("owner-foreign");
     let item: PathBuf = root.join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     let foreign: CopyOwner = CopyOwner {
@@ -142,7 +146,7 @@ fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
         pid_namespace: Some(String::from("pid:[1]")),
     };
     let judged: Result<bool, WorktreeCopyError> = foreign.is_alive(item.as_path());
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
     assert!(judged.expect("answer"));
 }
 
@@ -159,7 +163,7 @@ fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
 /// and the item is not touched.
 #[test]
 fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
-    let root: PathBuf = crate::test_support::fixture("owner-foreign-expired");
+    let root: PathBuf = crate::testing::test_support::fixture("owner-foreign-expired");
     let item: PathBuf = root.join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     std::fs::File::options()
@@ -168,7 +172,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -194,7 +198,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
         "{text}"
     );
     assert!(item.exists(), "the item is untouched");
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// One decision is made from one reading of the item's age (sol-1 round 3,
@@ -204,21 +208,22 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
 /// and the refusal is never read as "not dead".
 #[test]
 fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {
-    let item: PathBuf = crate::test_support::fixture("copy-owner-one-reading").join("item");
+    let item: PathBuf =
+        crate::testing::test_support::fixture("copy-owner-one-reading").join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     let foreign = CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
     };
-    crate::pid_namespace::STANDING_LOOKUPS.with(|count| {
+    crate::process::pid_namespace::STANDING_LOOKUPS.with(|count| {
         count.set(0);
     });
     let dead: bool = token_owner_is_dead(Some(foreign.token().as_str()), item.as_path())
         .expect("a young foreign item");
     assert!(!dead, "a young item of another namespace is alive");
     assert_eq!(
-        crate::pid_namespace::STANDING_LOOKUPS.with(std::cell::Cell::get),
+        crate::process::pid_namespace::STANDING_LOOKUPS.with(std::cell::Cell::get),
         1,
         "the age was read once for the decision"
     );

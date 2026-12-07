@@ -11,12 +11,12 @@
 //! expect(registrationOf(commonDir, worktree)).toEqual(admin);
 //! ```
 
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     repository,
 };
-use crate::worktree_registration_proof::{
+use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     registration_of,
 };
@@ -237,14 +237,14 @@ fn an_absent_path_is_not_the_same_answer_as_a_read_that_may_pass() {
         std::io::ErrorKind::NotADirectory,
     ] {
         assert!(
-            crate::worktree_registration_proof::is_absent(&std::io::Error::from(kind)),
+            crate::worktree::worktree_registration_proof::is_absent(&std::io::Error::from(kind)),
             "{kind:?} names no path"
         );
     }
     assert!(
-        crate::worktree_registration_proof::is_absent(&std::io::Error::from_raw_os_error(
-            libc::ELOOP
-        )),
+        crate::worktree::worktree_registration_proof::is_absent(
+            &std::io::Error::from_raw_os_error(libc::ELOOP)
+        ),
         "a link that loops names no path"
     );
     for code in [
@@ -255,9 +255,9 @@ fn an_absent_path_is_not_the_same_answer_as_a_read_that_may_pass() {
         libc::ESTALE,
     ] {
         assert!(
-            !crate::worktree_registration_proof::is_absent(&std::io::Error::from_raw_os_error(
-                code
-            )),
+            !crate::worktree::worktree_registration_proof::is_absent(
+                &std::io::Error::from_raw_os_error(code)
+            ),
             "{code} may pass"
         );
     }

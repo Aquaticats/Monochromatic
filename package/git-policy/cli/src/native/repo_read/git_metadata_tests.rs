@@ -19,7 +19,7 @@ use super::{
     run_metadata_git_within,
     strip_git_line,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     QueryAnswer,
     QueryEnding,
@@ -342,14 +342,14 @@ fn a_read_that_never_returns_is_ended_at_its_ceiling() {
 /// so the preparation's record holds the child a slow commit waited on instead of the phase alone.
 #[test]
 fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_read_the_in_process_readers_decline_is_noted_as_a_step",
         || {
             let root: PathBuf = fixture("metadata-step");
-            let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+            let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
             std::fs::write(repo.join("a.txt"), "a\n").expect("a file");
-            crate::test_support::git(repo.as_path(), &["add", "a.txt"]);
+            crate::testing::test_support::git(repo.as_path(), &["add", "a.txt"]);
             let began: std::time::Instant = std::time::Instant::now();
             let arguments: Vec<OsString> = vec![
                 OsString::from(format!("--git-dir={}", repo.join(".git").display())),
@@ -360,7 +360,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
             let output: MetadataOutput = run_metadata_git_within(
                 Path::new(REAL_GIT),
                 arguments.as_slice(),
-                crate::repo_read_hook::switch_off().as_slice(),
+                crate::repo_read::repo_read_hook::switch_off().as_slice(),
                 std::time::Duration::from_secs(30),
             )
             .expect("the read runs");
@@ -369,7 +369,8 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
                 "{}",
                 String::from_utf8_lossy(output.stderr.as_slice())
             );
-            let (steps, dropped) = crate::transaction_step_durations::drain_steps(began);
+            let (steps, dropped) =
+                crate::transaction::transaction_step_durations::drain_steps(began);
             assert_eq!(dropped, 0);
             assert!(
                 steps.iter().any(|step| {
@@ -400,7 +401,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
 fn an_answer_larger_than_the_capture_keeps_comes_back_whole() {
     let root: PathBuf = fixture("git-metadata-whole-answer");
     let big: PathBuf = root.join("big");
-    let too_many: usize = crate::output_capture::STEP_OUTPUT_LIMIT + 1;
+    let too_many: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1;
     executable(
         big.as_path(),
         format!("#!/bin/sh\nhead -c {too_many} /dev/zero\n").as_bytes(),
@@ -448,7 +449,7 @@ fn a_read_named_after_a_global_option_is_announced_by_its_subcommand() {
             OsString::from("--porcelain=v1"),
             OsString::from("--untracked-files=no"),
         ],
-        crate::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::repo_read_hook::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");
@@ -464,7 +465,7 @@ fn a_read_named_after_a_global_option_is_announced_by_its_subcommand() {
     let unnamed: std::io::Error = run_metadata_git_within(
         hang.as_path(),
         &[OsString::from("-C"), OsString::from("/some/where")],
-        crate::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::repo_read_hook::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");
@@ -546,7 +547,7 @@ fn a_read_whose_git_ignores_the_request_to_end_returns_at_its_ceiling() {
     let ended: std::io::Error = run_metadata_git_within(
         shim.as_path(),
         &[OsString::from("status")],
-        crate::repo_read_hook::switch_off().as_slice(),
+        crate::repo_read::repo_read_hook::switch_off().as_slice(),
         ceiling,
     )
     .expect_err("a read that never returns");

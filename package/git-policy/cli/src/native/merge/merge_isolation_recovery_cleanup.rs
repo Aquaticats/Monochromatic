@@ -17,18 +17,18 @@
 //! await dropRecordAndSideRef({ place, root, record, intent }); return partlyInstalled(error);
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::merge_isolation_carry_ref::drop_capture_ref_awaiting;
-use crate::merge_isolation_journal::{
+use crate::foundation::diagnostic_log::debug;
+use crate::merge::merge_isolation_carry_ref::drop_capture_ref_awaiting;
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
 };
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_reads::resolve_commit_awaiting;
-use crate::merge_isolation_recovery_record::MergeRefusal;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
 /// The words a recovery refuses a merge with,
 /// named here so a caller of the recovery keeps one path.
-pub use crate::merge_isolation_recovery_refusals::{
+pub use crate::merge::merge_isolation_recovery_refusals::{
     a_branch_that_could_not_be_put_back,
     a_landed_merge_in_another_branchs_worktree,
     a_worktree_that_switched,
@@ -37,9 +37,9 @@ pub use crate::merge_isolation_recovery_refusals::{
     no_commit_names_the_merges_parent,
     staged_work_on_the_merges_paths,
 };
-use crate::recovery_error::RecoveryError;
-use crate::transaction_git::GitRequest;
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::recovery_error::RecoveryError;
+use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::path::Path;
 
 /// The prefix of the names that keep a merge commit whose saved name no longer holds it.
@@ -201,7 +201,7 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
     intent: &MergeIntent,
     foreign: &[String],
     out: &mut W,
-) -> Result<crate::merge_isolation_recovery_record::MergeRecoveryAction, MergeRefusal> {
+) -> Result<crate::merge::merge_isolation_recovery_record::MergeRecoveryAction, MergeRefusal> {
     let saved_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     // The line promises a ref keeps the merge commit, so the ref is read before the record goes. Another command may have
     //  repointed the name, and a commit whose record and ref are both gone is collected by `git gc`; the commit is kept on a
@@ -255,7 +255,9 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
             )
             .as_bytes(),
         );
-        return Ok(crate::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused);
+        return Ok(
+            crate::merge::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused,
+        );
     }
     if let Err(error) = remove_merge_intent(record) {
         return Err(MergeRefusal {
@@ -279,7 +281,7 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
         )
         .as_bytes(),
     );
-    return Ok(crate::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused);
+    return Ok(crate::merge::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused);
 }
 
 /// What:
@@ -409,7 +411,7 @@ pub(crate) async fn drop_the_records_refs_then_the_record(
     //  the record before its ref is decided: a kill between the two steps then leaves a record whose next settle needs nothing
     //  from the objects (`merge_isolation_journal.rs`, `mark_carry_finished`).
     if intent.carried.is_some()
-        && let Err(error) = crate::merge_isolation_journal::mark_carry_finished(record)
+        && let Err(error) = crate::merge::merge_isolation_journal::mark_carry_finished(record)
     {
         return Err(RecoveryError(format!(
             "the finish of the carried work could not be recorded: {error}"
@@ -419,11 +421,13 @@ pub(crate) async fn drop_the_records_refs_then_the_record(
         return Ok(false);
     }
     if side_ref == SideRef::Drop
-        && !crate::merge_isolation_recovery_cleanup::drop_side_ref_awaiting(place, root, intent)
-            .await
+        && !crate::merge::merge_isolation_recovery_cleanup::drop_side_ref_awaiting(
+            place, root, intent,
+        )
+        .await
     {
         return Ok(false);
     }
-    crate::merge_isolation_recovery_steps::remove_record(record)?;
+    crate::merge::merge_isolation_recovery_steps::remove_record(record)?;
     return Ok(true);
 }

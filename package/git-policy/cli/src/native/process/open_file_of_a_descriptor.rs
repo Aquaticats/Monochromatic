@@ -48,7 +48,7 @@ use std::path::{
 
 /// The device number and the inode number of a file a descriptor holds open,
 /// re-exported so a caller of this module names the answer here.
-pub use crate::the_file_a_descriptor_holds_open::OpenedFile;
+pub use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 
 /// The file systems whose attributes a `statx` answers from the memory of the kernel:
 /// disks and memory of this machine,
@@ -76,33 +76,33 @@ fn mount_id_of(
     process: &Path,
     fd: &OsStr,
 ) -> std::io::Result<Option<u64>> {
-    return match crate::descriptor_record::descriptor_record(
+    return match crate::process::descriptor_record::descriptor_record(
         process,
         fd,
-        crate::descriptor_record::Targeted::RealFile,
+        crate::process::descriptor_record::Targeted::RealFile,
     ) {
-        crate::descriptor_record::Record::Text(text) => {
-            Ok(crate::descriptor_record::mount_id_in(text.as_str()))
-        }
+        crate::process::descriptor_record::Record::Text(text) => Ok(
+            crate::process::descriptor_record::mount_id_in(text.as_str()),
+        ),
         // Only a descriptor of a file of a file system reaches this read, so its text is a path and it can be the file; a
         //  descriptor that is not one is not identified here either.
-        crate::descriptor_record::Record::NotTheTarget => Ok(None),
+        crate::process::descriptor_record::Record::NotTheTarget => Ok(None),
         // The process or the descriptor ended while this read looked at it, which a caller has always read as a race.
-        crate::descriptor_record::Record::Gone => {
+        crate::process::descriptor_record::Record::Gone => {
             Err(std::io::Error::from(std::io::ErrorKind::NotFound))
         }
-        crate::descriptor_record::Record::BeyondBound => Err(std::io::Error::new(
+        crate::process::descriptor_record::Record::BeyondBound => Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             format!(
                 "its record is longer than the {} bytes this scan takes, so the mount it reached is not read",
-                crate::descriptor_record::RECORD_BYTES_AT_MOST
+                crate::process::descriptor_record::RECORD_BYTES_AT_MOST
             ),
         )),
-        crate::descriptor_record::Record::Unreadable {
+        crate::process::descriptor_record::Record::Unreadable {
             kind,
             reason,
         } => Err(std::io::Error::new(kind, reason)),
-        crate::descriptor_record::Record::KindUnknown {
+        crate::process::descriptor_record::Record::KindUnknown {
             kind,
             reason,
         } => Err(std::io::Error::new(kind, reason)),
@@ -127,10 +127,10 @@ fn file_system_of_mount(
 ) -> std::io::Result<Option<String>> {
     // The table's length is the system's state, not this command's: a process of a container host can hold tens of
     //  thousands of mounts, and one past the bound is refused rather than read whole
-    //  (`crate::plain_file::MOUNT_TABLE_LIMIT`).
-    let table: String = crate::plain_file::read_plain_text_at(
+    //  (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
+    let table: String = crate::foundation::plain_file::read_plain_text_at(
         process.join("mountinfo").as_path(),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     )?;
     for line in table.lines() {
         let fields: Vec<&str> = line.split(' ').collect();
@@ -209,7 +209,9 @@ pub fn opened_file_of(
     //  so the walk is made where a stopped server cannot hold the caller, and its answer is waited for only until the
     //  child's ceiling.
     if kind.as_deref() == Some(OVERLAY_FILE_SYSTEM) {
-        return crate::open_file_of_a_descriptor_in_a_child::opened_file_of_in_a_child(process, fd);
+        return crate::process::open_file_of_a_descriptor_in_a_child::opened_file_of_in_a_child(
+            process, fd,
+        );
     }
     if !read_in_memory(kind.as_deref()) {
         let named: String = match kind {

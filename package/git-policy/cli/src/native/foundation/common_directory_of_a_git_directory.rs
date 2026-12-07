@@ -17,7 +17,7 @@
 //! because a directory whose name is no UTF-8 text is still the directory named.
 //!  A path that cannot be resolved is used as written,
 //!  so a Git directory whose `commondir` names a missing place still gets a record beside itself rather than none.
-//!  The file is opened as a plain one (`crate::plain_file`):
+//!  The file is opened as a plain one (`crate::foundation::plain_file`):
 //!  a named pipe at its name answers at once as a Git directory with no common directory
 //!  instead of holding every command that asks.
 //!
@@ -53,7 +53,7 @@ use std::path::{
 
 /// The one reader of a Git directory's `commondir` file,
 /// and the bound it reads to.
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

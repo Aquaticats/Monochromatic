@@ -27,19 +27,19 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
+/// The record of the commit's scratch directory.
+use crate::service::service_protocol::Cleanup;
+/// Scratch repository commands.
+use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure,
 /// for the listing that cannot be read.
-use crate::recovery_files::read_optional;
-/// The record of the commit's scratch directory.
-use crate::service_protocol::Cleanup;
-/// Scratch repository commands.
-use crate::shadow_git::shadow_request;
+use crate::transaction::recovery_files::read_optional;
 /// Running real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
