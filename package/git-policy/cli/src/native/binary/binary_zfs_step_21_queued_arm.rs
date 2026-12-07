@@ -244,12 +244,17 @@ pub(super) fn the_queued_and_inline_arms(fixture: &Fixture) {
     let mut inline: Vec<u128> = Vec::new();
     for round in 0..ROUNDS {
         if round % 2 == 0 {
+            fixture.open_the_service_address();
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
+            // The inline half is the add meeting no service that can answer, so a folder stands where the address would.
+            fixture.close_the_service_address();
             inline.push(inline_after_an_add(fixture, round));
         } else {
+            fixture.close_the_service_address();
             inline.push(inline_after_an_add(fixture, round));
+            fixture.open_the_service_address();
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
@@ -259,5 +264,6 @@ pub(super) fn the_queued_and_inline_arms(fixture: &Fixture) {
             "a slot of round {round} still holds a mount"
         );
     }
+    fixture.open_the_service_address();
     report("queued-vs-inline", inline.as_slice(), queued.as_slice());
 }
