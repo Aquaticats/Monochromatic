@@ -75,7 +75,7 @@ fn a_refusal_that_names_no_field_still_says_which_file_and_what_it_read() {
 #[test]
 fn each_cause_prints_its_own_clause_so_two_causes_never_read_alike() {
     let path: &Path = Path::new("/plan");
-    let causes: [PlanRefusalCause; 26] = [
+    let causes: [PlanRefusalCause; 27] = [
         PlanRefusalCause::NotThisRecord,
         PlanRefusalCause::UnknownVersion,
         PlanRefusalCause::EndsEarly,
@@ -98,6 +98,7 @@ fn each_cause_prints_its_own_clause_so_two_causes_never_read_alike() {
         PlanRefusalCause::NameDisagreesWithTheRecord,
         PlanRefusalCause::NotARegularFile,
         PlanRefusalCause::Unreadable,
+        PlanRefusalCause::Unwritable,
         PlanRefusalCause::FolderMode,
         PlanRefusalCause::WrongOwner,
         PlanRefusalCause::FieldTooWide,

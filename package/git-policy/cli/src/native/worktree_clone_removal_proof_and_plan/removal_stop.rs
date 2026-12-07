@@ -129,6 +129,35 @@ pub enum WhatThisRunDidToTheClone {
 }
 
 /// What:
+///  What became of the clone when a plan write the removal made was refused:
+///  destroyed,
+///  unproved or standing.
+/// Why:
+///  The plan's writes stand at three points of the removal:
+///  the `requested` line before the destroy is asked,
+///  the lines a batch's answers settle,
+///  and the head's own word after its proof.
+///  A person's way back differs by whether the clone is gone,
+///  may be gone,
+///  or still answers the pool,
+///  so the sentence is built from the state the site knows and never from a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatBecameOfTheClone = 'destroyed' | 'unproved' | 'standing';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhatBecameOfTheClone {
+    /// The pool proved the clone gone after this removal asked for its destroy.
+    Destroyed,
+    /// This removal asked the pool to destroy the clone,
+    /// and the pool has not proved whether it took it.
+    Unproved,
+    /// The clone still answers the pool.
+    Standing,
+}
+
+/// What:
 ///  Which use of a destruction plan was refused.
 /// Why:
 ///  One force goes past a plan whose own bytes refuse,
@@ -316,11 +345,73 @@ pub enum RemovalStop {
     /// The plan could not hold an answer the kernel gave,
     /// so it now says less than the pool does.
     ThePlanCouldNotHoldTheAnswer {
+        /// What:
+        ///  The slot whose clone this removal unmounted before it wrote the plan,
+        ///  which the way back its sentence names quotes.
+        /// Why:
+        ///  Every site that can reach this stop names it,
+        ///  and the two builders that append a line to a plan before a destroy is asked carry no slot,
+        ///  so the sentence says what it can rather than a name it has not got.
+        slot: Option<String>,
         /// The plan's file.
         path: PathBuf,
         /// Why the line could not be written,
         /// in the record's own words.
         said: String,
+        /// What this removal had done to the clone when the write refused,
+        /// which decides the way back its sentence names.
+        what_became_of_the_clone: WhatBecameOfTheClone,
+    },
+    /// What:
+    ///  The stop an arm of the removal was already returning,
+    ///  with the sentence of a plan write that failed as a second one.
+    /// Why:
+    ///  A plan write refused at the `unknown` word of a head destroy,
+    ///  or at the word a refused head records,
+    ///  stands beside a stop the arm takes for a fault of its own:
+    ///  the reused name,
+    ///  the pool's unproved absence,
+    ///  the refused destroy or the holder it met.
+    ///  Returning the plan's refusal in the arm's place would hide the fault a person has to act on,
+    ///  and dropping the plan's refusal would leave them a record that says less than the pool does,
+    ///  so both sentences stand and the arm's own comes first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Stop = { kind: 'the-stop-and-the-plan-write-that-failed'; stop; planWrite };
+    /// ```
+    TheStopAndThePlanWriteThatFailed {
+        /// The stop the arm took,
+        /// whose own sentence a person reads first.
+        stop: Box<RemovalStop>,
+        /// The plan write that failed after it,
+        /// whose sentence follows.
+        plan_write: Box<RemovalStop>,
+    },
+    /// What:
+    ///  A stop a removal takes after it has unmounted its clone,
+    ///  which adds the sentence that says so and names the way back.
+    /// Why:
+    ///  The proof of the add's registration,
+    ///  the plan's own facts,
+    ///  the recorded names' settlement and the two clocks stand after the unmount,
+    ///  and their sentences say what refused and that nothing was destroyed
+    ///  without saying that the clone left its slot,
+    ///  so a person looks for work in an underlay the next mount covers,
+    ///  and does not read the command that puts the clone back
+    ///  (finding L3 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Stop = { kind: 'the-clone-is-unmounted-before-this-stop'; slot; then };
+    /// ```
+    TheCloneIsUnmountedBeforeThisStop {
+        /// The slot the clone was unmounted from.
+        slot: String,
+        /// The stop itself,
+        /// whose own sentence is read first.
+        then: Box<RemovalStop>,
     },
     /// A destruction plan for this clone already stands,
     /// and a resumed removal is what continues it.
@@ -640,6 +731,55 @@ pub enum RemovalStop {
         /// The stop the removal then took.
         then: Box<RemovalStop>,
     },
+}
+
+impl RemovalStop {
+    /// What:
+    ///  The stop with the sentence that says this removal had already unmounted the clone,
+    ///  where the stop is one of the five whose own words say nothing of the slot,
+    ///  and the stop itself everywhere else.
+    /// Why:
+    ///  The five are raised both before the unmount and after it,
+    ///  so the clause cannot stand in their own sentences:
+    ///  it is added where the removal knows the clone left its slot,
+    ///  and a stop raised before the unmount keeps the words it had.
+    ///  A stop already carrying the clause is left as it stands,
+    ///  so two callers that wrap one stop do not say it twice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const afterTheUnmount = (stop, slot) =>
+    ///   [DoesNotAnswer, IdentityDiffers, NoRunNonce, NoOwnerIdentity, ASnapshotIsNotTheRecordedOne]
+    ///     .includes(stop.kind) ? { kind: 'the-clone-is-unmounted-before-this-stop', slot, then: stop } : stop;
+    /// ```
+    pub(super) fn after_the_unmount(
+        self,
+        slot: &str,
+    ) -> RemovalStop {
+        // What: whether this stop is one of the five whose sentence says what refused and nothing of the slot.
+        // Why:  `matches!` reads the kind without moving the value, so the stop can be carried inside the wrapper
+        //  that answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const withoutTheSlot = ['DoesNotAnswer', 'IdentityDiffers', 'NoRunNonce', 'NoOwnerIdentity', 'ASnapshotIsNotTheRecordedOne'].includes(stop.kind);
+        // ```
+        let without_the_slot: bool = matches!(
+            &self,
+            RemovalStop::DoesNotAnswer { .. }
+                | RemovalStop::IdentityDiffers { .. }
+                | RemovalStop::NoRunNonce { .. }
+                | RemovalStop::NoOwnerIdentity { .. }
+                | RemovalStop::ASnapshotIsNotTheRecordedOne { .. }
+        );
+        if !without_the_slot {
+            return self;
+        }
+        return RemovalStop::TheCloneIsUnmountedBeforeThisStop {
+            slot: String::from(slot),
+            then: Box::new(self),
+        };
+    }
 }
 
 /// Controls stay out of the release executable.

@@ -1,0 +1,133 @@
+---
+title: "Music Player: One Interface for Desktop and Android"
+description: "A local music player designed once for a desktop app and an Android app: who it is for, the design system both share, and the decisions behind its screens."
+tags:
+  - "portfolio"
+  - "design"
+  - "development"
+---
+
+## The problem
+
+People with big local music libraries have usually sorted them already,
+into folders.
+Most players ask them to start again:
+tag every file,
+find artwork,
+import the collection.
+Music Player reads the folder tree and the file names as the library,
+so a collection that is already in order stays navigable without tags,
+artwork,
+a server
+or an import step.
+
+The design target is that audience,
+not one person's setup.
+About a thousand folders is the representative scale,
+and the screens have to hold up at fifty folders and at twenty thousand.
+
+## My role
+
+I set the audience and made the design decisions,
+more than a hundred of them,
+most by choosing between candidate screens built side by side for the comparison.
+AI coding agents built the candidates and both apps under my direction.
+
+Tools:
+Material Design 3,
+Jetpack Compose
+and Slint.
+
+## Process
+
+### One design system on two platforms
+
+The design takes Material Design 3 as the shared specification of the desktop app and the Android app.
+Compose gives it on Android,
+theme,
+motion,
+touch targets and dynamic colour included,
+and it already specifies every state,
+disabled variant and focus ring,
+which an in-house system would have had to invent and maintain by hand.
+Adobe Spectrum 2 was rejected because it supplies platform-specific variants,
+the opposite of one identity;
+Fluent 2 and a "pro audio tool" look were rejected too.
+
+### No artwork, by decision
+
+The player shows no album art anywhere:
+not in the deck,
+the track rows,
+the cover screen
+or the folder picker.
+The fork between an art-free utility and an art-led mood was closed in favour of the utility,
+so the type,
+the rows and the deck carry the design.
+
+### Colour
+
+Both apps take the system's light or dark setting and its accent colour.
+The accent is the only colour taken from the platform:
+every other colour is derived from it,
+and every text role is fitted to WCAG AA contrast on the surfaces it is drawn on.
+Dark uses a pure black canvas and light a pure white one.
+
+### State without colour alone
+
+The playing track carries bold text,
+a soft fill and a bar on its leading edge,
+so it does not rely on colour alone.
+Moving a track to the trash happens at once and offers Undo in a small pill,
+with no confirmation dialog;
+the pill takes the inverse surface colour,
+so it stands out in light and in dark.
+
+### Libraries in any script
+
+The letter rail beside the folder list once put every name that was not Latin under "#".
+One decision replaces that,
+giving a section only to the writing systems present in the library:
+Latin A to Z,
+Japanese kana with a row for kanji,
+Cyrillic,
+Greek
+and Hangul.
+
+### From a phone to a foldable
+
+The Android app was designed for a folding phone first.
+The cover screen holds a full player,
+and on the open screen the folder picker and the transport sit on one side and the tracks on the other.
+The panes follow the window from a phone to an open foldable,
+and no text sits on the hinge:
+text that would cross it moves aside,
+past a band of at least 7.5 mm.
+
+## Result
+
+![The desktop window in light appearance, with a track playing](../music-player-desktop-light.avif)
+
+![The desktop window in dark appearance, with a track playing](../music-player-desktop-dark.avif)
+
+![The cover screen of a folded phone in dark appearance, with a track playing](../music-player-fold-cover-dark.avif)
+
+![The open screen of a foldable in light appearance, with the player and the track list side by side](../music-player-fold-inner-light.avif)
+
+Pre-release builds for Linux,
+macOS,
+Windows and Android are published.
+The README shows every state in light and in dark,
+on the desktop and on Android,
+each screenshot taken from the current build with a generated library of invented names.
+
+[View the README and its gallery on GitHub](https://github.com/Aquaticats/Monochromatic/tree/main/package/music-player)
+
+[Read the design decisions](https://github.com/Aquaticats/Monochromatic/blob/main/package/music-player/design/decisions.md)
+
+## Where it stands
+
+Both apps are under active development.
+Native screen-reader acceptance is still open work:
+the decisions set the reading order pane by pane,
+and that order is not yet verified on a device.

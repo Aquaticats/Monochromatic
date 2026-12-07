@@ -1,0 +1,8 @@
+exec status=126
+spawn status=126
+--- exec stderr ---
+search-shadow: could not start `rg` at /home/user/temp/agent/search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means-scratch/probe/real/rg: Exec format error (os error 8)$
+search-shadow: what to do: The kernel refuses this file: it begins with the ELF magic, so it is a program that is cut short, damaged, or built for another machine's processor. Install or upgrade `rg` again, which writes a whole new copy into place; if `/home/user/temp/agent/search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means-scratch/probe/real/rg` is not a program this tool installs, put the real `rg` back in its place$
+search-shadow: exit status: search-shadow exits with 126, the shell convention for a program that was found but could not be started; the command you ran therefore reports 126, not an exit status of `rg`'s own, and nothing of `rg` ran$
+--- spawn stderr identical? ---
+IDENTICAL
