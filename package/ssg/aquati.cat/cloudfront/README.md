@@ -6,6 +6,9 @@ Replaced on 2026-12-04:
 the live distribution no longer runs this function;
 see the section headed "The shape after the site update of December 2026".
 This file keeps the function as the record of what the distribution ran from 2026-09-07 to 2026-12-04.
+The function itself still exists,
+read as `UNASSOCIATED` at stage `LIVE` on 2026-12-07T17:06:04-05:00,
+because the runbook's restore item sends back the saved configuration that names it.
 
 `amazon.aquati.cat` must reach the primary origin as `aquati.cat`
 for both HTTP Host and TLS SNI.

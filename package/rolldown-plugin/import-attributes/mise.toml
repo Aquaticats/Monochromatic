@@ -42,6 +42,9 @@ extends = "lint:types"
 # writes that folder, named as `package/mvm/cli` names it for its own type check.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 # The suites import the built entry, so a copy older than the sources stops them to load: against the copy this worktree came with, all
