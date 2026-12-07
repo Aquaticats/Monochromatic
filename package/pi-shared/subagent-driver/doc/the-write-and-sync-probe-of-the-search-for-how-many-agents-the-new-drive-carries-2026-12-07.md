@@ -44,7 +44,7 @@ The page names the two datasets of the pool `zpcachyos`
 the snapshotted home dataset,
 whose probe file sits in the search's own folder beside every run's scratch,
 and the snapshot-free `cargo-build` dataset,
-whose folder is `~/.cargo/build`.
+whose folder is the `build` folder under this account's home folder.
 
 A run does not trust that text.
 Each folder is asked what stands behind it with
@@ -62,10 +62,10 @@ On this machine on 2026-12-07 the two answers were:
 
 - the home dataset's folder answered `zpcachyos/ROOT/cos/home`,
   of filesystem type `zfs`;
-- `~/.cargo/build` answered `zpcachyos/nosnap/cargo-build`,
+- the `cargo-build` dataset's folder answered `zpcachyos/nosnap/cargo-build`,
   of filesystem type `zfs`.
 
-The earlier round of 2026-11-18 left a folder named `disk-ceiling-probe-file` inside `~/.cargo/build`,
+The earlier round of 2026-11-18 left a folder named `disk-ceiling-probe-file` inside that dataset's folder,
 dated 2026-11-18T22:02:27-05:00.
 This probe writes a file of its own,
 named `disk-ceiling-probe-file-<process number>-<nanoseconds>`,

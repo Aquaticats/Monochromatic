@@ -27,10 +27,10 @@ import {
 /**
  What `findmnt --json` printed for the snapshot-free dataset on this machine, captured on 2026-12-07
  (`keep/findmnt-of-the-snapshot-free-dataset-2026-12-07.json` of the round that wrote this test): the shape every answer here
- stands for.
+ stands for. The captured mount point is written as `~`, so no committed line holds a path under this account's home folder.
  */
 const REAL_FINDMNT_ANSWER: string = '{\n   "filesystems": [\n      {\n'
-  + '         "target": "/home/user/.cargo/build",\n'
+  + '         "target": "~/.cargo/build",\n'
   + '         "source": "zpcachyos/nosnap/cargo-build",\n'
   + '         "fstype": "zfs"\n'
   + '      }\n   ]\n}';

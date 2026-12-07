@@ -3,8 +3,8 @@
 
  The page that records the search names them (`doc/handover/agents-at-once-on-this-machine.md`, "Readings on the new drive"): the
  snapshotted home dataset, whose file sits in the search's own folder, and the snapshot-free `cargo-build` dataset, whose file sits
- at `~/.cargo/build/disk-ceiling-probe-file`. A run measures what it is given rather than trusting that text: each folder is asked
- what filesystem stands behind it with `findmnt`, the way
+ in the `build` folder under this account's home folder. A run measures what it is given rather than trusting that text: each folder
+ is asked what filesystem stands behind it with `findmnt`, the way
  `package/git-policy/cli/doc/slot-identity-store-write-cost/probe-reaches-storage.py` reads its own dataset at run time, so a
  reading says which dataset it was taken on even when a folder has been moved.
 
