@@ -350,9 +350,23 @@ fn the_steps_of_a_resumed_plan(
         };
     })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
-        return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+        // What: this run unmounted the clone for the second time, and the plan an earlier run left stands, because
+        //       nothing was published over it.
+        // Why:  the sentence a person reads says what this run did to the clone and the way back a standing plan
+        //       allows, which is the same state the folder step of this entry reports (finding L1 of the second-pass
+        //       read of 0.6.1-alpha.65).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return RemovalStop.planUnreadable({ whatThePlanCouldNotDo: 'be-published', whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-its-plan-stands' });
+        // ```
+        return RemovalStop::PlanUnreadable {
+            slot: String::from(request.slot),
             path: folder.path().join(prepared.recorded.clone_guid.file_name()),
-            said: refusal.message(folder.path()),
+            refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
+            what_this_run_did_to_the_clone:
+                WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
         };
     })?;
     return Ok((plan, plan_path));
