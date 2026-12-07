@@ -274,7 +274,7 @@ try {
  const call = await aGreenGateCall();
  ```
  */
-async function aGreenGateCall(): Promise<{
+async function aGreenGateCall({ step = 'gate' }: { readonly step?: 'gate' | 'checks'; } = {},): Promise<{
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
@@ -310,7 +310,7 @@ async function aGreenGateCall(): Promise<{
     standIn: machine,
     variables: {
       RENTED_GATE_URL: `file://${join(import.meta.dirname, 'native-rented-gate.ts',)}`,
-      CALL_WORDS: `--prefix ${CALL_PREFIX} gate ${CALL_NAME}`,
+      CALL_WORDS: `--prefix ${CALL_PREFIX} ${step} ${CALL_NAME}`,
     },
   },);
 }
@@ -342,6 +342,32 @@ await describe({
     },),
 
     //endregion One whole call, driven against a stand-in machine
+
+    //region A checks call, which starts no gate
+
+    describe({
+      name: 'a checks call driven against a stand-in machine',
+      children: [
+        it({
+          name: 'prints its three checks and no line of a gate\'s report, which is another run\'s on a used machine',
+          fn: async () => {
+            const call = await aGreenGateCall({ step: 'checks', },);
+            expect(call.status,).toBe(0,);
+            for (const task of RENTED_GATE_CHECK_TASKS)
+              expect(call.stdout,).toContain(`check ${checkSourceNameOf({ task, },)}: exit 0`,);
+            // The log, the samples and the timeline on that machine are the gate run's before this call, so this call
+            // prints none of that run's lines: no stage, no wall time and no status.
+            expect(call.stdout,).not.toContain('gate status:',);
+            expect(call.stdout,).not.toContain('stage ');
+            expect(call.stdout,).not.toContain('gate wall time:');
+          },
+          // The second whole call of this file costs the same snapshot as the first, and the sweep's bound is a minute.
+          timeout: 90_000,
+        },),
+      ],
+    },),
+
+    //endregion A checks call, which starts no gate
 
     //region What each check answered
 

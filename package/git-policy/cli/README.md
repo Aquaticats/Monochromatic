@@ -9999,6 +9999,12 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   its status
   and the machine's highest memory in use;
   a stage a file cannot show is printed as not shown rather than as zero.
+  A `checks <machine>` call prints none of those lines,
+  because the log,
+  the samples
+  and the timeline on a machine a gate has run on are that run's,
+  so what a checks call reports is its three checks' own answers,
+  as `main` in `bin/native-rented-gate.ts` decides it.
   The status line prints the status the script stamped into the log as the run's end mark,
   so it shows the run's status whenever the run finished;
   a log that holds no end mark is what a run stopped earlier leaves,

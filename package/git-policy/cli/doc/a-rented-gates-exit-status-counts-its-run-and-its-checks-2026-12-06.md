@@ -137,6 +137,16 @@ it lived in a scratch folder that expires a day after its last change.
   and a `checks` call ends red when its own script said so,
   or when a check's mark is not zero.
 
+- **A checks call reports no gate.**
+  The log,
+  the samples
+  and the timeline are written by a `gate` call's script,
+  and a machine a gate has run on holds that run's.
+  So a `checks` call printed another run's stages and another run's status as its own,
+  which is the shape this round mended.
+  A `checks` call now reads its three checks' log alone and prints their three answers,
+  and a `gate` call reads all four.
+
 ## Where the controls are
 
 `package/git-policy/cli/bin/native-rented-gate-verdict.unit.test.ts` drives the call itself,
