@@ -251,6 +251,15 @@ because three files the round touched reached the repository's code-line bound:
 - `the_head_destroy_stop_sentences.rs`:
   the two sentences a head destroy's own refusal prints.
 
+The source guard that reads every printed command keeps a ledger of the places that print a value
+with no end-of-options mark.
+Its entry for the settling command's four placeholders moved with those sentences,
+from `removal_stop_sentences.rs` to `the_settling_command_sentences.rs`,
+and it keeps the count and the class it had,
+because the settling grammar refuses the mark.
+The list only shrinks,
+so no entry was added.
+
 ## What is open
 
 - No real run has met any of these stops.
