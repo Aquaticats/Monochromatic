@@ -1954,11 +1954,14 @@ const MARKER_FIELD: &str = "hop=2";
 /// The control below holds what the recorded run printed to the sentence beside the bounds,
 /// and a packaged copy of this crate has to be able to compile and run that control;
 /// a path to the page itself compiles in this checkout alone,
-/// because a crate ships only what its `Cargo.toml` `include` list names and that list is `src/**/*.rs`,
-/// `Cargo.toml`, `Cargo.lock`, `README.md` and `LICENSES/*.txt`.
+/// because a crate ships only what its `Cargo.toml` `include` list names,
+/// and that list is `src/**/*.rs`,
+/// `Cargo.toml`,
+/// `Cargo.lock`,
+/// `README.md` and `LICENSES/*.txt`.
 /// This is a copy and not the record:
 /// the record is `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// whose section "The longest honest chain, two starts" holds these lines as its lines 416 to 420,
+/// whose section on the longest honest chain holds these lines as its lines 416 to 420,
 /// and commit `9da9c5aead` (`2026-12-01T23:11:49-05:00`) is the one that last changed that page.
 /// A round that changes those lines changes this copy in the same commit;
 /// nothing inside a packaged crate can read the page to notice a drift.
@@ -2105,10 +2108,12 @@ const INCLUDE_CALL: &str = concat!("include_str", "!(");
 
 /// What:
 /// `fn include_arguments(source: &str) -> Vec<String>` returns the quoted argument of every include call written in
-/// `source`, in the order the calls appear.
+/// `source`,
+/// in the order the calls appear.
 /// Why:
 /// The control below judges where each call points,
-/// and reading the arguments is a step of its own, which a reader can check without the judging.
+/// and reading the arguments is a step of its own,
+/// which a reader can check without the judging.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2177,10 +2182,12 @@ fn include_arguments(source: &str) -> Vec<String> {
 
 /// What:
 /// `fn resolved_against(folder: &str, argument: &str) -> String` returns the text of the file path `argument` names
-/// when it is read from `folder`, with every `..` taking the last piece back off and every `.` dropped.
+/// when it is read from `folder`,
+/// with every `..` taking the last piece back off and every `.` dropped.
 /// Why:
-/// A path written in a file is relative to that file's own folder, so the argument alone does not say which file it
-/// names, and the control below has to know whether that file is inside `src`.
+/// A path written in a file is relative to that file's own folder,
+/// so the argument alone does not say which file it names,
+/// and the control below has to know whether that file is inside `src`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2229,13 +2236,17 @@ fn resolved_against(
 /// The rule that every file this test file reads at compile time is a file inside `src`,
 /// which is the one folder of this crate that a packaged copy carries.
 /// Why:
-/// A crate ships what its `Cargo.toml` `include` list names, and this crate's list is `src/**/*.rs`, `Cargo.toml`,
-/// `Cargo.lock`, `README.md` and `LICENSES/*.txt`.
+/// A crate ships what its `Cargo.toml` `include` list names,
+/// and this crate's list is `src/**/*.rs`,
+/// `Cargo.toml`,
+/// `Cargo.lock`,
+/// `README.md` and `LICENSES/*.txt`.
 /// A path leaving `src` names a file of this checkout and no file of the packaged crate,
 /// so `cargo test` of a published crate meets a compile error in a control of the crate's own,
 /// and a version published to crates.io cannot be taken back.
-/// The check the crates ship, `cargo package`, compiles the library and the binaries of the unpacked tarball and no
-/// test.
+/// The check the crates ship,
+/// `cargo package`,
+/// compiles the library and the binaries of the unpacked tarball and no test.
 /// So this control reads the same file the compiler reads and holds every include of it inside `src`.
 /// Why `src` rather than the `include` list itself:
 /// the list holds five kinds of path,
@@ -2243,7 +2254,8 @@ fn resolved_against(
 /// so the rule is readable here without a test parsing a `Cargo.toml`.
 /// What it cannot see:
 /// an argument built by a call rather than written as one quoted path,
-/// and a comment that spelled a call, which would be read as one too;
+/// and a comment that spelled a call,
+/// which would be read as one too;
 /// this file holds neither.
 ///
 /// In TS you'd write (pseudocode):
