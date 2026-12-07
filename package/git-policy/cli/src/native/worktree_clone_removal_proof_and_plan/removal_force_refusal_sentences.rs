@@ -29,6 +29,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_force::THE_FORCES_THAT
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 
 /// What:
@@ -57,15 +58,31 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             path,
             refusal,
             what_the_plan_could_not_do,
+            what_this_run_did_to_the_clone,
         } => Some(match what_the_plan_could_not_do {
             WhatThePlanCouldNotDo::BeRead => format!(
                 "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
                 refusal.message(path.as_path())
             ),
             WhatThePlanCouldNotDo::HaveItsFolderMade | WhatThePlanCouldNotDo::BePublished => {
+                // What: the way forward of a plan this run could not write, which the state the clone is in decides.
+                // Why:  the plan's folder and its publish are the last two steps of the half that unmounted the clone,
+                //  so a stop of these two kinds is reached with the clone out of its slot and nothing destroyed,
+                //  and a sentence that said the removal unmounted nothing sent a person to work in an underlay the
+                //  next mount covers and to a run that a removal of an unmounted clone refuses in other words
+                //  (the second-pass read of 0.6.1-alpha.63, its L1 and Case 1).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const ways = theWaysForwardAfterThePlanCouldNotBeWritten(slot, whatThisRunDidToTheClone);
+                // ```
                 format!(
-                    "{}\nWays forward: this removal unmounted nothing and destroyed nothing, and no force count passes this stop: what refused is this route's own write of a plan, not a plan a force could go past. Read the folder's mode and owner and the space and permissions of the repository's common Git directory, then run the removal again. A person who runs it with one force or with two meets this same stop.",
-                    refusal.message(path.as_path())
+                    "{}\n{}",
+                    refusal.message(path.as_path()),
+                    the_ways_forward_after_the_plan_could_not_be_written(
+                        slot.as_str(),
+                        *what_this_run_did_to_the_clone
+                    )
                 )
             }
         }),
@@ -125,4 +142,108 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
         }
         _ => None,
     };
+}
+
+/// What:
+///  `the_ways_forward_after_the_plan_could_not_be_written(slot, whatThisRunDid)` is the whole way-forward
+///  paragraph of a stop at a plan this run could not write:
+///  the clause about the clone,
+///  the reason no force count passes it,
+///  the repair the folder needs,
+///  the way on the slot's own state allows,
+///  and the warning that a run made before the repair meets the same stop.
+/// Why:
+///  The plan's folder and the plan's publish are the last two steps of the half that unmounted the clone,
+///  so a person must read that the clone is out of its slot and that nothing was destroyed,
+///  and the way back differs by the state the slot is in:
+///  the cancellation command where a destruction plan stands,
+///  the mount or one force where none does,
+///  and another removal where an earlier run already took the clone away.
+///  A sentence that named one of those where another holds sends a person to a command
+///  that refuses them
+///  (the second-pass read of 0.6.1-alpha.63;
+///  its L1 and Case 1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ways = `Ways forward: ${aboutTheClone} No force count passes this stop: ... then ${theWayOn} ...`;
+/// ```
+fn the_ways_forward_after_the_plan_could_not_be_written(
+    slot: &str,
+    what_this_run_did: WhatThisRunDidToTheClone,
+) -> String {
+    // What: the slot as one shell word, quoted where the clause becomes a command, and after the mark that ends
+    //       each command's options.
+    // Why:  a slot may hold a space, a quote, a `$` or a `;`, and one that begins with a dash reaches a program as an
+    //  option rather than as its slot.
+    // Gotcha: this folder may not take `crate::shell_quote` itself, because `rust/folder-uses-links` closes it
+    //  against the folder that holds the quoter, so the clause asks the delegation the crate keeps beside it, which
+    //  decides no spelling of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(slot));
+    // ```
+    let quoted_slot: String =
+        crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+    // What: the clause a person reads first, which says what this run did to the clone.
+    // Why:  the four states differ in it, and a person who reads that nothing was unmounted after the clone left its
+    //  slot works in an underlay the next mount covers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aboutTheClone = aboutTheCloneOf(whatThisRunDid);
+    // ```
+    let about_the_clone: &str = match what_this_run_did {
+        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands => {
+            "this removal unmounted the clone from its slot before it tried to write its plan, and nothing was destroyed, so everything the clone holds is kept and the destruction plan stands."
+        }
+        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndNoPlanStands => {
+            "this removal unmounted the clone from its slot before it tried to write its plan, and nothing was destroyed, so everything the clone holds is kept and no destruction plan stands."
+        }
+        WhatThisRunDidToTheClone::TheCloneWasAlreadyGoneAndItsPlanStands => {
+            "an earlier run took the clone away and its destruction plan stands, so this removal unmounted nothing because there was nothing left to unmount, and nothing was destroyed."
+        }
+        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands => {
+            "this removal unmounted nothing and destroyed nothing, because the plan's own read refused before the unmount was asked, and the destruction plan that stands is the one an earlier run left."
+        }
+    };
+    // What: the command or the two commands a slot in this state allows, as one clause.
+    // Why:  a removal of an unmounted clone refuses without a force and names the mount or one force, a slot whose plan
+    //  stands is a pending removal whose way back is the cancellation command, and a clone an earlier run destroyed is
+    //  settled by a removal that reads that plan. The way on is built from this state, so no sentence names a command
+    //  whose own read refuses the state it stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theWayOn = whatThisRunDid === 'the-clone-is-unmounted-and-no-plan-stands' ? `mount it again, or \`git worktree remove --force -- ${quotedSlot}\`` : `\`cancel-worktree-removal -- ${quotedSlot}\``;
+    // ```
+    let the_way_on: String = match what_this_run_did {
+        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands => format!(
+            "`git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot while the plan records nothing destroyed and restores none of the processes a removal's act ended, or run the removal again, which adopts that plan and finishes it."
+        ),
+        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndNoPlanStands => format!(
+            "mount the clone at its slot again and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force -- {quoted_slot}`, which destroys the clone with whatever its dataset holds because nothing read whether its worktree holds changes: one force passes this refusal."
+        ),
+        WhatThisRunDidToTheClone::TheCloneWasAlreadyGoneAndItsPlanStands => {
+            // What: `String::from` builds an owned `String` (the growable, heap-held text, whose sibling is the borrowed
+            //       `&str` this arm could otherwise answer) by copying the literal's bytes into it.
+            // Why:  the other three arms build their text with `format!`, which answers a `String`, so this arm has to
+            //       answer one too; the literal itself lives in the executable and does not own anything.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'run the removal again, which settles the registration, the underlay and the origin cleanup from that plan.';
+            // ```
+            String::from(
+                "run the removal again, which settles the registration, the underlay and the origin cleanup from that plan.",
+            )
+        }
+        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands => format!(
+            "`git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot while the plan records nothing destroyed, or run the removal again once the write can stand, which adopts that plan and finishes it."
+        ),
+    };
+    return format!(
+        "Ways forward: {about_the_clone} No force count passes this stop: what refused is this route's own write of a plan, not a plan a force could go past. Read the folder's mode and owner and the space and permissions of the repository's common Git directory, so the write can stand, then {the_way_on} A removal run again before the write can stand meets this same stop, with one force or with two."
+    );
 }

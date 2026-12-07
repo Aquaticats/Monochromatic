@@ -25,6 +25,11 @@
 
  It is a stand-in and nothing more. No claim about what the real `mvm` prints rests on it: the control that uses it asserts
  on the lines two calls wrote, and on nothing any provider would answer.
+
+ Both programs are written by `bin/stand-in-node-program-files-for-tests.ts`, which gives each the running Node on its
+ first line and gives their folder a module type of its own: an extensionless program written into a home a check names
+ otherwise sits under this package's `"type": "module"` package file, where `require` is not defined (measured on
+ 2026-12-06, `doc/the-ten-unit-cases-the-rented-machine-failed-2026-12-06.md`).
  */
 import {
   mkdir,
@@ -36,6 +41,7 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -206,37 +212,19 @@ export async function createMvmFolderMachineStandIn({
     'path',
   );
   await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  await mkdir(
     sharedFolder,
     {
       recursive: true,
       mode: ownerOnlyMode,
     },
   );
-  /**
-   The first line of each stand-in, which names the running Node by its own path: a `PATH` that holds a stand-in named
-   `node` first cannot find a `node` for a `#!/usr/bin/env node` line, so the stand-in would run itself.
-   */
-  const firstLine = `#!${process.execPath}\n`;
-  await writeFile(
-    join(
-      programs,
-      'mvm',
-    ),
-    firstLine + standInMvmFolderProgram,
-    { mode: ownerOnlyMode, },
-  );
-  await writeFile(
-    join(
-      programs,
-      'hostname',
-    ),
-    firstLine + standInHostnameProgram,
-    { mode: ownerOnlyMode, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      mvm: standInMvmFolderProgram,
+      hostname: standInHostnameProgram,
+    },
+  },);
   /**
    The file this stand-in records its calls in.
    */

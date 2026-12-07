@@ -61,6 +61,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record;
 use std::sync::OnceLock;
@@ -161,14 +162,59 @@ fn the_ordered_removal(
         forced_arm: Some(input.forced_arm),
     })
     .map_err(|stop| return at_the_unmount(input, stop))?;
+    // What: what this run did to the clone, which the sentence of a stop at the plan folder names:
+    //       the entry unmounted it, or an earlier run had already taken it away.
+    // Why:  the folder is opened before the two paths split and the sentence is read after that,
+    //       so the fact is taken from the start rather than decided twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const did = started.kind === 'present' ? 'the-clone-is-unmounted-and-its-plan-stands' : 'the-clone-was-already-gone-and-its-plan-stands';
+    // ```
+    let what_this_run_did: WhatThisRunDidToTheClone = match &started {
+        TheStart::Present {
+            ..
+        } => WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+        TheStart::Gone {
+            ..
+        } => WhatThisRunDidToTheClone::TheCloneWasAlreadyGoneAndItsPlanStands,
+    };
+    // What: the acts of force the entry made before this line, which a stop here carries.
+    // Why:  the report that prints them is written only by a removal that finishes,
+    //       so a stop at the plan folder would otherwise lose the line of a person's lock this command deleted and the
+    //       lines of the processes it ended, which no later command restores (the alpha.62 read's L1).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const acts = started.kind === 'present' ? started.entered.forced : ForcedActs.nothing();
+    // ```
+    let the_acts_the_entry_made: ForcedActs = match &started {
+        TheStart::Present {
+            entered,
+        } => entered.forced.clone(),
+        TheStart::Gone {
+            ..
+        } => ForcedActs::nothing(),
+    };
     let folder: PlanFolder =
         PlanFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            return RemovalStop::PlanUnreadable {
-                slot: String::from(input.entry.slot),
-                path: plans_folder(input.entry.common_dir),
-                refusal,
-                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-            };
+            // What: the stop, wrapped with the acts the entry made, so a person reads them before its own sentence.
+            // Why:  every later stop of this order is wrapped this way, and this one stood outside the wrapping.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return theStopNamingWhatForceDid({ kind: 'plan-unreadable', ... }, acts);
+            // ```
+            return the_stop_naming_what_force_did(
+                RemovalStop::PlanUnreadable {
+                    slot: String::from(input.entry.slot),
+                    path: plans_folder(input.entry.common_dir),
+                    refusal,
+                    what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+                    what_this_run_did_to_the_clone: what_this_run_did,
+                },
+                &the_acts_the_entry_made,
+            );
         })?;
     return match started {
         TheStart::Gone {
