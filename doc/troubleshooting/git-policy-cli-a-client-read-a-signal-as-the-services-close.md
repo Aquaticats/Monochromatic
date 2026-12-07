@@ -95,6 +95,46 @@ and at `+5006.5ms` the withdrawing client had already ended the command
 and `service_client_withdraw_a_request.rs` answers `Heard::Closed` with
 "not known whether the commit was made".
 
+## The other message that was late, and why
+
+After the mend above, the same control still failed in three of six runs of the same shape,
+always at `the client was told while it waited` for its second client,
+and the step ledger of one of them (`keep/rented-es-r1-attributed-threaded-run-3-2026-12-06T2142.log`)
+holds the whole of it:
+
+```text
++    2136.8ms s      client/request-written second
++    2138.2ms busy   service/request-decoded second
++    3139.9ms busy   service/note-asked second
++    4158.4ms busy   service/note-read-began second
++    4158.5ms busy   service/note-read-ended-with-words
++    5143.1ms busy   service/note-asked second
++    5145.2ms s      client/ceiling second
++    5145.2ms s      client/withdraw-began second
+```
+
+The message that was late is the note that says the landing is inside a write that is not ending.
+Its beat asked for it at 3139.9 ms and waited `every` (`HEARTBEAT_EVERY`, one second) for the
+answer, as `write_until_answered_noting` does; the read that answers it is a job of the blocking
+pool, and its own line starts at 4158.4 ms, one thousand and eighteen milliseconds later, so the
+beat's second was spent eighteen milliseconds before the read began. The words then waited for the
+next beat (5143.1 ms), and the client's own two-second ceiling came first (5145.2 ms).
+
+Why the read waited a second for a place:
+`package/git-policy/cli/src/native/foundation/blocking_jobs_within_the_budget.rs`,
+`decide_the_budget`, bounds every blocking job of the process by
+`workers_for_this_process(host, limits)`, and `HostResources::read` takes the CPUs from
+`std::thread::available_parallelism()`, which follows the CPU affinity mask.
+The capped run pins the whole module to one processor (`taskset --cpu-list 0`),
+so the process has one worker and one place for blocking jobs, and the eight services of the
+threaded run share it.
+
+That is measured here and **not mended**: the owner's ruling is a runtime "sized to budget" with
+one job limit for the process, and the beat's one-second wait for its note is the writer's stated
+rule ("the beat is written first because it is the proof of life"). The mend that follows from this
+measurement is for the beat to write a note's answer when the answer arrives rather than requiring
+it inside the beat that asked, which changes the writer's order and deserves its own control.
+
 ## The cause, with its file and line
 
 `package/git-policy/cli/src/native/service/service_client_listen_and_ask_to_retire.rs`,
@@ -167,6 +207,21 @@ a line read after a signal is its message, not the service's close: the write of
 ```
 
 and it passes after it.
+
+## What was measured, arm by arm
+
+The same capped threaded run, on `c3-16-flex`, one processor, eight test threads:
+
+- `main`'s tree at `babe33063e`, six runs: four failed (`Err(MayNotHaveLanded)` twice,
+  `Err(WithdrawalUnconfirmed { blocker: None })` twice), two passed;
+- this branch's tree, sixteen runs after the signal mend: four failed, twelve passed.
+
+The logs are `keep/rented-es-r1-main-tip-babe33063e-threaded-run-*.log` and
+`keep/rented-es-r1-mended-tip-threaded-run-*.log`, `keep/rented-es-r1-note-step-threaded-run-*.log`
+and `keep/rented-es-r1-attributed-threaded-run-*.log`.
+Every failure of both the before and the after arm is the assertion this page measures;
+the failure is rarer after the mend and is not gone,
+because the second cause above is still there.
 
 ## How to repeat it
 

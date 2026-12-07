@@ -108,6 +108,9 @@ Mended on 2026-12-06:
 `doc/troubleshooting/git-policy-cli-the-commit-services-record-folder-is-made-again-when-it-is-gone.md` holds that state's cause,
 the service's repair and the controls that guard it.
 
+The client's read of a signal, which this page's red met, is recorded with its measurement and
+its mend in `doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`.
+
 ## How to repeat it
 
 Inside a machine that holds this worktree's tree and build folder,
