@@ -174,4 +174,6 @@ skipping 11357:
   the two passages that said the steps name a unit,
   and that the manager's journal holds the service's lines.
 - `README.md`:
-  the two lines that sent a person to the command's identifier for the service's reason.
+  the two lines that sent a person to the command's identifier for the service's reason,
+  and the passage on reading the service's log,
+  which taught the unit's journal and two `--unit` reads and now names the instance's log file and the service's identifier.
