@@ -79,18 +79,20 @@ use super::profile_dirs_read;
 /// ```
 use crate::lean_keyed_folder::LEDGER_FILE;
 /// What:
-/// `use crate::lean_text::read_small_bytes;` imports the reader that answers the first bytes of a regular file at a path,
+/// `use crate::lean_text::read_unlinked_small_bytes;` imports the reader that answers the first bytes of a regular file at a path,
+/// refuses a symbolic link at that path,
 /// and refuses a pipe,
 /// a device or a folder at that path instead of waiting on it.
 /// Why:
 /// Telling Cargo's tag from a file that merely has its name takes a read of the bytes it begins with,
-/// and this is the crate's reader with a bound.
+/// the entry that read reaches must be a file the directory itself holds at that name,
+/// and this is the crate's reader with a bound that refuses a link at its open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readSmallBytes } from '../lean_text.ts'
+/// import { readUnlinkedSmallBytes } from '../lean_text.ts'
 /// ```
-use crate::lean_text::read_small_bytes;
+use crate::lean_text::read_unlinked_small_bytes;
 
 /// What:
 /// `pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json"` is the name of the file Cargo caches rustc's own version
@@ -174,6 +176,11 @@ pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f
 /// A link of that name is no tag either,
 /// because the specification requires the tag to be an ordinary file and Cargo's own reader refuses a link,
 /// so a directory holding only a link of that name holds nothing of Cargo's.
+/// The question is asked in two steps,
+/// and both of them refuse a link:
+/// the entry's own record answers a link as no tag,
+/// and the reader that reads the bytes opens with `O_NOFOLLOW`,
+/// so a regular tag file replaced by a link between the record and the read is no tag as well.
 /// A file shorter than the header,
 /// one that cannot be opened,
 /// one that is not a regular file,
@@ -187,7 +194,7 @@ pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f
 ///   try { own = lstatSync(join(tree, CACHE_DIRECTORY_TAG_FILE)); } catch { return false; }
 ///   if (own.isSymbolicLink()) return false;
 ///   let beginning: Buffer;
-///   try { beginning = readSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length); } catch { return false; }
+///   try { beginning = readUnlinkedSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length); } catch { return false; }
 ///   return beginning.subarray(0, CACHE_DIRECTORY_TAG_SIGNATURE.length).equals(Buffer.from(CACHE_DIRECTORY_TAG_SIGNATURE, 'ascii'));
 /// };
 /// ```
@@ -233,25 +240,28 @@ fn holds_cargos_cache_directory_tag(tree: &Path) -> bool {
     if own.file_type().is_symlink() {
         return false;
     }
-    // What: `read_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len())` answers at most the header's length from the file at that
-    // path, never more, or the reason the file could not be read.
-    // Why: a tag file may be any length, and the question is answered by the bytes it begins with alone.
+    // What: `read_unlinked_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len())` answers at most the header's length from the
+    // regular file the entry at that path is, never more, or the reason it could not be read; its open carries `O_NOFOLLOW`, so a
+    // link that took the name after the record above is an error and never the bytes behind it.
+    // Why: a tag file may be any length, the question is answered by the bytes it begins with alone, and both steps must refuse
+    // the same kind of entry, or the instant between them decides what a directory is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const beginning = readSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length);
+    // const beginning = readUnlinkedSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length);
     // ```
-    let beginning: Vec<u8> = match read_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len()) {
-        Ok(bytes) => bytes,
-        // What: `Err(_)` answers `false`, so a file this pass could not read counts as no tag of Cargo's.
-        // Why: a directory holding nothing of Cargo's is one the pass leaves alone, and a file nobody could read shows no tag.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // catch { return false; }
-        // ```
-        Err(_) => return false,
-    };
+    let beginning: Vec<u8> =
+        match read_unlinked_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len()) {
+            Ok(bytes) => bytes,
+            // What: `Err(_)` answers `false`, so a file this pass could not read counts as no tag of Cargo's.
+            // Why: a directory holding nothing of Cargo's is one the pass leaves alone, and a file nobody could read shows no tag.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch { return false; }
+            // ```
+            Err(_) => return false,
+        };
     // What: `beginning.starts_with(CACHE_DIRECTORY_TAG_SIGNATURE.as_bytes())` is true only when the bytes read are the header
     // itself, since no more than its length was read.
     // Why: the header is what the specification requires before anything else in the file, and a file holding fewer bytes than it

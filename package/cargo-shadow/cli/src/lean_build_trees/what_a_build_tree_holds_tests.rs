@@ -34,8 +34,8 @@ use super::{
     CACHE_DIRECTORY_TAG_FILE,
     CACHE_DIRECTORY_TAG_SIGNATURE,
 };
-/// The reader that answers the first bytes of the file at a path.
-use crate::lean_text::read_small_bytes;
+/// The reader that answers the first bytes of the file at a path, and refuses a symbolic link at it.
+use crate::lean_text::read_unlinked_small_bytes;
 /// One empty folder of this control's own, removed when the test ends.
 use crate::test_scratch::scratch;
 
@@ -51,18 +51,18 @@ use crate::test_scratch::scratch;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theBytesTheHeaderFileAnswers = (headerFile: string): Buffer => readSmallBytes(headerFile, CACHE_DIRECTORY_TAG_SIGNATURE.length);
+/// const theBytesTheHeaderFileAnswers = (headerFile: string): Buffer => readUnlinkedSmallBytes(headerFile, CACHE_DIRECTORY_TAG_SIGNATURE.length);
 /// ```
 fn the_bytes_the_header_file_answers(header_file: &Path) -> Vec<u8> {
-    // What: `read_small_bytes(&header_file, CACHE_DIRECTORY_TAG_SIGNATURE.len())` asks that reader for exactly the header's
-    // length from the regular file itself, and `.expect(..)` ends the control naming the read if it refuses.
+    // What: `read_unlinked_small_bytes(&header_file, CACHE_DIRECTORY_TAG_SIGNATURE.len())` asks that reader for exactly the
+    // header's length from the regular file itself, and `.expect(..)` ends the control naming the read if it refuses.
     // Why: a reader that refused the regular file too would answer the arm below an error for the file's sake and not the link's.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return readSmallBytes(headerFile, CACHE_DIRECTORY_TAG_SIGNATURE.length)
+    // return readUnlinkedSmallBytes(headerFile, CACHE_DIRECTORY_TAG_SIGNATURE.length)
     // ```
-    return read_small_bytes(header_file, CACHE_DIRECTORY_TAG_SIGNATURE.len())
+    return read_unlinked_small_bytes(header_file, CACHE_DIRECTORY_TAG_SIGNATURE.len())
         .expect("a regular file that begins with the header is read");
 }
 
@@ -202,9 +202,10 @@ fn the_read_of_a_tags_first_bytes_answers_an_error_for_a_link_rather_than_the_by
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const asked = readSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length); // wrapped in try/catch
+    // const asked = readUnlinkedSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length); // wrapped in try/catch
     // ```
-    let asked: io::Result<Vec<u8>> = read_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len());
+    let asked: io::Result<Vec<u8>> =
+        read_unlinked_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len());
     // What: `asked.is_err()` is true when the reader refused, and the assertion fails the control when it answered bytes, printing
     // the answer it gave.
     // Why: a reader that followed the link would answer the header here,
