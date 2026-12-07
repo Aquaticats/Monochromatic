@@ -199,7 +199,7 @@ pub fn stall(point: &str) {
         crate::foundation::test_only_switches::text(STALL_MILLISECONDS_VARIABLE).and_then(|text| {
             return text.parse::<u64>().ok();
         });
-    // What:     `let Some(milliseconds) = milliseconds else { return; }` takes the number out of the `Option` and ends
+    // What:     `let Some(holding) = milliseconds else { return; }` takes the number out of the `Option` and ends
     //           the call when there is none.
     // Why:      A point armed without a length is no stall: a control that means one says how long it is.
     //
@@ -207,18 +207,18 @@ pub fn stall(point: &str) {
     // ```ts
     // if (milliseconds === undefined) return;
     // ```
-    let Some(milliseconds) = milliseconds else {
+    let Some(holding) = milliseconds else {
         return;
     };
     // What:     `crate::service_log!` is the crate's own logging mechanism, which adds the time the line was written and
-    //           writes it to the service's standard error; `{point}` and `{milliseconds}` are the two values above.
+    //           writes it to the service's standard error; `{point}` and `{holding}` are the two values above.
     // Why:      A failing run's evidence then says which step was held and for how long, as a fault's line does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // log(`test stall at ${point} for ${milliseconds} ms`);
+    // log(`test stall at ${point} for ${holding} ms`);
     // ```
-    crate::service_log!("test stall at {point} for {milliseconds} ms");
+    crate::service_log!("test stall at {point} for {holding} ms");
     // What:     `std::thread::sleep(Duration::from_millis(...))` stops this thread for the armed length, and
     //           `Duration` is Rust's length of time (its siblings are the whole-second and the whole-minute constructors).
     // Why:      The stall is the step being measured: the caller goes on only after it, so the record stays where it is.
@@ -227,9 +227,9 @@ pub fn stall(point: &str) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await new Promise((resolve) => setTimeout(resolve, milliseconds));
+    // await new Promise((resolve) => setTimeout(resolve, holding));
     // ```
-    std::thread::sleep(std::time::Duration::from_millis(milliseconds));
+    std::thread::sleep(std::time::Duration::from_millis(holding));
 }
 
 /// What:
