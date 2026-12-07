@@ -8794,7 +8794,8 @@ What the session reads them to decide:
   (`run = [{ tasks = ["watch:build", "watch:test"] }]`);
   the session names it `buildAndLint:types` on that precedent,
   veto open.
-- Correction of 2026-12-07, after the merge `05b6ef1c29`:
+- Correction of 2026-12-07,
+  after the merge `05b6ef1c29`:
   the name follows `watch:buildAndTest`,
   but its shape does not.
   The round measured on mise 2026.11.14 that `run = [{ tasks = [...] }]` starts both tasks at once,
