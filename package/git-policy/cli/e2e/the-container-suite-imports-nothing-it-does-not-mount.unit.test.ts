@@ -111,19 +111,127 @@ const THE_MOUNTS: readonly string[] = [
 //region Reading the specifiers one file holds
 
 /**
- The patterns that name the module of a static import, a static export or a dynamic import.
-
- Each is one statement's own shape rather than a search for the word `import`: a comment that mentions an import is no
- import, and a statement may break across lines.
+ What `indexOf` answers for a text a line does not hold, named because a bare `-1` reads as a comparison's result.
  */
-const SPECIFIER_PATTERNS: readonly RegExp[] = [
-  /^[ \t]*(?:import|export)\b[\s\S]{0,4000}?\bfrom\s*(['"])([^'"]+)\1/gm,
-  /^[ \t]*import\s*(['"])([^'"]+)\1/gm,
-  /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+const NOT_IN_THE_LINE = -1;
+
+/**
+ The marks a module specifier stands between, either of which a statement may use.
+ */
+const QUOTE_MARKS: readonly string[] = [
+  "'",
+  '"',
 ];
 
 /**
- Every module specifier the text of one file names, each once.
+ The text a statement writes its module after, for each of the three shapes an import takes.
+ */
+const FROM_MARKER = ' from ';
+const BARE_IMPORT_MARKER = 'import ';
+const DYNAMIC_IMPORT_MARKER = 'import(';
+
+/**
+ The quoted text that follows one marker on a line, which is how a statement writes the module it names.
+
+ An index scan rather than a pattern, because this repository refuses a regular expression literal without a scoped
+ justification and this scan reads a line of a file it already holds: it looks for one marker, then for the first quote
+ after it, then for that quote's close on the same line.
+
+ @param line - the line to read
+
+ @param marker - the text the module stands after
+
+ @returns the module in a one-entry list, or nothing when the line holds no quoted module after that marker
+
+ @example
+ ```ts
+ quotedAfter({ line: `import { a, } from './b.ts';`, marker: ' from ' }); // ['./b.ts']
+ ```
+ */
+function quotedAfter({ line, marker }: {
+  readonly line: string;
+  readonly marker: string;
+},): readonly string[] {
+  /**
+   Where the marker stands, and the text the module would stand in.
+   */
+  const markerAt = line.indexOf(marker,);
+  if (markerAt === NOT_IN_THE_LINE)
+    return [];
+  /**
+   Everything after the marker, which holds the quote that opens the module.
+   */
+  const after = line.slice(markerAt + marker.length,);
+  /**
+   The first quote of either mark, in the order the line holds them.
+   */
+  const [opened] = QUOTE_MARKS
+    .map(function whereItStands(quote: string,) {
+      return {
+        quote,
+        at: after.indexOf(quote,),
+      };
+    },)
+    .filter(function isOnTheLine(one: { readonly quote: string; readonly at: number; },): boolean {
+      return one.at !== NOT_IN_THE_LINE;
+    },)
+    .toSorted(function earlierFirst(one: { readonly at: number; }, other: { readonly at: number; },): number {
+      return (one.at) - (other.at);
+    },);
+  if (opened === undefined)
+    return [];
+  /**
+   Where that quote closes, which is the same line's next one of its mark.
+   */
+  const closedAt = after.indexOf(opened.quote, opened.at + 1,);
+  if (closedAt === NOT_IN_THE_LINE)
+    return [];
+  return [after.slice(opened.at + 1, closedAt,),];
+}
+
+/**
+ Whether one line opens a block comment, which this repository writes without a leading mark on its inner lines.
+
+ A doc comment's own text reads like code: its lines carry prose and, in a `@example`, whole import statements. So the
+ scan tracks whether it stands inside one rather than asking a line whether it looks like a comment.
+
+ @param text - one line's text with its indentation taken off
+
+ @returns true when the line opens a block comment that this line does not also close
+
+ @example
+ ```ts
+ opensABlockComment({ text: '/**' }); // true
+ ```
+ */
+function opensABlockComment({ text }: { readonly text: string; },): boolean {
+  if (!text.startsWith('/*',))
+    return false;
+  return !text.includes('*/',);
+}
+
+/**
+ Whether one line closes the block comment the scan stands in.
+
+ @param text - one line's text with its indentation taken off
+
+ @returns true when the line holds the close of a block comment
+
+ @example
+ ```ts
+ closesABlockComment({ text: ' *\/' }); // true
+ ```
+ */
+function closesABlockComment({ text }: { readonly text: string; },): boolean {
+  return text.includes('*/',);
+}
+
+/**
+ Every module specifier the text of one file names, each once, in the order the file names them.
+
+ A static import or export may break across lines, so a line that opens one is read as a statement until its module is
+ found; a dynamic import stands anywhere on its line. A line inside a block comment is no code, which is what keeps a
+ `@example`'s import out of the walk.
 
  @param text - the file's whole text
 
@@ -131,26 +239,161 @@ const SPECIFIER_PATTERNS: readonly RegExp[] = [
 
  @example
  ```ts
- importSpecifiersOf({ text: "import { a } from './b.ts';" }); // ['./b.ts']
+ importSpecifiersOf({ text: "import { a, } from './b.ts';" }); // ['./b.ts']
  ```
  */
 function importSpecifiersOf({ text }: { readonly text: string; },): readonly string[] {
   /**
-   The specifiers found, in the order the patterns and the file name them.
+   The specifiers found, in the order the file names them.
    */
   const found: string[] = [];
-  for (const pattern of SPECIFIER_PATTERNS)
-    for (const match of text.matchAll(pattern)) {
-      /**
-       The specifier the statement names, which is the pattern's second group.
-       */
-      const specifier = match[2];
-      if (specifier === undefined)
-        continue;
-      if (!found.includes(specifier,))
-        found.push(specifier,);
+  /**
+   Whether the lines read so far opened a statement whose module is not on them.
+   */
+  let inAStatement = false;
+  /**
+   Whether the lines read so far stand inside a block comment.
+   */
+  let inAComment = false;
+  for (const line of text.split('\n',)) {
+    /**
+     The line's own text, which begins a statement at the file's own margin.
+     */
+    const fromTheMargin = line.trimStart();
+    if (inAComment) {
+      if (closesABlockComment({ text: fromTheMargin, },))
+        inAComment = false;
+      continue;
     }
+    if (opensABlockComment({ text: fromTheMargin, },)) {
+      inAComment = true;
+      continue;
+    }
+    if (fromTheMargin.startsWith('//',))
+      continue;
+    for (const dynamic of quotedAfter({ line, marker: DYNAMIC_IMPORT_MARKER, },))
+      if (!found.includes(dynamic,))
+        found.push(dynamic,);
+    if (!inAStatement) {
+      /**
+       Whether this line opens a statement at the file's own margin.
+       */
+      const begins = beginsAStatement({ text: fromTheMargin, },);
+      if (!begins)
+        continue;
+    }
+    if (!namesAModuleHere({ text: fromTheMargin, },)) {
+      // The statement this walk was reading is a declaration, whose `const from = …` names no module.
+      inAStatement = false;
+      continue;
+    }
+    /**
+     The module a `from` clause on this line names, which ends the statement.
+     */
+    const fromClause = quotedAfter({ line: fromTheMargin, marker: FROM_MARKER, },);
+    if (fromClause.length > 0) {
+      for (const one of fromClause)
+        if (!found.includes(one,))
+          found.push(one,);
+      inAStatement = false;
+      continue;
+    }
+    /**
+     The module a bare `import` on this line names, which ends the statement too.
+     */
+    const bare = quotedAfter({ line: fromTheMargin, marker: BARE_IMPORT_MARKER, },);
+    if (bare.length > 0) {
+      for (const one of bare)
+        if (!found.includes(one,))
+          found.push(one,);
+      inAStatement = false;
+      continue;
+    }
+    inAStatement = opensAClause({ text: fromTheMargin, },);
+  }
   return found;
+}
+
+/**
+ Whether one line, read from the file's own margin, begins an import or an export statement.
+
+ @param text - the line's text with its indentation taken off
+
+ @returns true when the line opens a statement whose module the walk must read
+
+ @example
+ ```ts
+ beginsAStatement({ text: "import { a, } from './b.ts';" }); // true
+ ```
+ */
+function beginsAStatement({ text }: { readonly text: string; },): boolean {
+  if (text.startsWith('import',))
+    return true;
+  return text.startsWith('export',);
+}
+
+/**
+ Whether one line opens a clause whose module stands on a later line, which only an import or a re-export does.
+
+ @param text - the line's text with its indentation taken off
+
+ @returns true when the statement continues past this line
+
+ @example
+ ```ts
+ opensAClause({ text: 'import {' }); // true
+ opensAClause({ text: 'export function f() {' }); // false
+ ```
+ */
+function opensAClause({ text }: { readonly text: string; },): boolean {
+  if (text.startsWith('import',))
+    return true;
+  /**
+   The text after the word `export`, which is where a re-export's clause begins.
+   */
+  const afterExport = text.slice('export'.length,).trimStart();
+  if (afterExport.startsWith('{',))
+    return true;
+  return afterExport.startsWith('*',);
+}
+
+/**
+ Whether one line can name a module at all, which an import, an export or the close of a name list does.
+
+ @param text - the line's text with its indentation taken off
+
+ @returns true when a `from` clause or a bare import on this line is a module and not a variable named `from`
+
+ @example
+ ```ts
+ namesAModuleHere({ text: "} from './b.ts';" }); // true
+ namesAModuleHere({ text: 'const from = 1;' }); // false
+ ```
+ */
+function namesAModuleHere({ text }: { readonly text: string; },): boolean {
+  if (text.startsWith('import',))
+    return true;
+  if (text.startsWith('export',))
+    return true;
+  return text.startsWith('}',);
+}
+
+/**
+ Whether one specifier names the caught-value package or a subpath of it, which the container's link answers.
+
+ @param specifier - the specifier a file names
+
+ @returns true when the package owns the specifier
+
+ @example
+ ```ts
+ namesTheCaughtValuePackage({ specifier: '@monochromatic-dev/caught-value-core/ts' }); // true
+ ```
+ */
+function namesTheCaughtValuePackage({ specifier }: { readonly specifier: string; },): boolean {
+  if (specifier === CAUGHT_VALUE_PACKAGE_NAME)
+    return true;
+  return specifier.startsWith(`${CAUGHT_VALUE_PACKAGE_NAME}/`,);
 }
 
 /**
@@ -201,11 +444,11 @@ type OneEdge = {
   /**
    The file the specifier reaches, absent when no file stands at it.
    */
-  readonly reached: string | undefined;
+  readonly reached?: string;
   /**
-   What the container could not load, or nothing for an edge it loads.
+   What the container could not load, absent for an edge it loads.
    */
-  readonly finding: string | undefined;
+  readonly finding?: string;
 };
 
 /**
@@ -230,7 +473,11 @@ function standsUnder({ path, folder }: { readonly path: string; readonly folder:
     folder,
     path,
   );
-  return fromFolder === '' || (fromFolder !== '..' && !fromFolder.startsWith(`..${sep}`,));
+  if (fromFolder === '')
+    return true;
+  if (fromFolder === '..')
+    return false;
+  return !fromFolder.startsWith(`..${sep}`,);
 }
 
 /**
@@ -264,10 +511,13 @@ async function subpathExportsOf({ folder }: { readonly folder: string; },): Prom
    The subpaths, each read to the path it names where it names one string.
    */
   const subpaths: Record<string, string> = {};
-  if ((typeof exported) === 'object' && exported !== null)
-    for (const [subpath, value] of Object.entries(exported,))
-      if ((typeof value) === 'string')
-        subpaths[subpath] = value;
+  if (exported === null)
+    return subpaths;
+  if ((typeof exported) !== 'object')
+    return subpaths;
+  for (const [subpath, value] of Object.entries(exported,))
+    if ((typeof value) === 'string')
+      subpaths[subpath] = value;
   return subpaths;
 }
 
@@ -283,7 +533,7 @@ async function subpathExportsOf({ folder }: { readonly folder: string; },): Prom
  await caughtValueFileOf({ specifier: '@monochromatic-dev/caught-value-core/ts' });
  ```
  */
-async function caughtValueFileOf({ specifier }: { readonly specifier: string; },): Promise<string | undefined> {
+async function caughtValueFileOf({ specifier }: { readonly specifier: string; },): Promise<readonly string[]> {
   /**
    The subpath the specifier names, which is `./ts` for the package's TypeScript entry.
    */
@@ -295,12 +545,12 @@ async function caughtValueFileOf({ specifier }: { readonly specifier: string; },
   /**
    The exact entry for this subpath, absent when only a wildcard answers it.
    */
-  const exact: string | undefined = subpaths[subpath];
+  const exact = subpaths[subpath];
   if (exact !== undefined)
-    return resolve(
+    return [resolve(
       CAUGHT_VALUE_FOLDER,
       exact,
-    );
+    ),];
   /**
    The wildcard entries whose pattern this subpath begins with, longest pattern first, which is the order a subpath map
    is read in.
@@ -312,29 +562,29 @@ async function caughtValueFileOf({ specifier }: { readonly specifier: string; },
     .filter(function matchesTheSubpath(key: string,): boolean {
       return subpath.startsWith(prefixBeforeStar({ pattern: key, },),);
     },)
-    .sort(function longestFirst(one: string, other: string,): number {
+    .toSorted(function longestFirst(one: string, other: string,): number {
       return other.length - one.length;
     },);
   /**
    The wildcard that answers this subpath, absent when none does.
    */
-  const wildcard = wildcards[0];
+  const [wildcard] = wildcards;
   if (wildcard === undefined)
-    return undefined;
+    return [];
   /**
    The path that wildcard declares, which is the file every subpath it answers stands at.
    */
   const pattern = subpaths[wildcard];
   if (pattern === undefined)
-    return undefined;
+    return [];
   /**
    The pattern's path with the subpath's remainder in place of its star.
    */
   const declared = pattern.replace('*', subpath.slice(prefixBeforeStar({ pattern: wildcard, },).length,),);
-  return resolve(
+  return [resolve(
     CAUGHT_VALUE_FOLDER,
     declared,
-  );
+  ),];
 }
 
 /**
@@ -357,7 +607,7 @@ async function relativeFileOf({
 }: {
   readonly from: string;
   readonly specifier: string;
-},): Promise<string | undefined> {
+},): Promise<readonly string[]> {
   /**
    The path the specifier names before any extension is added.
    */
@@ -379,18 +629,46 @@ async function relativeFileOf({
       'index.ts',
     ),
   ];
-  for (const candidate of candidates)
-    try {
-      if ((await stat(candidate,)).isFile())
-        return candidate;
-    }
-    catch (error) {
-      // A candidate that is not there is the next candidate's turn, and an answer of nothing when none is a file; any
-      // other refusal is this case's own folder and is thrown on.
-      if (!isMissingPathError({ error, },))
-        throw error;
-    }
-  return undefined;
+  /**
+   Every candidate with the answer to whether a file stands at it, read at once so no answer waits on another.
+   */
+  const checked = await Promise.all(candidates.map(async function standsThere(candidate: string,) {
+    return {
+      candidate,
+      isFile: await isAFile({ path: candidate, },),
+    };
+  },));
+  /**
+   Where the first candidate that is a file stands, absent when none of them is.
+   */
+  const [standing] = checked.filter(function standsAtAFile(one: { readonly isFile: boolean; },): boolean {
+    return one.isFile;
+  },);
+  return ((standing === undefined)) ? [] : [standing.candidate,];
+}
+
+/**
+ Whether a file stands at one path, answering false for a path nothing stands at.
+
+ @param path - the path to ask about
+
+ @returns true when the path names a file, false when it names a folder or nothing
+
+ @example
+ ```ts
+ await isAFile({ path: '/a/e2e/x.ts' });
+ ```
+ */
+async function isAFile({ path }: { readonly path: string; },): Promise<boolean> {
+  try {
+    return (await stat(path,)).isFile();
+  }
+  catch (error) {
+    // A path nothing stands at is a false answer, and any other refusal of this case's own read is thrown on.
+    if (isMissingPathError({ error, },))
+      return false;
+    throw error;
+  }
 }
 
 /**
@@ -420,56 +698,69 @@ async function edgeOf({
 },): Promise<OneEdge> {
   if (specifier.startsWith('.',)) {
     /**
-     The file the relative specifier reaches, absent when no file stands at it.
+     The file the relative specifier reaches, in a one-entry list, or nothing when no file stands at it.
      */
     const reached = await relativeFileOf({
       from,
       specifier,
     },);
-    if (reached === undefined)
+    /**
+     The file itself, which every branch below names.
+     */
+    const [file] = reached;
+    if (file === undefined)
       return {
         from,
         specifier,
-        reached,
         finding: `${from} imports ${specifier}, and no file stands where that names`,
       };
     if (!mounts.some(function holdsIt(folder: string,): boolean {
       return standsUnder({
-        path: reached,
+        path: file,
         folder,
       },);
     },))
       return {
         from,
         specifier,
-        reached,
-        finding: `${from} imports ${specifier}, which reaches ${reached}, outside every folder the container mounts`,
+        reached: file,
+        finding: `${from} imports ${specifier}, which reaches ${file}, outside every folder the container mounts`,
       };
     return {
       from,
       specifier,
-      reached,
-      finding: undefined,
+      reached: file,
     };
   }
   if (specifier.startsWith('node:',))
     return {
       from,
       specifier,
-      reached: undefined,
-      finding: undefined,
     };
-  if (specifier === CAUGHT_VALUE_PACKAGE_NAME || specifier.startsWith(`${CAUGHT_VALUE_PACKAGE_NAME}/`,))
-    return {
-      from,
-      specifier,
-      reached: await caughtValueFileOf({ specifier, },),
-      finding: undefined,
-    };
+  if (namesTheCaughtValuePackage({ specifier, },)) {
+    /**
+     The file the caught-value package declares for this subpath, in a one-entry list, or nothing when it declares none.
+     */
+    const declared = await caughtValueFileOf({ specifier, },);
+    /**
+     The file itself.
+     */
+    const [file] = declared;
+    return ((file === undefined))
+      ? {
+        from,
+        specifier,
+        finding: `${from} imports ${specifier}, which ${CAUGHT_VALUE_PACKAGE_NAME} declares no file for`,
+      }
+      : {
+        from,
+        specifier,
+        reached: file,
+      };
+  }
   return {
     from,
     specifier,
-    reached: undefined,
     finding: `${from} imports ${specifier}, which is no builtin and no subpath of ${CAUGHT_VALUE_PACKAGE_NAME}, so the container resolves nothing for it`,
   };
 }
@@ -495,6 +786,34 @@ type OneClosure = {
    */
   readonly findings: readonly string[];
 };
+
+/**
+ The text of one file, in a one-entry list, or nothing when no file stands at it.
+
+ @param file - the file's absolute path
+
+ @returns its whole text, or nothing when the read found no file there
+
+ @example
+ ```ts
+ await textOf({ file: '/a/e2e/x.ts' });
+ ```
+ */
+async function textOf({ file }: { readonly file: string; },): Promise<readonly string[]> {
+  try {
+    return [await readFile(
+      file,
+      'utf8',
+    ),];
+  }
+  catch (error) {
+    // A file the closure names and nothing stands at is a finding of the walk's own; any other refusal of this
+    // checkout's own files is thrown on.
+    if (isMissingPathError({ error, },))
+      return [];
+    throw error;
+  }
+}
 
 /**
  The import closure of one file, as the container reads it.
@@ -533,27 +852,93 @@ async function closureOf({
     /**
      The next file to read, which the walk has not read before.
      */
-    const file = toRead.shift();
-    if ((file === undefined) || files.includes(file,))
+    const [next] = toRead.splice(0, 1,);
+    if (next === undefined)
       continue;
-    files.push(file,);
-    for (const specifier of importSpecifiersOf({ text: await readFile(
-      file,
-      'utf8',
-    ), },)) {
-      /**
-       What the container makes of this one import.
-       */
-      const edge = await edgeOf({
+    if (files.includes(next,))
+      continue;
+    files.push(next,);
+    /**
+     What this file's own imports are to the container, which is read before the walk can learn what to read next.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one file is read before the walk learns what it imports, so the next file to read is the last one's answer and no two reads can be asked together.
+    const reached = await readOne({ file: next, mounts, },);
+    for (const one of reached.findings)
+      findings.push(one,);
+    for (const one of reached.files)
+      if (!files.includes(one,))
+        toRead.push(one,);
+  }
+  return {
+    files,
+    findings,
+  };
+}
+
+/**
+ What one file of the walk imports, and what the container makes of each import.
+
+ @param file - the file to read
+
+ @param mounts - the folders the container mounts
+
+ @returns the files its imports reach and the imports the container could not load
+
+ @example
+ ```ts
+ await readOne({ file: '/a/e2e/x.ts', mounts: ['/a/e2e'] });
+ ```
+ */
+async function readOne({
+  file,
+  mounts,
+}: {
+  readonly file: string;
+  readonly mounts: readonly string[];
+},): Promise<OneClosure> {
+  /**
+   The file's own text, in a one-entry list, or nothing when it cannot be read.
+   */
+  const text = await textOf({ file, },);
+  /**
+   The text itself, which the specifiers are read from.
+   */
+  const [whole] = text;
+  if (whole === undefined)
+    return {
+      files: [],
+      findings: [`${file} stands in the closure the consumer reaches, and nothing could be read there`,],
+    };
+  /**
+   The specifiers this file names, each read at once because one import waits on no other.
+   */
+  const edges = await Promise.all(importSpecifiersOf({ text: whole, },)
+    .map(async function edgeOfOne(specifier: string,) {
+      return await edgeOf({
         from: file,
         specifier,
         mounts,
       },);
-      if (edge.finding !== undefined)
-        findings.push(edge.finding,);
-      if ((edge.reached !== undefined) && !files.includes(edge.reached,))
-        toRead.push(edge.reached,);
-    }
+    },));
+  /**
+   The files the imports reach, each once.
+   */
+  const files: string[] = [];
+  /**
+   The imports the container could not load.
+   */
+  const findings: string[] = [];
+  for (const edge of edges) {
+    if (edge.finding === undefined)
+      continue;
+    findings.push(edge.finding,);
+  }
+  for (const { reached, } of edges) {
+    if (reached === undefined)
+      continue;
+    if (files.includes(reached,))
+      continue;
+    files.push(reached,);
   }
   return {
     files,
