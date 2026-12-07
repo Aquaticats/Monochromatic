@@ -10,9 +10,9 @@
 //! and `package/mpm-shadow/cli/Cargo.toml`'s list names `src/**/*.rs` and no `.txt` under `src`,
 //! so the packed tree held no such file,
 //! the verification could not compile the library,
-//! and the crate's own task `//package/mpm-shadow/cli:package` failed with
-//! `error: failed to verify package tarball`,
-//! after `No such file or directory (os error 2)` for that path.
+//! and the crate's own task `//package/mpm-shadow/cli:package` failed;
+//! cargo printed `error: failed to verify package tarball`,
+//! and `No such file or directory (os error 2)` for that path.
 //! A release that fails after its push leaves the bump on `main` without a publish
 //! (`doc/decision/releases-run-in-ci.md`),
 //! and crates.io accepts a version once,
