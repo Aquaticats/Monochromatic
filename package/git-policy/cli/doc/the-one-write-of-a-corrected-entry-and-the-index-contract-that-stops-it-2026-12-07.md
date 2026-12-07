@@ -1,0 +1,369 @@
+# The one write of a corrected entry, and the index contract that stops it
+
+Unapproved and non-final:
+the owner declares completion.
+Written 2026-12-07 by the round that built it,
+on `fix/git-policy-cli-a-correcting-commit-stages-each-corrected-entry-once`,
+made from `main` at `46542944fd` (2026-12-07T05:24:08-05:00).
+
+## 1. What this round was
+
+Issue 6358's own page says what would bring `corrections-10000` inside the owner's rule
+(`issue-6358s-three-rounds-measured-together-and-their-three-controls-2026-12-04.md`,
+lines 399 to 415):
+
+> The staging start alone is 2,993.0 ms,
+> so a commit that staged the corrected entries from the pass that already holds those bytes,
+> with one `git update-index --index-info` instead of the `git add` start,
+> would land inside with 283 to 500 ms to spare if that start cost nothing.
+
+The owner chose "Build it" on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The 10,000-file commit is built inside the cost rule"),
+with the option's text:
+
+> Policies read each named file's worktree bytes before anything is staged;
+> git add stages the untouched files and one write stages the corrected ones.
+
+This round built the two controls that shape needs,
+and then built the shape.
+**The shape does not land,
+and this page says exactly where it stopped.**
+No timing was measured:
+no round has run the replacement,
+and this one did not either.
+
+## 2. The state on `main` this round confirmed
+
+Read at `46542944fd`.
+Every line below was read there;
+every quotation is that file's text.
+
+### The two writes of one corrected entry
+
+`src/native/commit/private_index_stage.rs:118` declares `stage_corrections`.
+Its first start is the blob write,
+`private_index_stage.rs:245`:
+
+```text
+        &["hash-object", "-w", "--no-filters", "--stdin-paths"],
+```
+
+Its second start is the entry write,
+in `update_entries_through_git` (`private_index_stage.rs:289`),
+at `private_index_stage.rs:311`:
+
+```text
+        GitRequest::new(stage.cwd, &["update-index", "--add", "-z", "--index-info"]);
+```
+
+Its caller is `src/native/commit/commit_convergence.rs:195`,
+`if stage_corrections(&self.stage, proposals.as_slice()).is_err() {`.
+
+The `git add` that stages the named selection first is `stage_named_files`,
+`src/native/commit/commit_selection_staging.rs:327`,
+whose words are set at `:334`:
+
+```text
+    let arguments: Vec<OsString> = ["add", "--pathspec-from-file=-", "--pathspec-file-nul"]
+```
+
+`add_selected_paths` (`commit_selection_staging.rs:98`) is called at
+`src/native/commit/commit_index_staging.rs:186` and `:208`,
+from `stage_into_the_private_index` (`commit_index_staging.rs:99`),
+which `initialize_commit_index` (`src/native/commit/commit_index.rs:135`) calls at `commit_index.rs:186`.
+
+### The order a named-path commit's preparation runs
+
+- `stagedDeletions`,
+`landing/service_prepare.rs:157`,
+only when `setup.named` (`:158`):
+it reads the **real** index,
+named at `service_prepare.rs:162` to `:168`,
+with `git diff-index --cached --name-only --diff-filter=D -z <base> --` in chunks
+(`commit_staged_deletions.rs:98` carries the filter word),
+and writes nothing.
+- `index`,
+`service_prepare.rs:174`:
+it reads the real index once,
+its two copies,
+`read-tree --reset`,
+the additions carry,
+and then `git add` over the selection,
+and writes `captured_index`,
+`commit_index` and the blobs `git add` wrote.
+`refresh_stat_data_when_stale` (`commit_index_stat_refresh.rs:285`) follows it.
+- `unmergedFiles`,
+`service_prepare.rs:223`:
+it reads `git ls-files --unmerged -z --full-name` over the **private** index,
+and writes the resolved copies' entries.
+- `changedPaths`,
+`service_prepare.rs:227`:
+`list_changed_index_paths` (`commit_index_listings.rs:223`) reads
+`git diff --cached --name-only -z <base>` over the private index,
+and writes nothing.
+- `policies`,
+`service_prepare.rs:254`:
+`the_policies` (`service_prepare_the_policies.rs:59`) reads that index's entries and each
+candidate's blob against the base
+(`commit_facts.rs:4` to `:5`,
+`staged_at_base` at `service_prepare_the_policies.rs:81`),
+runs `converge_commit_policies` (`commit_convergence.rs:315`),
+and writes each proposing pass's corrected blobs and entries into the private index.
+- `worktreeRecords`,
+`service_prepare.rs:278`:
+it reads the private index's entries and each corrected copy under `commit.corrected/`,
+and writes nothing.
+- `treeCheck`,
+`service_prepare.rs:303`:
+`write_private_tree` (`commit_index_listings.rs:145`) and `base_tree_of` read,
+and Git writes the tree objects.
+- `changes`,
+`service_prepare.rs:323`:
+`changes_of` (`service_prepare_changes_config_and_pathspec_steps.rs:75`) reads,
+and writes nothing.
+
+Two steps need the entries `git add` staged before any correction is known:
+`list_changed_index_paths` (`:227`),
+which also decides Git's "nothing to commit" at `:239` to `:258`,
+and `the_policies` (`:254`).
+
+Every line the brief cites stood where it said at this base.
+The brief's `SPEC.md` numbers had moved:
+the rule stands at `29612` to `29617` and not at `29688`;
+"two Git starts" at `428` to `433`;
+"Preparation constructs candidate facts" at `24515` to `24517` and not at `24591`;
+step 3 of "Explicit-path commit" at `24616` and not at `24692`;
+step 4 at `24713` and not at `24789`;
+and "Changing a settled product behavior" at line `14`.
+`binary_commit_shape_tree_tests.rs:485` is `a_repository_with_an_ignore_rule`;
+the corrections shape's control is at `:544`.
+
+### Merges that moved under the measured page's lines
+
+- `2a1f40461d` (2026-12-05T00:16:54-05:00) is the measured page's own merge.
+- `d1b30afe18` (2026-12-05T02:12:59-05:00) removed the `fsync` a commit made on its private index,
+and lowered the budget controls' constants.
+Its `git show --stat` names `src/native/commit/commit_carried_additions.rs`,
+`src/native/index/index_reset_publish.rs`,
+`src/native/landing/service_land.rs`,
+`src/native/binary/binary_budget_tests.rs`,
+their test files,
+and `doc/planning/cli-git-spawn-and-sync-reduction.md`.
+- `334c21e0f2` (2026-12-05T01:57:12-05:00) changed
+`src/native/policy/policy_final_newline.rs` and `src/native/policy/policy_content.rs`,
+the policy and the correction value the 10,000 corrections go through,
+and `src/native/commit/commit_index_tests.rs` with `src/native/policy/policy_pass_tests.rs`.
+- After the brief:
+`5efb1ec84a` (2026-12-06T16:14:46-05:00) made the additions carry write the private index
+with the times of the index its records came from,
+so that Git's racy rule hashes exactly the files the person's own index would;
+`0b1eeb1ce7` (2026-12-06T18:03:00-05:00) made every tree of a named-path commit stand in Git's own order.
+Neither changes the two starts this page is about,
+and `0b1eeb1ce7`'s message says `commit_carried_additions.rs`
+"sits at the linter's code-line bound so the next edit there splits it",
+which this round respected.
+
+## 3. What `main` costs for the scenario
+
+The control's scenario is a repository whose `a.txt` holds `base\n` at the base commit and `one`,
+  with no final newline,
+  when the commit runs,
+committed as `git commit --quiet --message=x -- a.txt` under `strace --follow-forks`.
+
+An empty `Budget` prints every figure the commit makes,
+and that run is kept in this round's report
+(`rented-test-binary-budget-corrects-measured-on-main-2026-12-07.txt`).
+`main` measures,
+  with Git 2.56.1 on the round's rented machine:
+
+- `add` 1,
+`hash-object` 1,
+`update-index` 1;
+- `cat-file` 2,
+`check-attr` 1,
+`diff-index` 1,
+`rev-parse` 3,
+`var` 2,
+`version` 1,
+`write-tree` 1;
+- every other subcommand 0,
+every other program 0,
+no wrapper sync,
+and no Git sync.
+
+The shape's counts are `add` 0,
+`hash-object` 1,
+`update-index` 1:
+the pass's two starts stand (`SPEC.md:428`),
+and a commit whose named paths the policies all correct names no path to `git add` at all.
+
+## 4. The two controls
+
+Both were committed before any line of release code changed:
+`537d884513` and `43d0d03d02`.
+
+### The counting control
+
+`src/native/binary/binary_budget_tests.rs` holds `Scenario::Corrects` and `CORRECTS`.
+It is red on `main` by design,
+and its failure names the one count:
+
+```text
+  starts of git add: observed 1, budget 0
+```
+
+The whole output is in the report as `rented-test-binary-budget-corrects-red-2026-12-07.txt`.
+**It is still red**,
+because the shape it counts does not land.
+
+### The control of unchanged behaviour
+
+`src/native/binary/binary_commit_shape_tree_tests.rs` holds `a_mixed_corrections_shape`:
+the same `MANY_FILES` paths with half of them missing their final newline,
+so that a staging which dropped an untouched path and one which kept a corrected path out of the pass both show.
+`the_two_arms_land_one_tree` now reads the person's index back for such a shape
+(`git diff --cached --name-only` and `git diff --name-only` both empty),
+and compares every named file's worktree bytes with the blob `HEAD` holds at it.
+
+It is green on `main`,
+because a control of an invariance cannot be red before the change it guards exists:
+on the merged tip the run filtering `commit_shape_tree::` reported "9 tests run:
+  9 passed,
+  1543 skipped".
+`Shape.without_final_newline: bool` became `Shape.corrected: usize`,
+so that one field says "none",
+  "all" and "the first half",
+and no second flag has to agree with it.
+
+It was shown able to fail once,
+on the round's rented machine,
+under one uncommitted planted fault:
+`commit_convergence.rs`'s pass was given an empty correction list
+(`stage_corrections(&self.stage, &[])`),
+so that a corrected entry kept pointing at the bytes `git add` staged.
+The control failed exactly where it should:
+
+```text
+assertion `left == right` failed: shape-mixed-corrections: the wrapper lands the tree real Git lands for the same change set
+  left: "cf27f0c83ef941ce5b1cd9b8fd354cefb9fee772"
+  right: "40e33769fa49efe549e72c42973fff55b5fd9cb0"
+```
+
+One test run:
+  0 passed,
+  1 failed,
+  1551 skipped,
+and the fault was undone in the same run:
+the file's digest and its backup's are equal,
+`87d0a264d0...`,
+in that log.
+
+## 5. The design that was built, and what it cost
+
+`commit_index_named_worktree_entries.rs` was new.
+It wrote one entry per selected element that names a plain file the private index already held:
+the bytes the worktree holds,
+the object name those bytes hash to,
+and the file's own stat data.
+That entry made the path a candidate,
+so that the pass knew which of the paths the command named it corrected before anything was staged;
+the policies read the bytes this process held instead of starting `git cat-file`;
+and `git add` then staged,
+  after the passes settled,
+the paths it wrote that no pass corrected.
+
+What it did not take,
+  and still would not:
+a path no entry holds,
+because an ignore rule's refusal must stand;
+an absent path,
+  which is staged as its deletion;
+a link,
+an executable file,
+a submodule,
+a directory,
+and a pattern.
+Each stayed with `git add`,
+  before the policies,
+so that each was still a candidate and Git's own answer for it was unchanged.
+
+A file under a clean filter or an end-of-line rule would have been read as the bytes the
+worktree holds and not as the bytes Git would store,
+which the owner's answer gives up.
+
+## 6. What stopped it
+
+The private index a preparation leaves must be one `git write-tree` accepts.
+Forty-four controls of `initialize_commit_index` and of the staging functions assert what
+that index holds,
+and every later read of the commit reads it.
+
+An entry written in process names a blob nothing has written yet.
+The pass's own `git hash-object -w` writes it when it corrects that path;
+the deferred `git add` writes it when it does not;
+and between those moments the index names an object that does not exist:
+
+```text
+error: invalid object 100644 c1827f07e114c20547dc6a7296588870a4b5b62c for 'lib/_a.js'
+fatal: git-write-tree: error building trees
+```
+
+That is how `1869 tests run: 1825 passed, 44 failed` came about for the library's `commit::`,
+`candidate::` and `landing::` filters.
+
+Moving the staging out of `initialize_commit_index` and into `prepare` gave the library back its contract,
+`1869 tests run: 1869 passed, 10710 skipped`,
+and then the saving was gone:
+the index build still staged the whole selection (`add` 1),
+and the new seam staged the untouched paths a second time,
+which the budget controls read as `starts of git add: observed 2, budget 1`.
+Both trees are in this round's history,
+and the second one was reverted in `160ad283fb`.
+
+## 7. What would have to change, and what each costs
+
+1. **Write the transient blobs in process**,
+  as loose objects,
+so that the index is valid throughout.
+The `git add` start this removes is 2,993 ms of a 10,000-file correction,
+and the measured page leaves 283 to 500 ms of room,
+so that 10,000 deflated writes of the uncorrected bytes would have to fit in that room.
+Nobody has measured them;
+this round did not.
+2. **List the candidates from a new source**:
+the named worktree files read in process,
+with their own version and their own attribute basis,
+instead of the private index's entries.
+Then nothing is staged before the policies,
+the index keeps its contract,
+and the changed-path list,
+  the conflict set and the "nothing to commit" ending all come from that listing.
+That is a new `CandidateRequest` variant,
+  a new version and a new attribute basis,
+and it opens a part of the candidate layer no round has changed.
+
+The budget control stays red until one of those lands,
+which is what it is for.
+
+## 8. What was not run, and why
+
+- No three-arm measurement.
+The shape it would measure does not land,
+and the measured page's own arithmetic is the only figure either route rests on.
+- The harness copy,
+  its summariser and its runner were taken out of the evidence folder
+beside this page once it was clear that no campaign would run;
+what stands is the planted-fault runner,
+  whose script this round used.
+- The planted-fault demonstration was run on the merged tip,
+and it is quoted in section 4.
+- The whole `source_guard` module was run on the merged tip;
+its result line is in the round's report.
+
+## 9. The page this one reads
+
+`issue-6358s-three-rounds-measured-together-and-their-three-controls-2026-12-04.md`,
+whose evidence folder this round did not touch.
+Its section 6 holds the split the shortfall comes from,
+and its lines 399 to 415 hold the sentence this round was built on.

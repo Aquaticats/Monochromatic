@@ -360,7 +360,8 @@ fn the_two_arms_land_one_tree(
 ///  A staged entry left behind is work the person did not ask for,
 ///  and a worktree holding other bytes than the commit landed is a correction that reached only the commit.
 ///  `git diff --cached --name-only` reads the index against `HEAD` and `git diff --name-only` reads the worktree against
-///  the index, so the two empty answers say the real index stages exactly what landed and the worktree holds it.
+///  the index,
+///  so the two empty answers say the real index stages exactly what landed and the worktree holds it.
 ///  Each named file's own bytes are compared with the blob the commit holds,
 ///  because two empty answers alone do not say the bytes are the corrected ones.
 ///
