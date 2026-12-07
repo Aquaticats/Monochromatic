@@ -1,0 +1,70 @@
+[//package/search-shadow/cli:test] $ cargo nextest run --release -E 'test(a_program_path_that_holds_a_line_break_keeps_it_on_one_line)'
+cargo-shadow: snapshotted 1 lockfiles
+cargo-shadow: package/search-shadow/cli: lockfile already satisfies its manifests
+cargo-shadow: comparing lockfiles with @{upstream} (663511afaaeca2fd1e744fb30e9511931f3de03b)
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+warning: unreachable statement
+   --> src/refused_start.rs:606:5
+    |
+603 |       return text.to_string();
+    |       ----------------------- any code following this expression is unreachable
+...
+606 | /     for character in text.chars() {
+...   |
+621 | |     }
+    | |_____^ unreachable statement
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/refused_start.rs:602:13
+    |
+602 |     let mut shown: String = String::with_capacity(text.len());
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `shown`
+   --> src/refused_start.rs:602:9
+    |
+602 |     let mut shown: String = String::with_capacity(text.len());
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_shown`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `monochromatic-search-shadow` (lib) generated 3 warnings (run `cargo fix --lib -p monochromatic-search-shadow` to apply 2 suggestions)
+warning: `monochromatic-search-shadow` (lib) generated 3 warnings (3 duplicates)
+warning: `monochromatic-search-shadow` (lib test) generated 3 warnings (3 duplicates)
+    Finished `release` profile [optimized] target(s) in 33.12s
+────────────
+ Nextest run ID cadc7ef2-98ca-4583-889c-9a8cad7afbcb with nextest profile: default
+    Starting 1 test across 10 binaries (333 tests skipped)
+        FAIL [   0.005s] (1/1) monochromatic-search-shadow refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
+  stdout ───
+
+    running 1 test
+    test refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line ... FAILED
+
+    failures:
+
+    failures:
+        refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line' (1484224) panicked at src/refused_start_tests.rs:567:5:
+    the first part must hold no line break of its own: search-shadow: could not start `rg` at /home/user/.cargo/build/toolchain/nightly-2026-12-07/51/22d23159ea1b21/release/build/monochromatic-search-shadow/test-scratch/.tmpwnw8Ew/rg
+    and a second line: No such file or directory (os error 2)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to test failure
+────────────
+     Summary [   0.016s] 1 test run: 0 passed, 1 failed, 333 skipped
+        FAIL [   0.005s] (1/1) monochromatic-search-shadow refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
+error: test run failed
+[//package/search-shadow/cli:test] ERROR task failed
+EXIT=100

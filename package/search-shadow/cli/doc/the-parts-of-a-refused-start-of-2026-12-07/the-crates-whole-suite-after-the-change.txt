@@ -1,0 +1,343 @@
+[//package/search-shadow/cli:test] $ cargo nextest run --release
+mpm-shadow: warning: cargo:monochromatic-cargo-shadow is locked at 0.1.5-alpha.36 in this tree's lock, /home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/toolchain.lock.json, but 0.1.5-alpha.37 runs, because older repository tools are never kept once a newer one is installed; upgrade this tree's lock with `mpm update cargo:monochromatic-cargo-shadow` or merge main; starting /home/user/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-cargo-shadow/current/cargo-shadow
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+    Finished `release` profile [optimized] target(s) in 30.80s
+────────────
+ Nextest run ID 1c532d45-2fed-437f-bbf7-22b9e28dd2db with nextest profile: default
+    Starting 333 tests across 10 binaries (1 test skipped)
+        PASS [   0.003s] (  1/333) monochromatic-search-shadow announce_tests::each_tool_recognizes_exactly_its_own_lone_version_and_help_flags
+        PASS [   0.004s] (  2/333) monochromatic-search-shadow announce_tests::a_relative_real_path_is_printed_absolute
+        PASS [   0.003s] (  3/333) monochromatic-search-shadow announce_tests::every_shadowed_name_has_flags_and_an_unshadowed_name_has_none
+        PASS [   0.003s] (  4/333) monochromatic-search-shadow announce_tests::only_a_lone_flag_is_a_top_level_request
+        PASS [   0.003s] (  5/333) monochromatic-search-shadow announce_tests::short_flags_with_another_meaning_are_not_requests
+        PASS [   0.003s] (  6/333) monochromatic-search-shadow announce_tests::the_help_section_starts_with_the_version_line_and_describes_the_tools_policy
+        PASS [   0.003s] (  7/333) monochromatic-search-shadow announce_tests::the_ncdu_section_says_the_cap_never_stops_it_and_what_bounds_an_export
+        PASS [   0.003s] (  8/333) monochromatic-search-shadow announce_tests::the_version_line_names_the_shadow_its_version_the_tool_and_the_real_path
+        PASS [   0.004s] (  9/333) monochromatic-search-shadow child_exit::tests::a_signal_is_reported_as_128_plus_the_signal
+        PASS [   0.005s] ( 10/333) monochromatic-search-shadow child_exit::tests::an_exit_code_is_reported_as_it_is
+        PASS [   0.006s] ( 11/333) monochromatic-search-shadow invoked_name_tests::an_empty_argument_list_has_no_name
+        PASS [   0.005s] ( 12/333) monochromatic-search-shadow invoked_name_tests::the_name_is_the_last_segment_of_the_first_argument
+        PASS [   0.005s] ( 13/333) monochromatic-search-shadow link_tests::a_directory_name_the_file_system_may_refuse_is_never_replaced_by_a_different_name
+        PASS [   0.008s] ( 14/333) monochromatic-search-shadow link_tests::a_current_link_that_leads_to_another_program_is_not_named
+        PASS [   0.004s] ( 15/333) monochromatic-search-shadow link_tests::a_links_target_is_the_current_path_of_the_program_when_one_leads_to_it
+        PASS [   0.004s] ( 16/333) monochromatic-search-shadow link_tests::a_programs_own_path_is_named_when_no_current_link_leads_to_it
+        PASS [   0.004s] ( 17/333) monochromatic-search-shadow link_tests::leaves_a_dangling_link_to_another_program_alone
+        PASS [   0.003s] ( 18/333) monochromatic-search-shadow link_tests::leaves_a_directory_in_the_way_alone_and_links_the_rest
+        PASS [   0.004s] ( 19/333) monochromatic-search-shadow link_tests::leaves_a_link_to_another_program_alone
+        PASS [   0.004s] ( 20/333) monochromatic-search-shadow link_tests::leaves_a_regular_file_in_the_way_alone
+        PASS [   0.004s] ( 21/333) monochromatic-search-shadow link_tests::linking_again_keeps_its_own_links_and_skips_them_as_candidates
+        PASS [   0.004s] ( 22/333) monochromatic-search-shadow link_tests::links_only_the_names_that_have_a_real_tool
+        PASS [   0.004s] ( 23/333) monochromatic-search-shadow link_tests::removes_a_stale_link_when_the_real_tool_is_gone
+        PASS [   0.004s] ( 24/333) monochromatic-search-shadow link_tests::takes_over_a_dangling_link_that_points_at_a_search_shadow_program
+        PASS [   0.003s] ( 25/333) monochromatic-search-shadow output_cap::carrying_a_stop_signal::tests::a_signal_is_taken_exactly_once
+        PASS [   0.004s] ( 26/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_flush_that_fails_is_a_failed_hand_over
+        PASS [   0.004s] ( 27/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_flush_that_works_answers_nothing
+        PASS [   0.003s] ( 28/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_reader_that_fails_is_a_failed_delivery
+        PASS [   0.003s] ( 29/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_signal_at_the_cap_is_an_interruption_and_the_count_survives_it
+        PASS [   0.003s] ( 30/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_signal_before_the_first_byte_is_an_interruption
+        PASS [   0.024s] ( 31/333) monochromatic-search-shadow output_cap::carrying_a_stop_signal::tests::a_child_that_has_already_ended_is_not_signalled
+        PASS [   0.003s] ( 32/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_stream_that_ended_stays_ended
+        PASS [   0.004s] ( 33/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_stream_of_exactly_the_cap_is_ended
+        PASS [   0.003s] ( 34/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_stream_under_the_cap_is_carried_and_then_ended
+        PASS [   0.003s] ( 35/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::a_writer_that_refuses_ends_the_copy_with_its_error
+        PASS [   0.003s] ( 36/333) monochromatic-search-shadow output_cap::passing_the_output_on::tests::one_byte_past_the_cap_passes_the_cap
+        PASS [   0.015s] ( 37/333) monochromatic-search-shadow output_cap::stopping_the_tool::tests::a_tool_that_ends_by_itself_keeps_its_own_status
+        PASS [   0.016s] ( 38/333) monochromatic-search-shadow output_cap::stopping_the_tool::tests::a_tool_that_outlives_the_grace_is_killed_and_reports_no_status
+        PASS [   0.004s] ( 39/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_flush_that_fails_is_a_failed_copy
+        PASS [   0.003s] ( 40/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_run_with_only_one_stream_piped_copies_that_stream_alone
+        PASS [   0.003s] ( 41/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_stream_that_ends_before_the_other_keeps_the_other_copying
+        PASS [   0.004s] ( 42/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_stream_that_ends_exactly_at_its_cap_is_complete
+        PASS [   0.004s] ( 43/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_wait_a_signal_cut_short_is_an_interruption
+        PASS [   0.006s] ( 44/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_wait_that_failed_is_a_failed_copy
+        PASS [   0.004s] ( 45/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::a_writer_that_refuses_ends_the_copy_with_its_error
+        PASS [   0.004s] ( 46/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::both_streams_under_their_caps_arrive_whole_and_the_copy_is_complete
+        PASS [   0.003s] ( 47/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::each_stream_counts_its_own_cap
+        PASS [   0.003s] ( 48/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::standard_error_past_its_cap_is_the_stream_the_answer_names
+        PASS [   0.003s] ( 49/333) monochromatic-search-shadow output_cap::the_loop_that_waits_on_both_pipes::tests::standard_output_past_its_cap_is_the_stream_the_answer_names
+        PASS [   0.003s] ( 50/333) monochromatic-search-shadow output_cap::the_two_streams_of_a_tool::tests::each_stream_has_a_token_of_its_own_and_standard_output_keeps_the_old_one
+        PASS [   0.003s] ( 51/333) monochromatic-search-shadow output_cap::the_two_streams_of_a_tool::tests::each_stream_holds_one_place_of_its_own
+        PASS [   0.003s] ( 52/333) monochromatic-search-shadow output_cap::the_two_streams_of_a_tool::tests::each_stream_is_named_by_the_words_its_line_prints
+        PASS [   0.003s] ( 53/333) monochromatic-search-shadow output_cap::ways_to_read_less::measured_tests::each_whole_tree_reader_has_a_capped_run_in_the_table
+        PASS [   0.003s] ( 54/333) monochromatic-search-shadow output_cap::ways_to_read_less::measured_tests::every_option_a_whole_tree_row_names_was_measured_and_narrows_the_answer
+        PASS [   0.005s] ( 55/333) monochromatic-search-shadow output_cap::ways_to_read_less::measured_tests::the_version_the_table_names_is_the_installed_one
+        PASS [   0.003s] ( 56/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::a_name_no_row_holds_gets_a_sentence_that_names_no_option
+        PASS [   0.003s] ( 57/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::each_name_the_cap_can_stop_has_at_most_one_row
+        PASS [   0.004s] ( 58/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::every_name_a_capped_run_can_name_says_how_to_read_less
+        PASS [   0.003s] ( 59/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::no_row_belongs_to_a_name_the_cap_never_stops
+        PASS [   0.003s] ( 60/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::no_sentence_ends_in_a_period_of_its_own
+        PASS [   0.003s] ( 61/333) monochromatic-search-shadow output_cap::ways_to_read_less::tests::no_sentence_offers_a_file_as_the_way_to_read_less
+        PASS [   0.003s] ( 62/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::every_name_that_can_also_change_what_it_walks_is_shadowed
+        PASS [   0.003s] ( 63/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_failed_delivery_line_names_the_tool_and_the_system_s_cause
+        PASS [   0.003s] ( 64/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_line_about_a_tool_that_did_not_go_names_it_its_process_and_the_shipped_bound
+        PASS [   0.003s] ( 65/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_sentence_about_work_left_partway_is_the_same_for_either_stream
+        PASS [   0.003s] ( 66/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_counts_the_output_before_a_file
+        PASS [   0.003s] ( 67/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_names_standard_error_when_the_messages_passed_the_cap
+        PASS [   0.003s] ( 68/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_names_the_command_the_cap_the_status_and_the_real_tool
+        PASS [   0.003s] ( 69/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_names_the_way_of_the_tool_that_ran
+        PASS [   0.003s] ( 70/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_narrows_the_request_before_it_offers_the_real_tool
+        PASS [   0.003s] ( 71/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_a_limit_is_per_file
+        PASS [   0.003s] ( 72/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_compact_shortens_only_the_table
+        PASS [   0.004s] ( 73/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_nothing_about_work_to_a_tool_that_only_reads
+        PASS [   0.003s] ( 74/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_quiet_drops_lines_the_cap_never_sees
+        PASS [   0.004s] ( 75/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_the_work_of_a_tool_that_acts_is_partial
+        PASS [   0.003s] ( 76/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_what_the_output_cap_token_names
+        PASS [   0.005s] ( 77/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_where_the_filelimit_stops_the_walk
+        PASS [   0.003s] ( 78/333) monochromatic-search-shadow output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_states_the_shipped_figures
+        PASS [   0.003s] ( 79/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::a_run_caps_at_least_one_stream_unless_it_has_two_terminals
+        PASS [   0.003s] ( 80/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::a_run_of_the_exempted_name_caps_neither_stream
+        PASS [   0.004s] ( 81/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::each_stream_decides_its_own_cap
+        PASS [   0.003s] ( 82/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::ncdu_is_the_one_shadowed_name_the_cap_never_stops
+        PASS [   0.003s] ( 83/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::the_cap_applies_only_to_a_stream_that_is_not_a_terminal
+        PASS [   0.003s] ( 84/333) monochromatic-search-shadow output_cap::what_the_cap_applies_to::tests::the_cap_never_applies_to_ncdu_whatever_its_output_is
+        PASS [   0.167s] ( 85/333) monochromatic-search-shadow output_cap::stopping_the_tool::tests::a_tool_the_bound_does_not_report_gone_is_answered_as_still_there_with_its_process_number
+        PASS [   0.004s] ( 86/333) monochromatic-search-shadow policy_find::tests::the_leading_flags_are_the_ones_bfs_help_names
+        PASS [   0.004s] ( 87/333) monochromatic-search-shadow policy_tests::a_files_flag_widens_nothing_without_a_named_rule_file
+        PASS [   0.003s] ( 88/333) monochromatic-search-shadow policy_tests::a_flag_the_shadow_does_not_know_refuses_nothing
+        PASS [   0.004s] ( 89/333) monochromatic-search-shadow policy_tests::a_flag_value_of_dash_names_ripgreps_standard_input
+        PASS [   0.003s] ( 90/333) monochromatic-search-shadow policy_tests::a_flags_value_is_not_a_positional
+        PASS [   0.003s] ( 91/333) monochromatic-search-shadow policy_tests::a_later_flag_that_turns_a_widening_off_narrows_the_walk
+        PASS [   0.003s] ( 92/333) monochromatic-search-shadow policy_tests::a_path_list_in_a_file_names_the_search_paths_without_a_word
+        PASS [   0.003s] ( 93/333) monochromatic-search-shadow policy_tests::a_pattern_from_a_flag_makes_every_positional_a_path
+        PASS [   0.004s] ( 94/333) monochromatic-search-shadow policy_tests::a_plain_search_is_not_wide_and_names_no_path
+        PASS [   0.004s] ( 95/333) monochromatic-search-shadow policy_tests::a_value_flag_from_ripgreps_manual_does_not_name_a_search_path
+        PASS [   0.004s] ( 96/333) monochromatic-search-shadow policy_tests::everything_after_a_double_dash_is_positional
+        PASS [   0.003s] ( 97/333) monochromatic-search-shadow policy_tests::files_mode_has_no_pattern
+        PASS [   0.004s] ( 98/333) monochromatic-search-shadow policy_tests::hidden_and_no_ignore_flags_widen_the_walk
+        PASS [   0.004s] ( 99/333) monochromatic-search-shadow policy_tests::information_flags_are_informational
+        PASS [   0.003s] (100/333) monochromatic-search-shadow policy_tests::lets_a_piped_search_through_when_the_pipe_is_read_or_no_search_runs
+        PASS [   0.003s] (101/333) monochromatic-search-shadow policy_tests::lets_through_everything_that_is_not_a_wide_unbounded_rg_walk
+        PASS [   0.003s] (102/333) monochromatic-search-shadow policy_tests::lookalikes_of_the_short_r_flag_are_not_flags
+        PASS [   0.004s] (103/333) monochromatic-search-shadow policy_tests::reads_a_ripgrep_configuration_files_words_before_the_command_line
+        PASS [   0.003s] (104/333) monochromatic-search-shadow policy_tests::reads_the_patterns_from_a_pipe_named_with_an_equals_sign
+        PASS [   0.004s] (105/333) monochromatic-search-shadow policy_tests::refuses_a_hidden_walk_behind_a_value_flag
+        PASS [   0.003s] (106/333) monochromatic-search-shadow policy_tests::refuses_a_piped_search_that_names_a_search_path
+        PASS [   0.003s] (107/333) monochromatic-search-shadow policy_tests::refuses_a_wide_files_listing_beside_readable_standard_input
+        PASS [   0.003s] (108/333) monochromatic-search-shadow policy_tests::refuses_a_wide_rg_walk_with_no_path_at_a_repository_root
+        PASS [   0.003s] (109/333) monochromatic-search-shadow policy_tests::refuses_the_lost_pipe_at_a_repository_root_and_with_the_wide_walk_hatch
+        PASS [   0.003s] (110/333) monochromatic-search-shadow policy_tests::refuses_the_short_r_flag_for_rg_everywhere
+        PASS [   0.003s] (111/333) monochromatic-search-shadow policy_tests::the_first_positional_is_the_pattern_and_the_rest_are_paths
+        PASS [   0.003s] (112/333) monochromatic-search-shadow policy_tests::the_short_r_flag_is_detected_alone_attached_and_in_clusters
+        PASS [   0.004s] (113/333) monochromatic-search-shadow policy_tests::the_standard_input_marker_counts_only_where_a_path_may_stand
+        PASS [   0.004s] (114/333) monochromatic-search-shadow policy_walk_tests::find_ignores_a_maxdepth_that_sits_in_a_value_position
+        PASS [   0.003s] (115/333) monochromatic-search-shadow policy_walk_tests::find_lets_bounded_walks_through
+        PASS [   0.003s] (116/333) monochromatic-search-shadow policy_walk_tests::find_lets_the_information_flags_through
+        PASS [   0.003s] (117/333) monochromatic-search-shadow policy_walk_tests::find_max_depth_takes_the_smallest_numeric_value
+        PASS [   0.003s] (118/333) monochromatic-search-shadow policy_walk_tests::find_refuses_a_walk_whose_pattern_is_spelled_like_an_information_flag
+        PASS [   0.004s] (119/333) monochromatic-search-shadow policy_walk_tests::find_refuses_unbounded_walks_from_wide_places
+        PASS [   0.004s] (120/333) monochromatic-search-shadow policy_walk_tests::find_start_points_are_read_before_the_first_expression
+        PASS [   0.005s] (121/333) monochromatic-search-shadow policy_walk_tests::find_start_points_skips_a_leading_value_option_and_its_value
+        PASS [   0.005s] (122/333) monochromatic-search-shadow policy_walk_tests::grep_lets_bounded_and_deliberate_calls_through
+        PASS [   0.003s] (123/333) monochromatic-search-shadow policy_walk_tests::grep_operands_exclude_the_pattern_and_flag_values
+        PASS [   0.003s] (124/333) monochromatic-search-shadow policy_walk_tests::grep_recursion_is_detected_in_every_spelling
+        PASS [   0.003s] (125/333) monochromatic-search-shadow policy_walk_tests::grep_refuses_recursion_from_a_repository_root
+        PASS [   0.003s] (126/333) monochromatic-search-shadow policy_walk_tests::grep_refuses_recursion_over_home_and_the_filesystem_root
+        PASS [   0.004s] (127/333) monochromatic-search-shadow policy_walk_tests::refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point
+        PASS [   0.004s] (128/333) monochromatic-search-shadow policy_walk_tests::the_dispatcher_picks_the_rule_by_tool_name
+        PASS [   0.003s] (129/333) monochromatic-search-shadow readable_path_tests::doubles_a_backslash_in_the_quoted_form
+        PASS [   0.003s] (130/333) monochromatic-search-shadow readable_path_tests::keeps_a_byte_that_is_not_valid_text
+        PASS [   0.003s] (131/333) monochromatic-search-shadow readable_path_tests::never_writes_the_replacement_character
+        PASS [   0.003s] (132/333) monochromatic-search-shadow readable_path_tests::writes_a_path_of_valid_text_as_it_is
+        PASS [   0.004s] (133/333) monochromatic-search-shadow real_binary_tests::answers_none_when_no_directory_holds_the_tool
+        PASS [   0.004s] (134/333) monochromatic-search-shadow real_binary_tests::finds_the_first_executable_on_path
+        PASS [   0.003s] (135/333) monochromatic-search-shadow real_binary_tests::finds_the_tool_behind_an_entry_that_is_not_valid_text
+        PASS [   0.004s] (136/333) monochromatic-search-shadow real_binary_tests::ignores_missing_directories_and_directories_named_like_the_tool
+        PASS [   0.003s] (137/333) monochromatic-search-shadow real_binary_tests::keeps_a_candidate_the_caller_may_execute_but_may_not_read
+        PASS [   0.004s] (138/333) monochromatic-search-shadow real_binary_tests::skips_a_candidate_whose_owner_may_not_execute_it
+        PASS [   0.004s] (139/333) monochromatic-search-shadow real_binary_tests::skips_a_candidate_the_caller_may_not_execute
+        PASS [   0.003s] (140/333) monochromatic-search-shadow real_binary_tests::skips_a_file_that_is_not_executable
+        PASS [   0.004s] (141/333) monochromatic-search-shadow real_binary_tests::skips_a_link_that_resolves_to_the_shadow
+        PASS [   0.004s] (142/333) monochromatic-search-shadow refused_start_tests::a_fault_no_arm_knows_keeps_the_systems_words_alone
+        PASS [   0.003s] (143/333) monochromatic-search-shadow refused_start_tests::a_file_the_kernel_refuses_says_which_shape_the_file_has
+        PASS [   0.003s] (144/333) monochromatic-search-shadow refused_start_tests::a_permission_refusal_says_what_to_change_and_what_to_run
+        PASS [   0.003s] (145/333) monochromatic-search-shadow refused_start_tests::a_gone_program_says_no_file_is_there_and_what_to_run
+        PASS [   0.003s] (146/333) monochromatic-search-shadow refused_start_tests::a_program_the_check_accepts_is_started_and_prints_no_line
+        PASS [   0.004s] (147/333) monochromatic-search-shadow refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
+        PASS [   0.003s] (148/333) monochromatic-search-shadow refused_start_tests::a_program_whose_interpreter_is_missing_says_the_file_is_there_by_name
+        PASS [   0.004s] (149/333) monochromatic-search-shadow refused_start_tests::a_program_whose_loader_is_missing_names_the_loader_from_its_own_file
+        PASS [   0.003s] (150/333) monochromatic-search-shadow refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
+        PASS [   0.003s] (151/333) monochromatic-search-shadow refused_start_tests::a_shadow_is_named_and_the_line_says_what_to_put_first_on_path
+        PASS [   0.003s] (152/333) monochromatic-search-shadow rg_config::tests::a_directory_is_unreadable
+        PASS [   0.004s] (153/333) monochromatic-search-shadow rg_config::tests::a_file_that_is_not_text_still_yields_its_words
+        PASS [   0.003s] (154/333) monochromatic-search-shadow rg_config::tests::a_pipe_is_a_path_whose_words_cannot_be_known
+        PASS [   0.004s] (155/333) monochromatic-search-shadow rg_config::tests::a_missing_file_is_unreadable
+        PASS [   0.003s] (156/333) monochromatic-search-shadow rg_config::tests::a_word_that_is_not_text_is_one_word
+        PASS [   0.004s] (157/333) monochromatic-search-shadow rg_config::tests::a_readable_file_is_split_into_the_words_ripgrep_prepends
+        PASS [   0.003s] (158/333) monochromatic-search-shadow rg_config::tests::an_empty_variable_reads_no_file
+        PASS [   0.004s] (159/333) monochromatic-search-shadow rg_config::tests::an_unset_variable_reads_no_file
+        PASS [   0.004s] (160/333) monochromatic-search-shadow rg_config::tests::no_config_after_a_double_dash_does_not_stop_the_read
+        PASS [   0.003s] (161/333) monochromatic-search-shadow rg_config::tests::no_config_on_the_command_line_stops_the_read
+        PASS [   0.003s] (162/333) monochromatic-search-shadow rg_config::tests::only_a_path_whose_words_cannot_be_known_leaves_the_reading_short
+        PASS [   0.003s] (163/333) monochromatic-search-shadow rg_flags::tests::every_narrower_flag_list_lies_inside_the_known_one
+        PASS [   0.007s] (164/333) monochromatic-search-shadow rg_flags::tests::ripgreps_manual_and_the_known_long_flags_name_the_same_flags
+        PASS [   0.007s] (165/333) monochromatic-search-shadow rg_flags::tests::ripgreps_manual_and_the_letter_lists_agree_on_every_one_letter_flag
+        PASS [   0.003s] (166/333) monochromatic-search-shadow rg_flags::tests::the_widening_and_clearing_flags_cover_each_other
+        PASS [   0.006s] (167/333) monochromatic-search-shadow rg_flags::tests::ripgreps_manual_and_the_value_list_agree_on_which_long_flags_take_a_value
+        PASS [   0.004s] (168/333) monochromatic-search-shadow shadow_identity_tests::a_compiled_program_that_is_not_a_shadow_carries_no_identity
+        PASS [   0.005s] (169/333) monochromatic-search-shadow shadow_identity_tests::a_count_at_its_cap_is_read_whoever_the_marker_was_written_for
+        PASS [   0.007s] (170/333) monochromatic-search-shadow shadow_identity_tests::a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool
+        PASS [   0.005s] (171/333) monochromatic-search-shadow shadow_identity_tests::a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
+        PASS [   0.030s] (172/333) monochromatic-search-shadow shadow_identity_tests::a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its_path_names_a_shadow_afterwards
+        PASS [   0.017s] (173/333) monochromatic-search-shadow shadow_identity_tests::a_launcher_chain_is_followed_and_a_chain_that_never_ends_leads_to_a_shadow
+        PASS [   0.012s] (174/333) monochromatic-search-shadow shadow_identity_tests::a_launcher_is_judged_by_the_program_its_record_leads_to
+        PASS [   0.008s] (175/333) monochromatic-search-shadow shadow_identity_tests::a_launcher_that_is_itself_a_copy_of_a_shadow_is_judged_by_its_record_not_by_its_own_bytes
+        PASS [   0.007s] (176/333) monochromatic-search-shadow shadow_identity_tests::a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arrives_escaped
+        PASS [   0.003s] (177/333) monochromatic-search-shadow shadow_identity_tests::a_marker_is_meant_for_the_process_it_names_through_the_way_it_started
+        PASS [   0.003s] (178/333) monochromatic-search-shadow shadow_identity_tests::a_marker_from_a_release_before_the_tool_name_is_read_without_one_and_still_stops
+        PASS [   0.003s] (179/333) monochromatic-search-shadow shadow_identity_tests::a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped
+        PASS [   0.004s] (180/333) monochromatic-search-shadow shadow_identity_tests::a_missing_program_is_refused_with_the_systems_own_answer_and_its_kind
+        PASS [   0.007s] (181/333) monochromatic-search-shadow shadow_identity_tests::a_program_that_cannot_be_read_is_still_started_by_its_path
+        PASS [   0.012s] (182/333) monochromatic-search-shadow shadow_identity_tests::a_record_naming_its_target_relatively_leads_to_the_shadow_beside_it
+        PASS [   0.006s] (183/333) monochromatic-search-shadow shadow_identity_tests::a_record_that_cannot_be_followed_is_not_a_verdict
+        PASS [   0.004s] (184/333) monochromatic-search-shadow shadow_identity_tests::a_start_folder_another_account_owns_is_passed_over
+        PASS [   0.007s] (185/333) monochromatic-search-shadow shadow_identity_tests::a_script_is_started_by_its_path
+        PASS [   0.012s] (186/333) monochromatic-search-shadow shadow_identity_tests::a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors_number
+        PASS [   0.011s] (187/333) monochromatic-search-shadow shadow_identity_tests::a_started_program_shows_the_tools_name_where_the_kernel_names_a_process
+        PASS [   0.007s] (188/333) monochromatic-search-shadow shadow_identity_tests::a_stop_at_the_cap_says_the_count_reached_the_cap_names_the_variable_and_gives_the_way_out
+        PASS [   0.009s] (189/333) monochromatic-search-shadow shadow_identity_tests::a_stop_at_the_cap_names_the_tool_the_marker_was_written_for_and_the_programs_of_that_name
+        PASS [   0.004s] (190/333) monochromatic-search-shadow shadow_identity_tests::a_stop_that_is_not_the_cap_says_nothing_about_the_count
+        PASS [   0.004s] (191/333) monochromatic-search-shadow shadow_identity_tests::a_text_file_that_quotes_the_identity_is_not_a_shadow
+        PASS [   0.003s] (192/333) monochromatic-search-shadow shadow_identity_tests::a_tool_name_holding_a_space_or_an_equals_sign_is_read_up_to_the_next_keyed_field
+        PASS [   0.003s] (193/333) monochromatic-search-shadow shadow_identity_tests::a_tool_name_is_shown_escaped_as_a_path_is_shown
+        PASS [   0.008s] (194/333) monochromatic-search-shadow shadow_identity_tests::a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped
+        PASS [   0.003s] (195/333) monochromatic-search-shadow shadow_identity_tests::an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_below_it
+        PASS [   0.005s] (196/333) monochromatic-search-shadow shadow_identity_tests::an_elf_file_whose_section_has_another_name_is_not_a_shadow
+        PASS [   0.005s] (197/333) monochromatic-search-shadow shadow_identity_tests::an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chose_it
+        PASS [   0.004s] (198/333) monochromatic-search-shadow shadow_identity_tests::text_that_is_not_an_arrival_marker_is_ignored
+        PASS [   0.006s] (199/333) monochromatic-search-shadow shadow_identity_tests::damaged_or_short_program_files_are_not_shadows_and_never_panic
+        PASS [   0.004s] (200/333) monochromatic-search-shadow shadow_identity_tests::the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_programs_on_its_path
+        PASS [   0.005s] (201/333) monochromatic-search-shadow shadow_identity_tests::the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
+        PASS [   0.004s] (202/333) monochromatic-search-shadow shadow_identity_tests::the_arrival_marker_survives_a_round_trip_and_names_this_process
+        PASS [   0.006s] (203/333) monochromatic-search-shadow shadow_identity_tests::the_arrival_line_names_the_programs_of_the_tool_that_the_path_it_was_given_holds
+        PASS [   0.004s] (204/333) monochromatic-search-shadow shadow_identity_tests::the_birth_identity_is_counted_after_the_last_bracket_of_the_name
+        PASS [   0.003s] (205/333) monochromatic-search-shadow shadow_identity_tests::the_identity_text_starts_with_the_prefix_and_names_the_crate_and_its_version
+        PASS [   0.004s] (206/333) monochromatic-search-shadow shadow_identity_tests::the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way_it_arrived
+        PASS [   0.003s] (207/333) monochromatic-search-shadow shadow_identity_tests::the_measured_chain_is_one_that_runs_and_stops_on_its_own_name
+        PASS [   0.004s] (208/333) monochromatic-search-shadow shadow_identity_tests::the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not
+        PASS [   0.004s] (209/333) monochromatic-search-shadow shadow_identity_tests::the_running_program_carries_the_identity_it_says_it_has
+        PASS [   0.003s] (210/333) monochromatic-search-shadow shadow_identity_tests::the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed
+        PASS [   0.004s] (211/333) monochromatic-search-shadow shadow_identity_tests::the_sweep_leaves_a_name_that_is_a_link_alone
+        PASS [   0.004s] (212/333) monochromatic-search-shadow shadow_identity_tests::the_sweep_leaves_a_start_folder_another_account_owns
+        PASS [   0.011s] (213/333) monochromatic-search-shadow shadow_identity_tests::the_sweep_leaves_a_name_that_is_a_named_pipe_alone
+        PASS [   0.008s] (214/333) monochromatic-search-shadow shadow_identity_tests::two_paths_to_one_file_are_the_same_file_and_two_copies_are_not
+        PASS [   0.008s] (215/333) monochromatic-search-shadow shadow_identity_tests::vet_accepts_a_launcher_that_is_a_copy_of_a_shadow_when_its_record_leads_to_a_real_program
+        PASS [   0.004s] (216/333) monochromatic-search-shadow stdin_kind::tests::a_directory_is_no_input
+        PASS [   0.010s] (217/333) monochromatic-search-shadow shadow_identity_tests::vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_program
+        PASS [   0.004s] (218/333) monochromatic-search-shadow stdin_kind::tests::a_regular_file_is_a_file_and_not_a_pipe
+        PASS [   0.006s] (219/333) monochromatic-search-shadow stdin_kind::tests::a_named_pipe_is_a_pipe
+        PASS [   0.004s] (220/333) monochromatic-search-shadow stdin_kind::tests::a_socket_is_a_socket_and_not_a_pipe
+        PASS [   0.003s] (221/333) monochromatic-search-shadow stdin_kind::tests::only_none_leaves_a_tool_nothing_to_read
+        PASS [   0.003s] (222/333) monochromatic-search-shadow stdin_kind::tests::the_null_device_is_no_input
+        PASS [   0.003s] (223/333) monochromatic-search-shadow test_scratch::tests::the_scratch_directory_is_not_under_the_system_temporary_directory
+        PASS [   0.004s] (224/333) monochromatic-search-shadow walk_target_tests::a_directory_that_contains_dot_git_is_a_repository_root
+        PASS [   0.003s] (225/333) monochromatic-search-shadow walk_target_tests::a_missing_path_is_bounded
+        PASS [   0.004s] (226/333) monochromatic-search-shadow walk_target_tests::a_subdirectory_of_a_repository_is_bounded
+        PASS [   0.003s] (227/333) monochromatic-search-shadow walk_target_tests::each_wide_case_has_a_phrase
+        PASS [   0.003s] (228/333) monochromatic-search-shadow walk_target_tests::the_home_directory_and_the_filesystem_root_are_wide
+        PASS [   0.004s] (229/333) monochromatic-search-shadow widening_flag_pair_tests::the_table_holds_every_flag_alone_and_every_ordered_pair
+        PASS [   0.009s] (230/333) monochromatic-search-shadow widening_flag_pair_tests::every_measured_row_agrees_with_the_walk_reader
+        PASS [   0.006s] (231/333) monochromatic-search-shadow widening_flag_pair_tests::the_table_was_measured_on_the_installed_ripgrep
+        PASS [   0.012s] (232/333) monochromatic-search-shadow::a_candidate_the_caller_may_not_execute ends_at_a_candidate_whose_loader_is_missing
+        PASS [   0.017s] (233/333) monochromatic-search-shadow::a_candidate_the_caller_may_not_execute ends_at_a_candidate_whose_interpreter_is_missing
+        PASS [   0.016s] (234/333) monochromatic-search-shadow::a_candidate_the_caller_may_not_execute runs_the_tool_behind_a_candidate_the_caller_may_not_execute
+        PASS [   0.017s] (235/333) monochromatic-search-shadow::a_candidate_the_caller_may_not_execute runs_the_first_candidate_the_caller_may_execute
+        PASS [   0.011s] (236/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file a_shadowed_grep_names_the_program_the_way_the_person_typed_it
+        PASS [   0.013s] (237/333) monochromatic-search-shadow::a_candidate_the_caller_may_not_execute skips_a_candidate_that_is_a_shadow
+        PASS [   0.007s] (238/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file a_start_given_the_full_path_names_that_path_in_the_tools_message
+        PASS [   0.009s] (239/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file a_shadowed_grep_version_line_is_the_real_tools_and_the_callers_word
+        PASS [   0.008s] (240/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file a_start_through_the_descriptor_shows_the_descriptor_number_instead
+        PASS [   0.013s] (241/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file the_kernel_names_the_process_that_runs_the_tool_after_the_tool
+        PASS [   0.038s] (242/333) monochromatic-search-shadow::announce a_missing_real_tool_still_exits_127_without_an_announcement
+        PASS [   0.042s] (243/333) monochromatic-search-shadow::announce a_real_tool_that_cannot_start_exits_126_without_an_announcement
+        PASS [   0.092s] (244/333) monochromatic-search-shadow::a_shadowed_start_names_the_process_and_runs_the_checked_file the_replacing_start_names_the_process_after_the_tool
+        PASS [   0.034s] (245/333) monochromatic-search-shadow::announce a_refused_run_is_refused_before_any_announcement
+        PASS [   0.035s] (246/333) monochromatic-search-shadow::announce a_signal_exit_is_reported_as_128_plus_the_signal
+        PASS [   0.034s] (247/333) monochromatic-search-shadow::announce an_unwritable_standard_output_keeps_the_real_exit_code
+        PASS [   0.086s] (248/333) monochromatic-search-shadow::announce every_tool_prints_the_real_help_output_then_one_section_naming_the_shadow
+        PASS [   0.094s] (249/333) monochromatic-search-shadow::announce every_tool_prints_the_real_version_output_then_exactly_one_line
+        PASS [   0.067s] (250/333) monochromatic-search-shadow::announce other_argument_lists_run_untouched
+        PASS [   0.005s] (251/333) monochromatic-search-shadow::announce the_search_shadow_command_says_it_is_a_shadow_of_the_listed_tools
+        PASS [   0.038s] (252/333) monochromatic-search-shadow::announce rg_help_is_the_real_help_then_the_full_section
+        PASS [   0.031s] (253/333) monochromatic-search-shadow::never_start_another_shadow a_copy_that_cannot_read_its_own_file::a_readable_copy_reached_through_a_wrapper_stops_without_the_sentence
+        PASS [   0.052s] (254/333) monochromatic-search-shadow::never_start_another_shadow a_copy_that_cannot_read_its_own_file::a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so
+        PASS [   0.031s] (255/333) monochromatic-search-shadow::never_start_another_shadow a_copy_that_cannot_read_its_own_file::an_unreadable_copy_reached_through_a_wrapper_stops_with_the_sentence_and_no_search_claimed
+        PASS [   0.030s] (256/333) monochromatic-search-shadow::never_start_another_shadow a_copy_that_cannot_read_its_own_file::the_same_path_with_the_copy_readable_runs_the_stand_in_instead
+        PASS [   0.029s] (257/333) monochromatic-search-shadow::never_start_another_shadow launcher_records::a_launcher_record_that_names_a_real_tool_is_not_skipped
+        PASS [   0.052s] (258/333) monochromatic-search-shadow::never_start_another_shadow a_genuine_program_behind_the_shadow::a_compiled_real_grep_and_a_compiled_real_rg_still_run_behind_the_shadow
+        PASS [   0.009s] (259/333) monochromatic-search-shadow::never_start_another_shadow link_takes_over_a_shadow_link::link_does_not_take_the_link_of_another_shadow_version_for_a_real_tool
+        PASS [   0.009s] (260/333) monochromatic-search-shadow::never_start_another_shadow link_takes_over_a_shadow_link::link_takes_over_a_link_that_points_at_another_shadow_version
+        PASS [   0.034s] (261/333) monochromatic-search-shadow::never_start_another_shadow launcher_records::a_launcher_record_that_names_another_shadow_version_is_skipped
+        PASS [   0.027s] (262/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_marker_from_an_older_release_with_no_tool_name_stops_the_shadow
+        PASS [   0.028s] (263/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_marker_left_for_another_process_passes_and_its_count_goes_on
+        PASS [   0.034s] (264/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints
+        PASS [   0.048s] (265/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_marker_naming_another_tool_of_the_family_stops_only_when_its_names_keep_changing_too_long
+        PASS [   0.030s] (266/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_ring_of_scripts_that_hands_the_search_to_another_name_ends_at_the_hop_limit
+        PASS [   0.032s] (267/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::a_script_that_starts_the_other_shadow_stops_on_arrival_with_one_line_and_a_non_zero_status
+        PASS [   0.030s] (268/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::an_egrep_version_request_adds_one_line_beside_the_real_tools_output
+        PASS [   0.068s] (269/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_for_anyone_else_does_not
+        PASS [   0.056s] (270/333) monochromatic-search-shadow::never_start_another_shadow the_arrival_marker::gnu_egrep_and_fgrep_run_their_search_through_the_shadowed_grep
+        PASS [   0.033s] (271/333) monochromatic-search-shadow::never_start_another_shadow two_copies_at_one_name::two_copies_of_different_versions_that_each_come_first_for_the_other_end_at_once_and_the_real_tool_runs
+        PASS [   0.013s] (272/333) monochromatic-search-shadow::shadow_identity_copies every_shadow_crate_carries_the_same_files_in_the_identity_folder
+        PASS [   0.031s] (273/333) monochromatic-search-shadow::never_start_another_shadow two_copies_at_one_name::two_copies_with_no_real_tool_behind_them_end_at_once_with_the_not_found_message
+        PASS [   0.017s] (274/333) monochromatic-search-shadow::shim a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrade
+        PASS [   0.014s] (275/333) monochromatic-search-shadow::shim a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it
+        PASS [   0.016s] (276/333) monochromatic-search-shadow::shim a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126
+        PASS [   0.016s] (277/333) monochromatic-search-shadow::shim a_program_whose_interpreter_is_missing_says_the_file_is_still_there
+        PASS [   0.013s] (278/333) monochromatic-search-shadow::shim an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs
+        PASS [   0.015s] (279/333) monochromatic-search-shadow::shim an_unset_path_says_the_variable_is_missing
+        PASS [   0.011s] (280/333) monochromatic-search-shadow::shim exits_127_when_the_real_tool_is_missing
+        PASS [   0.018s] (281/333) monochromatic-search-shadow::shim passes_a_non_utf8_argument_through_unchanged
+        PASS [   0.015s] (282/333) monochromatic-search-shadow::shim refuses_a_pipe_beside_a_path_list_that_lives_in_a_file
+        PASS [   0.014s] (283/333) monochromatic-search-shadow::shim refuses_a_recursive_grep_from_a_repository_root_but_runs_a_bounded_one
+        PASS [   0.013s] (284/333) monochromatic-search-shadow::shim refuses_a_shell_pipeline_into_a_search_that_names_a_path
+        PASS [   0.016s] (285/333) monochromatic-search-shadow::shim refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point
+        PASS [   0.015s] (286/333) monochromatic-search-shadow::shim refuses_a_wide_files_listing_beside_readable_standard_input
+        PASS [   0.016s] (287/333) monochromatic-search-shadow::shim refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds
+        PASS [   0.015s] (288/333) monochromatic-search-shadow::shim refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern
+        PASS [   0.014s] (289/333) monochromatic-search-shadow::shim refuses_a_wide_walk_with_no_path_at_a_repository_root
+        PASS [   0.018s] (290/333) monochromatic-search-shadow::shim refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one
+        PASS [   0.014s] (291/333) monochromatic-search-shadow::shim refuses_the_short_r_flag_with_an_explanation
+        PASS [   0.013s] (292/333) monochromatic-search-shadow::shim runs_a_piped_search_that_names_no_path
+        PASS [   0.011s] (293/333) monochromatic-search-shadow::shim runs_a_piped_search_whose_flag_the_shadow_does_not_know
+        PASS [   0.015s] (294/333) monochromatic-search-shadow::shim runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign
+        PASS [   0.014s] (295/333) monochromatic-search-shadow::shim runs_a_wide_search_when_a_path_is_named
+        PASS [   0.017s] (296/333) monochromatic-search-shadow::shim runs_the_real_tool_after_a_path_entry_that_is_not_valid_text
+        PASS [   0.014s] (297/333) monochromatic-search-shadow::shim runs_the_real_tool_with_the_arguments_at_the_lowest_best_effort_priority
+        PASS [   0.047s] (298/333) monochromatic-search-shadow::shim runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep
+        PASS [   0.015s] (299/333) monochromatic-search-shadow::shim the_escape_variable_lets_a_full_walk_through
+        PASS [   0.017s] (300/333) monochromatic-search-shadow::shim the_fake_tool_alone_does_not_run_at_level_seven
+        PASS [   0.014s] (301/333) monochromatic-search-shadow::shim the_link_subcommand_links_a_real_tool_into_an_ordinary_directory
+        PASS [   0.010s] (302/333) monochromatic-search-shadow::shim the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text
+        PASS [   0.007s] (303/333) monochromatic-search-shadow::shim the_link_subcommand_never_uses_a_directory_the_argument_does_not_name
+        PASS [   0.014s] (304/333) monochromatic-search-shadow::shim the_link_subcommand_links_only_present_tools_and_help_mentions_it
+        PASS [   0.007s] (305/333) monochromatic-search-shadow::shim the_link_subcommand_says_path_is_not_set
+        PASS [   0.017s] (306/333) monochromatic-search-shadow::shim the_typed_refusals_stand_when_the_configuration_file_is_missing
+        PASS [   0.017s] (307/333) monochromatic-search-shadow::shim the_typed_refusals_stand_when_the_configuration_file_is_not_valid_text
+        PASS [   0.017s] (308/333) monochromatic-search-shadow::shim the_typed_refusals_stand_when_the_configuration_file_may_not_be_read
+        PASS [   0.031s] (309/333) monochromatic-search-shadow::the_output_cap a_flood_of_standard_error_is_cut_at_its_own_cap_and_the_line_names_standard_error
+        PASS [   0.614s] (310/333) monochromatic-search-shadow::the_output_cap a_kill_of_the_search_alone_leaves_a_quiet_tool_running
+        PASS [   0.615s] (311/333) monochromatic-search-shadow::the_output_cap a_kill_of_the_searches_process_group_ends_the_tool_too
+        PASS [   0.018s] (312/333) monochromatic-search-shadow::the_output_cap a_merged_capture_under_the_caps_loses_no_byte
+        PASS [   0.012s] (313/333) monochromatic-search-shadow::the_output_cap a_refused_walk_prints_its_refusal_and_never_the_cap
+        PASS [   0.029s] (314/333) monochromatic-search-shadow::the_output_cap a_reader_that_stops_listening_keeps_the_tools_own_status
+        PASS [   0.015s] (315/333) monochromatic-search-shadow::the_output_cap a_run_under_the_cap_on_both_streams_keeps_its_status_and_every_byte_of_both
+        PASS [   0.011s] (316/333) monochromatic-search-shadow::the_output_cap a_search_under_the_cap_keeps_the_tools_own_exit_code
+        PASS [   0.038s] (317/333) monochromatic-search-shadow::the_output_cap a_search_the_grep_family_hands_on_is_capped_once
+        PASS [   0.181s] (318/333) monochromatic-search-shadow::the_output_cap a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer
+        PASS [   0.173s] (319/333) monochromatic-search-shadow::the_output_cap a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages
+        PASS [   0.033s] (320/333) monochromatic-search-shadow::the_output_cap a_tool_that_acts_while_it_prints_is_stopped_partway_and_the_line_says_so
+        PASS [   0.126s] (321/333) monochromatic-search-shadow::the_output_cap an_ncdu_run_past_the_cap_arrives_whole_to_a_pipe_and_to_a_file
+        PASS [   0.102s] (322/333) monochromatic-search-shadow::the_output_cap an_output_a_terminal_shows_is_never_capped
+        PASS [   0.020s] (323/333) monochromatic-search-shadow::the_output_cap an_output_of_exactly_the_cap_arrives_whole
+        PASS [   0.040s] (324/333) monochromatic-search-shadow::the_output_cap an_output_that_cannot_be_delivered_fails_and_says_why
+        PASS [   0.027s] (325/333) monochromatic-search-shadow::the_output_cap every_shadowed_tool_is_capped_the_same_way
+        PASS [   0.029s] (326/333) monochromatic-search-shadow::the_output_cap one_byte_past_the_cap_is_cut_at_the_cap_and_named
+        PASS [   0.054s] (327/333) monochromatic-search-shadow::the_output_cap the_same_output_from_a_tool_the_cap_can_stop_is_still_cut_at_the_cap
+        PASS [   0.115s] (328/333) monochromatic-search-shadow::the_output_cap the_same_signal_to_the_tool_alone_gives_the_same_shell_code
+        PASS [   0.023s] (329/333) monochromatic-search-shadow::the_signals_a_shadowed_run_keeps a_replacing_start_hands_the_tool_the_pipe_signal_a_direct_start_gives
+        PASS [   0.025s] (330/333) monochromatic-search-shadow::the_signals_a_shadowed_run_keeps a_script_stops_at_a_ctrl_c_as_it_does_without_the_shadow
+        PASS [   0.018s] (331/333) monochromatic-search-shadow::the_signals_a_shadowed_run_keeps a_stop_sent_to_the_search_alone_ends_the_shadow_by_that_signal
+        PASS [   1.009s] (332/333) monochromatic-search-shadow::the_signals_a_shadowed_run_keeps an_inherited_ignored_signal_stays_ignored_through_the_cap
+        PASS [   2.879s] (333/333) monochromatic-search-shadow::the_output_cap a_signal_sent_to_the_search_ends_the_tool_with_it
+────────────
+     Summary [   5.125s] 333 tests run: 333 passed, 1 skipped
+EXIT=0

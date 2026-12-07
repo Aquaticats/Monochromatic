@@ -165,6 +165,22 @@ and the three cases named in this finding.
 Whether this crate should print the status is the owner's design choice,
 not shown to be wrong.
 
+Answered on 2026-12-07T16:32:59-05:00,
+after the owner took the choice the last sentence leaves open
+(`doc/handover/questions-for-the-owner.md`,
+"Four choices from the read-only rounds of 2026-12-07 on open tasks"):
+this crate now prints three parts for a refused start,
+the last of which says what the status `126` means,
+in `pnpm-shadow`'s words
+(`src/refused_start.rs`, `exit_status_part`, commit `663511afaa`),
+so the status no longer stands in the README alone,
+and the README quotes the parts where it quoted one line.
+The three cases this finding names are met again by the crate's own end-to-end controls,
+which now read the parts and the status sentence (`tests/shim.rs`),
+and by a real invocation at both start paths,
+whose reading is in `doc/the-parts-of-a-refused-start-of-2026-12-07/`.
+The text above is what the crate printed at alpha.6 and stands as that read found it.
+
 ### L2: the release page body names no change, again
 
 The body is `monochromatic-search-shadow v0.2.3-alpha.6. Not published to crates.io: a version labelled alpha or beta

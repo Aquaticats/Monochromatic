@@ -1,0 +1,48 @@
+# The parts of a refused start, read on 2026-12-07
+
+What a start `search-shadow` cannot make prints,
+and the readings that show it,
+from the round that gave the last part the sentence about the status `126`
+(`src/refused_start.rs`, `exit_status_part`, commit `663511afaa`).
+
+Before it,
+a refused start printed one line that named the cause and the repair and no status,
+which the second-pass read of `0.2.3-alpha.6` recorded as its L1
+(`doc/second-pass-read-of-0.2.3-alpha.6-of-2026-12-06.md`),
+and the owner took the choice that read left open on 2026-12-07
+(`doc/handover/questions-for-the-owner.md`,
+"Four choices from the read-only rounds of 2026-12-07 on open tasks").
+
+## What each reading holds
+
+- `red-before-the-change-three-controls.txt`:
+  `mise run //package/search-shadow/cli:test -- --no-fail-fast -E ...`,
+  the three controls that ask for the parts,
+  run against the crate at `8bc4e263a2` before the sentence existed.
+  Three failed assertions and no build error:
+  the message names the missing third part.
+- `green-after-the-change-five-controls.txt`:
+  the same three controls,
+  the arm with no repair sentence,
+  and the path that holds a line break,
+  run against `663511afaa`.
+- `the-line-break-control-with-the-escape-removed.txt`:
+  the same single control with `shown_on_one_line` made to answer its input unchanged,
+  which is the plant that shows the control fails when the escape is gone.
+  The failing message shows the path's own line break standing in the part.
+- `a-real-invocation-at-both-start-paths.txt`:
+  the built program started through a link named `rg`,
+  with a corrupt ELF program named `rg` behind the shadow link on `PATH`,
+  once as a search (the path that replaces the process) and once as `--version`
+  (the path that starts a child).
+  Both print the same three parts and end with status 126.
+- `the-crates-whole-suite-after-the-change.txt`:
+  `mise run //package/search-shadow/cli:test` over the whole crate,
+  333 tests run, 333 passed, 1 skipped.
+
+## What the readings leave out
+
+Nothing of the machine that ran them beyond the account and build folders a build prints in its own paths,
+and every reading was taken on that machine only.
+No test of this crate read or wrote a folder of the account's own:
+each fixture states the folders it uses.
