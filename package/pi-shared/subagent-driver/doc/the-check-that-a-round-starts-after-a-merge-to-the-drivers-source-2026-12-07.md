@@ -248,9 +248,11 @@ with its own bound.
   from the worktree's root,
   over every file this round changed:
   its first run reported `141` findings,
-  all of them the two semantic-line-break rules on the README's section and this page,
+  all of them the two semantic-line-break rules on the README's new section and this page,
   and `monochromatic-lint --fix` plus a handful of line joins by hand cleared them.
-  The last run names no finding on a line this round wrote.
+  The last run names 43 findings,
+  each a `markdown/semantic-line-breaks-at-no-boundary` warning in a README paragraph older than this round,
+  and none on a line this round wrote.
 - `pandoc --from=gfm --to=html5` rendered this page and the README's whole file,
   and the new section and this page were read after the render.
 
