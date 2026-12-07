@@ -733,7 +733,9 @@ struct AStatedPreflight {
     answer: Option<UnmountOutcome>,
 }
 
-impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind for AStatedPreflight {
+impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind
+    for AStatedPreflight
+{
     fn before_the_first_mount_call(
         &self,
         _at: &crate::worktree_clone_unmount::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
