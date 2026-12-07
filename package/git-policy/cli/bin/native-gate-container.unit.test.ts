@@ -1,5 +1,4 @@
 import {
-  chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
@@ -24,6 +23,7 @@ import {
 } from './native-gate-container-id-file.ts';
 import { gateContainerIdentityOf, } from './native-gate-container-identity.ts';
 import { NativeVerificationError, } from './native-verification-process.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Private scratch parent outside the repository, whose backing device is known.
@@ -125,8 +125,7 @@ const identityWriting = `  const cidFile = args[args.indexOf('--cidfile') + 1];
  Its `run` writes the container's ID to the ID file its client was given and then never exits, which is the client the
  gate's deadline has to stop; every other subcommand answers as a program that found nothing to do.
  */
-const standInPodman = `#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+const standInPodman = `const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 appendFileSync(process.env.PODMAN_LOG, JSON.stringify(args) + '\\n');
 if (args[0] === 'run') {
@@ -140,8 +139,7 @@ ${identityWriting}  setTimeout(() => {}, 60000);
  A stand-in `podman` whose `run` writes the container's ID and answers at once, so the removal is exercised on a
  container that ended by itself.
  */
-const standInPodmanThatEnds = `#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+const standInPodmanThatEnds = `const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 appendFileSync(process.env.PODMAN_LOG, JSON.stringify(args) + '\\n');
 if (args[0] === 'run') {
@@ -206,21 +204,10 @@ async function containerTestTree({ delegate, }: {
     tree.path,
     'podman-arguments.jsonl',
   );
-  /**
-   The stand-in itself, which has to be executable to be found on `PATH`.
-   */
-  const standInPath = join(
-    standInDirectory,
-    'podman',
-  );
-  await writeFile(
-    standInPath,
-    delegate,
-  );
-  await chmod(
-    standInPath,
-    0o755,
-  );
+  await writeStandInNodePrograms({
+    folder: standInDirectory,
+    programs: { podman: delegate, },
+  },);
   return {
     path: tree.path,
     argumentLog,
