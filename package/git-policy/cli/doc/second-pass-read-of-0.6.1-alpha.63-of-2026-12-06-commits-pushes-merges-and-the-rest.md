@@ -589,6 +589,9 @@ and two contradict the release's own status words
   Smallest mend:
   print the README's `journalctl --identifier=monochromatic-git-policy-cli` and the status address,
   and `STOP_THE_SERVICE_COMMAND` in `NoCommonVersion`.
+  Mended by the round whose record is
+  [`the-failure-sentences-name-the-log-and-the-stop-this-release-has-2026-12-06.md`](the-failure-sentences-name-the-log-and-the-stop-this-release-has-2026-12-06.md),
+  which prints the service's own identifier where this read names the command's.
 
 ### N4. Two changed printed sentences say more than the code
 

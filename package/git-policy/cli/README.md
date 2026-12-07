@@ -1559,7 +1559,7 @@ Read-only commands,
    may cost have run out:
      the record is then kept in the repository's `failed` work state,
      and the service says in
-   `journalctl --identifier=monochromatic-git-policy-cli` why it could not delete it
+   `journalctl --identifier=monochromatic-git-policy-cli-service` why it could not delete it
    (a worktree a program still has open,
    or a mount
    without `user_subvol_rm_allowed`,
@@ -1577,7 +1577,7 @@ Read-only commands,
    which is the three attempts a record may cost,
      that command
    prints one line naming the directory,
-   the `journalctl --identifier=monochromatic-git-policy-cli` line holding the service's reason,
+   the `journalctl --identifier=monochromatic-git-policy-cli-service` line holding the service's reason,
    and the `btrfs subvolume delete` command that removes it,
      so the files are yours to remove by hand and the space comes back.
      A delete the queue still holds is not woken again by a later command,
