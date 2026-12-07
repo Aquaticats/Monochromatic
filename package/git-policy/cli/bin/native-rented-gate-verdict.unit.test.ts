@@ -8,12 +8,17 @@
  (`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.63-2026-12-06.md`). Its summary also printed
  `gate status: not shown by this run` for a run whose suite and Clippy had both finished.
 
- Each case drives the call itself, `bin/native-rented-gate.ts`'s `main`, against the package's stand-in `mvm`
- (`bin/stand-in-mvm-for-tests.ts`), whose answer to a read of the machine's own file is the file the fixture holds of that
- base name: the gate's log, the checks' log, the samples, the timeline and the log the script streams are the case's own
- text, and no provider, no machine and no network is reached.
+ Two groups measure that. The first drives the call itself, `bin/native-rented-gate.ts`'s `main`, once, against the
+ package's stand-in `mvm` (`bin/stand-in-mvm-for-tests.ts`), whose answer to a read of the machine's own file is the file
+ the fixture holds of that base name: the gate's log, the checks' log, the samples, the timeline and the log the script
+ streams are the case's own text, and no provider, no machine and no network is reached. One whole call costs the machine
+ nothing and this host about twenty seconds, most of it the worktree's snapshot, so exactly one of them is driven here and
+ the control that walks every check reaching a stand-in `mvm` gives it a minute.
 
- The lines those files must hold are written the way the machine's own producers write them
+ The second group measures each rule of the verdict and of the status line on its own, through the two functions the call
+ reads them with: every arm a whole call would have to be started for, and each of them in a millisecond.
+
+ The lines the fixtures hold are written the way the machine's own producers write them
  (`bin/native-rented-gate-script.ts`): `<the machine's epoch second> <the line>` for a log, one such line per check mark,
  `GATE-END=<status>` for the line the script stamps after the gate's program answered, and `DONE=<status>` for the status
  line the detached launcher appends to the log it streams. The epoch seconds here are made up, because they stand for no
@@ -40,9 +45,19 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  checksAnswerLinesOf,
+  gateVerdictOf,
+} from './native-rented-gate-verdict.ts';
+import {
+  gateStatusLineOf,
+} from './native-rented-gate-summary.ts';
+import {
+  checkSourceNameOf,
+  RENTED_GATE_CHECK_TASKS,
+} from './native-rented-gate-script.ts';
+import {
   createMvmStandIn,
   runAStandInDriver,
-  type MvmStandIn,
   type StandInAnswer,
 } from './stand-in-mvm-for-tests.ts';
 
@@ -68,16 +83,16 @@ const STATUS_OF_A_COMMAND_TIMEOUT_STOPPED = 124;
 const CONTROLS_RAN_LINE = 'PID NAMESPACE CONTROLS RAN: 4 of 4';
 
 /**
+ The mark the machine's script stamps after the gate's program answered, followed by the status it exited with
+ (`GATE_END_MARK`, `bin/native-rented-gate-script.ts`).
+ */
+const GATE_END_MARK = 'GATE-END=';
+
+/**
  The first epoch second a case's fixture log is stamped with, which stands for the machine's own clock and no program's
  output.
  */
 const FIRST_STAMP_SECONDS = 1_796_091_000;
-
-/**
- The log the gate's own script streams, which is where the follower reads the status the script exited with
- (`bin/native-rented-gate-run.ts`, `GATE_STREAM_LOG`).
- */
-const STREAM_LOG_NAME = 'rented-gate-stream.log';
 
 /**
  The kernel release the stand-in machine answers `uname --kernel-release` with, which the gate's own line prints.
@@ -119,37 +134,6 @@ function stamped({
 }
 
 /**
- One check's own answer, written the way the script's own subshell writes it.
-
- @param name - the check's name, which is its task without the package prefix
-
- @param status - the status the check ended with
-
- @param secondsAfterTheFirst - how many seconds after {@link FIRST_STAMP_SECONDS} the check ended
-
- @returns the line as the checks' log holds it
-
- @example
- ```ts
- checkMark({ name: 'test:unit', status: 1, secondsAfterTheFirst: 4 });
- ```
- */
-function checkMark({
-  name,
-  status,
-  secondsAfterTheFirst,
-}: {
-  readonly name: string;
-  readonly status: number;
-  readonly secondsAfterTheFirst: number;
-},): string {
-  return stamped({
-    line: `CHECKS-END: ${name} ${String(status,)}`,
-    secondsAfterTheFirst,
-  },);
-}
-
-/**
  What one check answered in a case: its status, or that it left no answer at all.
  */
 type CheckStatus = number | typeof NO_ANSWER;
@@ -162,8 +146,8 @@ const NO_ANSWER = 'no-answer';
 /**
  The checks' log of a run whose three checks answered the statuses a case gives, in the script's own order.
 
- @param statuses - the status `test:unit`, `lint:types` and `lint:oxlint` answered, in that order; a status of `null`
- leaves that check's mark out, which is a check that left no answer
+ @param statuses - what `test:unit`, `lint:types` and `lint:oxlint` answered, in that order; {@link NO_ANSWER} leaves that
+   check's mark out, which is a check that left no answer
 
  @returns the log's whole text
 
@@ -173,25 +157,16 @@ const NO_ANSWER = 'no-answer';
  ```
  */
 function checksLogOf({ statuses }: { readonly statuses: readonly CheckStatus[]; },): string {
-  /**
-   The checks the script starts, in the order it starts them, which is the order the statuses are given in.
-   */
-  const names = [
-    'test:unit',
-    'lint:types',
-    'lint:oxlint',
-  ];
   return [
-    ...names.flatMap(function answered(name: string, at: number,): readonly string[] {
+    ...RENTED_GATE_CHECK_TASKS.flatMap(function answered(task: string, at: number,): readonly string[] {
       /**
-       The status this check answered, absent for a check the case leaves without an answer.
+       What this check answered, absent for a check the case leaves without an answer.
        */
       const status = statuses[at];
       if ((status === undefined) || (status === NO_ANSWER))
         return [];
-      return [checkMark({
-        name,
-        status,
+      return [stamped({
+        line: `CHECKS-END: ${checkSourceNameOf({ task, },)} ${String(status,)}`,
         secondsAfterTheFirst: 5,
       }),];
     },),
@@ -200,45 +175,39 @@ function checksLogOf({ statuses }: { readonly statuses: readonly CheckStatus[]; 
 }
 
 /**
- The checks' log of a run in which all three checks answered zero, which every case not about a red check uses.
- */
-const GREEN_CHECKS_LOG = checksLogOf({ statuses: [
-  0,
-  0,
-  0,
-], },);
-
-/**
  A gate's own log for a run that finished, whose own program answered the status the case gives.
 
- The log's four lines are the machine's own shapes: the step line of the four controls, one stage line from the gate's
- program, one from Clippy, and the end mark the script stamps after its program answered.
-
  @param gateStatus - the status the gate's program ended with, which its end mark carries
+
+ @param controlsRan - whether the log carries the four controls' count line
 
  @returns the log's whole text
 
  @example
  ```ts
- const log = finishedGateLogOf({ gateStatus: 1 });
+ const log = gateLogOf({ gateStatus: 1, controlsRan: true });
  ```
  */
-function finishedGateLogOf({ gateStatus }: { readonly gateStatus: number; },): string {
+function gateLogOf({
+  gateStatus,
+  controlsRan,
+}: {
+  readonly gateStatus: number;
+  readonly controlsRan: boolean;
+},): string {
   return [
-    stamped({
-      line: CONTROLS_RAN_LINE,
-      secondsAfterTheFirst: 1,
-    }),
-    stamped({
-      line: `stage suite: 946 s, status ${gateStatus === 0 ? '0' : '100'}`,
-      secondsAfterTheFirst: 2,
-    }),
+    ...(controlsRan
+      ? [stamped({
+        line: CONTROLS_RAN_LINE,
+        secondsAfterTheFirst: 1,
+      }),]
+      : []),
     stamped({
       line: 'stage clippy: 62 s, status 0',
       secondsAfterTheFirst: 3,
     }),
     stamped({
-      line: `GATE-END=${String(gateStatus,)}`,
+      line: `${GATE_END_MARK}${String(gateStatus,)}`,
       secondsAfterTheFirst: 4,
     }),
     '',
@@ -276,7 +245,8 @@ function machineAnswersOf(): Readonly<Record<string, readonly StandInAnswer[]>> 
 }
 
 /**
- The program a case runs to make one whole gate call, as `mise run //package/git-policy/cli:native:rented:gate` makes it.
+ The program the one case runs to make a whole gate call, as `mise run //package/git-policy/cli:native:rented:gate` makes
+ it.
  */
 const gateCallDriverProgram = `
 const { main } = await import(process.env.RENTED_GATE_URL)
@@ -289,87 +259,11 @@ try {
 `;
 
 /**
- One case's whole call against a machine whose own files the case writes.
+ One whole gate's call whose own program, four controls and three checks all answered zero, against a machine whose own
+ files this case writes.
 
- @param step - the step the call names, which is `gate` for a whole gate and `checks` for the checks alone
-
- @param scriptStatus - the status the machine's own script ended with, which the status line of the log it streams carries
-
- @param gateLog - the gate's own log, as the machine wrote it; empty for a call that ran no gate
-
- @param checksLog - the checks' own log, as the machine wrote it
-
- @returns what the child wrote
-
- @example
- ```ts
- const call = await aGateCallWith({ step: 'gate', scriptStatus: 0, gateLog, checksLog });
- ```
- */
-async function aGateCallWith({
-  step,
-  scriptStatus,
-  gateLog,
-  checksLog,
-}: {
-  readonly step: 'gate' | 'checks';
-  readonly scriptStatus: number;
-  readonly gateLog: string;
-  readonly checksLog: string;
-},): Promise<{
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}> {
-  await using machine = await createMvmStandIn({ answers: machineAnswersOf(), },);
-  await writeFile(
-    join(
-      machine.machineFiles,
-      STREAM_LOG_NAME,
-    ),
-    `DONE=${String(scriptStatus,)}\n`,
-  );
-  await writeFile(
-    join(
-      machine.machineFiles,
-      'rented-gate.log',
-    ),
-    gateLog,
-  );
-  await writeFile(
-    join(
-      machine.machineFiles,
-      'rented-checks.log',
-    ),
-    checksLog,
-  );
-  await writeFile(
-    join(
-      machine.machineFiles,
-      'rented-samples.txt',
-    ),
-    `${String(FIRST_STAMP_SECONDS + 1,)} 8166 \n`,
-  );
-  await writeFile(
-    join(
-      machine.machineFiles,
-      'rented-timeline.log',
-    ),
-    `${String(FIRST_STAMP_SECONDS,)} gate-start\n${String(FIRST_STAMP_SECONDS + 4,)} gate-status\n`,
-  );
-  return await runAStandInDriver({
-    program: gateCallDriverProgram,
-    standIn: machine,
-    variables: {
-      RENTED_GATE_URL: `file://${join(import.meta.dirname, 'native-rented-gate.ts',)}`,
-      CALL_WORDS: `--prefix ${CALL_PREFIX} ${step} ${CALL_NAME}`,
-    },
-  },);
-}
-
-/**
- One whole gate's call whose run, controls and checks all answered zero, which each case that changes one of them starts
- from.
+ The five files are the machine's: the log the script streams, which carries the status line the launcher appended; the
+ gate's own log; the checks' log; the samples; and the timeline of step marks.
 
  @returns what the child wrote
 
@@ -383,142 +277,226 @@ async function aGreenGateCall(): Promise<{
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  return await aGateCallWith({
-    step: 'gate',
-    scriptStatus: 0,
-    gateLog: finishedGateLogOf({ gateStatus: 0, },),
-    checksLog: GREEN_CHECKS_LOG,
+  await using machine = await createMvmStandIn({ answers: machineAnswersOf(), },);
+  for (const [name, text,] of [
+    ['rented-gate-stream.log', 'DONE=0\n',],
+    ['rented-gate.log', gateLogOf({
+      gateStatus: 0,
+      controlsRan: true,
+    },),],
+    ['rented-checks.log', checksLogOf({ statuses: [
+      0,
+      0,
+      0,
+    ], },),],
+    ['rented-samples.txt', `${String(FIRST_STAMP_SECONDS + 1,)} 8166 \n`,],
+    ['rented-timeline.log', `${String(FIRST_STAMP_SECONDS,)} gate-start\n${String(FIRST_STAMP_SECONDS + 4,)} gate-status\n`,],
+  ] as const)
+    await writeFile(
+      join(
+        machine.machineFiles,
+        name,
+      ),
+      text,
+    );
+  return await runAStandInDriver({
+    program: gateCallDriverProgram,
+    standIn: machine,
+    variables: {
+      RENTED_GATE_URL: `file://${join(import.meta.dirname, 'native-rented-gate.ts',)}`,
+      CALL_WORDS: `--prefix ${CALL_PREFIX} gate ${CALL_NAME}`,
+    },
   },);
 }
 
 await describe({
   name: '',
   children: [
-    // Every case here drives one call whose step and launcher files land in the package's own log folder, under names of
-    // the actions rather than of the cases, so the cases of one describe run one after another: two at once would write
-    // each other's step file.
+    //region One whole call, driven against a stand-in machine
+
     describe({
-      name: 'a whole rented gate whose three TypeScript checks answered',
-      concurrency: 1,
+      name: 'a whole rented gate driven against a stand-in machine',
       children: [
         it({
-          name: 'ends zero when the run, the four controls and all three checks passed',
+          name: 'ends zero and prints every check at zero when the run, the four controls and the checks all passed',
           fn: async () => {
             const call = await aGreenGateCall();
             expect(call.status,).toBe(0,);
-            for (const name of [
-              'test:unit',
-              'lint:types',
-              'lint:oxlint',
-            ])
-              expect(call.stdout,).toContain(`check ${name}: exit 0`,);
+            for (const task of RENTED_GATE_CHECK_TASKS)
+              expect(call.stdout,).toContain(`check ${checkSourceNameOf({ task, },)}: exit 0`,);
+            // The end mark was read, so the run's status is printed as the status it carries.
+            expect(call.stdout,).toContain('gate status: 0',);
+            expect(call.stdout,).not.toContain('gate wall time: not shown by this run',);
+          },
+          // One call costs this host the worktree's snapshot, which is about twenty seconds; a minute is the bound the
+          // control that starts every check reaching a stand-in `mvm` gives it.
+          timeout: 90_000,
+        },),
+      ],
+    },),
+
+    //endregion One whole call, driven against a stand-in machine
+
+    //region What each check answered
+
+    describe({
+      name: 'the three checks as the call prints them',
+      children: [
+        it({
+          name: 'prints a check that answered zero as a pass, and counts it so',
+          fn: async () => {
+            const answers = checksAnswerLinesOf({
+              checksText: checksLogOf({ statuses: [
+                0,
+                0,
+                0,
+              ], },),
+              checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
+            },);
+            expect(answers.lines,).toHaveLength(RENTED_GATE_CHECK_TASKS.length,);
+            for (const task of RENTED_GATE_CHECK_TASKS)
+              expect(answers.lines,).toContain(`check ${checkSourceNameOf({ task, },)}: exit 0`,);
+            expect(answers.everyCheckPassed,).toBe(true,);
           },
         },),
         it({
-          name: 'ends one and names the check when one check answered a status other than zero',
+          name: 'names a check that answered a status other than zero, and counts the gate red',
           fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 0,
-              gateLog: finishedGateLogOf({ gateStatus: 0, },),
-              checksLog: checksLogOf({ statuses: [
+            const answers = checksAnswerLinesOf({
+              checksText: checksLogOf({ statuses: [
                 1,
                 0,
                 0,
               ], },),
+              checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('check test:unit: exit 1, so this gate is not green',);
+            expect(answers.lines,).toContain('check test:unit: exit 1, so this gate is not green',);
             // The two checks that passed are printed as they answered, so a reader sees which one is red.
-            expect(call.stdout,).toContain('check lint:types: exit 0',);
-            expect(call.stdout,).toContain('check lint:oxlint: exit 0',);
+            expect(answers.lines,).toContain('check lint:types: exit 0',);
+            expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
         it({
           name: 'names a check the deadline stopped, and the deadline, rather than only its status',
           fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 0,
-              gateLog: finishedGateLogOf({ gateStatus: 0, },),
-              checksLog: checksLogOf({ statuses: [
+            const answers = checksAnswerLinesOf({
+              checksText: checksLogOf({ statuses: [
                 STATUS_OF_A_COMMAND_TIMEOUT_STOPPED,
                 0,
                 0,
               ], },),
+              checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain(`check test:unit: exit ${String(STATUS_OF_A_COMMAND_TIMEOUT_STOPPED,)}, the status timeout gives a check it stopped at its ${String(CHECKS_DEADLINE_SECONDS,)} s deadline, so this gate is not green`,);
+            expect(answers.lines,).toContain(`check test:unit: exit ${String(STATUS_OF_A_COMMAND_TIMEOUT_STOPPED,)}, the status timeout gives a check it stopped at its ${String(CHECKS_DEADLINE_SECONDS,)} s deadline, so this gate is not green`,);
+            expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
         it({
           name: 'names a check that left no answer, and counts it red rather than passed',
           fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 0,
-              gateLog: finishedGateLogOf({ gateStatus: 0, },),
-              checksLog: checksLogOf({ statuses: [
+            const answers = checksAnswerLinesOf({
+              checksText: checksLogOf({ statuses: [
                 NO_ANSWER,
                 0,
                 0,
               ], },),
+              checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('check test:unit: left no answer in the checks\' log, so this gate is not green',);
+            expect(answers.lines,).toContain('check test:unit: left no answer in the checks\' log, so this gate is not green',);
+            expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
         it({
-          name: 'ends one when the gate\'s own program was red, whatever the three checks answered',
+          name: 'prints one line per check in the order the script starts them, whatever order the marks arrived in',
           fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 1,
-              gateLog: finishedGateLogOf({ gateStatus: 1, },),
-              checksLog: GREEN_CHECKS_LOG,
+            const answers = checksAnswerLinesOf({
+              // The three run beside each other, so their marks reach the log in the machine's order and not the script's.
+              checksText: [
+                stamped({
+                  line: 'CHECKS-END: lint:oxlint 0',
+                  secondsAfterTheFirst: 5,
+                }),
+                stamped({
+                  line: 'CHECKS-END: test:unit 2',
+                  secondsAfterTheFirst: 6,
+                }),
+                stamped({
+                  line: 'CHECKS-END: lint:types 0',
+                  secondsAfterTheFirst: 7,
+                }),
+                '',
+              ].join('\n',),
+              checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('gate status: 1',);
-          },
-        },),
-        it({
-          name: 'ends one when the machine\'s log states no count of the four controls, whatever else passed',
-          fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 0,
-              gateLog: stamped({
-                line: 'GATE-END=0',
-                secondsAfterTheFirst: 4,
-              },),
-              checksLog: GREEN_CHECKS_LOG,
-            },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('pid-namespace controls: not shown by this run',);
+            expect(answers.lines,).toEqual([
+              'check test:unit: exit 2, so this gate is not green',
+              'check lint:types: exit 0',
+              'check lint:oxlint: exit 0',
+            ],);
           },
         },),
       ],
     },),
+
+    //endregion What each check answered
+
+    //region One whole gate's status
+
+    describe({
+      name: 'one whole gate\'s status',
+      children: [
+        it({
+          name: 'is zero only when the run, the four controls and the three checks all passed',
+          fn: async () => {
+            expect(gateVerdictOf({
+              gateRunStatus: 0,
+              controlsRan: true,
+              checksPassed: true,
+            },),).toBe(0,);
+            expect(gateVerdictOf({
+              gateRunStatus: 1,
+              controlsRan: true,
+              checksPassed: true,
+            },),).toBe(1,);
+            expect(gateVerdictOf({
+              gateRunStatus: 0,
+              controlsRan: false,
+              checksPassed: true,
+            },),).toBe(1,);
+            expect(gateVerdictOf({
+              gateRunStatus: 0,
+              controlsRan: true,
+              checksPassed: false,
+            },),).toBe(1,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion One whole gate's status
+
+    //region The status line
+
     describe({
       name: 'the status line a whole gate prints',
-      concurrency: 1,
       children: [
         it({
           name: 'reads the status out of the end mark the machine stamped after its program answered',
           fn: async () => {
-            const call = await aGreenGateCall();
-            expect(call.stdout,).toContain('gate status: 0',);
-            // The end mark was read, so the wall time it bounds is printed as a length rather than as not shown.
-            expect(call.stdout,).not.toContain('gate wall time: not shown by this run',);
+            expect(gateStatusLineOf({
+              gateText: gateLogOf({
+                gateStatus: 1,
+                controlsRan: true,
+              },),
+              timelineText: `${String(FIRST_STAMP_SECONDS,)} gate-start\n`,
+            },),).toBe('gate status: 1',);
           },
         },),
         it({
           name: 'says from the log what ended the run when the log holds no end mark',
           fn: async () => {
-            const call = await aGateCallWith({
-              step: 'gate',
-              scriptStatus: 0,
-              gateLog: [
+            expect(gateStatusLineOf({
+              gateText: [
                 stamped({
                   line: CONTROLS_RAN_LINE,
                   secondsAfterTheFirst: 1,
@@ -529,66 +507,34 @@ await describe({
                 }),
                 '',
               ].join('\n',),
-              checksLog: GREEN_CHECKS_LOG,
-            },);
-            expect(call.stdout,).toContain('gate status: not shown by this run, whose log holds no end mark: its last line is \'stage clippy: 62 s, status 0\', and the last step the machine marked is \'gate-status\'',);
+              timelineText: `${String(FIRST_STAMP_SECONDS,)} gate-start\n${String(FIRST_STAMP_SECONDS + 3,)} gate-status\n`,
+            },),).toBe('gate status: not shown by this run, whose log holds no end mark: its last line is \'stage clippy: 62 s, status 0\', and the last step the machine marked is \'gate-status\'',);
+          },
+        },),
+        it({
+          name: 'names the last line alone when the timeline shows no step either',
+          fn: async () => {
+            expect(gateStatusLineOf({
+              gateText: stamped({
+                line: 'a line the machine wrote last',
+                secondsAfterTheFirst: 2,
+              },),
+              timelineText: '',
+            },),).toBe('gate status: not shown by this run, whose log holds no end mark: its last line is \'a line the machine wrote last\'',);
+          },
+        },),
+        it({
+          name: 'says only that this run shows no status when it holds no log at all',
+          fn: async () => {
+            expect(gateStatusLineOf({
+              gateText: '',
+              timelineText: '',
+            },),).toBe('gate status: not shown by this run',);
           },
         },),
       ],
     },),
-    describe({
-      name: 'a checks call, which starts no gate',
-      concurrency: 1,
-      children: [
-        it({
-          name: 'names the one red check and ends one, as its script\'s own read-back did',
-          fn: async () => {
-            const call = await aGateCallWith({
-              step: 'checks',
-              scriptStatus: 1,
-              gateLog: '',
-              checksLog: checksLogOf({ statuses: [
-                1,
-                0,
-                0,
-              ], },),
-            },);
-            expect(call.stdout,).toContain('check test:unit: exit 1, so this gate is not green',);
-            expect(call.status,).toBe(1,);
-          },
-        },),
-        it({
-          name: 'ends one when its script said zero and a mark this call read is not zero',
-          fn: async () => {
-            const call = await aGateCallWith({
-              step: 'checks',
-              scriptStatus: 0,
-              gateLog: '',
-              checksLog: checksLogOf({ statuses: [
-                0,
-                1,
-                0,
-              ], },),
-            },);
-            expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('check lint:types: exit 1, so this gate is not green',);
-          },
-        },),
-        it({
-          name: 'ends zero only when every check answered zero and its script answered zero',
-          fn: async () => {
-            const call = await aGateCallWith({
-              step: 'checks',
-              scriptStatus: 0,
-              gateLog: '',
-              checksLog: GREEN_CHECKS_LOG,
-            },);
-            expect(call.status,).toBe(0,);
-            // A call that ran no gate reads no gate log, so its report says so rather than claiming a status.
-            expect(call.stdout,).toContain('gate status: not shown by this run',);
-          },
-        },),
-      ],
-    },),
+
+    //endregion The status line
   ],
 },);

@@ -37,6 +37,10 @@ import {
   RentedMachineError,
 } from './native-rented-machine-error.ts';
 import {
+  callTokenOf,
+  gateStreamLogOf,
+} from './native-rented-machine-log-names.ts';
+import {
   rentedMachinePins,
 } from './native-rented-machine-pins.ts';
 import {
@@ -80,10 +84,6 @@ export const GATE_ACTION_TIMEOUT_MS = 8_400_000;
  */
 export const CHECKS_ACTION_TIMEOUT_MS = 3_600_000;
 
-/**
- The log the shared follower reads, which the detached launcher writes from the script's own output.
- */
-const GATE_STREAM_LOG = 'rented-gate-stream.log';
 
 
 /**
@@ -151,21 +151,25 @@ export async function prepareTheGate({
 
  @param backend - the backend this call drives, which every `mvm` and the recipe are given
 
+ @param callToken - the word this call alone has, which its log's name carries
+
  @returns the gate's own status, which is zero only when its suite and Clippy passed
 
  @example
  ```ts
- const status = await runTheGate({ chosen, checksDeadlineSeconds: 900, backend });
+ const status = await runTheGate({ chosen, checksDeadlineSeconds: 900, backend, callToken: '9f2c' });
  ```
  */
 export async function runTheGate({
   chosen,
   checksDeadlineSeconds,
   backend,
+  callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
+  readonly callToken?: string;
 },): Promise<number> {
   // The gate's steps read the vendored sources out of the machine's own Cargo cache, and they run offline, so the
   // machine's cache is filled once by the script's first step rather than by any step of the gate.
@@ -176,7 +180,7 @@ export async function runTheGate({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
     },),
-    log: GATE_STREAM_LOG,
+    log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: GATE_ACTION_TIMEOUT_MS,
   },);
 }
@@ -193,21 +197,25 @@ export async function runTheGate({
 
  @param backend - the backend this call drives, which every `mvm` and the recipe are given
 
+ @param callToken - the word this call alone has, which its log's name carries
+
  @returns the checks' own status, which is zero only when all three passed
 
  @example
  ```ts
- const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900, backend });
+ const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900, backend, callToken: '9f2c' });
  ```
  */
 export async function runTheChecks({
   chosen,
   checksDeadlineSeconds,
   backend,
+  callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
+  readonly callToken?: string;
 },): Promise<number> {
   return await runInTheMachine({
     chosen,
@@ -216,7 +224,7 @@ export async function runTheChecks({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
     },),
-    log: GATE_STREAM_LOG,
+    log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
   },);
 }
