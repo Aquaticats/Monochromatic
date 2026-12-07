@@ -57,15 +57,13 @@ use super::mount_namespace_child::{
     ActReport,
     run_in,
 };
-use super::namespace_owner::{
-    OUR_MOUNT_NAMESPACE,
-    open_a_namespace,
-};
+use super::namespace_owner::open_a_namespace;
 use super::receiver_closure::{
     MountRow,
     NamespaceTable,
 };
 use super::the_live_process_table::TheLiveProcessTable;
+use super::the_namespace_listing::OUR_MOUNT_NAMESPACE;
 use super::the_mount_table_the_act_reads::{
     row_of,
     rows_of,
@@ -280,6 +278,35 @@ fn the_table_and_the_row(slot: &Path) -> ActReport {
 }
 
 /// What:
+///  The release's read of one holder namespace's table,
+///  which is one forked child per namespace and no value of its own.
+/// Why:
+///  A release asks it once per namespace and a static keeps the value the
+///  preflight borrows alive for the request's whole turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inside = new TheChildThatEntersAHolderNamespace();   // one for the process
+/// ```
+static THE_CHILD_THAT_ENTERS_A_HOLDER_NAMESPACE: TheChildThatEntersAHolderNamespace =
+    TheChildThatEntersAHolderNamespace;
+
+/// What:
+///  The release's read of one holder namespace's tasks under `/proc`.
+/// Why:
+///  The tree a task's record is read under is the kernel's own on a release,
+///  and a static keeps the value the preflight borrows alive for the request's
+///  whole turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespaces = new TheLiveProcessTable('/proc');   // one for the process
+/// ```
+static THE_LIVE_PROCESS_TABLE: TheLiveProcessTable<'static> = TheLiveProcessTable {
+    records_root: Path::new(PROC_ROOT),
+};
+
+/// What:
 ///  The forced arm's own preflight:
 ///  where the kernel's records are read,
 ///  where the scan's text is published,
@@ -328,10 +355,8 @@ impl ThePreflightTheForcedArmMakes<'static> {
         return ThePreflightTheForcedArmMakes {
             proc_root: Path::new(PROC_ROOT),
             scan_file: ScanFile::live(),
-            inside: &TheChildThatEntersAHolderNamespace,
-            namespaces: &TheLiveProcessTable {
-                records_root: Path::new(PROC_ROOT),
-            },
+            inside: &THE_CHILD_THAT_ENTERS_A_HOLDER_NAMESPACE,
+            namespaces: &THE_LIVE_PROCESS_TABLE,
         };
     }
 }
@@ -386,7 +411,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
             return Err(refused(
                 ForcedRefusal::Blind {
                     reads: vec![format!(
-                        "the holder scan's own text could not be published beside the receipt: {error}"
+                        "the holder scan's own text could not be published beside the receipt: {error:?}"
                     )],
                 },
                 at.slot_path,

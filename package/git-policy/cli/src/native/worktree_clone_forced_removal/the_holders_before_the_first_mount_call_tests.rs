@@ -110,6 +110,9 @@ fn proc_with_one_holder(root: &Path) -> PathBuf {
         Some(A_NAMESPACE),
         Some(mount_line(77, SLOT).as_str()),
     );
+    // The kernel's own record of that task, which the weighing reads before it names the kind.
+    std::fs::write(proc.join("4242/stat"), stat_line("worker"))
+        .expect("the fixture process record is written");
     return proc;
 }
 
