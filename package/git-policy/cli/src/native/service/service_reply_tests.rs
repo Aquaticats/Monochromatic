@@ -331,17 +331,26 @@ fn a_note_that_outlives_its_beat_keeps_the_beats_and_is_written_when_it_answers(
                 "the beats keep their pace while the note's read is out"
             );
         }
+        // What: when this control stops waiting for the words: twenty beats after the wait began.
+        // Why:  a bound on each read alone would never end while the beats keep coming, and a writer that dropped the
+        //       words would hang this control instead of failing it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const due = now() + QUICK_BEAT * 20;
+        // ```
+        let due: Instant = Instant::now() + QUICK_BEAT.saturating_mul(20);
         // What: the beats that come while the read is still out, and then its words.
         // Why:  the read is out for eight beats, so the words stand behind more beats than the three read above, and
         //       every one of them is passed over before the words are judged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let answered = HEARTBEAT; while (answered === HEARTBEAT) answered = await withTimeout(QUICK_BEAT * 20, next(client));
+        // let answered = HEARTBEAT; while (answered === HEARTBEAT) answered = await withTimeoutAt(due, next(client));
         // ```
         let mut answered: ServiceMessage = ServiceMessage::Heartbeat;
         while answered == ServiceMessage::Heartbeat {
-            answered = tokio::time::timeout(QUICK_BEAT.saturating_mul(20), next(&mut client))
+            answered = tokio::time::timeout_at(due, next(&mut client))
                 .await
                 .expect("the words come when the note's read answers");
         }
