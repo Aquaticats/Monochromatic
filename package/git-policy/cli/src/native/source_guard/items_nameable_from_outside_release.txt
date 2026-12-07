@@ -1529,6 +1529,7 @@ commit::commit_index_copying fn write_index_for_reset
 commit::commit_index_listings fn list_changed_index_paths
 commit::commit_index_listings fn list_unmerged_index_paths
 commit::commit_index_listings fn write_private_tree
+commit::commit_index_named_worktree_entries struct StagedNamedFiles
 commit::commit_index_retry fn initialize_retry_index
 commit::commit_index_selection field IndexSelection::base_revision
 commit::commit_index_selection field IndexSelection::mode

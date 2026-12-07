@@ -43,7 +43,13 @@ use crate::commit_index::{
     the_private_index_or_refuse,
     write_private_tree,
 };
+use crate::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::commit_index_staging::{
+    elements_at,
+    stage_the_named_files,
+};
 use crate::commit_prepare_part_durations::PreparePartClock;
+use crate::commit_selection_staging::add_selected_paths;
 use crate::commit_transaction::{
     CommitInvocation,
     TransactionResult,
@@ -82,6 +88,7 @@ pub use crate::service_prepare_ready_shapes::{
 use crate::service_prepare_selection_refusals::staged_deletion_ending;
 use crate::service_prepare_the_commit_index::{
     IndexBuilt,
+    staging_ending,
     the_commit_index,
 };
 use crate::service_prepare_the_policies::the_policies;
@@ -103,6 +110,7 @@ use crate::transaction_journal::{
     Conclusion,
 };
 use crate::transaction_phase::Phase;
+use std::ffi::OsString;
 use std::path::Path;
 
 /// What the preparation reads that does not change between two preparations of one command.
@@ -224,6 +232,26 @@ pub fn prepare<F: RepositoryFacts>(
     let unmerged_files: Vec<Vec<u8>> =
         list_unmerged_index_paths(context, cwd, setup.indexes.commit_index.as_path())?;
     stage_the_unmerged_files(context, cwd, &setup.indexes, unmerged_files.as_slice())?;
+    // What: the selected worktree files this preparation writes into the private index in process, which makes each
+    //  one of them a candidate before any `git add` stages anything.
+    // Why:  a policy reads a candidate only as an entry of the private index against the recorded base, so without
+    //  this a commit that names its files knew no correction until `git add` had staged every one of them,
+    //  and each corrected file was read and hashed twice inside one commit (`SPEC.md`, "Explicit-path commit").
+    //  A retry rebuilds the index from the change it captured and stages nothing from the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staged = retry ? StagedNamedFiles.none() : await stageTheNamedFiles({...});
+    // ```
+    part.next("namedWorktree");
+    let staged: StagedNamedFiles = if retry.is_none() {
+        match stage_the_named_files(context, cwd, &setup, &index_selection) {
+            Ok(staged) => staged,
+            Err(stop) => return staging_ending(stop).map(Prepared::Ended),
+        }
+    } else {
+        StagedNamedFiles::none()
+    };
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;
@@ -265,6 +293,7 @@ pub fn prepare<F: RepositoryFacts>(
         request,
         &setup,
         candidate_paths.as_slice(),
+        &staged,
     )?;
     let code: i32 = pass_exit_code(pass.events.as_slice(), pass.end);
     if code != 0 {
@@ -274,6 +303,58 @@ pub fn prepare<F: RepositoryFacts>(
             landed_oid: None,
             uses_lfs: false,
         }));
+    }
+    // What: the second seam of the selection's staging: the named paths the pass left alone, staged by the same start
+    //  and with the same words as before.
+    // Why:  a path the pass corrects was staged in process and then written over by the pass's own two starts, so
+    //  `git add` stages it for nothing and reads it a second time; every other named path needs Git, because a path
+    //  nothing staged may be one an ignore rule covers, a path the worktree no longer holds is staged as its deletion,
+    //  and a link, an executable file or a submodule is a mode Git decides.
+    //  An empty list stages nothing and starts nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!staged.isEmpty) await addSelectedPaths({...indexSelection, pathspecs: untaken(indexSelection, staged)});
+    // ```
+    part.next("selectionStaged");
+    if staged.is_taken() {
+        // What: the elements this preparation staged in process which the pass left alone.
+        // Why:  their entry names the bytes this process read, and only `git add` can write that blob and record the
+        //  file's stat data, so a path the pass did not correct is staged by the start that staged it before.
+        //  A path the pass corrected was overwritten by the pass's own two starts, and naming it to `git add` would
+        //  read and hash it a second time for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const left = staged.taken.filter((at) => !changedPaths.includes(staged.spelled[at]));
+        // ```
+        let mut left: Vec<usize> = Vec::with_capacity(staged.taken.len());
+        for at in &staged.taken {
+            let Some(path) = staged.spelled.get(*at) else {
+                continue;
+            };
+            if changed_paths
+                .iter()
+                .any(|corrected| return corrected == path)
+            {
+                continue;
+            }
+            left.push(*at);
+        }
+        let rest: Vec<OsString> = elements_at(&index_selection, left.as_slice());
+        let remainder: IndexSelection<'_> = IndexSelection {
+            pathspecs: rest.as_slice(),
+            ..index_selection
+        };
+        if let Err(stop) = add_selected_paths(
+            context,
+            cwd,
+            setup.capture.layout.repository_root.as_path(),
+            &setup.indexes,
+            &remainder,
+        ) {
+            return staging_ending(stop).map(Prepared::Ended);
+        }
     }
     part.next("worktreeRecords");
     let repository_root: &Path = setup.capture.layout.repository_root.as_path();

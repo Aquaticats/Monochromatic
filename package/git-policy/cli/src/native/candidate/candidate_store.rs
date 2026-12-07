@@ -463,6 +463,31 @@ impl CandidateStore {
     }
 
     /// What:
+    ///  Remember bytes this process holds as the contents of an object name,
+    ///  so the policies read them without asking Git.
+    /// Why:
+    ///  A commit that reads its named worktree files in process holds each one's bytes and the object name they hash
+    ///  to, and the object itself is not in the store until something writes it;
+    ///  a candidate whose bytes are remembered costs no `git cat-file` turn.
+    ///  A reader that cannot start is not an error here:
+    ///  the read that needs it fails with its own words, and nothing is answered wrongly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// remember(object: ObjectId, bytes: Uint8Array): void { this.reader()?.blobs.set(object, bytes); }
+    /// ```
+    pub(crate) fn remember(
+        &mut self,
+        object: ObjectId,
+        bytes: Rc<[u8]>,
+    ) {
+        let Ok(reader) = self.reader() else {
+            return;
+        };
+        reader.blobs.insert(object, bytes);
+    }
+
+    /// What:
     ///  Read these candidates' objects ahead of the calls that ask for their bytes,
     ///  in one run of request lines per window,
     ///  so each call that follows costs a lookup and no turn of the object reader.
