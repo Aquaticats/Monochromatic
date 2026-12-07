@@ -1,7 +1,8 @@
 //! What:
 //! `mpm-shadow service-install`:
 //! writes the two user unit files that start one store's cleanup pass when an install leaves the marker there,
-//! removes the pair an earlier release wrote at names carrying no store word,
+//! removes what an earlier release wrote at names carrying no store word,
+//! leaves anything else standing at those names where it is,
 //! and,
 //! unless asked not to,
 //! asks the user manager to enable and start the path unit.
@@ -37,19 +38,13 @@
 /// the parsed command line this verb reads its two options from.
 use clap::ArgMatches;
 /// Imports `fs` from `std`,
-/// the file-system module the two unit files are written and an earlier release's pair is removed through.
+/// the file-system module the two unit files are written through.
 use std::fs;
-/// Imports `ErrorKind` from `std::io`,
-/// the closed set of the system's own reasons a call failed,
-/// whose sibling `std::io::Error` carries one of them beside the system's words.
-use std::io::ErrorKind;
-/// Imports the two path types:
-/// `PathBuf` is an owned path a unit's file name is appended to,
-/// and `Path` is the borrowed shape a removal takes.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Imports `PathBuf` from `std::path`,
+/// an owned path a unit's file name is appended to;
+/// its borrowed sibling `Path` is the shape the retirement's module takes,
+/// because the verb itself builds and keeps every path it holds.
+use std::path::PathBuf;
 
 /// Imports `ToolchainError` from `super::super::error`,
 /// the failure this verb refuses with.
@@ -70,23 +65,29 @@ use super::super::scope::{
     Scope,
     user_unit_directory,
 };
+/// Imports the builder that spells a command with the scope of the run that prints it.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the two unit texts and their names,
 /// the farm link the service's `ExecStart=` names,
 /// and the marker the path unit watches.
 use super::super::the_marker_an_install_leaves::marker_file;
 /// Imports what this module uses from `super::super::the_units_that_start_the_pass`:
 /// the two names this store's pair carries,
-/// the two names an earlier release wrote,
-/// the two texts,
+/// the two texts of this store's pair,
 /// and the farm link the service's `ExecStart=` names.
 use super::super::the_units_that_start_the_pass::{
-    THE_EARLIER_PATH_UNIT_NAME,
-    THE_EARLIER_SERVICE_UNIT_NAME,
     exposure_link,
     path_unit_name,
     path_unit_text,
     service_unit_name,
     service_unit_text,
+};
+/// Imports the retirement of what an earlier release wrote at names carrying no store word:
+/// the function that judges and removes those names,
+/// and the function that builds the lines the install prints about them.
+use super::the_retirement_of_an_earlier_pair::{
+    retire_the_earlier_pair,
+    the_lines_of_a_retirement,
 };
 /// Imports the one error printer every verb answers with.
 use super::what_every_verb_prints::report;
@@ -114,6 +115,17 @@ pub(super) fn service_install_verb(
     env: &EnvMap,
 ) -> i32 {
     let program: PathBuf = exposure_link(scope);
+    // What: the command that puts the farm's link where this scope's unit expects it:
+    //  `mpm-shadow install -g` for the machine-wide store and `mpm-shadow install` for a checkout's.
+    // Why: the machine-wide store's link is made by the machine-wide install and by no other, so a sentence that
+    //  named the checkout's command sent a person back into the same refusal, or out of every checkout with exit 2
+    //  (the second-pass read of `0.2.7-alpha.39`, M1); `the_command` is the one builder that spells the scope word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theInstall = theCommand(scope.kind, 'install', '')
+    // ```
+    let the_install: String = the_command(scope.kind, "install", "");
     // What: `program.is_file()` asks the file system whether the farm link resolves to a file now.
     // Why: a unit whose `ExecStart=` names nothing fails on every trigger, and the person who enabled it would learn
     //  of it from the journal alone; the refusal names the path and the command that puts it there.
@@ -124,8 +136,8 @@ pub(super) fn service_install_verb(
     // ```
     if !program.is_file() {
         return report(&ToolchainError::failure(format!(
-            "{} is not there, so the unit would run nothing; run `mpm-shadow install` first, which links the \
-             installed program into this scope's exposure folder",
+            "{} is not there, so the unit would run nothing; run `{the_install}` first, which links the installed \
+             program into this scope's exposure folder",
             shown_in_a_sentence(&program)
         )));
     }
@@ -187,26 +199,24 @@ pub(super) fn service_install_verb(
             shown_in_a_sentence(file)
         ));
     }
-    // What: the files an earlier release left for one store at names carrying no store word, removed after this
-    //  store's own pair stands on disk.
-    // Why: the pair is written first, so an install whose removal fails leaves two pairs rather than none,
-    //  and the owner's answer of 2026-12-07 makes this command the one that retires the earlier names.
+    // What: what an earlier release left for one store at names carrying no store word,
+    //  judged after this store's own pair stands on disk.
+    // Why: the pair is written first,
+    //  so an install whose removal fails still leaves this store's own pair on disk and enables nothing;
+    //  and a file a person edited at one of those names is the person's,
+    //  so the retirement never removes it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const retired: string[] = retireTheEarlierPair(unitDirectory)
-    // for (const file of retired) reportLine(`removed ${file}, ...`)
+    // const retirement = retireTheEarlierPair(unitDirectory)
+    // for (const line of theLinesOfARetirement(retirement, scope)) reportLine(line)
     // ```
-    let retired: Vec<PathBuf> = match retire_the_earlier_pair(&unit_directory) {
-        Ok(removed) => removed,
+    let lines: Vec<String> = match retire_the_earlier_pair(&unit_directory) {
+        Ok(retirement) => the_lines_of_a_retirement(&retirement, scope),
         Err(error) => return report(&error),
     };
-    for file in &retired {
-        crate::notices::report_line(&format!(
-            "toolchain service-install: removed {}, left by an earlier release's pair, whose two names carried no \
-             store word",
-            shown_in_a_sentence(file)
-        ));
+    for line in &lines {
+        crate::notices::report_line(line);
     }
     if matches.get_flag("no-enable") {
         crate::notices::report_line(&format!(
@@ -242,118 +252,6 @@ pub(super) fn service_install_verb(
         shown_in_a_sentence(&marker)
     ));
     return 0;
-}
-
-/// What:
-/// `fn retire_the_earlier_pair(unit_directory: &Path) -> Result<Vec<PathBuf>, ToolchainError>` removes what an
-/// earlier release of this tool left for one store at names carrying no store word:
-/// the enable link a manager made for its path unit,
-/// and the path and service files themselves.
-/// It answers the paths it removed,
-/// in the order it removed them.
-/// Why:
-/// The owner's answer of 2026-12-07 gives each store a pair whose name carries its store,
-/// so an account that ran an earlier release holds the earlier pair beside the new one until it goes,
-/// and nothing else of this tool ever names those two files again.
-/// The enable link goes first:
-/// a manager that reloads between the two removals then finds no unit to enable rather than a link to a file that is
-/// gone.
-/// `Vec<PathBuf>` is an owning list of owned paths,
-/// its borrowed sibling `&[PathBuf]` needing a lifetime this caller does not have,
-/// because the paths are built here and read once the folder was read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function retireTheEarlierPair(unitDirectory: string): string[] {
-///   const files = [join(unitDirectory, 'default.target.wants', THE_EARLIER_PATH_UNIT_NAME), join(unitDirectory, THE_EARLIER_PATH_UNIT_NAME), join(unitDirectory, THE_EARLIER_SERVICE_UNIT_NAME)]
-///   return files.flatMap((file) => { try { unlinkSync(file); return [file] } catch (error) { if (error.code === 'ENOENT') return []; throw error } })
-/// }
-/// ```
-fn retire_the_earlier_pair(unit_directory: &Path) -> Result<Vec<PathBuf>, ToolchainError> {
-    // What: the enable link a manager made for the earlier path unit, then the two files of the earlier pair.
-    // Why: `enable` links a unit into the wants folder of the target its `[Install]` section names,
-    //  and `WantedBy=default.target` is the one target either release's path unit names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const files = [enabledLink, earlierPathUnit, earlierServiceUnit]
-    // ```
-    let files: [PathBuf; 3] = [
-        unit_directory
-            .join("default.target.wants")
-            .join(THE_EARLIER_PATH_UNIT_NAME),
-        unit_directory.join(THE_EARLIER_PATH_UNIT_NAME),
-        unit_directory.join(THE_EARLIER_SERVICE_UNIT_NAME),
-    ];
-    // What: the paths this call removed, in the order it removed them.
-    // Why: the caller says one line about each, and a removal it found nothing at is no line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const removed: string[] = []
-    // ```
-    let mut removed: Vec<PathBuf> = Vec::new();
-    for file in files {
-        // What: `fs::remove_file(...)` asks the kernel to unlink the name and answers a `Result`.
-        // Why: one call is the whole of the removal, and its failure is the sentence below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const outcome = unlinkSync(file)
-        // ```
-        let outcome = fs::remove_file(&file);
-        // What: what the removal answered, read in three arms: it went, it was not there, or it could not go.
-        // Why: an account that never ran an earlier release has nothing at these names, which is no failure,
-        //  while a name that could not be removed leaves a pair beside the store's own and is the sentence below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (outcome.ok) removed.push(file)
-        // else if (outcome.code === 'ENOENT') continue
-        // else throw new Error(`cannot remove ${file}: ${outcome.message}`)
-        // ```
-        match outcome {
-            // What: the name went, so the caller says one line about it.
-            // Why: a person reads which files of an earlier release this install retired.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case 'removed': removed.push(file)
-            // ```
-            Ok(()) => removed.push(file),
-            // What: the name was not there, which is the state of an account that ran no earlier release.
-            // Why: nothing to remove is nothing to say, and not a failure.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case 'ENOENT': continue
-            // ```
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            // What: the name is there and could not be removed, so the whole install refuses and ends 1.
-            // Why: a person learns which path stayed and the kernel's own words for it, and the pair this install
-            //  wrote stays for the store it named.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // default: throw new Error(`cannot remove ${file}, so this install leaves an earlier release's pair beside the store's own: ${error}`)
-            // ```
-            Err(error) => {
-                return Err(ToolchainError::failure(format!(
-                    "cannot remove {}, so this install leaves an earlier release's pair beside the store's own: \
-                     {error}",
-                    shown_in_a_sentence(&file)
-                )));
-            }
-        }
-    }
-    // What: the list of paths this call removed, which is the install's report of the retirement.
-    // Why: the caller prints one line per path rather than this function printing its own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return removed
-    // ```
-    return Ok(removed);
 }
 
 /// What:

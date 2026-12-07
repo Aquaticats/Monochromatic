@@ -221,22 +221,54 @@ pub fn path_unit_text(marker: &Path) -> Result<String, ToolchainError> {
     // const written = asASingleValue(marker)
     // ```
     let written: String = as_a_single_value(marker)?;
-    return Ok(format!(
+    // What: the whole text, built from the value as this setting spells it.
+    // Why: one function builds the text from that value, so the reader that tells an earlier release's file from a
+    //  person's compares against this writer's own lines rather than a second copy of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return pathUnitTextFromItsSetting(written)
+    // ```
+    return Ok(path_unit_text_from_its_setting(&written));
+}
+
+/// What:
+/// `pub fn path_unit_text_from_its_setting(written_marker: &str) -> String` builds the path unit's whole text from the
+/// `PathExists=` value as a file spells it.
+/// Why:
+/// The writer here and the reader of an earlier release's file need one text and not two,
+/// and the value is taken already written so that a text an older release made with a different escaping reads back
+/// byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathUnitTextFromItsSetting = (writtenMarker: string): string => `# A marker an install leaves in the store starts the cleanup pass of that store.\n# Written and enabled by \`mpm-shadow service-install\`; see \`mpm-shadow prune --toolchain\`.\n[Path]\nPathExists=${writtenMarker}\n\n[Install]\nWantedBy=default.target\n`
+/// ```
+pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
+    // What: `format!` fills the one value into the template's `PathExists=` line.
+    // Why: the lines around it are the ones systemd reads, and they stand in this one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return template.replace('<marker>', writtenMarker)
+    // ```
+    return format!(
         "# A marker an install leaves in the store starts the cleanup pass of that store.\n\
          # Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.\n\
          [Path]\n\
          PathExists={marker}\n\n\
          [Install]\n\
          WantedBy=default.target\n",
-        // What: the path as this setting's grammar reads it, from the module that owns that grammar.
+        // What: the path as this setting's grammar reads it, from the module that owns that grammar, or the value a
+        //  file already holds.
         // Why: systemd reads this file, so the path is written by its rules and not as it is printed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // PathExists=${written}
+        // PathExists=${writtenMarker}
         // ```
-        marker = written,
-    ));
+        marker = written_marker,
+    );
 }
 
 /// What:
@@ -267,18 +299,17 @@ pub fn service_unit_text(
 ) -> Result<String, ToolchainError> {
     // What: the two halves that differ by scope:
     //  the pass's own arguments,
-    //  and the folder a checkout's command starts in.
+    //  and the folder a checkout's command starts in, as `WorkingDirectory=` spells one.
     // Why: one text is built here for both scopes, so no second copy of the section can drift from this one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [command, directory] = scope.kind === 'repo' ? ['prune --toolchain', `WorkingDirectory=${scope.root}\n`] : ['prune --global --toolchain', '']
+    // const [arguments, writtenDirectory] = scope.kind === 'repo' ? ['prune --toolchain', asASingleValue(scope.root)] : ['prune --global --toolchain', undefined]
     // ```
-    let (arguments, working_directory): (&str, String) = match scope.kind {
+    let (arguments, written_working_directory): (&str, Option<String>) = match scope.kind {
         ScopeKind::Repo => (
             "prune --toolchain",
-            format!(
-                "WorkingDirectory={}\n",
+            Some(
                 // What: the checkout's own root as `WorkingDirectory=` reads one, or the refusal of a path no unit
                 //  file can carry.
                 // Why: the pass looks for the plan upward from where it starts, and this setting resolves `%`
@@ -286,12 +317,12 @@ pub fn service_unit_text(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // `WorkingDirectory=${asASingleValue(scope.root)}\n`
+                // asASingleValue(scope.root)
                 // ```
-                as_a_single_value(&scope.root)?
+                as_a_single_value(&scope.root)?,
             ),
         ),
-        ScopeKind::Global => ("prune --global --toolchain", String::new()),
+        ScopeKind::Global => ("prune --global --toolchain", None),
     };
     // What: the program's path as one word of a command line, or the refusal of a path no unit file can carry.
     // Why: `ExecStart=` splits its line into words and unquotes each, so a path with a space is written quoted and
@@ -302,20 +333,94 @@ pub fn service_unit_text(
     // const written = asACommandWord(program)
     // ```
     let written_program: String = as_a_command_word(program)?;
-    return Ok(format!(
+    // What: the `ExecStart=` line's value, which is the program's own word and the pass's arguments.
+    // Why: the reader of an earlier release's file compares against this text, so both ends of the line stand here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const commandLine = `${writtenProgram} ${arguments}`
+    // ```
+    let written_command_line: String = format!("{written_program} {arguments}");
+    // What: the whole text, built from the two values as this file spells them.
+    // Why: one function builds the text from those values, so nothing keeps a second copy of the lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return serviceUnitTextFromItsSettings(writtenDirectory, commandLine)
+    // ```
+    return Ok(service_unit_text_from_its_settings(
+        written_working_directory.as_deref(),
+        &written_command_line,
+    ));
+}
+
+/// What:
+/// `pub fn service_unit_text_from_its_settings(written_working_directory: Option<&str>, written_command_line: &str)
+/// -> String` builds the one-shot service's whole text from the two values as a file spells them,
+/// with no `WorkingDirectory=` line when the scope has no folder to start in.
+/// Why:
+/// The writer here and the reader of an earlier release's file need one text and not two,
+/// and both values are taken already written so that a text an older release made with a different escaping reads
+/// back byte for byte
+/// (`None` is the sibling of `Some(&str)` here,
+/// and it means the file carries no such line,
+/// which is the machine-wide pair's shape).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serviceUnitTextFromItsSettings = (writtenDirectory: string | undefined, commandLine: string): string => `# The cleanup pass of one store, started by the marker an install leaves in it.\n# Written and enabled by \`mpm-shadow service-install\`; one pass runs, prints to the journal, and ends.\n[Service]\nType=oneshot\n${writtenDirectory === undefined ? '' : `WorkingDirectory=${writtenDirectory}\n`}ExecStart=${commandLine}\n`
+/// ```
+pub fn service_unit_text_from_its_settings(
+    written_working_directory: Option<&str>,
+    written_command_line: &str,
+) -> String {
+    // What: the `WorkingDirectory=` line, or nothing when this scope's service carries none.
+    // Why: a machine-wide pass starts nowhere in particular, and a checkout's starts in its own root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = writtenDirectory === undefined ? '' : `WorkingDirectory=${writtenDirectory}\n`
+    // ```
+    let working_directory: String = match written_working_directory {
+        // What: the checkout's own folder, as a line of its own.
+        // Why: the line end belongs with the line, so the setting is one whole line or nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // `WorkingDirectory=${writtenDirectory}\n`
+        // ```
+        Some(value) => format!("WorkingDirectory={value}\n"),
+        // What: no line at all, which is the machine-wide pair's shape.
+        // Why: a service with no folder starts where the manager does, which is what that pass wants.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ''
+        // ```
+        None => String::new(),
+    };
+    // What: `format!` fills the two values into the template.
+    // Why: the lines around them are the ones systemd reads, and they stand in this one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return template.replace('<directory>', directory).replace('<command>', commandLine)
+    // ```
+    return format!(
         "# The cleanup pass of one store, started by the marker an install leaves in it.\n\
          # Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.\n\
          [Service]\n\
          Type=oneshot\n\
          {working_directory}\
-         ExecStart={program} {arguments}\n",
-        // What: the program's path as the command line reads one word, from the module that owns that grammar.
+         ExecStart={command_line}\n",
+        // What: the program's path as the command line reads one word, from the module that owns that grammar, or the
+        //  word a file already holds.
         // Why: systemd reads this file and starts that path, so it is written by the command line's own rules.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // ExecStart=${writtenProgram} ${arguments}
+        // ExecStart=${commandLine}
         // ```
-        program = written_program,
-    ));
+        command_line = written_command_line,
+    );
 }
