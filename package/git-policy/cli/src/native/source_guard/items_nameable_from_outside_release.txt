@@ -11940,9 +11940,9 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::the_write_that_failed
 #   54b284467e is the second-pass read of 0.6.1-alpha.67, which found a plan write hiding the stop it interrupted
 #   publishes one refused write: the file it was for and the words it refused with
-worktree_clone_removal_proof_and_plan::removal_head_destroy struct ThePlanWriteThatFailed
-worktree_clone_removal_proof_and_plan::removal_head_destroy field ThePlanWriteThatFailed::path
-worktree_clone_removal_proof_and_plan::removal_head_destroy field ThePlanWriteThatFailed::said
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head struct ThePlanWriteThatFailed
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head field ThePlanWriteThatFailed::path
+worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head field ThePlanWriteThatFailed::said
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::settled
 worktree_clone_removal_proof_and_plan::removal_head_destroy fn destroy_the_head
 worktree_clone_removal_proof_and_plan::the_clones_absence fn the_clone_absence
