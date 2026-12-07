@@ -1725,7 +1725,8 @@ and the night deck.gl ships a stable release that accepts luma.gl 10 the family 
 A conflict that names no package the lock records a catalog version for is not held:
 the group fails,
 puts its install back to the lock it restored
-(since the merge `089fe62f6c` of 2026-12-07, issue 6748),
+(since the merge `089fe62f6c` of 2026-12-07,
+issue 6748),
 and says what it could not trace.
 
 The controls are `package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`:
