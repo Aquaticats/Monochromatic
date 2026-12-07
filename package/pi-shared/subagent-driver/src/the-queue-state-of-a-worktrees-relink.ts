@@ -29,8 +29,9 @@ import type { GitRunner, } from './worktree-of-a-run.ts';
 //region Constants
 
 /**
- The folder under the common Git directory that holds the queue's state folders, which is the wrapper's own name for it
- (`package/git-policy/cli/src/native/landing/work_item_record.rs`, `WORK_DIRECTORY`).
+ The folder under the common Git directory that holds the queue's state folders, which the wrapper's README names as
+ `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`
+ (`package/git-policy/cli/README.md`, "What the hand-over costs you").
  */
 export const QUEUE_WORK_DIRECTORY: string = 'monochromatic-git-policy-cli/work';
 
