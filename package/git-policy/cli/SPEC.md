@@ -15582,9 +15582,13 @@ now inside these bounds:
   the beat is written at its own instant whatever that read is doing,
   and the first interval keeps the order and the sentences a person already read:
   its beat is written before the note's words,
-  and the words that say this commit is inside a write wait for the next interval's ask
+  and the ask that opens it asks only for the words of a write that has already gone past the board's
+  threshold,
+  so the words that say this commit is inside a write are asked at the first beat
   (`service_reply.rs`,
-  `write_the_interval`),
+  `write_the_interval`;
+  `service_server_connection_handling_the_note_of_a_stuck_landing.rs`,
+  `StuckNotice`),
   because that note is a read of the journal through the blocking pool,
   and a round of the after-commit work holds that pool while it removes a trash:
   a beat written after its note waited 27 to 32 s in the record of 2026-11-10

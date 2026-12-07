@@ -153,12 +153,25 @@ because the first interval of a wait is not yet a wait that has mattered:
   which has no beat behind it,
   the words a read answers with before its beat wait for it,
   so the first line after a request is still its beat;
-- the words that say this commit is inside a write are not written in that first interval at all,
+- the first ask asks only for the words of a write that has already gone past the board's threshold,
+  not for the words that say this commit is inside a write
+  (`StuckNotice`,
+  `asked`).
+  It comes before the landing has had a beat to show which write the person waits on,
   and the next interval's ask stands at the first beat,
   where that notice was always asked.
   So a write that begins and ends inside the first interval is never announced,
   and a write that is still running is named by the words its own read then gives,
   once per write a landing goes through and never twice.
+
+That first ask is cheap on purpose:
+it reads the board's step file once,
+where a whole note reads the journal's records three or four times.
+The pool this read waits in is one thread wide in a capped run,
+and a first ask that read everything made the notice asked at the first beat wait behind it:
+`landing::service_land::hung_write_tests::a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered`
+was red 9 of 22 capped threaded runs with the whole note asked at the connect,
+and 0 of 12 with the step file alone.
 
 A message the landing queued is still written before any notice that stands after it in the queue,
 and the read is asked once per interval and held until it answers,

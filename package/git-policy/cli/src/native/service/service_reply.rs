@@ -264,8 +264,9 @@ impl NoteSource for NothingToSay {
 ///  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 ///   The first interval is not yet a wait that has mattered:
 /// its beat is written before the note's words,
-///  and the words that say this commit is inside a write wait for the next interval's ask,
-///  which stands at the first beat where that notice was always asked.
+///  and the ask that opens it asks only for the words of a write that has already gone past the board's threshold,
+///  so the words that say this commit is inside a write are asked at the first beat,
+///  as they always were.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,12 +348,14 @@ enum WhatTheWaitMet {
 ///   The beat is written before the note's words,
 /// as it always was:
 /// the first interval has no beat behind it,
-///  so the words a read answers with before that beat wait for it,
-///  and the words that say this commit is inside a write are not written in that interval at all,
-/// because its ask comes before the landing has had a beat to show which write the person waits on.
-/// The next interval's ask stands at the first beat,
-///  where that notice was asked before,
-/// so a write that begins and ends inside the first interval is never announced,
+///  so the words a read answers with before that beat wait for it.
+///   That first ask asks only for the words of a write that has already gone on past the board's threshold
+/// (`StuckNotice`),
+/// not for the words that say this commit is inside a write:
+/// it comes before the landing has had a beat to show which write the person waits on,
+///  and the next interval's ask stands at the first beat,
+///  where that notice was always asked.
+/// So a write that begins and ends inside the first interval is never announced,
 ///  and a write that is still running is named by the words its own read then gives.
 ///
 /// In TS you'd write (pseudocode):
@@ -447,17 +450,6 @@ async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
                 match words {
                     // The read found nothing to say.
                     None => {}
-                    // What: the words that say this commit is inside a write, from the first interval's ask.
-                    // Why:  that ask comes before the landing has had a beat to show which write the person waits
-                    //       on; the next interval's ask stands at the first beat, where this notice was asked before.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (words.isInsideWrite && first) continue;
-                    // ```
-                    Some(ServiceMessage::InsideWrite {
-                        ..
-                    }) if first_interval => {}
                     // What: the words of a read that answered before its interval's beat, held until that beat.
                     // Why:  the beat is written first, and the words follow it.
                     //

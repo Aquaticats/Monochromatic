@@ -57,6 +57,7 @@ pub(crate) fn stuck_notice(
         board,
         request,
         last: None,
+        asked: false,
     };
 }
 /// What:
@@ -98,6 +99,23 @@ pub(crate) struct StuckNotice {
     request: Option<String>,
     /// The key of the words said last.
     last: Option<String>,
+    /// What:
+    ///  whether this connection has been asked for a note yet.
+    /// Why:
+    ///   The first ask comes as the connection's wait opens,
+    ///  before the landing has had a beat to show which write this person waits on,
+    ///  so it asks only for the words of a write that has already gone on past the board's threshold:
+    ///  one read of the board's step file,
+    ///  and exactly the news a client queued behind another's write needs.
+    ///  Every later ask,
+    ///  at a beat,
+    ///  asks the whole question.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// asked: boolean; // whether this connection has been asked for a note yet
+    /// ```
+    asked: bool,
 }
 
 /// The note the board has for a connection and the key of the words said last after it,
@@ -109,6 +127,7 @@ fn note_from_the_board(
     board: &LandingBoard,
     request: Option<&str>,
     last: Option<String>,
+    only_a_write_that_does_not_end: bool,
 ) -> (Option<ServiceMessage>, Option<String>) {
     // What: The moment the pool thread this read runs on began it, and the moment it ended it.
     // Why:  The notice of a write that never ends reaches a waiting client only through this read,
@@ -131,9 +150,17 @@ fn note_from_the_board(
     }
     // A client whose own request is in the group being landed is told so when the write starts, because its commit may be on
     // the branch already; the key changes when the longer words of a minute's stuck write replace the first ones.
+    // What: the words that say this commit is inside a write, and nothing for the connection's first ask.
+    // Why:  that ask comes before the landing has had a beat to show which write the person waits on,
+    //       and the words of a write that has gone on for minutes are what a client queued behind it needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inside = onlyAWriteThatDoesNotEnd ? undefined : (request ? board.insideNotice(request) : undefined);
+    // ```
     let inside: Option<(String, String)> = match request {
-        Some(id) => board.inside_notice(id),
-        None => None,
+        Some(id) if !only_a_write_that_does_not_end => board.inside_notice(id),
+        _ => None,
     };
     if let Some((key, words)) = inside {
         if last.as_deref() == Some(key.as_str()) {
@@ -214,6 +241,15 @@ impl NoteSource for StuckNotice {
         // ```ts
         // const board = this.board, request = this.request, last = this.last;
         // ```
+        // What: whether this is the connection's first ask, which asks only for a write that does not end.
+        // Why:  that ask opens the wait, before the landing has had a beat to show which write the person waits on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = !this.asked; this.asked = true;
+        // ```
+        let only_a_write_that_does_not_end: bool = !self.asked;
+        self.asked = true;
         let board: Arc<LandingBoard> = Arc::clone(&self.board);
         let request: Option<String> = self.request.clone();
         // Cloned rather than taken: the words said last stay the words that were said until this read answers with the
@@ -234,7 +270,12 @@ impl NoteSource for StuckNotice {
         // The one read this beat started, whose answer comes back to this beat and to no other: the writer holds this
         //  future until it answers, so a second read is never queued behind a storage that is already late.
         let answer: NoteFromTheBoard = run_blocking_job(move || {
-            return note_from_the_board(&board, request.as_deref(), last);
+            return note_from_the_board(
+                &board,
+                request.as_deref(),
+                last,
+                only_a_write_that_does_not_end,
+            );
         })
         .await;
         return match answer {
