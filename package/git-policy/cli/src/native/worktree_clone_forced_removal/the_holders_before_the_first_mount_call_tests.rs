@@ -1,0 +1,547 @@
+//! What:
+//!  The controls of the read a forced removal makes before an unmount turn's
+//!  first mount call:
+//!  the scan file the wrapper's own reader accepts,
+//!  a scan that fell short and refuses nothing,
+//!  a turn that refuses and still files the scan,
+//!  a namespace whose tasks could not be weighed,
+//!  and a locked namespace the design refuses with its fourth sentence.
+//! Why:
+//!  Every read of this file is the kernel's or a fixture's,
+//!  and a control states the two seams rather than entering a real mount
+//!  namespace,
+//!  so nothing here needs root and nothing here mounts or unmounts anything.
+//!  The scan is one of the crate's own over a fixture `/proc` tree,
+//!  because the file the wrapper reads must be the text that scan writes,
+//!  parsed back by the reader beside this file's writer.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const preflight = new ThePreflightTheForcedArmMakes({ procRoot, scanFile, inside, namespaces });
+//! expect(preflight.beforeTheFirstMountCall(slot)).toBeUndefined();
+//! expect(scanFile.readTheScanFile(dataset, nonce).incompleteReads).toBe(1);
+//! ```
+
+use super::ThePreflightTheForcedArmMakes;
+use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::testing::test_support::fixture;
+use crate::worktree_clone_forced_removal::holder_scan_file::ScanFile;
+use crate::worktree_clone_forced_removal::process_session_record::STARTED_FIELD;
+use crate::worktree_clone_forced_removal::the_reads_inside_a_holder_namespace::{
+    ARefusedNamespaceRead,
+    TheChildThatEntersAHolderNamespace,
+    TheReadsInsideAHolderNamespace,
+};
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    HowItHolds,
+    TaskHolds,
+    WhyTheTaskWasNotRead,
+};
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_unmount::unmount_turn::UnmountOutcome;
+use crate::worktree_clone_unmount::unmount_turn_preflight::{
+    ThePreflightBeforeTheBind,
+    TheSlotTheBindIsAbout,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The dataset every control scans for.
+const SOURCE: &str = "zpcachyos/nosnap/clones/one";
+
+/// The path the clone stands at in this command's own namespace.
+const SLOT: &str = "/home/user/Monochromatic/.claude/worktrees/one";
+
+/// The nonce every fixture scan answers under,
+/// which is also the force word the request carries.
+const NONCE: &str = "00112233445566778899aabbccddeeff";
+
+/// The mount the clone has at its slot in this command's own namespace,
+/// which no fixture mount table holds.
+const MOUNT_ID: u64 = 41;
+
+/// The namespace every stated holder is in.
+const A_NAMESPACE: &str = "mnt:[4026532001]";
+
+/// One table row for a mount of the dataset at `mount_point`,
+/// showing the dataset's own root.
+fn mount_line(
+    mount_id: u32,
+    mount_point: &str,
+) -> String {
+    return format!("{mount_id} 30 0:32 / {mount_point} ro,nosuid,nodev - zfs {SOURCE} ro\n");
+}
+
+/// One fixture thread of one task,
+/// in one namespace,
+/// with the mount table it answers when one is given,
+/// and with no namespace link at all when the namespace is nothing.
+fn thread(
+    proc: &Path,
+    pid: &str,
+    namespace: Option<&str>,
+    table: Option<&str>,
+) {
+    let folder: PathBuf = proc.join(pid).join("task").join(pid);
+    std::fs::create_dir_all(folder.as_path()).expect("the fixture thread folder is made");
+    std::os::unix::fs::symlink("/", folder.join("root")).expect("the fixture root link is made");
+    if let Some(identity) = namespace {
+        std::fs::create_dir_all(folder.join("ns")).expect("the fixture ns folder is made");
+        std::os::unix::fs::symlink(identity, folder.join("ns/mnt"))
+            .expect("the namespace link is made");
+    }
+    if let Some(text) = table {
+        std::fs::write(folder.join("mountinfo"), text).expect("the fixture table is written");
+    }
+}
+
+/// A fixture `/proc` root with one thread that holds the clone in another
+/// namespace.
+fn proc_with_one_holder(root: &Path) -> PathBuf {
+    let proc: PathBuf = root.join("proc");
+    std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
+    thread(
+        proc.as_path(),
+        "4242",
+        Some(A_NAMESPACE),
+        Some(mount_line(77, SLOT).as_str()),
+    );
+    // The kernel's own record of that task, which the weighing reads before it names the kind.
+    std::fs::write(proc.join("4242/stat"), stat_line("worker"))
+        .expect("the fixture process record is written");
+    return proc;
+}
+
+/// The kernel's own record of one task,
+/// which is the text `read_process_record` reads.
+fn stat_line(command: &str) -> String {
+    let mut fields: Vec<String> = vec![String::from("S")];
+    fields.push(String::from("1"));
+    fields.push(String::from("777"));
+    fields.push(String::from("777"));
+    for _filler in 0..(STARTED_FIELD - 4) {
+        fields.push(String::from("0"));
+    }
+    fields.push(String::from("987"));
+    return format!("4242 ({command}) {}\n", fields.join(" "));
+}
+
+/// What:
+///  One holder namespace's mount table and the row at the slot,
+///  stated rather than entered.
+/// Why:
+///  Entering a real mount namespace needs a forked child and a descriptor no
+///  control has,
+///  so the release answers this seam with `run_in` and a control states the
+///  table it wants the preflight to judge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedNamespaceTable { theTableIn(holder) { return [this.table, this.atTheSlot]; } }
+/// ```
+struct AStatedNamespaceTable {
+    /// The table the namespace answers,
+    /// or the refusal it gives instead.
+    answer: Result<(String, Option<u32>), ARefusedNamespaceRead>,
+}
+
+impl TheReadsInsideAHolderNamespace for AStatedNamespaceTable {
+    fn the_table_in(
+        &self,
+        _holder: &NamespaceHolder,
+        _slot: &Path,
+    ) -> Result<(String, Option<u32>), ARefusedNamespaceRead> {
+        return match &self.answer {
+            Ok(read) => Ok(read.clone()),
+            Err(refused) => Err(ARefusedNamespaceRead {
+                at: refused.at.clone(),
+                errno: refused.errno,
+                said: refused.said.clone(),
+            }),
+        };
+    }
+}
+
+/// What:
+///  One holder namespace's tasks,
+///  stated rather than read.
+/// Why:
+///  The weighing reads a task's record,
+///  its namespace,
+///  what it holds and whether the kernel locked the namespace,
+///  and only a real mount can make a task hold a clone;
+///  so a control states the four answers of the one namespace it planted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedHolderNamespace { theProcessesOf() { return this.tasks; } isLocked() { return this.locked; } }
+/// ```
+struct AStatedHolderNamespace {
+    /// The tasks of the namespace,
+    /// as `/proc` keeps them.
+    tasks: Vec<PathBuf>,
+    /// What one task's own reads show about the clone.
+    holds: TaskHolds,
+    /// Whether the kernel locked every mount of the namespace.
+    locked: bool,
+}
+
+impl AHolderNamespacesTasks for AStatedHolderNamespace {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(self.tasks.clone());
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return self.holds.clone();
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(String::from(A_NAMESPACE));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(String::from(
+            "0::/user.slice/user-1000.slice/session-1.scope",
+        ));
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return self.locked;
+    }
+}
+
+/// The account every fixture scan folder belongs to,
+/// which the reader proves.
+fn this_account() -> u32 {
+    // SAFETY: `geteuid` reads this process's own credentials and cannot fail.
+    let ours: u32 = unsafe { libc::geteuid() };
+    return ours;
+}
+
+/// The slot this read is about,
+/// with the dataset and the force word every fixture uses.
+struct AQuestion {
+    /// The dataset's canonical GUID.
+    dataset: DatasetGuid,
+    /// The force word the request carries.
+    force: RequestNonce,
+}
+
+impl AQuestion {
+    /// The one question every arm of these controls asks.
+    fn one() -> AQuestion {
+        return AQuestion {
+            dataset: DatasetGuid::parse("42").expect("the fixture GUID is canonical"),
+            force: RequestNonce::parse(NONCE).expect("the fixture nonce is one"),
+        };
+    }
+
+    /// The slot a preflight is asked about.
+    fn at(&self) -> TheSlotTheBindIsAbout<'_> {
+        return TheSlotTheBindIsAbout {
+            slot_path: Path::new(SLOT),
+            dataset: self.dataset,
+            dataset_name: SOURCE,
+            force: &self.force,
+            mount_id: MOUNT_ID,
+        };
+    }
+}
+
+/// One fixture scan folder,
+/// owned by this account.
+fn a_scan_folder(root: &Path) -> ScanFile {
+    return ScanFile::at(root.join("results"), this_account());
+}
+
+/// What:
+///  A forced removal files the scan file the wrapper's own reader accepts,
+///  bound to the dataset and the nonce it was made for.
+/// Why:
+///  The wrapper names what root found from that file and refuses a destroy
+///  without it,
+///  so the text root writes must be the text that reader parses,
+///  under the name that reader derives,
+///  root-owned `0644` in a `0755` folder.
+#[test]
+fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
+    let root: PathBuf = fixture("preflight-files-the-scan");
+    let proc: PathBuf = root.join("proc");
+    std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
+    let question: AQuestion = AQuestion::one();
+    let scan_file: ScanFile = a_scan_folder(root.as_path());
+    let preflight = ThePreflightTheForcedArmMakes {
+        proc_root: proc.clone(),
+        scan_file,
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: Vec::new(),
+            holds: TaskHolds::DoesNotHold,
+            locked: false,
+        }),
+    };
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a machine with no holder namespace refuses nothing"
+    );
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    let scan = reader
+        .read_the_scan_file(question.dataset, &question.force)
+        .expect("the wrapper's own reader accepts what root wrote");
+    assert!(scan.is_clear(), "the fixture holds no mount of the clone");
+    let path: PathBuf = reader.folder().join(reader.entry_name(question.dataset));
+    let facts: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the file is there");
+    use std::os::unix::fs::MetadataExt;
+    assert_eq!(
+        facts.uid(),
+        this_account(),
+        "the file belongs to the writer"
+    );
+    assert_eq!(facts.mode() & 0o7777, 0o644, "the file carries 0644");
+}
+
+/// What:
+///  A scan that fell short refuses nothing and the turn goes on,
+///  and the file it files names the read it could not finish.
+/// Why:
+///  The owner's answer of 2026-12-01:
+///  no unfinished read stops a two-force removal,
+///  the removal ends the holders it saw and goes on,
+///  and the report prints how many reads were unfinished.
+///  A run that let a scan's own gap refuse would stop a removal the owner
+///  decided must not stop.
+#[test]
+fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
+    let root: PathBuf = fixture("preflight-scan-fell-short");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    // What: a namespace whose own mount table is no file at all, which is one unfinished read of the scan.
+    // Why:  a thread whose namespace link has gone is a task that ended and is skipped without a word, and a
+    //       namespace whose table this process cannot read is exactly the unfinished read the owner's answer
+    //       reports and refuses nothing for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await fs.mkdir(`${proc}/5151/task/5151/ns`, { recursive: true });
+    // await fs.symlink('mnt:[9]', `${proc}/5151/task/5151/ns/mnt`);
+    // await fs.mkdir(`${proc}/5151/task/5151/mountinfo`);
+    // ```
+    let blind: PathBuf = proc.join("5151").join("task").join("5151");
+    std::fs::create_dir_all(blind.join("ns").as_path()).expect("the fixture ns folder is made");
+    std::os::unix::fs::symlink("mnt:[9]", blind.join("ns/mnt"))
+        .expect("the namespace link is made");
+    std::fs::create_dir_all(blind.join("mountinfo").as_path())
+        .expect("the fixture table is a folder, which no reader reads");
+    let question: AQuestion = AQuestion::one();
+    let scan_file: ScanFile = a_scan_folder(root.as_path());
+    let holder: NamespaceHolder = NamespaceHolder {
+        namespace: String::from(A_NAMESPACE),
+        task: proc.join("4242").join("task").join("4242"),
+        mounts: Vec::new(),
+    };
+    let preflight = ThePreflightTheForcedArmMakes {
+        proc_root: proc.clone(),
+        scan_file,
+        inside: Some(&AStatedNamespaceTable {
+            answer: Ok((mount_line(77, SLOT), Some(77))),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join("4242")],
+            holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
+            locked: false,
+        }),
+    };
+    assert!(
+        holder.namespace == A_NAMESPACE,
+        "the fixture's holder is the stated namespace"
+    );
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a scan's own unfinished read refuses nothing"
+    );
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    let scan = reader
+        .read_the_scan_file(question.dataset, &question.force)
+        .expect("the scan file stands after a scan that fell short");
+    assert!(
+        scan.incomplete_reads() > 0,
+        "the file names the read the scan could not finish: {:?}",
+        scan.incomplete
+    );
+}
+
+/// What:
+///  A turn the preflight refused still filed the scan,
+///  and the refusal names the design's word and prints its sentence.
+/// Why:
+///  The file is published where the scan ran and before the preflight,
+///  so a person reads what root found beside the receipt that says the removal
+///  refused,
+///  and the clone is still at its slot because nothing was bound or moved.
+#[test]
+fn a_turn_the_preflight_refused_still_files_the_scan() {
+    let root: PathBuf = fixture("preflight-refuses-and-files");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let question: AQuestion = AQuestion::one();
+    let scan_file: ScanFile = a_scan_folder(root.as_path());
+    let preflight = ThePreflightTheForcedArmMakes {
+        proc_root: proc.clone(),
+        scan_file,
+        inside: Some(&AStatedNamespaceTable {
+            answer: Err(ARefusedNamespaceRead {
+                at: String::from("/proc/4242/ns/mnt"),
+                errno: Some(libc::EPERM),
+                said: String::from("setns into the mount namespace answered errno 1"),
+            }),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join("4242")],
+            holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
+            locked: false,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("a namespace this build may not enter refuses the removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(
+        step, "holder-blind",
+        "the design's word for a read it cannot make"
+    );
+    for part in [
+        "was asked to end the holders and could not",
+        A_NAMESPACE,
+        "Nothing was changed and nothing was ended",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    reader
+        .read_the_scan_file(question.dataset, &question.force)
+        .expect("the scan file stands after a refusal");
+}
+
+/// What:
+///  A namespace whose tasks could not be weighed refuses with the design's third
+///  sentence and the word for a holder the removal could not end.
+/// Why:
+///  The removal ends a process only where a read shows it holds the clone,
+///  so a read the weighing cannot make stops it before anything is bound,
+///  and a person reads the same sentence a holder the act could not end gives.
+#[test]
+fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
+    let root: PathBuf = fixture("preflight-weighing-refuses");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let question: AQuestion = AQuestion::one();
+    let preflight = ThePreflightTheForcedArmMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&AStatedNamespaceTable {
+            answer: Ok((mount_line(77, SLOT), Some(77))),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join("4242")],
+            holds: TaskHolds::Unreadable(String::from("a fixture's refusing read")),
+            locked: false,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("a task this read cannot weigh refuses the removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(step, "holder-unendable");
+    for part in [
+        "was asked to end the holders and could not",
+        "a fixture's refusing read",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+}
+
+/// What:
+///  A locked namespace whose tasks the read proved none of refuses with the
+///  design's fourth sentence.
+/// Why:
+///  The kernel locked every mount such a namespace received,
+///  so no unmount reaches the copy and its tasks are the one thing that frees
+///  it;
+///  a namespace with none of them has no way out,
+///  and the design refuses it here,
+///  before any signal.
+#[test]
+fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
+    let root: PathBuf = fixture("preflight-locked-namespace");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let question: AQuestion = AQuestion::one();
+    let preflight = ThePreflightTheForcedArmMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&AStatedNamespaceTable {
+            answer: Ok((mount_line(77, SLOT), Some(77))),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: Vec::new(),
+            holds: TaskHolds::DoesNotHold,
+            locked: true,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("a locked namespace with no task to end refuses the removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(
+        step, "holder-locked",
+        "the design's word for a locked holder"
+    );
+    for part in [
+        "one of the holders has a user namespace of its own",
+        A_NAMESPACE,
+        "the endability read proved no task of it that this act may end",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+}

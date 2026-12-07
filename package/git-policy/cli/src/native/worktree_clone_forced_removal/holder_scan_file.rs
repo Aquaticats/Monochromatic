@@ -56,6 +56,11 @@ use std::path::{
     PathBuf,
 };
 
+/// The write of one scan's own text beside the receipt,
+/// and the staging name it is written under.
+#[path = "holder_scan_file_publish.rs"]
+mod holder_scan_file_publish;
+
 /// What:
 ///  Why the scan file did not answer the request at hand.
 /// Why:
@@ -137,6 +142,18 @@ pub enum ScanFileRefusal {
         path: PathBuf,
         /// The scan's own stale-answer refusal.
         stale: StaleResult,
+    },
+    /// The scan's own text is not one this route's reader reads back,
+    /// so it was never written.
+    NotWhatWasWritten,
+    /// The folder,
+    /// the staging write,
+    /// its sync or the rename answered an error.
+    Writing {
+        /// The file's path.
+        path: PathBuf,
+        /// What the call answered.
+        reason: String,
     },
 }
 
