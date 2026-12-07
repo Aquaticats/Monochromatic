@@ -34,6 +34,7 @@ import {
   join,
 } from 'node:path';
 import {
+  PROVIDER_ERROR_WINDOW_SECONDS,
   batchLineOf,
   noBatchEntryLineOf,
   noWorktreeLineOf,
@@ -46,6 +47,7 @@ import {
   type BatchEntry,
   batchEntriesIn,
 } from './batch-list.ts';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { worktreeOfARound, } from './frames-of-a-round.ts';
 import { writeBatchFileWhole, } from './how-many-cut-rounds-may-start-again.ts';
 import { batchListNameOf, } from './name-of-a-batch-list.ts';
@@ -559,7 +561,9 @@ async function answerOfRound({
     `${name}${ATTEMPT_SEPARATOR}${String(newestRun,)}`,
     SUMMARY_FILE_NAME,
   ), },);
-  if ((ended === undefined) || (ended.endReason !== 'model-error')) {
+  if ((ended === undefined)
+    || (ended.endReason !== 'model-error')
+    || (ended.writtenAtMilliseconds < (request.nowMilliseconds - (PROVIDER_ERROR_WINDOW_SECONDS * MILLISECONDS_PER_SECOND)))) {
     return {};
   }
   /**
