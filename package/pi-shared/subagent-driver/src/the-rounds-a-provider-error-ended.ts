@@ -36,6 +36,9 @@ import {
 import {
   PROVIDER_ERROR_WINDOW_SECONDS,
   batchLineOf,
+  endedByAPoolCut,
+  leftForAPerson,
+  leftForAPersonLineOf,
   noBatchEntryLineOf,
   noWorktreeLineOf,
   nothingToResumeLineOf,
@@ -574,6 +577,17 @@ async function answerOfRound({
     return {};
   }
   /**
+   How many of the round's ends were neither a provider's own error nor the pool's cut.
+   */
+  const endsThatWereNoPoolCut = await countEndsThatWereNoPoolCut({
+    runsFolder: request.runsFolder,
+    name,
+    newestRun,
+  },);
+  if (leftForAPerson({ endsThatWereNoPoolCut, },)) {
+    return { line: leftForAPersonLineOf({ name, },), };
+  }
+  /**
    The batch entry of the round's own start, when a list names one.
    */
   const entry = own.get(name,);
@@ -622,6 +636,59 @@ async function answerOfRound({
     },),
     entry,
   };
+}
+
+/**
+ Counts a round's ends that were neither a provider's own error nor the pool's cut, over every one of its run folders.
+
+ @param runsFolder - the folder the runs lie in
+
+ @param name - the round's name
+
+ @param newestRun - the number of its newest run
+
+ @returns how many of the round's ends were no pool cut
+
+ @example
+ ```ts
+ const ends = await countEndsThatWereNoPoolCut({ runsFolder: '/runs', name: 'a-round', newestRun: 3 },);
+ ```
+ */
+async function countEndsThatWereNoPoolCut({
+  runsFolder,
+  name,
+  newestRun,
+}: {
+  readonly runsFolder: string;
+  readonly name: string;
+  readonly newestRun: number;
+},): Promise<number> {
+  /**
+   The number of every run folder the round has.
+   */
+  const numbers = Array.from(
+    { length: newestRun, },
+    function numberOf(_, index,) {
+      return index + 1;
+    },
+  );
+  /**
+   Whether each of those run folders ended on something that was no pool cut.
+   */
+  const counted = await Promise.all(numbers.map(async function endOf(number,) {
+    /**
+     How that run ended.
+     */
+    const { ended, } = await endedRunIn({ summaryPath: join(
+      runsFolder,
+      `${name}${ATTEMPT_SEPARATOR}${String(number,)}`,
+      SUMMARY_FILE_NAME,
+    ), },);
+    return (ended === undefined) || (!endedByAPoolCut({ modelError: ended.modelError, },));
+  },));
+  return counted.filter(function isNoPoolCut(count,) {
+    return count;
+  },).length;
 }
 
 /**
