@@ -21,6 +21,7 @@ import {
   OPTIONS_OF_SYSTEMCTL,
   OPTIONS_OF_SYSTEMD_RUN,
   PROGRAMS_THAT_END_THE_MACHINE,
+  SLICE_WORD_OF_A_RUNS_UNIT,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
 } from '../dist/final/node/index.mjs';
@@ -338,6 +339,72 @@ const CALLS_THAT_RUN_UNTOUCHED: readonly {
 ];
 
 /**
+ Every `systemd-run --user` call whose own words name no slice of their own, and which the guard therefore puts in the slice the
+ polkit rule beside this package matches.
+
+ The slice is `agent.slice` (`SLICE_WORD_OF_A_RUNS_UNIT`), and the word stands in front of the call's own words, so `systemd-run`
+ reads it as an option of the call wherever the call's command word falls: a word after the command word belongs to that command,
+ which is why the third row's own `--slice` is not the call's.
+ */
+const CALLS_THAT_GAIN_THE_SLICE_WORD: readonly {
+  readonly what: string;
+  readonly words: readonly string[];
+}[] = [
+  {
+    what: 'a scope of a command, in the shape every command of a run is started with',
+    words: ['--user', '--scope', '--expand-environment=no', '--', 'mise', 'run', 'build',],
+  },
+  {
+    what: 'a service of a command word, with no -- separator in front of it',
+    words: ['--user', 'a-command',],
+  },
+  {
+    what: 'a call whose command word is followed by a --slice of that command\'s own',
+    words: ['--user', '--scope', '--', 'a-command', '--slice=agent-work.slice',],
+  },
+];
+
+/**
+ Every `--user` call the guard hands the tool with its own words exactly, so that nothing of this change reaches a call that already
+ says where its unit sits.
+
+ `--slice-inherit` is the case no record decides: it names no slice, and the unit it starts is part of the slice the call itself runs
+ in (`man systemd-run`), which is the slice of the run's own unit, under `agent.slice` already. The guard adds nothing there, and the
+ control below holds that choice.
+ */
+const CALLS_THE_SLICE_WORD_LEAVES_ALONE: readonly {
+  readonly what: string;
+  readonly program: 'systemctl' | 'systemd-run';
+  readonly words: readonly string[];
+}[] = [
+  {
+    what: 'a call that names --slice=agent-work.slice, the slice every command of a run is started in',
+    program: 'systemd-run',
+    words: ['--user', '--scope', '--slice=agent-work.slice', '--', 'mise', 'run', 'build',],
+  },
+  {
+    what: 'a call that names the slice in the word after --slice',
+    program: 'systemd-run',
+    words: ['--user', '--slice', 'agent-work.slice', '--scope', '--', 'true',],
+  },
+  {
+    what: 'a call that names --slice-inherit, which keeps the slice the call itself runs in',
+    program: 'systemd-run',
+    words: ['--user', '--slice-inherit', '--scope', '--', 'true',],
+  },
+  {
+    what: 'a systemctl that names --user, whose words are handed on because --slice is no option of that tool',
+    program: 'systemctl',
+    words: ['--user', 'is-active', 'a.service',],
+  },
+  {
+    what: 'a version printed, which opens no connection and asks no manager for a unit',
+    program: 'systemd-run',
+    words: ['--version',],
+  },
+];
+
+/**
  Every verb whose manager methods consult no polkit, each called without `--user` on a system unit.
  */
 const CALLS_THAT_ONLY_READ_A_SYSTEM_UNIT: readonly {
@@ -555,6 +622,53 @@ await describe({
         },),
 
         //endregion The calls that run
+
+        //region The slice a slice-less call's unit lands in
+
+        ...CALLS_THAT_GAIN_THE_SLICE_WORD.map(function oneSliceLessCall(one,) {
+          return it({
+            name: `puts ${one.what} in agent.slice, with the call's own words after the slice word in their own order`,
+            fn: async () => {
+              expect(answerOf({ program: 'systemd-run', words: one.words, },),).toStrictEqual({
+                runs: ['systemd-run', SLICE_WORD_OF_A_RUNS_UNIT, ...one.words,],
+              },);
+            },
+          },);
+        },),
+        ...CALLS_THE_SLICE_WORD_LEAVES_ALONE.map(function oneCallThatSaysWhereItSits(one,) {
+          return it({
+            name: `hands ${one.what} its own words exactly`,
+            fn: async () => {
+              expect(answerOf({ program: one.program, words: one.words, },),).toStrictEqual({
+                runs: [one.program, ...one.words,],
+              },);
+            },
+          },);
+        },),
+        it({
+          name: 'puts the slice word where systemd-run reads it as an option of the call, before its first standing word',
+          fn: async () => {
+            /**
+             What the guard answered a scope of a command with.
+             */
+            const answer = answerOf({
+              program: 'systemd-run',
+              words: ['--user', '--scope', '--', 'true',],
+            },);
+            expect(answer,).toStrictEqual({
+              runs: ['systemd-run', SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', '--', 'true',],
+            },);
+            if (!('runs' in answer)) {
+              return;
+            }
+            // `systemd-run` stops at the first word that is not an option, so a word written as one is read as one wherever it stands
+            // in front of the command word (`src/shared/options.c` at v262, `OPTION_PARSER_STOP_AT_FIRST_NONOPTION`).
+            expect(answer.runs[1],).toBe(SLICE_WORD_OF_A_RUNS_UNIT,);
+            expect(SLICE_WORD_OF_A_RUNS_UNIT.startsWith('--slice=',),).toBe(true,);
+          },
+        },),
+
+        //endregion The slice a slice-less call's unit lands in
 
         //region Reads of a system unit
 

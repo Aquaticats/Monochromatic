@@ -131,3 +131,27 @@ which the wrapper's fresh scan before each destroy needs.
 The carrier that brings root's finding to the wrapper,
 and the wrapper's refusal that names the holders,
 are plan steps 16 and 17's to build.
+
+## The owner's answer of 2026-12-07: root scans at every removal
+
+Asked at 2026-12-07T18:08:14-05:00 which removals get root's holder scan,
+the owner answered "Every removal".
+Root reads every holder namespace at every removal's unmount turn,
+forced or not,
+and files what it found,
+so the removal's report,
+`doctor`
+and the refusal of a destroy whose scan file is missing work for every removal.
+Before this answer the accepted design ran root's scan only under the force word a two-force removal writes
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+step 1 and the forced preflight at the unmount turn),
+and ordinary removals relied on the wrapper's in-process scan,
+which cannot read every namespace.
+The force word keeps its other part in the forced act.
+
+Not taken:
+root's scan for two-force removals only,
+which would have kept two scan paths and left ordinary removals with the wrapper's partial view.
+Not measured when answered:
+what one root scan per removal costs;
+a holder that root can see and the wrapper cannot now stops an ordinary removal.

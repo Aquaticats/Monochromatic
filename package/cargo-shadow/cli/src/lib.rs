@@ -341,6 +341,11 @@ pub mod prune;
 /// The PATH lookup that finds the real `cargo` while skipping the shadow itself.
 pub mod real_binary;
 
+/// What a start this crate could not make prints:
+/// the cause,
+/// and what the exit status both of its shapes ends with means.
+pub mod refused_start;
+
 /// The selector syntax of the catalog's exclude lists.
 pub mod selectors;
 
