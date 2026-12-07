@@ -15,7 +15,9 @@ extends = "lint"
 extends = "lint:types"
 
 [tasks."buildAndLint:types"]
+description = "Build the bundle this package's tests and type check read, then type check the package"
 extends = "buildAndLint:types"
+run = ["mise run build:js", "mise run lint:types"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
