@@ -228,9 +228,13 @@ impl NoteSource for StuckNotice {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // step(self.board.directory, 'service/note-asked');
+        // stepOf(self.board.directory, 'service/note-asked', self.request ?? '');
         // ```
-        crate::service_step_instants::step(self.board.directory.as_path(), "service/note-asked");
+        crate::service_step_instants::step_of(
+            self.board.directory.as_path(),
+            "service/note-asked",
+            self.request.as_deref().unwrap_or_default(),
+        );
         let running: &mut NoteRead = self
             .still_reading
             .as_mut()
