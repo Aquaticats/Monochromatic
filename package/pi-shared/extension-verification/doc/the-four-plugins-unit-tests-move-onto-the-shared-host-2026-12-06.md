@@ -430,10 +430,11 @@ after the merge of main at `6683d6adf2`.
    The README is `package/pi-shared/extension-verification/README.md`,
    the nine test suites name a case for every opt-in surface,
    `lint` reports `Found 0 warnings and 0 errors.`,
-   and every one of the twenty `verify:extension` tasks in
+   and every one of the eighteen `verify:extension` tasks in
    `package/pi-plugin` and `package/search-fetch/pi-plugin` exits 0
-   (eighteen of them through this runner,
-   and the two plugin folders with none are the two line 3 names).
+   (they are the twenty plugin folders less `auto-mode` and `refresh-before-load`,
+   which declare none and are the two line 3 names),
+   every one of the eighteen through this runner.
    Holds.
 8. "A re-run of `mise run slopo:analyze` reports no cluster whose units are two plugins' fake-host members."
    The re-run above holds:
