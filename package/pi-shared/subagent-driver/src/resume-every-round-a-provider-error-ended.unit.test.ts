@@ -1086,9 +1086,12 @@ await describe({
              The lines it printed.
              */
             const lines = linesOf({ stdout: asked.stdout, },);
-            expect(lines,).toHaveLength(1,);
             expect(lines[0],).toContain('its unit\'s state could not be read, so it is not resumed: unclear-round',);
-            expect(lines,).not.toContain('nothing to resume',);
+            expect(lines.filter(function namesIt(line,) {
+              return line.startsWith('resumes: ',);
+            },),).toEqual([],);
+            // A pass that names no round says so in a line of its own, which stands beside the line about a round it could not read.
+            expect(lines.at(-1,),).toBe('nothing to resume',);
           },
         },),
         it({

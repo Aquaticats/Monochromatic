@@ -44,8 +44,13 @@ import {
   nothingToResumeLineOf,
   providerErrorKindOf,
   resumesLineOf,
+  stateUnreadableLineOf,
   whyOf,
 } from './a-provider-error-that-ends-a-round.ts';
+import {
+  RoundStateUnreadableError,
+  roundStandingNow,
+} from './a-resume-of-one-ended-round.ts';
 import {
   type BatchEntry,
   batchEntriesIn,
@@ -60,6 +65,7 @@ import {
 } from './newest-finished-run-of-a-name.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import type { RunCommand, } from './run-command.ts';
+import { unitNameOfGiven, } from './running-pi-units.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
 //region The names and figures a run folder and a batch list carry
@@ -575,6 +581,24 @@ async function answerOfRound({
   const { kind, } = providerErrorKindOf({ modelError: ended.modelError, },);
   if (kind === undefined) {
     return {};
+  }
+  // The unit is asked about before the batch entry is: a round that runs is named by nobody, whether a list knows it or not.
+  try {
+    if ((await roundStandingNow({
+      run: request.run,
+      unitName: unitNameOfGiven({ name, },),
+    },)) === 'running') {
+      return {};
+    }
+  }
+  catch (error) {
+    if (!(error instanceof RoundStateUnreadableError)) {
+      throw error;
+    }
+    return { line: stateUnreadableLineOf({
+      name,
+      said: error.message,
+    },), };
   }
   /**
    How many of the round's ends were neither a provider's own error nor the pool's cut.
