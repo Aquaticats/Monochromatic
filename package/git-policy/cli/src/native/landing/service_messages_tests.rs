@@ -672,8 +672,8 @@ fn messages_quote_their_constants_and_facts() {
     );
     // What a service that stopped leaves a person to do: read the state of this worktree's service,
     //  stop that one service, and read whether the commit was made.
-    //  A restart of every service of the account is what these words must never ask for,
-    //  and what the wildcard `STOP_COMMAND` of the other failures still does.
+    //  A stop of every service of the account is what these words must never ask for,
+    //  and no sentence of them names a unit of a service manager.
     for failure in [
         ClientFailure::ServiceSilent,
         ClientFailure::ServiceNotReading {
@@ -842,7 +842,7 @@ fn a_request_that_reached_the_service_is_not_described_as_one_that_never_can_lan
 ///  "The commit service of this worktree does not answer here ... if a commit fails,
 /// its message says what to do",
 ///  which sends a reader of this message straight back to it;
-///  in a fixture with a service up it answers whether that service answers and names its unit.
+///  in a fixture with a service up it answers whether that service answers and names the address it answers at.
 ///  So the command is named under the one condition where the second answer is the true one,
 ///  and the step every reader gets is the one that always works:
 /// run the commit again.
