@@ -3,7 +3,7 @@
 //!  which every failure that needs one ends with.
 //! Why:
 //!   Windows and the BSD systems have no commit service built,
-//! and a Linux account without a user service manager commits as any other does,
+//! and a Linux account without a user service manager leaves this program nothing it may ask to start one,
 //! so each says what its machine does and none says the same thing.
 //!  They live beside the renderings rather than inside them,
 //!  because the file that renders every failure is at the line bound the repository linter enforces
@@ -20,7 +20,9 @@ use crate::service_messages_the_failures_a_person_can_meet::Platform;
 ///  The remedy sentence for a platform.
 /// Why:
 ///   Windows and the BSD systems have no commit service yet;
-/// a Linux account without user services needs nothing turned on for one.
+/// a Linux account without user services has nothing this program may ask to start one,
+/// and this failure says the commit was not made,
+/// so its sentence may not say a commit needs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,8 +39,8 @@ pub fn platform_remedy(platform: Platform) -> String {
              commits to this repository.",
         ),
         Platform::LinuxWithoutUserServices => String::from(
-            "This account has no user service manager, and a commit needs none: the command that needs the commit \
-             service starts it itself, so this machine commits as any other does.",
+            "This account has no user service manager, so this program cannot start the commit service on demand here \
+             and stops rather than waiting for one. Run the commit from an account that has one.",
         ),
         Platform::Other => String::from(
             "Committing through this wrapper is not supported on this system. Use a Linux or macOS machine for \

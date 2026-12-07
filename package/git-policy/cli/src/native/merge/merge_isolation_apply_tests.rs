@@ -1,6 +1,9 @@
 //! Controls for the lines the isolated merge's apply writes when another program holds the index.
 
 use super::*;
+/// The merge another command left open in this checkout,
+/// which a line names instead of a lock.
+use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
 /// and what the endings state about the bytes the settle left where they are.
 use crate::merge_isolation_apply_findings::{
@@ -11,6 +14,7 @@ use crate::merge_isolation_apply_findings::{
     a_merge_that_could_not_be_kept,
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_under,
+    a_merge_whose_save_could_not_be_recorded,
 };
 /// The fixtures a linked worktree needs,
 /// and the identity of a Git context.
@@ -139,9 +143,23 @@ fn the_line_of_a_merge_that_could_not_be_kept_says_what_stands() {
         kept_on: Some("refs/cli-git/carried/1"),
     };
     let said: String =
-        a_merge_that_could_not_be_kept("feature", Path::new("/r/.git/index.lock"), &bytes);
+        a_merge_that_could_not_be_kept("feature", Path::new("/r/.git/index.lock"), None, &bytes);
     assert!(said.contains("/r/.git/index.lock"), "{said}");
     assert!(said.contains("not saved for a later command"), "{said}");
+    // What: the line names the lock as what stood in the way, and both parts of the save as what did not come.
+    // Why:  the record's identifier and the side reference can each be what failed, so a line that named only the
+    //       side reference told a person the wrong cause (the second-pass read of 0.6.1-alpha.63, finding K4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain("another program holds this repository's index");
+    // expect(said).toContain('no side reference keeps its commit and no record finishes it later');
+    // ```
+    assert!(
+        said.contains("another program holds this repository's index")
+            && said.contains("no side reference keeps its commit and no record finishes it later"),
+        "the line names the lock and neither part of the save: {said}"
+    );
     assert!(
         said.contains("The branch has not moved and nothing of the merge is in the checkout"),
         "{said}"
@@ -160,8 +178,145 @@ fn the_line_of_a_merge_that_could_not_be_kept_says_what_stands() {
         "the command that repeats the merge is named: {said}"
     );
     assert!(
+        said.contains(
+            "If no program is using this repository, removing that lock lets a command run"
+        ),
+        "the way out of a lock nothing releases is named: {said}"
+    );
+    assert!(
         !said.contains("Nothing was changed"),
         "no line claims a checkout the clear changed: {said}"
+    );
+    // What: the same line with the merge another command left open as what stood in the way,
+    //       which is the state the second-pass read's finding K4 names.
+    // Why:  an open merge has no lock to remove and no `git merge --abort` is needed for a lock,
+    //       so the two states may not share one sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const open = { mergeHead: ['a'.repeat(40)], unmergedPaths: [Buffer.from('one.txt')] };
+    // const held = aMergeThatCouldNotBeKept('feature', lock, open, bytes);
+    // expect(held).not.toContain("another program holds this repository's index");
+    // ```
+    // The object name the open merge's `MERGE_HEAD` holds, made up for this control.
+    const THE_OPENS_HEAD: &str = "1111111111111111111111111111111111111111";
+    let open: AnOpenMerge = AnOpenMerge {
+        merge_head: vec![String::from(THE_OPENS_HEAD)],
+        unmerged_paths: vec![Vec::from("one.txt")],
+    };
+    let held: String = a_merge_that_could_not_be_kept(
+        "feature",
+        Path::new("/r/.git/index.lock"),
+        Some(&open),
+        &bytes,
+    );
+    assert!(
+        held.contains("the merge that is already open in this checkout (MERGE_HEAD ")
+            && held
+                .contains(") has not concluded, and this merge is not saved for a later command"),
+        "the line names the open merge as what stood in the way: {held}"
+    );
+    assert!(
+        !held.contains("another program holds this repository's index")
+            && !held.contains("removing that lock lets a command run")
+            && !held.contains("once that lock is free"),
+        "no clause of the lock state stands in the open merge's state: {held}"
+    );
+    assert!(
+        held.contains("once that merge has ended")
+            && held.contains("Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`"),
+        "the line says when the bytes come back and how the merge ends: {held}"
+    );
+}
+
+/// What:
+///  The line for a merge whose save could not be recorded names what stood in the checkout too,
+///  so an open merge is not reported as an index lock.
+/// Why:
+///  This line opens with the hold its caller carries and closes with the step that ends that hold,
+///  and the second-pass read of 0.6.1-alpha.63's finding K4 names it as well as its sister;
+///  no control called it in the open merge's state,
+///  so its own three clauses could drift from the code behind the sister's back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const open = { mergeHead: ['a'.repeat(40)], unmergedPaths: [Buffer.from('one.txt')] };
+/// const said = aMergeWhoseSaveCouldNotBeRecorded('feature', lock, 'refs/cli-git/kept/1', merge, open, bytes);
+/// expect(said).toContain('lands it once that merge has ended');
+/// expect(said).not.toContain('removing that lock lets a command run');
+/// ```
+#[test]
+fn the_line_of_a_merge_whose_save_could_not_be_recorded_names_the_open_merge_and_no_lock() {
+    let bytes: BytesAfterAFailedMerge<'_> = BytesAfterAFailedMerge {
+        the_paths_were_cleared: false,
+        kept_on: Some("refs/cli-git/carried/1"),
+    };
+    // The object names this control makes up: the commit the open merge's `MERGE_HEAD` holds,
+    // and the merge commit the side ref keeps.
+    const THE_OPENS_HEAD: &str = "1111111111111111111111111111111111111111";
+    const THE_MERGE_COMMIT: &str = "2222222222222222222222222222222222222222";
+    let open: AnOpenMerge = AnOpenMerge {
+        merge_head: vec![String::from(THE_OPENS_HEAD)],
+        unmerged_paths: vec![Vec::from("one.txt")],
+    };
+    let said: String = a_merge_whose_save_could_not_be_recorded(
+        "feature",
+        Path::new("/r/.git/index.lock"),
+        "refs/cli-git/kept/1",
+        THE_MERGE_COMMIT,
+        Some(&open),
+        &bytes,
+    );
+    // What: the clause the line opens with is the open merge, not the lock the caller also carries.
+    // Why:  the lock's path is the same in both states, so a person sent to remove it has no way on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain('the merge that is already open in this checkout (MERGE_HEAD ');
+    // expect(said).toContain(') has not concluded, and the record that would finish this merge later could not be written');
+    // ```
+    assert!(
+        said.contains("the merge that is already open in this checkout (MERGE_HEAD ")
+            && said.contains(
+                ") has not concluded, and the record that would finish this merge later could not be written"
+            ),
+        "the line names the open merge as what stood in the way: {said}"
+    );
+    // What: the clause that says when the commit on the side ref can be landed names the open merge's end.
+    // Why:  that commit is landable once the open merge has ended, and not when a lock is released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain('lands it once that merge has ended');
+    // ```
+    assert!(
+        said.contains(&format!(
+            "`git merge {THE_MERGE_COMMIT}` lands it once that merge has ended"
+        )),
+        "the line says when the commit kept on the side ref can be landed: {said}"
+    );
+    // What: the closing clause says how a person ends an open merge, which is not the lock's removal.
+    // Why:  this is the clause that offered "removing that lock lets a command run" in the open merge's state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain('Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`');
+    // ```
+    assert!(
+        said.contains(
+            "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`"
+        ),
+        "the line says how the open merge is ended: {said}"
+    );
+    assert!(
+        !said.contains("another program holds this repository's index")
+            && !said.contains("removing that lock lets a command run")
+            && !said.contains("once that lock is free"),
+        "no clause of the lock state stands in the open merge's state: {said}"
+    );
+    assert!(
+        said.contains("Its commit is kept on refs/cli-git/kept/1, which nothing removes"),
+        "the line still names where the merge's commit is kept: {said}"
     );
 }
 
