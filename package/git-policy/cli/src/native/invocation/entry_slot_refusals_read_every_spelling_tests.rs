@@ -946,9 +946,9 @@ fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
 /// expect(answer.recordMode).toBe(0o600);
 /// ```
 struct AnUnreadableRecordsRemoval {
-    /// The permission bits the fixture's record carried while the removal read it.
+    /// The permission bits the record carried while the removal read it.
     record_mode: u32,
-    /// The refusal's standard error, which is the sentence a person reads.
+    /// The sentence a person reads.
     stderr: String,
 }
 
@@ -964,8 +964,7 @@ struct AnUnreadableRecordsRemoval {
 ///  and the record's mode is what tells a record the crate's rule describes from
 ///  one this process's file creation mask happened to write.
 /// Gotcha:
-///  A body handed to `run_the_body_under_umask` makes everything it needs inside
-///  it,
+///  A body handed to `run_the_body_under_umask` makes everything it needs inside it,
 ///  because nothing before that call runs in the child.
 ///
 /// In TS you'd write (pseudocode):
@@ -1037,20 +1036,18 @@ fn the_removal_of_a_slot_behind_an_unreadable_record(name: &str) -> AnUnreadable
 }
 
 /// What:
-///  The record one unreadable fixture writes carries the mode the crate's rule
-///  states,
+///  The record one fixture writes carries the mode the crate's rule states,
 ///  and the removal still answers the removal's own advice,
 ///  in a child started under a file creation mask of `002`.
 /// Why:
-///  A new file's mode is the process's file creation mask and nothing else,
-///  so one fixture wrote `0644` under a mask of `022` and `0664` under one of
-///  `002`,
-///  and the second of those takes the reader's group-writable refusal instead of
-///  the record's own (`worktree_clone_binding_record/record_publication.rs`).
+///  A new file's mode is the process's file creation mask and nothing else:
+///  one fixture wrote `0644` under a mask of `022`,
+///  and `0664` under one of `002`,
+///  so the second of those takes the reader's group-writable refusal instead of the record's own
+///  (`worktree_clone_binding_record/record_publication.rs`).
 ///  A record's mode is the crate's own rule,
 ///  `0600` (`worktree_clone_binding_record/registration_home.rs`),
-///  so the fixture states it rather than leaving it to whichever mask the machine
-///  running the tests carries (issue 6904).
+///  so the fixture states it rather than leaving it to the mask its machine carries (issue 6904).
 #[test]
 fn the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_mask() {
     run_the_body_under_umask(

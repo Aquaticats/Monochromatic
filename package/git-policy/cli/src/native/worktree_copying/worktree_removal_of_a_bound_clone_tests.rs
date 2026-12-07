@@ -81,8 +81,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
     NvList,
 };
 use std::ffi::OsString;
-/// The trait that reads a file's own record, `MetadataExt` adding `mode`,
-///  which is the value the record's reader prints.
+/// The trait that adds `mode` to a file's own record.
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -685,8 +684,7 @@ const GROUP_WRITABLE_MODE: u32 = 0o664;
 
 /// What:
 ///  A record whose mode lets another account write it refuses the removal,
-///  and the refusal holds the mode the reader found beside the removal's own
-///  advice.
+///  and the refusal holds the mode the reader found beside the removal's own advice.
 /// Why:
 ///  The reader refuses a record another account may write
 ///  (`worktree_clone_binding_record/record_publication.rs`,
