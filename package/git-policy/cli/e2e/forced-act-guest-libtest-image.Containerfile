@@ -17,6 +17,10 @@
 #        `cargo-zigbuild` are pacman's current packages, as "Pacman for everything it has" asks for every tool in a test
 #        image (`AGENTS.md`, rule CM7's exception beside the native test base image).
 # Build context: any directory; nothing is copied from it.
+# Build it once, as the tag the driver names, from this file's own directory:
+#   podman build --tag localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 --file forced-act-guest-libtest-image.Containerfile .
+# A run of the driver never builds it: it refuses and names this file when the tag is absent, because a build between a
+# round's commits would spend half an hour on a base whose tools moved (the round of 2026-11-29 measured 1,674 s).
 # Build arguments: CACHYOS_IMAGE (the base, resolved by package/test-harness/core-matrix).
 ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
 FROM ${CACHYOS_IMAGE}
