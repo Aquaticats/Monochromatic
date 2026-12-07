@@ -29,8 +29,8 @@ extends = "lint:types"
 # the sources it is asked about: against the copy a fresh worktree came with, this task failed with
 # `src/final-diff-step.unit.test.ts(30,3): error TS2305: Module '"../dist/final/node/index.mjs"' has no exported member
 # 'createRunner'` (issue 6707). `build:js:node` is the task that writes that folder, named as `package/mvm/cli` names it for its own
-# type check.
-depends = ["build:js:node"]
+# type check. A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node` through `build:js`;
+# this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

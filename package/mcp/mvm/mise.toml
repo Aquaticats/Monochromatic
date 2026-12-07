@@ -28,8 +28,8 @@ extends = "lint:types"
 # test files, so it passes or fails by what was last built rather than by the sources it is asked about: in this worktree, whose
 # `dist` was a copy of the main checkout's, it failed with `src/tool-handlers.unit.test.ts(44,3): error TS2305: Module
 # '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`, and exited 0 after the package's
-# own build (issue 6707).
-depends = ["build:js:node"]
+# own build (issue 6707). A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node`
+# through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

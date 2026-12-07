@@ -8,11 +8,20 @@
  package task files ran a generator and then their type check from one `lint:types` body, which is the shape the answer
  rules out.
 
- What these scans do not cover: a `lint:types` that builds through `depends` rather than through its own `run`. Twenty-nine
- package task files did at 9860f33dd5, the base this guard was written on: from the repository root,
+ A build reaches a type check by two spellings, and these scans read both: the `run` body of a `lint:types`, where a
+ `mise run` word names a build, and its `depends`, whose entries mise runs before the task. A `depends` on a build makes the
+ combined task the only caller that can tell a build failure from a type error, which is what the answer above rules out.
+
+ Twenty-nine package task files built through `depends` at b14b0896a1, the main this round started on: from the repository
+ root,
  `for f in $(git ls-files -- package | grep --extended-regexp '^package/[^/]+/[^/]+/mise\.toml$'); do awk -v f="$f" '/^\[/ { on = ($0 == "[tasks.\"lint:types\"]") } on && /^depends/ && /build/ { print f }' "$f"; done | wc --lines`
- answers 29. Those declarations are another round's subject: this task removes no build from a `depends`, so a scan that
- included them would fail with no remedy this task may write.
+ answered 29, and `runs no build task from the depends of any package type check` answers 0 with the relation below. Twenty-
+ eight named a `build:*` task their own `build` raises through `build:js`; the twenty-ninth, `package/kv-store/memoize`, names
+ another package's build, which its own combined task runs first.
+
+ What these scans still do not cover: a build reached through a task whose own name is not a build's, such as a `depends` on a
+ task that itself depends on a build, a `run` that calls a program which builds, and a `lint:types` that inherits another
+ package's task through `extends` rather than the root template, which no package task file does today.
  */
 
 import {
