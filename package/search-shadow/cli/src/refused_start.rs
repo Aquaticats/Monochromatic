@@ -221,8 +221,10 @@ impl RefusedStart {
     /// what to check,
     /// when this crate knows a sentence for that cause;
     /// and what the exit status means.
-    /// `Vec<String>` is a growable list of owned texts (its siblings are `&[String]`, a borrowed slice,
-    /// and `[String; 3]`, a fixed array that cannot hold the two-part case).
+    /// `Vec<String>` is a growable list of owned texts (its siblings are `&[String]`,
+    /// a borrowed slice,
+    /// and `[String; 3]`,
+    /// a fixed array that cannot hold the two-part case).
     /// Why:
     /// This is the only text a person sees for a start that did not happen,
     /// so it is built once and printed by every arm and both start paths,
@@ -230,7 +232,8 @@ impl RefusedStart {
     /// which is the status the last part explains.
     /// The parts are answered apart rather than as one text with line breaks in it,
     /// because only the caller that prints knows which line ends are the notice's own
-    /// (`package/mpm-shadow/cli/src/notices.rs`, `say_lines`).
+    /// (`package/mpm-shadow/cli/src/notices.rs`,
+    /// `say_lines`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -553,11 +556,16 @@ impl RefusedStart {
 /// rather than a status of the tool's own,
 /// and that nothing of the tool ran.
 /// `&str` is a borrowed view of the tool's name and `String` the owned part this function answers
-/// (siblings: `&mut str`, which nothing here needs, and `Cow<str>`, which would keep a borrowed case alive).
+/// (siblings:
+/// `&mut str`,
+/// which nothing here needs,
+/// and `Cow<str>`,
+/// which would keep a borrowed case alive).
 /// Why:
 /// A person who meets the number in a shell reads no reason for it anywhere else,
 /// and `pnpm-shadow` prints this same part for the same event
-/// (`package/pnpm-shadow/cli/src/refused_start.rs`, `the_message`),
+/// (`package/pnpm-shadow/cli/src/refused_start.rs`,
+/// `the_message`),
 /// so one reading serves every shadow this project ships.
 /// A control reads the sentence here rather than typing it again,
 /// so the words cannot drift between what is printed and what is checked.
@@ -580,15 +588,21 @@ pub fn exit_status_part(tool: &str) -> String {
 /// `fn shown_on_one_line(text: &str) -> String` is `text` with a line break written as `\n` and a carriage return as
 /// `\r`,
 /// and every other character as itself.
-/// `&str` is a borrowed view of the text and `String` an owned copy (siblings: `Vec<u8>`, which would lose the
-/// characters, and `Cow<str>`, which would keep a borrowed case alive).
+/// `&str` is a borrowed view of the text and `String` an owned copy.
+/// The siblings are `Vec<u8>`,
+/// which would lose the characters,
+/// and `Cow<str>`,
+/// which would keep a borrowed case alive.
 /// Why:
 /// A part is one line of what a person reads,
 /// and a path or the system's own words may hold a line break:
-/// printed as it is, that break would end the part's line,
+/// printed as it is,
+/// that break would end the part's line,
 /// and the rest of the path would read as a line of its own
-/// (`package/mpm-shadow/cli/src/notices.rs`, `say_lines`).
-/// Only those two characters are spelled: they are the ones that end or repaint a line,
+/// (`package/mpm-shadow/cli/src/notices.rs`,
+/// `say_lines`).
+/// Only those two characters are spelled:
+/// they are the ones that end or repaint a line,
 /// and a tab changes neither.
 ///
 /// In TS you'd write (pseudocode):

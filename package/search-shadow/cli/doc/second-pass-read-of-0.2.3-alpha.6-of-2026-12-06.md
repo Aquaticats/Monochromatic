@@ -172,7 +172,9 @@ after the owner took the choice the last sentence leaves open
 this crate now prints three parts for a refused start,
 the last of which says what the status `126` means,
 in `pnpm-shadow`'s words
-(`src/refused_start.rs`, `exit_status_part`, commit `663511afaa`),
+(`src/refused_start.rs`,
+`exit_status_part`,
+commit `663511afaa`),
 so the status no longer stands in the README alone,
 and the README quotes the parts where it quoted one line.
 The three cases this finding names are met again by the crate's own end-to-end controls,

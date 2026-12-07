@@ -3,7 +3,9 @@
 What a start `search-shadow` cannot make prints,
 and the readings that show it,
 from the round that gave the last part the sentence about the status `126`
-(`src/refused_start.rs`, `exit_status_part`, commit `663511afaa`).
+(`src/refused_start.rs`,
+`exit_status_part`,
+commit `663511afaa`).
 
 Before it,
 a refused start printed one line that named the cause and the repair and no status,
@@ -38,7 +40,9 @@ and the owner took the choice that read left open on 2026-12-07
   Both print the same three parts and end with status 126.
 - `the-crates-whole-suite-after-the-change.txt`:
   `mise run //package/search-shadow/cli:test` over the whole crate,
-  333 tests run, 333 passed, 1 skipped.
+  333 tests run,
+  333 passed,
+  1 skipped.
 
 ## What the readings leave out
 

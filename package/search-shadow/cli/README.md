@@ -988,7 +988,8 @@ search-shadow: exit status: <what the number means>
 ```
 
 The shape is `pnpm-shadow`'s for the same event
-(`package/pnpm-shadow/cli/README.md`, "The three parts of a refused start"),
+(`package/pnpm-shadow/cli/README.md`,
+"The three parts of a refused start"),
 so a person meets the same parts whichever shadow refuses.
 The parts are built in `src/refused_start.rs`
 and written by one function that gives each part its own line end,
