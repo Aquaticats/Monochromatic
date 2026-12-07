@@ -1740,10 +1740,13 @@ fn a_merge_asked_while_another_merge_is_open_waits_and_lands_on_the_head_it_made
     assert!(
         ended.stderr.contains(
             "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes; if what you typed would conflict there, it keeps the saved merge on its side reference \
-             and names it."
+             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
+             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
+             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
+             the saved merge on its side reference and names it."
         ),
-        "the wait line says what the next git command does after that merge is concluded: {}",
+        "the wait line says what the next git command does after that merge is concluded, in every state where the saved \
+         merge cannot be made again: {}",
         ended.stderr
     );
     let landed: Vec<String> = parents(&fixture, repo.as_path());
@@ -1846,10 +1849,13 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
     assert!(
         said.contains(&format!(
             "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes; if what you typed would conflict there, it keeps this merge on {side} and names that \
-             reference."
+             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
+             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
+             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
+             this merge on {side} and names that reference."
         )),
-        "the save line says what the next git command does after that merge is concluded, naming the side reference: {said}"
+        "the save line says what the next git command does after that merge is concluded, in every state where the saved \
+         merge cannot be made again, naming the side reference: {said}"
     );
     let held_parents: Vec<String> = parents_of(&fixture, repo.as_path(), side.as_str());
     assert_eq!(
@@ -1877,7 +1883,91 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
 }
 
 /// What:
-///  An open merge that is aborted lets the held merge land.
+///  A merge that cannot be kept on a side reference beside an open merge says which merge stood in the way,
+///  and never that another program holds the index.
+/// Why:
+///  The line a merge that is not saved prints named the index lock whatever held the checkout,
+///  so beside an open merge it sent a person to remove a lock that is not there
+///  (the second-pass read of 0.6.1-alpha.63, finding K4).
+///  The side ref is made to fail the way `binary_merge_lock_after_the_clear_tests.rs` makes it fail:
+///  `refs/cli-git/kept` is a regular file, so no `refs/cli-git/kept/<n>` can be created under it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('.git/refs/cli-git/kept', 'not a directory'); const ended = await wrapped(['merge','--no-ff','--no-edit','feature']);
+/// expect(ended.code).toBe(0); expect(ended.stderr).toContain(') has not concluded, and this merge is not saved for a later command');
+/// expect(ended.stderr).not.toContain("another program holds this repository's index");
+/// ```
+#[test]
+fn a_merge_beside_an_open_merge_that_cannot_be_saved_names_the_open_merge_and_no_lock() {
+    let fixture: Fixture = fixture("merge-open-save-refused");
+    let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
+    leave_the_merge_of_other_open(&fixture, repo.as_path());
+    let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
+    let main: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    std::fs::create_dir_all(repo.join(".git/refs/cli-git"))
+        .expect("the folder the side refs are made in");
+    // Everything the merge could be kept on is a path that cannot hold a ref, which is the review's own fault.
+    std::fs::write(repo.join(".git/refs/cli-git/kept"), b"not a directory\n")
+        .expect("the side ref cannot be made");
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let ended: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(ended.stderr.as_slice()).into_owned();
+    assert_eq!(
+        ended.code,
+        Some(0),
+        "a save that cannot be made does not fail the merge: {said}"
+    );
+    // What: the line says what stood in the way and that the save is what failed.
+    // Why:  an open merge and a foreign lock are two different states, and only one of them has a lock to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain(') has not concluded, and this merge is not saved for a later command');
+    // ```
+    assert!(
+        said.contains("the merge that is already open in this checkout (MERGE_HEAD ")
+            && said
+                .contains(") has not concluded, and this merge is not saved for a later command"),
+        "the line names the open merge as what stood in the way: {said}"
+    );
+    assert!(
+        !said.contains("another program holds this repository's index"),
+        "no line sends the person to a lock the open merge is not: {said}"
+    );
+    assert!(
+        !said.contains("removing that lock lets a command run"),
+        "no line offers the removal of a lock that is not there: {said}"
+    );
+    assert_eq!(
+        the_open_merges_state(&fixture, repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        main,
+        "the branch did not move"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        Vec::<String>::new(),
+        "no side ref keeps a merge that could not be saved"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    remove_settled(&fixture);
+}
 /// Why:
 ///  `git merge --abort` is the other way the owner of an open merge ends it,
 ///  and the held merge's record must survive it and land on the branch the abort left.
@@ -3040,8 +3130,11 @@ fn a_ff_only_merge_asked_beside_an_open_merge_waits_and_then_git_runs_it() {
     assert!(
         ended
             .stderr
-            .contains("Git refuses it because a merge there has not concluded"),
-        "the first line says what happens when it does not: {}",
+            .contains(
+                "where Git refuses it in its own words, and nothing here is changed: where those words name the open \
+                 merge, run this command again once that merge has ended."
+            ),
+        "the first line says Git's own words decide the ending and the reason: {}",
         ended.stderr
     );
     for promise in WHAT_A_FORWARDED_COMMAND_NEVER_PROMISES {
@@ -3167,8 +3260,11 @@ fn a_ff_only_merge_that_outlasts_the_wait_is_passed_to_git_unchanged() {
          was left alone: {said}"
     );
     assert!(
-        said.contains("this command ends as Git ends it"),
-        "the line the bound writes says the ending is Git's own: {said}"
+        said.contains(
+            "Git refuses this command on the checkout the open merge holds, in its own words, which follow; where those \
+             words name the open merge, run this command again once that merge has ended."
+        ),
+        "the line the bound writes says the ending is Git's own and when a second run is the remedy: {said}"
     );
     for promise in WHAT_A_FORWARDED_COMMAND_NEVER_PROMISES {
         assert!(

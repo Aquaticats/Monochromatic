@@ -293,13 +293,26 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
         ),
         "the first line says what the next git command does after that merge is aborted: {text}"
     );
+    // What: the next command's two endings, the second of which is every state where the merge cannot be made again.
+    // Why:  the make-again declines a conflict, a branch that names nothing or is already in the head, a fast-forward, the
+    //       person's own bytes at a path the merge writes, a signed or unreadable saved commit, and a held index, so a line
+    //       that names only the conflict tells a person the saved merge is lost in the others.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('it keeps the saved merge on its side reference and names it');
+    // expect(text).toContain('the saved commit is signed or cannot be read');
+    // ```
     assert!(
         text.contains(
             "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
-             the side reference goes; if what you typed would conflict there, it keeps the saved merge on its side reference \
-             and names it."
+             the side reference goes where that merge can be made again; where it cannot (what you typed would conflict \
+             there, names nothing any more, or is already in the head it made, would only fast-forward, your own bytes stand \
+             at a path it writes, the saved commit is signed or cannot be read, or another program holds the index), it keeps \
+             the saved merge on its side reference and names it."
         ),
-        "the first line says what the next git command does after that merge is concluded: {text}"
+        "the first line says what the next git command does after that merge is concluded, in every state where the saved \
+         merge cannot be made again: {text}"
     );
     assert!(
         text.contains("MERGE_HEAD") && text.contains("one.txt, two.txt"),
@@ -308,6 +321,23 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     assert!(
         text.contains("is still open after") && text.contains("seconds"),
         "the bound says what it found: {text}"
+    );
+    // What: the last line promises a save only where a save comes, and says who names the other endings.
+    // Why:  a merge beside an open merge can be refused before it is saved, and the last line said the merge is saved where
+    //       nothing is, so the person read a promise the lines after it broke.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('where it is not saved, or is refused instead, the lines after this one say why');
+    // ```
+    assert!(
+        text.contains(
+            "so this merge stops waiting and is finished beside the checkout: it is saved on a side reference and this \
+             command exits 0; where it is not saved, or is refused instead, the lines after this one say why; that merge was \
+             left exactly as it was."
+        ),
+        "the bound's line says the merge is saved beside the checkout only where it is, and that the lines after it say \
+         what stopped it otherwise: {text}"
     );
     assert_eq!(
         the_open_merges_bytes(repo.as_path()),
@@ -382,9 +412,20 @@ fn a_forwarded_commands_wait_says_what_becomes_of_that_command() {
         text.contains("Git runs this command on the checkout that merge leaves"),
         "the first line says what happens when the open merge ends within the wait: {text}"
     );
+    // What: the ending Git gives, with no reason of the wrapper's own attached to it.
+    // Why:  beside an open merge Git refuses some shapes as a usage error (`git merge -q --abort` exits 129), so a line that
+    //       says Git refuses because a merge has not concluded names a reason Git did not give.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('where Git refuses it in its own words, and nothing here is changed');
+    // ```
     assert!(
-        text.contains("Git refuses it because a merge there has not concluded"),
-        "the first line says what happens when it does not: {text}"
+        text.contains(
+            "where Git refuses it in its own words, and nothing here is changed: where those words name the open merge, run \
+             this command again once that merge has ended."
+        ),
+        "the first line says Git's own words decide the ending and the reason: {text}"
     );
     assert!(
         text.contains(
@@ -403,11 +444,20 @@ fn a_forwarded_commands_wait_says_what_becomes_of_that_command() {
         "the line the bound writes says the command goes to Git as typed, that nothing is saved and that the open merge was \
          left alone: {text}"
     );
+    // What: the line the bound writes leaves the reason for the refusal to Git's own words too.
+    // Why:  Git ends this command with its own message, which for a shape like `git merge -q --abort` is a usage error and
+    //       not the open merge, so the line says whose words say why and when running it again is the remedy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('Git refuses this command on the checkout the open merge holds, in its own words, which follow');
+    // ```
     assert!(
         text.contains(
-            "Git refuses a merge on a checkout that holds a merge that has not concluded"
-        ) && text.contains("so this command ends as Git ends it"),
-        "the line the bound writes says the ending is Git's own: {text}"
+            "Git refuses this command on the checkout the open merge holds, in its own words, which follow; where those \
+             words name the open merge, run this command again once that merge has ended."
+        ),
+        "the line the bound writes says the ending is Git's own and when a second run is the remedy: {text}"
     );
     for promise in [
         "side reference",
