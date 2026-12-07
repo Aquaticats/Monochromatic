@@ -144,9 +144,10 @@ fn a_word_that_reaches_the_top_through_a_link_is_refused_with_a_sentence_about_t
 /// Why:
 ///  The reading drops the empty parts of a path,
 ///  so a top of `/` normalises to no prefix at all,
-///  and the separator that must follow the top is never there:
-///  the state is the second one the second-pass read of `0.6.1-alpha.63`'s finding L7 names,
-///  and it is reachable without a fixture, because the reading touches no filesystem.
+///  and the separator that must follow the top is never there.
+///  That is the second state the second-pass read of `0.6.1-alpha.63`'s finding L7 names,
+///  and it is reachable without a fixture,
+///  because the reading touches no filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

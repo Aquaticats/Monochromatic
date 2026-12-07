@@ -697,7 +697,8 @@ fn the_clause_of_a_clone_a_plan_stands_over_claims_no_mount_it_never_read() {
 }
 
 /// What:
-///  The same clause, in the state a person's lock two forces deleted is named above it,
+///  The same clause,
+///  in the state where two forces deleted a person's lock and the line naming it stands above the clause,
 ///  claims no Git registration it left as it was.
 /// Why:
 ///  Two forces delete the `locked` file under the registration's directory
@@ -705,11 +706,13 @@ fn the_clause_of_a_clone_a_plan_stands_over_claims_no_mount_it_never_read() {
 ///  `delete_the_persons_lock`),
 ///  and the line naming that file is printed above this clause,
 ///  so the clause said less than the message did:
-///  "the clone, its snapshots and the Git registration are as they were"
+///  the clause said the clone,
+///  its snapshots and the Git registration were as they were,
 ///  in a message that named the deleted lock
 ///  (the second-pass read of `0.6.1-alpha.63`'s finding L3).
 ///  What the clause may claim is what it can check:
-///  the clone and its snapshots, and the acts a line above it names.
+///  the clone and its snapshots,
+///  and the acts a line above it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -230,7 +230,8 @@ pub(crate) fn worktree_top_bytes(identity_root: Option<&Path>) -> Vec<u8> {
     };
 }
 
-/// The sentence of a refused word, in the two states this reading refuses a word the worktree holds.
+/// The sentence of a refused word,
+/// in the two states where this reading refuses a word the worktree holds.
 #[cfg(test)]
 #[path = "command_discard_written_paths_from_the_top_tests.rs"]
 mod tests;

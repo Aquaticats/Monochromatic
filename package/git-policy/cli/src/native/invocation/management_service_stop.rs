@@ -329,7 +329,9 @@ const NO_LIVING_PROCESS: &str = "names no process that is still running";
 ///  (`service_server_pid_note_of_an_instance.rs`),
 ///  and a file of another shape is no note either.
 ///  Saying that such a note "names no process that is still running" would name a note the person cannot find,
-///  so the cause names what stands instead: no note, and the reason a service can leave none.
+///  so the cause names what stands instead:
+///  no note,
+///  and the reason a service can leave none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

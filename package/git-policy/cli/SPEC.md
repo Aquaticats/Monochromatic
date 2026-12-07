@@ -7692,11 +7692,11 @@ and it ends in place the holders that read passed,
 after the last refusal the removal can make from a read and before it asks for the unmount,
 weighing each holder again from its own record so that nothing a read refused by name is ended,
 and answering the lines the removal's report prints for what it ended.
-A sentence a read prints before the unmount says the clone, its snapshots and the Git registration are as they were,
+A sentence a read prints before the unmount says the clone,
+its snapshots and the Git registration are as they were,
 that this removal has unmounted nothing at the slot and read no mount there,
 and that no destruction plan was written;
-one a resumed removal prints before its second unmount says the clone and its snapshots stand as this removal found
-them,
+one a resumed removal prints before its second unmount says the clone and its snapshots stand as this removal found them,
 that the lines of the acts of force the same message carries name what this removal changed,
 that this removal has unmounted nothing at the slot and read no mount there,
 and that the destruction plan an earlier run left stands and this removal did not rewrite it;
