@@ -2095,7 +2095,8 @@ A worktree no record names is said as that,
 and a queue the launcher cannot read is said as a state it could not read,
 never as `done`.
 That doesn't tell a run when the relink has finished either:
-the line is printed once, before the unit starts,
+the line is printed once,
+before the unit starts,
 so a run whose first commands need `node_modules` may still read it while it is being rewritten;
 the wrapper's own reading of that cost is in
 `package/git-policy/cli/README.md`,
@@ -2111,7 +2112,7 @@ the question to git is bounded the way every other git question of this launcher
 and the pass over the queue is one listing of four folders and one read of each `relink-…` record there,
 which is bounded by how many records the queue holds rather than by a clock.
 Measured on this repository's queue on 2026-12-07,
-4,337 relink records took 0.17 s warm and 3.3 s on the first cold pass,
+4,337 relink records took 167 to 199 ms on each of three warm passes and 3.3 s on the first cold one,
 so a start pays a moment rather than a wait
 (issue 6339).
 
