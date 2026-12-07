@@ -244,6 +244,14 @@ Each rule is the project's own requirement.
   and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.
+  The listing the scan reads is the provider's own,
+  answered at that moment.
+  A file the round writes itself is not that listing:
+  it holds what the round put there,
+  and the class needs the provider's answer.
+  A round that can reach no such listing says the live-label class is unverified,
+  names the session's scan before the merge as the step that decides it,
+  and reads no clean line of its own.
   A finding in a message already pushed is a branch to rewrite,
   not a file to edit.
   It reads the branch's whole tree:

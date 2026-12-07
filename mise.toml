@@ -621,6 +621,16 @@ run = """
 runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])
 """
 
+# A package reaches this template through its own `[tasks."buildAndLint:types"] extends = "buildAndLint:types"`
+# declaration, because mise inherits no template by itself. The steps are `mise run` words, not the
+# `run = [{ tasks = [...] }]` shape `watch:buildAndTest` uses: measured on mise 2026.11.14, the task-list shape starts
+# both tasks within a millisecond of each other with mise's default job count (and one after the other under
+# `MISE_JOBS=1`), so a failed build would not keep the type check from running; these words run the build to its end
+# first, skip the type check when it fails and end with the build's own status.
+[task_templates."buildAndLint:types"]
+description = "Build this package, then type check it"
+run = ["mise run build", "mise run lint:types"]
+
 [task_templates."watch:lint:types"]
 description = "Type check in watch mode"
 run = "tsc --watch"

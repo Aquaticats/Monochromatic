@@ -458,9 +458,12 @@ or a Java major line such as `21`).
   builds;
   an `options.asset` glob that matches a GPU build's name lets that build through,
   and is the only way to ask for one.
-- It prefers the platform's libc (a `musl` name for a musl platform,
-  otherwise one without),
-  then `.tar.gz`,
+- A `musl` platform takes only an asset whose name says `musl`,
+  so a release that names none leaves that platform with no row:
+  a glibc archive there would be a program that cannot start.
+- A `gnu` platform prefers an asset whose name says no `musl`,
+  and takes a static `musl` build when the release names nothing else.
+- Both then prefer `.tar.gz`,
   `.tar.xz`,
   `.zip`,
   `.gz`,
@@ -582,8 +585,9 @@ and `rustup toolchain install` would install the stale channel.
 
 Requests for today's downloaded tools,
 each checked by a live `update` in a disposable home against the current lock
-(the four Linux platforms resolve to the same files,
-except where a musl platform now gets the musl build the release offers):
+(the four Linux platforms resolve to the same files
+except that a `musl` platform gets a row only where the release names a `musl` build,
+so a release naming none leaves both `musl` keys out):
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;
@@ -3063,8 +3067,25 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the same command works once that write has finished and left a whole program,
   and a write cut short leaves a broken program,
   which installing the tool again replaces.
-  The launcher does not retry it either,
-  for the reason the shadow mode does not.
+  It tries that start again first,
+  inside the busy file's own budget,
+  and says nothing when a later try worked,
+  because `exec` never returns when it works:
+  the only line its retry leaves is the one a start that stayed busy prints.
+  A refusal that ends `126` then says what that status means,
+  after the cause and,
+  where the arm knows one,
+  the remedy:
+  `mpm-shadow: exit status: mpm-shadow exits with 126, ...`,
+  built by `src/start_failure.rs` (`exit_status_sentence`),
+  which is the same sentence the shadow mode prints as its own `exit status:` part
+  (see "mpm shadow mode").
+  It says the number is the shell's convention for a program that was found and not started,
+  so the command reports `126` rather than an exit status of the program's own,
+  and a reader never takes it for the status of something that ran and failed.
+  The arm that explains a refusal no other arm knew prints that part after the system's own words,
+  and the arms that end `127` keep the words they had,
+  because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
   Mise puts the tree's own `.cache/*-bin` directories first on `PATH` for `mise run`,
@@ -5233,6 +5254,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the `mpm` commands the lookup read,
   the ways past a count,
   and the exit status.
+  The launcher mode's refusal is three of those parts,
+  each written through `notices::say` once:
+  the cause,
+  the remedy where its arm knows one,
+  and the exit status,
+  whose words both modes take from `src/start_failure.rs` (`exit_status_sentence`).
   A line break inside one of those lines is a character of a path or of the system's own words,
   and is still shown as `\n` rather than ending the line,
   which is the rule for a path in a sentence

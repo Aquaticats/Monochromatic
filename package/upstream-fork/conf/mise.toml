@@ -43,6 +43,9 @@ extends = "lint:types"
 # `build:js:node` because this package builds no node bundle.
 depends = ["build:js:browser"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 # The suites import the built neutral bundle, so a copy older than the sources stops them to load: against the copy this worktree came
