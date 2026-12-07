@@ -1024,10 +1024,9 @@ which is how the doubled name asked the system manager;
 because an option nobody here knows may be one that picks a manager,
 and the table is systemd 262's.
 
-A call that says `--user` runs untouched:
-the shell becomes the real tool with `exec`,
-so the call keeps its words,
-its process number,
+A call that says `--user` runs,
+and the shell becomes the real tool with `exec`,
+so the call keeps its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
@@ -1038,6 +1037,30 @@ and reaching any of its three streams puts the caller's descriptors into non-blo
 So the entry answers the shell on a descriptor of its own,
 with the real tool's path and then the one word to put in front of the call's own,
 and the shell reads that answer and `exec`s the tool.
+Two words can stand there:
+`--no-ask-password` for a call that only reads the system manager,
+and `--slice=agent.slice` for a `systemd-run --user` call whose own words name no slice.
+`systemd-run --user` starts its unit in `app.slice` unless the call names a slice,
+so the unit of a slice-less call stood beside the owner's desktop applications,
+where the polkit rule that answers a run's requests does not match it:
+the rule's helper answers `run` only for a control group under `agent.slice`,
+under `app.slice/pi-*` or under one of the two `claude-code-bash` patterns
+(`polkit/an-agent-run-asked-polkit.sh`),
+and a request from inside a unit it does not match is answered as such a request is today,
+with a password dialog that waits on the owner's desktop.
+So such a call is handed `--slice=agent.slice` in front of its own words,
+which keeps it an option of the call wherever those words begin,
+and every other call keeps exactly the words its caller wrote:
+a call that names a `--slice` of its own keeps that word whatever its value,
+so `systemd-run --user --scope --slice=agent-work.slice ...` reaches the tool as written,
+and a call that names `--slice-inherit` keeps the slice the call itself runs in,
+which is the run's own slice under `agent.slice` already.
+A `systemctl` call is never given the word:
+`--slice` is an option `systemd-run` reads and `systemctl` does not,
+so a `systemctl` call is handed the words its caller wrote.
+The controls over all of that are in `src/refusal-of-a-call-to-the-system-manager.unit.test.ts`,
+beside the one in `src/system-manager-guard-of-a-run.unit.test.ts`
+that reads the words a recording tool was handed through a link of a run's guard.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).

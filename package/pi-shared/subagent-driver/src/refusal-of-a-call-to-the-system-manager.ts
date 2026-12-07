@@ -1,7 +1,11 @@
 /**
- What this run's guard does with one call to a program it stands in front of: hands the real tool the words, with
- `--no-ask-password` in front when the call only reads the system manager, or refuses it with a sentence that says what it would have
- done and what to write instead.
+ What this run's guard does with one call to a program it stands in front of: hands the real tool the words, with one word in front
+ where the call needs one, or refuses it with a sentence that says what it would have done and what to write instead.
+
+ The one word is `--no-ask-password` for a call that only reads the system manager, and `--slice=agent.slice` for a `systemd-run
+ --user` call that names no slice of its own: `systemd-run --user` starts its unit in `app.slice` unless the call says otherwise, and
+ a unit there stands outside the polkit rule beside this package, so a request that needs authorization inside it puts a password
+ dialog on the owner's desktop. That second word is the only place this guard edits a call's words.
 
  Two subjects are refused here. A call that would ask the system service manager for something the run did not start is refused
  because of the password dialog it opens. A call that would power this machine off, reboot it, halt it or put it to sleep is refused
@@ -108,9 +112,10 @@ export type DecisionOfACallToTheSystemManager =
  Decides one call, from its words alone.
 
  A call of a name that only ends the machine is refused whatever words it carries, before anything is read: there is no word that
- makes `reboot` safe for a run. A call that says `--user` runs untouched, so a run's own `systemd-run --user --scope` keeps its exit
- status, its output and its signals, which is what most commands of a run are. A call that only reads a system unit runs with
- `--no-ask-password` in front. Every other call is refused before it leaves this process.
+ makes `reboot` safe for a run. A call that says `--user` runs with the words its caller wrote, which is what most commands of a run
+ are, and keeps its exit status, its output and its signals; the one exception is a `systemd-run` whose words name no slice, which
+ gains the slice word in front of its own words so that the unit it starts lands inside the polkit rule's match. A call that only
+ reads a system unit runs with `--no-ask-password` in front. Every other call is refused before it leaves this process.
 
  @param program - the program the words were given to
 
@@ -181,11 +186,23 @@ export function decisionOfACallToTheSystemManager({
     }
   }
   if (reading.scope === 'user') {
+    /**
+     Whether the call says where the manager puts its unit's own slice, which a `systemctl` call never does and a `systemd-run` does by
+     naming one: a call whose unit would land outside the polkit rule's match gains the slice word, and every other call keeps exactly
+     the words its caller wrote.
+     */
+    const saysWhereItsUnitSits = (program === 'systemctl') || reading.saysWhereTheUnitSits;
     return {
-      runs: [
-        program,
-        ...words,
-      ],
+      runs: saysWhereItsUnitSits
+        ? [
+          program,
+          ...words,
+        ]
+        : [
+          program,
+          SLICE_WORD_OF_A_RUNS_UNIT,
+          ...words,
+        ],
       program,
     };
   }
