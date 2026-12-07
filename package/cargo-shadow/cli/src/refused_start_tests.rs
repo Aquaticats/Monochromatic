@@ -106,7 +106,8 @@ use crate::constants::EXEC_FAILED_EXIT_CODE;
 /// Why:
 /// The two calls the four sites make write with `eprintln!`,
 /// which no test can read back from inside the process that wrote it,
-/// so their text is read the way a person meets it: from a child started again for this one test.
+/// so their text is read the way a person meets it:
+/// from a child started again for this one test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,7 +129,8 @@ use crate::test_scratch::probe_test_in_a_child::{
 use crate::test_scratch::scratch;
 /// Imports a span of time.
 /// Why:
-/// The child is a program of this suite, and one that never ended would hold the whole run.
+/// The child is a program of this suite,
+/// and one that never ended would hold the whole run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
