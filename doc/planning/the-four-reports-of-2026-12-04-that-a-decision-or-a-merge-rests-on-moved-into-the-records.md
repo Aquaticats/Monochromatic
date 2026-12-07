@@ -11,8 +11,8 @@ in worktree
 The work rests on `main`'s `a959a11fc6`
 (`docs(*): the CloudFront mirror records name the S3 origin of 2026-12-04 and re-measure their DNS`,
 committed 2026-12-07T16:58:45-05:00),
-and the branch merged `origin/main` twice,
-the second time at `3307d9e5d7` in `5c254b90b9`.
+and the branch merged `origin/main` three times,
+the last at `6223d628f3` in `aca5eba057`.
 
 The docs round of 2026-12-04 (`69b90c2f87`,
 merged 2026-12-04T01:45:01-05:00) copied 43 files of the coordinating session's scratch folder
@@ -562,10 +562,14 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   his word,
   in a decision record.
 - **Whether the checks passed in this worktree are `main`'s checks on the merged tree.**
-  `origin/main` moved four commits while this run worked,
-  all of them under `doc/` and `package/ssg/aquati.cat/cloudfront/`,
-  and the branch merged them in `5c254b90b9`;
-  the linter runs above were taken again after that merge and give the same answers,
+  `origin/main` moved 231 commits while this run worked,
+  78 of them merges,
+  and the branch merged it three times,
+  the last in `aca5eba057`;
+  none of those 231 commits touches a file this run wrote or moved,
+  measured by `git log --oneline a959a11fc6..origin/main` over the seven paths,
+  which answers nothing;
+  the linter run and the renders above were taken again on the merged tree and give the same answers,
   but nothing here was built,
   because nothing here is code.
   Nobody builds the merged tree.
