@@ -28,6 +28,9 @@ extends = "lint:types"
 # the node build, so the artifact must exist before the type checker reads it.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 

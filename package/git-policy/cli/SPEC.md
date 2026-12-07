@@ -9690,6 +9690,39 @@ no space,
 no control character,
 no leading dot,
 and neither `.` nor `..`.
+The clone route's add refuses one character more than that rule does,
+early enough that the name is refused before the slot is taken,
+and before any record is written:
+the clone's dataset is `<container>/<slot>`,
+so the pool would refuse a name OpenZFS cannot hold,
+at the step that asks for the clone,
+which runs after the add has written its claim.
+That set is the pool's own:
+`valid_char` (`module/zcommon/zfs_namecheck.c`:59 to `:65`,
+OpenZFS `zfs-2.4.4`) accepts letters,
+digits,
+`-`,
+`_`,
+`.`,
+`:`
+and a space,
+and every other character is refused,
+so a slot holding `;`,
+`&`,
+`|`,
+`$`,
+a quote,
+a backtick,
+`@`,
+`#`
+or a letter outside ASCII stops the add there.
+The sentence names the character and its code point,
+says that a ZFS dataset name cannot hold it,
+says that the add wrote nothing,
+and names the way forward.
+The refusal belongs to the add alone:
+every reader of a record that already exists answers the slot the record holds,
+so a name an older release wrote still reads.
 
 The device field is the device number the kernel assigned the filesystem the folder is on,
 not the dataset's own identity,

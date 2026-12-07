@@ -35,6 +35,9 @@ extends = "lint:types"
 # `package/pi-shared/subagent-driver` names it for its own type check.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 # The same stale copy reaches the type-aware rules, which resolve the same imports: with no copy at all the same sources reported
