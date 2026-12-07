@@ -336,8 +336,17 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
 fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
     let root: PathBuf = fixture("preflight-scan-fell-short");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
-    // A thread whose namespace link could not be read is one unfinished read of the scan.
-    thread(proc.as_path(), "5151", None, None);
+    // What: a thread whose namespace link is no link at all, which is one unfinished read of the scan.
+    // Why:  a link that has gone is a thread that ended and is skipped without a word, while a link this
+    //       process cannot read is exactly the unfinished read the owner's answer reports and refuses nothing for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await fs.mkdir(`${proc}/5151/task/5151/ns`); await fs.writeFile(`${proc}/5151/task/5151/ns/mnt`, 'not a link');
+    // ```
+    let refused: PathBuf = proc.join("5151").join("task").join("5151").join("ns");
+    std::fs::create_dir_all(refused.as_path()).expect("the fixture ns folder is made");
+    std::fs::write(refused.join("mnt"), b"not a link").expect("the fixture file is written");
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
     let holder: NamespaceHolder = NamespaceHolder {
