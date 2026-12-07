@@ -66,6 +66,22 @@ const GLOBAL_LOCK = '/config/toolchain.lock.json';
 const GLOBAL_PLAN = '/config/toolchain.plan.jsonc';
 
 /**
+ Repository-relative path of the lock the repository holds and pnpm installs from.
+ */
+const PNPM_LOCK_PATH = 'pnpm-lock.yaml';
+
+/**
+ Repository-relative path of the lock pnpm writes from the lock it installed.
+
+ `<modules_dir>/.pnpm/lock.yaml`, where `install_state_dir` stays at `<root>/node_modules/.pnpm`
+ (`pnpm/crates/config/src/layout.rs:37-41,66`, tag `v12.26.0`), written at end-of-install by
+ `save_current_to_install_state_dir` (`pnpm/crates/lockfile/src/save_lockfile.rs:411-441`, same tag), and read from the
+ main checkout on 2026-11-30 as the file that stood ahead of its `pnpm-lock.yaml`
+ (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md:262-302`).
+ */
+const INSTALLED_LOCK_PATH = 'node_modules/.pnpm/lock.yaml';
+
+/**
  What a fake run recorded and what the fake files hold.
  */
 type World = {
@@ -89,13 +105,18 @@ type World = {
    Lines written to the pretend journal.
    */
   readonly logLines: string[];
+  /**
+   Labels of the commands that laid the dependency tree down, in order, which is what pnpm installs from.
+   */
+  readonly installs: string[];
 };
 
 /**
  Builds a world and the effects over it.
 
  @param options - tracked file texts, the labels of commands that fail, per-command file edits, dirty paths, whether
-   commits fail, the labels of commands that run past their time bound, and the labels of commands that throw
+   commits fail, the labels of commands that run past their time bound, the labels of commands that throw, and the
+   labels whose first run fails while their later ones succeed
 
  @returns the effects and the world they act on
  */
@@ -107,6 +128,7 @@ function fakeWorld({
   commitFails = false,
   timedOut = [],
   throwing = [],
+  failingFirst = [],
 }: {
   readonly tracked: Readonly<Record<string, string>>;
   readonly failing?: readonly string[];
@@ -115,6 +137,7 @@ function fakeWorld({
   readonly commitFails?: boolean;
   readonly timedOut?: readonly string[];
   readonly throwing?: readonly string[];
+  readonly failingFirst?: readonly string[];
 },): { readonly effects: DailyUpdateEffects; readonly world: World; } {
   const world: World = {
     ran: [],
@@ -122,6 +145,7 @@ function fakeWorld({
     commits: [],
     notifications: [],
     logLines: [],
+    installs: [],
   };
   world.files.set(GLOBAL_LOCK, 'global-before',);
   world.files.set(GLOBAL_PLAN, 'global-plan',);
@@ -129,6 +153,10 @@ function fakeWorld({
    Paths that became dirty because a command edited them.
    */
   const edited = new Set<string>();
+  /**
+   How many times each label has run, so two runs of one label can answer differently.
+   */
+  const invocations = new Map<string, number>();
   const effects: DailyUpdateEffects = {
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
@@ -139,10 +167,29 @@ function fakeWorld({
         world.files.set(path.startsWith('/',) ? path : `${REPOSITORY}/${path}`, text,);
         edited.add(path,);
       }
+      // pnpm records the lock it installed in `node_modules/.pnpm/lock.yaml`, so the stand-in writes the lock the
+      // repository holds at this instant there, as the producer does at end-of-install
+      // (`pnpm/crates/lockfile/src/save_lockfile.rs:411-441`, tag v12.26.0).
+      if (installsDependencies(command,)) {
+        world.installs.push(command.label,);
+        /**
+         The lock the repository holds as this command starts installing.
+         */
+        const lockText = world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,);
+        if (lockText !== undefined)
+          world.files.set(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`, lockText,);
+      }
+      /**
+       Which run of this label this is, counting from one.
+       */
+      const invocation = (invocations.get(command.label,) ?? 0) + 1;
+      invocations.set(command.label, invocation,);
       /**
        Whether this command is scripted to fail or to run out of time.
        */
-      const failed = failing.includes(command.label,) || timedOut.includes(command.label,);
+      const failed = failing.includes(command.label,)
+        || timedOut.includes(command.label,)
+        || (failingFirst.includes(command.label,) && (invocation === 1));
       return Promise.resolve({
         exitCode: failed ? 1 : 0,
         timedOut: timedOut.includes(command.label,),
@@ -184,6 +231,39 @@ function fakeWorld({
 }
 
 /**
+ Whether a command installs the dependency tree from the lock on disk, as pnpm's `install` forms do and as the update's
+ own task does: `mise run deps:update` is `pnpm update --recursive --no-save`
+ (`package/deps-update/cli/src/update.ts:51-55`), which installed what it resolved before it failed on 2026-11-30
+ (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md:262-302`). `--lockfile-only` writes the lock alone and
+ installs nothing (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md:317`).
+
+ @param command - the command the run asked for
+
+ @returns whether pnpm lays the dependency tree down when it runs
+ */
+function installsDependencies(command: UpdateCommand,): boolean {
+  if (command.argv.includes('--lockfile-only',))
+    return false;
+  if (command.argv.includes('pnpm',) && command.argv.includes('install',))
+    return true;
+  return command.argv.join(' ',) === ['mise', 'run', 'deps:update',].join(' ',);
+}
+
+/**
+ The text of the lock the repository holds and of the lock pnpm installed from.
+
+ @param world - the fixture the run acted on
+
+ @returns both texts, so one comparison says whether the install is the one the lock names
+ */
+function lockAndInstall(world: World,): { readonly installed: string | undefined; readonly lock: string | undefined } {
+  return {
+    installed: world.files.get(`${REPOSITORY}/${INSTALLED_LOCK_PATH}`,),
+    lock: world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,),
+  };
+}
+
+/**
  Tracked files of a small repository: the toolchain lock, the pnpm files, the Rust catalog, one crate.
  */
 const TRACKED: Readonly<Record<string, string>> = {
@@ -201,6 +281,35 @@ const TRACKED: Readonly<Record<string, string>> = {
  Groups as the real run builds them.
  */
 const GROUPS = dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },);
+
+/**
+ Every command the plan runs on a night whose every step goes through, in the order the run reaches them: the groups,
+ then each group's steps, then each step's commands.
+ */
+const PLAN_COMMANDS: readonly UpdateCommand[] = GROUPS.flatMap(function commandsOfGroup(group,) {
+  return group.steps.flatMap(function commandsOfStep(step,) {
+    return step.commands;
+  },);
+},);
+
+/**
+ The labels of {@link PLAN_COMMANDS}, in the order the run logs them.
+ */
+const EVERY_COMMAND: readonly string[] = PLAN_COMMANDS.map(function labelOf(command,) {
+  return command.label;
+},);
+
+/**
+ The labels of the plan's own commands that lay the dependency tree down, in order: the pnpm update task, the tail's plain
+ install and the tail's frozen proof.
+ */
+const PLAN_INSTALLS: readonly string[] = PLAN_COMMANDS
+  .filter(function installs(command,) {
+    return installsDependencies(command,);
+  },)
+  .map(function labelOf(command,) {
+    return command.label;
+  },);
 
 //endregion Fixtures: a repository in memory and scripted commands
 
@@ -427,6 +536,92 @@ await describe({
             expect(world.commits.at(-1,)?.paths,).toEqual(['package/a/Cargo.lock',],);
             expect(world.notifications[0]?.body,).toContain('the rest of the group went on',);
           },
+        },),
+        describe({
+          name: 'an install after a failed step',
+          children: [
+            it({
+              name: 'installs again from the lock it put back when the pnpm update fails after installing',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+                  // The night the issue measured on 2026-11-30 had two failures: the pnpm update installed what it
+                  // resolved and then failed, and the tail never got as far as an install of its own. Only then does
+                  // the install the pnpm step left stand at the end of the night.
+                  failing: ['mise run deps:update', 'mise run catalog:tighten',],
+                },);
+                await runDailyUpdate({ effects, groups: GROUPS, },);
+                /**
+                 The command the run made right after the failed pnpm step.
+                 */
+                const nextCommand = world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+                // The tree is laid down again before the rest of the group goes on, so it is an install that follows
+                // the step whose files were put back.
+                expect(world.installs,).toContain(nextCommand,);
+                // The lock is back at its snapshot text, and the tree is installed from that text.
+                expect(world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,),).toBe('pnpm-lock-before',);
+                expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
+              },
+            },),
+            it({
+              name: 'installs again from the lock it put back when the tail fails at an installing command',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: {
+                    'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                    'mise run catalog:tighten': { 'rust-catalog.toml': 'catalog-after', },
+                    'mise run sync:files': { 'package/a/Cargo.toml': 'manifest-after', },
+                  },
+                  // The tail's own install, which pnpm lays the tree down from before it fails; the install from the
+                  // restored lock is the second run of that command and it goes through.
+                  failingFirst: ['mise exec -- pnpm install',],
+                },);
+                await runDailyUpdate({ effects, groups: GROUPS, },);
+                // Every file the group owns goes back, the lock among them, and the tree is installed from the lock it
+                // went back to.
+                expect(world.files.get(`${REPOSITORY}/rust-catalog.toml`,),).toBe('catalog-before',);
+                expect(world.files.get(`${REPOSITORY}/package/a/Cargo.toml`,),).toBe('manifest-before',);
+                expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
+              },
+            },),
+            it({
+              name: 'installs again from the lock it put back when the tail fails at the frozen install',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', }, },
+                  failing: ['mise exec -- pnpm install --frozen-lockfile',],
+                },);
+                await runDailyUpdate({ effects, groups: GROUPS, },);
+                expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
+              },
+            },),
+            it({
+              name: 'pays no install for a group whose failed step ran none, and the dependency group still installs once',
+              fn: async () => {
+                const night = fakeWorld({ tracked: TRACKED, },);
+                await runDailyUpdate({ effects: night.effects, groups: GROUPS, },);
+                // The positive control: the night that goes through installs what the plan's own installing commands
+                // install, so an empty list would make the comparison below say nothing.
+                expect(night.world.installs,).toEqual(PLAN_INSTALLS,);
+                const failed = fakeWorld({ tracked: TRACKED, failing: ['mise run toolchain:install',], },);
+                await runDailyUpdate({ effects: failed.effects, groups: GROUPS, },);
+                // The toolchain group installs nothing of pnpm's, so putting its files back lays nothing down: the
+                // night installs exactly what the night that goes through installs.
+                expect(failed.world.installs,).toEqual(PLAN_INSTALLS,);
+              },
+            },),
+            it({
+              name: 'runs exactly the commands a night whose every step goes through runs, with no install added',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({ tracked: TRACKED, },);
+                await runDailyUpdate({ effects, groups: GROUPS, },);
+                expect(world.ran,).toEqual(EVERY_COMMAND,);
+              },
+            },),
+          ],
         },),
         it({
           name: 'lands nothing from the dependency group when a regenerated manifest names a floor its lock does not satisfy',
