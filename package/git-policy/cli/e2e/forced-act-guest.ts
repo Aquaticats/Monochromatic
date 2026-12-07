@@ -7,7 +7,9 @@
  removes a directory, so no control on a person's machine may run it. This driver borrows the ZFS binding's guest
  recipe for the parts that are not the wrapper's
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`): it creates the Ubuntu 24.04 guest and prepares it
- with OpenZFS 2.4.4 and the Rust toolchain, then builds this crate inside it, runs the arm, and destroys the guest.
+ with OpenZFS 2.4.4 and the Rust toolchain, builds the library's test binary in a container on this host, pushes it,
+ runs the arm from it, and destroys the guest. Nothing compiles this crate in the guest: an arm started with
+ `cargo nextest run` compiles whatever the round pushed before it runs it, which is issue 6733.
 
  The phases, as the design's "Measurements owed" and the kind table ask
  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`):
@@ -33,7 +35,7 @@
  after it. It makes the state twice, once with `PrivateMounts=yes` alone and once with `PrivateUsers=yes` as well,
  and the arm makes it a third time.
 
- Usage: node e2e/forced-act-guest.ts <create|prepare|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: node e2e/forced-act-guest.ts <create|prepare|build|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
         [--image <mvm template>] [--kernel-release <release>]
  `--image` names a custom `mvm` template, such as step 23's CachyOS one, and the recipe then checks what the template
  already carries instead of installing OpenZFS into an Ubuntu guest; `--kernel-release` names the release that template
@@ -49,21 +51,15 @@
  */
 import {
   mkdir,
-  readFile,
-  rm,
 } from 'node:fs/promises';
 import {
-  join,
   resolve,
 } from 'node:path';
 
 import {
   guestBackend,
 } from '../bin/mvm-guest-backend.ts';
-import { ensureTheGuestSharedFolder, } from '../bin/mvm-guest-shared-folder.ts';
-import { copyWrapperSnapshot, } from '../bin/native-wrapper-snapshot.ts';
 import {
-  host,
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
 import {
@@ -90,9 +86,12 @@ import {
 } from '../bin/mvm-guest-detached-script.ts';
 import {
   armScript,
-  buildScript,
   releaseArmScript,
 } from './forced-act-guest-arm-scripts.ts';
+import {
+  buildTheLibtestBinary,
+  pushTheLibtestBinary,
+} from './forced-act-guest-libtest-binary.ts';
 import {
   measureTheStop,
 } from './forced-act-guest-measurement.ts';
@@ -105,14 +104,6 @@ import {
  */
 const backend = guestBackend();
 
-/**
- Milliseconds the guest's build of the library and its tests may take.
-
- The bound is a stop for a build that hangs and not a deadline the machine is expected to meet. Measured in the guest of
- this round while five or more other guests ran on this host: 34m55s on 2026-11-27T22:50, 29m54s twice after that, and
- one run cut at the 39 minutes a 40-minute bound leaves on 2026-11-28T01:38 without finishing.
- */
-const CRATE_BUILD_TIMEOUT_MS = 5_400_000;
 /**
  Milliseconds the guest arm may take: eight phases, two of them waiting the harness's termination wait and the locked
  holder's stop its own.
@@ -246,88 +237,32 @@ function recipeExtraArguments(): readonly string[] {
 }
 
 /**
- Push a repository-shaped snapshot of the wrapper, build it in the guest, and run the arm.
+ Push the binary the `build` step packed, and run the arm from it.
+
+ The guest unpacks the binary the round built and starts it, so nothing compiles in the guest and the machine's billed
+ window carries the arm (issue 6733). `all` starts the build before the guest exists, so the window carries no compile.
 
  @param chosen - the run's options
 
  @throws Error naming the step that refused, or the marker the pulled log lacks
  */
 async function run(chosen: GuestDriverOptions,): Promise<void> {
-  /**
-   Where the snapshot of this worktree is unpacked before it is pushed.
-   */
-  const context = join(
-    chosen.logDir,
-    'snapshot',
-  );
-  await rm(
-    context,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
-  await mkdir(
-    context,
-    {
-      recursive: true,
-      mode: FOLDER_MODE,
-    },
-  );
-  await copyWrapperSnapshot({ context, },);
-  /**
-   The archive the guest unpacks, which nothing this run builds stays in.
-   */
-  const tarball = join(
-    chosen.logDir,
-    'subject.tar.gz',
-  );
-  await host({
-    chosen,
-    command: 'tar',
-    args: [
-      '--create',
-      '--gzip',
-      '--file',
-      tarball,
-      '--exclude=target',
-      '--directory',
-      context,
-      '.',
-    ],
-    log: 'host-package.log',
-  },);
-  // A backend that mounts no share has no folder for the archive to land in until this makes one.
-  await ensureTheGuestSharedFolder({ chosen, },);
-  await host({
-    chosen,
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'push',
-      chosen.name,
-      tarball,
-      backend.pushDestinationOf('subject.tar.gz'),
-    ],
-    log: 'guest-push.log',
-  },);
-  await removeTheOldSharedLog({
-    chosen,
-    log: 'guest-crate-build-shell.log',
-  },);
-  await startDetachedGuestScript({
-    chosen,
-    script: buildScript(),
-    log: 'guest-crate-build-shell.log',
-    timeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS,
-    nameCheck: 'none',
-  },);
-  await awaitDetachedGuestScript({
-    chosen,
-    log: 'guest-crate-build-shell.log',
-    finishTimeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS + FINISH_MARGIN_MS,
-  },);
+  await pushTheLibtestBinary({ chosen, },);
   await runTheArm(chosen,);
+}
+
+/**
+ Build the library's test binary in a container on this host and pack it, and touch no guest.
+
+ It is a step of its own so a run can start it beside the guest's create and preparation: the machine bills by the
+ second, and a compile inside its window is the cost this route exists to remove.
+
+ @param chosen - the run's options
+
+ @throws Error naming the container or the image that refused
+ */
+async function build(chosen: GuestDriverOptions,): Promise<void> {
+  await buildTheLibtestBinary({ chosen, },);
 }
 
 /**
@@ -346,7 +281,7 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
 
  @example
  ```ts
- await removeTheOldSharedLog({ chosen, log: 'guest-crate-build-shell.log' });
+ await removeTheOldSharedLog({ chosen, log: 'guest-forced-act-shell.log' });
  ```
  */
 async function removeTheOldSharedLog({
@@ -492,15 +427,32 @@ async function destroy(chosen: GuestDriverOptions,): Promise<void> {
 }
 
 /**
- Create, prepare, run and destroy, in that order.
+ Create, prepare, run and destroy, with the container's build started before the guest exists.
 
  @param chosen - the run's options
 
  @throws Error naming the step that refused
  */
 async function all(chosen: GuestDriverOptions,): Promise<void> {
-  await create(chosen,);
-  await prepare(chosen,);
+  /**
+   The container's build, started here so the machine's own window opens after it began and carries no compile.
+   */
+  const building: Promise<string> = buildTheLibtestBinary({ chosen, },);
+  /**
+   How the guest's creation and preparation ended, and how the build ended beside them: both are awaited, so a build that
+   failed while the guest was being made is reported rather than lost as an unhandled rejection.
+   */
+  const [made, built] = await Promise.allSettled([
+    (async function createAndPrepare(): Promise<void> {
+      await create(chosen,);
+      await prepare(chosen,);
+    })(),
+    building,
+  ],);
+  if (made.status === 'rejected')
+    throw made.reason;
+  if (built.status === 'rejected')
+    throw built.reason;
   await measureTheStop(chosen,);
   await run(chosen,);
   await destroy(chosen,);
@@ -512,6 +464,7 @@ async function all(chosen: GuestDriverOptions,): Promise<void> {
 const steps: Record<string, (chosen: GuestDriverOptions,) => Promise<void>> = {
   create,
   prepare,
+  build,
   'user-manager': measureTheStop,
   'stops-report': runTheStopsReportPhase,
   run,
@@ -542,7 +495,7 @@ const chosen = guestDriverOptions({
 const step = steps[chosen.step];
 
 if (step === undefined)
-  throw new Error(`unknown step '${chosen.step}'; use create, prepare, user-manager, stops-report, run, arm, release, destroy or all`,);
+  throw new Error(`unknown step '${chosen.step}'; use create, prepare, build, user-manager, stops-report, run, arm, release, destroy or all`,);
 await mkdir(
   chosen.logDir,
   {

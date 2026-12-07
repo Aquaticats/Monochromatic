@@ -257,7 +257,8 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 /// The part that says what a start's status means when that start found its program and did not run it:
 /// the number the tool returns,
 /// the shell convention that number stands for,
-/// and what the command therefore reports.
+/// and what the command therefore reports,
+/// which is a number rather than a status of the program's own.
 /// Why:
 /// This is the one sentence a person has to read that number with,
 /// because the number is this tool's own convention rather than the status of anything that ran;
@@ -266,6 +267,14 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 /// the tool's own failure.
 /// One function holds the words,
 /// so the two modes cannot drift apart.
+/// The program is a parameter because the two modes start different ones:
+/// the shadow mode starts the real `mpm`,
+/// and a launcher starts whatever program its record names,
+/// so a sentence that always said `mpm` named a program a launcher's failed start never touched.
+/// `program: &Path` is a borrowed path,
+/// the sibling of an owned `PathBuf` and of a `&str` of text:
+/// the sentence shows it by the rule for a path in a line this tool prints,
+/// and a `&str` would let a caller hand over text this crate never read as a path.
 /// It carries the `exit status:` label and no indent:
 /// the shadow mode indents every part it prints,
 /// and the launcher mode puts the tool's name in front of every part it prints.
@@ -276,13 +285,30 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function exitStatusSentence(): string {
-///   return `exit status: mpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of mpm's own`;
+/// function exitStatusSentence(program: string): string {
+///   return `exit status: mpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of ${shownInASentence(program)}'s own`;
 /// }
 /// ```
-pub fn exit_status_sentence() -> String {
+pub fn exit_status_sentence(program: &Path) -> String {
+    // What:     The program as a printed sentence shows it, which is the text the last clause of the sentence names.
+    // Why:      A path may hold a line break or a terminal escape, and this rule is what keeps such a character from
+    //           ending the line it stands in or repainting the terminal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = shownInASentence(program);
+    // ```
+    let shown: String = shown_in_a_sentence(program);
+    // What:     The one sentence, with the crate's own status constant and that shown program in it.
+    // Why:      The number stands once in `constants.rs`, so the sentence and the returned status cannot disagree,
+    //           and the program stands once here, so no caller can name a different one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `exit status: ... not an exit status of ${shown}'s own`;
+    // ```
     return format!(
-        "exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of mpm's own"
+        "exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of {shown}'s own"
     );
 }
 
@@ -349,15 +375,16 @@ pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
     }
     lines.push(format!("  what to do: {remedy}"));
     // What:     The third part, built by the one function that holds its words and indented like every part
-    //           after the opening.
-    // Why:      The launcher mode prints the same sentence for the same status, so the words stand in one place
-    //           and neither mode can drift from the other.
+    //           after the opening, naming the real `mpm` because that is the program this mode could not start,
+    //           which `Path::new` lends as the path the sentence shows.
+    // Why:      The launcher mode prints the same sentence for the same status with the program it could not
+    //           start in it, so the words stand in one place and neither mode can drift from the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // lines.push(`  ${exitStatusSentence()}`);
+    // lines.push(`  ${exitStatusSentence(SHADOWED_NAME)}`);
     // ```
-    let status_part: String = exit_status_sentence();
+    let status_part: String = exit_status_sentence(Path::new(SHADOWED_NAME));
     lines.push(format!("  {status_part}"));
     lines.push(format!(
         "  what completed: nothing of `{command}` ran, so nothing it would have installed or changed was; post-run cleanup did not run either, because no mpm command finished"
