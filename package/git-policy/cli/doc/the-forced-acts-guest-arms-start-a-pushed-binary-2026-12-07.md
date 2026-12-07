@@ -63,7 +63,7 @@ one guest for every step below.
   297 s (16:45:39 to 16:50:36),
 - the container's build on this host:
   514 s of the host's clock,
-  of which `cargo`'s own line reads ``Finished `release` profile [optimized] target(s) in 7m 59s``,
+  of which `cargo`'s own line reads ``    Finished `release` profile [optimized] target(s) in 7m 59s``,
   36,429,395 bytes packed,
   and the machine was billed for none of it,
 - `run` (the push and the arm):
@@ -119,7 +119,7 @@ and to be compared on the lines that say what an arm did.
 started through the same helpers:
 
 - the crate was pushed and built in the guest by `main`'s own build script,
-  whose own line reads ``Finished `release` profile [optimized] target(s) in 20m 23s``,
+  whose own line reads ``    Finished `release` profile [optimized] target(s) in 20m 23s``,
   which is 1,283 s of the host's clock;
 - `main`'s arm then started `cargo nextest run` and ran the same phases,
   and its log holds the same ten lines,
