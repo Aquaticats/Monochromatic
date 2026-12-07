@@ -21,6 +21,10 @@
 #   podman build --tag localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 --file forced-act-guest-libtest-image.Containerfile .
 # A run of the driver never builds it: it refuses and names this file when the tag is absent, because a build between a
 # round's commits would spend half an hour on a base whose tools moved (the round of 2026-11-29 measured 1,674 s).
+# Gotcha: a rebuild under a rootless podman may meet pacman's hook sandbox asking for a network namespace it cannot have,
+# which `--disable-sandbox` answers (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md). The build this
+# file writes out ran without that word, so the file keeps the history as it stands; a rebuild that meets the refusal
+# adds the word here and says why.
 # Build arguments: CACHYOS_IMAGE (the base, resolved by package/test-harness/core-matrix).
 ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
 FROM ${CACHYOS_IMAGE}
