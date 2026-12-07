@@ -1801,7 +1801,10 @@ and pulls `forced-act-arm.log` back,
 and `destroy` takes the guest away.
 `all` starts the build before the guest exists,
 so the machine's billed window carries the arm and no compile,
-and then runs create, prepare, the stop measurement, `run` and destroy in order.
+and then runs create,
+prepare,
+the stop measurement,
+`run` and destroy in order.
 
 Nothing compiles this crate in the guest.
 An arm started with `cargo nextest run` compiles whatever the round pushed before it runs it,
