@@ -751,19 +751,21 @@ fn reading_listings(
 ///  to list nothing under the rerere cache,
 ///  and to list the record folder in exactly the calls one reading of it makes.
 /// Why:
-///  The pass walks the Git directory before the invocation is planned
-///  (`abandoned_locks.rs`, `walked`),
+///  The pass walks the Git directory before the invocation is planned,
+///  through `walked` (`abandoned_locks.rs`),
 ///  and a walk that descends into Git's own rerere cache and into the wrapper's record folder
-///  pays for both on every start that takes a lock:
-///  issue 6923 measured 4,094 listings under `.git/rr-cache`
+///  pays for both on every start that takes a lock.
+///  Issue 6923 measured 4,094 listings under `.git/rr-cache`
 ///  and 3,432 of a folder holding 1,756,015 records.
-///  Neither folder can hold a lock of the worktree's state:
-///  Git takes its rerere lock as `MERGE_RR.lock` at the top of the Git directory
-///  (`rerere.c`, `repo_hold_lock_file_for_update` of the Git this machine runs),
-///  an `rr-cache` entry holds the conflict's `preimage`, `postimage` and `thisimage`,
+///  Neither folder can hold a lock of the worktree's state.
+///  Git takes its rerere lock as `MERGE_RR.lock` at the top of the Git directory,
+///  through `repo_hold_lock_file_for_update` in `rerere.c` of the Git this machine runs;
+///  an `rr-cache` entry holds the conflict's `preimage`,
+///  `postimage` and `thisimage`;
 ///  and the record folder holds the records `lock_holder_records.rs` writes and no lock.
-///  So the two names are in the walk's skip list, and this arm is the control of that:
-///  the figure under the rerere cache is a count of zero,
+///  So the two names are in the walk's skip list,
+///  and this arm is the control of that.
+///  The figure under the rerere cache is a count of zero,
 ///  and the record folder's listings are the reading's own and nothing else.
 ///  The arm is the counterpart of `a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry`:
 ///  that one holds a start that takes no lock to nothing at all,

@@ -166,7 +166,8 @@ const THE_CEILING_OF_THE_CONTROLS_WAIT: u64 = 30;
 ///  The record of a process that has ended is removed by the pass
 ///  even where the walk of the fixture's Git directory stopped at its bound.
 /// Why:
-///  The walk stops at `MOST_ENTRIES`, and the fixture's filler folder is that many entries and one,
+///  The walk stops at `MOST_ENTRIES`,
+///  and the fixture's filler folder is that many entries and one,
 ///  so the walk cannot reach every folder of a Git directory of this checkout's size (issue 6923).
 ///  A record folder of 1,756,015 records is no folder the walk descends into any more,
 ///  because its name is in the walk's skip list beside the object store's,

@@ -92,7 +92,8 @@ const MOST_ENTRIES: usize = 8192;
 /// the logs,
 /// which hold no lock at all,
 /// Git's rerere cache,
-/// whose files are the recorded `preimage`, `postimage` and `thisimage` of a conflict and never a lock,
+/// whose files are the recorded `preimage`,
+/// `postimage` and `thisimage` of a conflict and never a lock,
 /// and the wrapper's own folder of records,
 /// which holds the records of the processes started here and no lock.
 const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", "cli-git-lock-holders"];
@@ -187,10 +188,11 @@ pub struct Walked {
 ///  and one that could not be read are three ways to miss a lock,
 ///  and each leaves `complete` false.
 ///  The folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
-///  and a walk that descends into them pays for what a start costs:
-///  the rerere cache holds one folder per recorded conflict,
+///  and a walk that descends into them pays for what a start costs.
+///  The rerere cache holds one folder per recorded conflict,
 ///  and the wrapper's record folder holds a record per process a command started,
-///  so a start listed 4,094 entries under `.git/rr-cache` and 3,432 of a folder of 1,756,015 records (issue 6923).
+///  so a start listed 4,094 entries under `.git/rr-cache`
+///  and 3,432 of a folder of 1,756,015 records (issue 6923).
 ///  Git takes the rerere lock beside `MERGE_RR` at the top of the Git directory,
 ///  which this walk reaches,
 ///  and the record folder is the wrapper's and holds no lock ever.
