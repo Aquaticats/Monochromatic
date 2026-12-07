@@ -130,8 +130,11 @@ Cache manifest lives at `.cache/build-manifest.json`.
 
 ## CloudFront mirror
 
-`amazon.aquati.cat` and `mirror.amazon.aquati.cat` reach the primary Caddy origin
-through a native origin Host/SNI override.
+`amazon.aquati.cat` and `mirror.amazon.aquati.cat` serve their own copy of each build
+from a private S3 bucket read through Origin Access Control,
+since step 17 of [`HANDOVER.first-publish-setup-and-publish.md`](HANDOVER.first-publish-setup-and-publish.md)
+switched the distribution on 2026-12-04.
+Until then they reached the primary Caddy origin through a native origin Host/SNI override.
 One certificate covers both names.
 The hostname was `aws.aquati.cat` until 2026-10-09.
 The independently deployed function,
