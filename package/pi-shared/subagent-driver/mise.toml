@@ -31,6 +31,9 @@ extends = "lint:types"
 # `package/doodle-widget/app` name it for their own type checks.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 # The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks becomes an

@@ -33,6 +33,9 @@ extends = "lint"
 description = "Write the generated facts file when a fresh checkout has none, then type-check"
 run = ["mise run build:generate", "mise run lint:types:check"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:types:check"]
 extends = "lint:types"
 

@@ -35,6 +35,9 @@ extends = "lint:types"
 # carries no copy, and a missing import would report a resolution failure instead of what to run.
 depends = ["generate:pi-fallback-limits"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 depends = ["generate:pi-fallback-limits"]
