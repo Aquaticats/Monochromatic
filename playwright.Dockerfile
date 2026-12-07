@@ -26,7 +26,7 @@ ENV BUN_INSTALL="/usr/local"
 RUN set -eux; \
     case "$(uname --machine)" in \
       x86_64) archive_platform=linux-x64; archive_sha256="${BUN_SHA256_LINUX_X64}" ;; \
-      aarch64) archive_platform=linux-arm64; archive_sha256="${BUN_SHA256_LINUX_ARM64}" ;; \
+      aarch64) archive_platform=linux-aarch64; archive_sha256="${BUN_SHA256_LINUX_ARM64}" ;; \
       *) echo "no bun archive for $(uname --machine)" >&2; exit 1 ;; \
     esac; \
     curl --fail --silent --show-error --location --output /tmp/bun.zip \
