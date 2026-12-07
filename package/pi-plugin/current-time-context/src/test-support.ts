@@ -12,11 +12,11 @@
  @module
  */
 
-import {
-  type BeforeAgentStartEvent,
-  type BeforeAgentStartEventResult,
-  type ExtensionContext,
-  type ExtensionHandler,
+import type {
+  BeforeAgentStartEvent,
+  BeforeAgentStartEventResult,
+  ExtensionContext,
+  ExtensionHandler,
 } from '@earendil-works/pi-coding-agent';
 
 //region Types
