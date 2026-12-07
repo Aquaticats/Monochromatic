@@ -182,8 +182,8 @@ pub(crate) fn forward_action(
     //  2026-12-07, `git --no-worktree-copy worktree remove --no-force <outer>` answered 0 and took the worktree
     //  registered inside the outer one, whose tracked edit and record went with it
     //  (`20-probe-the-copy-skip-typed-in-global-position.log`).
-    let an_unforced_removal_keeps_its_questions: bool = slot_command.as_ref().is_some_and(
-        |read: &ResolvedCommand| {
+    let an_unforced_removal_keeps_its_questions: bool =
+        slot_command.as_ref().is_some_and(|read: &ResolvedCommand| {
             let names_a_removal: bool = read.word() == b"worktree"
                 && read
                     .arguments
@@ -193,8 +193,7 @@ pub(crate) fn forward_action(
                     });
             return names_a_removal
                 && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
-        },
-    );
+        });
     if !writes_index
         && copy_bypassed
         && !slot_command_the_global_hides

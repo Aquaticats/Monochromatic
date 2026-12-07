@@ -150,12 +150,14 @@ pub(super) fn a_typed_removal_of_git_work_refused(
         );
     let reason: String = match inside {
         Some(found) => found,
-        None => crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            common,
-            target,
-            registration.admin.as_path(),
-        )?,
+        None => {
+            crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                &context,
+                common,
+                target,
+                registration.admin.as_path(),
+            )?
+        }
     };
     let report: String = crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
         target,

@@ -115,14 +115,8 @@ fn an_outer_worktree_holding_a_registered_one(name: &str) -> AnOuterHoldingARegi
     let repo: PathBuf = repository(root.as_path(), "main");
     std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
     std::fs::write(repo.join(".gitignore"), b"/.claude/\n").expect("the ignore rule of .claude");
-    git(
-        repo.as_path(),
-        &["add", "--", ".gitignore", "tracked.txt"],
-    );
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=tracked"],
-    );
+    git(repo.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     git(
         repo.as_path(),
@@ -143,7 +137,8 @@ fn an_outer_worktree_holding_a_registered_one(name: &str) -> AnOuterHoldingARegi
             nested_typed.to_str().expect("utf8"),
         ],
     );
-    let nested: PathBuf = std::fs::canonicalize(nested_typed.as_path()).expect("the nested worktree");
+    let nested: PathBuf =
+        std::fs::canonicalize(nested_typed.as_path()).expect("the nested worktree");
     let mut tracked: String = String::from("one\n");
     tracked.push_str(NESTED_EDIT);
     std::fs::write(nested.join("tracked.txt"), tracked.as_bytes())

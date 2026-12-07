@@ -233,7 +233,11 @@ fn an_outer_worktree_holding_a_registered_one(name: &str) -> AnOuterWorktreeHold
     let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
     std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
     std::fs::write(repo.join(".gitignore"), b"/.claude/\n").expect("the ignore rule of .claude");
-    git(&fixture, repo.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", ".gitignore", "tracked.txt"],
+    );
     git(
         &fixture,
         repo.as_path(),
@@ -296,10 +300,9 @@ fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused()
         said.contains("another worktree this repository registers is inside it"),
         "the refusal names the worktree inside: {said}"
     );
-    let listed: String = String::from_utf8(
-        git(&made.fixture, made.repo.as_path(), &["worktree", "list"]).stdout,
-    )
-    .expect("the listing Git prints");
+    let listed: String =
+        String::from_utf8(git(&made.fixture, made.repo.as_path(), &["worktree", "list"]).stdout)
+            .expect("the listing Git prints");
     assert!(
         listed.contains(made.outer.to_str().expect("utf8")),
         "the worktree the command names is still listed: {listed}"
@@ -309,8 +312,10 @@ fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused()
         "the worktree inside it is still listed: {listed}"
     );
     assert_eq!(
-        String::from_utf8(std::fs::read(made.nested.join("tracked.txt")).expect("the tracked edit"))
-            .expect("the bytes of the tracked edit"),
+        String::from_utf8(
+            std::fs::read(made.nested.join("tracked.txt")).expect("the tracked edit")
+        )
+        .expect("the bytes of the tracked edit"),
         "one\na nested edit\n",
         "the nested worktree's tracked edit still holds its bytes"
     );
