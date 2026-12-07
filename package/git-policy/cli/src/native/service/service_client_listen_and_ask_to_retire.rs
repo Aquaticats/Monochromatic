@@ -343,11 +343,29 @@ fn listen_within(
         // ```ts
         // const message = decode(text); if (message === undefined) noteAClose('not-a-message'); return message ?? 'closed';
         // ```
-        let decoded: Option<ServiceMessage> = decode_service(text.trim_end_matches('\n'));
-        if decoded.is_none() {
-            crate::service_step_instants::note_a_close("not-a-message");
+        let decoded: Result<ServiceMessage, String> = decode_service(text.trim_end_matches('\n'));
+        // What: What a line that is text but no message of this build came to.
+        // Why:  The bytes are dropped as a close is, and the reason says that the service wrote something this build cannot
+        //       read rather than that it went away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (decoded.error) noteAClose(`not-a-message: ${decoded.error}`);
+        // ```
+        if let Err(reason) = &decoded {
+            crate::service_step_instants::note_a_close(format!("not-a-message: {reason}").as_str());
         }
-        return decoded.map_or(Heard::Closed, Heard::Message);
+        // What: The message, or the close a line this build cannot read is.
+        // Why:  A caller's `address_book_answers` reads one variant or the other and cannot see both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return decoded.value !== undefined ? { message: decoded.value } : 'closed';
+        // ```
+        return match decoded {
+            Ok(message) => Heard::Message(message),
+            Err(_) => Heard::Closed,
+        };
     }
 }
 
