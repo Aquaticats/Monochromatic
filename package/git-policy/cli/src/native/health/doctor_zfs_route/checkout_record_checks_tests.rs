@@ -26,9 +26,6 @@ use super::{
     TheRecordAtThePath,
     check_checkout_record,
 };
-/// The run that asks a real shell what the printed command's words are,
-/// and ends it at a ceiling of this control's own.
-use crate::captured_child_run_to_its_end::output_of_within_bound;
 /// What one check answered,
 /// and the line its report prints.
 use crate::health::doctor_zfs_route::check_outcome::{
@@ -45,6 +42,9 @@ use crate::health::doctor_zfs_route::route_test_facts::{
     POOL,
     THE_RECORDED_GUID,
 };
+/// The run that asks a real shell what the printed command's words are,
+/// and ends it at a ceiling of this control's own.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// The install path the command is started by,
 /// the words this build's grammar answers,
 /// and the option a recording run takes.
@@ -342,7 +342,7 @@ fn words_a_shell_reads(command: &str) -> Vec<Vec<u8>> {
 ///  A checkout path holding a space and a `$` reaches the printed command as one word,
 ///  and the shell reads that word back as the path itself.
 /// Why:
-///  `SPEC.md` makes `crate::shell_quote` the one owner of a path inside a printed command,
+///  `SPEC.md` makes `crate::worktree::shell_quote` the one owner of a path inside a printed command,
 ///  and a path printed bare is split at its space and expands its `$` instead of reaching the run.
 ///
 /// In TS you'd write (pseudocode):

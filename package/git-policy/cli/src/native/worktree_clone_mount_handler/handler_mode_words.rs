@@ -162,7 +162,7 @@ pub fn usage() -> String {
 ///  every word of it is spelled in this folder,
 ///  so the command `doctor` prints is built here rather than a second time beside the report,
 ///  and the owner's choice 6 keeps no short name on the account's `PATH`.
-///  The checkout reaches the run through `crate::a_path_inside_a_printed_command`,
+///  The checkout reaches the run through `crate::foundation::a_path_inside_a_printed_command`,
 ///  the crate's one owner of a path inside a printed command (`SPEC.md`),
 ///  because the configuration admits any absolute path text:
 ///  printed bare,
@@ -182,7 +182,7 @@ pub(crate) fn the_words_to_record(checkout: &std::path::Path) -> String {
     // const checkoutOperand: string = asAShellWord(checkout);
     // ```
     let checkout_operand: String =
-        crate::a_path_inside_a_printed_command::as_a_shell_word(checkout);
+        crate::foundation::a_path_inside_a_printed_command::as_a_shell_word(checkout);
     return format!(
         "{ROOT_MODE_INSTALL_PATH} {} {RECORD_CHECKOUT_WORD} {CHECKOUT_OPTION} {checkout_operand}",
         root_modes_name(),
