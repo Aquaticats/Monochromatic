@@ -566,7 +566,6 @@ async function readWholeRecords(logPath: string,): Promise<readonly PlantedRecor
     },);
   for (const [index, line,] of lines.entries()) {
     try {
-      /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the line is this writer's own JSON, and a fragment fails the parse below */
       records.push(JSON.parse(line,) as PlantedRecord,);
     } catch (error) {
       throw new Error(

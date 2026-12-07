@@ -16,6 +16,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
+import { randomUUID, } from 'node:crypto';
 import {
   mkdir,
   open,
@@ -98,9 +99,24 @@ type ShadowLogTrim = {
 };
 
 /**
- Trim requests this process has made, so each temporary file has its own name.
+ One window of the log's tail, with the offsets it was cut from.
  */
-let trimCount = 0;
+type KeptWindow = {
+  /**
+   Window text, oldest record first.
+   */
+  readonly text: string;
+
+  /**
+   Byte size of the log the window was cut from.
+   */
+  readonly size: number;
+
+  /**
+   Offset of the window's first byte, zero only when it began at the file's first byte.
+   */
+  readonly start: number;
+};
 
 /**
  Reads the log's last {@link SHADOW_LOG_KEPT_BYTES} bytes.
@@ -124,7 +140,7 @@ async function readKeptWindow(
     readonly handle: Awaited<ReturnType<typeof open>>;
     readonly logPath: string;
   },
-): Promise<{ readonly text: string; readonly size: number; readonly start: number; }> {
+): Promise<KeptWindow> {
   /**
    Byte size of the log, which places the window's start.
    */
@@ -182,17 +198,24 @@ function keptRecords(
   },
 ): string {
   /**
+   Offset just past the partial record a window read mid-file starts with.
+   */
+  const afterPartialRecord = window.indexOf('\n',) + 1;
+  /**
    Window text from its first whole record onward.
    */
-  const fromFirstWhole = (start === 0) ? window : window.slice(window.indexOf('\n',) + 1,);
+  const fromFirstWhole = (start === 0) ? window : window.slice(afterPartialRecord,);
   /**
-   Offset of the last record the window closes, which drops a write that never finished.
+   Bytes of the window that end on a whole record, which drops a write that never
+   finished: a window with no newline left answers zero bytes.
    */
-  const lastClosed = fromFirstWhole.lastIndexOf('\n',);
-  if (lastClosed < 0) return '';
+  const closesAt = Math.max(
+    0,
+    fromFirstWhole.lastIndexOf('\n',) + 1,
+  );
   return fromFirstWhole.slice(
     0,
-    lastClosed + 1,
+    closesAt,
   );
 }
 
@@ -236,11 +259,20 @@ async function trimOpenedLog(
   /**
    The log's last kept window, with the offsets it was cut from.
    */
-  const { text, start, } = await readKeptWindow({ handle, logPath, },);
+  const {
+    text,
+    start,
+  } = await readKeptWindow({
+    handle,
+    logPath,
+  },);
   /**
    The newest whole records the window holds.
    */
-  const kept = keptRecords({ window: text, start, },);
+  const kept = keptRecords({
+    window: text,
+    start,
+  },);
   if (kept === '') {
     loggerForTrim.warn(
       `the shadow log ${logPath} holds no whole record inside ${String(SHADOW_LOG_KEPT_BYTES,)} bytes; leaving it untrimmed`,
@@ -251,11 +283,13 @@ async function trimOpenedLog(
       trimmed: false,
     };
   }
-  trimCount += 1;
   /**
    Temporary file this trim writes, renamed over the log once it is whole.
+
+   A fresh identifier per call keeps two trims that met outside the lock from
+   writing one temporary file.
    */
-  const temporaryPath = `${logPath}${TRIM_TEMPORARY_SUFFIX}-${String(process.pid,)}-${String(trimCount,)}`;
+  const temporaryPath = `${logPath}${TRIM_TEMPORARY_SUFFIX}-${randomUUID()}`;
   await writeFile(
     temporaryPath,
     kept,

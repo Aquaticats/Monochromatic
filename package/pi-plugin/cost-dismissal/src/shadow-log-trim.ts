@@ -24,6 +24,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
+import { randomUUID, } from 'node:crypto';
 import {
   mkdir,
   open,
@@ -102,11 +103,6 @@ type ShadowLogTrim = {
 };
 
 /**
- Trim requests this process has made, so each temporary file has its own name.
- */
-let trimCount = 0;
-
-/**
  Keeps the newest whole records of a window, dropping a partial one at each end.
 
  A window read from a byte offset starts mid-record, so its first partial line
@@ -134,17 +130,24 @@ function keptRecords(
   },
 ): string {
   /**
+   Offset just past the partial record a window read mid-file starts with.
+   */
+  const afterPartialRecord = window.indexOf('\n',) + 1;
+  /**
    Window text from its first whole record onward.
    */
-  const fromFirstWhole = (start === 0) ? window : window.slice(window.indexOf('\n',) + 1,);
+  const fromFirstWhole = (start === 0) ? window : window.slice(afterPartialRecord,);
   /**
-   Offset of the last record the window closes, which drops a write that never finished.
+   Bytes of the window that end on a whole record, which drops a write that never
+   finished: a window with no newline left answers zero bytes.
    */
-  const lastClosed = fromFirstWhole.lastIndexOf('\n',);
-  if (lastClosed < 0) return '';
+  const closesAt = Math.max(
+    0,
+    fromFirstWhole.lastIndexOf('\n',) + 1,
+  );
   return fromFirstWhole.slice(
     0,
-    lastClosed + 1,
+    closesAt,
   );
 }
 
@@ -219,11 +222,13 @@ async function trimOpenedLog(
       trimmed: false,
     };
   }
-  trimCount += 1;
   /**
    Temporary file this trim writes, renamed over the log once it is whole.
+
+   A fresh identifier per call keeps two trims that met outside the lock from
+   writing one temporary file.
    */
-  const temporaryPath = `${logPath}${TRIM_TEMPORARY_SUFFIX}-${String(process.pid,)}-${String(trimCount,)}`;
+  const temporaryPath = `${logPath}${TRIM_TEMPORARY_SUFFIX}-${randomUUID()}`;
   await writeFile(
     temporaryPath,
     kept,

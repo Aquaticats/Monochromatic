@@ -101,14 +101,19 @@ async function runHandler(
 }
 
 /**
- Reads a shadow log, or answers nothing when the writer wrote no file.
+ Sentinel a case reads when the writer wrote no log at all.
+ */
+const NOT_WRITTEN: unique symbol = Symbol('shadow log file absent',);
+
+/**
+ Reads a shadow log, or answers {@link NOT_WRITTEN} when the writer wrote no file.
 
  A record is written only when a hit is new, so an event that dismisses nothing
  leaves the log's folder empty rather than appending an empty record.
 
  @param logPath - Shadow log the handler would write
 
- @returns the log's text, or nothing when it does not exist
+ @returns the log's text, or {@link NOT_WRITTEN} when it does not exist
 
  @throws when the file exists and cannot be read with any other failure
 
@@ -117,7 +122,7 @@ async function runHandler(
  await shadowLogOrNothing('/scratch/shadow-clean.jsonl');
  ```
  */
-async function shadowLogOrNothing(logPath: string,): Promise<string | undefined> {
+async function shadowLogOrNothing(logPath: string,): Promise<string | typeof NOT_WRITTEN> {
   try {
     return await readFile(
       logPath,
@@ -125,7 +130,7 @@ async function shadowLogOrNothing(logPath: string,): Promise<string | undefined>
     );
   } catch (error) {
     const { code, } = error as NodeJS.ErrnoException;
-    if (code === 'ENOENT') return undefined;
+    if (code === 'ENOENT') return NOT_WRITTEN;
     throw error;
   }
 }
@@ -194,7 +199,7 @@ await describe({
           permission_mode: 'default',
         },);
         verify(await shadowLogOrNothing(logPath,),)
-          .toBeUndefined();
+          .toBe(NOT_WRITTEN,);
       },
     },),
     it({

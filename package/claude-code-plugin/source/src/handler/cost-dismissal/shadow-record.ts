@@ -370,16 +370,22 @@ async function appendShadowRecord(
   await withShadowLogLock({
     logPath,
     work: async function dedupeAppendAndTrim() {
-      if (record.hits.length > 0) {
+      /**
+       Hits this event's session carries.
+       */
+      const { hits, } = record;
+      if (hits.length > 0) {
         /**
          Recorded keys, copied mutable so this run can extend them.
          */
-        const recorded = new Set(await readRecordedKeys(logPath,),);
+        const recorded = new Set(
+          await readRecordedKeys(logPath,),
+        );
         /**
          Hits this record contributes, in block order.
          */
         const fresh: CostDismissalHit[] = [];
-        for (const hit of record.hits) {
+        for (const hit of hits) {
           /**
            Deduplication key of the hit under this event,
            so one event's observation never repeats

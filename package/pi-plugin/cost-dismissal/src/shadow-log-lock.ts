@@ -156,6 +156,43 @@ async function tryTakeLock(
 }
 
 /**
+ Runs the critical section with a taken lock held,
+ releasing the lock when the section settles.
+
+ @param lockPath - Lock directory the section holds
+
+ @param work - Critical section to run
+
+ @returns whatever the critical section returns
+
+ @example
+ ```ts
+ await runSectionUnderLock({ lockPath: '/state/shadow.jsonl.lock', work: append });
+ ```
+ */
+async function runSectionUnderLock<TWorkResult,>(
+  {
+    lockPath,
+    work,
+  }: {
+    readonly lockPath: string;
+    readonly work: () => Promise<TWorkResult>;
+  },
+): Promise<TWorkResult> {
+  /**
+   Held lock, released when this scope exits.
+   */
+  await using _held: ShadowLogLockHandle = {
+    lockPath,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await releaseLock({ lockPath, },);
+    },
+  };
+  loggerForLock.debug(`shadow log section running under the lock ${lockPath}`,);
+  return await work();
+}
+
+/**
  Runs one shadow log critical section under the log's cross-process lock.
 
  @param logPath - Shadow log whose section to serialize
@@ -193,19 +230,10 @@ async function withShadowLogLock<TWorkResult,>(
      */
     const taken = await tryTakeLock({ lockPath, },);
     /* oxlint-enable eslint/no-await-in-loop */
-    if (taken) {
-      /**
-       Held lock, released when this scope exits.
-       */
-      await using _held: ShadowLogLockHandle = {
-        lockPath,
-        async [Symbol.asyncDispose](): Promise<void> {
-          await releaseLock({ lockPath, },);
-        },
-      };
-      loggerForLock.debug(`shadow log section running under the lock ${lockPath}`,);
-      return await work();
-    }
+    if (taken) return runSectionUnderLock({
+      lockPath,
+      work,
+    },);
     // oxlint-disable-next-line eslint/no-await-in-loop -- retry attempt N+1 must wait for attempt N's backoff pause.
     await delay(LOCK_RETRY_INTERVAL_MS,);
   }
