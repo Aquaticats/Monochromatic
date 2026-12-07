@@ -123,6 +123,16 @@ function paragraphOf({ rules, }: { readonly rules: string; },): string {
    is what `a commit is public the moment it is pushed, and a push follows every commit here` says in the same rules file;
  - the scan a round runs as its own step is the one before its branch is merged, which sets every label against the listing at that
    moment (the answer's `:2631` to `:2637`);
+ - the listing the scan reads is the provider's own, answered at that moment (the same answer's words, "set against the provider's
+   listing at that moment", at `:2636`);
+ - a file the round writes itself is not that listing, because the class needs the provider's answer and the file holds what the round
+   put there (`package/mvm/cli/README.md:1669` to `:1674`, where a handed file is read as it stands with no check of where it came
+   from, beside the answer's `:2636`);
+ - a round that can reach no such listing says the live-label class is unverified, names the session's scan before the merge, and reads
+   no clean line of its own (the division of the step in
+   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:241` to `:242`, and the frames' prohibition of a provider
+   call, for example `package/pi-shared/subagent-driver/src/briefs/read-only-round-frame.ts:46`, which stops a round making one for
+   itself);
  - the scan reads the branch's whole tree, so a branch that already carries evidence naming a standing machine is named
    (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:231` to `:233`);
  - every machine gets a name no round has used before, which stays in this rule
@@ -156,6 +166,18 @@ const SENTENCES_THE_ORDER_MUST_SAY: readonly Requirement[] = [
   {
     holds: 'says the scan a round runs as its own step is the one before its branch is merged',
     sentence: 'The scan a round runs as its own step is the one before its branch is merged',
+  },
+  {
+    holds: 'says the listing the scan reads is the provider\'s own, answered at that moment',
+    sentence: 'The listing the scan reads is the provider\'s own, answered at that moment',
+  },
+  {
+    holds: 'says a file the round writes itself is not that listing, which needs the provider\'s answer',
+    sentence: 'A file the round writes itself is not that listing: it holds what the round put there, and the class needs the provider\'s answer',
+  },
+  {
+    holds: 'says a round that can reach no such listing calls the live-label class unverified, names the session\'s scan before the merge, and reads no clean line of its own',
+    sentence: 'A round that can reach no such listing says the live-label class is unverified, names the session\'s scan before the merge as the step that decides it, and reads no clean line of its own',
   },
   {
     holds: 'keeps what the scan reads of a branch that already carries evidence naming a standing machine',
