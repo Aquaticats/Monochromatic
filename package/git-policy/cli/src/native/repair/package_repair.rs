@@ -74,6 +74,10 @@ use crate::package_repair_report::{
     Finding,
     render,
 };
+/// The repository's common Git directory as the value a repair asks for itself,
+/// named here because it is a field's type of the published `RepairRequest`,
+/// so a caller outside this crate builds one and hands it in.
+pub use crate::package_repair_request::CommonDirectoryAskedAtMostOnce;
 /// What the repairs read,
 /// who asks,
 /// and the switches of the person;
@@ -88,9 +92,6 @@ pub use crate::package_repair_request::{
 /// Import the toolchain repair,
 /// both faces of it.
 use crate::package_repair_toolchain::repair_toolchain;
-/// Import the repository's common Git directory as the value a repair asks for itself,
-/// so the ask waits for the reader.
-use crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce;
 /// Import the stream the repair's lines are written to.
 use std::io::Write;
 /// Import the borrowed and owned filesystem paths the repair serves and names.
@@ -113,8 +114,10 @@ use std::time::Instant;
 /// the Git program its hand-over names,
 /// and two paths,
 /// which are cheap to hold.
-///  The common directory stays the caller's own value, lent rather than copied:
-/// its answer is asked once for the whole repair, and a copy would let a second ask through.
+///  The common directory stays the caller's own value,
+/// lent rather than copied:
+/// its answer is asked once for the whole repair,
+/// and a copy would let a second ask through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,7 +128,8 @@ struct OwnedRequest<'a> {
     /// why Git could not list them,
     /// or `None` where the caller asked Git for nothing because the repair returns before it reads them.
     manifest_directories: Option<Result<Vec<PathBuf>, String>>,
-    /// The repository's common Git directory, as the caller's value the repair asks for itself.
+    /// The repository's common Git directory,
+    /// as the caller's ask the repair reads for itself.
     common_directory: &'a CommonDirectoryAskedAtMostOnce,
     /// The real Git program the hand-over names to the route it wakes.
     git_program: PathBuf,

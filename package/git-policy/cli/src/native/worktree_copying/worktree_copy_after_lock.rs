@@ -110,8 +110,8 @@ fn repair_created(
         let switch: crate::package_repair::RepairSwitch = invocation.repair;
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
-        //  where the repair will read them. The common directory is a value the repair asks for itself, so this add
-        //  starts no Git for it, and an ordinary add whose repair reads none pays no process at all.
+        //  where the repair will read them. The common directory is the ask below, which starts no process until a
+        //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
         let manifest_directories: Option<Result<Vec<PathBuf>, String>> = if switch.no_checkout {
             None
         } else {
@@ -122,11 +122,29 @@ fn repair_created(
                 ),
             )
         };
-        let common_directory: crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce =
-            crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce::of(
-                &invocation.context,
-                root.as_path(),
-            );
+        // What: the one ask the repair makes for the repository's common Git directory,
+        //       written here because this folder is where the Git call belongs and the repair runs none.
+        // Why:  the two facts are copied into the closure, so the wait it makes borrows nothing of this frame.
+        let common_directory_ask = {
+            let git = invocation.context.clone();
+            let destination: PathBuf = root.clone();
+            Box::new(move || {
+                let git = git.clone();
+                let destination = destination.clone();
+                return Box::pin(async move {
+                    return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                        &git,
+                        destination.as_path(),
+                    )
+                    .await;
+                })
+                    as std::pin::Pin<
+                        Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>,
+                    >;
+            })
+        };
+        let common_directory: crate::package_repair::CommonDirectoryAskedAtMostOnce =
+            crate::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
         let request: RepairRequest<'_> = RepairRequest {
             manifest_directories: crate::package_repair_request::lent_manifest_directories(
                 &manifest_directories,

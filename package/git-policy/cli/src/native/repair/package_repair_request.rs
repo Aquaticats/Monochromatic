@@ -20,20 +20,22 @@
 
 /// The two bounds one tool runs under.
 use crate::package_repair_command::ToolLimits;
-/// The repository's common Git directory as the one value the repair asks for itself.
-use crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// The wait the caller's ask makes, and the box it travels in.
+use std::future::Future;
 /// A borrowed filesystem path,
 /// and the owned one the request's list travels as.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The pointer that pins a boxed wait.
+use std::pin::Pin;
 /// A length of time.
 use std::time::Duration;
 
@@ -327,7 +329,7 @@ const PATH_VARIABLE: &str = "PATH";
 ///  A fact the repair returns before it reads is handed as `None`,
 /// so the caller asks Git for no answer that nobody reads:
 /// an add Git fills no files for pays no Git process for the repair it does not run.
-///  The common directory is the one fact handed as a value the repair asks for itself,
+///  The common directory is handed as the caller's own ask,
 /// because its two readers read it late and most repairs never read it.
 ///
 /// In TS you'd write (pseudocode):
@@ -341,7 +343,7 @@ pub struct RepairRequest<'a> {
     /// and `None` where the caller asked Git for nothing because the repair returns before it reads one.
     pub manifest_directories: Option<Result<&'a [PathBuf], &'a str>>,
     /// The repository's common Git directory,
-    /// which the repair asks its caller's value for the first time one of its readers uses it,
+    /// which the repair asks its caller's ask for the first time one of its readers uses it,
     /// so an add whose repair reads none pays no Git process for it.
     /// The hand-over of a filling is queued under it.
     pub common_directory: &'a CommonDirectoryAskedAtMostOnce,
@@ -358,6 +360,93 @@ pub struct RepairRequest<'a> {
     pub switch: RepairSwitch,
     /// What the repairs read from the process.
     pub environment: &'a RepairEnvironment,
+}
+
+/// What:
+///  The repository's common Git directory,
+///  asked through the caller's own ask the first time a reader of the repair reads it,
+/// and answered from that one answer every time after.
+/// Why:
+///  A repair reads this fact in two places only:
+/// the Cargo lane, once the worktree has manifests and the `cargo` program is on the search path,
+/// and the relink hand-over, once a tool is needed.
+/// A caller that asked before the repair started cost every ordinary add one Git process in series that nothing read.
+/// The ask is a value rather than a function here,
+/// because the folder this file stands in may name no folder that runs Git,
+/// so the caller writes the ask and hands it in as one boxed closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CommonDirectoryAskedAtMostOnce { #asked?: Promise<string>; async named(): Promise<string> { return (this.#asked ??= await this.ask()); } }
+/// ```
+pub struct CommonDirectoryAskedAtMostOnce {
+    /// What:
+    ///  The caller's ask, one wait that runs Git and answers the directory or the words that say why Git named none.
+    /// Why:
+    ///  The repair decides when to ask, and the Git call stays in the caller's own folder,
+    /// so no file of the repair runs Git.
+    ask: Box<
+        dyn Fn() -> Pin<Box<dyn Future<Output = Result<PathBuf, String>> + Send>> + Send + Sync,
+    >,
+    /// What:
+    ///  The one answer, or the words that say why Git named none, held in a cell two lanes of one repair may await.
+    /// Why:
+    ///  The Cargo lane and the relink hand-over run beside each other,
+    /// so without a cell the second lane would start a second Git.
+    asked: tokio::sync::OnceCell<Result<PathBuf, String>>,
+}
+
+impl CommonDirectoryAskedAtMostOnce {
+    /// What:
+    ///  The value for one worktree, made from the caller's ask before anything is asked of Git.
+    /// Why:
+    ///  The caller of a repair builds it where the add's other facts are gathered,
+    /// and it starts no process until a reader asks.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const common = new CommonDirectoryAskedAtMostOnce(ask);
+    /// ```
+    pub fn of(
+        ask: Box<
+            dyn Fn() -> Pin<Box<dyn Future<Output = Result<PathBuf, String>> + Send>> + Send + Sync,
+        >
+    ) -> CommonDirectoryAskedAtMostOnce {
+        // What: `new` makes the cell that holds no answer yet; the ask is kept as it was handed in.
+        // Why:  the cell is what keeps the ask to one, and nothing runs until a reader reads.
+        return CommonDirectoryAskedAtMostOnce {
+            ask,
+            asked: tokio::sync::OnceCell::new(),
+        };
+    }
+
+    /// What:
+    ///  The repository's common Git directory,
+    ///  asked through the caller's ask the first time this is read.
+    /// Why:
+    ///  An add whose repair never uses the directory starts no Git process for it,
+    /// and an add whose two lanes both use it pays one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async named(): Promise<string> { return (this.#asked ??= await this.ask()); }
+    /// ```
+    pub(crate) async fn named(&self) -> Result<PathBuf, String> {
+        // What: `get_or_init` runs the caller's ask only while the cell holds no answer, and hands every caller a
+        //       borrow of the one answer the cell keeps; `return async { ... }` gives it the wait that ask makes.
+        // Why:  the two lanes of one repair meet here, and one Git process answers both.
+        let answer: &Result<PathBuf, String> = self
+            .asked
+            .get_or_init(|| {
+                return async {
+                    return (self.ask)().await;
+                };
+            })
+            .await;
+        // What: `clone` hands the reader its own copy of the answer the cell keeps, a `PathBuf` or the words.
+        // Why:  the borrow ends with this call, and the repair owns what it goes on to use.
+        return answer.clone();
+    }
 }
 
 /// What:

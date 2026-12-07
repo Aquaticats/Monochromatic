@@ -905,10 +905,13 @@ fn a_no_checkout_add_asks_git_for_no_repair_fact() {
 }
 
 /// What:
-///  Every Git start the stand-in recorded, in the order the add ran them.
+///  Every Git start the stand-in recorded,
+///  in the order the add ran them.
 /// Why:
-///  A control's failure prints the whole record, so a reader learns what the add started and not only what the control
-///  looked for, and the count a report gives is the length of this list.
+///  A control's failure prints the whole record,
+///  so a reader learns what the add started,
+///  and not only what the control looked for,
+///  and the count a report gives is the length of this list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -923,16 +926,20 @@ fn every_git_start(record: &Path) -> Vec<String> {
 }
 
 /// What:
-///  An ordinary add, in a repository with no `Cargo.toml` and no relink need, asks Git for no common directory.
+///  An ordinary add in a repository with no `Cargo.toml` and no relink need asks Git for no common directory.
 /// Why:
 ///  The package repair reads that fact in two places only:
-///  the Cargo lane, once the worktree has a manifest and `cargo` is on the search path,
-///  and the relink hand-over, once a tool is needed.
+///  the Cargo lane,
+///  once the worktree has a manifest and `cargo` is on the search path,
+///  and the relink hand-over,
+///  once a tool is needed.
 ///  Until this round every checked-out add asked for it before the repair started,
 ///  one Git process in series that nothing read
-///  (`5e5ac9f2ce` and `72a175c61b`, and Case 2 of
+///  (`5e5ac9f2ce` and `72a175c61b`,
+///  and Case 2 of
 ///  `doc/second-pass-read-of-0.6.1-alpha.63-of-2026-12-06-commits-pushes-merges-and-the-rest.md`).
-///  The failure prints every start, so the red of this control is also the record of what the add ran.
+///  The failure prints every start,
+///  so the red of this control is also the record of what the add ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -959,11 +966,13 @@ fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
 
 /// What:
 ///  A repository that needs both readers of the common directory:
-///  a tracked `Cargo.toml`, so the Cargo lane is past its manifest check,
-///  and a tracked `pnpm-lock.yaml` with a `node_modules`, so the relink hand-over is reached too.
+///  a tracked `Cargo.toml`,
+///  so the Cargo lane is past its manifest check,
+///  and a tracked `pnpm-lock.yaml` with a `node_modules`,
+///  so the relink hand-over is reached too.
 /// Why:
-///  The control below counts the asks the two lanes make of one value, and one lane alone cannot show that the second
-///  reads the first's answer.
+///  The control below counts the asks the two lanes make of one value,
+///  and one lane alone cannot show that the second reads the first's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -989,11 +998,14 @@ fn repository_with_a_manifest_and_node_modules(fixture: &Fixture) -> PathBuf {
 ///  An add whose repair does read the common directory asks Git for it exactly once.
 /// Why:
 ///  Two lanes of one repair read the fact:
-///  the Cargo lane, here past its manifest check because a `cargo` stands on the add's search path,
-///  and the relink hand-over, which the lockfile and the copied `node_modules` ask for.
+///  the Cargo lane,
+///  here past its manifest check because a `cargo` stands on the add's search path,
+///  and the relink hand-over,
+///  which the lockfile and the copied `node_modules` ask for.
 ///  The value both are given answers the second lane from the first lane's ask,
 ///  so a second `git rev-parse` here is the defect this control exists for.
-///  The stand-in records one line per ask, and the failure prints every line it wrote.
+///  The stand-in records one line per ask,
+///  and the failure prints every line it wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
