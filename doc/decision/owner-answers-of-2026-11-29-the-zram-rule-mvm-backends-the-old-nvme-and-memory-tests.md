@@ -8683,3 +8683,56 @@ the owner may undo any of them.
   39 uploaded in the first pass,
   3 of those uploaded further edits in the second,
   and a no-change pass takes a median 3.7 s.
+
+## The owner's answers on `playwright.Dockerfile`, read shortly before 2026-12-07T05:24:00-05:00
+
+The file is the owner's own,
+so no round had touched it.
+The coordinating session put two questions in one dialog.
+
+The first,
+quoted:
+"May one round move both pins of your playwright.Dockerfile to the versions the locks hold?
+The daily update's package (package/monorepo-task/core-exec) has two tests red on main:
+one compares the file's BUN_VERSION pin (1.4.4) with toolchain.lock.json's bun row (1.4.5);
+the other compares its Playwright image version (1.65.0) with its lock (1.65.2).
+The file is yours,
+so no round has touched it,
+and neither test turns green without an edit to it.
+A merge that edits it publishes a new image,
+ghcr.io/aquaticats/monochromatic-playwright:<new tag>,
+through the workflow playwright-image.yml."
+
+The owner chose "Move both pins (Recommended)".
+The option's text,
+quoted:
+"One round sets BUN_VERSION to the lock's bun and the Playwright image version to its lock,
+and its merge publishes the new image tag.
+Pro:
+both tests green;
+image on the locked versions.
+Con:
+a new image is published."
+
+The second,
+quoted:
+"Only if you said yes to moving the pins:
+should the daily update write playwright.Dockerfile's BUN_VERSION and its two digests from the lock's bun row
+in the same commit as the lock moves
+(the way it already writes rust-toolchain.toml from the rust row),
+or should that stay a person's edit?"
+
+The owner chose "The daily update writes it (Recommended)".
+The option's text,
+quoted:
+"Each daily update that moves bun also rewrites BUN_VERSION and its two digests in the same commit.
+Pro:
+never drifts.
+Con:
+each such update edits your file,
+and its merge publishes a new image."
+
+So one round moves both pins and the two bun digests,
+and its merge publishes the new image;
+a second round makes the daily update write the bun pin and its digests from the lock's bun row.
+The Playwright image version stays an edit a round makes when its lock moves.
