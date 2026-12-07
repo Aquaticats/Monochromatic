@@ -28,10 +28,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
 import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -58,6 +60,78 @@ type ShadowLogTail = {
 };
 
 /**
+ One shadow record as the writer under test takes it.
+ */
+type ShadowRecord = {
+  /**
+   Session the event belongs to.
+   */
+  readonly sessionId: string;
+
+  /**
+   Time the record was written.
+   */
+  readonly time: string;
+
+  /**
+   pi event that produced this observation.
+   */
+  readonly hookEvent: string;
+
+  /**
+   Tool the dismissal preceded, on the tool events only.
+   */
+  readonly toolName?: string;
+
+  /**
+   Identifier of the tool call the dismissal preceded, on the tool events only.
+   */
+  readonly toolUseId?: string;
+
+  /**
+   Assistant text units folded so far.
+   */
+  readonly textBlocks: number;
+
+  /**
+   Hits the event's session carries.
+   */
+  readonly hits: readonly DismissalHit[];
+};
+
+/**
+ The writer under test: what it appends, and nothing else.
+ */
+type ShadowWriter = {
+  /**
+   Appends one record carrying only the hits new under this event.
+
+   @param record - Record metadata and the session's hits
+   */
+  readonly append: (record: ShadowRecord,) => Promise<void>;
+};
+
+/**
+ What one trim did to the log.
+ */
+type ShadowLogTrim = {
+  /**
+   Bytes the log held before the trim.
+   */
+  readonly bytesBefore: number;
+
+  /**
+   Bytes the log holds after the trim.
+   */
+  readonly bytesAfter: number;
+
+  /**
+   Whether the file was rewritten.
+   */
+  readonly trimmed: boolean;
+};
+
+/**
  The built extension, named as this round's source provides it.
 
  It is read through this cast rather than its own static export list so that a
@@ -70,6 +144,10 @@ const built = builtExtension as unknown as {
   readonly recordCostDismissals: (pi: ExtensionAPI,) => void;
   readonly readShadowLogTail?: (options: { readonly logPath: string; },) => Promise<ShadowLogTail>;
   readonly SEEN_LOG_BYTES?: number;
+  readonly createShadowWriter?: (logPath: string,) => ShadowWriter;
+  readonly trimShadowLog?: (options: { readonly logPath: string; },) => Promise<ShadowLogTrim>;
+  readonly SHADOW_LOG_MAX_BYTES?: number;
+  readonly SHADOW_LOG_KEPT_BYTES?: number;
 };
 
 /**
@@ -115,6 +193,66 @@ function requireTailReader(seam: typeof built,): NonNullable<typeof built.readSh
     );
   }
   return reader;
+}
+
+/**
+ Refuses a case whose writer the built extension does not carry.
+
+ @param seam - the built extension's exports under test
+
+ @returns the writer factory the build carries
+
+ @throws when the build exports no writer, which is what a build older than the
+   change answers
+ */
+function requireWriter(seam: typeof built,): NonNullable<typeof built.createShadowWriter> {
+  const writer = seam.createShadowWriter;
+  if ((typeof writer) !== 'function') {
+    throw new Error(
+      'the built extension exports no createShadowWriter: its writer offers no append to hold to the log rule',
+    );
+  }
+  return writer;
+}
+
+/**
+ Refuses a case whose trim the built extension does not carry.
+
+ @param seam - the built extension's exports under test
+
+ @returns the trim the build carries
+
+ @throws when the build exports no trim, which is what a build older than the
+   change answers
+ */
+function requireTrim(seam: typeof built,): NonNullable<typeof built.trimShadowLog> {
+  const trim = seam.trimShadowLog;
+  if ((typeof trim) !== 'function') {
+    throw new Error(
+      'the built extension exports no trimShadowLog: its writer keeps no log to a size bound',
+    );
+  }
+  return trim;
+}
+
+/**
+ Refuses a case whose bound the built extension does not carry.
+
+ @param seam - the built extension's exports under test
+
+ @returns the byte bound past which the build trims
+
+ @throws when the build exports no bound, which is what a build older than the
+   change answers
+ */
+function requireLogBound(seam: typeof built,): number {
+  const bound = seam.SHADOW_LOG_MAX_BYTES;
+  if ((typeof bound) !== 'number') {
+    throw new Error(
+      'the built extension exports no SHADOW_LOG_MAX_BYTES: its writer declares no size bound',
+    );
+  }
+  return bound;
 }
 
 //endregion The built extension and its seam
@@ -166,6 +304,22 @@ const FILLER_BYTES = 786_432;
  average 199.6 bytes, largest 917, smallest 135.
  */
 const LARGEST_RECORD_BYTES = 917;
+
+/**
+ Bytes a day of hits-only records took in the log the size bound was measured
+ on, the figure `src/shadow-log-trim.ts` derives its bound from:
+ 1,485,513 bytes of hit records over 15.362746 days.
+ */
+const MEASURED_HITS_ONLY_BYTES_PER_DAY = 96_696;
+
+/**
+ Bytes a fixture log is planted with.
+
+ Four times the two weeks of hit records a trim keeps
+ (`DEFAULT_LOG_MAX_AGE_DAYS`), so a planted log is past the bound however the
+ writer weights its own day of headroom.
+ */
+const PLANTED_LOG_BYTES = MEASURED_HITS_ONLY_BYTES_PER_DAY * DEFAULT_LOG_MAX_AGE_DAYS * 4;
 
 /**
  Milliseconds a case waits for the append its fired event started, which the
@@ -276,6 +430,139 @@ function hitKey(
   },
 ): string {
   return `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${hookEvent}`;
+}
+
+/**
+ Builds one record for the writer under test.
+
+ @param hits - hits the event's session carries
+
+ @returns the record the writer is handed
+
+ @example
+ ```ts
+ writerRecord({ hits: [onlyHit(INSIDE_SENTENCE)] });
+ ```
+ */
+function writerRecord({ hits, }: { readonly hits: readonly DismissalHit[]; },): ShadowRecord {
+  return {
+    sessionId: 'writer-rule',
+    time: '2026-12-04T00:00:00.000Z',
+    hookEvent: FIXTURE_EVENT,
+    textBlocks: 1,
+    hits,
+  };
+}
+
+/**
+ Writes a log of whole planted records until it holds at least the given bytes.
+
+ Every record but the last carries no hit, and the last carries one, so a case
+ can name both the record the trim must drop and the hit it must keep.
+
+ @param options - log to write and the byte size it must reach
+
+ @returns the planted lines, oldest first
+
+ @example
+ ```ts
+ await plantLogToBytes({ logPath: '/scratch/past-the-bound.jsonl', bytes: 5_000_000 });
+ ```
+ */
+async function plantLogToBytes(
+  {
+    logPath,
+    bytes,
+  }: {
+    readonly logPath: string;
+    readonly bytes: number;
+  },
+): Promise<readonly string[]> {
+  /**
+   Planted lines, oldest first.
+   */
+  const planted: string[] = [];
+  /**
+   Bytes the planted lines take so far.
+   */
+  let plantedBytes = 0;
+  /**
+   Record the case names as the newest planted hit, written last.
+   */
+  const newest = plantedLine({
+    sessionId: 'planted-newest',
+    time: '2026-12-04T00:00:00.000Z',
+    hookEvent: FIXTURE_EVENT,
+    textBlocks: 1,
+    hits: [onlyHit(OUTSIDE_SENTENCE,),],
+  },);
+  for (let index = 0; plantedBytes < bytes; index += 1) {
+    /**
+     Filler record for this position in the planted log.
+     */
+    const line = plantedLine({
+      sessionId: `planted-${String(index,)}`,
+      time: '2026-12-04T00:00:00.000Z',
+      hookEvent: 'turn_end',
+      textBlocks: 0,
+      hits: [],
+    },);
+    planted.push(line,);
+    plantedBytes += Buffer.byteLength(line,) + 1;
+  }
+  planted.push(newest,);
+  await writeFile(
+    logPath,
+    `${planted.join('\n',)}\n`,
+    'utf8',
+  );
+  return planted;
+}
+
+/**
+ Reads a log's records, refusing a line that is not a whole record.
+
+ @param logPath - shadow log to read
+
+ @returns the log's records, oldest first
+
+ @throws when a line is a fragment of a record rather than a whole one
+
+ @example
+ ```ts
+ await readWholeRecords('/scratch/past-the-bound.jsonl');
+ ```
+ */
+async function readWholeRecords(logPath: string,): Promise<readonly PlantedRecord[]> {
+  /**
+   Records the log holds, oldest first.
+   */
+  const records: PlantedRecord[] = [];
+  /**
+   Whole records of the log as its own text splits them.
+   */
+  const lines = (await readFile(
+    logPath,
+    'utf8',
+  )).split('\n',)
+    .filter(function isNonEmpty(line,) {
+      return line !== '';
+    },);
+  for (const [index, line,] of lines.entries()) {
+    try {
+      /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the line is this writer's own JSON, and a fragment fails the parse below */
+      records.push(JSON.parse(line,) as PlantedRecord,);
+    } catch (error) {
+      throw new Error(
+        `line ${String(index,)} of ${logPath} is not a whole record: ${line.slice(
+          0,
+          40,
+        )}`,
+        { cause: error, },
+      );
+    }
+  }
+  return records;
 }
 
 //endregion Fixtures
@@ -715,7 +1002,7 @@ await describe({
           },
         },),
         it({
-          name: 'appends a record that carries no hits',
+          name: 'writes no record for an event carrying no hit',
           timeout: 60_000,
           fn: async () => {
             /**
@@ -729,46 +1016,180 @@ await describe({
               folder,
               'shadow.jsonl',
             );
+            const writer = requireWriter(built,)(logPath,);
 
-            const records = await withShadowLog({
-              logPath,
-              run: async () => {
-                const host = createStandInHost();
-                const ctx = createStandInContext({ sessionId: 'no-hits', },);
-                built.recordCostDismissals(host.api,);
-                await fire({
-                  host,
-                  event: 'tool_call',
-                  payload: {
-                    type: 'tool_call',
-                    toolName: 'read',
-                    toolCallId: 'call-2',
-                    input: {},
-                  },
-                  ctx,
-                },);
-                return waitForRecords({
-                  logPath,
-                  wanted: 1,
-                },);
-              },
-            },);
+            await writer.append(writerRecord({ hits: [], },),);
 
-            expect(records,).toHaveLength(1,);
-            const record = JSON.parse(records[0] ?? '',) as {
-              readonly hookEvent: string;
-              readonly hits: readonly DismissalHit[];
-              readonly textBlocks: number;
-            };
-            expect(record.hits,).toEqual([],);
-            expect(record.hookEvent,).toBe(FIXTURE_EVENT,);
-            expect(record.textBlocks,).toBe(0,);
+            expect(await recordsIn(logPath,),)
+              .toHaveLength(0,);
           },
         },),
       ],
     },),
 
     //endregion The seeded seen set
+
+    //region Hits only, under a size bound
+
+    describe({
+      name: 'the shadow writer',
+      children: [
+        it({
+          name: 'writes no bytes when every hit is already on record',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'no-new-hit',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            const writer = requireWriter(built,)(logPath,);
+            /**
+             Record appended twice in turn.
+             */
+            const record = writerRecord({ hits: [onlyHit(INSIDE_SENTENCE,),], },);
+            await writer.append(record,);
+            /**
+             Log text after the first append, which the second must not touch.
+             */
+            const before = await readFile(
+              logPath,
+              'utf8',
+            );
+            /**
+             Byte size of the log after the first append.
+             */
+            const sizeBefore = (await stat(logPath,)).size;
+
+            await writer.append(record,);
+
+            expect((await stat(logPath,)).size,)
+              .toBe(sizeBefore,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(before,);
+          },
+        },),
+        it({
+          name: 'trims a log past the bound to whole newest records, keeping the newest hit',
+          timeout: 60_000,
+          fn: async () => {
+            const bound = requireLogBound(built,);
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'past-the-bound',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted lines, oldest first, the last carrying a hit.
+             */
+            const planted = await plantLogToBytes({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            /**
+             Byte size of the planted log, before the append.
+             */
+            const sizeBefore = (await stat(logPath,)).size;
+            const writer = requireWriter(built,)(logPath,);
+            /**
+             Hit the append records, which the trim must keep.
+             */
+            const newestHit = onlyHit(INSIDE_SENTENCE,);
+
+            await writer.append(writerRecord({ hits: [newestHit,], },),);
+
+            expect((await stat(logPath,)).size,)
+              .toBeLessThanOrEqual(bound,);
+            /**
+             Records the trimmed log holds, each one whole.
+             */
+            const kept = await readWholeRecords(logPath,);
+            expect(kept.length,)
+              .toBeLessThan(planted.length,);
+            expect(kept[0],)
+              .not.toBe(planted[0],);
+            /**
+             Hits the trimmed log holds, in record order.
+             */
+            const keptHits = kept.flatMap(function hitsOf(record,) {
+              return record.hits;
+            },);
+            expect(keptHits,)
+              .toContainEqual(newestHit,);
+            expect(keptHits,)
+              .toContainEqual(onlyHit(OUTSIDE_SENTENCE,),);
+          },
+        },),
+        it({
+          name: 'keeps every hit an append beside the trim wrote',
+          timeout: 60_000,
+          fn: async () => {
+            const trim = requireTrim(built,);
+            const bound = requireLogBound(built,);
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'an-append-beside-the-trim',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            await plantLogToBytes({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            const writer = requireWriter(built,)(logPath,);
+            /**
+             Hit the append beside the trim carries.
+             */
+            const besideHit = onlyHit(INSIDE_SENTENCE,);
+
+            await Promise.all([
+              writer.append(writerRecord({ hits: [besideHit,], },),),
+              trim({ logPath, },),
+            ],);
+
+            expect((await stat(logPath,)).size,)
+              .toBeLessThanOrEqual(bound,);
+            /**
+             Hits the trimmed log holds, in record order.
+             */
+            const keptHits = (await readWholeRecords(logPath,))
+              .flatMap(function hitsOf(record,) {
+                return record.hits;
+              },);
+            expect(keptHits,)
+              .toContainEqual(besideHit,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Hits only, under a size bound
 
     //region The window the seed reads
 
