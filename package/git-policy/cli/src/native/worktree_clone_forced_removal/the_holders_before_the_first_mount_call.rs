@@ -89,7 +89,7 @@ use crate::clone_holder_scan::holder_scan::{
 };
 use crate::foundation::iso_time::now_iso;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_text_at,
 };
@@ -233,7 +233,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
         }
         let unfinished: usize = scan.incomplete_reads();
         if unfinished > 0 {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "thePreflightTheForcedArmMakes",
                 format!(
                     "the holder scan of `{}` could not finish {unfinished} reads, and no unfinished read of the scan stops a two-force removal",

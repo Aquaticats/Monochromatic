@@ -733,10 +733,10 @@ struct AStatedPreflight {
     answer: Option<UnmountOutcome>,
 }
 
-impl crate::unmount_turn_preflight::ThePreflightBeforeTheBind for AStatedPreflight {
+impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind for AStatedPreflight {
     fn before_the_first_mount_call(
         &self,
-        _at: &crate::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
+        _at: &crate::worktree_clone_unmount::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
     ) -> Option<UnmountOutcome> {
         self.asked.set(self.asked.get() + 1);
         return self.answer.clone();
@@ -754,7 +754,7 @@ impl crate::unmount_turn_preflight::ThePreflightBeforeTheBind for AStatedPreflig
 fn run_with_a_preflight(
     fixture: &Fixture,
     force: Option<&crate::worktree_clone_mount_protocol::RequestNonce>,
-    preflight: &dyn crate::unmount_turn_preflight::ThePreflightBeforeTheBind,
+    preflight: &dyn crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind,
 ) -> (UnmountOutcome, RecordingCalls) {
     let expected: ExpectedMount = fixture.expected.clone();
     let calls = RecordingCalls {
