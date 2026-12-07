@@ -113,7 +113,9 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
     // ```ts
     // const refused = thePreflightBeforeTheFirstMountCall(request); if (refused) return refused;
     // ```
-    if let Some(refusal) = super::unmount_turn_preflight::the_preflight_before_the_first_mount_call(request) {
+    if let Some(refusal) =
+        super::unmount_turn_preflight::the_preflight_before_the_first_mount_call(request)
+    {
         return refusal;
     }
     let checked: CheckedSlot = match verify_the_slot(

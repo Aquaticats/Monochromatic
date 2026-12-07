@@ -118,7 +118,7 @@ pub(crate) trait ThePreflightBeforeTheBind {
 /// if (refused) return refused;
 /// ```
 pub(super) fn the_preflight_before_the_first_mount_call(
-    request: &super::unmount_turn_request::UnmountRequest<'_>,
+    request: &super::unmount_turn_request::UnmountRequest<'_>
 ) -> Option<super::unmount_turn_answers::UnmountOutcome> {
     let Some(preflight) = request.preflight else {
         return None;

@@ -819,7 +819,11 @@ fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
     };
     let force = the_force_word();
     let (outcome, calls) = run_with_a_preflight(&fixture, Some(&force), &preflight);
-    assert_eq!(preflight.asked.get(), 1, "the turn asked the preflight once");
+    assert_eq!(
+        preflight.asked.get(),
+        1,
+        "the turn asked the preflight once"
+    );
     assert!(
         matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "holder-unendable"),
         "{outcome:?}"

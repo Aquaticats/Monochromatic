@@ -53,8 +53,8 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_mount_protocol::root_owned_directory::make_and_prove;
-use std::io::Write;
 use std::io::Read;
+use std::io::Write;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
@@ -84,9 +84,7 @@ use std::sync::atomic::{
 /// ```ts
 /// const staging = `${name}.staging.${process.pid}.${nextAttempt()}`;
 /// ```
-pub(super) fn the_staging_name(
-    name: &str,
-) -> String {
+pub(super) fn the_staging_name(name: &str) -> String {
     let attempt: u64 = STAGING_COUNTER.fetch_add(1, Ordering::Relaxed);
     return format!("{name}.staging.{}.{attempt}", std::process::id());
 }
@@ -399,13 +397,15 @@ impl ScanFile {
                 });
             }
         }
-        let directory: std::fs::File = make_and_prove(self.folder.as_path(), self.owner, DIRECTORY_MODE)
-            .map_err(|refusal| {
-                return ScanFileRefusal::Folder {
-                    path: self.folder.clone(),
-                    reason: format!("{refusal:?}"),
-                };
-            })?;
+        let directory: std::fs::File =
+            make_and_prove(self.folder.as_path(), self.owner, DIRECTORY_MODE).map_err(
+                |refusal| {
+                    return ScanFileRefusal::Folder {
+                        path: self.folder.clone(),
+                        reason: format!("{refusal:?}"),
+                    };
+                },
+            )?;
         let staging: String = the_staging_name(name.as_str());
         let staged: Result<(), std::io::Error> = (|| {
             let mut file: std::fs::File = create_at(&directory, staging.as_str(), RECEIPT_MODE)?;

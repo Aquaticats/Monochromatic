@@ -22,16 +22,16 @@
 //! expect(scanFile.readTheScanFile(dataset, nonce).incompleteReads).toBe(1);
 //! ```
 
-use super::{
-    ARefusedNamespaceRead,
-    TheChildThatEntersAHolderNamespace,
-    ThePreflightTheForcedArmMakes,
-    TheReadsInsideAHolderNamespace,
-};
+use super::ThePreflightTheForcedArmMakes;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::holder_scan_file::ScanFile;
 use crate::worktree_clone_forced_removal::process_session_record::STARTED_FIELD;
+use crate::worktree_clone_forced_removal::the_reads_inside_a_holder_namespace::{
+    ARefusedNamespaceRead,
+    TheChildThatEntersAHolderNamespace,
+    TheReadsInsideAHolderNamespace,
+};
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
@@ -291,14 +291,14 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
     let preflight = ThePreflightTheForcedArmMakes {
-        proc_root: proc.as_path(),
+        proc_root: proc.clone(),
         scan_file,
-        inside: &TheChildThatEntersAHolderNamespace,
-        namespaces: &AStatedHolderNamespace {
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
             tasks: Vec::new(),
             holds: TaskHolds::DoesNotHold,
             locked: false,
-        },
+        }),
     };
     preflight
         .before_the_first_mount_call(&question.at())
@@ -311,7 +311,11 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
     let path: PathBuf = reader.folder().join(reader.entry_name(question.dataset));
     let facts: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the file is there");
     use std::os::unix::fs::MetadataExt;
-    assert_eq!(facts.uid(), this_account(), "the file belongs to the writer");
+    assert_eq!(
+        facts.uid(),
+        this_account(),
+        "the file belongs to the writer"
+    );
     assert_eq!(facts.mode() & 0o7777, 0o644, "the file carries 0644");
 }
 
@@ -339,16 +343,16 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         mounts: Vec::new(),
     };
     let preflight = ThePreflightTheForcedArmMakes {
-        proc_root: proc.as_path(),
+        proc_root: proc.clone(),
         scan_file,
-        inside: &AStatedNamespaceTable {
+        inside: Some(&AStatedNamespaceTable {
             answer: Ok((mount_line(77, SLOT), Some(77))),
-        },
-        namespaces: &AStatedHolderNamespace {
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
             tasks: vec![proc.join("4242")],
             holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
             locked: false,
-        },
+        }),
     };
     assert!(
         holder.namespace == A_NAMESPACE,
@@ -383,20 +387,20 @@ fn a_turn_the_preflight_refused_still_files_the_scan() {
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
     let preflight = ThePreflightTheForcedArmMakes {
-        proc_root: proc.as_path(),
+        proc_root: proc.clone(),
         scan_file,
-        inside: &AStatedNamespaceTable {
+        inside: Some(&AStatedNamespaceTable {
             answer: Err(ARefusedNamespaceRead {
                 at: String::from("/proc/4242/ns/mnt"),
                 errno: Some(libc::EPERM),
                 said: String::from("setns into the mount namespace answered errno 1"),
             }),
-        },
-        namespaces: &AStatedHolderNamespace {
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
             tasks: vec![proc.join("4242")],
             holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
             locked: false,
-        },
+        }),
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
@@ -409,7 +413,10 @@ fn a_turn_the_preflight_refused_still_files_the_scan() {
     else {
         panic!("a refused turn answers with its refusal: {refused:?}");
     };
-    assert_eq!(step, "holder-blind", "the design's word for a read it cannot make");
+    assert_eq!(
+        step, "holder-blind",
+        "the design's word for a read it cannot make"
+    );
     for part in [
         "was asked to end the holders and could not",
         A_NAMESPACE,
@@ -436,16 +443,16 @@ fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     let question: AQuestion = AQuestion::one();
     let preflight = ThePreflightTheForcedArmMakes {
-        proc_root: proc.as_path(),
+        proc_root: proc.clone(),
         scan_file: a_scan_folder(root.as_path()),
-        inside: &AStatedNamespaceTable {
+        inside: Some(&AStatedNamespaceTable {
             answer: Ok((mount_line(77, SLOT), Some(77))),
-        },
-        namespaces: &AStatedHolderNamespace {
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
             tasks: vec![proc.join("4242")],
             holds: TaskHolds::Unreadable(String::from("a fixture's refusing read")),
             locked: false,
-        },
+        }),
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
@@ -475,23 +482,24 @@ fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
 ///  so no unmount reaches the copy and its tasks are the one thing that frees
 ///  it;
 ///  a namespace with none of them has no way out,
-///  and the design refuses it here, before any signal.
+///  and the design refuses it here,
+///  before any signal.
 #[test]
 fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
     let root: PathBuf = fixture("preflight-locked-namespace");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     let question: AQuestion = AQuestion::one();
     let preflight = ThePreflightTheForcedArmMakes {
-        proc_root: proc.as_path(),
+        proc_root: proc.clone(),
         scan_file: a_scan_folder(root.as_path()),
-        inside: &AStatedNamespaceTable {
+        inside: Some(&AStatedNamespaceTable {
             answer: Ok((mount_line(77, SLOT), Some(77))),
-        },
-        namespaces: &AStatedHolderNamespace {
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
             tasks: Vec::new(),
             holds: TaskHolds::DoesNotHold,
             locked: true,
-        },
+        }),
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
@@ -504,7 +512,10 @@ fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
     else {
         panic!("a refused turn answers with its refusal: {refused:?}");
     };
-    assert_eq!(step, "holder-locked", "the design's word for a locked holder");
+    assert_eq!(
+        step, "holder-locked",
+        "the design's word for a locked holder"
+    );
     for part in [
         "one of the holders has a user namespace of its own",
         A_NAMESPACE,
