@@ -11,6 +11,18 @@
  @module
  */
 
+import {
+  randomUUID,
+} from 'node:crypto';
+import {
+  readFile,
+  rm,
+} from 'node:fs/promises';
+import {
+  basename,
+  join,
+} from 'node:path';
+
 import type {
   GuestBackend,
 } from './mvm-guest-backend.ts';
@@ -19,11 +31,15 @@ import {
   HOST_COMMAND_TIMEOUT_MS,
 } from './mvm-guest-bounds.ts';
 import {
-  captureHostCommand,
+  answerOfHostCommand,
 } from './mvm-guest-step-command.ts';
 import {
   RentedMachineError,
 } from './native-rented-machine-error.ts';
+import {
+  callTokenOf,
+  gateStreamLogOf,
+} from './native-rented-machine-log-names.ts';
 import {
   rentedMachinePins,
 } from './native-rented-machine-pins.ts';
@@ -68,10 +84,6 @@ export const GATE_ACTION_TIMEOUT_MS = 8_400_000;
  */
 export const CHECKS_ACTION_TIMEOUT_MS = 3_600_000;
 
-/**
- The log the shared follower reads, which the detached launcher writes from the script's own output.
- */
-const GATE_STREAM_LOG = 'rented-gate-stream.log';
 
 
 /**
@@ -139,21 +151,25 @@ export async function prepareTheGate({
 
  @param backend - the backend this call drives, which every `mvm` and the recipe are given
 
+ @param callToken - the word this call alone has, which its log's name carries
+
  @returns the gate's own status, which is zero only when its suite and Clippy passed
 
  @example
  ```ts
- const status = await runTheGate({ chosen, checksDeadlineSeconds: 900, backend });
+ const status = await runTheGate({ chosen, checksDeadlineSeconds: 900, backend, callToken: '9f2c' });
  ```
  */
 export async function runTheGate({
   chosen,
   checksDeadlineSeconds,
   backend,
+  callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
+  readonly callToken?: string;
 },): Promise<number> {
   // The gate's steps read the vendored sources out of the machine's own Cargo cache, and they run offline, so the
   // machine's cache is filled once by the script's first step rather than by any step of the gate.
@@ -164,7 +180,7 @@ export async function runTheGate({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
     },),
-    log: GATE_STREAM_LOG,
+    log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: GATE_ACTION_TIMEOUT_MS,
   },);
 }
@@ -181,21 +197,25 @@ export async function runTheGate({
 
  @param backend - the backend this call drives, which every `mvm` and the recipe are given
 
+ @param callToken - the word this call alone has, which its log's name carries
+
  @returns the checks' own status, which is zero only when all three passed
 
  @example
  ```ts
- const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900, backend });
+ const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900, backend, callToken: '9f2c' });
  ```
  */
 export async function runTheChecks({
   chosen,
   checksDeadlineSeconds,
   backend,
+  callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
+  readonly callToken?: string;
 },): Promise<number> {
   return await runInTheMachine({
     chosen,
@@ -204,7 +224,7 @@ export async function runTheChecks({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
     },),
-    log: GATE_STREAM_LOG,
+    log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
   },);
 }
@@ -238,15 +258,28 @@ export async function runDestroy({
 }
 
 /**
- One file of the machine, as the machine wrote it.
+ One file of the machine, as the machine wrote it, read whole.
 
- @param chosen - the machine the call drives
+ The file is copied out with `mvm pull` rather than printed with `mvm exec -- cat`, and the difference is the reason this
+ function exists: a command's standard output reaches this host through a capture with a bound on it
+ (`bin/native-gate-run.ts`, `captureLimitBytes`, 16 MiB), and a capture over that bound keeps what it read and drops the
+ rest without failing the read. A gate's own log is the largest of the four files a call reads, and its end mark sits at
+ its end, so a cut read loses exactly the line that says what the run answered: the call of 2026-12-06 printed `gate
+ status: not shown by this run` for a gate whose suite and Clippy had both finished. `mvm pull`'s own bytes are the file
+ itself and are not a command's output at all, and the package's README states the same rule for any large file a reader
+ wants ("redirect large output to a file in the guest and fetch it with `mvm pull`").
+
+ The copy lands in this machine's own log folder, under a name no other read of this machine can be at, and is removed as
+ soon as its text is in hand: what a reader of the call needs is the text, and the machine keeps the file itself until it
+ is destroyed.
+
+ @param chosen - the machine the call drives, whose log folder holds the copy while it is read
 
  @param path - the file's whole path inside the machine
 
  @param backend - the backend this call drives, whose words select the machine on every `mvm`
 
- @returns the file's text, empty when the machine could not read it
+ @returns the file's text, empty when the machine could not read it, which is also a file that is not there
 
  @example
  ```ts
@@ -262,16 +295,44 @@ export async function readMachineFile({
   readonly path: string;
   readonly backend: GuestBackend;
 },): Promise<string> {
-  return await captureHostCommand({
+  /**
+   The copy this read makes inside the machine's log folder, which its own token keeps apart from every other read's.
+   */
+  const hostPath = join(
+    chosen.logDir,
+    `pulled-${randomUUID()}-${basename(path,)}`,
+  );
+  /**
+   The copy's own removal, which runs however this read ends: a file that could not be read leaves nothing behind either.
+   */
+  await using _copy = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        hostPath,
+        { force: true, },
+      );
+    },
+  };
+  /**
+   What the machine's own `mvm pull` answered.
+   */
+  const answer = await answerOfHostCommand({
     command: 'mvm',
     args: [
       ...backend.mvmArgumentWords,
-      'exec',
+      'pull',
       chosen.name,
-      '--',
-      'cat',
       path,
+      hostPath,
     ],
     timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
   },);
+  if (answer.status !== 0)
+    return '';
+  // A pull that answered zero wrote the file, so a read that fails here is a defect of this host and never a file that
+  // was not there: the refusal above is what a missing file answers with.
+  return await readFile(
+    hostPath,
+    'utf8',
+  );
 }

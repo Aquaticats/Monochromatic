@@ -82,12 +82,15 @@ import {
   prepareTheMachine,
 } from './native-rented-machine.ts';
 import {
-  checkLinesOf,
   gateTailOf,
   pidNamespaceControlLinesOf,
   pidNamespaceControlsRan,
   stageLinesOf,
 } from './native-rented-gate-summary.ts';
+import {
+  checksAnswerLinesOf,
+  gateVerdictOf,
+} from './native-rented-gate-verdict.ts';
 
 /**
  The variable `mvm` reads a machine's size from, which this call sets for its own create and for nothing else.
@@ -229,52 +232,80 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
     },);
-  for (const line of await evidenceLinesOf({
-    chosen,
-    backend,
-  },))
-    console.error(line,);
   /**
-   The gate's own log, as the machine wrote it, which the report and a failed run's own tail are both read from.
+   The three files only a `gate` call's own script writes, or nothing for a `checks` call.
+
+   A machine a gate has run on still holds that run's log, its samples and its timeline, so a `checks` call that read
+   them would print another run's stages and another run's status as this call's: what such a call has of its own is its
+   three checks' log, and that is all it reads.
    */
-  const gateText = await readMachineFile({
-    chosen,
-    backend,
-    path: RENTED_GATE_LOG,
-  },);
+  const gate = options.step === 'gate'
+    ? {
+      /**
+       The gate's own log, as the machine wrote it, which the report and a failed run's own tail are both read from.
+       */
+      log: await readMachineFile({
+        chosen,
+        backend,
+        path: RENTED_GATE_LOG,
+      },),
+      /**
+       The machine's samples, whose memory readings and container names the report needs.
+       */
+      samples: await readMachineFile({
+        chosen,
+        backend,
+        path: RENTED_GATE_SAMPLES_FILE,
+      },),
+      /**
+       The machine's step marks, which the report's status line is read with when the log holds no end mark.
+       */
+      timeline: await readMachineFile({
+        chosen,
+        backend,
+        path: RENTED_GATE_TIMELINE,
+      },),
+    }
+    : undefined;
   /**
-   The machine's samples, whose memory readings and container names the report needs.
-   */
-  const samplesText = await readMachineFile({
-    chosen,
-    backend,
-    path: RENTED_GATE_SAMPLES_FILE,
-  },);
-  /**
-   The checks' own log, which holds each check's answer.
+   The checks' own log, which holds each check's answer and is the one file both steps' scripts write.
    */
   const checksText = await readMachineFile({
     chosen,
     backend,
     path: RENTED_GATE_CHECKS_LOG,
   },);
-  for (const line of stageLinesOf({
-    gateText,
-    samplesText,
+  // The files' own lengths, so a reader checks a report against them without a second call on the machine. Each is the
+  // text this call already holds: a second read would be a second copy of a file that can be 16 MiB or more.
+  for (const line of evidenceLinesOf({
+    checksText,
+    ...(gate === undefined ? {} : { gate, }),
   },))
-    console.log(line,);
-  // A `checks` call starts no gate, so it has no PID-namespace step to report and its own three answers are its whole
-  // verdict; a gate's answer gains the step's count beside theirs.
-  if (options.step === 'gate')
-    for (const line of pidNamespaceControlLinesOf({ gateText, },))
+    console.error(line,);
+  if (gate !== undefined) {
+    for (const line of stageLinesOf({
+      gateText: gate.log,
+      samplesText: gate.samples,
+      timelineText: gate.timeline,
+    },))
       console.log(line,);
-  for (const line of checkLinesOf({ checksText, },))
+    for (const line of pidNamespaceControlLinesOf({ gateText: gate.log, },))
+      console.log(line,);
+  }
+  /**
+   What each of the three TypeScript checks answered, which a whole gate's verdict counts as it counts the suite.
+   */
+  const checks = checksAnswerLinesOf({
+    checksText,
+    checksDeadlineSeconds: options.checksDeadlineSeconds,
+  },);
+  for (const line of checks.lines)
     console.log(line,);
   // A run that ended before its first stage is read from its own last lines: the machine may be one a reader no longer
   // has by the time they read the call's output.
-  if (status !== 0)
+  if ((status !== 0) && (gate !== undefined))
     for (const line of gateTailOf({
-      gateText,
+      gateText: gate.log,
       lines: FAILED_GATE_TAIL_LINES,
     },))
       console.error(`gate log: ${line}`,);
@@ -282,51 +313,103 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
   },)}`,);
-  // The four controls the suite's container cannot run are part of a gate's answer: a log whose step did not state that
-  // all four passed is no green gate, whatever the suite printed. A `checks` call starts no gate at all, so its status is
-  // the three checks' own.
-  if (options.step === 'checks')
-    return status;
-  return ((status === 0) && pidNamespaceControlsRan({ gateText, },)) ? 0 : 1;
+  // A whole gate is green only when all three of its parts are: the gate's own program, the four controls its suite's
+  // container cannot run, and the package's three TypeScript checks, whose own answers the lines above print. A `checks`
+  // call starts no gate at all, so its answer is the three checks' own: green only when the script that ran them said so
+  // and every mark this call read is a zero, which is the same rule without the gate's parts.
+  if (gate === undefined)
+    return ((status === 0) && checks.everyCheckPassed) ? 0 : 1;
+  return gateVerdictOf({
+    gateRunStatus: status,
+    controlsRan: pidNamespaceControlsRan({ gateText: gate.log, },),
+    checksPassed: checks.everyCheckPassed,
+  },);
 }
 
 /**
- The sizes of the four files one gate leaves on the machine, which is what a reader checks a report against.
+ One file of the run's evidence, as this call read it.
 
- @param chosen - the machine the call drives
+ @param path - the file's whole path inside the machine
 
- @param backend - the backend this call drives, whose words select the machine on every `mvm`
+ @param text - the file's whole text, as the read answered it
+ */
+type EvidenceText = {
+  /**
+   The file's whole path inside the machine.
+   */
+  readonly path: string;
+  /**
+   The file's whole text.
+   */
+  readonly text: string;
+};
 
- @returns one line per file, naming it and its own length in bytes
+/**
+ The sizes of the files one call leaves on the machine, which is what a reader checks a report against.
+
+ @param checksText - the checks' own log, which every call's script writes
+
+ @param gate - the three files a `gate` call's script writes, absent for a `checks` call that made no gate
+
+ @returns one line per file a reader has, naming it and its own length in bytes
 
  @example
  ```ts
- const lines = await evidenceLinesOf({ chosen, backend });
+ const lines = evidenceLinesOf({ checksText, gate });
  ```
  */
-async function evidenceLinesOf({
-  chosen,
-  backend,
+function evidenceLinesOf({
+  checksText,
+  gate,
 }: {
-  readonly chosen: GuestFacts;
-  readonly backend: GuestBackend;
-},): Promise<readonly string[]> {
+  readonly checksText: string;
+  readonly gate?: {
+    readonly log: string;
+    readonly samples: string;
+    readonly timeline: string;
+  };
+},): readonly string[] {
   /**
-   Each file of the run's evidence, in the order the reader names them.
+   Each file of this run's evidence, in the order the reader names them: the gate's own first, which only a gate call
+   has, then the checks' log, then the samples and the timeline.
    */
-  const files = [
-    RENTED_GATE_LOG,
-    RENTED_GATE_CHECKS_LOG,
-    RENTED_GATE_SAMPLES_FILE,
-    RENTED_GATE_TIMELINE,
+  const texts: readonly EvidenceText[] = [
+    ...(gate === undefined
+      ? []
+      : [
+        {
+          path: RENTED_GATE_LOG,
+          text: gate.log,
+        },
+      ]),
+    {
+      path: RENTED_GATE_CHECKS_LOG,
+      text: checksText,
+    },
+    ...(gate === undefined
+      ? []
+      : [
+        {
+          path: RENTED_GATE_SAMPLES_FILE,
+          text: gate.samples,
+        },
+        {
+          path: RENTED_GATE_TIMELINE,
+          text: gate.timeline,
+        },
+      ]),
   ];
-  return await Promise.all(files.map(async function size(path: string,): Promise<string> {
-    return `${path}=${String((await readMachineFile({
-      chosen,
-      backend,
-      path,
-    },)).length,)} bytes`;
-  },),);
+  return texts.map(function size(file: EvidenceText,): string {
+    /**
+     The file's path, which the line names, and its text, whose length the line gives.
+     */
+    const filePath = file.path;
+    /**
+     The file's own text.
+     */
+    const { text, } = file;
+    return `${filePath}=${String(text.length,)} bytes`;
+  },);
 }
 
 if (import.meta.main) {
