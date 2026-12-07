@@ -89,6 +89,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_remo
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStart;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStartingRemoval;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThePlanCouldNotDo;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThisRunDidToTheClone;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
@@ -1439,6 +1441,119 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
         "a read that found nothing to refuse reaches the folder the handler opens"
     );
     assert_eq!(arm.times_asked_before_the_unmount(), 0);
+}
+
+/// What:
+///  Make the next publish on this thread meet a full disk between its staging file and the name the record is
+///  published under, which is where a write ends having published nothing.
+/// Why:
+///  A publish the filesystem refuses is the state this control needs and no fixture folder gives it,
+///  so this arms the seam the publish already offers a control
+///  (`private_storage`'s `AFTER_THE_STAGING_FILE_IS_WRITTEN`),
+///  which is the point `write_then_publish` lets a control fail at as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// afterTheStagingFileIsWritten = () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); };
+/// ```
+fn a_publish_that_meets_a_full_disk() {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(|| {
+            return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
+        }));
+    });
+}
+
+/// What:
+///  Take the seam above away, so no publish after this control meets it.
+/// Why:
+///  The seam is this thread's own,
+///  and a publish that refused for the seam after the control had read its stop would be a failure of the
+///  next thing this test started rather than of the state it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// afterTheStagingFileIsWritten = undefined;
+/// ```
+fn no_publish_is_refused() {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = None;
+    });
+}
+
+/// What:
+///  A resumed removal whose plan cannot be published says what this run did to the clone:
+///  it unmounted the clone from its slot,
+///  the destruction plan an earlier run left stands,
+///  and the way back is the cancellation command,
+///  and it never says the clone stands at its slot.
+/// Why:
+///  The publish is the last step of the half that unmounted the clone for the second time,
+///  so a stop here is reached with the clone out of its slot,
+///  and the sentence it printed named an answer no snapshot request was sent for and told a person the
+///  clone stands,
+///  which sends them to work in an underlay the next mount covers
+///  (the second-pass read of 0.6.1-alpha.65, finding L1;
+///  the sibling stop of the folder step at `removal_force_refusal_sentences.rs`).
+///  The seam is armed after the plan this entry adopts was written,
+///  so the only publish it meets is this run's own.
+#[test]
+fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_on() {
+    let (fixture, pool) = a_written_plan("resume-publish-stop");
+    let holders: ScriptedHolders = ScriptedHolders::in_order(vec![a_clear_scan()]);
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    a_publish_that_meets_a_full_disk();
+    let (started, unmount, _staging) = the_resume_of(
+        &fixture,
+        &pool,
+        Some(the_request_a_first_attempt_filed()),
+        Some(&holders),
+        Some(&arm),
+        RemovalForce::of_count(2),
+    );
+    no_publish_is_refused();
+    let stop: RemovalStop = the_resume_refused(
+        started,
+        "a publish the filesystem refused stops the removal",
+    );
+    assert_eq!(
+        unmount.asked.get(),
+        1,
+        "the clone was unmounted, and its answer verified, before the plan was published"
+    );
+    assert!(
+        matches!(
+            &stop,
+            RemovalStop::PlanUnreadable {
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
+                what_this_run_did_to_the_clone:
+                    WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+                ..
+            }
+        ),
+        "the stop is the plan's own publish, after this run unmounted the clone: {stop:?}"
+    );
+    let said: String = stop.message();
+    assert!(
+        said.contains("unmounted the clone from its slot"),
+        "the sentence says this removal unmounted the clone: {said}"
+    );
+    assert!(
+        said.contains("destruction plan stands"),
+        "the sentence says the plan an earlier run left stands: {said}"
+    );
+    assert!(
+        said.contains("cancel-worktree-removal"),
+        "the way back a slot whose plan stands allows is named: {said}"
+    );
+    assert!(
+        !said.contains("the clone stands"),
+        "a stop after a verified unmount never says the clone stands: {said}"
+    );
+    assert!(
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid).is_ok(),
+        "the plan an earlier run left still reads, because nothing was published over it"
+    );
 }
 
 /// What:
