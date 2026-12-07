@@ -139,6 +139,25 @@ mise run //package/pi-plugin/openai-fast:verify:installed
 Tests use built artifacts,
  synthetic provider responses,
  and disposable state.
+`verify:extension` imports the built file and calls its factory against the shared fake host of
+`@monochromatic-dev/pi-shared-extension-verification`,
+under a throwaway `HOME` it puts back,
+and compares every registration the factory makes with a list stated as
+`unexpectedRegistrations: 'refused'`:
+`provider:openai-codex-fast` beside one `virtual-model:registered` for each Codex chat model,
+`event:session_start`,
+`provider:openai-fast` beside one `virtual-model:registered` for each native OpenAI chat model,
+and the second `event:session_start`.
+A registration the list does not name,
+a second handler on a listed event,
+and a companion count or order the installed Pi's catalog does not give
+all fail it.
+The companion count is read from Pi's own model reader with no `models.json` and no credential,
+so a Pi release that adds a model changes the catalog this task reads and the extension's registrations together;
+that read, and what each refusal means, are in `src/mise.verify-extension.ts`.
+The real-SDK cases that drive actual sessions against synthetic providers stay in `test:unit`
+(`src/host.unit.test.ts`),
+where a command or a tool the extension registered still fails a case.
 A native payload-construction check alone does not establish backend acceleration.
 Live validation must use isolated pi settings and synthetic prompts,
  never real project files or shared session state.
