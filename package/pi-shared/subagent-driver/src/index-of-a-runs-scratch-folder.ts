@@ -40,7 +40,6 @@ export { shellWordOf, } from './shell-word-of-a-path.ts';
 export {
   AGENT_SCRATCH_FOLDER_PARTS,
   KEPT_FOLDER_NAME,
-  MISSING_PATH_CODE,
   SCRATCH_FOLDER_NAME_END,
   type ScratchFolderOutcome,
   ScratchFolderNotNamedError,
