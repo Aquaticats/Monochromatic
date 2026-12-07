@@ -452,7 +452,9 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
 /// The launcher starts whatever program its record names,
 /// so the file the kernel refused is not `mpm`'s;
 /// a sentence naming `mpm` sends a reader to look for a fault in a program this run never touched,
-/// and only the shadow mode, whose program is the real `mpm`, has that program to name.
+/// and only the shadow mode,
+/// whose program is the real `mpm`,
+/// has that program to name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
