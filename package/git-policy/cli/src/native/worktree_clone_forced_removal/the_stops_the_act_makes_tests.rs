@@ -689,7 +689,7 @@ struct TheTableThisControlReads {
 ///  and the state letter is what says it is not a zombie.
 ///  The letter is kept whole and is compared through `a_state_letter_has_exited`:
 ///  a letter also says what the scheduler is doing with a live process,
-///  and a reader that compared two letters whole reported a neighbour's end as a signal this control never sent
+///  so two letters compared whole reported this machine's first process going `R` to `S`
 ///  (`package/git-policy/cli/doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -835,8 +835,8 @@ fn what_changed_between(
 /// Why:
 ///  The state letter is kept whole in the table and is no answer to this question:
 ///  `R` and `S` are what the scheduler does with a live process,
-///  so a reader that compared two letters whole reported the runner taking a
-///  neighbour's end between the control's two reads as a signal it never sent
+///  so a reader that compared two letters whole reported a live process the
+///  scheduler moved between the control's two reads as a signal it never sent
 ///  (`package/git-policy/cli/doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -1226,8 +1226,8 @@ fn a_stated_table(seen: TheTwoProcessesOutside) -> TheTableThisControlReads {
 ///  The table keeps the letter of the two processes no control owns,
 ///  and a letter says what the scheduler is doing with a live process as well as
 ///  whether it has ended:
-///  the runner that starts this control is `R` while it takes a neighbour's end
-///  and `S` while it waits for this one,
+///  this machine's first process stood at `R` in the read before the red run's
+///  child ended and at `S` in the read after it,
 ///  so a reader that compared the letters reported a change no signal made
 ///  (`package/git-policy/cli/doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 ///  A reader that stopped reading the letter would pass over a runner a signal ended,
