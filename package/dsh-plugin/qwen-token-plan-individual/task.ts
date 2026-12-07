@@ -19,9 +19,8 @@ export default {
     "extends": "build:js:node"
   },
   "lint:types": {
-    "description": "Write the listing core's generated Pi facts, then type-check",
+    "description": "Type check the package, which reads the listing core's generated Pi facts",
     "run": [
-      "mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate",
       "mise run lint:types:check"
     ]
   },
