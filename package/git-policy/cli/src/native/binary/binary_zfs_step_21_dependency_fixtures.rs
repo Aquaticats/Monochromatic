@@ -81,7 +81,8 @@ pub(super) const RESOLVED: &str = "is-odd-local";
 /// The folder the design keeps the one pnpm store in,
 /// under the home every install of a round runs with
 /// (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-/// "Dependency repair and watchers": `${HOME}/.local/share/pnpm/store`).
+/// section "Dependency repair and watchers",
+/// which names `${HOME}/.local/share/pnpm/store`).
 pub(super) const STORE_FROM_HOME: &str = ".local/share/pnpm/store";
 
 /// The workspace manifest the Cargo arm's fixture holds.
@@ -126,8 +127,8 @@ const MPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\"
 ///  named from the home the fixture's commands run with.
 /// Why:
 ///  An offline install reads one store and nothing else,
-///  so which store answered is the arm's subject and never a detail of the
-///  machine it ran on.
+///  so which store answered is this arm's subject,
+///  and never a detail of the machine it ran on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,10 +142,9 @@ pub(super) fn the_store(fixture: &Fixture) -> PathBuf {
 ///  The specifier the committed lockfile gives one dependency,
 ///  which names a registry range or a path the project carries.
 /// Why:
-///  `package.json` states the project's wish and the lockfile states what pnpm
-///  resolved,
-///  so the lockfile is the file that says whether the bytes came from a
-///  registry.
+///  `package.json` states the project's wish,
+///  and the lockfile states what pnpm resolved,
+///  so the lockfile is the one file that says where the bytes came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,9 +186,10 @@ fn the_specifier_of(
 /// Whether what one specifier resolved to came from a package registry,
 /// which a path the project carries does not.
 /// Why:
-///  `file:`, `link:` and `workspace:` specs name bytes the repository already
-///  holds,
-///  so an arm that read one of those would show nothing about a registry.
+///  A specifier names bytes this repository already holds,
+///  where its prefix is one of `file:`,
+/// `link:` or `workspace:`,
+///  and an arm that read such a specifier says nothing about a registry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,8 +206,7 @@ fn came_from_the_registry(specifier: &str) -> bool {
 ///  read by following the link pnpm made for it.
 /// Why:
 ///  An offline install leaves no network traffic to read,
-///  so the target of its own link is the file that says which store's bytes
-///  the install used.
+///  so the folder its own link names is the one evidence of the store's bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,13 +239,14 @@ fn the_store_behind(
 
 /// What:
 ///  The words both arms print for what their install came to:
-///  the dependency the lockfile names and the store its bytes came from,
-///  after refusing a dependency no registry names and a store that is not the
-///  design's.
+///  the dependency the lockfile names,
+///  and the store its bytes came from,
+///  after refusing a dependency no registry names,
+///  and a store that is not the design's.
 /// Why:
 ///  The plan's arm is one home store and one lockfile,
-///  and an arm that read a project's own store or a packed tarball would report
-///  a time for an install the shipped repair never makes.
+///  and an arm that read a project's own store reports a time,
+///  which is a time of an install the shipped repair never makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
