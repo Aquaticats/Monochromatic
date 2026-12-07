@@ -193,8 +193,11 @@ and moved the origin to a private S3 bucket,
 as the entry of 2026-12-04T08:15:11-05:00 in
 [`TODO.site-update-decisions-and-open-questions.md`](../../package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md)
 records.
-Whether `AquatiCat-OriginHost` still exists unassociated was not read:
-`aws sts get-caller-identity` answered `Your session has expired` at 2026-12-07T17:02:35-05:00.
+`aws cloudfront describe-function` at 2026-12-07T17:06:04-05:00 read `AquatiCat-OriginHost` at stage `LIVE`
+with status `UNASSOCIATED`.
+It stays on purpose:
+the runbook's restore item for the CloudFront switch sends back the configuration saved before step 17,
+which named this function as the viewer-request function.
 
 ## Wait correction and verification limits
 

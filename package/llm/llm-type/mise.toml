@@ -28,6 +28,9 @@ extends = "format:oxlint"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks.test]
 description = "Run type-level and runtime unit tests for every LLM type"
 run = "node src/self.unit.test.ts"
