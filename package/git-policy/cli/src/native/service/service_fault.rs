@@ -117,7 +117,8 @@ pub fn reach(point: &str) {
     }
 }
 
-/// Environment variable arming one stall point, whose value names the point.
+/// Environment variable arming one stall point,
+/// whose value names the point.
 /// Why:
 ///  A fault ends the service at a point,
 /// and a hand-over that is merely slow is a state the wrapper's waits have a bound for:
@@ -127,7 +128,8 @@ pub fn reach(point: &str) {
 /// as it reads no fault point.
 pub const STALL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL";
 
-/// Environment variable holding how long the armed stall lasts, in milliseconds.
+/// Environment variable holding how long the armed stall lasts,
+/// in milliseconds.
 /// Why:
 ///  A wait's bound is what a slow step is measured against,
 /// so a control that means to pass a bound says how far past it the step goes.

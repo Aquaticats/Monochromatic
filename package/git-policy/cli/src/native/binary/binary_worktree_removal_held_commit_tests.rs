@@ -1339,8 +1339,9 @@ fn a_removal_settled_without_removing_it(scene: &HeldScene) {
 ///  and answer the path it was written at.
 /// Why:
 ///   A control that means to read what the wait says about a record the service holds writes that record the way the
-///  hand-over writes it (`worktree_removal_item`), so the queue's own naming and the service's own claim are the
-///  product's, and only the moment the record appeared is the control's.
+///  hand-over writes it (`worktree_removal_item`),
+///  so the queue's own naming and the service's own claim are the product's,
+///  and only the moment the record appeared is the control's.
 ///  The service claims a record it finds in `pending` when the next command drains that repository's queue,
 ///  which a commit does (cause N of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
 ///
@@ -1436,9 +1437,12 @@ const SLOW_HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_mi
 /// because the wait that would have named it never ran:
 ///  every observed command waits for the after-commit work under a bound of the same sixty seconds,
 ///  so a removal that is slow made that wait reach its bound first,
-///  and its own sentence, which names no record and prints no step, is what a gate read (issue 6345).
+///  and its own sentence,
+///  which names no record and prints no step,
+///  is what a gate read (issue 6345).
 ///  What this control stages is the state a slow removal leaves:
-/// the record claimed, every proof behind it,
+/// the record claimed,
+///  every proof behind it,
 ///  and nothing of the worktree deleted.
 ///  The service's removal is held at the instant it is claimed,
 ///  by the two switches a build without the test-only feature answers nothing for,

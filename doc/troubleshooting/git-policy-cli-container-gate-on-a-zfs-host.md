@@ -4050,8 +4050,9 @@ and `doc/troubleshooting/git-policy-cli-a-landed-removals-control-reads-the-reco
 records that measurement,
 that inference and the change it made.
 
-The wait of 2026-12-07 measured what a gate can still meet, held still under the test-only switches:
-`doc/troubleshooting/git-policy-cli-a-slow-hand-over-is-named-by-the-wait-that-reads-it.md`.
+The wait of 2026-12-07 measured what a gate can still meet,
+held still under the test-only switches,
+and its page is `doc/troubleshooting/git-policy-cli-a-slow-hand-over-is-named-by-the-wait-that-reads-it.md`.
 
 ## Cause O: a carry control's save landed in the millisecond Git's own write took (issue 6461)
 
