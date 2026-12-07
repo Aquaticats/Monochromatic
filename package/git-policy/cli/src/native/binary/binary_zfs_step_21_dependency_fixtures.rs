@@ -164,8 +164,10 @@ fn the_specifier_of(
             among_the_importers = line.trim() == "importers:";
             continue;
         }
-        // The importer block ends at the first line a top-level key starts, and a dependency of the project is the only
-        // place this lockfile names one by that spelling alone.
+        // An importer's block holds blank lines between entries, and it ends at the first line a top-level key starts.
+        if line.trim().is_empty() {
+            continue;
+        }
         if !line.starts_with(' ') {
             break;
         }
