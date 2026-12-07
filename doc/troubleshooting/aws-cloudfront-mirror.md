@@ -61,7 +61,13 @@ Re-measured:
  `notBefore` 2026-10-09 and `notAfter` 2027-04-24,
  which `curl` accepted on each name,
  and both answer HTTP 200 with `server: AmazonS3`.
- The ACM validation CNAMEs were not queried.
+ The ACM validation CNAMEs were read at 2026-12-07T17:06:18-05:00:
+ `aws acm describe-certificate` names one CNAME per name,
+ both with validation status `SUCCESS`,
+ and the authoritative server answers each with the value ACM names.
+ The certificate reports `ISSUED`,
+ `EC-prime256v1`,
+ renewal eligibility `ELIGIBLE` and one resource using it.
 `fastly.aquati.cat` answers `0 issue "certainly.com"` beside one A and one AAAA record and no CNAME,
 and serves a certificate issued by `Certainly Intermediate R1` with `notBefore` 2026-11-25.
  With no `certainly.com` record at the apex,
@@ -1428,7 +1434,7 @@ describe the distribution before that move.
 match the re-measurement of 2026-12-07T16:51:07-05:00.
  `amazon.aquati.cat` answered A and AAAA records and no CNAME,
  which fits the ANAME but cannot tell it from a plain address record;
- the validation CNAMEs were not queried.
+ the validation CNAMEs match too, read at 2026-12-07T17:06:18-05:00.
 The deployed function overrides origin HTTP Host and TLS SNI to `aquati.cat`.
 Both original policies remain associated,
 and all other distribution fields match the original snapshot.
