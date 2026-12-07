@@ -7,7 +7,7 @@
 //! and the two forms a record writes.
 //! The ledger is one list for the whole process,
 //! so each control that counts steps runs its body in a child of its own
-//! (`crate::process_wide_state_child_test_support`),
+//! (`crate::testing::process_wide_state_child_test_support`),
 //! as issue 6509 found.
 
 use super::*;
@@ -22,7 +22,7 @@ const SHORT: Duration = Duration::from_millis(5);
 ///  finds nothing.
 #[test]
 fn steps_are_ordered_by_start_and_measured_from_the_origin() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "steps_are_ordered_by_start_and_measured_from_the_origin",
         || {
@@ -59,7 +59,7 @@ fn steps_are_ordered_by_start_and_measured_from_the_origin() {
 /// A step that began before the origin starts at zero.
 #[test]
 fn a_step_that_began_before_the_origin_starts_at_zero() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_that_began_before_the_origin_starts_at_zero",
         || {
@@ -76,7 +76,7 @@ fn a_step_that_began_before_the_origin_starts_at_zero() {
 /// so a record never grows with the work and never hides that it was cut.
 #[test]
 fn the_list_is_bounded_and_counts_what_did_not_fit() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_list_is_bounded_and_counts_what_did_not_fit",
         || {
@@ -99,7 +99,7 @@ fn the_list_is_bounded_and_counts_what_did_not_fit() {
 /// an option value or a separator is replaced.
 #[test]
 fn a_name_never_carries_a_path_or_a_separator() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_name_never_carries_a_path_or_a_separator",
         || {
@@ -159,7 +159,7 @@ fn the_record_forms_name_every_step() {
 /// so the record stays as small as it was for the many short steps.
 #[test]
 fn a_slow_step_names_its_arguments_and_a_short_one_does_not() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_slow_step_names_its_arguments_and_a_short_one_does_not",
         || {

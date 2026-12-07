@@ -38,10 +38,10 @@
 /// A directory held open,
 /// which the walk in `discarded_store_directory_walk.rs` holds.
 #[cfg(unix)]
-pub use crate::discarded_store_directory_walk::Directory;
+pub use crate::conflict::discarded_store_directory_walk::Directory;
 /// The plain values of the folder's reader,
 /// which this file and its siblings share.
-pub use crate::discarded_store_records::{
+pub use crate::conflict::discarded_store_records::{
     Identity,
     Interrupted,
     MAX_DEPTH,
@@ -59,7 +59,7 @@ pub use other::{
 
 /// The system calls the store is built from.
 #[cfg(unix)]
-use crate::discarded_store_calls_by_descriptor::{
+use crate::conflict::discarded_store_calls_by_descriptor::{
     c_name,
     identity_in,
     is_directory,

@@ -4,7 +4,7 @@
 //! name.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,

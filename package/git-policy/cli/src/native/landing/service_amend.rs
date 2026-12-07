@@ -27,22 +27,22 @@
 //! const source = await readAmendSourceAwaiting(context, cwd); // undefined when native git must amend
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::service_commit_args::ServiceCommitArgs;
-use crate::service_message::{
+use crate::landing::service_commit_args::ServiceCommitArgs;
+use crate::landing::service_message::{
     author_overrides,
     identity,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// What an amend reads from the commit it replaces.

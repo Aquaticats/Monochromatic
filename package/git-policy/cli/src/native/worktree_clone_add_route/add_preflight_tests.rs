@@ -64,23 +64,24 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     self,
     CONTAINER_DATASET,
     DatasetBuilder,
 };
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     DatasetFacts,
     DatasetRole,
     Reading,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
+use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree_clone_add_route::add_git_words::PERSON_LOCK_WORDS;
 use crate::worktree_clone_add_route::add_route_decline::{
     Answered,
@@ -89,7 +90,6 @@ use crate::worktree_clone_add_route::add_route_decline::{
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
-use crate::worktree_command_facts::AddPlan;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -411,14 +411,15 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
         b"one uncommitted line\n",
     )
     .expect("the uncommitted file");
-    let identity: crate::worktree_identity::WorktreeIdentity =
-        crate::worktree_identity::WorktreeIdentity::MainWorktree {
+    let identity: crate::worktree::worktree_identity::WorktreeIdentity =
+        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree {
             common_dir: route.common_dir.clone(),
             git_dir: route.git_dir.clone(),
             worktree_root: route.source_root.clone(),
         };
-    let source = crate::worktree_snapshot_source::source_or_dirty(&git_context(), &identity)
-        .expect("a dirty checkout is a source the route reads");
+    let source =
+        crate::worktree::worktree_snapshot_source::source_or_dirty(&git_context(), &identity)
+            .expect("a dirty checkout is a source the route reads");
     assert!(
         source.dirty.is_some(),
         "the source check records the changes it will restore away"
@@ -1137,7 +1138,7 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         dds_num_clones: 0,
         dds_creation_txg: 42,
         dds_guid: 9_000_000_000_000_000_002,
-        dds_type: crate::doctor_zfs_route::zfs_checks::FILESYSTEM_OBJECT_SET,
+        dds_type: crate::health::doctor_zfs_route::zfs_checks::FILESYSTEM_OBJECT_SET,
         dds_is_snapshot: 0,
         dds_inconsistent: 0,
         dds_redacted: 0,

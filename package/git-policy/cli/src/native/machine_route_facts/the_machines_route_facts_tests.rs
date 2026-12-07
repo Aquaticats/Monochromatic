@@ -44,14 +44,14 @@ use super::{
 use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
 /// One check's stable name,
 /// and its report line.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The checks over the facts this gather reads.
-use crate::doctor_zfs_route::route_checks::route_checks;
+use crate::health::doctor_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,

@@ -4,9 +4,9 @@
 //!  its place is never removed.
 
 use super::*;
-use crate::service_fault::hooks;
-use crate::service_index_marker::LOCK_MARKER;
-use crate::test_support::{
+use crate::landing::service_index_marker::LOCK_MARKER;
+use crate::service::service_fault::hooks;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -14,14 +14,15 @@ use crate::test_support::{
 /// A killed service's lock for batch `seq`:
 /// a marker whose holder is not any running process.
 fn stale_lock_text(seq: u64) -> String {
-    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
     // The format of this release: the claim chain reclaims no other.
     return format!(
         "{LOCK_MARKER}{}{seq} {pid} gone\n",
-        crate::service_index_marker::MARKER_VERSION
+        crate::landing::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -208,7 +209,7 @@ fn a_reclaimer_whose_judged_file_was_replaced_removes_nothing() {
     assert_eq!(outcome, Reclaimed::Changed);
     assert_eq!(
         std::fs::read_to_string(&lock).expect("the live lock stands"),
-        marker_text(8, &crate::service_index_identity::own_identity)
+        marker_text(8, &crate::landing::service_index_identity::own_identity)
             .expect("this process has an identity")
     );
     let live = live_cell.borrow_mut().take().expect("the live lock");
@@ -276,7 +277,7 @@ fn a_landing_that_can_place_no_claim_waits_to_its_ceiling_and_names_the_stale_lo
         link: &claim_tests::link_unless_claim,
         ..SYSTEM
     };
-    let ceiling: std::time::Duration = crate::service_index_watch::POLL_PAUSE * 4;
+    let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 4;
     let said = std::cell::RefCell::new(Vec::<String>::new());
     let began: std::time::Instant = std::time::Instant::now();
     let failure = acquire_within(&platform, &index, 9, ceiling, &|announce| {
@@ -359,7 +360,7 @@ fn a_reclaimer_that_finds_a_live_lock_leaves_no_event_on_the_lock_name() {
     );
     assert_eq!(
         std::fs::read_to_string(&lock).expect("the live lock stands"),
-        marker_text(7, &crate::service_index_identity::own_identity)
+        marker_text(7, &crate::landing::service_index_identity::own_identity)
             .expect("this process has an identity")
     );
     drop(live);
@@ -389,7 +390,7 @@ fn the_notice_names_the_judged_stale_lock_and_not_a_live_replacement() {
         std::rc::Rc::new(std::cell::RefCell::new(None::<IndexLock>)),
     );
     let kept_live = std::rc::Rc::clone(&hook_live);
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "reclaim-judged",
         std::rc::Rc::new(move || {
             if hook_live.borrow().is_none() {
@@ -407,7 +408,7 @@ fn the_notice_names_the_judged_stale_lock_and_not_a_live_replacement() {
         ..SYSTEM
     };
     let said = std::cell::RefCell::new(Vec::<String>::new());
-    let ceiling: std::time::Duration = crate::service_index_watch::POLL_PAUSE * 4;
+    let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 4;
     let _failure = acquire_within(&platform, &index, 9, ceiling, &|announce| {
         if let Announce::Waiting(line) = announce {
             said.borrow_mut().push(line);

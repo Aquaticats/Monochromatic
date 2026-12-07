@@ -14,8 +14,8 @@
 //! const forgettingPrograms = (value) => ({ gitDir: absolutePath(value.gitDir), records: value.records.map(anId) });
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_messages_and_name_checks::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     MAX_FORGOTTEN_RECORDS,
 };
@@ -52,7 +52,7 @@ pub(crate) fn forgetting_programs(value: &Value) -> Result<ClientMessage, String
                 "a forget request names a record that is not text",
             ));
         };
-        if !crate::work_item_ids_and_names::is_valid_id(id) {
+        if !crate::landing::work_item_ids_and_names::is_valid_id(id) {
             return Err(String::from(
                 "a forget request names a record that is no work record",
             ));

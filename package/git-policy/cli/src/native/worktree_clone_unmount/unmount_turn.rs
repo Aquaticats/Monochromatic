@@ -65,7 +65,7 @@ use super::unmount_turn_preflight::{
     TheSlotTheBindIsAbout,
 };
 use super::user_cache_pin::check_live_pin;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsStr;
 
@@ -175,7 +175,7 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
         Err(refusal) => return slot_refused(refusal),
     };
     let name: String = component_name(request.expected.guid);
-    let staging: std::fs::File = match crate::fs_beneath::open_directory_at(
+    let staging: std::fs::File = match crate::subvolume::fs_beneath::open_directory_at(
         request.cache,
         OsStr::new(name.as_str()),
     ) {

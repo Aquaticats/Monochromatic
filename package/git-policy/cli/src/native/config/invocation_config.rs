@@ -13,22 +13,22 @@
 //! ```
 
 /// Import the sibling modules this lookup combines.
-use crate::config_error::ConfigError;
-use crate::config_file::{
+use crate::config::config_error::ConfigError;
+use crate::config::config_file::{
     LoadedConfig,
     ignored_legacy_notice,
     load_repository_config,
 };
-use crate::config_schema::CliGitConfig;
-use crate::diagnostics::{
+use crate::config::config_schema::CliGitConfig;
+/// The JSON string escaping of a hint's text.
+use crate::foundation::json_record::quote;
+use crate::policy::diagnostics::{
     EngineFailureCode,
     LEGACY_CONFIG_IGNORED_CODE,
     render_configuration_warning,
     render_engine_failure,
 };
-/// The JSON string escaping of a hint's text.
-use crate::json_record::quote;
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     worktree_root,
 };

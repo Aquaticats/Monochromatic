@@ -421,7 +421,7 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
     let excused_file: Vec<(String, String)> = vec![(
         String::from("foundation/time_spent_outside_the_phases.rs"),
         String::from(
-            "use crate::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
+            "use crate::foundation::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
         ),
     )];
     let excused: Vec<String> = lines_no_entry_excuses(

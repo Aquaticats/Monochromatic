@@ -52,7 +52,7 @@ use super::worktree_removal_what_a_record_holds::{
     push_object_names,
     read_a_record_or_nothing,
 };
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      a reftable repository keeps no file for these records, so the one question Git alone can answer is asked.
 //
@@ -60,13 +60,13 @@ use super::worktree_removal_what_a_record_holds::{
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-// What:     `use crate::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
+// What:     `use crate::worktree::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
 //           named worktree rather than the one its working directory is in.
 // Why:      the records of a stopped notes merge belong to the worktree that holds the merge, and a reftable store keeps
 //           them in that worktree's own tables.
@@ -75,8 +75,8 @@ use crate::transaction_git::{
 // ```ts
 // import { checkoutEnvironment } from './worktree_ladder_target';
 // ```
-use crate::worktree_ladder_target::checkout_environment;
-// What:     `use crate::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;` imports the sign that
+use crate::worktree::worktree_ladder_target::checkout_environment;
+// What:     `use crate::worktree::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;` imports the sign that
 //           this worktree's own Git directory keeps no file for such a record.
 // Why:      that sign is the one this folder's reading of `HEAD` already uses, so no second way of knowing a ref store is
 //           written.
@@ -85,7 +85,7 @@ use crate::worktree_ladder_target::checkout_environment;
 // ```ts
 // import { aLinkedWorktreeOfAReftableRepository } from './worktree_removal_detached_head';
 // ```
-use crate::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;
+use crate::worktree::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      a Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //
@@ -444,7 +444,8 @@ pub(super) fn the_sentence_a_stopped_notes_merge_reads(
     // ```ts
     // const quoted: string = shellQuote(root);
     // ```
-    let quoted: String = crate::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
+    let quoted: String =
+        crate::worktree::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
     // What:     the sentence: what names the commit, what a removal would lose, and the two commands that end the state.
     // Why:      the person has to finish or end their own merge before the worktree may go.
     //

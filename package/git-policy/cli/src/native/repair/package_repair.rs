@@ -41,32 +41,32 @@
 //!   and the relink the add does when no service takes it.
 
 /// Import the call that turns a panicked task into a value.
-use crate::call_catching_panics_awaiting::call_catching_panics_awaiting;
+use crate::foundation::call_catching_panics_awaiting::call_catching_panics_awaiting;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Import the Cargo repair,
 /// both faces of it.
-use crate::package_repair_cargo::{
+use crate::repair::package_repair_cargo::{
     repair_cargo,
     repair_cargo_awaiting,
 };
 /// Import the pnpm repair,
 /// both faces of it.
-use crate::package_repair_pnpm::repair_pnpm;
+use crate::repair::package_repair_pnpm::repair_pnpm;
 /// Import the hand-over of the relink,
 /// what it came to,
 /// and the tag every line of this repair's diagnostic log carries.
-use crate::package_repair_relink_hand_over::{
+use crate::repair::package_repair_relink_hand_over::{
     LinksHandedOver,
     TAG,
     hand_the_links_over,
 };
 /// Import what a repair reports and the words it prints,
 /// and the report value it answers its caller with.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     WhatTheRepairDid,
     render,
@@ -74,13 +74,13 @@ use crate::package_repair_report::{
 /// The repository's common Git directory as the value a repair asks for itself,
 /// named here because it is a field's type of the published `RepairRequest`,
 /// so a caller outside this crate builds one and hands it in.
-pub use crate::package_repair_request::CommonDirectoryAskedAtMostOnce;
+pub use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
 /// What the repairs read,
 /// who asks,
 /// and the switches of the person;
 /// kept in a file of their own and named here so the paths
 ///  outside this folder stay the same.
-pub use crate::package_repair_request::{
+pub use crate::repair::package_repair_request::{
     RepairEnvironment,
     RepairRequest,
     RepairSwitch,
@@ -88,10 +88,10 @@ pub use crate::package_repair_request::{
 };
 /// Import the steps one repair measures,
 /// which travel back in the report the repair answers with.
-use crate::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import the toolchain repair,
 /// both faces of it.
-use crate::package_repair_toolchain::repair_toolchain;
+use crate::repair::package_repair_toolchain::repair_toolchain;
 /// Import the stream the repair's lines are written to.
 use std::io::Write;
 /// Import the borrowed and owned filesystem paths the repair serves and names.
@@ -167,7 +167,7 @@ impl<'a> OwnedRequest<'a> {
     /// lent for the length of its own work.
     fn lent(&self) -> RepairRequest<'_> {
         return RepairRequest {
-            manifest_directories: crate::package_repair_request::lent_manifest_directories(
+            manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
                 &self.manifest_directories,
             ),
             common_directory: self.common_directory,

@@ -20,8 +20,8 @@
 //! expect(settle.calls).toBe(0);
 //! ```
 
+use crate::lock::single_owner_claim::plant_claim_for_tests;
 use crate::process::process_identity::current_birth_identity;
-use crate::single_owner_claim::plant_claim_for_tests;
 use crate::worktree_clone_binding_record::binding_encoding::path_as_hexadecimal;
 use crate::worktree_clone_binding_record::registration_home::{
     binding_name,

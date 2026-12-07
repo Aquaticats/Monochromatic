@@ -2,7 +2,7 @@
 //! the refspec judgement against local ref names.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -140,7 +140,7 @@ fn push_git(root: &Path) -> PushGit {
         return (OsString::from(name), OsString::from(value));
     })
     .collect();
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return PushGit {
         real_git: std::path::PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
@@ -249,7 +249,7 @@ fn the_awaited_reads_answer_what_the_synchronous_reads_answer() {
         }
         let named = named_push(&context, "refs/heads/main");
         let (awaited, _ticks): (Result<NamedPush, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(named_push_awaiting(
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(named_push_awaiting(
                 &context,
                 "refs/heads/main",
             ));
@@ -262,7 +262,7 @@ fn the_awaited_reads_answer_what_the_synchronous_reads_answer() {
         let (awaited_destination, _destination_ticks): (
             Result<Option<Destination>, SingleFlightError>,
             u32,
-        ) = crate::ticker_beside_a_wait::with_a_ticker_beside(read_destination_awaiting(
+        ) = crate::testing::ticker_beside_a_wait::with_a_ticker_beside(read_destination_awaiting(
             &context,
             "refs/heads/main",
         ));

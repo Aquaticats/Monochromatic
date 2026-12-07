@@ -28,7 +28,7 @@ use super::release_sources_in;
 /// the crate root record,
 /// the roots `Cargo.toml` lists,
 /// the source root and a fixture writer.
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     real_roots,
     source_root,
@@ -513,7 +513,7 @@ fn no_release_file_outside_the_plain_file_reader_makes_a_call_that_can_wait() {
     assert!(
         found.is_empty(),
         "opening a named pipe for reading waits for a writer that may never come, so a file is read through \
-         `crate::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
+         `crate::foundation::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
          takes the type from the open handle and reads to a bound; a site that must stay goes on `KEPT_SITES` under the \
          class whose reason keeps it, and the list only shrinks (item 2 of `doc/debt-ledger-2026-11-25.md`):\n{}",
         found.join("\n")
@@ -576,7 +576,8 @@ fn every_listed_file_is_a_release_source() {
 /// so a check that stopped reading or a list that stopped being compared fails here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-raw-file-reads");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-raw-file-reads");
     write_tree(
         root.as_path(),
         &[
@@ -586,8 +587,8 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
             ),
             (
                 "plain.rs",
-                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::plain_file::read_plain_file(path, \
-                 crate::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::foundation::plain_file::read_plain_file(path, \
+                 crate::foundation::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
             ),
             (
                 "commented.rs",
@@ -601,7 +602,9 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
         &[],
     )
     .expect("the fixture");
@@ -612,7 +615,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
         )],
         "one read is planted and one reads a plain file"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A file that makes one more call than the list gives it is a finding,
@@ -620,7 +623,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 #[test]
 fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("source-guard-raw-file-reads-count");
+        crate::testing::test_support::fixture("source-guard-raw-file-reads-count");
     write_tree(
         root.as_path(),
         &[(
@@ -632,7 +635,9 @@ fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
     let allowed: Vec<(String, usize)> = vec![(String::from("twice.rs"), 1)];
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("twice.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "twice.rs",
+        )],
         &allowed,
     )
     .expect("the fixture");
@@ -643,26 +648,29 @@ fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
         )],
         "both calls of one file are counted"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A listed file that makes no call any more is a finding,
 /// so the list shrinks when a site is moved rather than keeping a count that excuses nothing.
 #[test]
 fn a_listed_site_that_is_gone_is_a_finding() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-raw-file-reads-gone");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-raw-file-reads-gone");
     write_tree(
         root.as_path(),
         &[(
             "moved.rs",
-            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::plain_file::read_plain_file(path, \
-             crate::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::foundation::plain_file::read_plain_file(path, \
+             crate::foundation::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
         )],
     );
     let allowed: Vec<(String, usize)> = vec![(String::from("moved.rs"), 1)];
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("moved.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "moved.rs",
+        )],
         &allowed,
     )
     .expect("the fixture");
@@ -673,5 +681,5 @@ fn a_listed_site_that_is_gone_is_a_finding() {
         )],
         "a moved site lowers the list"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

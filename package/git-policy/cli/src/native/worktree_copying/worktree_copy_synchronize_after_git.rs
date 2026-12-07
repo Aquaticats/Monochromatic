@@ -17,16 +17,17 @@
 //! const found = await findCreatedWorktree(...); const copied = await synchronizeCreatedWorktree(...); stderr.write(renderSummary(copied));
 //! ```
 
-use crate::worktree_copy::{
+use crate::worktree::worktree_subvolume::Reservation;
+use crate::worktree_copying::worktree_copy::{
     Invocation,
     summary_line,
 };
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
-use crate::worktree_copy_notices::{
+use crate::worktree_copying::worktree_copy_notices::{
     DestinationOwnership,
     UNKNOWN_DESTINATION_NOTICE,
     not_this_commands_destination_notice,
@@ -35,20 +36,19 @@ use crate::worktree_copy_notices::{
     registered_by_another_notice,
     unconfirmed_destination_notice,
 };
-use crate::worktree_copy_registry::{
+use crate::worktree_copying::worktree_copy_registry::{
     CreatedWorktrees,
     WorktreeCopyObservation,
     command_token,
     find_created_worktree,
 };
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_source_still_being_filled::{
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_source_still_being_filled::{
     source_is_still_being_filled,
     source_still_being_filled_notice,
 };
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_copy_synchronize::synchronize_created_worktree_noting;
-use crate::worktree_subvolume::Reservation;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_synchronize::synchronize_created_worktree_noting;
 use std::io::Write;
 use std::path::{
     Path,
@@ -119,7 +119,7 @@ pub(crate) fn synchronize_after(
         // A refused command whose destination carries another command's proof did not make that worktree, and its own
         // record must not describe the whole worktree as unfinished.
         if ownership == DestinationOwnership::GitFailed
-            && crate::worktree_copy_registry::registered_by_another(
+            && crate::worktree_copying::worktree_copy_registry::registered_by_another(
                 observation.common_dir.as_path(),
                 destination,
                 mine.as_str(),
@@ -142,7 +142,7 @@ pub(crate) fn synchronize_after(
         return Ok(Vec::new());
     }
     // The object the destination was when this command decided it was his: the registration it takes must be that one.
-    let expected: Option<crate::fs_beneath::ObjectId> = match reserved {
+    let expected: Option<crate::subvolume::fs_beneath::ObjectId> = match reserved {
         Reservation::Mine(made) => made.identity,
         Reservation::Anothers(identity) => *identity,
         Reservation::NotAttempted => None,

@@ -14,23 +14,23 @@
 //! // checkBranchWorktree(facts, ['switch', 'topic'])
 //! ```
 
-/// The engine's outcome,
-///  and the facts interface every check asks.
-use crate::policy_engine::PolicyOutcome;
-use crate::repository_facts::RepositoryFacts;
 /// The rule core and its text.
-use crate::rule_branch_worktree::{
+use crate::command::rule_branch_worktree::{
     BRANCH_CREATION_CODE,
     BranchWorktreeDecision,
     branch_creation_message,
     decide_branch_worktree,
 };
+/// The engine's outcome,
+///  and the facts interface every check asks.
+use crate::policy::policy_engine::PolicyOutcome;
 /// The three endings every check shares.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     fact_unavailable,
     rejected,
 };
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

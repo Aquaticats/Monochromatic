@@ -3,12 +3,12 @@
 //! and a service that is there keeps everything.
 
 use super::*;
-use crate::service_instance::socket_path;
-use crate::service_instance_fixture_test_support::{
+use crate::service::service_instance::socket_path;
+use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::test_support::remove;
+use crate::testing::test_support::remove;
 use std::path::PathBuf;
 
 /// An instance name the controls remove the files of.
@@ -23,10 +23,10 @@ fn pid_note_of(
     machine: &Machine,
     instance: &str,
 ) -> PathBuf {
-    return crate::service_server_pid_note_of_an_instance::path(
+    return crate::service::service_server_pid_note_of_an_instance::path(
         machine
             .runtime
-            .join(crate::service_instance::SOCKET_DIRECTORY)
+            .join(crate::service::service_instance::SOCKET_DIRECTORY)
             .as_path(),
         instance,
     );
@@ -37,7 +37,7 @@ fn claim_of(
     machine: &Machine,
     instance: &str,
 ) -> PathBuf {
-    return crate::service_address_takeover_claim::path(
+    return crate::service::service_address_takeover_claim::path(
         socket_path(machine.runtime.as_path(), instance).as_path(),
     );
 }
@@ -172,7 +172,7 @@ fn a_service_removes_only_the_note_that_names_it() {
     machine.a_killed_services_socket_of(ANOTHER_INSTANCE);
     let other_note: PathBuf = pid_note_of(&machine, ANOTHER_INSTANCE);
     let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
-    crate::service_server_pid_note_of_an_instance::write(other_note.as_path(), pid)
+    crate::service::service_server_pid_note_of_an_instance::write(other_note.as_path(), pid)
         .expect("the note of a service that is this process");
     forget_stopped_instance(machine.runtime.as_path(), INSTANCE);
     assert!(

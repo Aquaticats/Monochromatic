@@ -32,55 +32,55 @@
 //! ```
 
 /// The command a step hands the top level to run next.
-use crate::a_command_to_run_next::NextCommand;
-/// The watch of a branch a command that adds commits may have moved.
-#[cfg(unix)]
-use crate::auto_push_trigger::TipWatch;
+use crate::foundation::a_command_to_run_next::NextCommand;
 /// Changed rules text is compiled after a command that moves the worktree.
-use crate::entry_rules_text_change_warm::{
+use crate::invocation::entry_rules_text_change_warm::{
     RulesTextMark,
     mark_rules_text,
 };
 /// What became of the command itself,
 /// and the run that reads it.
-use crate::index_writer_forward::{
+use crate::lock::index_writer_forward::{
     BeforeTheSecondPass,
     CoordinatedForward,
     run_coordinated_forward,
     swept_after_a_merge,
 };
 #[cfg(not(unix))]
-use crate::index_writer_forward_after_the_run::TipWatch;
+use crate::lock::index_writer_forward_after_the_run::TipWatch;
 /// What the run reads before its command,
 /// what it does on that command's status,
 /// and the two functions that decide it.
-use crate::index_writer_forward_after_the_run::{
+use crate::lock::index_writer_forward_after_the_run::{
     adds_commits,
     after_the_run,
     the_end_of_the_run,
     watch_forward,
 };
 /// How many finishes are entered and have not answered.
-use crate::merge_second_pass_finish_nesting::FinishingDepth;
+use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The finish of a stopped operation,
 /// its step,
 /// and what that step answers with.
-use crate::merge_second_pass_finish_step::{
+use crate::merge::merge_second_pass_finish_step::{
     FinishAnswer,
     finishing_step,
 };
 /// What the second pass answers,
 /// and the words a finish that failed adds.
-use crate::merge_second_pass_worktree::{
+use crate::merge::merge_second_pass_worktree::{
     Resolution,
     Watch,
     resolve_after,
     the_words_of_a_failed_finish,
 };
+/// The watch of a branch a command that adds commits may have moved.
+#[cfg(unix)]
+use crate::push::auto_push_trigger::TipWatch;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
-use crate::transaction_git::GitContext;
-use crate::worktree_landed_after_a_merge::LandedWindow;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_landed_after_a_merge::LandedWindow;
 
 /// What:
 ///  What the coordinated run is doing,
@@ -124,7 +124,7 @@ enum Stage {
     Ending {
         /// The finish,
         /// and what its words read.
-        unfinished: Box<crate::merge_second_pass_worktree::UnfinishedOperation>,
+        unfinished: Box<crate::merge::merge_second_pass_worktree::UnfinishedOperation>,
     },
 }
 
@@ -245,7 +245,7 @@ pub(crate) fn coordinated_step(
                 &mut std::io::stderr(),
                 finishes,
             );
-            let unfinished: Box<crate::merge_second_pass_worktree::UnfinishedOperation> =
+            let unfinished: Box<crate::merge::merge_second_pass_worktree::UnfinishedOperation> =
                 match resolution {
                     Resolution::Nothing => {
                         swept_after_a_merge(landed_window.as_ref(), &forward.identity, status);
@@ -329,7 +329,7 @@ fn hand_up_the_finish(
         // ```
         std::unreachable!("a coordinated run that is not ending has no finish to ask");
     };
-    let crate::merge_second_pass_worktree::UnfinishedOperation {
+    let crate::merge::merge_second_pass_worktree::UnfinishedOperation {
         finishing: plan,
         left,
     } = *unfinished;
@@ -344,10 +344,12 @@ fn hand_up_the_finish(
                 rules_mark,
                 merge_window,
                 stage: Stage::Ending {
-                    unfinished: Box::new(crate::merge_second_pass_worktree::UnfinishedOperation {
-                        finishing: resume,
-                        left,
-                    }),
+                    unfinished: Box::new(
+                        crate::merge::merge_second_pass_worktree::UnfinishedOperation {
+                            finishing: resume,
+                            left,
+                        },
+                    ),
                 },
             };
             CoordinatedStep::RunThis {

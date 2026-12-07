@@ -43,13 +43,13 @@ use super::support::{
     without_hint_fields,
     without_wait_notices,
 };
-use git_policy_cli::merge_isolation_journal::{
+use git_policy_cli::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
-use git_policy_cli::transaction_owner::TransactionOwner;
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
-use git_policy_cli::wait_ceilings::MERGE_LOCK_CEILING;
+use git_policy_cli::service::wait_ceilings::MERGE_LOCK_CEILING;
+use git_policy_cli::transaction::transaction_owner::TransactionOwner;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
@@ -1896,7 +1896,7 @@ fn a_live_merges_record_is_left_alone() {
     let repo: PathBuf = diverged(&fixture, "repo");
     let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
     std::fs::create_dir(&records).expect("directory");
-    let owner = git_policy_cli::transaction_owner::current_transaction_owner(
+    let owner = git_policy_cli::transaction::transaction_owner::current_transaction_owner(
         "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10",
         "2026-10-29T00:00:00.000Z",
     )
@@ -1904,7 +1904,7 @@ fn a_live_merges_record_is_left_alone() {
     let tip: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let intent = git_policy_cli::merge_isolation_journal::MergeIntent {
+    let intent = git_policy_cli::merge::merge_isolation_journal::MergeIntent {
         owner,
         repository_root: repo.to_path_buf(),
         target_ref: Some(String::from("refs/heads/main")),
@@ -1914,7 +1914,7 @@ fn a_live_merges_record_is_left_alone() {
         carried: None,
         typed_ref: None,
     };
-    let record: PathBuf = git_policy_cli::merge_isolation_journal::write_merge_intent(
+    let record: PathBuf = git_policy_cli::merge::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
         &intent,
     )
@@ -2374,7 +2374,7 @@ fn what_git_says_of_the_fast_forward_reaches_the_journal_and_not_the_person() {
         .expect("a read timeout");
     let observed: Observed = observe(
         wrapped_in(&fixture, dirty.as_path(), &["merge", "feature"]).env(
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             format!("@{name}"),
         ),
         b"",

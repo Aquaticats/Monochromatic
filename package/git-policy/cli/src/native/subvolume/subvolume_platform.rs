@@ -24,23 +24,23 @@
 //! interface Platform { filesystemKind(path): Kind; isSubvolumeRoot(path): boolean; createSubvolume(path): void; ... }
 //! ```
 
-use crate::fs_btrfs_ioctl::{
+use crate::repo_read::git_system_config::with_real_git;
+use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_destroy_at,
 };
-use crate::fs_clone_exchange::{
+use crate::subvolume::fs_clone_exchange::{
     clone_file,
     exchange_paths,
 };
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_facts,
     is_subvolume_root,
 };
-use crate::fs_mount_options::read_mount_facts;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::git_system_config::with_real_git;
-use crate::worktree_clean_content::ConversionEnvironment;
+use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::Path;
@@ -211,8 +211,10 @@ impl LinuxPlatform {
     pub fn with_its_conversion_environment_settled(mut self) -> LinuxPlatform {
         self.settled_conversion_environment = Some(ConversionEnvironment::from_variables(
             self.git_environment.as_slice(),
-            crate::git_system_config::system_default_for(self.git_environment.as_slice()),
-            crate::git_system_config::system_attributes_default_for(
+            crate::repo_read::git_system_config::system_default_for(
+                self.git_environment.as_slice(),
+            ),
+            crate::repo_read::git_system_config::system_attributes_default_for(
                 self.git_environment.as_slice(),
             ),
         ));
@@ -228,8 +230,10 @@ impl Platform for LinuxPlatform {
             Some(settled) => settled.clone(),
             None => ConversionEnvironment::from_variables(
                 self.git_environment.as_slice(),
-                crate::git_system_config::system_default_for(self.git_environment.as_slice()),
-                crate::git_system_config::system_attributes_default_for(
+                crate::repo_read::git_system_config::system_default_for(
+                    self.git_environment.as_slice(),
+                ),
+                crate::repo_read::git_system_config::system_attributes_default_for(
                     self.git_environment.as_slice(),
                 ),
             ),

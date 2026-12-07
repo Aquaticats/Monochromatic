@@ -17,10 +17,10 @@
 
 /// What the client did to reach a service that speaks this release,
 /// with the waits that reaching cost.
-use crate::commit_reach_trace::ReachTrace;
+use crate::commit::commit_reach_trace::ReachTrace;
 /// The landing figures the service answers with,
 /// which this trace carries.
-use crate::service_protocol::LandingFigures;
+use crate::service::service_protocol::LandingFigures;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

@@ -33,7 +33,7 @@ use super::add_zfs_pool_answers::{
     read_the_clone,
     refuse_any_element,
 };
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     Grant,
     grants_of,
 };

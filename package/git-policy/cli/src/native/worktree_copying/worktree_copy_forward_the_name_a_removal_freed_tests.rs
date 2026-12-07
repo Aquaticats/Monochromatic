@@ -3,7 +3,7 @@
 //! and a folder that stands at that name without the removal having left it.
 
 use super::*;
-// What:     `use crate::fs_btrfs_ioctl::subvolume_create_at;` imports the kernel call that makes a
+// What:     `use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;` imports the kernel call that makes a
 //           subvolume, which is what a volume this program did not make is in the control below.
 // Why:      The volume has to be a real one, because the removal's pass asks the kernel what each
 //           entry is and never a list of names.
@@ -12,8 +12,8 @@ use super::*;
 // ```ts
 // import { subvolumeCreateAt } from '../fs_btrfs_ioctl';
 // ```
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-// What:     `use crate::fs_btrfs_test_support::btrfs_fixture;` imports the fixture root a control
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+// What:     `use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;` imports the fixture root a control
 //           that needs the btrfs ioctls is given, and the loud report where there is none.
 // Why:      A subvolume can be made only on btrfs, so the control names its fixture and returns
 //           where this run acknowledged that there is none.
@@ -22,8 +22,8 @@ use crate::fs_btrfs_ioctl::subvolume_create_at;
 // ```ts
 // import { btrfsFixture } from '../fs_btrfs_test_support';
 // ```
-use crate::fs_btrfs_test_support::btrfs_fixture;
-// What:     `use crate::test_support::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+// What:     `use crate::testing::test_support::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
 //           imports the fixture maker and the helpers that start real Git hermetically.
 // Why:      The route is served through real Git, so the control makes the repository,
 //           its worktree and its endings the way every other control of this folder does.
@@ -32,7 +32,7 @@ use crate::fs_btrfs_test_support::btrfs_fixture;
 // ```ts
 // import { REAL_GIT, fixture, git, isolatedOverlay, remove, repository } from '../test_support';
 // ```
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -40,7 +40,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-// What:     `use crate::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
+// What:     `use crate::worktree::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
 //           forwarded command runs in.
 // Why:      The facts of one invocation say which worktree the command stands in.
 //
@@ -48,8 +48,8 @@ use crate::test_support::{
 // ```ts
 // import type { WorktreeIdentity } from '../worktree_identity';
 // ```
-use crate::worktree_identity::WorktreeIdentity;
-// What:     `use crate::worktree_removal_stops_units::WorktreeAboutToGo;` imports the worktree a
+use crate::worktree::worktree_identity::WorktreeIdentity;
+// What:     `use crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo;` imports the worktree a
 //           removal is about to take, which the run's stop step is handed.
 // Why:      The step a control hands in must have the signature the run calls it with, and this
 //           control's step does nothing.
@@ -58,7 +58,7 @@ use crate::worktree_identity::WorktreeIdentity;
 // ```ts
 // import type { WorktreeAboutToGo } from '../worktree_removal_stops_units';
 // ```
-use crate::worktree_removal_stops_units::WorktreeAboutToGo;
+use crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo;
 // What:     `use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps,
 //           run_forwarded_git_with_its_own_steps};` imports the run this control serves, and the
 //           two steps it is handed.
@@ -180,7 +180,7 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
@@ -247,7 +247,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
     // What: the plan the entry reads for this command, which is the plan the look acts on.
     // Why:  the look is owed only where the plan names the worktree Git removes, and this control has
     //       to run the real planner rather than hand itself the answer.
-    let plan: Option<RemovePlan> = crate::worktree_remove_plan::parse_remove_plan(
+    let plan: Option<RemovePlan> = crate::worktree::worktree_remove_plan::parse_remove_plan(
         argv.as_slice(),
         2,
         main.as_path(),
@@ -260,7 +260,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
         destination: None,
         add_plan: None,
         remove_plan: plan,
-        removal_target: crate::worktree_remove_plan::parse_removal_target(
+        removal_target: crate::worktree::worktree_remove_plan::parse_removal_target(
             argv.as_slice(),
             2,
             Some(main.as_path()),
@@ -276,7 +276,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,

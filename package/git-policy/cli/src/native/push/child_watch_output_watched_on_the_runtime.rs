@@ -31,16 +31,35 @@
 //! const output = await spawnWatchedOnTheRuntime(command, { waitingFor, ledgerStep, terms, stoppable, bound, aStopWaits });
 //! ```
 
+/// Whether a task can run on this process's runtime at all,
+/// which is the question the rest of this run asks.
+use crate::foundation::lazy_runtime::tasks_can_run;
 /// The child the wrapper adopted and the pidfd its end is awaited through.
-use crate::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_through_a_pidfd::adopt;
+/// The captured output of a step that is never ended,
+/// in files that outlive the command.
+use crate::process::output_capture::Capture;
+/// The pipes of a step that is ended at its ceiling,
+/// read to their end on the runtime.
+use crate::process::step_output_read_whole_through_pipes::{
+    StepPipes,
+    attach_pipes_awaiting,
+    release_write_ends,
+};
+/// The count and the arm of the work the service's shutdown waits for.
+use crate::process::stop_of_the_service_noticed_by_its_children::{
+    StopArm,
+    Unfinished,
+    begin_unfinished_work,
+};
 /// The watch of one child,
 /// its terms and the wording of its endings.
-use crate::child_watch::{
+use crate::push::child_watch::{
     ChildWatch,
     WatchTerms,
 };
 /// The bound of a step and the errors of its endings.
-use crate::child_watch_step_bounds_and_errors::{
+use crate::push::child_watch_step_bounds_and_errors::{
     NotKnown,
     Outlived,
     StepBound,
@@ -49,28 +68,9 @@ use crate::child_watch_step_bounds_and_errors::{
     output_of,
     refused_while_stopping,
 };
-/// Whether a task can run on this process's runtime at all,
-/// which is the question the rest of this run asks.
-use crate::lazy_runtime::tasks_can_run;
-/// The captured output of a step that is never ended,
-/// in files that outlive the command.
-use crate::output_capture::Capture;
 /// Starts that ride out a short shortage of processes,
 /// without holding the worker.
-use crate::start_retry::spawn_retrying_without_blocking;
-/// The pipes of a step that is ended at its ceiling,
-/// read to their end on the runtime.
-use crate::step_output_read_whole_through_pipes::{
-    StepPipes,
-    attach_pipes_awaiting,
-    release_write_ends,
-};
-/// The count and the arm of the work the service's shutdown waits for.
-use crate::stop_of_the_service_noticed_by_its_children::{
-    StopArm,
-    Unfinished,
-    begin_unfinished_work,
-};
+use crate::push::start_retry::spawn_retrying_without_blocking;
 /// The lock files a stopped step leaves.
 /// The child process types of the one-shot run.
 use std::process::{
@@ -125,7 +125,7 @@ async fn output_of_a_step_left_running(
     let finished: std::io::Result<ExitStatus> = if waiting {
         // The child moves to a task that waits for it and is reaped there, so this command can stop waiting and the child goes on.
         let (sender, receiver) = tokio::sync::oneshot::channel::<std::io::Result<ExitStatus>>();
-        let handed_over = crate::lazy_runtime::spawn_on_runtime(async move {
+        let handed_over = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
             let status: std::io::Result<ExitStatus> = owned.wait().await;
             // The command may have stopped waiting; a closed channel is that case, and there is nobody to tell.
             let _abandoned = sender.send(status);
@@ -160,7 +160,9 @@ async fn output_of_a_step_left_running(
             //  collects its end whenever the system lets it go, so a step that outlives this command is never a zombie of it.
             Err(_elapsed) => {
                 if let Some(unwaited) = owned.into_std_when_unreaped() {
-                    crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(unwaited);
+                    crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(
+                        unwaited,
+                    );
                 }
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
@@ -207,7 +209,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     bound: StepBound,
     a_stop_lets_it_finish: bool,
     after_the_stop: Option<
-        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
@@ -247,7 +249,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     let child: Child = spawned?;
     // The repository's record names this Git, so a lock it takes is explainable after the command that started it is gone.
-    crate::lock_holder_records::note_child_started(child.id());
+    crate::lock::lock_holder_records::note_child_started(child.id());
     // A step that a stop lets finish keeps its count and takes no arm, so nothing ends it when the stop is told.
     let arm: Option<StopArm> = if a_stop_lets_it_finish {
         None
@@ -278,8 +280,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     // Nothing here ends the step but this wait, unless a watch whose pin proves the process does: that watch ends it at the ceiling
     // and this wait is the backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::step_output_read_whole_through_pipes::CarriedCeiling> =
-        crate::step_output_read_whole_through_pipes::carried_for(
+    let carried: Option<crate::process::step_output_read_whole_through_pipes::CarriedCeiling> =
+        crate::process::step_output_read_whole_through_pipes::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );

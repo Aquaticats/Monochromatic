@@ -5,23 +5,23 @@
 //! and the clean arguments.
 
 use super::*;
-use crate::package_repair_cargo_one_workspace::repair_workspace_awaiting;
-use crate::package_repair_cargo_workspaces::{
+use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
+use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
     distinct_workspaces,
     parse_metadata,
     read_workspace,
 };
-use crate::package_repair_command::ToolLimits;
-use crate::package_repair_step_times::StepTimesMeasured;
-use crate::test_support::{
+use crate::repair::package_repair_command::ToolLimits;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
+use crate::testing::test_support::{
     fixture,
     git_context,
     git_text,
     remove,
     repository,
 };
-use crate::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
+use crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use std::path::{
     Path,
     PathBuf,
@@ -304,7 +304,7 @@ fn recording_cargo(
 ) -> (PathBuf, PathBuf) {
     let program: PathBuf = root.join("cargo");
     let calls: PathBuf = root.join("calls.log");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nprintf '%s\\n' \"$* | $(pwd -P)\" >> '{}'\ncase \"$1\" in\nmetadata) printf '%s\\n' '{}' ;;\nesac\nexit 0\n",
@@ -356,7 +356,7 @@ fn metadata_of(
 /// ```
 #[test]
 fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
-    let root: PathBuf = crate::test_support::fixture("cargo-repair-no-clean");
+    let root: PathBuf = crate::testing::test_support::fixture("cargo-repair-no-clean");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -397,7 +397,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         members: vec![String::from("tiny")],
     };
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
@@ -421,7 +421,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         !matches!(done, Done::Cleaned(_)),
         "nothing of the worktree was cleaned"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -442,7 +442,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
 /// ```
 #[test]
 fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
-    let root: PathBuf = crate::test_support::fixture("cargo-repair-carried-state");
+    let root: PathBuf = crate::testing::test_support::fixture("cargo-repair-carried-state");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -482,7 +482,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let git_directory: PathBuf = root.join("git-directory");
     std::fs::create_dir_all(git_directory.as_path()).expect("the fixture's Git directory");
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
@@ -514,7 +514,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     );
     assert_eq!(
         staged,
-        crate::package_repair_prewarm_job::staging_of(entry.to.as_path()),
+        crate::repair::package_repair_prewarm_job::staging_of(entry.to.as_path()),
         "the state waits beside the build directory it was taken from"
     );
     let exclude: String = std::fs::read_to_string(git_directory.join("info/exclude"))
@@ -528,7 +528,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         "the copy's state sits at the staging name: {}",
         staged.display()
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -605,10 +605,10 @@ fn the_clean_names_every_member_and_stays_offline() {
 /// not a parse of its tail.
 #[test]
 fn metadata_that_was_cut_is_not_parsed() {
-    let root: std::path::PathBuf = crate::test_support::fixture("cargo-metadata-cut");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("cargo-metadata-cut");
     let cargo: std::path::PathBuf = root.join("cargo");
-    let too_much: usize = crate::output_capture::STEP_OUTPUT_LIMIT + 1024;
-    crate::test_support::executable(
+    let too_much: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1024;
+    crate::testing::test_support::executable(
         cargo.as_path(),
         format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\n").as_bytes(),
     );
@@ -619,7 +619,7 @@ fn metadata_that_was_cut_is_not_parsed() {
     let refused: String =
         read_workspace(cargo.as_path(), root.as_path(), limits).expect_err("cut output is refused");
     assert!(refused.contains("could not be taken whole"), "{refused}");
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The tracked manifests are named from the top of the worktree and found whatever pathspec modes the caller set:
@@ -627,17 +627,18 @@ fn metadata_that_was_cut_is_not_parsed() {
 /// because every name is joined to the destination root.
 #[test]
 fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes() {
-    let root: PathBuf = crate::test_support::fixture("cargo-manifests-nested-c");
-    let destination: PathBuf = crate::test_support::repository(root.as_path(), "destination");
+    let root: PathBuf = crate::testing::test_support::fixture("cargo-manifests-nested-c");
+    let destination: PathBuf =
+        crate::testing::test_support::repository(root.as_path(), "destination");
     std::fs::create_dir(destination.join("sub")).expect("sub directory");
     std::fs::write(
         destination.join("sub/Cargo.toml"),
         b"[package]\nname = \"sub\"\n",
     )
     .expect("manifest");
-    crate::test_support::git(destination.as_path(), &["add", "--", "sub/Cargo.toml"]);
+    crate::testing::test_support::git(destination.as_path(), &["add", "--", "sub/Cargo.toml"]);
     // The caller wrote `-C <destination>/sub`, and two glob modes that disagree in its environment.
-    let mut context = crate::test_support::git_context();
+    let mut context = crate::testing::test_support::git_context();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),
         destination.join("sub").into_os_string(),
@@ -650,8 +651,8 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         std::ffi::OsString::from("GIT_NOGLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
     ));
-    let directories: Vec<PathBuf> = crate::lazy_runtime::run_on_runtime(
-        crate::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
+    let directories: Vec<PathBuf> = crate::foundation::lazy_runtime::run_on_runtime(
+        crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
             &context,
             destination.as_path(),
         ),
@@ -663,7 +664,7 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         vec![destination.join("sub")],
         "the manifest below the top is found by its repository-relative name"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -684,13 +685,13 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
 ///  and then the bound this control states changes nothing (issue 6477).
 #[test]
 fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_manifest_directories_are_read_as_a_job_of_the_pool",
         || {
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
             assert_eq!(
-                crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 1,
                 "this control is the first to ask for the process's places, so the bound is the one it states"
             );
@@ -703,10 +704,11 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 worktree.as_path(),
                 &["add", "--", MANIFEST, "member/Cargo.toml"],
             );
-            let (_given_back, finished) = crate::parallel_test_support::hold_the_only_place();
+            let (_given_back, finished) =
+                crate::testing::parallel_test_support::hold_the_only_place();
             let git = git_context();
             let destination: PathBuf = worktree.clone();
-            let reading = crate::lazy_runtime::spawn_on_runtime(async move {
+            let reading = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 return manifest_directories_awaiting(&git, destination.as_path()).await;
             });
             assert!(
@@ -714,7 +716,7 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 "this process's runtime has a worker of its own"
             );
             let asked: bool = finished
-                .recv_timeout(crate::parallel_test_support::PATIENCE)
+                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
                 .expect("the control that holds the only place answered");
             remove(&root);
             assert!(

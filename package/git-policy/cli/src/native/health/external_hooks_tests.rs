@@ -4,7 +4,7 @@
 //!  blocks.
 
 use super::*;
-use crate::test_support::SharedSink;
+use crate::testing::test_support::SharedSink;
 
 /// A snapshot parsed from `(scope, record)` pairs in the `git config --list -z --show-scope` shape.
 fn listing_snapshot(records: &[(&str, &str)]) -> ConfigSnapshot {
@@ -213,7 +213,7 @@ fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {
     let held = std::io::stderr().lock();
     let delivered: bool = warn_external_hooks(
         Some(&snapshot),
-        crate::standard_error_descriptor::StandardErrorDescriptor,
+        crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
     );
     drop(held);
     assert!(

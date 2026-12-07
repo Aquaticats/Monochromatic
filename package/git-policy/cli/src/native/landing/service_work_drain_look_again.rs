@@ -15,9 +15,9 @@
 //! await lookAgainAwaiting(workDir, lease, deferred) // Duration | undefined
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;
-use crate::service_work_storage_awaited::next_claim_expiry_awaiting;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;
+use crate::landing::service_work_storage_awaited::next_claim_expiry_awaiting;
 use std::path::Path;
 use std::time::Duration;
 

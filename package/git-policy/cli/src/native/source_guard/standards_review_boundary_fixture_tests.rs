@@ -10,14 +10,14 @@ use super::{
     native_sources_in,
     violations,
 };
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     classified_sources,
     real_roots,
     release_root,
     source_root,
     write_tree,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 
 /// What:
 ///  `fn scan(name: &str, files: &[(&str, &str)]) -> Result<Vec<String>, String>` writes `files` into a fresh fixture
@@ -105,7 +105,7 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
             ),
             (
                 "nested/standards_review_run.rs",
-                "use crate::service_review::run;\n",
+                "use crate::service::service_review::run;\n",
             ),
         ],
     )

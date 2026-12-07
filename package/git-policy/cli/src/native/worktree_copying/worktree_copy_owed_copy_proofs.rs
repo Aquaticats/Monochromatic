@@ -18,23 +18,23 @@
 //! const cleared = clearTheOwnStage(container, destination); // false when the container is not the copy's own
 //! ```
 
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Binding,
     bind_registration,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_interrupted_add_settlement::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     add_is_finished,
     registration_directory,
 };
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
-use crate::worktree_copy_journal_removal::remove_stage;
-use crate::worktree_copy_stage_binding::stage_binding;
-use crate::worktree_copy_stage_claim_reaping::SCRATCH_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_stage;
+use crate::worktree_copying::worktree_copy_stage_binding::stage_binding;
+use crate::worktree_copying::worktree_copy_stage_claim_reaping::SCRATCH_SUFFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -125,7 +125,11 @@ pub(crate) fn clear_the_own_stage(
     let present: bool = match std::fs::symlink_metadata(container) {
         Ok(_) => true,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(true),
-        Err(error) => return Err(crate::worktree_copy_error::raw_failure(&error)),
+        Err(error) => {
+            return Err(crate::worktree_copying::worktree_copy_error::raw_failure(
+                &error,
+            ));
+        }
     };
     if !present {
         return Ok(true);
@@ -205,7 +209,7 @@ fn names_the_binding_write(name: &str) -> bool {
     // published as is not.
     let bare: &str = name.strip_prefix('.').unwrap_or(name);
     let Some(rest): Option<&str> =
-        bare.strip_prefix(crate::worktree_copy_stage_binding::STAGE_BINDING_NAME)
+        bare.strip_prefix(crate::worktree_copying::worktree_copy_stage_binding::STAGE_BINDING_NAME)
     else {
         return false;
     };

@@ -19,8 +19,8 @@
 //! const line = item.encode(); const back = WorkItem.decode(line); const id = back.id();
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::work_item_kinds_and_their_names::WorkKind;
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use serde_json::{
     Map,
     Value,
@@ -115,7 +115,7 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::work_item_ids_and_names::branch_digest(self.branch_ref.as_str())
+                crate::landing::work_item_ids_and_names::branch_digest(self.branch_ref.as_str())
             );
         }
         if self.kind == WorkKind::SubvolumeDelete {
@@ -123,7 +123,7 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::work_item_ids_and_names::parent_digest(self.parent.as_str())
+                crate::landing::work_item_ids_and_names::parent_digest(self.parent.as_str())
             );
         }
         return format!("{}-{}", self.kind.name(), self.oid);

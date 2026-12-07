@@ -35,11 +35,11 @@
 /// ```ts
 /// import { parseIdentityOutput } from './worktree_identity.ts';
 /// ```
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     path_from_git_bytes,
     strip_git_line,
 };
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     IDENTITY_QUERY,
     WorktreeIdentity,
     parse_identity_and_common_directory,

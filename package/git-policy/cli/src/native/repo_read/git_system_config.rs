@@ -25,11 +25,11 @@
 //! const path = cached(identity, 'git-system-config') ?? (await run(realGit, ['var', 'GIT_CONFIG_SYSTEM'])); // undefined: unknown
 //! ```
 
-use crate::child_environment::{
+use crate::invocation::child_environment::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
-use crate::git_version_cache::{
+use crate::invocation::git_version_cache::{
     BinaryIdentity,
     binary_identity,
     cache_directory,
@@ -92,7 +92,7 @@ fn ask_git_var(
     // Why:      `Option` cannot carry a reason, and issue 6540's failure could name no cause at all.
     let asked: Result<Vec<u8>, String> = ask_git_var_explaining(real_git, variable);
     if let Err(reason) = asked.as_ref() {
-        crate::diagnostic_log::warn("ask_git_var", reason.as_str());
+        crate::foundation::diagnostic_log::warn("ask_git_var", reason.as_str());
     }
     return asked.ok();
 }
@@ -240,7 +240,7 @@ pub fn system_config_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> 
 /// const path = readsTheCompiledInSystemFile(env) ? systemConfigFor(env) : undefined;
 /// ```
 pub(crate) fn system_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
-    if !crate::repo_read_config_scan::reads_the_compiled_in_system_file(variables) {
+    if !crate::repo_read::repo_read_config_scan::reads_the_compiled_in_system_file(variables) {
         return None;
     }
     return system_config_for(variables);
@@ -308,7 +308,9 @@ fn reads_the_system_attributes_file(variables: &[(OsString, OsString)]) -> bool 
     let disabled: Option<bool> = match switch {
         None => Some(false),
         Some(value) if value.is_empty() => Some(false),
-        Some(value) => crate::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes())),
+        Some(value) => {
+            crate::repo_read::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes()))
+        }
     };
     return disabled == Some(false);
 }

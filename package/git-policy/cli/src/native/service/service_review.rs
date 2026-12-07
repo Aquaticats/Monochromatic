@@ -26,18 +26,19 @@
 //! const outcome = await reviewLanded(names, sha, subject, read, options);
 //! ```
 
-use crate::common_directory_of_a_git_directory::common_directory_of;
-use crate::service_review_key::{
+use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::service::service_review_key::{
     KEY_VARIABLES,
     ReviewKey,
 };
-use crate::service_work::Verdict;
-use crate::standards_review_input::{
+use crate::standards_review::standards_review_input::{
     ChangedPath,
     LandedCommit,
     has_shadow_log,
 };
-use crate::standards_review_run::{
+use crate::standards_review::standards_review_run::{
     Contained,
     Containment,
     EnvironmentVariables,
@@ -49,14 +50,13 @@ use crate::standards_review_run::{
     run_contained_in,
     run_contained_in_awaiting,
 };
-use crate::standards_review_source::{
+use crate::standards_review::standards_review_source::{
     read_landed_commit,
     read_message,
     read_names,
 };
-use crate::standards_review_text::commit_subject;
-use crate::transaction_git::GitContext;
-use crate::work_item::WorkItem;
+use crate::standards_review::standards_review_text::commit_subject;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -264,7 +264,12 @@ pub fn review_item(
     item: &WorkItem,
     options: ReviewOptions,
 ) -> Verdict {
-    return review_item_within(context, item, options, crate::wait_ceilings::REVIEW_CEILING);
+    return review_item_within(
+        context,
+        item,
+        options,
+        crate::service::wait_ceilings::REVIEW_CEILING,
+    );
 }
 
 /// `review_item` where the whole review is waited for at most `ceiling`;
@@ -276,7 +281,7 @@ pub fn review_item_within(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in(
-        &crate::standards_review_run::RUNNER,
+        &crate::standards_review::standards_review_run::RUNNER,
         context,
         item,
         options,
@@ -346,7 +351,7 @@ pub async fn review_item_awaiting(
         context,
         item,
         options,
-        crate::wait_ceilings::REVIEW_CEILING,
+        crate::service::wait_ceilings::REVIEW_CEILING,
     )
     .await;
 }
@@ -360,7 +365,7 @@ pub async fn review_item_within_awaiting(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in_awaiting(
-        &crate::standards_review_run::RUNNER,
+        &crate::standards_review::standards_review_run::RUNNER,
         context,
         item,
         options,

@@ -40,7 +40,7 @@ use super::root_mode_caller::NotRootRefusal;
 use super::root_mode_names::RootModeMisuse;
 use super::shutdown_unmount_mode;
 use super::write_boot_units_mode;
-use crate::diagnostic_lines_off_the_calling_thread::write;
+use crate::foundation::diagnostic_lines_off_the_calling_thread::write;
 use crate::start_probe::{
     FingerprintPaths,
     ProbeMode,

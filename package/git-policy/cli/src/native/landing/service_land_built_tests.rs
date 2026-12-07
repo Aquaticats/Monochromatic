@@ -11,7 +11,7 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -79,7 +79,7 @@ fn an_ordinary_commit_git_built_is_checked_without_starting_rev_list() {
         0,
         "the object store answered both questions"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -105,7 +105,7 @@ fn a_repository_with_grafts_is_left_to_rev_list() {
         2,
         "the parents and the objects were asked of Git"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -181,7 +181,7 @@ fn every_object_a_built_commit_adds_must_be_there_as_rev_list_demands() {
         ],
     );
     let repo: PathBuf = world.repo.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..]))
@@ -228,7 +228,7 @@ fn objects_held_only_by_a_pack_count_as_present() {
         0,
         "the packs answered"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -267,7 +267,7 @@ fn an_empty_change_and_a_merge_land_as_before() {
         1,
         "the parents were read from the store and the objects of a merge went to Git"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -280,7 +280,7 @@ fn an_empty_change_and_a_merge_land_as_before() {
 /// does not depend on how fast the host is.
 #[test]
 fn the_proof_of_a_wide_directory_is_linear_in_its_width() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (world, trace) = traced("service-built-wide");
         let width: usize = 3000;
         std::fs::create_dir_all(world.repo.join("wide")).expect("wide");
@@ -299,13 +299,13 @@ fn the_proof_of_a_wide_directory_is_linear_in_its_width() {
         let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
         let built: CommitRequest =
             built_request(&world, "typed", "wide/zz-added.txt", &[base.as_str()]);
-        let before: u64 = crate::service_built_checks::name_steps();
+        let before: u64 = crate::landing::service_built_checks::name_steps();
         let outcomes = land_batch(&world.context, 1, &[built]).expect("landed");
         assert!(
             matches!(outcomes.as_slice(), [Outcome::Landed { .. }]),
             "{outcomes:?}"
         );
-        let steps: u64 = crate::service_built_checks::name_steps() - before;
+        let steps: u64 = crate::landing::service_built_checks::name_steps() - before;
         assert_eq!(
             starts_of(trace.as_path(), "rev-list"),
             0,
@@ -317,7 +317,7 @@ fn the_proof_of_a_wide_directory_is_linear_in_its_width() {
             steps <= allowed,
             "{steps} name steps for a directory of {width} files; a linear proof needs at most a few per entry ({allowed})"
         );
-        crate::service_durable::drain();
+        crate::landing::service_durable::drain();
         remove(world.root.as_path());
     });
 }
@@ -364,7 +364,7 @@ fn every_setting_that_changes_the_history_git_shows_sends_the_checks_to_rev_list
             2,
             "{name}: the checks went to rev-list"
         );
-        crate::service_durable::drain();
+        crate::landing::service_durable::drain();
         remove(world.root.as_path());
     }
 }
@@ -385,7 +385,7 @@ fn a_use_replace_refs_setting_sends_the_checks_to_rev_list() {
         2,
         "core.useReplaceRefs: the checks went to rev-list"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -406,7 +406,7 @@ fn the_no_replace_objects_option_sends_the_checks_to_rev_list() {
         2,
         "--no-replace-objects: the checks went to rev-list"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -428,7 +428,7 @@ fn a_shallow_file_sends_the_checks_to_rev_list() {
         2,
         "shallow: the checks went to rev-list"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -480,14 +480,14 @@ fn a_replacement_object_sends_the_parents_to_cat_file_and_the_objects_to_rev_lis
         2,
         "replacement: Git answers the parents and the row"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
 /// A world over a SHA-256 repository,
 /// which the object names of 64 hexadecimal digits tell from a SHA-1 one.
 fn sha256_world(name: &str) -> (World, PathBuf) {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir(&repo).expect("repository directory");
     git(
@@ -506,10 +506,10 @@ fn sha256_world(name: &str) -> (World, PathBuf) {
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir(&journal).expect("journal");
     let mut context: LandContext = LandContext {
-        git: crate::test_support::git_context(),
+        git: crate::testing::test_support::git_context(),
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     let trace: PathBuf = root.join("trace.json");
     context.git.overlay.push((
@@ -563,7 +563,7 @@ fn the_checks_of_a_commit_git_built_hold_in_a_sha256_repository() {
             0,
             "packed: {packed}: the object store answered"
         );
-        crate::service_durable::drain();
+        crate::landing::service_durable::drain();
         remove(world.root.as_path());
     }
     let (world, _trace) = sha256_world("service-built-sha256-missing");
@@ -606,7 +606,7 @@ fn a_built_commit_removed_between_the_checks_is_refused() {
     let built: CommitRequest = built_request(&world, "typed", "typed.txt", &[base.as_str()]);
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(
@@ -666,6 +666,6 @@ fn an_amend_git_built_lands_with_the_parents_of_the_commit_it_replaces() {
         1,
         "the replaced commit's parents came from the store; the objects went to Git"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }

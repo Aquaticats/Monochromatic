@@ -81,7 +81,7 @@ fn only_two_known_and_different_names_are_another_namespace() {
 /// one past it has.
 #[test]
 fn a_foreign_record_expires_only_after_the_patience() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-1");
+    let directory: std::path::PathBuf = crate::testing::test_support::fixture("pid-namespace-1");
     let fresh: std::path::PathBuf = record_aged(directory.as_path(), Duration::from_secs(60));
     assert!(!age_outlives_patience(measured_age(fresh.as_path())));
     let old: std::path::PathBuf = record_aged(directory.as_path(), forever_past());
@@ -108,7 +108,7 @@ fn a_foreign_record_expires_only_after_the_patience() {
 /// finding 3).
 #[test]
 fn a_record_with_no_measurable_time_says_which_case_it_is_and_a_gone_record_is_gone() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-2");
+    let directory: std::path::PathBuf = crate::testing::test_support::fixture("pid-namespace-2");
     assert_eq!(
         foreign_record_age(directory.join("absent.json").as_path()),
         RecordAge::Gone,
@@ -152,7 +152,8 @@ fn a_record_with_no_measurable_time_says_which_case_it_is_and_a_gone_record_is_g
 #[test]
 #[cfg(target_os = "linux")]
 fn a_foreign_record_that_is_gone_is_finished_and_not_refused() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-finished");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("pid-namespace-finished");
     let absent: std::path::PathBuf = directory.join("owner.json");
     assert_eq!(
         foreign_owner_standing(Some("pid:[1]"), absent.as_path()),
@@ -172,7 +173,7 @@ fn a_foreign_record_that_is_gone_is_finished_and_not_refused() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_foreign_owner_is_alive_until_its_record_expires() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-3");
+    let directory: std::path::PathBuf = crate::testing::test_support::fixture("pid-namespace-3");
     let fresh: std::path::PathBuf = record_aged(directory.as_path(), Duration::from_secs(60));
     let own: String = current_pid_namespace().expect("namespace");
     assert_eq!(
@@ -228,7 +229,8 @@ fn a_foreign_owner_is_alive_until_its_record_expires() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_foreign_record_whose_time_is_later_than_the_clock_is_refused_and_named() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-ahead");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("pid-namespace-ahead");
     let future: std::path::PathBuf =
         record_from_the_future(directory.as_path(), FOREIGN_OWNER_PATIENCE * 3);
     let Some(ForeignStanding::Refused(refused)) =
@@ -268,7 +270,8 @@ fn a_foreign_record_whose_time_is_later_than_the_clock_is_refused_and_named() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_foreign_record_whose_time_cannot_be_read_is_refused_and_a_gone_one_is_finished() {
-    let directory: std::path::PathBuf = crate::test_support::fixture("pid-namespace-unreadable");
+    let directory: std::path::PathBuf =
+        crate::testing::test_support::fixture("pid-namespace-unreadable");
     let looping: std::path::PathBuf = directory.join("looping.json");
     std::os::unix::fs::symlink(&looping, &looping).expect("a link that names itself");
     let Some(ForeignStanding::Refused(refused)) =
@@ -318,7 +321,7 @@ fn the_patience_boundary_is_exclusive() {
 fn the_patience_is_twice_the_merge_ceiling() {
     assert_eq!(
         FOREIGN_OWNER_PATIENCE,
-        2 * crate::wait_ceilings::MERGE_LOCK_CEILING
+        2 * crate::service::wait_ceilings::MERGE_LOCK_CEILING
     );
     assert_eq!(
         FOREIGN_OWNER_PATIENCE,

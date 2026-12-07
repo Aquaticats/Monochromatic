@@ -2,12 +2,12 @@
 //!  each in its own disposable directory.
 
 use super::*;
-use crate::a_record_made_durable_with_a_sync::flush_file_when_faithful;
-use crate::file_size_limit_child_test_support::{
+use crate::foundation::a_record_made_durable_with_a_sync::flush_file_when_faithful;
+use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -396,7 +396,7 @@ fn a_named_pipe_where_a_record_is_expected_is_refused_without_waiting() {
 #[cfg(unix)]
 #[test]
 fn the_durability_answer_decides_whether_a_file_is_flushed() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_durability_answer_decides_whether_a_file_is_flushed",
         || {
@@ -414,7 +414,7 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
                 refused.is_err(),
                 "a pipe holds no data to flush: {refused:?}"
             );
-            crate::private_storage::skip_the_durability_syncs_here();
+            crate::foundation::private_storage::skip_the_durability_syncs_here();
             let kept: std::io::Result<()> =
                 flush_file_when_faithful(&write_end, Path::new("a pipe"));
             assert!(
@@ -444,5 +444,5 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
     expected = "the switch that skips this process's durability syncs belongs to the whole process"
 )]
 fn the_durability_switch_refuses_a_process_that_is_not_its_child() {
-    crate::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::private_storage::skip_the_durability_syncs_here();
 }

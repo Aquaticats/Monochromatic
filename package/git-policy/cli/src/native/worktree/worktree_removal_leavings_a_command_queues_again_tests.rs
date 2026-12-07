@@ -5,16 +5,9 @@
 //! and a delete the kernel keeps refusing ends in words a person acts on.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::fs_btrfs_ioctl::{
-    snapshot_destroy_in,
-    subvolume_create_at,
-    subvolume_id,
-};
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::service_work::Verdict;
-use crate::test_support::remove;
-use crate::work_item::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::{
     Claimed,
     DONE,
     FAILED,
@@ -26,13 +19,20 @@ use crate::work_item::{
     settle,
     state_directory,
 };
-use crate::worktree_removal_leaving_that_outlives_its_record::{
+use crate::subvolume::fs_btrfs_ioctl::{
+    snapshot_destroy_in,
+    subvolume_create_at,
+    subvolume_id,
+};
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::remove;
+use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     LEAVINGS_FOLDER,
     leaving_records,
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree_remove_hand_over::{
+use crate::worktree::worktree_remove_hand_over::{
     delete_subvolume_of,
     removal_item,
 };
@@ -390,7 +390,9 @@ fn a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_en
         words.contains(
             format!(
                 "`btrfs subvolume delete -- {}`",
-                crate::shell_quote::shell_quote(killed.hidden.as_os_str().as_encoded_bytes())
+                crate::worktree::shell_quote::shell_quote(
+                    killed.hidden.as_os_str().as_encoded_bytes()
+                )
             )
             .as_str(),
         ),
@@ -523,7 +525,7 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
 /// ```
 #[test]
 fn a_repository_in_which_no_removal_left_anything_says_nothing() {
-    let root: PathBuf = crate::test_support::fixture("leaving-none");
+    let root: PathBuf = crate::testing::test_support::fixture("leaving-none");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
     let answer: Leavings = queue_the_leavings_a_record_no_longer_names(common.as_path());

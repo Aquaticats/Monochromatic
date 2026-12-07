@@ -46,7 +46,7 @@ use crate::checkout_underlay_entry::underlay_entry_verdict::{
     UnprotectedReason,
     verify,
 };
-use crate::test_support::spawn_owned;
+use crate::testing::test_support::spawn_owned;
 use std::path::{
     Path,
     PathBuf,
@@ -113,7 +113,7 @@ fn run_bounded(
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
             }
             None if began.elapsed() >= COMMAND_DEADLINE => {
-                crate::child_ended_with_its_whole_group::end_with_its_group(child);
+                crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);
                 panic!(
                     "{program} {} did not answer within {COMMAND_DEADLINE:?}",
                     arguments.join(" ")

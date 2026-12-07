@@ -26,23 +26,23 @@ use super::index_reset_file_names_and_checksums::{
 };
 /// The first non-zero byte of a stretch,
 /// which tells a checksum that was skipped from one that was wrong.
-use crate::index_byte_search::has_nonzero_byte;
+use crate::index::index_byte_search::has_nonzero_byte;
 /// A whole index file read into entries,
 /// and the parse that reads it.
-use crate::index_full::{
+use crate::index::index_full::{
     FullIndex,
     parse_full_index,
 };
 /// The date of the index file,
 /// which decides whether an entry is racily clean.
-use crate::index_stat::IndexStamp;
+use crate::index::index_stat::IndexStamp;
 /// The object hash the file's own checksum is computed in.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The length of one object name in that hash.
-use crate::repo_read_object::name_length;
+use crate::repo_read::repo_read_object::name_length;
 /// One entry of the commit's tree,
 /// whose `.gitattributes` the index may hold.
-use crate::repo_read_tree::FlatEntry;
+use crate::repo_read::repo_read_tree::FlatEntry;
 /// The index file's path.
 use std::path::Path;
 /// The index of the file,
@@ -52,7 +52,8 @@ pub(super) fn read_index(
     file: &Path,
     format: ObjectFormat,
 ) -> Option<(FullIndex, IndexStamp)> {
-    let bytes: Vec<u8> = crate::private_storage::read_regular_file(file, INDEX_LIMIT).ok()?;
+    let bytes: Vec<u8> =
+        crate::foundation::private_storage::read_regular_file(file, INDEX_LIMIT).ok()?;
     let hash_length: usize = name_length(format);
     let (body, stored) = bytes.split_at(bytes.len().checked_sub(hash_length)?);
     // Git refuses a file whose checksum is wrong; an all-zero checksum is what a skipped hash looks like.

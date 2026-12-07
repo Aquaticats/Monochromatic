@@ -57,7 +57,7 @@ pub use super::fs_btrfs_ioctl_request_numbers::{
     ioc_write,
     ioc_write_with,
 };
-use crate::fs_primitive_error::PrimitiveError;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::os::unix::ffi::OsStrExt;

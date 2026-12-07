@@ -71,9 +71,9 @@
 /// import { readPlainFile, GIT_FILE_LIMIT } from './plain-file.ts';
 /// import { directoryNamedBy } from './git-directory-of-a-pointer-file.ts';
 /// ```
-use crate::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
+use crate::invocation::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
 /// `SOCKET_DIRECTORY` is the folder an instance's own files sit in.
-use crate::service_instance::SOCKET_DIRECTORY;
+use crate::service::service_instance::SOCKET_DIRECTORY;
 /// `Read` supplies `read_to_end` and `take`,
 /// the bounded read below.
 use std::io::Read;
@@ -142,7 +142,8 @@ pub(crate) fn record_folder_below(
     runtime: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {
-    let named: PathBuf = crate::service_host_of_a_worktree::runtime_directory(runtime, home)?;
+    let named: PathBuf =
+        crate::service::service_host_of_a_worktree::runtime_directory(runtime, home)?;
     if !named.is_absolute() {
         // `None` says there is no folder a record could be looked for in.
         return None;
@@ -367,12 +368,15 @@ fn git_dir_at(worktree: &Path) -> Option<PathBuf> {
         return Some(name);
     }
     // A pointer file is read as a plain one, never past the bound a `.git` file is read with.
-    let bytes: Vec<u8> = crate::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         name.as_path(),
-        crate::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
     )
     .ok()?;
-    return crate::git_directory_of_a_pointer_file::directory_named_by(worktree, bytes.as_slice());
+    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        worktree,
+        bytes.as_slice(),
+    );
 }
 
 /// What:

@@ -22,15 +22,15 @@
 //! const status = await owned.wait();           // never blocks the event loop
 //! ```
 
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
 };
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     descendants_of_read,
 };
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::fd::OwnedFd;
 use std::process::{
     Child,
@@ -224,7 +224,7 @@ impl OwnedChild {
         if let Some(mut child) = self.child.take() {
             // A kill of an exited child fails harmlessly; the wait reaps either way.
             let _asked: std::io::Result<()> =
-                crate::child_waited_for_within_a_ceiling::kill(&mut child);
+                crate::process::child_waited_for_within_a_ceiling::kill(&mut child);
             let began: Instant = Instant::now();
             loop {
                 match child.try_wait() {
@@ -234,12 +234,12 @@ impl OwnedChild {
                     Err(_unreadable) => break,
                 }
                 if began.elapsed() >= STOP_GRACE {
-                    crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
+                    crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
                     return true;
                 }
                 std::thread::sleep(LOOK_INTERVAL);
             }
-            crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
+            crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(child);
             return true;
         }
         return false;
@@ -303,7 +303,9 @@ impl OwnedChild {
     #[cfg(all(test, target_os = "linux"))]
     pub fn has_ended_without_reaping(&self) -> bool {
         return match self.watch.as_ref() {
-            Some(watch) => crate::member_signalled_through_its_pidfd::has_ended(watch.get_ref()),
+            Some(watch) => {
+                crate::process::member_signalled_through_its_pidfd::has_ended(watch.get_ref())
+            }
             None => false,
         };
     }

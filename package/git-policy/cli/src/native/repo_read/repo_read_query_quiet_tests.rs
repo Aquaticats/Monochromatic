@@ -3,12 +3,12 @@
 //! and the states
 //! whose answer depends on `.gitmodules` are declined.
 
-use crate::repo_read_query::tests::{
+use crate::repo_read::repo_read_query::tests::{
     answered,
     declined,
     mine,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -158,14 +158,14 @@ fn unmerged_paths_equal_git() {
     let root: PathBuf = fixture("quiet-unmerged");
     let repo: PathBuf = committed(root.as_path(), "repo");
     let blob = |text: &str| -> String {
-        let mut command = std::process::Command::new(crate::test_support::REAL_GIT);
+        let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
         command
             .current_dir(&repo)
             .args(["hash-object", "-w", "--stdin"])
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         // Owned, so a control that fails while it writes leaves no Git waiting for input.
-        let mut child = crate::test_support::spawn_owned(&mut command).expect("start");
+        let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("start");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), text.as_bytes())
             .expect("write");
         return String::from_utf8(child.wait_with_output().expect("output").stdout)
@@ -179,12 +179,12 @@ fn unmerged_paths_equal_git() {
         blob("2"),
         blob("3")
     );
-    let mut command = std::process::Command::new(crate::test_support::REAL_GIT);
+    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(&repo)
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("start");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("start");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), lines_in.as_bytes())
         .expect("write");
     assert!(child.wait().expect("wait").success());

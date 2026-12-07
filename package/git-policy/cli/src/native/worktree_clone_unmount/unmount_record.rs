@@ -74,15 +74,16 @@ pub(super) fn check_the_folders_shape(
             ));
         }
     };
-    let entry_count: usize = match crate::entries_of_one_open_folder::entry_names(staging) {
-        Ok(names) => names.len(),
-        Err(error) => {
-            return Err(refused(
-                "staging-folder",
-                format!("the staging folder {name} could not be listed: {error}"),
-            ));
-        }
-    };
+    let entry_count: usize =
+        match crate::foundation::entries_of_one_open_folder::entry_names(staging) {
+            Ok(names) => names.len(),
+            Err(error) => {
+                return Err(refused(
+                    "staging-folder",
+                    format!("the staging folder {name} could not be listed: {error}"),
+                ));
+            }
+        };
     if folder_facts.uid() != cache_facts.uid() {
         return Err(refused(
             "staging-folder",

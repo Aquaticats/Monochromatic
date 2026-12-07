@@ -20,12 +20,12 @@
 //! const notice = forwardedLockNotice({ word: 'fetch', globalPrefix, environment, judge }); process.stderr.write(notice);
 //! ```
 
-use crate::child_environment::environment_value;
-use crate::diagnostic_log::debug;
-use crate::git_directory_roots::roots_for;
-use crate::stale_ref_lock_judge::Judge;
-use crate::stale_ref_locks::clear_stale_ref_locks;
-use crate::worktree_add_plan::start_directory;
+use crate::foundation::diagnostic_log::debug;
+use crate::invocation::child_environment::environment_value;
+use crate::lock::stale_ref_lock_judge::Judge;
+use crate::lock::stale_ref_locks::clear_stale_ref_locks;
+use crate::repo_read::git_directory_roots::roots_for;
+use crate::worktree::worktree_add_plan::start_directory;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

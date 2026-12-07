@@ -17,31 +17,31 @@
 //! const result = await submitTraced(config, request, notices, trace); // landed, or prepare again, or a ClientFailure
 //! ```
 
-use crate::commit_timing::SubmitTrace;
-use crate::diagnostic_log::debug;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::commit::commit_timing::SubmitTrace;
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_messages::{
+    ClientFailure,
+    silent_notice,
+};
+use crate::service::service_client_listen_and_ask_to_retire::{
     Wrote,
     write_within,
 };
-use crate::service_client_reach_service::reach_current;
-use crate::service_client_scratch_renewal::renew_scratch;
-use crate::service_client_settings_and_watches::{
+use crate::service::service_client_reach_service::reach_current;
+use crate::service::service_client_scratch_renewal::renew_scratch;
+use crate::service::service_client_settings_and_watches::{
     CONNECT_PAUSE,
     ClientConfig,
     RECONNECTS,
 };
-use crate::service_client_wait_for_the_answer::{
+use crate::service::service_client_wait_for_the_answer::{
     TheEndOfTheWait,
     TheWaitForTheAnswer,
 };
-use crate::service_client_what_a_request_came_to::Submitted;
-use crate::service_client_why_withdrawn::WhyWithdrawn;
-use crate::service_client_withdraw_a_request::withdraw;
-use crate::service_messages::{
-    ClientFailure,
-    silent_notice,
-};
-use crate::service_protocol::{
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_client_why_withdrawn::WhyWithdrawn;
+use crate::service::service_client_withdraw_a_request::withdraw;
+use crate::service::service_protocol::{
     ClientMessage,
     CommitRequest,
     encode_client,
@@ -107,12 +107,13 @@ pub fn submit_traced(
     //  A request that already carries a list keeps it, so a caller that gave one is not overruled by this process's environment.
     let mut carried: CommitRequest = request.clone();
     if carried.programs.is_none() {
-        carried.programs = Some(crate::service_push_programs_held_in_memory::of_this_process());
+        carried.programs =
+            Some(crate::service::service_push_programs_held_in_memory::of_this_process());
     }
     // The signals a waiting commit answers are watched only while it waits: a Ctrl-C before the commit exists, or after it
     //  landed, keeps the ending it has, and the actions that were in place come back with the watch.
-    let stop_watch: crate::service_client_interrupted::StopWatch =
-        crate::service_client_interrupted::watch_for_a_stop();
+    let stop_watch: crate::service::service_client_interrupted::StopWatch =
+        crate::service::service_client_interrupted::watch_for_a_stop();
     let answered = submit_loop(config, &carried, notices, trace);
     drop(stop_watch);
     trace.total += began.elapsed();
@@ -146,7 +147,7 @@ fn submit_loop(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_client_settings_and_watches::the_scope_of(config);
+        crate::service::service_client_settings_and_watches::the_scope_of(config);
     // What: The identity every step of this request is recorded under, which is what tells this client's steps from the
     //        other clients of the same fixture.
     // Why:   A fixture of a threaded control sends two and three requests to one socket, and a control reads one request's
@@ -188,7 +189,7 @@ fn submit_loop(
         //  The withdrawal is asked for and its answer is the command's end:
         //  a commit that landed before the signal came stays landed and says so,
         //  and one the service gives up was not made.
-        if let Some((signal, sender)) = crate::service_client_interrupted::stop() {
+        if let Some((signal, sender)) = crate::service::service_client_interrupted::stop() {
             trace.answer_wait += waiting_since.elapsed();
             return withdraw(
                 config,
@@ -253,8 +254,8 @@ fn submit_loop(
         match write_within(
             reader.get_ref(),
             payload.as_bytes(),
-            crate::wait_ceilings::REQUEST_WRITE_SILENCE,
-            crate::wait_ceilings::REQUEST_WRITE_CEILING,
+            crate::service::wait_ceilings::REQUEST_WRITE_SILENCE,
+            crate::service::wait_ceilings::REQUEST_WRITE_CEILING,
         ) {
             Wrote::All => {}
             Wrote::Ended => {
@@ -289,7 +290,7 @@ fn submit_loop(
         // ```ts
         // markOf(scope, 'client/request-written', id);
         // ```
-        crate::service_step_instants::mark_of(scope, "client/request-written", id);
+        crate::service::service_step_instants::mark_of(scope, "client/request-written", id);
         if parked.is_none() {
             parked = Some(Instant::now());
         }
@@ -327,7 +328,11 @@ fn submit_loop(
                 // ```ts
                 // markOf(scope, 'client/decided-by-the-wait', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/decided-by-the-wait", id);
+                crate::service::service_step_instants::mark_of(
+                    scope,
+                    "client/decided-by-the-wait",
+                    id,
+                );
                 return done;
             }
             TheEndOfTheWait::Answered(done) => {
@@ -339,7 +344,7 @@ fn submit_loop(
                 // ```ts
                 // markOf(scope, 'client/answered', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/answered", id);
+                crate::service::service_step_instants::mark_of(scope, "client/answered", id);
                 return done;
             }
             TheEndOfTheWait::WentSilent => {
@@ -352,7 +357,7 @@ fn submit_loop(
                 // ```ts
                 // markOf(scope, 'client/went-silent', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/went-silent", id);
+                crate::service::service_step_instants::mark_of(scope, "client/went-silent", id);
             }
             TheEndOfTheWait::Closed => {
                 trace.answer_wait += written_at.elapsed();
@@ -365,7 +370,7 @@ fn submit_loop(
                 // ```ts
                 // markOf(scope, 'client/closed', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/closed", id);
+                crate::service::service_step_instants::mark_of(scope, "client/closed", id);
             }
         } // What:
         //  The service went silent or the connection broke before an answer,
@@ -394,7 +399,7 @@ fn submit_loop(
             // ```ts
             // markOf(scope, 'client/gave-up', id);
             // ```
-            crate::service_step_instants::mark_of(scope, "client/gave-up", id);
+            crate::service::service_step_instants::mark_of(scope, "client/gave-up", id);
             return Err(if last_break_was_silence {
                 ClientFailure::ServiceSilent
             } else {

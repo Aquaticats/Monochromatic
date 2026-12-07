@@ -1,7 +1,7 @@
 //! Controls of what a reader makes of the holder an identity names.
 
 use super::*;
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     BOOT_SEPARATOR,
     split_identity,
 };

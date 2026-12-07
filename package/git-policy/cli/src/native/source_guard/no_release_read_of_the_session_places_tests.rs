@@ -20,7 +20,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -369,7 +369,7 @@ fn no_release_source_places_a_session_outside_the_one_place() {
         "this session's runtime directory and session-bus address are read in \
          `foundation/session_runtime_directory_and_bus_address.rs` alone, which a build made for tests answers \
          from what a control handed in and never from the environment the test process inherited (issue 6586); \
-         take the name through `crate::session_runtime_directory_and_bus_address`:\n{}",
+         take the name through `crate::foundation::session_runtime_directory_and_bus_address`:\n{}",
         found.join("\n")
     );
 }
@@ -500,7 +500,8 @@ fn every_excused_file_still_names_a_place() {
 /// ```
 #[test]
 fn the_scan_finds_a_planted_read() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-session-places");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-session-places");
     write_tree(
         root.as_path(),
         &[
@@ -536,5 +537,5 @@ fn the_scan_finds_a_planted_read() {
         "the planted read of each place, the declaration that holds one, and the message that names that \
          declaration were not the findings"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

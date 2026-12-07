@@ -5,19 +5,19 @@
 //!  that end the rung.
 
 use super::*;
-use crate::index_full::{
+use crate::index::index_full::{
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::repo_read_index::IndexEntry;
-use crate::subvolume_index::{
+use crate::repo_read::repo_read_index::IndexEntry;
+use crate::subvolume::subvolume_index::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume_index_files::fields_of;
-use crate::worktree_clean::StatEntry;
-use crate::worktree_clean_stat_verdicts::ASSUME_VALID;
-use crate::worktree_ladder_test_support::tracked;
+use crate::subvolume::subvolume_index_files::fields_of;
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_ladder_test_support::tracked;
 use std::path::PathBuf;
 
 /// An object name of twenty bytes,
@@ -72,7 +72,7 @@ struct World {
 }
 
 /// The recorded stat data of `path` below `root`.
-fn recorded(path: &std::path::Path) -> (crate::subvolume_index::StoredStat, StatFields) {
+fn recorded(path: &std::path::Path) -> (crate::subvolume::subvolume_index::StoredStat, StatFields) {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("the fixture's file");
     let fields: StatFields = fields_of(&metadata);
     let stored: StoredStat = StoredStat {
@@ -95,7 +95,7 @@ fn world(
     name: &str,
     files: &[Filed],
 ) -> World {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let mut sorted: Vec<&Filed> = files.iter().collect();
     sorted.sort_by_key(|filed| {
         return filed.path;
@@ -103,7 +103,7 @@ fn world(
     for filed in &sorted {
         if filed.mode == 0o120_000 {
             std::os::unix::fs::symlink("plain.txt", root.join(filed.path)).expect("link");
-            crate::test_support::age(root.join(filed.path).as_path());
+            crate::testing::test_support::age(root.join(filed.path).as_path());
             continue;
         }
         tracked(root.as_path(), filed.path, filed.path.as_bytes());
@@ -148,7 +148,7 @@ fn world(
 impl World {
     /// Remove the fixture at the end of a control.
     fn remove(&self) {
-        crate::test_support::remove(self.root.as_path());
+        crate::testing::test_support::remove(self.root.as_path());
     }
 
     /// The split of this world.

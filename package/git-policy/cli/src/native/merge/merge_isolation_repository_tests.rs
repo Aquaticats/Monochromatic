@@ -6,27 +6,29 @@
 //! Each runs real Git in a disposable repository.
 
 use super::*;
-use crate::child_environment::environment_with_overlay;
-use crate::forwarded_command::ResolvedCommand;
-use crate::forwarded_command::Route;
+use crate::invocation::child_environment::environment_with_overlay;
+use crate::invocation::forwarded_command::{
+    ResolvedCommand,
+    Route,
+};
+use crate::lock::stale_ref_lock_killed_git::Helper;
 /// The entry an isolated merge comes through,
 /// which lives in the file that loops over rounds.
-use crate::merge_isolation::run_isolated_merge;
-use crate::merge_isolation_git_reads::unsaved_paths;
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation::run_isolated_merge;
+use crate::merge::merge_isolation_git_reads::unsaved_paths;
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
 /// The history that stops a merge on one word-resolvable conflict,
 /// and the file it is written to.
-use crate::merge_second_pass::tests::{
+use crate::merge::merge_second_pass::tests::{
     ADJACENT,
     a_word_conflict_between_main_and_topic,
     corpus,
     tracked,
 };
-use crate::stale_ref_lock_killed_git::Helper;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -36,8 +38,8 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_owner::current_transaction_owner;
-use crate::worktree_identity::resolve_worktree_identity;
+use crate::transaction::transaction_owner::current_transaction_owner;
+use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
@@ -196,7 +198,7 @@ fn unmerge(
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
     std::io::Write::write_all(
         &mut child.stdin.take().expect("piped input"),
         lines.as_bytes(),
@@ -795,7 +797,7 @@ fn the_editor_decision_follows_no_edit_then_the_environment() {
             diverged_with_staged_work(format!("merge-attempt-edit-{name}").as_str());
         let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
         let editor: PathBuf = parent.join("editor");
-        crate::test_support::executable(
+        crate::testing::test_support::executable(
             editor.as_path(),
             b"#!/bin/sh\nprintf 'written in the editor\\n' >> \"$1\"\n",
         );
@@ -850,7 +852,7 @@ fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_th
         repo = repo.display(),
         real = REAL_GIT
     );
-    crate::test_support::executable(shim.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
     let outcome: IsolatedMerge = attempted_with(
         shim.as_path(),
         repo.as_path(),
@@ -925,17 +927,18 @@ fn a_named_pipe_where_the_merge_changes_a_path_stops_the_merge_without_waiting()
         let (parent, repo): (PathBuf, PathBuf) = build(label);
         let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
         let wanted: PathBuf = repo.clone();
-        let answered: Option<IsolatedMerge> = crate::parallel_test_support::finished_within_at(
-            crate::parallel_test_support::PATIENCE,
-            move || {
-                return attempted(
-                    wanted.as_path(),
-                    Route::Direct,
-                    &["merge", "--no-ff", "--no-edit", "feature"],
-                    &[],
-                );
-            },
-        );
+        let answered: Option<IsolatedMerge> =
+            crate::testing::parallel_test_support::finished_within_at(
+                crate::testing::parallel_test_support::PATIENCE,
+                move || {
+                    return attempted(
+                        wanted.as_path(),
+                        Route::Direct,
+                        &["merge", "--no-ff", "--no-edit", "feature"],
+                        &[],
+                    );
+                },
+            );
         let Some(outcome) = answered else {
             panic!(
                 "{label}: the merge waited for a writer of the named pipe at {path} that never came"
@@ -1197,8 +1200,8 @@ fn a_special_file_at_a_marked_path_where_the_merge_changes_a_path_stops_the_merg
                 let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
                 let wanted: PathBuf = repo.clone();
                 let answered: Option<IsolatedMerge> =
-                    crate::parallel_test_support::finished_within_at(
-                        crate::parallel_test_support::PATIENCE,
+                    crate::testing::parallel_test_support::finished_within_at(
+                        crate::testing::parallel_test_support::PATIENCE,
                         move || {
                             return attempted(
                                 wanted.as_path(),
@@ -1646,7 +1649,7 @@ fn git_that_locks_the_first_capture_deletion(parent: &Path) -> PathBuf {
         log = log.display(),
         real = REAL_GIT
     );
-    crate::test_support::executable(shim.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
     return shim;
 }
 
@@ -1693,7 +1696,7 @@ fn a_capture_ref_a_lock_blocked_leaves_the_record_that_retries_it() {
     );
     let git_dir: PathBuf = repo.join(".git");
     let records: Vec<PathBuf> =
-        crate::merge_isolation_journal::list_merge_intents(git_dir.as_path())
+        crate::merge::merge_isolation_journal::list_merge_intents(git_dir.as_path())
             .expect("the records are listed");
     assert_eq!(
         records.len(),
@@ -1812,7 +1815,7 @@ fn a_merge_that_meets_a_live_index_holder_saves_itself_without_waiting() {
         "the merge removes no lock another program holds"
     );
     let records: Vec<PathBuf> =
-        crate::merge_isolation_journal::list_merge_intents(repo.join(".git").as_path())
+        crate::merge::merge_isolation_journal::list_merge_intents(repo.join(".git").as_path())
             .expect("the records are listed");
     // The saved merge writes its own record beside the first, and that one names the side ref and the merge the next command
     //  finishes.
@@ -1820,7 +1823,7 @@ fn a_merge_that_meets_a_live_index_holder_saves_itself_without_waiting() {
         .iter()
         .filter(|record| {
             let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("a record");
-            return crate::merge_isolation_journal::parse_merge_intent(bytes.as_slice())
+            return crate::merge::merge_isolation_journal::parse_merge_intent(bytes.as_slice())
                 .is_some_and(|saved| {
                     return saved.side_ref.is_some();
                 });
@@ -1860,7 +1863,7 @@ fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> Helper {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     let holder: Helper =
-        Helper(crate::test_support::spawn_owned(&mut command).expect("a holder starts"));
+        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("a holder starts"));
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {
         assert!(
@@ -1878,10 +1881,10 @@ fn the_scan_sees(
     lock: &Path,
     pid: i64,
 ) -> bool {
-    let Ok(Some(metadata)) = crate::index_lock_evidence::read_lock_metadata(lock) else {
+    let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = crate::index_lock_holders::scan_platform_holders_bounded(
+    let seen = crate::lock::index_lock_holders::scan_platform_holders_bounded(
         lock,
         metadata.device,
         metadata.inode,

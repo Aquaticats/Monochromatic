@@ -11,17 +11,17 @@
 //! holderWayOut({ pid, command }) // 'The holder is PID 5 (git), started 2026-11-07T18:04:20.000Z; ...'
 //! ```
 
-/// Process start times.
-use crate::process_start::{
-    ProcessStart,
-    resolve_process_start,
-};
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
+};
+/// Process start times.
+use crate::process::process_start::{
+    ProcessStart,
+    resolve_process_start,
 };
 
 /// What:
@@ -87,7 +87,7 @@ pub fn holder_way_out(
             ..
         } => format!(
             "started {}",
-            crate::iso_time::format_iso_milliseconds(started_at_ms as i64)
+            crate::foundation::iso_time::format_iso_milliseconds(started_at_ms as i64)
         ),
         ProcessStart::Missing => String::from("start time unknown, it has just ended"),
         ProcessStart::Unknown(_) => String::from("start time unknown"),

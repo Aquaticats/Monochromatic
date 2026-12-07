@@ -19,12 +19,12 @@
 
 /// A pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::hooks_path_values::{
+use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
 /// Failure text of one Git start the layout reports as unusable.
-use crate::transaction_git::GitFailure;
+use crate::transaction::transaction_git::GitFailure;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

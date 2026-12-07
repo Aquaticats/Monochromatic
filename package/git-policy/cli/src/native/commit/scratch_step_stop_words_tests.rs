@@ -1,7 +1,7 @@
 //! Controls for the words a stopped scratch `git commit` prints.
 
 use super::*;
-use crate::scratch_step_stall_decided_once::{
+use crate::commit::scratch_step_stall_decided_once::{
     HeldProgram,
     WhyTheStepWasWaitedFor,
 };

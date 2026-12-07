@@ -5,20 +5,20 @@ use super::{
     TRASH_EXCLUDE_LINE,
     ensure_trash_is_excluded,
 };
-use crate::file_size_limit_child_test_support::{
+use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_trash::TRASH_PARENT;
-use crate::worktree_trash_ignore_rule::trash_location_is_ignored;
+use crate::worktree::worktree_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_ignore_rule::trash_location_is_ignored;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -261,7 +261,10 @@ fn real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree() {
         b"another worktree's token\n",
     );
     assert!(
-        !trash_location_is_ignored(&crate::test_support::git_context(), linked.as_path()),
+        !trash_location_is_ignored(
+            &crate::testing::test_support::git_context(),
+            linked.as_path()
+        ),
         "without the line the trash place is not ignored"
     );
     assert_eq!(
@@ -273,7 +276,10 @@ fn real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree() {
         ensure_trash_is_excluded(repo.join(".git").as_path()).expect("the line is written");
     assert!(added);
     assert!(
-        trash_location_is_ignored(&crate::test_support::git_context(), linked.as_path()),
+        trash_location_is_ignored(
+            &crate::testing::test_support::git_context(),
+            linked.as_path()
+        ),
         "with the line the trash place is ignored"
     );
     assert_eq!(

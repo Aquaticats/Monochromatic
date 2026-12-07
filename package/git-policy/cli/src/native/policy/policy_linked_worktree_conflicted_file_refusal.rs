@@ -14,35 +14,35 @@
 //! // const outcome = refuseAFormThatWouldReplaceAConflictedFile({ facts, identity, command, target, seen });
 //! ```
 
+/// The linked-worktree rule core.
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    LINKED_WORKTREE_REQUIRED_CODE,
+};
+/// The rejection text that names every conflicted file the command would replace.
+use crate::command::rule_linked_worktree_messages::conflicted_files_message;
 /// The conflicted files a `checkout` or `restore` would replace,
 ///  read before the command is refused.
-use crate::conflict_side_guard::{
+use crate::conflict::conflict_side_guard::{
     SideVerdict,
     judge_conflict_sides,
 };
 /// The record of every decision.
-use crate::discard_audit::{
+use crate::conflict::discard_audit::{
     AuditOutcome,
     record_audit,
 };
 /// Which worktree a command targets,
 ///  for the rule that keeps a main checkout and a linked one apart.
-use crate::effective_target::EffectiveTarget;
+use crate::invocation::effective_target::EffectiveTarget;
 /// The engine's findings and outcomes.
-use crate::policy_engine::PolicyOutcome;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// The linked-worktree rule core.
-use crate::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
-/// The rejection text that names every conflicted file the command would replace.
-use crate::rule_linked_worktree_messages::conflicted_files_message;
+use crate::policy::policy_engine::PolicyOutcome;
 /// The one ending this refusal gives.
-use crate::the_answers_a_policy_gives::rejected;
+use crate::policy::the_answers_a_policy_gives::rejected;
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// Which repository shape the invocation selects.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

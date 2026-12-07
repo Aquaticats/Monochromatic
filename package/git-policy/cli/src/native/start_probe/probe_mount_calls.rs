@@ -231,10 +231,11 @@ pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
 ///
 /// # Errors
 /// The table could not be read or is longer than the bound.
-pub fn read_own_mount_table() -> Result<Vec<crate::fs_mount_options::MountFacts>, CallError> {
-    let text: Vec<u8> = crate::plain_file::read_plain_file(
-        Path::new(crate::fs_mount_options::MOUNTINFO_PATH),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+pub fn read_own_mount_table()
+-> Result<Vec<crate::subvolume::fs_mount_options::MountFacts>, CallError> {
+    let text: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     )
     .map_err(|_| {
         return CallError {
@@ -242,7 +243,9 @@ pub fn read_own_mount_table() -> Result<Vec<crate::fs_mount_options::MountFacts>
             errno: libc::E2BIG,
         };
     })?;
-    return Ok(crate::fs_mount_options::parse_mount_table(text.as_slice()));
+    return Ok(crate::subvolume::fs_mount_options::parse_mount_table(
+        text.as_slice(),
+    ));
 }
 
 /// The path as the NUL-terminated bytes the calls take.

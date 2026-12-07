@@ -5,8 +5,8 @@
 //! and what real Git does with the same command line.
 
 use super::*;
-use crate::commit_index_selection::IndexSelection;
-use crate::test_support::{
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -15,7 +15,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,
     PathBuf,
@@ -101,9 +101,10 @@ fn refused(
 /// ```
 #[cfg(unix)]
 fn recording_context_with_readers_on(root: &Path) -> (GitContext, PathBuf) {
-    let (recorded, log): (GitContext, PathBuf) = crate::recording_git::recording_context(root);
+    let (recorded, log): (GitContext, PathBuf) =
+        crate::testing::recording_git::recording_context(root);
     let context: GitContext = GitContext {
-        overlay: crate::test_support::isolated_overlay(),
+        overlay: crate::testing::test_support::isolated_overlay(),
         common_dir: Some(root.join("repo").join(".git")),
         ..recorded
     };
@@ -113,7 +114,7 @@ fn recording_context_with_readers_on(root: &Path) -> (GitContext, PathBuf) {
 /// The `check-ignore` starts a recording context logged.
 #[cfg(unix)]
 fn check_ignore_starts(log: &Path) -> Vec<String> {
-    return crate::recording_git::recorded_starts(log)
+    return crate::testing::recording_git::recorded_starts(log)
         .into_iter()
         .filter(|start: &String| {
             return start.starts_with("check-ignore");

@@ -20,7 +20,7 @@ use super::clone_folder_identity::{
     CloneFolderIdentity,
     field_names,
 };
-use crate::private_storage::ReadRefusal;
+use crate::foundation::private_storage::ReadRefusal;
 use std::path::{
     Path,
     PathBuf,

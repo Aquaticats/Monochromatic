@@ -30,11 +30,11 @@
 /// its greeting,
 /// its beats,
 /// its place and its answer.
-pub use crate::service_protocol_decode_service_answers::decode_service;
+pub use crate::service::service_protocol_decode_service_answers::decode_service;
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_decode_the_words_of_a_refused_line::error_text;
-use crate::service_protocol_messages_and_name_checks::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_decode_the_words_of_a_refused_line::error_text;
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     Cleanup,
@@ -52,8 +52,8 @@ use crate::service_protocol_messages_and_name_checks::{
     is_scratch_path,
     is_zero_object,
 };
-use crate::service_protocol_programs_of_a_request::programs_of;
-use crate::service_review_key::ReviewKey;
+use crate::service::service_protocol_programs_of_a_request::programs_of;
+use crate::service::service_review_key::ReviewKey;
 use serde_json::Value;
 use std::path::{
     Path,
@@ -135,14 +135,14 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             };
             let mut push_programs: Vec<(
                 String,
-                crate::service_push_programs_held_in_memory::PushPrograms,
+                crate::service::service_push_programs_held_in_memory::PushPrograms,
             )> = Vec::new();
             match value.get("pushPrograms") {
                 None | Some(Value::Null) => {}
                 Some(Value::Array(entries)) => {
                     for entry in entries {
                         let id: &str = field(entry, "id")?;
-                        if !crate::work_item_ids_and_names::is_valid_id(id) {
+                        if !crate::landing::work_item_ids_and_names::is_valid_id(id) {
                             return Err(String::from(
                                 "a work request names a record that is no work record",
                             ));
@@ -162,7 +162,9 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             });
         }
         "forgetPrograms" => {
-            return crate::service_protocol_forgetting_programs::forgetting_programs(&value);
+            return crate::service::service_protocol_forgetting_programs::forgetting_programs(
+                &value,
+            );
         }
         "commit" => {}
         other => return Err(format!("unknown message type {other}")),
@@ -193,9 +195,9 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         {
             return Err(format!(
                 "change for {:?} is not acceptable",
-                crate::path_bytes::path_message_text(crate::path_bytes::path_bytes_of(
-                    path.as_path()
-                ))
+                crate::policy::path_bytes::path_message_text(
+                    crate::policy::path_bytes::path_bytes_of(path.as_path())
+                )
             ));
         }
         changes.push(Change {
@@ -216,9 +218,9 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             .get("referenceHex")
             .and_then(serde_json::Value::as_str)
         {
-            Some(hexadecimal) => crate::ref_name::RefName::from_hex(hexadecimal)
+            Some(hexadecimal) => crate::foundation::ref_name::RefName::from_hex(hexadecimal)
                 .ok_or("the referenceHex field is not the bytes of a name")?,
-            None => crate::ref_name::RefName::from_text(field(&value, "reference")?),
+            None => crate::foundation::ref_name::RefName::from_text(field(&value, "reference")?),
         },
         base: field(&value, "base")?.to_string(),
         changes,
@@ -348,7 +350,7 @@ fn is_a_drawn_tree_of_the_request(
     tree: &Path,
     request: &CommitRequest,
 ) -> bool {
-    return crate::shadow_drawn::is_a_drawn_tree(
+    return crate::shadow::shadow_drawn::is_a_drawn_tree(
         tree,
         request.common_dir.as_path(),
         request.git_dir.as_path(),
@@ -371,6 +373,9 @@ fn is_a_staging_index_of(
     request: &CommitRequest,
 ) -> bool {
     return file.parent() == Some(request.scratch.as_path())
-        && file.file_name() == Some(std::ffi::OsStr::new(crate::commit_index::COMMIT_INDEX_NAME))
+        && file.file_name()
+            == Some(std::ffi::OsStr::new(
+                crate::commit::commit_index::COMMIT_INDEX_NAME,
+            ))
         && !file.to_string_lossy().contains('\0');
 }

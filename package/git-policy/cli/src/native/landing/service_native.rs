@@ -26,34 +26,34 @@
 //! const { commit, parents } = await buildWithGit({ context, cwd, capture, scratch, commitIndex, arguments });
 //! ```
 
-use crate::capture_invocation::InvocationCapture;
-use crate::commit_args::{
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_args::{
     resolve_private_commit_args,
     split_commit_invocation,
     without_all_flag,
 };
 /// The build phase's stretches,
 /// which the creation and Git's build mark as they go.
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The private index this module's child reads,
 /// and the question asked before it starts.
-use crate::commit_index::the_private_index_or_refuse;
-use crate::commit_preparation::{
+use crate::commit::commit_index::the_private_index_or_refuse;
+use crate::commit::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
     run_native_commit,
 };
-use crate::commit_transaction::TransactionStop;
-use crate::global_arguments::global_layout;
+use crate::commit::commit_transaction::TransactionStop;
+use crate::invocation::global_arguments::global_layout;
 /// Reaching the marker a control can take the private index away at,
 /// before Git's own read of it.
-use crate::service_pruned::reach_service_phase;
-use crate::shadow_create::take_or_create_shadow;
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::TransactionMode;
+use crate::landing::service_pruned::reach_service_phase;
+use crate::shadow::shadow_create::take_or_create_shadow;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::TransactionMode;
 /// The phases a commit reaches,
 /// which the service's own marker helper numbers.
-use crate::transaction_phase::Phase;
+use crate::transaction::transaction_phase::Phase;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -159,11 +159,11 @@ pub struct BuildInput<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service_server_socket_binding::Bind,
+    pub service: &'a crate::service::service_server_socket_binding::Bind,
     /// Where the drawn shadow this commit was handed is put,
     /// so the value that renews and releases it outlives the build:
     /// a commit in an editor holds it for as long as the person leaves the editor open.
-    pub handed: &'a mut Option<crate::shadow_drawn::HandedShadow>,
+    pub handed: &'a mut Option<crate::shadow::shadow_drawn::HandedShadow>,
 }
 
 /// The parents named by a stored commit's header block.
@@ -243,7 +243,7 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
     let carry_conclusion: bool =
         !(input.mode == TransactionMode::ExplicitPath && has_conclusion_state);
     // The creation names each of its own stretches, so the shadow is named here only as the surface they run on.
-    let tree: crate::shadow_create::ShadowTree = take_or_create_shadow(
+    let tree: crate::shadow::shadow_create::ShadowTree = take_or_create_shadow(
         input.context,
         input.cwd,
         input.capture,

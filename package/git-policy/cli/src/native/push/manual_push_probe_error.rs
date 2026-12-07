@@ -11,8 +11,8 @@
 //! class ManualPushProbeError extends Error { refusal?: GitRefusal }
 //! ```
 
-use crate::auto_push_single_flight::SingleFlightError;
-use crate::manual_push_cause::ManualPushCause;
+use crate::push::auto_push_single_flight::SingleFlightError;
+use crate::push::manual_push_cause::ManualPushCause;
 
 /// What:
 ///  Git's own refusal of a push:

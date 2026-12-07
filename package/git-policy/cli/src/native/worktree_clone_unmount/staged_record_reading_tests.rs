@@ -11,23 +11,23 @@
 //! expect(reading.kind).toBe('void'); expect(calls.ran('open-handle')).toBe(false);
 //! ```
 
-use crate::fs_mount_options::MountFacts;
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staged_folder_record::{
+use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staged_folder_record::{
     StagedFolderRecord,
     write_record,
 };
-use crate::staged_record_reading::{
+use crate::worktree_clone_unmount::staged_record_reading::{
     BindingDecision,
     RecordReading,
     read_staged_record,
 };
-use crate::staging_calls::{
+use crate::worktree_clone_unmount::staging_calls::{
     StagingCall,
     StagingCallRefusal,
 };
-use crate::staging_calls_control::RecordingCalls;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
 use std::path::PathBuf;
 
 /// The GUID every arm uses.
@@ -46,14 +46,15 @@ fn fixture(
 ) {
     let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
-    let folder_path: PathBuf = root.join(crate::staging_folder_name::staging_folder_name(guid()));
+    let folder_path: PathBuf =
+        root.join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()));
     std::fs::create_dir_all(folder_path.as_path()).expect("the fixture staging folder is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture cache opens");
     let folder: std::fs::File =
         std::fs::File::open(folder_path.as_path()).expect("the fixture staging folder opens");
     let record: StagedFolderRecord = StagedFolderRecord {
-        component: crate::staging_folder_name::staging_folder_name(guid()),
+        component: crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid()),
         dataset: String::from("pool/clones/one"),
         guid: guid(),
         identity: StagedFolderIdentity::of(&folder).expect("the fixture identity is read"),
@@ -191,7 +192,8 @@ fn a_folder_whose_identity_moved_refuses() {
 fn a_malformed_record_is_unrecorded() {
     let root: PathBuf = crate::testing::test_support::fixture_root().join("reading-malformed");
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
-    let name: PathBuf = root.join(crate::staging_folder_name::staging_record_name(guid()));
+    let name: PathBuf =
+        root.join(crate::worktree_clone_unmount::staging_folder_name::staging_record_name(guid()));
     std::fs::write(name.as_path(), b"not one object").expect("the malformed record is written");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture cache opens");

@@ -15,7 +15,7 @@
 //!      the one object reader,
 //!  so the number of Git processes does not grow with the
 //!      number of files.
-//!  The listings each source makes are `crate::candidate_prediction_listings`'s;
+//!  The listings each source makes are `crate::candidate::candidate_prediction_listings`'s;
 //!  this file holds the request,
 //!  what a caller gets back and the one preparation that answers it.
 //!
@@ -26,20 +26,20 @@
 //! ```
 
 /// The candidate's text attribute and where its candidates were listed from.
-use crate::candidate_attribute::{
+use crate::candidate::candidate_attribute::{
     AttributeSource,
     CandidateAttributes,
 };
 /// Import the layer's failure type.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// The landed commit object name a landed-delta request reads.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
 /// Running Git for a prediction,
 /// and the path of the real index.
-use crate::candidate_prediction_git_runs::real_index_path;
+use crate::candidate::candidate_prediction_git_runs::real_index_path;
 /// The listings each source makes,
 /// and the prefix no caller pathspec mode reaches.
-use crate::candidate_prediction_listings::{
+use crate::candidate::candidate_prediction_listings::{
     magic_enabled_prefix,
     note_listing,
     predicted_add,
@@ -47,13 +47,13 @@ use crate::candidate_prediction_listings::{
     staged_scope,
 };
 /// Import the private index copy every prediction stages into.
-use crate::candidate_private_index::PrivateIndex;
+use crate::candidate::candidate_private_index::PrivateIndex;
 /// Import the candidate record a version is built from.
-use crate::candidate_record::CandidateRecord;
+use crate::candidate::candidate_record::CandidateRecord;
 /// Import the per-invocation owner of versions and bytes.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// Import the immutable version type.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };

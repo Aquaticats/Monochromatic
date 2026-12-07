@@ -30,7 +30,7 @@ use super::staged_folder_identity::{
 };
 use super::staging_calls::StagingCalls;
 use super::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::{
     Path,
     PathBuf,

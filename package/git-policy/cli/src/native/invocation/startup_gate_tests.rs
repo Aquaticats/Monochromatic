@@ -1,13 +1,13 @@
 //! Controls for the startup step of a command.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// A canonical transaction name an earlier release gave its commit directories.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";
@@ -251,7 +251,8 @@ fn invocation_home(name: &str) -> InvocationHome {
     let target: PathBuf = mount_point.join("repository/Monochromatic");
     std::fs::create_dir_all(mount_point.as_path()).expect("mount point stand-in");
     std::os::unix::fs::symlink(target.as_path(), link.as_path()).expect("dangling link");
-    let identity: PathBuf = home.join(crate::repository_link_identity::IDENTITY_RELATIVE_PATH);
+    let identity: PathBuf =
+        home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);
     std::fs::create_dir_all(identity.parent().expect("parent")).expect("config folder");
     std::fs::write(
         identity,

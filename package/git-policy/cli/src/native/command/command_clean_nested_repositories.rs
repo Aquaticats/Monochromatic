@@ -28,13 +28,13 @@
 //! //   === ['cache/nested']  when cache/nested/.git exists
 //! ```
 
-/// `plain_components` reads a Git-printed relative path as the plain names below the worktree it must be.
-use crate::fs_beneath::plain_components;
+/// `read_plain_file` reads a repository's `HEAD` to this bound.
+use crate::foundation::plain_file::read_plain_file;
 /// The answer Git gave one dry run,
 ///  and what a failed one means.
-use crate::git_metadata::MetadataOutput;
-/// `read_plain_file` reads a repository's `HEAD` to this bound.
-use crate::plain_file::read_plain_file;
+use crate::repo_read::git_metadata::MetadataOutput;
+/// `plain_components` reads a Git-printed relative path as the plain names below the worktree it must be.
+use crate::subvolume::fs_beneath::plain_components;
 /// `OsStr`/`OsString` are operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

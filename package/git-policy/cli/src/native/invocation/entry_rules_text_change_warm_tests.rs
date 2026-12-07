@@ -6,8 +6,8 @@
 //! and the sentence that names the path.
 
 use super::*;
-use crate::config_file::CONFIG_FILE_NAME;
-use crate::test_support::{
+use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -72,11 +72,12 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
     );
     std::fs::remove_file(link.as_path()).expect("the link goes");
     let pipe: PathBuf = root.join("linked-rules.txt");
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     let bounded: PathBuf = root.clone();
-    let read: Option<Result<u64, NoDigest>> = crate::test_support::finished_within(move || {
-        return digest_of_rules_text(bounded.as_path());
-    });
+    let read: Option<Result<u64, NoDigest>> =
+        crate::testing::test_support::finished_within(move || {
+            return digest_of_rules_text(bounded.as_path());
+        });
     let Some(marked) = read else {
         panic!("marking a rules text whose file is a named pipe did not finish within five seconds")
     };
@@ -118,12 +119,13 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
 fn a_rules_file_that_is_a_named_pipe_is_refused_at_once_and_the_line_names_it() {
     let root: PathBuf = fixture("rules-text-pipe");
     let pipe: PathBuf = root.join("rules.fifo");
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     config_naming(root.as_path(), "rules.fifo");
     let bounded: PathBuf = root.clone();
-    let read: Option<Result<u64, NoDigest>> = crate::test_support::finished_within(move || {
-        return digest_of_rules_text(bounded.as_path());
-    });
+    let read: Option<Result<u64, NoDigest>> =
+        crate::testing::test_support::finished_within(move || {
+            return digest_of_rules_text(bounded.as_path());
+        });
     let Some(marked) = read else {
         panic!("marking a rules text whose file is a named pipe did not finish within five seconds")
     };

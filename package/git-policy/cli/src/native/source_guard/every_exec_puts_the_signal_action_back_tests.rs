@@ -26,7 +26,7 @@ use std::path::{
 };
 
 use super::release_sources_in;
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     code_lines,
     real_roots,
     source_root,

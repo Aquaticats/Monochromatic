@@ -15,7 +15,7 @@
 //! await mkfifo(path, mode);
 //! ```
 
-use crate::fs_primitive_error::c_path;
+use crate::subvolume::fs_primitive_error::c_path;
 use std::fs::File;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;

@@ -19,24 +19,24 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_diff::{
+use crate::repo_read::repo_read_diff::{
     diff_sorted,
     name_lines,
     raw_lines,
 };
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
     to_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Context,
     Parsed,
     flags_are,
 };
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_pair,
     flatten_tree_shared,

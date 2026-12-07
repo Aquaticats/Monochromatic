@@ -12,13 +12,13 @@
 //! const [source, stage] = await Promise.all([walkSourcePruned(sourceJob), walkStage(stageJob)]);
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
     collect_entry_manifest,
     collect_pruned_manifest,
 };
-use crate::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_prune::Prune;
 use std::path::PathBuf;
 
 /// What:
@@ -44,15 +44,15 @@ pub(crate) fn walk_source_pruned(
         Prune,
     )
 ) -> Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> {
-    let mut left_out: crate::worktree_copy_manifest::LeftOut =
-        crate::worktree_copy_manifest::LeftOut::default();
+    let mut left_out: crate::worktree_copying::worktree_copy_manifest::LeftOut =
+        crate::worktree_copying::worktree_copy_manifest::LeftOut::default();
     return collect_pruned_manifest(
         source_root.as_path(),
         selected_roots.as_slice(),
         excluded_source_roots.as_slice(),
         prune,
         &mut left_out,
-        &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling::unbounded(),
     );
 }
 

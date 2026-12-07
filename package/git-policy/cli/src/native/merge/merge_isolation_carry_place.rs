@@ -38,25 +38,25 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-/// The entry such a write makes.
-use crate::merge_isolation_carry_place_write::write_entry;
-/// Why a carry stopped.
-use crate::merge_isolation_carry_write_failures::CarryFailure;
-/// What its worktree file becomes.
-use crate::merge_isolation_carry_write_forms::FileWrite;
-/// The worktree path of one changed path.
-use crate::merge_isolation_changes::worktree_path;
-/// The private name a take and a kept entry are given.
-use crate::merge_isolation_take_aside_names::aside_name;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// One rename that never replaces,
 /// and what it answered.
-use crate::rename_that_never_replaces::{
+use crate::foundation::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
+/// The entry such a write makes.
+use crate::merge::merge_isolation_carry_place_write::write_entry;
+/// Why a carry stopped.
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+/// What its worktree file becomes.
+use crate::merge::merge_isolation_carry_write_forms::FileWrite;
+/// The worktree path of one changed path.
+use crate::merge::merge_isolation_changes::worktree_path;
+/// The private name a take and a kept entry are given.
+use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The Git context a read and a write take.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{
@@ -66,7 +66,7 @@ use std::path::{
 
 /// The judgement a write stands on and the answer it gives,
 /// named here so a caller of the placement keeps one path.
-pub(crate) use crate::merge_isolation_carry_place_judgement::{
+pub(crate) use crate::merge::merge_isolation_carry_place_judgement::{
     JudgedFile,
     Placed,
     explained_entries,
@@ -75,14 +75,14 @@ pub(crate) use crate::merge_isolation_carry_place_judgement::{
 };
 /// The private name the new bytes are written under,
 /// and the removal of a name the write turned out not to need.
-use crate::merge_isolation_carry_place_private_names::{
+use crate::merge::merge_isolation_carry_place_private_names::{
     remove_a_private_name_awaiting,
     write_private_awaiting,
 };
 /// The take of the judged entry,
 /// what it caught,
 /// and the putting back of an entry that was not the one that was judged.
-use crate::merge_isolation_carry_place_take::{
+use crate::merge::merge_isolation_carry_place_take::{
     Taken,
     drop_the_aside_awaiting,
     take_judged_awaiting,
@@ -142,7 +142,7 @@ async fn remove_judged_awaiting(
         // Nothing stood there when the write looked, so an entry that is there now came after it.
         let looked_at: PathBuf = location.to_path_buf();
         // The look at the entry is a call that can wait on a disk, so a job of the blocking pool makes it.
-        let stands: Result<bool, crate::blocking_job::BlockingJobError> =
+        let stands: Result<bool, crate::foundation::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 return match std::fs::symlink_metadata(looked_at.as_path()) {
                     // The path is free, so there is nothing for this write to do.
@@ -216,7 +216,7 @@ async fn place_bytes_awaiting(
     else {
         return Err(CarryFailure::Failed(format!(
             "{} was planned as bytes and is not",
-            crate::path_bytes::path_message_text(path)
+            crate::policy::path_bytes::path_message_text(path)
         )));
     };
     let location: PathBuf = worktree_path(root, path);

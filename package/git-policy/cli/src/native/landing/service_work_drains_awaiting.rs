@@ -25,17 +25,16 @@
 //! const drained = await drainPlannedAwaiting(dir, handlers, now, retrying)
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::push_retry::Retrying;
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_work_common_directory::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND;
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_work_common_directory::{
     common_directory_of,
     is_bare_common_directory,
 };
-use crate::service_work_drain_pending_claims::drain_pending_awaiting;
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     Drained,
     Replanning,
     WorkHandlers,
@@ -43,8 +42,9 @@ use crate::service_work_handlers_replanning_and_acceptance::{
     keep_plans_while_unreachable,
     work_directory,
 };
-use crate::service_work_storage_awaited::instance_of_awaiting;
-use crate::work_item::WorkKind;
+use crate::landing::service_work_storage_awaited::instance_of_awaiting;
+use crate::landing::work_item::WorkKind;
+use crate::push::push_retry::Retrying;
 use std::path::{
     Path,
     PathBuf,
@@ -55,7 +55,7 @@ use std::time::Duration;
 /// are declared beside this file
 /// (`service_work_drains_awaiting_the_due_push_retries.rs`),
 /// because the round that drains the queue is at its line bound.
-pub(crate) use crate::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
+pub(crate) use crate::landing::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
 
 /// What:
 ///  Drain one directory of the kinds `kinds` names for a service round,
@@ -130,15 +130,15 @@ pub async fn drain_planned_with_awaiting<H: WorkHandlers + Sync + ?Sized>(
         // The worktree the plans of this directory name, which is how a Git directory that moved is told from a repository
         //  that was deleted.
         let worktree: Option<PathBuf> = worktree_named_by(retrying, git_dir);
-        return match crate::unreachable_git_dir_proven_gone::prove(
+        return match crate::landing::unreachable_git_dir_proven_gone::prove(
             git_dir,
             worktree.as_deref(),
-            &crate::unreachable_git_dir_proven_gone::the_mounts(),
+            &crate::landing::unreachable_git_dir_proven_gone::the_mounts(),
         ) {
-            crate::unreachable_git_dir_proven_gone::Proof::MayReturn(_) => {
+            crate::landing::unreachable_git_dir_proven_gone::Proof::MayReturn(_) => {
                 keep_plans_while_unreachable(git_dir, retrying, &unreachable).await
             }
-            crate::unreachable_git_dir_proven_gone::Proof::Gone(gone) => {
+            crate::landing::unreachable_git_dir_proven_gone::Proof::Gone(gone) => {
                 end_the_plans_of_a_gone_repository_awaiting(git_dir, retrying, &unreachable, &gone)
                     .await
             }

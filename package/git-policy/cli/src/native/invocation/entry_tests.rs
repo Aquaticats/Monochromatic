@@ -20,21 +20,21 @@ use super::{
     MANAGEMENT_COMMAND,
     plan_invocation,
 };
-use crate::action::Action;
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::child_environment::{
+use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::{
     FORWARD_TARGET_VARIABLE,
     NO_ANSWER_PROGRAM,
     never_prompt_overlay,
     ssh_no_answer_overlay,
 };
-use crate::config_file::CONFIG_FILE_NAME;
-use crate::management_arguments::MANAGEMENT_HELP;
-use crate::real_git::{
+use crate::invocation::management_arguments::MANAGEMENT_HELP;
+use crate::invocation::real_git::{
     Platform,
     ResolutionInputs,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -631,13 +631,13 @@ fn repository_with_rules_file(root: &Path) -> (PathBuf, PathBuf) {
         "{ \"policies\": { \"security/forbidden-strings\": [\"error\", { \"rulesFile\": \".cache/forbidden-strings.rules.txt\" }] } }\n",
     )
     .expect("configuration");
-    crate::test_support::git(repo.as_path(), &["add", "--", CONFIG_FILE_NAME]);
-    crate::test_support::git(
+    crate::testing::test_support::git(repo.as_path(), &["add", "--", CONFIG_FILE_NAME]);
+    crate::testing::test_support::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=configure"],
     );
     let linked: PathBuf = root.join("linked");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo.as_path(),
         &["worktree", "add", "--quiet", "-b", "topic", "../linked"],
     );
@@ -646,7 +646,7 @@ fn repository_with_rules_file(root: &Path) -> (PathBuf, PathBuf) {
 
 /// The settled-forward facts of a plan,
 /// or a failure naming the action that was planned instead.
-fn settled_facts(action: Action) -> crate::worktree_command_facts::CopyFacts {
+fn settled_facts(action: Action) -> crate::worktree::worktree_command_facts::CopyFacts {
     match action {
         Action::ForwardSettled {
             copy,
@@ -694,7 +694,7 @@ fn commands_in_a_linked_worktree_are_settled_by_the_copy() {
         assert_eq!(facts.destination.is_some(), creates, "{rest:?}");
         assert!(matches!(
             facts.identity,
-            crate::worktree_identity::WorktreeIdentity::LinkedWorktree { .. }
+            crate::worktree::worktree_identity::WorktreeIdentity::LinkedWorktree { .. }
         ));
     }
     remove(root.as_path());
@@ -894,7 +894,7 @@ fn a_main_checkout_without_a_rules_file_is_settled_for_a_creation() {
     assert!(served_facts.creates);
     assert!(matches!(
         served_facts.identity,
-        crate::worktree_identity::WorktreeIdentity::MainWorktree { .. }
+        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree { .. }
     ));
     let plan = served_facts.add_plan.expect("the ladder serves this form");
     assert_eq!(

@@ -73,7 +73,7 @@ use super::support::{
     thread_ticks,
     ticks_of_threads,
 };
-use git_policy_cli::thread_quiet::current_thread_id;
+use git_policy_cli::process::thread_quiet::current_thread_id;
 use std::ffi::OsStr;
 use std::io::{
     BufRead as _,

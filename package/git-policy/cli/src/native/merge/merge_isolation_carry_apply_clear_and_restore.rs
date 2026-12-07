@@ -23,21 +23,21 @@
 //! ```
 
 /// The entry of the process runtime that a synchronous caller takes.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The line that says a path written after the capture was left as it is.
-use crate::merge_isolation_carry_notice::note_left_alone;
+use crate::merge::merge_isolation_carry_notice::note_left_alone;
 /// The person's work as the capture recorded it.
-use crate::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_parts::Capture;
 /// What stood at a path when it was judged.
-use crate::merge_isolation_carry_place::judged_of;
+use crate::merge::merge_isolation_carry_place::judged_of;
 /// The write plan of one path.
-use crate::merge_isolation_carry_write_forms::{
+use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
     IndexWrite,
 };
 /// The one step that lands a batch of writes,
 /// and what it came to.
-use crate::merge_isolation_carry_writes::{
+use crate::merge::merge_isolation_carry_writes::{
     Batch,
     LockWait,
     Step,
@@ -47,7 +47,7 @@ use crate::merge_isolation_carry_writes::{
 /// The paths the merge changes,
 /// the state a path holds now,
 /// and the identity the write step checks before it replaces anything.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     FileIdentity,
     WorktreeState,
@@ -57,15 +57,15 @@ use crate::merge_isolation_changes::{
 };
 /// The entries a killed step left under a private name,
 /// which go back before a path is judged.
-use crate::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
+use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
 /// The Git context a read and a write take.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A path of the worktree.
 use std::path::Path;
 
 /// What the capture and the merge's change say about one path,
 /// and the context the step's reads run from.
-use crate::merge_isolation_carry_apply_at_the_worktree_top::{
+use crate::merge::merge_isolation_carry_apply_at_the_worktree_top::{
     blob_of,
     change_for,
     entry_explained,
@@ -79,14 +79,14 @@ use crate::merge_isolation_carry_apply_at_the_worktree_top::{
 };
 /// A Git read of one path,
 /// which this file judges and never spells for Git itself.
-use crate::merge_isolation_carry_reads::{
+use crate::merge::merge_isolation_carry_reads::{
     file_form_awaiting,
     index_entry_awaiting,
     raw_bytes_awaiting,
 };
 /// Why a carry stopped,
 /// and the words a write that stopped leaves about the copy it kept.
-use crate::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 
 /// What:
 ///  Put the branch's own content back at every captured path,

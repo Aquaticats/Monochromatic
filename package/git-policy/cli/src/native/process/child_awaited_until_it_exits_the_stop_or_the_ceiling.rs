@@ -33,62 +33,62 @@
 //! const [outcome, ceilingStop] = await waitUntilItEndsTheStopOrTheCeiling(owned, stop, ceiling, 'a Git step of a commit');
 //! ```
 
-/// The stop of a push,
-/// which a stop of the service asks for.
-use crate::bounded_push::stop_push;
-/// The child,
-/// held here until it is reaped.
-use crate::child_awaited_through_a_pidfd::OwnedChild;
-/// The grace a stopped child gets before a task of the runtime collects it.
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
-/// The end of a child as the wrapper's exit reads it.
-use crate::forwarding::{
-    ChildOutcome,
-    outcome_of,
-};
-/// Ending what the step started,
-/// each through a descriptor opened while its number still named it,
-/// and what that came to.
-use crate::member_signalled_through_its_pidfd::{
-    Delivered,
-    kill_members,
-    unended_in,
-};
-/// The processes the step started,
-/// read while its number still names it.
-use crate::process_tree::{
-    TreeMember,
-    descendants_of_read,
-};
 /// What one look at the step says about the kernel holding it,
 /// and the look itself.
-use crate::scratch_step_look_below::{
+use crate::commit::scratch_step_look_below::{
     WhatTheLookSays,
     what_the_look_says,
 };
 /// The one decision this ceiling shares with the notice's thread,
 /// what it came to,
 /// and why a step was waited for.
-use crate::scratch_step_stall_decided_once::{
+use crate::commit::scratch_step_stall_decided_once::{
     TheStall,
     TheStallDecidedOnce,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-/// The arm a stop of the service is told through,
-/// and the error that says the stop ended the step.
-use crate::stop_of_the_service_noticed_by_its_children::StopArm;
+/// The end of a child as the wrapper's exit reads it.
+use crate::invocation::forwarding::{
+    ChildOutcome,
+    outcome_of,
+};
 /// The locks a stopped push leaves,
 /// none of which this wait claims:
 /// the step runs on a private copy of the index.
-use crate::stopped_git_locks::LockLedger;
+use crate::lock::stopped_git_locks::LockLedger;
+/// The child,
+/// held here until it is reaped.
+use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+/// Ending what the step started,
+/// each through a descriptor opened while its number still named it,
+/// and what that came to.
+use crate::process::member_signalled_through_its_pidfd::{
+    Delivered,
+    kill_members,
+    unended_in,
+};
+/// The processes the step started,
+/// read while its number still names it.
+use crate::process::process_tree::{
+    TreeMember,
+    descendants_of_read,
+};
+/// The arm a stop of the service is told through,
+/// and the error that says the stop ended the step.
+use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The wait for a step the kernel holds,
 ///  and the two records it ends with.
-use crate::waiting_for_a_step_the_kernel_holds::{
+use crate::process::waiting_for_a_step_the_kernel_holds::{
     AStalledStep,
     HowTheStallEnded,
     until_it_ends_or_the_hold_bound,
 };
+/// The stop of a push,
+/// which a stop of the service asks for.
+use crate::push::bounded_push::stop_push;
+/// The grace a stopped child gets before a task of the runtime collects it.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The queue the command's lines go through,
 /// which a wait that lasts hands its line to.
 use std::sync::mpsc::SyncSender;
@@ -278,7 +278,7 @@ impl Ceilings {
     pub fn of(ceiling: Duration) -> Self {
         return Self {
             usually: ceiling,
-            while_the_kernel_holds_it: crate::wait_ceilings::stall_ceiling_of(ceiling),
+            while_the_kernel_holds_it: crate::service::wait_ceilings::stall_ceiling_of(ceiling),
         };
     }
 }
@@ -326,7 +326,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
             biased;
             () = arm.stop_told() => {
                 stop_push(owned, STOP_GRACE, LockLedger::none()).await;
-                return Err(crate::child_watch::ended_by_the_stop(what));
+                return Err(crate::push::child_watch::ended_by_the_stop(what));
             }
             finished = owned.wait() => Some(finished?),
             () = sleep(ceilings.usually) => None,
@@ -371,7 +371,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
                     HowTheStallEnded::TheBound => waited = began.elapsed(),
                     HowTheStallEnded::TheStopOfTheService => {
                         stop_push(owned, STOP_GRACE, LockLedger::none()).await;
-                        return Err(crate::child_watch::ended_by_the_stop(what));
+                        return Err(crate::push::child_watch::ended_by_the_stop(what));
                     }
                 }
                 Some(stood)
@@ -402,7 +402,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     // The line that says why comes from this wait and never from the notice's thread, which a system at its thread
     //  limit never started (`wait_after_the_stop_saying_the_kernel_holds_it.rs`).
     let reaped: Option<std::process::ExitStatus> =
-        match crate::wait_after_the_stop_saying_the_kernel_holds_it::until_reaped(
+        match crate::process::wait_after_the_stop_saying_the_kernel_holds_it::until_reaped(
             &mut owned, waited, lines,
         )
         .await
@@ -507,7 +507,7 @@ async fn what_the_ceiling_decides(
                 tokio::select! {
                     biased;
                     status = owned.wait() => return Ok(HowTheCeilingWasDecided::ItEnded(status?)),
-                    () = sleep(crate::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP) => continue,
+                    () = sleep(crate::process::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP) => continue,
                 }
             }
         };

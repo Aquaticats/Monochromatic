@@ -33,18 +33,18 @@ use super::support::{
     spawn_owned,
     start_fixture_service,
 };
-use git_policy_cli::claim_time::ClaimTime;
-use git_policy_cli::service_client::{
+use git_policy_cli::landing::claim_time::ClaimTime;
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
     Submitted,
     submit,
 };
-use git_policy_cli::service_instance::{
+use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
 };
-use git_policy_cli::service_journal::{
+use git_policy_cli::service::service_journal::{
     DONE_EXTENSION,
     DONE_RETAINED,
     Intent,
@@ -54,10 +54,10 @@ use git_policy_cli::service_journal::{
     list_intents,
     mark_done,
 };
-use git_policy_cli::service_journal_record_age::stamp_line;
-use git_policy_cli::service_protocol::CommitRequest;
-use git_policy_cli::service_server::Bind;
-use git_policy_cli::wait_ceilings::A_FINISHED_RECORD_IS_READ;
+use git_policy_cli::service::service_journal_record_age::stamp_line;
+use git_policy_cli::service::service_protocol::CommitRequest;
+use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -129,7 +129,7 @@ fn write_finished(
         seq,
         repository: repository.to_path_buf(),
         common_dir: repository.join(".git"),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: String::from("a".repeat(40)),
         new: String::from("b".repeat(40)),
         ids: vec![format!("request-{seq}")],
@@ -195,10 +195,10 @@ fn config(
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }
@@ -224,7 +224,7 @@ fn empty_request(
         repository: repository_root.to_path_buf(),
         common_dir: repository_root.join(".git"),
         git_dir: repository_root.join(".git"),
-        reference: git_policy_cli::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: base.to_string(),
         changes: Vec::new(),
         message: format!("message of {id}\n"),
@@ -250,7 +250,7 @@ fn landed(
     request: &CommitRequest,
     what: &str,
 ) -> Submitted {
-    let answered: Result<Submitted, git_policy_cli::service_messages::ClientFailure> =
+    let answered: Result<Submitted, git_policy_cli::landing::service_messages::ClientFailure> =
         submit(config, request, &mut std::io::sink());
     return answered
         .unwrap_or_else(|failure| panic!("{what}: the service did not answer: {failure:?}"));

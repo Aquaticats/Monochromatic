@@ -6,24 +6,24 @@
 //!  and an answer naming a tree that is not this worktree's drawn one is refused.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ServiceMessage,
     encode_service,
 };
-use crate::shadow_drawn::drawn_root;
-use crate::test_support::{
+use crate::shadow::shadow_drawn::drawn_root;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::io::{
     BufRead,
     BufReader,
@@ -74,7 +74,7 @@ fn a_stand_in(
         .join(format!("ask{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::test_support::track_for_this_thread(
+    crate::testing::test_support::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")
@@ -96,7 +96,7 @@ fn a_stand_in(
         let welcome: String = format!(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
-                version: crate::service_protocol::PROTOCOL_VERSION,
+                version: crate::service::service_protocol::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );
@@ -127,12 +127,13 @@ fn a_stand_in(
 }
 
 /// The facts one invocation's shadow is made from.
-fn template_of(repo: &Path) -> crate::shadow_create::ShadowTemplate {
+fn template_of(repo: &Path) -> crate::shadow::shadow_create::ShadowTemplate {
     let context: GitContext = git_context();
     let layout = capture_invocation_layout(&context, repo, false).expect("layout");
     let capture: InvocationCapture =
         capture_invocation_base(&context, repo, layout).expect("capture");
-    return crate::shadow_create::ShadowTemplate::of(&context, &capture.layout).expect("template");
+    return crate::shadow::shadow_create::ShadowTemplate::of(&context, &capture.layout)
+        .expect("template");
 }
 
 /// A repository with one commit on `main`,
@@ -157,7 +158,7 @@ fn repository_with_a_scratch(root: &Path) -> (PathBuf, PathBuf) {
 fn a_drawn_tree_is_handed_over() {
     let root: PathBuf = fixture("shadow-ask-drawn");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow_create::ShadowTemplate = template_of(repo.as_path());
+    let template: crate::shadow::shadow_create::ShadowTemplate = template_of(repo.as_path());
     let drawn: PathBuf = drawn_root(&template).join("drawn-00000000000000000000000000000001");
     std::fs::create_dir_all(drawn.as_path()).expect("a drawn tree");
     let socket: PathBuf = a_stand_in("drawn", Behaviour::Hands(drawn.clone()));
@@ -175,7 +176,7 @@ fn a_drawn_tree_is_handed_over() {
 fn a_service_that_holds_none_leaves_the_commit_to_the_pool() {
     let root: PathBuf = fixture("shadow-ask-none");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow_create::ShadowTemplate = template_of(repo.as_path());
+    let template: crate::shadow::shadow_create::ShadowTemplate = template_of(repo.as_path());
     let socket: PathBuf = a_stand_in("none", Behaviour::HoldsNone);
     assert_eq!(
         ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
@@ -194,7 +195,7 @@ fn a_service_that_holds_none_leaves_the_commit_to_the_pool() {
 fn a_service_that_says_nothing_costs_the_deadline_and_no_more() {
     let root: PathBuf = fixture("shadow-ask-silent");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow_create::ShadowTemplate = template_of(repo.as_path());
+    let template: crate::shadow::shadow_create::ShadowTemplate = template_of(repo.as_path());
     let socket: PathBuf = a_stand_in("silent", Behaviour::SaysNothing);
     let began: Instant = Instant::now();
     assert_eq!(
@@ -220,7 +221,7 @@ fn a_service_that_says_nothing_costs_the_deadline_and_no_more() {
 fn a_socket_nobody_listens_on_or_one_that_closes_is_answered_without_a_tree() {
     let root: PathBuf = fixture("shadow-ask-gone");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow_create::ShadowTemplate = template_of(repo.as_path());
+    let template: crate::shadow::shadow_create::ShadowTemplate = template_of(repo.as_path());
     let missing: PathBuf = root.join("nothing-here.sock");
     assert_eq!(
         ask_for_a_drawn_shadow(&Bind::Path(missing), &template, scratch.as_path()),
@@ -245,7 +246,7 @@ fn a_socket_nobody_listens_on_or_one_that_closes_is_answered_without_a_tree() {
 fn an_answer_naming_another_tree_is_refused() {
     let root: PathBuf = fixture("shadow-ask-elsewhere");
     let (repo, scratch) = repository_with_a_scratch(root.as_path());
-    let template: crate::shadow_create::ShadowTemplate = template_of(repo.as_path());
+    let template: crate::shadow::shadow_create::ShadowTemplate = template_of(repo.as_path());
     let elsewhere: PathBuf = root.join("drawn-00000000000000000000000000000002");
     std::fs::create_dir_all(elsewhere.as_path()).expect("a tree of another place");
     let socket: PathBuf = a_stand_in("elsewhere", Behaviour::Hands(elsewhere));

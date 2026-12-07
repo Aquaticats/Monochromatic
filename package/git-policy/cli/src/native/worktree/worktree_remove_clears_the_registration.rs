@@ -19,7 +19,7 @@
 //! async function finish(held: Held, registration: Registration, request: RemoveRequest): Promise<RemoveOutcome>;
 //! ```
 
-// What:     `use crate::diagnostic_log::{debug, warn};` imports the two log sinks
+// What:     `use crate::foundation::diagnostic_log::{debug, warn};` imports the two log sinks
 //           this step writes to.
 // Why:      A registration that could not be cleared is reported to the person as a
 //           warning, and a destroy that finished is a debug line.
@@ -28,11 +28,11 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-// What:     `use crate::fs_beneath::{handle_path, identity_at, remove_at};` imports
+// What:     `use crate::subvolume::fs_beneath::{handle_path, identity_at, remove_at};` imports
 //           three calls on a directory this removal holds open.
 // Why:      The registration is compared, emptied and removed through the
 //           descriptor the removal already holds, never by a path that could name
@@ -42,12 +42,12 @@ use crate::diagnostic_log::{
 // ```ts
 // import { handlePath, identityAt, removeAt } from '../fs_beneath';
 // ```
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     handle_path,
     identity_at,
     remove_at,
 };
-// What:     `use crate::subvolume_remove_walk::{Boundary, empty_directory, verify_below};`
+// What:     `use crate::subvolume::subvolume_remove_walk::{Boundary, empty_directory, verify_below};`
 //           imports the proof that a directory holds no nested subvolume and the
 //           emptying that follows it. `Boundary` is the record of one such volume,
 //           which this step only names in the proof's answer.
@@ -58,11 +58,11 @@ use crate::fs_beneath::{
 // ```ts
 // import { emptyDirectory, verifyBelow } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     empty_directory,
     verify_below,
 };
-// What:     `use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
+// What:     `use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
 //           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this step empties, so they go first,
 //           and a pool that cannot go is the reason the registration stays.
@@ -71,8 +71,8 @@ use crate::subvolume_remove_walk::{
 // ```ts
 // import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
-use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
-// What:     `use crate::worktree_removal_holds_the_worktree::Held;` imports the
+use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
+// What:     `use crate::worktree::worktree_removal_holds_the_worktree::Held;` imports the
 //           directories and identities one removal holds open.
 // Why:      The registration is emptied through the descriptor that record holds.
 //
@@ -80,8 +80,8 @@ use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_wo
 // ```ts
 // import type { Held } from './worktree_removal_holds_the_worktree';
 // ```
-use crate::worktree_removal_holds_the_worktree::Held;
-// What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+// What:     `use crate::worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings
 //           a removal answers with.
 // Why:      This step answers `Removed`, or one of the two endings that carry the
 //           words for what still stands in the way.
@@ -90,8 +90,8 @@ use crate::worktree_removal_holds_the_worktree::Held;
 // ```ts
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
-use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_registry::Registration;` imports the record of
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+// What:     `use crate::worktree::worktree_remove_registry::Registration;` imports the record of
 //           which worktree registration this one is.
 // Why:      The step answers for that registration and for no other.
 //
@@ -99,8 +99,8 @@ use crate::worktree_remove_outcome::RemoveOutcome;
 // ```ts
 // import type { Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::Registration;
-// What:     `use crate::worktree_remove_reports::incomplete_report;` imports the words
+use crate::worktree::worktree_remove_registry::Registration;
+// What:     `use crate::worktree::worktree_remove_reports::incomplete_report;` imports the words
 //           for a removal whose subvolume is gone and whose registration is not.
 // Why:      That ending is the only one this step words itself, and the words are one
 //           subject of their own.
@@ -109,8 +109,8 @@ use crate::worktree_remove_registry::Registration;
 // ```ts
 // import { incompleteReport } from './worktree_remove_reports';
 // ```
-use crate::worktree_remove_reports::incomplete_report;
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
+use crate::worktree::worktree_remove_reports::incomplete_report;
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
 // Why:      The registration is reported against the plan the person named, and every
 //           line of this subject writes the same tag.
@@ -119,7 +119,7 @@ use crate::worktree_remove_reports::incomplete_report;
 // ```ts
 // import { TAG, type RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::{
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };

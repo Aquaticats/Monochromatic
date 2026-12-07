@@ -1,7 +1,7 @@
 //! Controls for conclusion cleanup against real files-backend and reftable repositories.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -314,7 +314,7 @@ fn reftable_pseudorefs_are_deleted_through_git() {
         transaction,
     };
     clean(&scene, RefFormat::Reftable).expect("cleanup");
-    let verify: std::process::Output = crate::test_support::git_output(
+    let verify: std::process::Output = crate::testing::test_support::git_output(
         repo.as_path(),
         &["rev-parse", "--verify", "--quiet", "CHERRY_PICK_HEAD"],
     );

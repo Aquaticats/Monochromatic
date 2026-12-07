@@ -21,22 +21,22 @@
 
 /// The build phase's stretches,
 /// which the creation marks as it goes.
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The `git init` a reftable shadow is made by.
-use crate::shadow_create_init::init_with_git;
+use crate::shadow::shadow_create_init::init_with_git;
 /// The private mode of the shadow's own directory and files.
-use crate::shadow_create_private_storage::{
+use crate::shadow::shadow_create_private_storage::{
     overwrite_private,
     set_private_directory_mode,
 };
 /// The facts the entries are made from.
-use crate::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The entry links.
-use crate::shadow_links::link_shadow_entries;
+use crate::shadow::shadow_links::link_shadow_entries;
 /// The in-process entries of an empty bare repository.
-use crate::shadow_skeleton::create_shadow_skeleton;
+use crate::shadow::shadow_skeleton::create_shadow_skeleton;
 /// Process context and the failure of a step.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -103,7 +103,7 @@ pub fn create_shadow_template(
     shadow: &Path,
     clock: &mut BuildPartClock,
 ) -> Result<(), GitFailure> {
-    if template.ref_format == crate::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         // The reftable backend's tables are Git's to create, so this one case still starts `git init`.
         init_with_git(context, template, shadow)?;
     } else {

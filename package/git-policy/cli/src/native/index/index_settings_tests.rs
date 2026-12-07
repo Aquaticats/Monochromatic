@@ -1,7 +1,7 @@
 //! Controls for the settings the in-process index update follows.
 
 use super::*;
-use crate::repo_read_config_text::ConfigEntry;
+use crate::repo_read::repo_read_config_text::ConfigEntry;
 
 /// One listed entry from a global file.
 fn entry(

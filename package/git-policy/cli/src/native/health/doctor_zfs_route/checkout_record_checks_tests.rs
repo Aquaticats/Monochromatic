@@ -27,14 +27,14 @@ use super::{
 };
 /// What one check answered,
 /// and the line its report prints.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckOutcome,
     CheckReport,
 };
 /// The names the design's layout fixes,
 /// which the healthy record names.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT,
     CHECKOUT_DATASET,
     CONTAINER_DATASET,

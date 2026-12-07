@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the selectable rules and their configuration spelling.
-use crate::config_schema::{
+use crate::config::config_schema::{
     MarkdownRule,
     markdown_rule_name,
 };

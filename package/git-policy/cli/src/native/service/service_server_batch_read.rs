@@ -19,9 +19,9 @@
 //! ```ts
 //! answerTheWithdrawals(jobs, landed, withdrawn); const batch = groupTheBatch(jobs, withdrawn);
 //! ```
-use crate::service_journal::DONE_RETAINED;
-use crate::service_protocol::ServiceMessage;
-use crate::service_server_queue_types_and_send::{
+use crate::service::service_journal::DONE_RETAINED;
+use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_server_queue_types_and_send::{
     GroupKey,
     Job,
     Queued,
@@ -133,7 +133,9 @@ pub(super) fn group_the_batch(
             Job::Commit(request, _dropped, _arrival) if withdrawn.contains(&request.id) => {
                 // The client took its request back, so nothing lands on the tree it named and its tree goes back
                 //  to the age rule with it (`service_scratch_trees_of_queued_requests.rs`).
-                crate::service_scratch_trees_of_queued_requests::release(request.id.as_str());
+                crate::service::service_scratch_trees_of_queued_requests::release(
+                    request.id.as_str(),
+                );
                 crate::service_log!(
                     "dropped the request {} that its client withdrew",
                     request.id

@@ -140,7 +140,7 @@
 //! const working = processWorkingInside(worktree, '/proc'); // undefined: nothing works there
 //! ```
 
-use crate::worktree_process_mount_namespace::stands_in_its_own_mount_namespace;
+use crate::worktree::worktree_process_mount_namespace::stands_in_its_own_mount_namespace;
 use std::path::Path;
 use std::time::Duration;
 
@@ -155,7 +155,7 @@ use std::time::Duration;
 /// ```ts
 /// export type { WorkingFolder, WorkingProcess } from './worktree_process_inside_answers';
 /// ```
-pub use crate::worktree_process_inside_answers::{
+pub use crate::worktree::worktree_process_inside_answers::{
     WorkingFolder,
     WorkingProcess,
 };
@@ -389,7 +389,7 @@ fn is_a_listed_program(name: &str) -> bool {
 /// nameOf('/proc/4242') // 'kscreenlocker_greet'
 /// ```
 fn name_of(entry: &Path) -> String {
-    let Ok(text) = crate::plain_file::read_plain_text_at(
+    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
         entry.join("comm").as_path(),
         PROCESS_NAME_FILE_LIMIT,
     ) else {

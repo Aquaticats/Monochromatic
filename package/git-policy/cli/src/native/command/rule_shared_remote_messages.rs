@@ -20,7 +20,7 @@
 //! //   === 'monochromatic-git-policy-cli: git remote set-url is rejected in this linked git worktree: ...'
 //! ```
 
-use crate::rule_shared_remote::SharedRemoteWrite;
+use crate::command::rule_shared_remote::SharedRemoteWrite;
 /// `Path` borrows the two directories the text names.
 use std::path::Path;
 

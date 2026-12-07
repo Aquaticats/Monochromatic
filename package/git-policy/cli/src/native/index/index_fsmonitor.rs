@@ -21,9 +21,9 @@
 //! const { token, dirty } = readFsmonitor(bytes); const out = writeFsmonitor(token, dirtyPositions);
 //! ```
 
-use crate::index_byte_search::first_index_of_byte;
-use crate::index_ewah::Ewah;
-use crate::index_stat::be32;
+use crate::index::index_byte_search::first_index_of_byte;
+use crate::index::index_ewah::Ewah;
+use crate::index::index_stat::be32;
 
 /// The extension version Git writes,
 /// which carries the token as text.

@@ -2,8 +2,8 @@
 //! the one accepted shape and every declined one.
 
 use super::*;
-use crate::command_test_support::os_arguments;
-use crate::test_support::{
+use crate::command::command_test_support::os_arguments;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

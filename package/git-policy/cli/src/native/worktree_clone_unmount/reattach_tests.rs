@@ -11,19 +11,19 @@
 //! expect(rollBackToSlot(request).kind).toBe('reattached');
 //! ```
 
-use crate::reattach::{
+use crate::worktree_clone_unmount::reattach::{
     ReattachRequest,
     ReattachResult,
     roll_back_to_slot,
 };
-use crate::slot_walk_calls::SlotWalk;
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staging_calls::{
+use crate::worktree_clone_unmount::slot_walk_calls::SlotWalk;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staging_calls::{
     StagingCall,
     StagingCallRefusal,
     StagingCalls,
 };
-use crate::staging_calls_control::RecordingCalls;
+use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
 use std::path::{
     Path,
     PathBuf,
@@ -102,7 +102,7 @@ fn fixture(
         ..RecordingCalls::default()
     };
     calls.mount_ids.borrow_mut().extend([40, 41, 41]);
-    *calls.facts.borrow_mut() = Some(crate::fs_mount_options::MountFacts {
+    *calls.facts.borrow_mut() = Some(crate::subvolume::fs_mount_options::MountFacts {
         mount_id: 41,
         parent_id: parent,
         root: PathBuf::from("/"),
@@ -287,7 +287,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     let parent: std::path::PathBuf = checkout.join(".claude/worktrees");
     std::fs::create_dir_all(slot.as_path()).expect("the slot is made");
     let cache_path: std::path::PathBuf = root.join("cache");
-    let name: String = crate::staging_folder_name::staging_folder_name(
+    let name: String = crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(
         crate::worktree_clone_mount_protocol::DatasetGuid::parse("71").expect("the GUID parses"),
     );
     let staging: std::path::PathBuf = cache_path.join(name.as_str());
@@ -295,32 +295,33 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     let cache: std::fs::File = std::fs::File::open(cache_path.as_path()).expect("the cache opens");
     let folder: std::fs::File =
         std::fs::File::open(staging.as_path()).expect("the staging folder opens");
-    let bind: std::fs::File = crate::staging_calls::LiveStagingCalls
+    let bind: std::fs::File = crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .bind_the_folder(&folder, &cache, std::ffi::OsStr::new(name.as_str()))
         .expect("the folder binds");
-    crate::staging_calls::LiveStagingCalls
+    crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .make_private(&bind)
         .expect("the bind is private");
     let clone: std::fs::File = mount_a_tmpfs_at(root.join("clone").as_path());
-    crate::staging_calls::LiveStagingCalls
+    crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .move_clone(&clone, &bind)
         .expect("the tmpfs moves onto the bind");
     drop(clone);
     drop(bind);
-    let slot_identity = crate::staged_folder_identity::StagedFolderIdentity::of(
-        &std::fs::File::open(slot.as_path()).expect("the empty slot opens"),
-    )
-    .expect("the slot identity reads");
+    let slot_identity =
+        crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity::of(
+            &std::fs::File::open(slot.as_path()).expect("the empty slot opens"),
+        )
+        .expect("the slot identity reads");
     let parent_file: std::fs::File =
         std::fs::File::open(parent.as_path()).expect("the slot parent opens");
-    let parent_mount: u64 = crate::staging_calls::LiveStagingCalls
+    let parent_mount: u64 = crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .mount_id(&parent_file)
         .expect("the slot parent's mount reads");
-    let staged: std::fs::File = crate::staging_calls::LiveStagingCalls
+    let staged: std::fs::File = crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .open_by_name(&cache, std::ffi::OsStr::new(name.as_str()))
         .expect("the staged clone opens");
     let mut holder: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sh").args([
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
         ]))
@@ -332,18 +333,19 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let busy =
-        crate::staged_unmount::unmount_the_staged_mount(&crate::staged_unmount::HeldUnmount {
+    let busy = crate::worktree_clone_unmount::staged_unmount::unmount_the_staged_mount(
+        &crate::worktree_clone_unmount::staged_unmount::HeldUnmount {
             cache: &cache,
             folder: &folder,
             name: name.as_str(),
             clone_source: "tmpfs",
-            calls: &crate::staging_calls::LiveStagingCalls,
-        });
+            calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
+        },
+    );
     assert!(
         matches!(
             busy,
-            crate::staged_unmount::HeldOutcome::Retained {
+            crate::worktree_clone_unmount::staged_unmount::HeldOutcome::Retained {
                 errno: libc::EBUSY,
                 ..
             }
@@ -351,18 +353,18 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         "the holder forces EBUSY: {busy:?}"
     );
     mount_a_tmpfs_at(slot.as_path());
-    let refused = roll_back_to_slot(&crate::reattach::ReattachRequest {
+    let refused = roll_back_to_slot(&crate::worktree_clone_unmount::reattach::ReattachRequest {
         checkout: checkout.as_path(),
         slot: "one",
         clone_source: "tmpfs",
-        clone_mount_id: crate::staging_calls::LiveStagingCalls
+        clone_mount_id: crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
             .mount_id(&staged)
             .expect("the staged clone's mount reads"),
         slot_identity: &slot_identity,
         slot_parent_mount_id: parent_mount,
         clone_at_staging: &staged,
-        calls: &crate::staging_calls::LiveStagingCalls,
-        walk: &crate::slot_walk_calls::LiveSlotWalk,
+        calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
+        walk: &crate::worktree_clone_unmount::slot_walk_calls::LiveSlotWalk,
     });
     assert!(
         matches!(refused, ReattachResult::Refused { ref step, .. } if step == "open-slot"),
@@ -409,10 +411,10 @@ fn in_a_mount_namespace(
     }
     // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, std::ffi::OsStr::new("1"))];
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: test,
         environment: environment.as_slice(),
-        running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+        running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -422,7 +424,7 @@ fn in_a_mount_namespace(
                 "private",
             ],
         }),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
     return false;
 }

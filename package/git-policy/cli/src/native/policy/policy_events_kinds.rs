@@ -19,17 +19,17 @@
 //! ```
 
 /// Import the engine-failure codes a failure event carries.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// Import the event form of a pathname,
 ///  which a finding may carry.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the policy identity and severity an event names.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
 /// Import the lifecycle point an event belongs to.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// The code of the warning for a `warn` severity on a policy whose protection `warn` removes.
 pub const WARN_UNSAFE_CODE: &str = "warn-unsafe";
 
@@ -100,7 +100,7 @@ pub struct FindingEvent {
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub commit_correction: Option<crate::event_hints::CommitCorrection>,
+    pub commit_correction: Option<crate::policy::event_hints::CommitCorrection>,
 }
 
 /// What:

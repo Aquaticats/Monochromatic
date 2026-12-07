@@ -8,36 +8,12 @@ use super::{
     Reach,
     hand_over_with,
 };
-use crate::fs_beneath::{
-    ObjectId,
-    identity_at,
-    identity_of,
-    open_directory_at,
-    open_root,
-    plain_components,
-};
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_protocol::{
-    ClientMessage,
-    PROTOCOL_VERSION,
-    RELEASE,
-    ServiceMessage,
-    encode_client,
-    encode_service,
-};
-use crate::service_route::Route;
-use crate::service_server::Bind;
-use crate::service_work::{
+use crate::landing::service_route::Route;
+use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::test_support::{
-    fixture,
-    git_context,
-    remove,
-};
-use crate::work_item::{
+use crate::landing::work_item::{
     DONE,
     FAILED,
     PENDING,
@@ -45,7 +21,31 @@ use crate::work_item::{
     WorkKind,
     state_directory,
 };
-use crate::worktree_trash::{
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_protocol::{
+    ClientMessage,
+    PROTOCOL_VERSION,
+    RELEASE,
+    ServiceMessage,
+    encode_client,
+    encode_service,
+};
+use crate::service::service_server::Bind;
+use crate::subvolume::fs_beneath::{
+    ObjectId,
+    identity_at,
+    identity_of,
+    open_directory_at,
+    open_root,
+    plain_components,
+};
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::testing::test_support::{
+    fixture,
+    git_context,
+    remove,
+};
+use crate::worktree::worktree_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
@@ -137,8 +137,8 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::service_messages::ClientFailure> {
+    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+) -> Result<(), crate::landing::service_messages::ClientFailure> {
     return Ok(());
 }
 
@@ -182,7 +182,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
     let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
             asked.borrow_mut().push(asked_host.service_binary.clone());
             return Ok(());
         };
@@ -225,8 +225,8 @@ fn record_of(
 /// with a start wait short enough that a service which never answers cannot hold the
 ///  control.
 fn reach<'a>(
-    router: crate::worktree_trash_hand_over::Router<'a>,
-    starter: crate::worktree_trash_hand_over::Starter<'a>,
+    router: crate::worktree::worktree_trash_hand_over::Router<'a>,
+    starter: crate::worktree::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,
@@ -328,7 +328,7 @@ fn a_trash_whose_record_the_service_gave_up_on_is_not_handed_over_again() {
     let (root, worktree, common, manifest) =
         worktree_with_planted_trash("hand-over-given-up", name.as_str(), 1);
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
-    crate::worktree_trash::record_the_trash(&pending)
+    crate::worktree::worktree_trash::record_the_trash(&pending)
         .expect("the record the add writes before it returns");
     let item: WorkItem = record_of(common.as_path(), &manifest);
     let waiting: PathBuf =
@@ -540,10 +540,12 @@ fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
         host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
-    let refusing = |_host: &crate::service_host_of_a_worktree::ServiceHost| {
-        return Err(crate::service_messages::ClientFailure::CouldNotStart(
-            String::from("the service did not come up"),
-        ));
+    let refusing = |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
+        return Err(
+            crate::landing::service_messages::ClientFailure::CouldNotStart(String::from(
+                "the service did not come up",
+            )),
+        );
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let mut notices: Vec<u8> = Vec::new();
@@ -646,8 +648,8 @@ fn the_handler_is_done_with_a_record_whose_worktree_was_removed() {
 /// A host of a service that nothing listens at,
 /// so a start it is asked for fails:
 /// a control's starter is a closure.
-fn unreachable_host() -> crate::service_host_of_a_worktree::ServiceHost {
-    return crate::service_host_of_a_worktree::ServiceHost {
+fn unreachable_host() -> crate::service::service_host_of_a_worktree::ServiceHost {
+    return crate::service::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
         state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),

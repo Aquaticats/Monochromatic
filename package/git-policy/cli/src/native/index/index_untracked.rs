@@ -21,8 +21,8 @@
 //! cache.invalidatePath(path); // clears `valid` and the listing of each affected directory
 //! ```
 
-use crate::index_byte_search::first_index_of_byte;
-use crate::index_stat::StatData;
+use crate::index::index_byte_search::first_index_of_byte;
+use crate::index::index_stat::StatData;
 
 /// The directory-flags bit that makes the cache list untracked directories as a whole (`DIR_SHOW_OTHER_DIRECTORIES`).
 pub const SHOW_OTHER_DIRECTORIES: u32 = 1 << 1;

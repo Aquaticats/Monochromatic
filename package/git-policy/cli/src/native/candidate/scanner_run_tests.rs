@@ -16,26 +16,26 @@
 
 /// Import the run under test and shared fixtures.
 use super::scan_version;
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_store::CandidateStore;
-use crate::candidate_version::{
+use crate::candidate::candidate_store::CandidateStore;
+use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };
-use crate::git_metadata::strip_git_line;
-use crate::scanner_adapter::{
+use crate::candidate::scanner_adapter::{
     CandidateScanner,
     RulesSource,
 };
-use crate::scanner_test_support::{
+use crate::candidate::scanner_test_support::{
     needle,
     rules_file,
     run_isolated,
 };
-use crate::test_support::{
+use crate::repo_read::git_metadata::strip_git_line;
+use crate::testing::test_support::{
     REAL_GIT,
     git,
     repository,

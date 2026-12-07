@@ -26,27 +26,27 @@
 //! ```
 
 /// How a commit can stop without landing.
-use crate::commit_transaction::TransactionStop;
-/// The wire spelling of an engine failure code.
-use crate::diagnostics::engine_failure_code_name;
+use crate::commit::commit_transaction::TransactionStop;
 /// The Git step that failed last,
 /// as the runner noted it.
-use crate::git_step_failure::FailedStep;
+use crate::commit::git_step_failure::FailedStep;
 /// Escaping of a name inside a JSON string.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
+/// The failure a command decided its own stop from,
+/// and the word the record names it by.
+use crate::landing::service_messages::{
+    ClientFailure,
+    failure_code,
+};
+/// The wire spelling of an engine failure code.
+use crate::policy::diagnostics::engine_failure_code_name;
 /// The events a refused or ended commit reports.
-use crate::policy_events::{
+use crate::policy::policy_events::{
     PolicyEvent,
     event_blocks,
 };
 /// The registry name of the policy that reported.
-use crate::policy_registry::policy_descriptor;
-/// The failure a command decided its own stop from,
-/// and the word the record names it by.
-use crate::service_messages::{
-    ClientFailure,
-    failure_code,
-};
+use crate::policy::policy_registry::policy_descriptor;
 
 /// A policy's error finding stopped the commit.
 pub const KIND_POLICY: &str = "policy";

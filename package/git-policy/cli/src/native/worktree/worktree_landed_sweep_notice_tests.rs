@@ -14,11 +14,11 @@
 //! ```
 
 use super::landed_sweep_lines;
-use crate::work_item::{
+use crate::landing::work_item::{
     WorkItem,
     WorkKind,
 };
-use crate::worktree_landed_removal::{
+use crate::worktree::worktree_landed_removal::{
     HandedOverWorktree,
     KeptWorktree,
     LandedSweep,
@@ -142,7 +142,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
                 repository: PathBuf::from("/a worktree"),
                 git_dir: PathBuf::from("/the repository/.git"),
                 branch_ref: String::from(
-                    crate::worktree_remove_hand_over::WORKTREE_REMOVAL_REFERENCE,
+                    crate::worktree::worktree_remove_hand_over::WORKTREE_REMOVAL_REFERENCE,
                 ),
                 oid: String::from("0".repeat(40)),
                 parent: String::from("/a worktree/with a space"),
@@ -163,7 +163,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     assert!(line.contains("the commit service"), "{line}");
     assert!(line.contains("The branch stays"), "{line}");
     let work: String =
-        crate::service_work::work_directory(std::path::Path::new("/the repository/.git"))
+        crate::landing::service_work::work_directory(std::path::Path::new("/the repository/.git"))
             .display()
             .to_string();
     assert!(

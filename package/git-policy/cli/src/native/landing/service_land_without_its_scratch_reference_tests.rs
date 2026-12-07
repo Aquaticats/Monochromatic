@@ -26,22 +26,22 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     scratch_ref,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_output,
     git_text,
     remove,
     while_test_lives,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     EXTRA_WAIT_FOR_THIS_THREAD,
     STEP_CEILING_FOR_THIS_THREAD,
 };
@@ -136,7 +136,7 @@ fn land_one_built(
 ) -> (Result<Vec<Outcome>, FailureCode>, Vec<String>) {
     let announced: Announced = Announced(RefCell::new(Vec::new()));
     let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             return match short_wait {
                 true => with_a_short_wait(|| {
                     return land_batch_announcing(
@@ -360,7 +360,7 @@ fn a_write_whose_wait_ended_before_the_write_did_leaves_the_commit_made() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref --no-deref refs/worktree/cli-git-service/\"*) while {alive}; do sleep 0.05; done;;\nesac\nexec '{real}' \"$@\"\n",
         alive = while_test_lives(world.root.as_path()),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -417,7 +417,7 @@ fn a_batch_whose_import_could_not_write_its_reference_lands_its_commits() {
         .expect("a folder that refuses writes");
     let announced: Announced = Announced(RefCell::new(Vec::new()));
     let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             return land_batch_announcing(
                 &world.context,
                 1,
@@ -529,7 +529,7 @@ fn a_held_commit_whose_reference_was_never_written_is_kept_on_its_kept_name() {
         git_output(world.repo.as_path(), &["cat-file", "-e", commit.as_str()]);
     let said: String = lines.join("");
     std::fs::remove_file(lock.as_path()).expect("the holder lets go");
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
     assert_eq!(
         kept, commit,
@@ -572,7 +572,7 @@ fn a_git_whose_second_import_is_ended_by_a_signal(world: &World) -> PathBuf {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" fast-import \"*)\n    if [ -e '{first}' ]; then cat > /dev/null; kill -KILL $$; fi\n    : > '{first}';;\nesac\nexec '{real}' \"$@\"\n",
         first = first_import_ran.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -659,7 +659,7 @@ fn a_marks_file_an_earlier_attempt_wrote_does_not_land_its_commits_on_a_new_base
     }));
     world.context.git.real_git = a_git_whose_second_import_is_ended_by_a_signal(&world);
     let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             return land_batch(&world.context, 1, std::slice::from_ref(&mine));
         });
     std::fs::set_permissions(references.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -722,7 +722,7 @@ fn a_git_that_imports_from_another_base(
         "#!/bin/sh\ncase \" $* \" in\n  *\" fast-import \"*) sed \"s|^from {old}$|from {older}|\" | '{real}' \"$@\"; exit $?;;\nesac\nexec '{real}' \"$@\"\n",
         old = old,
         older = older,
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -767,7 +767,7 @@ fn an_import_whose_commits_stand_on_another_base_is_not_landed() {
     world.context.git.real_git =
         a_git_that_imports_from_another_base(&world, base.as_str(), older.as_str());
     let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             return land_batch(&world.context, 1, std::slice::from_ref(&mine));
         });
     let named: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
@@ -798,7 +798,7 @@ fn a_batch_that_will_not_land_says_nothing_about_a_commit_it_did_not_make() {
     let program: PathBuf = world.root.join("git-that-refuses-reference-writes");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref \"*) printf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2; exit 1;;\nesac\nexec '{real}' \"$@\"\n",
-        real = crate::test_support::REAL_GIT
+        real = crate::testing::test_support::REAL_GIT
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))

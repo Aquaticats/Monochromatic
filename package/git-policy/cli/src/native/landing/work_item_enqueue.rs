@@ -16,12 +16,12 @@
 //! await enqueueAll(workDir, items); // 'added' | 'known' for each, in the order given
 //! ```
 
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::work_item_record::WorkItem;
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
@@ -161,7 +161,7 @@ pub(crate) fn enqueue_waiting_for_its_programs(
         work_dir,
         std::slice::from_ref(item),
         &|waiting: &WorkItem| {
-            return crate::push_record_waiting_for_its_programs::with_programs_from(
+            return crate::landing::push_record_waiting_for_its_programs::with_programs_from(
                 waiting.encode().as_str(),
                 named.as_str(),
             );

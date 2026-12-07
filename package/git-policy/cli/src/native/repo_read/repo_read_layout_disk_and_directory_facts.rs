@@ -17,7 +17,7 @@
 //! function deviceOf(path: string): bigint | undefined;
 //! ```
 
-use crate::private_storage::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -95,7 +95,7 @@ pub(crate) fn start_directory_after_every_option(global_prefix: &[OsString]) -> 
             continue;
         }
         // An option with a value in the next token keeps that token from being read as an option.
-        index += if crate::global_arguments::takes_value(option.as_encoded_bytes()) {
+        index += if crate::invocation::global_arguments::takes_value(option.as_encoded_bytes()) {
             2
         } else {
             1

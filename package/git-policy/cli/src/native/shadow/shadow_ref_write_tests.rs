@@ -2,17 +2,18 @@
 //! on both ref backends.
 
 use super::*;
-use crate::private_storage::take_file_syncs;
-#[cfg(unix)]
-use crate::recording_git::{
-    recorded_starts,
-    recording_context,
-};
-use crate::shadow_refs::{
+use crate::foundation::private_storage::take_file_syncs;
+use crate::shadow::shadow_refs::{
     SnapshotSources,
     list_real_refs,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+#[cfg(unix)]
+use crate::testing::recording_git::{
+    recorded_starts,
+    recording_context,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -21,8 +22,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::{
     OsStr,
     OsString,
@@ -121,7 +121,7 @@ fn packed_refs_skip_the_target_and_symbolic_refs() {
     assert_eq!(
         format_packed_refs(
             &refs,
-            &crate::ref_name::RefName::from_text("refs/heads/main")
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main")
         ),
         b"# pack-refs with: sorted \n2222222222222222222222222222222222222222 refs/tags/v1\n"
             .to_vec()
@@ -182,8 +182,10 @@ fn files_shadow_snapshots_refs_and_points_head_at_the_branch() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -230,8 +232,10 @@ fn a_files_snapshot_writes_every_ref_without_a_git_start() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -277,7 +281,7 @@ fn a_files_detached_head_is_written_where_git_reads_it() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         &SymbolicHead::Detached,
         &Base::Commit(head.clone()),
     )
@@ -315,8 +319,10 @@ fn a_files_target_that_is_a_symbolic_ref_is_written_at_the_end_of_its_chain() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/alias"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/alias")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/alias"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/alias",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -356,8 +362,10 @@ fn the_files_snapshot_is_not_synced() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head),
     )
     .expect("refs");
@@ -382,7 +390,7 @@ fn detached_shadow_head_is_the_base() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("HEAD"),
+        &crate::foundation::ref_name::RefName::from_text("HEAD"),
         &SymbolicHead::Detached,
         &Base::Commit(head.clone()),
     )
@@ -418,7 +426,7 @@ fn detached_without_a_base_fails() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("HEAD"),
+        &crate::foundation::ref_name::RefName::from_text("HEAD"),
         &SymbolicHead::Detached,
         &Base::Unborn,
     )
@@ -447,8 +455,10 @@ fn unborn_branch_has_no_target_ref() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Unborn,
     )
     .expect("refs");
@@ -501,8 +511,10 @@ fn reftable_shadow_snapshots_refs_in_one_transaction() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Reftable),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -528,9 +540,9 @@ const NON_TEXT_ALIAS: &[u8] = b"refs/heads/alias-\xfe";
 fn byte_named_refs(root: &Path) -> (PathBuf, String) {
     let repo: PathBuf = repository(root, "repo");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let tag: OsString = crate::path_bytes::os_from_path_bytes(NON_TEXT_TAG);
-    let branch: OsString = crate::path_bytes::os_from_path_bytes(NON_TEXT_BRANCH);
-    let alias: OsString = crate::path_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
+    let tag: OsString = crate::policy::path_bytes::os_from_path_bytes(NON_TEXT_TAG);
+    let branch: OsString = crate::policy::path_bytes::os_from_path_bytes(NON_TEXT_BRANCH);
+    let alias: OsString = crate::policy::path_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
     for name in [&tag, &branch] {
         git(
             repo.as_path(),
@@ -604,7 +616,7 @@ fn assert_byte_named_refs(
             .expect("a listed ref");
         assert_eq!(*oid, head.as_bytes(), "{:?}", String::from_utf8_lossy(name));
     }
-    let alias: OsString = crate::path_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
+    let alias: OsString = crate::policy::path_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
     let resolved = run_git_checked(
         &git_context(),
         &shadow_request(
@@ -638,8 +650,10 @@ fn the_files_snapshot_keeps_a_name_that_is_not_text() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -667,8 +681,10 @@ fn the_reftable_snapshot_keeps_a_name_that_is_not_text() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Reftable),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -741,8 +757,10 @@ fn a_snapshot_of_many_refs_starts_no_git_child() {
             repo.as_path(),
             shadow.as_path(),
             &sources_of(repo.as_path(), RefFormat::Files),
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
-            &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+                "refs/heads/main",
+            )),
             &Base::Commit(head.clone()),
         )
         .expect("refs");
@@ -794,8 +812,10 @@ fn a_ref_name_the_reader_declines_asks_git_for_the_whole_listing() {
         repo.as_path(),
         shadow.as_path(),
         &sources_of(repo.as_path(), RefFormat::Files),
-        &crate::ref_name::RefName::from_text("refs/heads/main"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -857,8 +877,10 @@ fn a_linked_worktree_keeps_its_own_namespaces_without_a_git_child() {
             RefFormat::Files,
             "sha1",
         ),
-        &crate::ref_name::RefName::from_text("refs/heads/side"),
-        &SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/side")),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/side"),
+        &SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/side",
+        )),
         &Base::Commit(head.clone()),
     )
     .expect("refs");
@@ -1284,7 +1306,8 @@ fn build_store(
             );
         }
         "name-that-is-not-text" => {
-            let name: OsString = crate::path_bytes::os_from_path_bytes(b"refs/heads/nonutf-\xff");
+            let name: OsString =
+                crate::policy::path_bytes::os_from_path_bytes(b"refs/heads/nonutf-\xff");
             git(
                 repo.as_path(),
                 &[
@@ -1675,7 +1698,7 @@ fn the_cost_of_both_arms_is_printed_over_a_store_of_the_repository_s_size() {
     std::fs::write(repo.join(".git").join("packed-refs"), packed.as_bytes())
         .expect("a packed store");
     let sources: SnapshotSources = sources_of(repo.as_path(), RefFormat::Files);
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let mut reader_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);
     let mut child_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);
     for _round in 0..COST_ROUNDS {

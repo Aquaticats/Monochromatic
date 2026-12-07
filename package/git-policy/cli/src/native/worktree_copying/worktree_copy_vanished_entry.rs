@@ -23,8 +23,8 @@
 //! const names = await namesOrAbsent(directory); // undefined when the directory went while the walk ran
 //! ```
 
-use crate::path_bytes::path_bytes_of;
-use crate::worktree_copy_error::{
+use crate::policy::path_bytes::path_bytes_of;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,

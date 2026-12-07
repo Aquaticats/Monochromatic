@@ -17,45 +17,45 @@
 //! const before = isRegistered(destination); const status = await runLadder(); await synchronize(destination, before);
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::diagnostic_log::warn;
+use crate::invocation::forwarding::ChildStarted;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::diagnostic_log::warn;
-use crate::forwarding::ChildStarted;
-use crate::worktree_add_binding::OwedCopy;
-use crate::worktree_copy::{
-    GitRunner,
-    GitStatus,
-    Invocation,
-    Settlement,
-};
-use crate::worktree_copy_after_lock::AfterLock;
-use crate::worktree_copy_after_refusal::settle_refused_destination;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_notices::nothing_but_a_reservation;
-use crate::worktree_copy_owed_copy::owed_selection_of;
-use crate::worktree_copy_registry::{
-    WorktreeCopyObservation,
-    destination_is_registered,
-};
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_creation,
-};
-use crate::worktree_copy_synchronize_after_git::synchronize_after;
-use crate::worktree_ladder::{
+use crate::worktree::worktree_add_binding::OwedCopy;
+use crate::worktree::worktree_ladder::{
     LadderResult,
     begin_ladder_holding,
 };
-use crate::worktree_subvolume::{
+use crate::worktree::worktree_subvolume::{
     CreatedSubvolume,
     Reservation,
     reserve_destination,
 };
 #[cfg(target_os = "linux")]
-use crate::worktree_trash::PendingTrash;
+use crate::worktree::worktree_trash::PendingTrash;
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
+    Invocation,
+    Settlement,
+};
+use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
+use crate::worktree_copying::worktree_copy_after_refusal::settle_refused_destination;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_notices::nothing_but_a_reservation;
+use crate::worktree_copying::worktree_copy_owed_copy::owed_selection_of;
+use crate::worktree_copying::worktree_copy_registry::{
+    WorktreeCopyObservation,
+    destination_is_registered,
+};
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage_claim::{
+    StageClaim,
+    claim_stage_for_creation,
+};
+use crate::worktree_copying::worktree_copy_synchronize_after_git::synchronize_after;
 use std::io::Write;
 use std::path::{
     Path,

@@ -49,7 +49,7 @@
 //! console.error(callerHoldsInItsWorkingDirectory({ slot, pid, command, sparedBy, unit }));
 //! ```
 
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
@@ -461,7 +461,7 @@ pub(crate) fn what_the_removal_has_changed(
             // Why:  a slot may hold a space, a quote, a `$` or a `;`, so printed bare it reaches a shell as several
             //       words or as shell syntax, and one that begins with a dash reaches the command as an option rather
             //       than as its slot.
-            // Gotcha: this folder may not take `crate::shell_quote` itself, because `rust/folder-uses-links` closes it
+            // Gotcha: this folder may not take `crate::worktree::shell_quote` itself, because `rust/folder-uses-links` closes it
             //       against the folder that holds the quoter, so the clause asks the delegation the crate keeps
             //       beside it, which decides no spelling of its own.
             //
@@ -470,7 +470,7 @@ pub(crate) fn what_the_removal_has_changed(
             // const cancelSlot = shellQuote(Path.from(slot));
             // ```
             let cancel_slot: String =
-                crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+                crate::lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
             format!(
                 "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
                 slot = quoted(slot),

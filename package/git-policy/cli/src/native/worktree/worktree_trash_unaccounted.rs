@@ -19,14 +19,10 @@
 //! nameUnaccountedTrash({ commonDir, worktree, notices, wake }); // name what nothing empties; record what can be proven
 //! ```
 
-use crate::held_push_release_wakes_the_service::WakeTheService;
-use crate::plain_file::read_plain_file;
-use crate::service_work::work_directory;
-use crate::the_names_and_the_manifest_of_the_trash::{
-    PendingTrash,
-    TRASH_PARENT,
-};
-use crate::work_item::{
+use crate::foundation::plain_file::read_plain_file;
+use crate::landing::held_push_release_wakes_the_service::WakeTheService;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     CLAIMED,
     FAILED,
     PENDING,
@@ -35,9 +31,13 @@ use crate::work_item::{
     WorkKind,
     state_directory,
 };
-use crate::worktree_trash_dispose::RECORD_LIMIT;
-use crate::worktree_trash_hand_over::Recorded;
-use crate::worktree_trash_manifest::is_trash_name;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+    PendingTrash,
+    TRASH_PARENT,
+};
+use crate::worktree::worktree_trash_dispose::RECORD_LIMIT;
+use crate::worktree::worktree_trash_hand_over::Recorded;
+use crate::worktree::worktree_trash_manifest::is_trash_name;
 use std::io::Write;
 use std::path::{
     Path,
@@ -103,7 +103,7 @@ pub fn name_unaccounted_trash(
             //       (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
             //       A record's name begins with its kind (`work_item_ids_and_names.rs`), so the name answers the question the
             //       bytes would.
-            if !crate::work_item_ids_and_names::names_a_trash_record(
+            if !crate::landing::work_item_ids_and_names::names_a_trash_record(
                 entry.file_name().to_string_lossy().as_ref(),
             ) {
                 continue;
@@ -152,7 +152,7 @@ pub fn name_unaccounted_trash(
 /// const isPastAClaimLease = (age) => age > CLAIM_LEASE_MS;
 /// ```
 fn is_past_a_claim_lease(age: std::time::Duration) -> bool {
-    return age > crate::service_work::CLAIM_LEASE;
+    return age > crate::landing::service_work::CLAIM_LEASE;
 }
 
 /// What:
@@ -231,7 +231,8 @@ fn settle_unrecorded_trash(
         if accounted.contains(&name) || !is_trash_name(name.as_str()) {
             continue;
         }
-        let Some(manifest) = crate::worktree_trash_own_manifest::read(worktree, name.as_str())
+        let Some(manifest) =
+            crate::worktree::worktree_trash_own_manifest::read(worktree, name.as_str())
         else {
             let _told = writeln!(
                 notices,
@@ -250,7 +251,9 @@ fn settle_unrecorded_trash(
             taken_over: 0,
             quiet: true,
         };
-        let said: String = match crate::worktree_trash_hand_over::record_the_trash(&pending) {
+        let said: String = match crate::worktree::worktree_trash_hand_over::record_the_trash(
+            &pending,
+        ) {
             Ok(Recorded::Written) => {
                 // A record nobody is told about waits for a wake that need never come, so the writing of one is what the
                 //  repository's service is told; a record that was already there tells it nothing new.

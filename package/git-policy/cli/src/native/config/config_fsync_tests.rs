@@ -5,13 +5,13 @@
 //! so a reading that drifts from Git's fails here.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
     repository,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };

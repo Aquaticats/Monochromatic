@@ -19,19 +19,19 @@
 //! const gone = worktreeIsGone(gitDir);
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::path_bytes_in_records::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records::{
     GITDIR_HEX_PREFIX,
     path_of_hex,
 };
-use crate::service_claim_watch::{
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::landing::service_claim_watch::{
     WATCH_DIRECTORY,
     named_repositories,
 };
-use crate::service_files_of_a_stopped_instance::note_path;
-use crate::service_instance::instance_of;
-use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::service::service_files_of_a_stopped_instance::note_path;
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal_folder_of_an_instance::journal_of;
 use std::path::{
     Path,
     PathBuf,
@@ -105,12 +105,12 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
     //  drive that is not mounted. The proof the retry plans use is what tells the two apart, and it reads no worktree of its
     //  own: a worktree that is still there is one whose Git directory moved, which the caller of the proof names where it knows it.
     return matches!(
-        crate::unreachable_git_dir_proven_gone::prove(
+        crate::landing::unreachable_git_dir_proven_gone::prove(
             git_dir,
             None,
-            &crate::unreachable_git_dir_proven_gone::the_mounts()
+            &crate::landing::unreachable_git_dir_proven_gone::the_mounts()
         ),
-        crate::unreachable_git_dir_proven_gone::Proof::Gone(_)
+        crate::landing::unreachable_git_dir_proven_gone::Proof::Gone(_)
     );
 }
 
@@ -170,7 +170,7 @@ fn from_journal(
         .join(instance);
     for record in journal_records(journal.as_path()) {
         // A journal record that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
-        let Ok(text) = crate::plain_file::read_plain_text(&record) else {
+        let Ok(text) = crate::foundation::plain_file::read_plain_text(&record) else {
             continue;
         };
         // A line of this release names the bytes of the directory, which is the only spelling that keeps a path that is not
@@ -221,7 +221,8 @@ pub fn worktree_of(
 ) -> UnitWorktree {
     // The note is this program's own record of whose units these are, so a note that is a named pipe names nobody and answers
     // at once instead of holding the command that asks.
-    if let Ok(text) = crate::plain_file::read_plain_text(&note_path(folders.runtime_dir, instance))
+    if let Ok(text) =
+        crate::foundation::plain_file::read_plain_text(&note_path(folders.runtime_dir, instance))
         && let Some(found) = named_for(instance, text.as_str())
     {
         return UnitWorktree::Known(found);

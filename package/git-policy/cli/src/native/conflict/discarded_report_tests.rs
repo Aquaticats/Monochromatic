@@ -4,8 +4,8 @@
 //! and that a folder which never answers does not hold the doctor.
 
 use super::*;
-use crate::discarded_prune::Limits;
-use crate::test_support::{
+use crate::conflict::discarded_prune::Limits;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -20,7 +20,7 @@ const NOW: i64 = 1_793_660_000_000;
 /// A directory name for a save made `age` before `NOW`,
 /// the way the wrapper names it.
 fn name_at(age: i64) -> String {
-    return crate::iso_time::format_iso_milliseconds(NOW - age)
+    return crate::foundation::iso_time::format_iso_milliseconds(NOW - age)
         .chars()
         .take(19)
         .map(|each| {
@@ -134,7 +134,7 @@ fn the_report_names_the_folder_and_what_it_holds() {
 ///  the person who asked what is there.
 #[test]
 fn saved_copies_under_both_folder_names_are_both_reported() {
-    use crate::wrapper_names_old_and_new::DATA_FOLDER;
+    use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
     let common: PathBuf = fixture("discarded-report-both");
     let current: PathBuf = common.join(SAVED_DIRECTORY);
     let earlier: PathBuf = common.join(DATA_FOLDER.earlier).join("discarded");

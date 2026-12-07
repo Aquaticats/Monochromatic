@@ -26,8 +26,8 @@ use super::{
     remote_guess_creates_branch,
     remote_guess_query_arguments,
 };
-use crate::command_branch_create::BranchCreationCommand;
-use crate::command_test_support::{
+use crate::command::command_branch_create::BranchCreationCommand;
+use crate::command::command_test_support::{
     byte_argument,
     fixture,
     git,

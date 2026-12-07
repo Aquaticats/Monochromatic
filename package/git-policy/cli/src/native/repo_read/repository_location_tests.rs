@@ -20,8 +20,8 @@ use super::{
     location_query_arguments,
     parse_location_output,
 };
-use crate::command_test_support::os_arguments;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::command::command_test_support::os_arguments;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{
@@ -172,7 +172,7 @@ fn the_query_puts_the_global_prefix_first_and_the_prefix_option_last() {
     // The empty prefix adds nothing: the identity query plus the prefix option.
     assert_eq!(
         location_query_arguments(&[]).len(),
-        crate::worktree_identity::IDENTITY_QUERY.len() + 1
+        crate::worktree::worktree_identity::IDENTITY_QUERY.len() + 1
     );
 }
 

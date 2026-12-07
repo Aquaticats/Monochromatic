@@ -36,10 +36,10 @@ pub(crate) fn index_bytes(repo: &Path) -> Vec<u8> {
 ///   A control that says the landing recorded the worktree's stat data compares the entry with this,
 /// and a comparison
 ///  of the full 64-bit fields would never be equal.
-pub(crate) fn stat_of_file(path: &Path) -> crate::index_stat::StatData {
+pub(crate) fn stat_of_file(path: &Path) -> crate::index::index_stat::StatData {
     use std::os::unix::fs::MetadataExt as _;
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("the file");
-    return crate::index_stat::StatData {
+    return crate::index::index_stat::StatData {
         ctime_sec: metadata.ctime() as u32,
         ctime_nsec: metadata.ctime_nsec() as u32,
         mtime_sec: metadata.mtime() as u32,
@@ -60,10 +60,10 @@ pub(crate) fn stat_of_file(path: &Path) -> crate::index_stat::StatData {
 pub(crate) fn entry_of(
     repo: &Path,
     path: &str,
-) -> crate::index_full::FullEntry {
+) -> crate::index::index_full::FullEntry {
     let bytes: Vec<u8> = index_bytes(repo);
-    let index: crate::index_full::FullIndex =
-        crate::index_full::parse_full_index(bytes.as_slice(), 20).expect("parsed index");
+    let index: crate::index::index_full::FullIndex =
+        crate::index::index_full::parse_full_index(bytes.as_slice(), 20).expect("parsed index");
     return index
         .entries
         .into_iter()

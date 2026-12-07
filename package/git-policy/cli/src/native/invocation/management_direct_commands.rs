@@ -13,85 +13,85 @@
 //! // planDirect(...): Action; runDirectCommand(...): number; refusal(...): Action
 //! ```
 
-/// Import the sibling modules the decision combines.
-use crate::action::{
-    Action,
-    failure,
-};
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// A direct command asks for the worktree files its scope selects.
-use crate::candidate_prediction::CandidateRequest;
-use crate::child_environment::{
-    child_environment_overlay,
-    environment_value,
-};
-use crate::config_error::ConfigError;
-use crate::config_file::LoadedConfig;
-/// A scope that cannot be projected is a `transaction-failed` engine failure.
-use crate::diagnostics::EngineFailureCode;
-/// The direct fix:
-///  converge corrections in memory,
-///  then install them.
-use crate::direct_fix::run_direct_fix;
-/// The tool-cache exemption entry the direct-check checks are built with.
-use crate::effective_target::ToolCacheDirectory;
-use crate::invocation_config::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+/// The variable that names the forbidden-strings rules file.
+use crate::candidate::scanner_selection::RULES_VARIABLE;
+use crate::config::config_error::ConfigError;
+use crate::config::config_file::LoadedConfig;
+use crate::config::invocation_config::{
     config_invalid_event,
     legacy_warning_events,
     load_identity_config,
 };
-use crate::management_arguments::{
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// Import the sibling modules the decision combines.
+use crate::invocation::action::{
+    Action,
+    failure,
+};
+use crate::invocation::child_environment::{
+    child_environment_overlay,
+    environment_value,
+};
+/// The tool-cache exemption entry the direct-check checks are built with.
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::management_arguments::{
     MANAGEMENT_USAGE,
     ManagementRefusal,
 };
 /// The refusal of a `--policy` selection that is off.
-use crate::management_selection::selection_error;
+use crate::invocation::management_selection::selection_error;
+/// Startup recovery as a command step.
+use crate::invocation::startup_gate::{
+    Gate,
+    recover_for_command,
+};
+use crate::invocation::wrapper_controls::Controls;
+/// A scope that cannot be projected is a `transaction-failed` engine failure.
+use crate::policy::diagnostics::EngineFailureCode;
+/// The direct fix:
+///  converge corrections in memory,
+///  then install them.
+use crate::policy::direct_fix::run_direct_fix;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy_checks::{
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
 /// What the direct command offers its content policies.
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
 /// The events of a direct command and their rendering.
-use crate::policy_events::{
+use crate::policy::policy_events::{
     PolicyEvent,
     render_policy_events,
 };
-use crate::policy_pass::{
+use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::policy_registry::PolicyId;
-use crate::policy_trigger::Trigger;
-use crate::repository_facts::{
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_trigger::Trigger;
+use crate::policy::unported::{
+    unported_from_unavailable,
+    unported_notice,
+};
+use crate::repo_read::repository_facts::{
     GitFacts,
     RepositoryFacts,
     git_facts,
 };
-use crate::repository_link_answer::EXIT_GIT_FATAL;
-use crate::repository_location::RepositoryLocation;
-/// The variable that names the forbidden-strings rules file.
-use crate::scanner_selection::RULES_VARIABLE;
-/// Startup recovery as a command step.
-use crate::startup_gate::{
-    Gate,
-    recover_for_command,
-};
-use crate::unported::{
-    unported_from_unavailable,
-    unported_notice,
-};
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 /// The worktree's top level,
 ///  where a fix installs corrected files.
-use crate::worktree_identity::worktree_root;
-use crate::wrapper_controls::Controls;
+use crate::worktree::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -250,7 +250,7 @@ fn run_direct_command(
                 first_sequence,
                 &[PolicyEvent::EngineFailure {
                     code: EngineFailureCode::TransactionFailed,
-                    hint: crate::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message: error.message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(trigger),
@@ -316,7 +316,7 @@ pub(crate) fn plan_direct(
     environment: &[(OsString, OsString)],
     git_global_arguments: &[OsString],
     real_git: PathBuf,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     let overlay: Vec<(OsString, OsString)> =
         child_environment_overlay(environment, real_git.as_path());

@@ -20,32 +20,32 @@
 //! ```
 
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
-use crate::package_repair_cargo_build_state_plan::{
+use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,
     StateFacts,
     plan_build_state,
 };
 /// Import the clean's arguments and the command a person runs instead.
-use crate::package_repair_cargo_clean_arguments::{
+use crate::repair::package_repair_cargo_clean_arguments::{
     clean_arguments,
     manual_command,
 };
 /// Import the reading of `Cargo.lock` and the restore of its checked-out bytes.
-use crate::package_repair_cargo_lock::{
+use crate::repair::package_repair_cargo_lock::{
     read_lock,
     restore_lock,
 };
 /// Import a Cargo workspace and the reading of one.
-use crate::package_repair_cargo_workspaces::{
+use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
     Workspace,
     read_workspace_awaiting,
 };
 /// Import the command one tool run is given,
 /// its bounds and how it ended.
-use crate::package_repair_command::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolEnd,
     ToolLimits,
@@ -54,20 +54,20 @@ use crate::package_repair_command::{
 };
 /// Import what the commit service is asked to fill,
 /// and the entry one workspace hands it.
-use crate::package_repair_prewarm::PrewarmEntry;
+use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import the add's own move of the worktree's copied build state.
-use crate::package_repair_prewarm_job::stage_the_worktrees_own_state;
+use crate::repair::package_repair_prewarm_job::stage_the_worktrees_own_state;
 /// Import what a repair reports and the words of a ceiling it reached.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import the check that a directory a repair deletes from is inside the worktree it serves.
-use crate::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
+use crate::repair::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
 /// Import the borrowed and owned filesystem paths a repair names.
 use std::path::{
     Path,
@@ -241,7 +241,7 @@ pub(super) async fn repair_workspace_awaiting(
         BuildStatePlan::MovedAside {
             to,
         } => {
-            let staged: Result<crate::package_repair_prewarm_job::Staged, String> =
+            let staged: Result<crate::repair::package_repair_prewarm_job::Staged, String> =
                 match staging_root.as_ref() {
                     Some(root) => stage_the_worktrees_own_state(to.as_path(), Some(root.as_path())),
                     None => Err(String::from(
@@ -249,7 +249,7 @@ pub(super) async fn repair_workspace_awaiting(
                     )),
                 };
             match staged {
-                Ok(crate::package_repair_prewarm_job::Staged::Staged(staged_in)) => {
+                Ok(crate::repair::package_repair_prewarm_job::Staged::Staged(staged_in)) => {
                     return Done::HandedOver(PrewarmEntry {
                         root: workspace.root.clone(),
                         from: None,
@@ -258,7 +258,9 @@ pub(super) async fn repair_workspace_awaiting(
                         staged_in: Some(staged_in),
                     });
                 }
-                Ok(crate::package_repair_prewarm_job::Staged::Nothing) => return Done::Skipped,
+                Ok(crate::repair::package_repair_prewarm_job::Staged::Nothing) => {
+                    return Done::Skipped;
+                }
                 // The state could not be moved aside, and a build would reuse it where it stands, so this add cleans it here
                 //  as every release before this one did. The wait is then the repair tool's own window, which this path keeps
                 //  for the case a rename cannot happen at all, and the finding names the clean to run if it fails.
@@ -289,8 +291,8 @@ pub(super) async fn repair_workspace_awaiting(
         ),
         ToolEnd::CeilingReached(ceiling) => workspace_failed(
             manual.as_str(),
-            crate::package_repair_report::ceiling_reason(
-                crate::package_repair_report::Tool::Cargo,
+            crate::repair::package_repair_report::ceiling_reason(
+                crate::repair::package_repair_report::Tool::Cargo,
                 ceiling,
             ),
         ),

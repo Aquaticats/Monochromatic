@@ -7,13 +7,13 @@
 //!  separators and non-built-in routes.
 
 use super::*;
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git,
     git_status,
     remove,
     repository_with_tracked_file,
 };
-use crate::forwarded_command::{
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };

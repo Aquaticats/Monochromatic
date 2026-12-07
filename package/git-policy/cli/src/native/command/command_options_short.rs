@@ -22,7 +22,7 @@
 /// import { Occurrence, OptionError, OptionErrorKind, OptionSpec, OptionValue, ParseMode, ParsedOptions } from './command_options_types.ts';
 /// import { takeValue } from './command_options_value.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Occurrence,
     OptionError,
     OptionErrorKind,
@@ -31,7 +31,7 @@ use crate::command_options_types::{
     ParseMode,
     ParsedOptions,
 };
-use crate::command_options_value::{
+use crate::command::command_options_value::{
     Spelling,
     take_value,
 };

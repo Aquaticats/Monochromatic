@@ -17,13 +17,13 @@ use super::{
     line_of,
     log_path,
 };
-use crate::kept_reference_limits::{
+use crate::kept_references::kept_reference_limits::{
     KEPT_REFERENCE_FLOOR,
     KEPT_REFERENCE_MAX_AGE,
     KEPT_REFERENCE_MAX_BYTES,
     KeptReferenceLimits,
 };
-use crate::kept_reference_pass::{
+use crate::kept_references::kept_reference_pass::{
     Pruned,
     WhyPruned,
 };

@@ -1,17 +1,17 @@
 //! Manifest and mode checks on real filesystem trees.
 
 use super::*;
-use crate::fs_kind::FilesystemKind;
-use crate::fs_mount_options::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::fs_mount_options::{
     MountFacts,
     mount_holding,
     parse_mount_table,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// A manifest entry shorthand for expected values.
 fn entry(

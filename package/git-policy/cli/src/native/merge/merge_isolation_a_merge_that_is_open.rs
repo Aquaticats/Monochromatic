@@ -142,7 +142,9 @@ pub(crate) fn a_merge_is_open_in(git_dir: &Path) -> bool {
 /// function theHeadsOfTheOpenMerge(gitDir): string[] { return lines(readPlainText(join(gitDir, 'MERGE_HEAD'))).map((l) => l.trim()).filter(Boolean); }
 /// ```
 pub(crate) fn the_heads_of_the_open_merge(git_dir: &Path) -> Vec<String> {
-    let Ok(text) = crate::plain_file::read_plain_text(git_dir.join(MERGE_HEAD).as_path()) else {
+    let Ok(text) =
+        crate::foundation::plain_file::read_plain_text(git_dir.join(MERGE_HEAD).as_path())
+    else {
         return Vec::new();
     };
     let mut heads: Vec<String> = Vec::new();

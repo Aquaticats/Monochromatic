@@ -28,25 +28,25 @@
 //! const ownRecord = (): ClaimRecord => ({ kind: 'owned', pid: process.pid, birth: birthOf(process.pid), namespace: currentNamespace() });
 //! ```
 
+/// The record a claim file holds,
+///  whose owner is what this file judges.
+use crate::lock::single_owner_claim_record::ClaimRecord;
 /// The namespace an owner record names,
 ///  and the standing of an owner of another one.
-use crate::pid_namespace::{
+use crate::process::pid_namespace::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
 };
 /// The birth identity that proves a number still names the process it named,
 ///  read for this process and for an owner.
-use crate::process_identity::{
+use crate::process::process_identity::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
 };
-/// The record a claim file holds,
-///  whose owner is what this file judges.
-use crate::single_owner_claim_record::ClaimRecord;
 /// The refusal a claim that cannot be judged fails with.
-use crate::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_error::MigrateError;
 /// The path of the claim file a refusal names.
 use std::path::Path;
 

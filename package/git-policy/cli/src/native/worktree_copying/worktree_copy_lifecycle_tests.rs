@@ -8,9 +8,14 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 #[cfg(target_os = "linux")]
-use crate::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::test_support::dead_copy_owner;
-use crate::test_support::{
+use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+/// The one way a control runs its body in a child of its own,
+/// with an environment of the fixture's naming.
+#[cfg(target_os = "linux")]
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::dead_copy_owner;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -18,35 +23,30 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-/// The one way a control runs its body in a child of its own,
-/// with an environment of the fixture's naming.
+/// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::worktree::worktree_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
-use crate::worktree_copy_after_lock::AfterLock;
+use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
 /// The entry point of the lifecycle and the creating command it hands its work to,
 /// each written in the file that holds it.
-use crate::worktree_copy_creation_settlement::settle_creation;
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_creation_settlement::settle_creation;
+use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     journal_root,
     read_pending_journals,
 };
-use crate::worktree_copy_notices::UNKNOWN_DESTINATION_NOTICE;
+use crate::worktree_copying::worktree_copy_notices::UNKNOWN_DESTINATION_NOTICE;
 /// The records the lifecycle reads about a command's source.
-use crate::worktree_copy_registry::{
+use crate::worktree_copying::worktree_copy_registry::{
     WorktreeCopyObservation,
     observe_copy_source,
 };
 /// The hand-over of a snapshot's trash and the package repairs that follow the copy.
 #[cfg(target_os = "linux")]
-use crate::worktree_copy_settles_one_invocation::finish_trash_and_repair;
+use crate::worktree_copying::worktree_copy_settles_one_invocation::finish_trash_and_repair;
 /// The words of the lifecycle's own failures.
-use crate::worktree_copy_settles_one_invocation::run_with_worktree_copy;
-/// The trash a snapshot leaves in a new worktree.
-#[cfg(target_os = "linux")]
-use crate::worktree_trash::PendingTrash;
+use crate::worktree_copying::worktree_copy_settles_one_invocation::run_with_worktree_copy;
 use std::process::Output;
 
 /// A function-like value with the right shape is a Git runner in these controls:
@@ -219,7 +219,7 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(source_canonical.as_path(), args.as_slice())),
@@ -273,7 +273,7 @@ fn opted_out_invocation_skips_synchronization() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -317,7 +317,7 @@ fn main_worktree_command_that_creates_nothing_is_not_settled() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -362,7 +362,7 @@ fn non_worktree_command_runs_without_settlement() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -391,10 +391,10 @@ fn journal_for(
     main: &Path,
     common: &Path,
     destination: &Path,
-    owner: &crate::worktree_copy_owner::CopyOwner,
-) -> crate::worktree_copy_journal_encoding_and_validation::PendingJournal {
-    use crate::worktree_copy_selection::CopySelection;
-    use crate::worktree_copy_stage::{
+    owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
+) -> crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal {
+    use crate::worktree_copying::worktree_copy_selection::CopySelection;
+    use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
         stage_ignored_snapshot,
     };
@@ -427,7 +427,7 @@ fn creation_from(
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::package_repair::RepairSwitch::default(),
+        repair: crate::repair::package_repair::RepairSwitch::default(),
         quiet: false,
     };
 }
@@ -486,8 +486,8 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
         named.as_slice(),
         &["DBUS_SESSION_BUS_ADDRESS"],
         || {
-            use crate::fs_beneath::ObjectId;
-            use crate::worktree_trash::TrashManifest;
+            use crate::subvolume::fs_beneath::ObjectId;
+            use crate::worktree::worktree_trash::TrashManifest;
             let root: PathBuf = fixture("lifecycle-trash-hand-over");
             let (main, common) = source(root.as_path());
             let pending: PendingTrash = PendingTrash {
@@ -519,9 +519,9 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
                 Vec::<u8>::new(),
                 "a quiet add says nothing, and a hand-over that fails is a warning of its own"
             );
-            let record: PathBuf = crate::work_item::state_directory(
-                crate::service_work::work_directory(common.as_path()).as_path(),
-                crate::work_item::PENDING,
+            let record: PathBuf = crate::landing::work_item::state_directory(
+                crate::landing::service_work::work_directory(common.as_path()).as_path(),
+                crate::landing::work_item::PENDING,
             )
             .join(format!("trash-{}", pending.manifest.name));
             assert!(
@@ -561,7 +561,7 @@ fn recorded_names(common: &Path) -> Vec<String> {
         })
         .filter(|name| {
             return !name
-                .ends_with(crate::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX);
+                .ends_with(crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX);
         })
         .collect();
     names.sort();
@@ -616,7 +616,7 @@ fn an_add_aimed_at_a_registered_worktree_does_not_mark_it_as_being_filled() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::package_repair::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -703,7 +703,7 @@ fn two_adds_at_one_destination_copy_once_into_the_reserved_directory() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -773,7 +773,7 @@ fn a_worktree_whose_copy_has_not_finished_is_a_source_that_is_being_filled() {
             );
             // Real Git has registered the worktree and the copy has not staged a byte yet: the record is the proof.
             judged = Some(
-                crate::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+                crate::worktree_copying::worktree_copy_source_still_being_filled::source_is_still_being_filled(
                     common.as_path(),
                     topic.as_path(),
                 )
@@ -793,7 +793,7 @@ fn a_worktree_whose_copy_has_not_finished_is_a_source_that_is_being_filled() {
     );
     // Once the copy has finished, nothing names the worktree any more.
     let after_the_copy: bool =
-        crate::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+        crate::worktree_copying::worktree_copy_source_still_being_filled::source_is_still_being_filled(
             common.as_path(),
             topic.as_path(),
         )
@@ -818,7 +818,7 @@ fn a_failure_before_the_copy_keeps_the_record_of_the_worktree_that_was_never_fil
         .expect("canonical root")
         .join("topic");
     // The registration lookup works, and the Git question that follows it fails: the copy stops before it stages anything.
-    let mut broken: crate::transaction_git::GitContext = git_context();
+    let mut broken: crate::transaction::transaction_git::GitContext = git_context();
     broken.real_git = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("no-git-here");
@@ -900,7 +900,7 @@ fn one_of_two_adds_at_one_destination_fills_it_and_the_other_writes_nothing() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1117,7 +1117,7 @@ fn a_skipped_unfinished_source_keeps_the_record_of_the_worktree_it_did_not_fill(
         main.as_path(),
         common.as_path(),
         filling.as_path(),
-        &crate::worktree_copy_owner::current_copy_owner().expect("owner"),
+        &crate::worktree_copying::worktree_copy_owner::current_copy_owner().expect("owner"),
     );
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
@@ -1138,7 +1138,7 @@ fn a_skipped_unfinished_source_keeps_the_record_of_the_worktree_it_did_not_fill(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1265,7 +1265,7 @@ fn a_destination_that_stood_before_the_add_and_was_made_again_is_left_alone() {
 #[cfg(unix)]
 #[test]
 fn a_refused_add_leaves_no_record_for_the_worktree_another_command_completed() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_refused_add_leaves_no_record_for_the_worktree_another_command_completed",
         || {
@@ -1331,7 +1331,7 @@ fn a_refused_add_leaves_no_record_for_the_worktree_another_command_completed() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::package_repair::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -1420,7 +1420,7 @@ fn an_unreadable_destination_keeps_the_record_of_the_worktree_that_was_not_fille
 #[cfg(unix)]
 #[test]
 fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache",
         || {
@@ -1436,7 +1436,8 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &creation_from(main.as_path(), common.as_path(), Some(topic.as_path())),
                 &mut |_step: &GitStep<'_>| {
                     // Read in the middle of the settlement: the journal is written and the copy is not installed yet.
-                    faithful_in_the_settlement.push(crate::private_storage::syncing_is_faithful());
+                    faithful_in_the_settlement
+                        .push(crate::foundation::private_storage::syncing_is_faithful());
                     return Ok(run_real(
                         main.as_path(),
                         add_arguments("topic", topic.as_path()).as_slice(),
@@ -1445,8 +1446,9 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &mut stderr,
             )
             .expect("settled");
-            let synced_directories: Vec<PathBuf> = crate::private_storage::take_directory_syncs();
-            let synced_files: Vec<PathBuf> = crate::private_storage::take_file_syncs();
+            let synced_directories: Vec<PathBuf> =
+                crate::foundation::private_storage::take_directory_syncs();
+            let synced_files: Vec<PathBuf> = crate::foundation::private_storage::take_file_syncs();
             assert_eq!(
                 exit_code(&settlement),
                 0,
@@ -1501,7 +1503,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 ///  and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
-    crate::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::private_storage::skip_the_durability_syncs_here();
 }
 
 /// The arguments of a quiet `git worktree add -b <name> <destination>`.
@@ -1524,7 +1526,7 @@ fn add_arguments(
 #[cfg(unix)]
 #[test]
 fn a_creating_command_records_its_destination_before_real_git_runs() {
-    use crate::worktree_add_binding::{
+    use crate::worktree::worktree_add_binding::{
         Recorded,
         decode_record,
     };
@@ -2015,15 +2017,19 @@ fn add_without_checkout(
 /// a line written to the process's standard error beside it is one that caller never sees.
 #[test]
 fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
-    let Some(root) = crate::fs_btrfs_test_support::btrfs_fixture("lifecycle-main-note") else {
+    let Some(root) = crate::subvolume::fs_btrfs_test_support::btrfs_fixture("lifecycle-main-note")
+    else {
         return;
     };
-    let main: PathBuf = crate::worktree_ladder_test_support::subvolume_repository(root.as_path());
+    let main: PathBuf =
+        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
     let topic: PathBuf = root.join("topic");
     let mut invocation: Invocation =
         creation_from(main.as_path(), common.as_path(), Some(topic.as_path()));
-    invocation.add_plan = Some(crate::worktree_ladder_test_support::plan_to(topic.clone()));
+    invocation.add_plan = Some(crate::worktree::worktree_ladder_test_support::plan_to(
+        topic.clone(),
+    ));
     let mut stderr: Vec<u8> = Vec::new();
     let settlement: Settlement = run_with_worktree_copy(
         &invocation,
@@ -2039,7 +2045,7 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
     assert_eq!(exit_code(&settlement), 0, "{:?}", settlement.copy_failure);
     let said: String = String::from_utf8(stderr).expect("utf8");
     assert!(
-        said.contains(crate::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        said.contains(crate::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "the note reaches the stream the caller handed in: {said:?}"
     );
     remove(root.as_path());
@@ -2050,16 +2056,20 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
 /// and the record of the add is settled because it is whole.
 #[test]
 fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy() {
-    let Some(root) = crate::fs_btrfs_test_support::btrfs_fixture("lifecycle-snapshot-carried")
+    let Some(root) =
+        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("lifecycle-snapshot-carried")
     else {
         return;
     };
-    let main: PathBuf = crate::worktree_ladder_test_support::subvolume_repository(root.as_path());
+    let main: PathBuf =
+        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
     let topic: PathBuf = root.join("topic");
     let mut invocation: Invocation =
         creation_from(main.as_path(), common.as_path(), Some(topic.as_path()));
-    invocation.add_plan = Some(crate::worktree_ladder_test_support::plan_to(topic.clone()));
+    invocation.add_plan = Some(crate::worktree::worktree_ladder_test_support::plan_to(
+        topic.clone(),
+    ));
     let mut stderr: Vec<u8> = Vec::new();
     let settlement: Settlement = run_with_worktree_copy(
         &invocation,
@@ -2151,7 +2161,7 @@ impl LiveProcess {
         let mut command: std::process::Command = std::process::Command::new("sleep");
         command.arg(seconds);
         let child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("the owner starts");
+            crate::testing::test_support::spawn_owned(&mut command).expect("the owner starts");
         return LiveProcess(child);
     }
 }
@@ -2165,14 +2175,14 @@ impl Drop for LiveProcess {
 
 /// The owner a live process names,
 /// as a journal of the copy that process is making would.
-fn owner_named_by(child: &LiveProcess) -> crate::worktree_copy_owner::CopyOwner {
+fn owner_named_by(child: &LiveProcess) -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
     let pid: i64 = i64::from(child.0.id());
-    return crate::worktree_copy_owner::CopyOwner {
+    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
-        birth_identity: crate::process_identity::process_birth_identity(pid)
+        birth_identity: crate::process::process_identity::process_birth_identity(pid)
             .expect("identity")
             .expect("running"),
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
     };
 }
 
@@ -2209,7 +2219,8 @@ fn a_creation_leaves_a_live_journal_alone_and_does_not_wait() {
         ],
     );
     let copy_in_progress: LiveProcess = LiveProcess::sleeping("86400");
-    let owner: crate::worktree_copy_owner::CopyOwner = owner_named_by(&copy_in_progress);
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        owner_named_by(&copy_in_progress);
     let live = journal_for(main.as_path(), common.as_path(), older.as_path(), &owner);
     let topic: PathBuf = root.join("topic");
     let mut stderr: Vec<u8> = Vec::new();
@@ -2279,7 +2290,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
         main.as_path(),
         common.as_path(),
         older_canonical.as_path(),
-        &crate::worktree_copy_owner::current_copy_owner().expect("owner"),
+        &crate::worktree_copying::worktree_copy_owner::current_copy_owner().expect("owner"),
     );
     let topic: PathBuf = root.join("topic");
     let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
@@ -2298,7 +2309,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -2339,7 +2350,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             // ```ts
             // operandAfterTheEndOfOptions(topic)
             // ```
-            crate::shell_quote::operand_after_the_end_of_options(
+            crate::worktree::shell_quote::operand_after_the_end_of_options(
                 topic.as_os_str().as_encoded_bytes()
             )
         )
@@ -2383,7 +2394,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
 #[cfg(unix)]
 #[test]
 fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_in_the_worktree_recovers_its_dead_journal_first",
         || {
@@ -2430,7 +2441,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::package_repair::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let mut stderr: Vec<u8> = Vec::new();
@@ -2494,7 +2505,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
 #[cfg(unix)]
 #[test]
 fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it",
         || {
@@ -2577,7 +2588,7 @@ fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
 #[cfg(unix)]
 #[test]
 fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it",
         || {
@@ -2653,7 +2664,7 @@ fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes
                     short_circuit: false,
                     context: git_context(),
                     add_plan: None,
-                    repair: crate::package_repair::RepairSwitch::default(),
+                    repair: crate::repair::package_repair::RepairSwitch::default(),
                     quiet: false,
                 },
                 &mut |_step: &GitStep<'_>| {
@@ -2933,7 +2944,7 @@ fn add_from_main(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(main, args.as_slice())),
@@ -2964,7 +2975,10 @@ fn assert_nothing_left(
                 .to_string_lossy()
                 .into_owned();
         })
-        .filter(|name| return name.starts_with(crate::worktree_copy_selection::STAGE_PREFIX))
+        .filter(|name| {
+            return name
+                .starts_with(crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX);
+        })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
 }
@@ -3320,7 +3334,7 @@ fn a_worktree_add_between_paths_that_are_not_text_copies_the_ignored_state() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::package_repair::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -3399,8 +3413,9 @@ fn an_add_the_ladder_does_not_serve_writes_its_record() {
         &mut run,
         &mut stderr,
     );
-    let record: String = std::fs::read_to_string(common.join(crate::add_timing::ADD_TIMING_FILE))
-        .expect("the add's own record");
+    let record: String =
+        std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
+            .expect("the add's own record");
     assert!(
         record.contains("\"route\":\"plain\""),
         "the record says the add ran as plain Git: {record}"

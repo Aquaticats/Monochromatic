@@ -22,7 +22,7 @@
 //! ```
 
 use super::support::Fixture;
-use git_policy_cli::fs_clone_exchange::clone_file;
+use git_policy_cli::subvolume::fs_clone_exchange::clone_file;
 use std::path::PathBuf;
 
 /// What:

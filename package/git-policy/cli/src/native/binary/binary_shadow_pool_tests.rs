@@ -34,7 +34,7 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::wrapper_names_old_and_new::{
+use git_policy_cli::foundation::wrapper_names_old_and_new::{
     SHADOW_DRAWN_FOLDER,
     SHADOW_POOL_FOLDER,
 };

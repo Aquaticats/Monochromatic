@@ -14,7 +14,7 @@
 //! ```
 
 /// The test-only markers the transaction phases kill or pause the process at.
-use crate::transaction_phase::Phase;
+use crate::transaction::transaction_phase::Phase;
 
 /// What:
 ///  The test-only markers one write step reaches.

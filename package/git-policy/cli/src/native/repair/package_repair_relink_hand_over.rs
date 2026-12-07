@@ -19,13 +19,13 @@
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// Import the runner that does a blocking job on the pool or in this thread.
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import what the pnpm repair needs and the repair itself.
-use crate::package_repair_pnpm::{
+use crate::repair::package_repair_pnpm::{
     PnpmNeed,
     repair_pnpm_awaiting,
 };
@@ -33,7 +33,7 @@ use crate::package_repair_pnpm::{
 /// its tools,
 /// the record a service is given,
 /// and how the record is written and woken.
-use crate::package_repair_relink::{
+use crate::repair::package_repair_relink::{
     NotTaken,
     RelinkEntry,
     RelinkTool,
@@ -42,20 +42,20 @@ use crate::package_repair_relink::{
     hand_over_in_a_job,
 };
 /// Import what a repair reports.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
 /// Import what a repair reads and is asked.
-use crate::package_repair_request::RepairRequest;
+use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import what the toolchain repair needs,
 /// the repair itself,
 /// and the command a person runs instead.
-use crate::package_repair_toolchain::{
+use crate::repair::package_repair_toolchain::{
     MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND,
     ToolchainNeed,
     repair_toolchain_awaiting,
@@ -211,7 +211,7 @@ async fn hand_over_the_record(
     let common_dir: Result<PathBuf, String> = request.common_directory.named().await;
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
-            let state: crate::package_repair_relink::TheHandOver = (
+            let state: crate::repair::package_repair_relink::TheHandOver = (
                 request.git_program.to_path_buf(),
                 common,
                 request.destination.to_path_buf(),
@@ -311,12 +311,12 @@ pub(super) async fn hand_the_links_over(
         toolchain: Vec::new(),
     };
     let mut tools: Vec<RelinkTool> = Vec::new();
-    match crate::package_repair_pnpm::need_of(request.destination, request.environment) {
+    match crate::repair::package_repair_pnpm::need_of(request.destination, request.environment) {
         PnpmNeed::Nothing => {}
         PnpmNeed::NoProgram(finding) => findings.pnpm.push(finding),
         PnpmNeed::Needed => tools.push(RelinkTool::Pnpm),
     }
-    match crate::package_repair_toolchain::need_within_the_budget(
+    match crate::repair::package_repair_toolchain::need_within_the_budget(
         request.destination,
         request.environment,
     )

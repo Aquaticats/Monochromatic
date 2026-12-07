@@ -28,16 +28,16 @@ use super::service_journal_file_names::{
     TEMPORARY_EXTENSION,
     batch_path,
 };
-use crate::claim_time::ClaimTime;
-use crate::service_journal_intent_text_and_parse::{
-    Intent,
-    parse_intent,
-};
-use crate::service_journal_record_age::a_client_may_still_read_finished_batch;
-use crate::service_land_start::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_land_start::{
     IndexWitness,
     decode,
 };
+use crate::service::service_journal_intent_text_and_parse::{
+    Intent,
+    parse_intent,
+};
+use crate::service::service_journal_record_age::a_client_may_still_read_finished_batch;
 use std::collections::HashMap;
 use std::fs::{
     self,

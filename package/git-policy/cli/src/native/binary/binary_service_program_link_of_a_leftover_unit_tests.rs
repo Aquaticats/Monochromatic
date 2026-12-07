@@ -48,13 +48,13 @@ use super::support::{
     spawn_owned,
     the_stream_a_fixture_service_writes_to,
 };
-use git_policy_cli::service_instance::{
+use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use git_policy_cli::service::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
     program_link,
     socket_path,
 };
-use git_policy_cli::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{
@@ -261,10 +261,10 @@ fn start_the_units_program(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env(
-            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
-        .env_remove(git_policy_cli::journald_native::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::service::journald_native::STREAM_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(the_stream_a_fixture_service_writes_to())

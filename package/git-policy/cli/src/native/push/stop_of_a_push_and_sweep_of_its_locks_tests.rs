@@ -16,16 +16,19 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
         !running.is_empty(),
         "this process is a member of its own tree"
     );
-    let never: bool =
-        crate::lazy_runtime::run_on_runtime(wait_until_gone(running.as_slice(), Duration::ZERO))
-            .expect("the runtime runs the wait");
+    let never: bool = crate::foundation::lazy_runtime::run_on_runtime(wait_until_gone(
+        running.as_slice(),
+        Duration::ZERO,
+    ))
+    .expect("the runtime runs the wait");
     assert!(
         !never,
         "a tree that keeps running is left at the ceiling instead of being waited for for ever"
     );
     // The control: the same wait answers at once for a tree that is gone, so the ceiling above is what ended it.
-    let at_once: bool = crate::lazy_runtime::run_on_runtime(wait_until_gone(&[], Duration::ZERO))
-        .expect("the runtime runs the wait");
+    let at_once: bool =
+        crate::foundation::lazy_runtime::run_on_runtime(wait_until_gone(&[], Duration::ZERO))
+            .expect("the runtime runs the wait");
     assert!(at_once, "a tree that is already gone ends the wait");
 }
 
@@ -42,7 +45,7 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
 /// The fixture ignores the polite stop and sleeps far past the control's ceiling.
 #[test]
 fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
-    let child: std::process::Child = crate::test_support::spawn_owned(
+    let child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec sleep 20"),
@@ -56,7 +59,7 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
         sweep_after_exit(child, Vec::new(), locks).expect("the runtime has a worker to sweep with");
     let began: std::time::Instant = std::time::Instant::now();
     let ended: Result<(), tokio::time::error::Elapsed> =
-        crate::lazy_runtime::run_on_runtime(async move {
+        crate::foundation::lazy_runtime::run_on_runtime(async move {
             return tokio::time::timeout(Duration::from_secs(10), sweeping)
                 .await
                 .map(|_joined| {});
@@ -86,7 +89,7 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
 /// so the handle is kept and a later round takes the exit with a non-blocking wait.
 #[test]
 fn a_child_left_behind_is_collected_by_a_later_round() {
-    let child: std::process::Child = crate::test_support::spawn_owned(
+    let child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec sleep 0.2"),
@@ -97,7 +100,7 @@ fn a_child_left_behind_is_collected_by_a_later_round() {
     let locks: LockLedger = LockLedger::before_start(&std::process::Command::new("true"));
     let sweeping: tokio::task::JoinHandle<()> =
         sweep_after_exit(child, Vec::new(), locks).expect("the runtime has a worker to sweep with");
-    crate::lazy_runtime::run_on_runtime(async move {
+    crate::foundation::lazy_runtime::run_on_runtime(async move {
         let _ended: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
             tokio::time::timeout(Duration::from_secs(10), sweeping).await;
     })

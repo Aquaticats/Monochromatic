@@ -4,7 +4,7 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

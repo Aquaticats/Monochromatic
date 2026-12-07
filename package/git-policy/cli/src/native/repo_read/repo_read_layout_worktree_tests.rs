@@ -19,7 +19,7 @@ use super::tests::{
     read_here,
     spelled,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,

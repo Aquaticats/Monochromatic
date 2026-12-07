@@ -21,13 +21,13 @@ use super::{
     is_wrapper_launcher,
     record_names_this_wrapper,
 };
-use crate::test_support::{
+use crate::foundation::wrapper_names_old_and_new::PROGRAM;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
     remove,
 };
-use crate::wrapper_names_old_and_new::PROGRAM;
 use std::path::{
     Path,
     PathBuf,

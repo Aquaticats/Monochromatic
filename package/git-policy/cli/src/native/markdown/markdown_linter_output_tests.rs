@@ -22,7 +22,7 @@ use super::{
     explanation,
     interpret_embedded_run,
 };
-use crate::config_schema::{
+use crate::config::config_schema::{
     MarkdownRule,
     markdown_rule_name,
 };

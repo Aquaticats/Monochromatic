@@ -11,7 +11,7 @@
 //!      After a fix or replay changed the index,
 //!  `invalidate` retires every version.
 //!  The listings a caller asks for and the Git commands behind them are
-//!  `crate::candidate_store_listings`'s;
+//!  `crate::candidate::candidate_store_listings`'s;
 //!  this file holds the store,
 //!  the one run every listing makes,
 //!  the listing one commit keeps,
@@ -25,33 +25,33 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The candidate modes and the validated object name.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
 /// Import the long-lived object reader.
-use crate::candidate_reader::{
+use crate::candidate::candidate_reader::{
     ObjectReader,
     start_object_reader,
 };
 /// The record a version is built from.
-use crate::candidate_record::CandidateRecord;
+use crate::candidate::candidate_record::CandidateRecord;
 /// The tree record a commit's listing holds.
-use crate::candidate_tree::TreeRecord;
+use crate::candidate::candidate_tree::TreeRecord;
 /// Import the version types and builder.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateSource,
     CandidateVersion,
     build_version,
 };
 /// The captured-query runner and the two helpers of its output.
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     read_stopped_text,
     run_metadata_git_without,
@@ -305,7 +305,7 @@ impl CandidateStore {
             self.real_git.as_path(),
             arguments.as_slice(),
             self.overlay.as_slice(),
-            crate::conflict_side_modes::MODE_VARIABLES,
+            crate::conflict::conflict_side_modes::MODE_VARIABLES,
         ) {
             Ok(captured) => captured,
             Err(error) => {

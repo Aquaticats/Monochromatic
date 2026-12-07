@@ -34,23 +34,23 @@
 //! const result = await ladder.finish(git, runGit);
 //! ```
 
-use crate::add_timing::note as note_timing;
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_btrfs_ioctl::subvolume_destroy_at;
-use crate::transaction_git::GitContext;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::note as note_timing;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_ladder_run_choose::choose_rung;
+pub(crate) use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
+use crate::worktree::worktree_slow_route::SlowRoute;
+use crate::worktree_copying::worktree_copy::{
     GitStatus,
     GitStep,
 };
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_ladder_run_choose::choose_rung;
-pub(crate) use crate::worktree_ladder_run_rung_and_refusal::Rung;
-use crate::worktree_slow_route::SlowRoute;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 use std::path::{
     Path,
     PathBuf,
@@ -84,7 +84,7 @@ pub struct Ladder {
     ///  It is this add's own value and never a process-wide slot,
     ///  so no other command and no other record can carry its answer or its failure.
     pub(crate) sizes_beside:
-        Option<crate::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>,
+        Option<crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>,
 }
 
 /// What:
@@ -124,11 +124,11 @@ pub struct LadderResult {
     /// The object that destination names now,
     /// when a rung put its own there;
     /// the snapshot that was swapped into place.
-    pub placed: Option<crate::fs_beneath::ObjectId>,
+    pub placed: Option<crate::subvolume::fs_beneath::ObjectId>,
     /// The trash that snapshot left in the destination,
     /// when it left one.
     #[cfg(target_os = "linux")]
-    pub trash: Option<crate::the_names_and_the_manifest_of_the_trash::PendingTrash>,
+    pub trash: Option<crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     /// The durable record of this add,
     /// for the copy that fills the destination to own until its journal exists.
     pub claim: Option<StageClaim>,
@@ -144,10 +144,10 @@ pub struct LadderResult {
 /// ```ts
 /// identityAt(openRoot(parent(stage)), basename(stage)) ?? undefined
 /// ```
-fn identity_of_stage_name(stage: &Path) -> Option<crate::fs_beneath::ObjectId> {
+fn identity_of_stage_name(stage: &Path) -> Option<crate::subvolume::fs_beneath::ObjectId> {
     let parent: &Path = stage.parent()?;
-    let held: std::fs::File = crate::fs_beneath::open_root(parent).ok()?;
-    return crate::fs_beneath::identity_at(&held, stage.file_name()?).ok();
+    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(parent).ok()?;
+    return crate::subvolume::fs_beneath::identity_at(&held, stage.file_name()?).ok();
 }
 
 /// What:
@@ -189,7 +189,7 @@ pub fn begin_ladder_holding(
     };
     let began: std::time::Instant = std::time::Instant::now();
     let mut sizes_beside: Option<
-        crate::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
+        crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
     > = None;
     let (rung, slow) = choose_rung(planned, context, identity, held, &mut sizes_beside);
     let chosen: &str = match &rung {
@@ -287,7 +287,7 @@ fn path_text(path: &Path) -> String {
 /// ```
 pub(crate) fn discard_stage(
     stage: &Path,
-    made: Option<crate::fs_beneath::ObjectId>,
+    made: Option<crate::subvolume::fs_beneath::ObjectId>,
 ) {
     let Some(expected) = made else {
         warn(
@@ -315,7 +315,7 @@ pub(crate) fn discard_stage(
         );
         return;
     }
-    let kept: Vec<PathBuf> = crate::worktree_kept_folders::kept_folders(stage);
+    let kept: Vec<PathBuf> = crate::worktree::worktree_kept_folders::kept_folders(stage);
     if !kept.is_empty() {
         let places: Vec<String> = kept.iter().map(PathBuf::as_path).map(path_text).collect();
         warn(
@@ -332,7 +332,7 @@ pub(crate) fn discard_stage(
     if subvolume_destroy_at(stage).is_ok() {
         return;
     }
-    if let Err(error) = crate::subvolume_remove::remove_tree(stage) {
+    if let Err(error) = crate::subvolume::subvolume_remove::remove_tree(stage) {
         warn(
             TAG,
             format!(
@@ -358,7 +358,7 @@ impl Ladder {
     /// ```ts
     /// ladder.destinationIdentity(); // the subvolume the rung made, if any
     /// ```
-    pub fn destination_identity(&self) -> Option<crate::fs_beneath::ObjectId> {
+    pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
         return match &self.rung {
             Rung::Git(Some(made)) | Rung::Clone(_, Some(made), _, _, _) => made.identity,
             _ => None,

@@ -26,39 +26,39 @@ use super::{
     is_markdown_path,
     markdown_state,
 };
-use crate::candidate_object::CandidateMode;
-use crate::candidate_prediction::CandidateRequest;
-use crate::candidate_version::CandidateVersion;
-use crate::config_schema::MarkdownRule;
-use crate::diagnostics::EngineFailureCode;
-use crate::event_path::EventPath;
-use crate::markdown_linter_output::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_version::CandidateVersion;
+use crate::config::config_schema::MarkdownRule;
+use crate::markdown::markdown_linter_output::{
     LintRun,
     RemainingFinding,
 };
-use crate::policy_content::{
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_content::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     outside_worktree,
     scripted_facts,
 };
-use crate::policy_trigger::Trigger;
-use crate::test_support::{
+use crate::policy::policy_trigger::Trigger;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;

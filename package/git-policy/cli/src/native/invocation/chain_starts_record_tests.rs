@@ -35,7 +35,7 @@ use std::path::{
 
 /// A directory under the build directory for a fixture.
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     std::fs::create_dir_all(&root).expect("fixture root");
     return root;
 }
@@ -173,7 +173,7 @@ fn the_lookup_finds_the_record_by_the_name_it_carries() {
         None,
         "a table that cannot be read"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -249,9 +249,9 @@ fn a_record_never_takes_the_descriptor_a_child_reads_as_standard_input() {
     // The child's pass is this control's assertion: a record that took the descriptor a child reads makes the child fail.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(DESCRIPTOR_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: "invocation::chain_starts_record::tests::a_record_never_takes_the_descriptor_a_child_reads_as_standard_input",
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
 }

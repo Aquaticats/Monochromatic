@@ -13,27 +13,27 @@
 //! const output = tryInProcess(args, overlay) ?? (await spawnGit(args, overlay));
 //! ```
 
-use crate::call_catching_panics::call_catching_panics;
+use crate::foundation::call_catching_panics::call_catching_panics;
 #[cfg(unix)]
-use crate::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 #[cfg(unix)]
-use crate::repo_read_query::{
+use crate::repo_read::repo_read_query::{
     Answer,
     Query,
     answer_with,
 };
-use crate::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The overlay entry a control writes to make every read start Git.
 #[cfg(test)]
-pub use crate::the_switch_that_turns_the_answers_off::switch_off;
+pub use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 /// The switch that turns these answers off,
 /// which the layout reader asks too,
 /// and which lives in a file of its own so that neither file uses the other.
-pub use crate::the_switch_that_turns_the_answers_off::{
+pub use crate::repo_read::the_switch_that_turns_the_answers_off::{
     SWITCH_VARIABLE,
     enabled,
 };
-use crate::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -68,7 +68,7 @@ pub fn guarded<S, T>(
             } else {
                 "a panic without text"
             };
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 "repo-read-guard",
                 format!("an in-process read panicked and Git answers instead: {message}").as_str(),
             );
@@ -123,10 +123,10 @@ fn attempt(
     // const effective = environmentWithOverlay(base, variables);
     // ```
     let effective: Vec<(OsString, OsString)> =
-        crate::child_environment::environment_with_overlay(base.as_slice(), variables);
+        crate::invocation::child_environment::environment_with_overlay(base.as_slice(), variables);
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
-        crate::git_system_config::system_default_for(effective.as_slice()),
+        crate::repo_read::git_system_config::system_default_for(effective.as_slice()),
     );
     return guarded(
         (
@@ -237,10 +237,11 @@ pub fn try_request(
     let arguments: Vec<OsString> = request.full_arguments(context.global_prefix.as_slice());
     // The context names the Git it runs, which the readers need to learn the system configuration file.
     // The context names the Git it runs, which the readers need to learn the system configuration file.
-    let mut variables: Vec<(OsString, OsString)> = crate::git_system_config::with_real_git(
-        context.overlay.as_slice(),
-        context.real_git.as_path(),
-    );
+    let mut variables: Vec<(OsString, OsString)> =
+        crate::repo_read::git_system_config::with_real_git(
+            context.overlay.as_slice(),
+            context.real_git.as_path(),
+        );
     variables.extend(request.environment.iter().cloned());
     if let Some(index) = &request.index {
         variables.push((

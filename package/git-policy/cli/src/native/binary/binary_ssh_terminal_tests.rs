@@ -32,7 +32,7 @@ use super::support::{
     spawn_owned,
     wrapper_first_path,
 };
-use git_policy_cli::child_environment::NO_ANSWER_PROGRAM;
+use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
 use std::ffi::OsString;
 use std::io::Read;
 use std::path::{

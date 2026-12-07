@@ -18,8 +18,8 @@
 /// The directory under control,
 /// and the place it is made.
 use super::Scratch;
-use crate::scratch_location::REPOSITORY_SCRATCH_NAME;
-use crate::test_support::{
+use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

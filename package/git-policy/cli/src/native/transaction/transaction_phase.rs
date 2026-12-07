@@ -25,7 +25,7 @@
 //! ```
 
 /// Diagnostic output to standard error when a marker fires.
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 /// Strict JSON string quoting for the refusal message,
 /// as `JSON.stringify` writes it.
 use serde_json::to_string as json_string;
@@ -41,7 +41,7 @@ use std::time::Duration;
 pub const PHASE_SIGNAL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_PHASE_SIGNAL";
 
 /// Poll interval while paused.
-use crate::wait_ceilings::PHASE_PATIENCE;
+use crate::service::wait_ceilings::PHASE_PATIENCE;
 
 const RELEASE_POLL: Duration = Duration::from_millis(20);
 
@@ -596,7 +596,7 @@ pub fn reach_transaction_phase(
 ) -> Result<(), PhaseMarkerError> {
     // The marker a control armed, which a release build never reads.
     let value: Option<String> =
-        crate::test_only_switches::value(PHASE_SIGNAL_VARIABLE).map(lossy_text);
+        crate::foundation::test_only_switches::value(PHASE_SIGNAL_VARIABLE).map(lossy_text);
     return reach_with_value(value.as_deref(), phase, occurrence);
 }
 

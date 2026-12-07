@@ -29,19 +29,19 @@
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// One clone's request and the receipt that answers it.
-use crate::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
+use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 /// One dataset's role and what its read answered.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
 /// What a read of one dataset answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The folder the handler files its receipts in,
 /// and the GUID a receipt is filed under.
 use crate::worktree_clone_mount_protocol::{

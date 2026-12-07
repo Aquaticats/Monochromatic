@@ -28,18 +28,18 @@
 
 /// The one write a diagnostic line takes,
 ///  which the queue's own notice takes as well.
-use crate::diagnostic_lines_off_the_calling_thread::write_line;
+use crate::foundation::diagnostic_lines_off_the_calling_thread::write_line;
 /// The current time in `toISOString` form.
-use crate::iso_time::now_iso;
+use crate::foundation::iso_time::now_iso;
 /// The record of the lines this thread wrote,
 ///  which a control reads through this file's name and no release path asks for.
 #[cfg(test)]
-pub(crate) use crate::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
+pub(crate) use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
 /// The words one diagnostic line is made of,
 ///  which this file publishes under its own name:
 ///  a reader of the release reaches a line's shape and its two switches here,
 ///  as it did before the words moved below the queue.
-pub use crate::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
+pub use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
     diagnostic_line,
     verbose_enabled,
     warnings_suppressed,

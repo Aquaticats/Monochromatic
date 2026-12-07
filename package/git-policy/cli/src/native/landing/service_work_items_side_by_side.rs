@@ -37,23 +37,23 @@
 //! for (const wave of wavesOfWorktrees(items, width)) await Promise.all(wave.map(run)); for (const item of wave) settle(item);
 //! ```
 
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    Verdict,
-    WorkHandlers,
-};
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     TheHostOfABatch,
     worker_budget,
 };
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_work_settling_with_words::settle_with_the_words;
-use crate::side_by_side_on_the_current_task::{
+use crate::foundation::side_by_side_on_the_current_task::{
     AnAnswer,
     AnswersAsTheyCome,
 };
-use crate::work_item::{
+use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
+    Verdict,
+    WorkHandlers,
+};
+use crate::landing::service_work_settling_with_words::settle_with_the_words;
+use crate::landing::work_item::{
     Claimed,
     WorkItem,
 };
@@ -115,7 +115,7 @@ pub(crate) const SLOW_ITEMS_CEILING: usize = 4;
 /// ```ts
 /// const SLOW_ITEM_MEMORY = REPOSITORY_MEMORY;
 /// ```
-const SLOW_ITEM_MEMORY: u64 = crate::the_memory_one_round_keeps::REPOSITORY_MEMORY;
+const SLOW_ITEM_MEMORY: u64 = crate::landing::the_memory_one_round_keeps::REPOSITORY_MEMORY;
 
 /// What:
 ///  How many slow items of one work directory may run at once:

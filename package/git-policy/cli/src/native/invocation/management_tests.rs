@@ -23,23 +23,28 @@ use super::{
     retired_explanation,
     status_git_dir,
 };
-use crate::action::Action;
-use crate::config_file::CONFIG_FILE_NAME;
-use crate::management_arguments::{
+use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::invocation::action::Action;
+use crate::invocation::management_arguments::{
     MANAGEMENT_HELP,
     MANAGEMENT_USAGE,
     RetiredCommand,
 };
-use crate::policy_registry::PolicyId;
-use crate::real_git::{
+use crate::invocation::real_git::{
     Platform,
     ResolutionInputs,
 };
-use crate::service_instance::{
+use crate::invocation::wrapper_controls::{
+    Controls,
+    no_controls,
+};
+use crate::policy::policy_registry::PolicyId;
+use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_for,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -47,11 +52,6 @@ use crate::test_support::{
     isolated_overlay,
     remove,
     repository,
-};
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::wrapper_controls::{
-    Controls,
-    no_controls,
 };
 use std::ffi::OsString;
 use std::path::{
@@ -107,7 +107,7 @@ fn plan_with(
         controls,
         &[],
         inputs,
-        &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
 }
 
@@ -847,7 +847,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
     let inputs: ResolutionInputs = with_git(root.as_path());
     let global: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     let asked: std::cell::RefCell<Vec<PathBuf>> = std::cell::RefCell::new(Vec::new());
-    let supplier = |viewpoint: &crate::doctor::CheckoutViewpoint<'_>| -> String {
+    let supplier = |viewpoint: &crate::health::doctor::CheckoutViewpoint<'_>| -> String {
         asked.borrow_mut().push(
             viewpoint
                 .checkout
@@ -863,7 +863,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
         &[],
         &inputs,
         &supplier,
-        &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     let (code, stdout, stderr) = exit_parts(doctor);
     assert_eq!(
@@ -882,7 +882,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
         &[],
         &inputs,
         &supplier,
-        &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     assert!(matches!(
         help,
@@ -921,10 +921,12 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
             &no_controls(),
             environment.as_slice(),
             &inputs,
-            &|_: &crate::doctor::CheckoutViewpoint<'_>| {
+            &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
                 return String::new();
             },
-            &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+            &crate::foundation::start_directory::StartDirectory::at(
+                inputs.current_directory.as_path(),
+            ),
         ));
     };
     let (quiet_code, _, quiet_stderr) = doctor();
@@ -934,15 +936,18 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{quiet_stderr}"
     );
     let git_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("git directory");
-    let journal: PathBuf = state
-        .join("cli-git/service")
-        .join(crate::service_instance::instance_of(git_dir.as_path()));
+    let journal: PathBuf =
+        state
+            .join("cli-git/service")
+            .join(crate::service::service_instance::instance_of(
+                git_dir.as_path(),
+            ));
     std::fs::create_dir_all(&journal).expect("the earlier journal");
-    let intent = crate::service_journal::Intent {
+    let intent = crate::service::service_journal::Intent {
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: "a".repeat(40),
         new: "b".repeat(40),
         ids: vec![String::from("id")],
@@ -956,7 +961,8 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         transports: Vec::new(),
         staging_index: None,
     };
-    crate::service_journal::write_intent(journal.as_path(), &intent).expect("an open batch");
+    crate::service::service_journal::write_intent(journal.as_path(), &intent)
+        .expect("an open batch");
     let (code, stdout, stderr) = doctor();
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(
@@ -965,10 +971,10 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{stderr}"
     );
     assert!(
-        crate::service_journal::batch_path(
+        crate::service::service_journal::batch_path(
             journal.as_path(),
             1,
-            crate::service_journal::OPEN_EXTENSION
+            crate::service::service_journal::OPEN_EXTENSION
         )
         .exists(),
         "the doctor changed nothing"
@@ -1200,9 +1206,9 @@ impl GreetingService {
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let seen: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stopped);
         let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-            let mut greeting: String = crate::service_protocol::encode_service(
-                &crate::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service_protocol::PROTOCOL_VERSION,
+            let mut greeting: String = crate::service::service_protocol::encode_service(
+                &crate::service::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol::PROTOCOL_VERSION,
                     release: Some(String::from("the release this control stands in for")),
                 },
             );
@@ -1269,10 +1275,12 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
                 &no_controls(),
                 seen.as_slice(),
                 &inputs,
-                &|_: &crate::doctor::CheckoutViewpoint<'_>| {
+                &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
                     return String::new();
                 },
-                &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+                &crate::foundation::start_directory::StartDirectory::at(
+                    inputs.current_directory.as_path(),
+                ),
             );
             let Action::Exit {
                 code,
@@ -1353,10 +1361,12 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
         &no_controls(),
         environment.as_slice(),
         &nameless,
-        &|_: &crate::doctor::CheckoutViewpoint<'_>| {
+        &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
             return String::new();
         },
-        &crate::start_directory::StartDirectory::at(nameless.current_directory.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(
+            nameless.current_directory.as_path(),
+        ),
     );
     let Action::Exit {
         code: unresolved_code,
@@ -1422,11 +1432,12 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
     std::fs::create_dir_all(&not_a_mount).expect("mount point stand-in");
     let link: PathBuf = root.join("repolink");
     std::os::unix::fs::symlink(not_a_mount.join("r/M"), &link).expect("dangling link");
-    let nowhere: crate::doctor::CheckoutViewpoint<'_> = crate::doctor::CheckoutViewpoint {
-        checkout: None,
-        layout: crate::checkout_layout::CheckoutLayout::Main,
-        home: Some(home.as_path()),
-    };
+    let nowhere: crate::health::doctor::CheckoutViewpoint<'_> =
+        crate::health::doctor::CheckoutViewpoint {
+            checkout: None,
+            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            home: Some(home.as_path()),
+        };
     assert_eq!(
         filesystem_section_with_link_line(&nowhere),
         "",
@@ -1496,7 +1507,7 @@ fn the_doctors_link_line_reads_the_home_the_invocation_names() {
         environment.as_slice(),
         &inputs,
         &host_filesystem_section,
-        &crate::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     let (code, _stdout, stderr) = exit_parts(action);
     assert_eq!(code, 0, "{stderr}");
@@ -1543,11 +1554,12 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
         ),
     )
     .expect("identity file");
-    let viewpoint: crate::doctor::CheckoutViewpoint<'_> = crate::doctor::CheckoutViewpoint {
-        checkout: None,
-        layout: crate::checkout_layout::CheckoutLayout::Main,
-        home: Some(home.as_path()),
-    };
+    let viewpoint: crate::health::doctor::CheckoutViewpoint<'_> =
+        crate::health::doctor::CheckoutViewpoint {
+            checkout: None,
+            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            home: Some(home.as_path()),
+        };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
     assert!(
         without_a_report.starts_with("repository link: the 860 drive is not mounted yet ("),
@@ -1589,11 +1601,12 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
     let root: PathBuf = fixture("doctor-host-section-no-zfs-route")
         .canonicalize()
         .expect("root");
-    let viewpoint: crate::doctor::CheckoutViewpoint<'_> = crate::doctor::CheckoutViewpoint {
-        checkout: Some(root.as_path()),
-        layout: crate::checkout_layout::CheckoutLayout::Main,
-        home: None,
-    };
+    let viewpoint: crate::health::doctor::CheckoutViewpoint<'_> =
+        crate::health::doctor::CheckoutViewpoint {
+            checkout: Some(root.as_path()),
+            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            home: None,
+        };
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",
     );

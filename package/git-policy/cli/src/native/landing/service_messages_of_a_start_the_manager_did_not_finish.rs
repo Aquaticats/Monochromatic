@@ -20,14 +20,14 @@
 //! export const didNotStart = (unit, answer, asked): string => `${whatTheManagerSaid(unit, answer)}, and ${whatThisCommandAsked(unit, asked)}.`;
 //! ```
 
-pub use crate::service_messages_the_failures_a_person_can_meet::{
+pub use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ManagerLastWords,
     RequestedStart,
 };
 /// The two facts these words read are declared beside the failures that hold them
 /// (`service_messages_the_failures_a_person_can_meet.rs`),
 /// because a failure's own record holds them and would otherwise use this file.
-pub use crate::service_messages_what_a_failure_gives_a_person::{
+pub use crate::landing::service_messages_what_a_failure_gives_a_person::{
     NOTHING_CHANGED,
     STATUS_COMMAND,
 };
@@ -127,9 +127,9 @@ fn what_this_command_asked(
 /// workNotHandedOver(failure) // { kind: 'work-not-handed-over', reason } | undefined
 /// ```
 pub(crate) fn work_not_handed_over(
-    failure: &crate::service_messages_the_failures_a_person_can_meet::ClientFailure
-) -> Option<crate::service_messages_the_failures_a_person_can_meet::ClientFailure> {
-    let crate::service_messages_the_failures_a_person_can_meet::ClientFailure::DidNotStart {
+    failure: &crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure
+) -> Option<crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
+    let crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::DidNotStart {
         unit,
         answer,
         asked,
@@ -138,7 +138,7 @@ pub(crate) fn work_not_handed_over(
         return None;
     };
     return Some(
-        crate::service_messages_the_failures_a_person_can_meet::ClientFailure::WorkNotHandedOver(
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::WorkNotHandedOver(
             format!(
                 "the commit service did not start: {}",
                 did_not_start(unit.as_deref(), answer, *asked)

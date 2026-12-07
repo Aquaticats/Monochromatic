@@ -22,9 +22,9 @@ use super::super::the_route_places::TheRoutePlaces;
 /// The read a control judges.
 use super::the_staging_facts;
 /// What one look at a path answered.
-use crate::doctor_zfs_route::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks::PathState;
 /// One folder under the cache and the facts the check reads.
-use crate::doctor_zfs_route::staging_folder_checks::{
+use crate::health::doctor_zfs_route::staging_folder_checks::{
     StagedFolder,
     StagingFolderFacts,
 };

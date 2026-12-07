@@ -17,13 +17,13 @@
 //! read.abandon(); // ends the child of a read the add will not use
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::diagnostic_log::debug;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
     note_work,
 };
-use crate::diagnostic_log::debug;
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     a_git_run_that_did_not_answer,
 };
@@ -49,8 +49,8 @@ pub(crate) const WORK: &str = "fenceSizesBesideTheCheck";
 /// this deadline only catches a read whose task died or is held outside it,
 /// and the numbers are that step's own,
 /// not a new limit.
-const THE_JOIN_DEADLINE: Duration = crate::wait_ceilings::PLUMBING_STEP_CEILING
-    .saturating_add(crate::wait_ceilings::SHORT_EXTRA_WAIT);
+const THE_JOIN_DEADLINE: Duration = crate::service::wait_ceilings::PLUMBING_STEP_CEILING
+    .saturating_add(crate::service::wait_ceilings::SHORT_EXTRA_WAIT);
 
 /// What the read's job answers:
 /// how long it took,
@@ -189,14 +189,14 @@ impl SizeReadBesideTheCheck {
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
-                crate::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check has not answered, so the add states it as started and not joined; this value's end settles its child",
                 );
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                crate::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing::note(WORK, "started and not joined");
                 debug(
                     TAG,
                     "the size read started beside the check ended without answering, so the add states it as started and not joined",
@@ -251,7 +251,7 @@ impl SizeReadBesideTheCheck {
             Err(
                 std::sync::mpsc::TryRecvError::Empty | std::sync::mpsc::TryRecvError::Disconnected,
             ) => {
-                crate::add_timing::note(WORK, "started and not joined");
+                crate::worktree::add_timing::note(WORK, "started and not joined");
                 None
             }
         };
@@ -282,7 +282,7 @@ impl SizeReadBesideTheCheck {
     /// ```
     fn end_the_child(&self) {
         let published: i32 = self.child.swap(
-            crate::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+            crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
             std::sync::atomic::Ordering::SeqCst,
         );
         if published > 0 {

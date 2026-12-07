@@ -16,7 +16,7 @@ use super::{
     SideRequest,
     conflict_side_request,
 };
-use crate::command_test_support::os_arguments;
+use crate::command::command_test_support::os_arguments;
 
 /// The request a line gives,
 /// with the paths as text.

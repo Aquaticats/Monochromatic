@@ -30,17 +30,17 @@
 //! const why = whyTheWorktreeStays({ context, commonDir, procRoot, source }, worktree, admin); // string | undefined
 //! ```
 
-use crate::lock_birth_times::birth_time_of;
-use crate::merge_isolation_run_types::IN_PROGRESS_MARKERS;
-use crate::transaction_git::GitContext;
-use crate::worktree_landed_ignored_files::ignored_entries_alone_here;
-use crate::worktree_landed_registrations::{
+use crate::lock::lock_birth_times::birth_time_of;
+use crate::merge::merge_isolation_run_types::IN_PROGRESS_MARKERS;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_landed_ignored_files::ignored_entries_alone_here;
+use crate::worktree::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-use crate::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
-use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
-use crate::worktree_removal_rescue::snapshot_one;
+use crate::worktree::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
+use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
+use crate::worktree::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
 use std::time::{
     Duration,

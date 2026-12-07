@@ -27,13 +27,24 @@
 //! The record that finishes a batch and the gate a replay is judged by are declared beside this file:
 //! `service_land_finish_after_the_move.rs` and `service_land_finish_replay_gate.rs`.
 
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     Held,
     list,
 };
-use crate::service_index_lock::remove_stale;
-use crate::service_instance::instance_of;
-use crate::service_journal::{
+use crate::landing::service_index_lock::remove_stale;
+use crate::landing::service_land_context::LandContext;
+pub use crate::landing::service_land_finish_after_the_move::{
+    finish_after_move,
+    follow_up,
+};
+pub(crate) use crate::landing::service_land_finish_replay_gate::{
+    Settled,
+    settle,
+};
+use crate::landing::service_scratch_ref_marker_of_a_batch::clear_recorded_scratch_refs;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal::{
     INDEXED_EXTENSION,
     Intent,
     OPEN_EXTENSION,
@@ -43,19 +54,8 @@ use crate::service_journal::{
     mark_done,
     remove_start,
 };
-use crate::service_journal_intent_text_and_parse::parse_intent;
-use crate::service_land_context::LandContext;
-pub use crate::service_land_finish_after_the_move::{
-    finish_after_move,
-    follow_up,
-};
-pub(crate) use crate::service_land_finish_replay_gate::{
-    Settled,
-    settle,
-};
-use crate::service_scratch_ref_marker_of_a_batch::clear_recorded_scratch_refs;
-use crate::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
-use crate::transaction_git::GitContext;
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -246,7 +246,8 @@ fn recover_selected(
             //  the commit's own paths against the index (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
             //  finding 1). It is kept and named instead, and what it owed is settled from its own record in the worktree
             //  (`owed_index_update.rs`) or by the person.
-            let named: String = crate::owed_index_update::batch_number_of_path(path.as_path());
+            let named: String =
+                crate::landing::owed_index_update::batch_number_of_path(path.as_path());
             crate::service_error!(
                 "batch {named}: its open record {} cannot be read, so it is kept and nothing of it is settled; its owed index update is \
 settled from the worktree's own record of it, and the file may be removed once that record is gone",
@@ -265,7 +266,7 @@ settled from the worktree's own record of it, and the file may be removed once t
         // The selection follows whatever this service already ran its Git with, so an absolute path it names wins over a
         //  relative one an earlier option wrote.
         let mut prefix: Vec<std::ffi::OsString> = context.git.global_prefix.clone();
-        prefix.extend(crate::repository_selection::of_paths(
+        prefix.extend(crate::invocation::repository_selection::of_paths(
             intent.git_dir.as_path(),
             intent.repository.as_path(),
         ));
@@ -316,7 +317,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 "batch {} stays open: Git gave no answer about {} {}, so its intent is kept",
                 intent.seq,
                 intent.reference,
-                crate::service_timing::in_the_repository_at(intent.repository.as_path())
+                crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
             );
             continue;
         };
@@ -325,28 +326,34 @@ settled from the worktree's own record of it, and the file may be removed once t
             (Recovery::Hold, _) => Handled::Held,
             (Recovery::Drop, JournalOwner::EarlierHelper) => Handled::Left,
             (Recovery::Drop, JournalOwner::ThisService) => {
-                crate::service_land_kept_commit::keep_what_the_branch_does_not_show(&git, &intent);
+                crate::landing::service_land_kept_commit::keep_what_the_branch_does_not_show(
+                    &git, &intent,
+                );
                 remove_stale(intent.index.as_path(), intent.seq);
                 // The batch will never land, so the scratch reference its killed landing left is removed here; the commit it
                 //  holds is kept first, on the batch's side reference (`service_scratch_ref_of_a_dropped_batch.rs`).
                 clear_after_dropped_batch(&git, intent.repository.as_path(), intent.seq);
-                crate::service_server_land_group::forget_the_pushes_of(&intent);
+                crate::service::service_server_land_group::forget_the_pushes_of(&intent);
                 // A batch that will never land owes no index update, so any record of one is forgotten with it, and so is the copy
                 //  of the conclusion state it would have removed.
-                crate::owed_index_update::remove(intent.git_dir.as_path(), intent.seq);
-                crate::conclusion_state_copy::remove(context.journal.as_path(), intent.seq);
-                let _removed = std::fs::remove_file(&path);
-                let _record_removed = std::fs::remove_file(crate::service_journal::batch_path(
+                crate::landing::owed_index_update::remove(intent.git_dir.as_path(), intent.seq);
+                crate::landing::conclusion_state_copy::remove(
                     context.journal.as_path(),
                     intent.seq,
-                    INDEXED_EXTENSION,
-                ));
+                );
+                let _removed = std::fs::remove_file(&path);
+                let _record_removed =
+                    std::fs::remove_file(crate::service::service_journal::batch_path(
+                        context.journal.as_path(),
+                        intent.seq,
+                        INDEXED_EXTENSION,
+                    ));
                 remove_start(context.journal.as_path(), intent.seq);
                 Handled::Dropped
             }
             (Recovery::Finish, _) => {
                 // The batch landed, so its pushes are owed: a service killed before it held them leaves recovery to do it.
-                crate::service_server_land_group::hold_the_pushes_of(&intent);
+                crate::service::service_server_land_group::hold_the_pushes_of(&intent);
                 remove_stale(intent.index.as_path(), intent.seq);
                 if matches!(
                     settle(&git, &intent, context.journal.as_path()),
@@ -399,22 +406,26 @@ pub fn settle_a_recorded_hold(
     intent: &Intent,
 ) -> Option<RecoveryReport> {
     let held: Held = record_of(intent, journal)?;
-    let settled: crate::held_commit_settle_outcomes::Settled =
-        crate::held_commit_settle::one(git, &held, crate::held_commit_settle::Clearing::Proved);
+    let settled: crate::landing::held_commit_settle_outcomes::Settled =
+        crate::landing::held_commit_settle::one(
+            git,
+            &held,
+            crate::landing::held_commit_settle::Clearing::Proved,
+        );
     let seq: u64 = intent.seq;
     crate::service_log!(
         "{}",
-        crate::held_commit_settle_outcomes::settled_words(seq, &held, &settled)
+        crate::landing::held_commit_settle_outcomes::settled_words(seq, &held, &settled)
     );
     let still_held: bool =
-        crate::held_commit_record::path_of(intent.git_dir.as_path(), seq).exists();
+        crate::landing::held_commit_record::path_of(intent.git_dir.as_path(), seq).exists();
     if !still_held {
         return None;
     }
     return Some(RecoveryReport {
         seq,
         repository: held.repository.clone(),
-        decision: crate::service_journal::Recovery::Hold,
+        decision: crate::service::service_journal::Recovery::Hold,
         handled: Handled::Held,
     });
 }
@@ -443,7 +454,7 @@ pub fn say_settled_batch_record_cannot_be_read(
         "batch {} {}: its open record {} cannot be read after the batch was settled, so it is kept and nothing of it is \
 settled; its owed index update is settled from the worktree's own record of it",
         intent.seq,
-        crate::service_timing::in_the_repository_at(intent.repository.as_path()),
+        crate::service::service_timing::in_the_repository_at(intent.repository.as_path()),
         path.display()
     );
 }

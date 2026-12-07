@@ -12,16 +12,16 @@
 //! ```
 
 use super::the_pathspec_file;
-use crate::command_commit::parse_commit_region;
-use crate::path_bytes::{
+use crate::command::command_commit::parse_commit_region;
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::{
     Path,
     PathBuf,

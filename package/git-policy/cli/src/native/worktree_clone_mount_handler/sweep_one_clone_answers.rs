@@ -33,7 +33,7 @@ use super::sweep_turn_context_and_outcome::{
     RECEIPT_STEP,
     SweepContext,
 };
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use crate::start_probe::first_attach_record::{
     FirstAttachClaim,
     FirstAttachOutcome,

@@ -33,7 +33,7 @@
 //! for (const held of await listHeld(gitDir)) { ... }
 //! ```
 
-use crate::path_bytes_in_records::{
+use crate::foundation::path_bytes_in_records::{
     HEX_SUFFIX,
     bytes_of_hex,
     hex_of_bytes,
@@ -82,7 +82,7 @@ pub struct Held {
     pub git_dir: PathBuf,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: crate::ref_name::RefName,
+    pub reference: crate::foundation::ref_name::RefName,
     /// The branch before the batch.
     pub old: String,
     /// The branch after the batch.
@@ -128,12 +128,12 @@ pub struct Holding<'a> {
     pub index: &'a Path,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: &'a crate::ref_name::RefName,
+    pub reference: &'a crate::foundation::ref_name::RefName,
     /// The batch number.
     pub seq: u64,
     /// The batch's intent,
     /// as the landing wrote it before the branch write.
-    pub intent: &'a crate::service_journal::Intent,
+    pub intent: &'a crate::service::service_journal::Intent,
     /// The locks that stood when the branch write did not happen.
     pub locks: Vec<PathBuf>,
     /// The message the branch move writes in the reflog,
@@ -172,7 +172,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
-        created: crate::iso_time::now_iso(),
+        created: crate::foundation::iso_time::now_iso(),
     };
     write(holding.git_dir, &held)?;
     return Ok(held);
@@ -257,7 +257,7 @@ fn text(held: &Held) -> String {
 /// ```
 fn field_of_ref(
     key: &str,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
 ) -> String {
     return match reference.is_text() {
         true => format!("{key}={}\n{key}{HEX_SUFFIX}={}", reference, reference.hex()),
@@ -344,11 +344,13 @@ fn parse(text: &str) -> Option<Held> {
 /// ```ts
 /// const readRef = (text) => text.refHex !== undefined ? refNameOfHex(text.refHex) ?? damaged() : refNameOf(text.ref)
 /// ```
-fn read_ref(text: &str) -> Option<crate::ref_name::RefName> {
+fn read_ref(text: &str) -> Option<crate::foundation::ref_name::RefName> {
     if let Some(hexadecimal) = value_of(text, "refHex") {
-        return crate::ref_name::RefName::from_hex(hexadecimal);
+        return crate::foundation::ref_name::RefName::from_hex(hexadecimal);
     }
-    return Some(crate::ref_name::RefName::from_text(value_of(text, "ref")?));
+    return Some(crate::foundation::ref_name::RefName::from_text(value_of(
+        text, "ref",
+    )?));
 }
 
 /// What:
@@ -376,13 +378,16 @@ pub fn write(
     held: &Held,
 ) -> std::io::Result<()> {
     let folder: PathBuf = directory_of(git_dir);
-    crate::private_storage::create_private_directory_all(folder.as_path())?;
+    crate::foundation::private_storage::create_private_directory_all(folder.as_path())?;
     let staged: PathBuf = folder.join(format!("{}.{TEMPORARY_EXTENSION}", held.seq));
     let _stale = std::fs::remove_file(staged.as_path());
-    crate::private_storage::write_private_file(staged.as_path(), text(held).as_bytes())?;
+    crate::foundation::private_storage::write_private_file(
+        staged.as_path(),
+        text(held).as_bytes(),
+    )?;
     let record: PathBuf = path_of(git_dir, held.seq);
     std::fs::rename(staged.as_path(), record.as_path())?;
-    return crate::private_storage::sync_directory(folder.as_path());
+    return crate::foundation::private_storage::sync_directory(folder.as_path());
 }
 
 /// What:
@@ -414,7 +419,7 @@ pub fn list(git_dir: &Path) -> (Vec<Held>, Vec<PathBuf>) {
         // Read as a plain file: a name in a worktree's own Git directory may hold a named pipe, and an open that waited
         // for a writer there would hold the command that reads the records for ever (`plain_file.rs`).
         let record: Option<Held> =
-            match crate::plain_file::read_plain_file(path.as_path(), RECORD_LIMIT) {
+            match crate::foundation::plain_file::read_plain_file(path.as_path(), RECORD_LIMIT) {
                 Ok(bytes) => std::str::from_utf8(bytes.as_slice()).ok().and_then(parse),
                 Err(_unreadable) => None,
             };

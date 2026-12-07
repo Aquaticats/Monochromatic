@@ -18,26 +18,26 @@
 //! ```
 
 /// Diagnostics.
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
+/// Unique temporary names.
+use crate::foundation::random_id::random_uuid;
 /// Exact path bytes as file names,
 /// and as text for messages.
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_message_text,
 };
-/// Unique temporary names.
-use crate::random_id::random_uuid;
 /// The fail-closed recovery failure.
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
 /// One added-path record,
 ///  which carries the bytes the worktree copy receives.
-use crate::transaction_journal::AddedPath;
+use crate::transaction::transaction_journal::AddedPath;
 /// What:
 ///  The check before the rename,
 ///  which asks only the copy's identity.
@@ -49,10 +49,10 @@ use crate::transaction_journal::AddedPath;
 /// ```ts
 /// import { identityUnchanged } from './worktree_completion_file_inspection';
 /// ```
-use crate::worktree_completion_file_inspection::identity_unchanged;
+use crate::worktree::worktree_completion_file_inspection::identity_unchanged;
 /// The look at one copy,
 ///  and the words it answers with.
-pub use crate::worktree_completion_file_inspection::{
+pub use crate::worktree::worktree_completion_file_inspection::{
     InstallResult,
     WorktreeFileIdentity,
     WorktreeFileState,
@@ -91,7 +91,7 @@ fn write_prepared(
     let mut file: std::fs::File = options.open(prepared)?;
     file.write_all(bytes)?;
     drop(file);
-    return crate::private_storage::protect_path(prepared, mode);
+    return crate::foundation::private_storage::protect_path(prepared, mode);
 }
 
 /// What:

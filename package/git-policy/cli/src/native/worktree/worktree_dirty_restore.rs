@@ -51,46 +51,46 @@
 //! await restoreDirtySnapshot({ source, target, stage, runGit, context }); // throws the reason it cannot be proven
 //! ```
 
-use crate::fs_beneath::{
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
     open_root,
     plain_components,
     remove_at,
 };
-use crate::fs_beneath_directory_chain::DirectoryChain;
-use crate::inner_git_words::record_words;
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::transaction_git::{
+use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
 };
-use crate::worktree_clean::{
+use crate::worktree::inner_git_words::record_words;
+use crate::worktree::worktree_clean::{
     ContentTarget,
     paths_whose_content_differs,
     stored_stats,
 };
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_copy::GitRunner;
-pub use crate::worktree_dirty_restore_left_out::{
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+pub use crate::worktree::worktree_dirty_restore_left_out::{
     left_out_note,
     record_left_out,
 };
-use crate::worktree_dirty_restore_proof::prove_restored;
-use crate::worktree_dirty_restore_stage_git_questions::{
+use crate::worktree::worktree_dirty_restore_proof::prove_restored;
+use crate::worktree::worktree_dirty_restore_stage_git_questions::{
     arguments_in_stage,
     listed_ignored,
 };
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_ladder_target::{
     Target,
     checkout_environment_with_index,
     run_step,
 };
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::{
     ChangedPaths,
     SnapshotSource,
 };
+use crate::worktree_copying::worktree_copy::GitRunner;
 use std::ffi::{
     OsStr,
     OsString,
@@ -129,7 +129,7 @@ fn index_unexamined(error: std::io::Error) -> String {
 }
 
 /// The words of a refusal the content decision made.
-fn the_reason_of(refusal: crate::worktree_clean::CleanRefusal) -> String {
+fn the_reason_of(refusal: crate::worktree::worktree_clean::CleanRefusal) -> String {
     return refusal.reason;
 }
 
@@ -230,7 +230,7 @@ fn remove_the_files_the_reset_cannot_see(
             }
         }
     }
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         TAG,
         format!(
             "removed {} files the reset cannot see: the commit's bytes replace them",
@@ -327,7 +327,7 @@ pub fn restore_dirty(
     }
     let reset_ms: u128 = began.elapsed().as_millis();
     prove_restored(context, target, stage, carried.as_slice())?;
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         TAG,
         format!(
             "restored {} to {}, carried {} ignored paths, replaced {} files the reset cannot see and proved it: clean done at {clean_ms} ms, reset at {reset_ms} ms, proof at {} ms",

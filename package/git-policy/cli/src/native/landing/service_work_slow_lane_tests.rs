@@ -15,44 +15,29 @@
 //! ```
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     HostResources,
     TheHostOfABatch,
 };
-use crate::push_retry::{
-    PLAN_DIRECTORY,
-    PushRetries,
-    Retrying,
-};
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_claim_watch::ClaimWatch;
-use crate::service_round::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_claim_watch::ClaimWatch;
+use crate::landing::service_round::{
     Assignment,
     RoundDrain,
     drain_directories,
 };
-use crate::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::service_work::{
+use crate::landing::service_work::{
     GitHandlers,
     Verdict,
     work_directory,
 };
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     PUSH_KINDS,
     SERVICE_KINDS,
     WorkHandlers,
 };
-use crate::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-    wait_until,
-};
-use crate::work_item::{
+use crate::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
@@ -63,7 +48,22 @@ use crate::work_item::{
     enqueue,
     state_directory,
 };
-use crate::worktree_trash_dispose_awaiting::inside_a_slow_step_point;
+use crate::push::push_retry::{
+    PLAN_DIRECTORY,
+    PushRetries,
+    Retrying,
+};
+use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::testing::test_support::{
+    fixture,
+    git,
+    git_context,
+    git_text,
+    remove,
+    repository,
+    wait_until,
+};
+use crate::worktree::worktree_trash_dispose_awaiting::inside_a_slow_step_point;
 use std::sync::atomic::{
     AtomicBool,
     AtomicU32,
@@ -354,7 +354,7 @@ fn the_lane_runs_the_slow_kinds_the_round_left() {
         world.common.as_path(),
         &counted,
         HOUSEKEEPING_OF_ONE_ROUND,
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         TheHostOfABatch::TheMachinesOwn,
     ));
     assert_eq!(
@@ -540,18 +540,19 @@ fn start_the_loop(
         tokio::sync::mpsc::UnboundedSender<Wake>,
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
     ) = tokio::sync::mpsc::unbounded_channel::<Wake>();
-    let running: tokio::task::JoinHandle<()> = crate::lazy_runtime::spawn_on_runtime(async move {
-        let mut receiver = taken;
-        work_loop_awaiting(
-            &mut receiver,
-            &handlers,
-            &busy,
-            PushRetries::restored(PAUSE, plans.as_path()),
-            ClaimWatch::in_memory(),
-        )
-        .await;
-    })
-    .expect("the runtime starts the after-commit work");
+    let running: tokio::task::JoinHandle<()> =
+        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let mut receiver = taken;
+            work_loop_awaiting(
+                &mut receiver,
+                &handlers,
+                &busy,
+                PushRetries::restored(PAUSE, plans.as_path()),
+                ClaimWatch::in_memory(),
+            )
+            .await;
+        })
+        .expect("the runtime starts the after-commit work");
     return (control, running);
 }
 
@@ -587,8 +588,8 @@ struct HeldTrash {
 fn hold_inside_a_trash(trash: &WorkItem) -> HeldTrash {
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
-    crate::service_fault::hooks::hold_awaiting_on_any_thread(
-        crate::service_fault::hooks::HoldAwaitingOnAnyThread {
+    crate::service::service_fault::hooks::hold_awaiting_on_any_thread(
+        crate::service::service_fault::hooks::HoldAwaitingOnAnyThread {
             point: inside_a_slow_step_point(trash),
             reached,
             let_go: held,
@@ -596,7 +597,7 @@ fn hold_inside_a_trash(trash: &WorkItem) -> HeldTrash {
     );
     let arrived: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let told: Arc<AtomicBool> = Arc::clone(&arrived);
-    let _watching = crate::lazy_runtime::spawn_on_runtime(async move {
+    let _watching = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
         let _said = reached_wait.await;
         told.store(true, Ordering::SeqCst);
     })
@@ -765,12 +766,12 @@ fn a_look_that_ran_out_of_its_slice_is_looked_at_again() {
     let held: HeldTrash = hold_inside_a_trash(&held_trash);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handlers: GitHandlers = GitHandlers::new(git_context());
-    let lane: SlowLane = crate::merge_second_pass::tests::await_it(async move {
+    let lane: SlowLane = crate::merge::merge_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,
             busy,
             A_SLICE_ONE_LOOK_SPENDS,
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::service_work::CLAIM_LEASE,
         );
     });
     lane.ask((git_dir, None));
@@ -832,8 +833,11 @@ fn world_with_a_removal(
     std::fs::create_dir(common.as_path()).expect("the Git directory");
     std::fs::create_dir(parent.as_path()).expect("the directory the removal renamed out of");
     let work: PathBuf = work_directory(common.as_path());
-    let item: WorkItem =
-        crate::worktree_remove_hand_over::removal_item(common.as_path(), parent.as_path(), id);
+    let item: WorkItem = crate::worktree::worktree_remove_hand_over::removal_item(
+        common.as_path(),
+        parent.as_path(),
+        id,
+    );
     enqueue(work.as_path(), &item).expect("the record is written");
     return (
         World {
@@ -1165,8 +1169,8 @@ fn the_rounds_drain_answers_the_end_of_a_claim_it_keeps() {
     let (handlers, asked): (Said, Arc<AtomicU32>) = said(|_attempt| {
         return Verdict::Done;
     });
-    let drained = crate::merge_second_pass::tests::await_it(
-        crate::service_work_drains_awaiting::drain_planned_with_awaiting(
+    let drained = crate::merge::merge_second_pass::tests::await_it(
+        crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting(
             world.common.as_path(),
             &handlers,
             &ClaimTime::read(),
@@ -1281,7 +1285,7 @@ fn a_slow_item_that_stops_unexpectedly_ends_its_own_record_and_not_the_look() {
         world.common.as_path(),
         &StoppingOnOne,
         HOUSEKEEPING_OF_ONE_ROUND,
-        crate::service_work::CLAIM_LEASE,
+        crate::landing::service_work::CLAIM_LEASE,
         TheHostOfABatch::TheMachinesOwn,
     ));
     assert!(
@@ -1353,16 +1357,16 @@ fn the_lane_gives_its_busy_count_back_when_a_look_panicked() {
 #[test]
 fn a_look_that_panicked_is_looked_at_again() {
     let panicked: Option<Duration> =
-        crate::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
             panic!("a look stopped unexpectedly");
         }));
     assert_eq!(
         panicked,
-        Some(crate::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING),
+        Some(crate::landing::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING),
         "a look that panicked asks to be looked at again after the pause"
     );
     let quiet: Option<Duration> =
-        crate::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
             return None;
         }));
     assert_eq!(
@@ -1370,7 +1374,7 @@ fn a_look_that_panicked_is_looked_at_again() {
         "a look that left nothing behind asks for no extra look"
     );
     let asked: Option<Duration> =
-        crate::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
             return Some(Duration::from_secs(3));
         }));
     assert_eq!(
@@ -1459,20 +1463,20 @@ fn a_look_whose_own_work_stopped_is_looked_at_again_and_settles_nothing() {
             (WorkKind::Trash, THE_TRASH_THAT_LOOK_NEVER_REACHED),
         ],
     );
-    let answered: Option<Duration> = crate::merge_second_pass::tests::await_it(
+    let answered: Option<Duration> = crate::merge::merge_second_pass::tests::await_it(
         a_look_that_may_panic(drain_the_slow_work_awaiting(
             world.common.as_path(),
             &StoppingUpkeep {
                 stops: true,
             },
             HOUSEKEEPING_OF_ONE_ROUND,
-            crate::service_work::CLAIM_LEASE,
+            crate::landing::service_work::CLAIM_LEASE,
             TheHostOfABatch::TheMachinesOwn,
         )),
     );
     assert_eq!(
         answered,
-        Some(crate::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING),
+        Some(crate::landing::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING),
         "a look that stopped asks to be looked at again after the pause"
     );
     assert!(
@@ -1583,7 +1587,7 @@ fn a_wake_that_arrives_while_the_lane_waits_for_a_claim_is_served_at_once() {
     );
     let handlers: GitHandlers = GitHandlers::new(git_context());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let lane: SlowLane = crate::merge_second_pass::tests::await_it(async move {
+    let lane: SlowLane = crate::merge::merge_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,
             busy,

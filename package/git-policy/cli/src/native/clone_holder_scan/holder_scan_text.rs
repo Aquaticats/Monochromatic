@@ -265,7 +265,7 @@ pub fn escape_text(text: &str) -> String {
 /// ```
 pub fn unescape_path(text: &str) -> PathBuf {
     return PathBuf::from(OsStr::from_bytes(
-        crate::fs_mount_options::unmangle_octal(text.as_bytes()).as_slice(),
+        crate::subvolume::fs_mount_options::unmangle_octal(text.as_bytes()).as_slice(),
     ));
 }
 
@@ -273,7 +273,7 @@ pub fn unescape_path(text: &str) -> PathBuf {
 /// decoded exactly as a mount table's field is.
 pub fn unescape_text(text: &str) -> String {
     return String::from_utf8_lossy(
-        crate::fs_mount_options::unmangle_octal(text.as_bytes()).as_slice(),
+        crate::subvolume::fs_mount_options::unmangle_octal(text.as_bytes()).as_slice(),
     )
     .into_owned();
 }

@@ -5,15 +5,15 @@
 //! and when it asks nothing at all.
 
 use super::*;
-use crate::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service_files_of_a_stopped_instance_note_beside_socket::{
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     NOTE_ENDING,
     note_path,
 };
-use crate::service_instance::socket_unit_instance;
-use crate::service_server_earlier_release_units_the_stop::stop_unit_names;
-use crate::service_server_start_through_the_manager::PROBE_WAIT;
-use crate::service_server_start_what_a_start_needs::StartAttempt;
+use crate::service::service_instance::socket_unit_instance;
+use crate::service::service_server_earlier_release_units_the_stop::stop_unit_names;
+use crate::service::service_server_start_through_the_manager::PROBE_WAIT;
+use crate::service::service_server_start_what_a_start_needs::StartAttempt;
 use crate::testing::the_unit_files_an_earlier_release_left::{
     THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
     THE_SHARED_SERVICE_UNIT_NAME,
@@ -47,7 +47,7 @@ fn folder(name: &str) -> PathBuf {
         .join(format!("er-{}-{name}", std::process::id()));
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("a folder short enough for a socket path");
-    crate::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::test_support::track_for_this_thread(directory.as_path());
     return directory;
 }
 
@@ -179,7 +179,7 @@ fn a_stand_in_client(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n{body}",
         record.display()
     );
-    crate::test_support::executable(program.as_path(), text.as_bytes());
+    crate::testing::test_support::executable(program.as_path(), text.as_bytes());
     return program;
 }
 
@@ -468,7 +468,7 @@ fn the_stop_is_asked_only_for_this_sessions_own_bus() {
     let another_bus: String = format!("unix:path={}", elsewhere.join("bus").display());
     // A manager of this session: the runtime directory the environment named is the one the start uses, and the bus is in it.
     let ours: Option<PathBuf> =
-        crate::service_server_start_through_the_manager::manager_of_this_session(
+        crate::service::service_server_start_through_the_manager::manager_of_this_session(
             Some(root.as_path()),
             root.as_path(),
             Some(our_bus.as_str()),
@@ -483,19 +483,19 @@ fn the_stop_is_asked_only_for_this_sessions_own_bus() {
     );
     for refused in [
         // The bus names another session's runtime directory.
-        crate::service_server_start_through_the_manager::manager_of_this_session(
+        crate::service::service_server_start_through_the_manager::manager_of_this_session(
             Some(root.as_path()),
             root.as_path(),
             Some(another_bus.as_str()),
         ),
         // The folder is one this program fell back to, which is no session at all.
-        crate::service_server_start_through_the_manager::manager_of_this_session(
+        crate::service::service_server_start_through_the_manager::manager_of_this_session(
             None,
             root.as_path(),
             Some(our_bus.as_str()),
         ),
         // The environment named another runtime directory than the one the start uses.
-        crate::service_server_start_through_the_manager::manager_of_this_session(
+        crate::service::service_server_start_through_the_manager::manager_of_this_session(
             Some(elsewhere.as_path()),
             root.as_path(),
             Some(our_bus.as_str()),
@@ -651,8 +651,8 @@ fn a_service_that_greets(
 fn a_greeting_of(release: Option<&str>) -> String {
     return format!(
         "{}\n",
-        crate::service_protocol::encode_service(&ServiceMessage::Welcome {
-            version: crate::service_protocol::PROTOCOL_VERSION,
+        crate::service::service_protocol::encode_service(&ServiceMessage::Welcome {
+            version: crate::service::service_protocol::PROTOCOL_VERSION,
             release: release.map(String::from),
         })
     );
@@ -677,7 +677,7 @@ fn a_server(
 ) -> ServerToStart {
     return ServerToStart {
         address,
-        directory: root.join(crate::service_instance::SOCKET_DIRECTORY),
+        directory: root.join(crate::service::service_instance::SOCKET_DIRECTORY),
         runtime_dir: root.to_path_buf(),
         instance: String::from(instance),
         git_dir: root.join("repo").join(".git"),
@@ -704,7 +704,7 @@ fn a_start(server: &ServerToStart) -> StartAttempt {
         Box::new(|_program, _server| {
             return Ok(None);
         });
-    return crate::service_server_start_by_the_wrapper::start_seamed(
+    return crate::service::service_server_start_by_the_wrapper::start_seamed(
         server,
         Duration::from_millis(500),
         asked.as_mut(),

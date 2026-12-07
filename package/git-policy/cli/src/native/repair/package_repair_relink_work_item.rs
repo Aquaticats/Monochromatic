@@ -20,20 +20,20 @@
 //! ```
 
 /// Import the moment a record is stamped with.
-use crate::iso_time::now_iso;
+use crate::foundation::iso_time::now_iso;
+/// Import the queue's item and the kind of work a relink is.
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
 /// Import the record's entry,
 /// the tool names it carries,
 /// and the text it is stored as.
-use crate::package_repair_relink_record::{
+use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
     SearchPathOfTheAdd,
     encode,
-};
-/// Import the queue's item and the kind of work a relink is.
-use crate::work_item::{
-    WorkItem,
-    WorkKind,
 };
 /// Import the owned,
 /// platform-native string a joined search path is.
@@ -73,8 +73,8 @@ pub fn object_name_of(
     text.extend_from_slice(destination.as_os_str().as_bytes());
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
-    let digest: [u8; 32] = crate::subvolume_sha::sha256(text.as_slice());
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
+    let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 
 /// What:
@@ -98,7 +98,7 @@ pub fn object_name_of(
 /// and a search path that cannot be written back.
 fn entry_with_an_absolute_search_path(
     entry: &RelinkEntry,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Result<RelinkEntry, String> {
     let SearchPathOfTheAdd::Set(search_path) = &entry.search_path else {
         return Ok(entry.clone());
@@ -197,7 +197,7 @@ pub fn item_of(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Result<WorkItem, String> {
     let created: String = now_iso();
     let recorded: RelinkEntry = entry_with_an_absolute_search_path(entry, start)?;

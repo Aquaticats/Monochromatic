@@ -29,45 +29,45 @@
 //! const examined = judge.examine(lockPath); // { verdict, pidFile, size, born, identity }
 //! ```
 
-use crate::fs_mount_options::read_mount_facts;
-use crate::git_command_name::names_git_command;
-use crate::process_use::{
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the parentheses that line puts around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+use crate::lock::git_command_name::names_git_command;
+use crate::lock::stale_ref_lock_found::PidFile;
+/// What a judgement concluded and why a lock may be removed,
+/// re-exported so a caller of this module names them here.
+pub use crate::lock::stale_ref_lock_found::{
+    Proof,
+    Verdict,
+};
+pub use crate::lock::stale_ref_lock_identity::{
+    Identity,
+    identity_of,
+};
+use crate::lock::stale_ref_lock_judge_environment::{
+    PROC_MOUNT_POINT,
+    boot_time,
+    newest_time,
+};
+use crate::lock::stale_ref_lock_judge_words::{
+    looks_older_than_boot,
+    process_state_words,
+};
+use crate::lock::stale_ref_lock_names::{
+    pid_file_beside,
+    pid_named_by,
+};
+use crate::process::process_use::{
     ProcessUser,
     UseScan,
     UseTarget,
     processes_using_through,
 };
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
-};
-use crate::stale_ref_lock_found::PidFile;
-/// What a judgement concluded and why a lock may be removed,
-/// re-exported so a caller of this module names them here.
-pub use crate::stale_ref_lock_found::{
-    Proof,
-    Verdict,
-};
-pub use crate::stale_ref_lock_identity::{
-    Identity,
-    identity_of,
-};
-use crate::stale_ref_lock_judge_environment::{
-    PROC_MOUNT_POINT,
-    boot_time,
-    newest_time,
-};
-use crate::stale_ref_lock_judge_words::{
-    looks_older_than_boot,
-    process_state_words,
-};
-use crate::stale_ref_lock_names::{
-    pid_file_beside,
-    pid_named_by,
-};
+use crate::subvolume::fs_mount_options::read_mount_facts;
 use std::path::{
     Path,
     PathBuf,
@@ -79,10 +79,10 @@ use std::time::{
 
 /// The file system types a lock may sit on,
 /// which the abandoned-lock proof reads as well.
-pub(crate) use crate::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+pub(crate) use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 /// The shipped limits a judgement rests on,
 /// re-exported so a caller of this module names them here.
-pub use crate::stale_ref_lock_judge_limits::{
+pub use crate::lock::stale_ref_lock_judge_limits::{
     LONGEST_LIVE_REF_STEP,
     MARGIN,
     MARGIN_MULTIPLE,
@@ -303,7 +303,7 @@ impl Judge {
         };
         return pid_file_standing(
             lock_born,
-            crate::lock_birth_times::birth_time_of(pid_path.as_path()),
+            crate::lock::lock_birth_times::birth_time_of(pid_path.as_path()),
             i64::from(pid),
         );
     }
@@ -342,7 +342,7 @@ impl Judge {
     ) -> Option<Examined> {
         let identity: Identity = identity_of(lock)?;
         let metadata: std::fs::Metadata = std::fs::symlink_metadata(lock).ok()?;
-        let born: Option<SystemTime> = crate::lock_birth_times::birth_time_of(lock);
+        let born: Option<SystemTime> = crate::lock::lock_birth_times::birth_time_of(lock);
         let pid_file: PidFile = Self::pid_file_state(lock, born);
 
         if !metadata.is_file() {

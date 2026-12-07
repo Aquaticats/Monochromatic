@@ -21,25 +21,25 @@
 /// The hook Git runs after it writes an index,
 /// which this update never runs.
 use super::index_reset_file_names_and_checksums::POST_INDEX_HOOK;
-use crate::index_settings::{
+use crate::index::index_settings::{
     IndexSettings,
     read_settings,
 };
-use crate::repo_read_config_list::list_config;
-use crate::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_config_list::list_config;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 /// The hook the update declines on.
-use crate::repo_read_hook::enabled;
+use crate::repo_read::repo_read_hook::enabled;
 /// The layout,
 /// the configuration listing and the settings made from it.
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_with,
 };
 /// The objects the reset's entries are read from.
-use crate::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The environment Git would be started with,
 /// which the update reads instead of starting it.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The variables a run adds to this process's own,
 /// and the paths it works on.
 use std::ffi::OsString;
@@ -101,8 +101,10 @@ pub(super) fn surroundings(
     git: &GitContext,
     repository: &Path,
 ) -> Option<Surroundings> {
-    let added: Vec<(OsString, OsString)> =
-        crate::git_system_config::with_real_git(git.overlay.as_slice(), git.real_git.as_path());
+    let added: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+        git.overlay.as_slice(),
+        git.real_git.as_path(),
+    );
     if !enabled(added.as_slice()) {
         return None;
     }
@@ -113,7 +115,7 @@ pub(super) fn surroundings(
     }
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
-        crate::git_system_config::system_default_for(effective.as_slice()),
+        crate::repo_read::git_system_config::system_default_for(effective.as_slice()),
     );
     let layout: RepoLayout = read_layout_with(repository, effective.as_slice(), &scope)?;
     let listed = list_config(

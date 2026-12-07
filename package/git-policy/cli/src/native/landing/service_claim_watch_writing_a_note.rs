@@ -22,13 +22,13 @@ use super::service_claim_watch_note_format::{
     encode,
     watch_name,
 };
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     create_private_directory_all,
     read_regular_file,
     write_private_file_unsynced,
 };
-use crate::service_claim_watch_whose_repository_it_is::of_another_instance;
+use crate::landing::service_claim_watch_whose_repository_it_is::of_another_instance;
 use std::path::{
     Path,
     PathBuf,
@@ -83,7 +83,7 @@ pub fn note_for_the_next_service(
     #[cfg(test)]
     {
         let held_point: String = next_service_note_point(git_dir);
-        crate::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
     }
     if of_another_instance(instance, git_dir) {
         return;

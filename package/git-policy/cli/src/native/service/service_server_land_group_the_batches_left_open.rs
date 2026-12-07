@@ -14,22 +14,22 @@
 //! const reports = instance ? recoverInstance(context, instance) : recover(context);
 //! ```
 
-use crate::journald_native::Priority;
-use crate::service_journal::Recovery;
-use crate::service_land::{
+use crate::landing::service_land::{
     LandContext,
     recover,
     recover_instance,
 };
-use crate::service_timing::log_entry;
+use crate::service::journald_native::Priority;
+use crate::service::service_journal::Recovery;
+use crate::service::service_timing::log_entry;
 /// Finishes the open batches this instance owns:
 /// those of its worktree when it serves one,
 /// all of them in a development run.
 pub(crate) fn settle_open_batches(
     context: &LandContext,
     instance: Option<&str>,
-) -> Vec<crate::service_land::RecoveryReport> {
-    let reports: Vec<crate::service_land::RecoveryReport> = match instance {
+) -> Vec<crate::landing::service_land::RecoveryReport> {
+    let reports: Vec<crate::landing::service_land::RecoveryReport> = match instance {
         Some(mine) => recover_instance(context, mine),
         None => recover(context),
     };
@@ -37,7 +37,7 @@ pub(crate) fn settle_open_batches(
     //  repository whose batch it is, because one journal can be read across a whole machine.
     for report in &reports {
         let repository: String =
-            crate::service_timing::in_the_repository_at(report.repository.as_path());
+            crate::service::service_timing::in_the_repository_at(report.repository.as_path());
         log_entry(
             Priority::Warning,
             format!(

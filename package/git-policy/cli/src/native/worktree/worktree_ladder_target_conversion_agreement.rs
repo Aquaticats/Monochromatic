@@ -18,16 +18,16 @@
 //! externalConversionRefusal(targetConfig, attributeTexts); // the reason, or nothing
 //! ```
 
-use crate::config_snapshot::ConfigEntry;
+use crate::config::config_snapshot::ConfigEntry;
 /// A pathname from the bytes a configuration value holds.
-use crate::hooks_path_values::path_answer;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::health::hooks_path_values::path_answer;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::path::PathBuf;
 
 /// What:

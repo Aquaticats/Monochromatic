@@ -6,21 +6,21 @@
 //! and what the ignored-path refusal says.
 
 use super::*;
-use crate::commit_index::{
+use crate::commit::commit_index::{
     IndexSelection,
     initialize_commit_index,
     list_changed_index_paths,
     write_private_tree,
 };
-use crate::commit_named_ignored_files::{
+use crate::commit::commit_named_ignored_files::{
     NAMED_IGNORED_CODE,
     NAMED_IGNORED_CORE_ID,
     named_ignored_files,
     named_ignored_message,
 };
-use crate::commit_selection_staging::SelectionStagingFailure;
-use crate::private_index_request::CaptureIndexes;
-use crate::test_support::{
+use crate::commit::commit_selection_staging::SelectionStagingFailure;
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -29,7 +29,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,
     PathBuf,
@@ -418,17 +418,17 @@ fn index_text(
         ),
     ];
     // The bounded wait the fixture's own bound ends, so no reading of an index holds a test open.
-    let answer = crate::test_support::real_git_within(
+    let answer = crate::testing::test_support::real_git_within(
         Path::new(REAL_GIT),
         Some(repo),
         environment.as_slice(),
         words.as_slice(),
         None,
-        crate::test_support::FIXTURE_GIT_BOUND,
+        crate::testing::test_support::FIXTURE_GIT_BOUND,
     );
     assert_eq!(
         answer.ending,
-        crate::test_support::QueryEnding::Itself,
+        crate::testing::test_support::QueryEnding::Itself,
         "the Git reading {arguments:?} did not answer within its bound"
     );
     assert!(

@@ -4,16 +4,17 @@
 //!  and a correction the index cannot take stops the path as a patch conflict.
 
 use super::*;
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_test_support::os_arguments;
-use crate::config_schema::PolicyConfig;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_test_support::os_arguments;
+use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::StageRequest;
-use crate::repository_facts::git_facts;
-use crate::test_support::{
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::StageRequest;
+use crate::repo_read::repository_facts::git_facts;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -21,11 +22,10 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::wrapper_controls::no_controls;
 use std::path::{
     Path,
     PathBuf,
@@ -81,7 +81,7 @@ fn scene(
     };
     let entry: Correction = Correction {
         path: b"a.txt".to_vec(),
-        mode: crate::candidate_object::CandidateMode::Regular,
+        mode: crate::candidate::candidate_object::CandidateMode::Regular,
         before: std::rc::Rc::from(b"base\n".as_slice()),
         after: std::rc::Rc::from(staged),
     };
@@ -119,7 +119,7 @@ fn converge_index(
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Staged(vec![OsString::from("a.txt")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,
@@ -189,10 +189,10 @@ fn the_markdown_rewrite_lands_in_the_commit_index() {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Staged(vec![OsString::from("README.md")])),
         Vec::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
-    let config: crate::config_schema::CliGitConfig =
-        crate::config_parse::parse_config(r#"{"policies":{"markdown/autofix":"warn"}}"#)
+    let config: crate::config::config_schema::CliGitConfig =
+        crate::config::config_parse::parse_config(r#"{"policies":{"markdown/autofix":"warn"}}"#)
             .expect("policy config");
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,
@@ -326,7 +326,7 @@ fn stored_states_compare_equal_exactly_when_the_corrected_bytes_match() {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Staged(vec![OsString::from("a.txt")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,
@@ -350,7 +350,7 @@ fn stored_states_compare_equal_exactly_when_the_corrected_bytes_match() {
     assert!(passes.apply(1), "the final-newline correction is written");
     let reversal: Correction = Correction {
         path: b"a.txt".to_vec(),
-        mode: crate::candidate_object::CandidateMode::Regular,
+        mode: crate::candidate::candidate_object::CandidateMode::Regular,
         before: std::rc::Rc::from(b"changed\n".as_slice()),
         after: std::rc::Rc::from(b"changed".as_slice()),
     };
@@ -387,7 +387,7 @@ fn a_correction_of_a_name_that_is_not_utf8_is_written_by_its_bytes() {
     };
     let entry: Correction = Correction {
         path: b"caf\xe9.txt".to_vec(),
-        mode: crate::candidate_object::CandidateMode::Regular,
+        mode: crate::candidate::candidate_object::CandidateMode::Regular,
         before: std::rc::Rc::from(b"".as_slice()),
         after: std::rc::Rc::from(b"odd\n".as_slice()),
     };

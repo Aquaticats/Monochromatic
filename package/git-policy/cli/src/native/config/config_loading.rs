@@ -11,7 +11,7 @@
 //! ```
 
 /// Import the exact current-Git global boundary and native arguments.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };

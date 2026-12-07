@@ -33,18 +33,18 @@
 //! const words = inTheWay.listingFailure ?? recoveryWords(from, inTheWay);
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::path_bytes::{
-    os_from_path_bytes,
-    path_bytes_of,
-};
-use crate::pull_untracked_paths_in_the_way_kept_copies::{
+use crate::foundation::diagnostic_log::debug;
+use crate::invocation::repository_selection::of_paths;
+use crate::merge::pull_untracked_paths_in_the_way_kept_copies::{
     fresh_kept_folder,
     holds_nothing,
     keep_one,
 };
-use crate::repository_selection::of_paths;
-use crate::transaction_git::{
+use crate::policy::path_bytes::{
+    os_from_path_bytes,
+    path_bytes_of,
+};
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -59,14 +59,14 @@ use std::path::{
 /// What a pull kept of the person's untracked files,
 /// and what it could not keep,
 /// named here so every caller keeps its import path.
-pub use crate::pull_untracked_paths_in_the_way_kept::{
+pub use crate::merge::pull_untracked_paths_in_the_way_kept::{
     KeptPath,
     PathLeftInTheWay,
     UntrackedInTheWay,
 };
 /// The words a pull prints about the files it kept live in a file of their own;
 /// named here so `pull_isolation.rs` keeps its import path.
-pub use crate::pull_untracked_paths_in_the_way_words::recovery_words;
+pub use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 
 /// Module tag for diagnostics.
 const TAG: &str = "pullUntrackedPathsInTheWay";

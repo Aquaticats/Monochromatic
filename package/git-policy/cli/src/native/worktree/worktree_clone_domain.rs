@@ -23,11 +23,11 @@
 //! const refusal = cloneDomainRefusal(cloneSideOf(source), cloneSideOf(target)); // throws the reason
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::fs_mount_options::read_mount_facts;
+use crate::subvolume::fs_mount_options::read_mount_facts;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

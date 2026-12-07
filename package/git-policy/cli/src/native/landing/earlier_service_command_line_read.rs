@@ -22,7 +22,7 @@
 //! ```
 
 #[cfg(unix)]
-use crate::earlier_service_unsure_program::masked_words;
+use crate::landing::earlier_service_unsure_program::masked_words;
 #[cfg(unix)]
 use std::path::Path;
 

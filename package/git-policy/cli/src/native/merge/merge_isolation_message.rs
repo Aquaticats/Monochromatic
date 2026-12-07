@@ -21,7 +21,7 @@
 //! ```
 
 /// Running real Git on a request.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git_checked,

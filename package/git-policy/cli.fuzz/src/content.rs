@@ -26,27 +26,27 @@
 //! ```
 
 /// Import the layer's failure causes.
-use git_policy_cli::candidate_error::CandidateFailure;
+use git_policy_cli::candidate::candidate_error::CandidateFailure;
 /// Import the mode type and the object-name parser.
-use git_policy_cli::candidate_object::{
+use git_policy_cli::candidate::candidate_object::{
     CandidateMode,
     parse_object_id,
 };
 /// Import the listing parser,
 ///  the delta and their record types.
-use git_policy_cli::candidate_stage::{
+use git_policy_cli::candidate::candidate_stage::{
     ChangedPath,
     StageRecord,
     parse_stage_records,
     staged_delta,
 };
 /// Import the `rulesFile` check and its refusals.
-use git_policy_cli::config_rules_file::{
+use git_policy_cli::config::config_rules_file::{
     RulesFileRefusal,
     check_rules_file,
 };
 /// Import the final-newline rule.
-use git_policy_cli::policy_final_newline::normalized_final_newline;
+use git_policy_cli::policy::policy_final_newline::normalized_final_newline;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Component`,

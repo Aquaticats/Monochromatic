@@ -15,7 +15,7 @@
 //! const received = await Promise.race([queue.next(), timeout(wait)]); // 'item' | 'timeout' | 'closed'
 //! ```
 
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
 

@@ -2,7 +2,7 @@
 //! reading then writing gives back the same bytes.
 
 use super::*;
-use crate::index_reset_support_probe::untracked_extension;
+use crate::index::index_reset_support_probe::untracked_extension;
 
 /// The extension Git wrote reads,
 /// and writing it back reproduces Git's bytes.
@@ -80,10 +80,10 @@ fn a_bitmap_longer_than_the_directory_list_is_refused() {
     );
     // One directory and three empty bitmaps end the extension, then the guard byte.
     let mut empty: Vec<u8> = Vec::new();
-    crate::index_ewah::Ewah::new().serialize(&mut empty);
+    crate::index::index_ewah::Ewah::new().serialize(&mut empty);
     let tail: usize = 3 * empty.len() + 1;
     let mut hostile: Vec<u8> = written[..written.len() - tail].to_vec();
-    crate::index_ewah::Ewah::from_bits(&[1_000_000]).serialize(&mut hostile);
+    crate::index::index_ewah::Ewah::from_bits(&[1_000_000]).serialize(&mut hostile);
     for _ in 0..2 {
         hostile.extend_from_slice(empty.as_slice());
     }

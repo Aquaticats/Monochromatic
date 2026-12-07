@@ -11,8 +11,8 @@
 //! const failureFor = (code: FailureCode, request: CommitRequest): ClientFailure => { ... };
 //! ```
 
-use crate::service_messages::ClientFailure;
-use crate::service_protocol::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
@@ -33,7 +33,10 @@ pub fn read_only_failure(
     state_folder: Option<&Path>,
 ) -> ClientFailure {
     if let Some(folder) = state_folder
-        && crate::repository_move_freeze::freeze_covers(folder, Path::new(repository))
+        && crate::repository_link_check::repository_move_freeze::freeze_covers(
+            folder,
+            Path::new(repository),
+        )
     {
         return ClientFailure::RepositoryFrozen(repository.to_string());
     }
@@ -65,7 +68,7 @@ pub fn failure_for(
         FailureCode::RepositoryFull => ClientFailure::RepositoryFull(repository),
         FailureCode::RepositoryReadOnly => read_only_failure(
             repository.as_str(),
-            crate::repository_move_freeze::move_state_folder().as_deref(),
+            crate::repository_link_check::repository_move_freeze::move_state_folder().as_deref(),
         ),
         FailureCode::PermissionDenied => ClientFailure::PermissionDenied(repository),
         FailureCode::IndexInUse => ClientFailure::IndexInUse(String::from("Another program")),
@@ -76,7 +79,7 @@ pub fn failure_for(
         FailureCode::Rejected => ClientFailure::Refused,
         FailureCode::BranchKeepsChanging => ClientFailure::BranchKeepsChanging {
             branch: request.reference.short().spoken(),
-            times: crate::service_land::LANDING_ATTEMPTS,
+            times: crate::landing::service_land::LANDING_ATTEMPTS,
         },
         FailureCode::BranchMoved => ClientFailure::BranchMoved {
             branch: request.reference.short().spoken(),

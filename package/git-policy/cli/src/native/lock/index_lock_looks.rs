@@ -18,10 +18,12 @@
 //! const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held' | { leftByAGoneProcess: pid }
 //! ```
 
+/// The place of the lock.
+use crate::landing::service_index_lock::lock_path_of;
 /// Evidence about the holder of a lock:
 /// the two records a look reads,
 /// and the words they are reported in.
-use crate::index_lock_evidence::{
+use crate::lock::index_lock_evidence::{
     Evidence,
     Verdict,
     classify_index_lock,
@@ -29,17 +31,15 @@ use crate::index_lock_evidence::{
     host_pid_process,
 };
 /// The sentences a look reports the evidence in.
-use crate::index_lock_evidence_words::{
+use crate::lock::index_lock_evidence_words::{
     blocker_words,
     dead_owner_diagnostic,
 };
 /// The bounded scan of open descriptors.
-use crate::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// What came of a wait,
 /// which a look also answers in when it does not wait.
-use crate::index_wait_outcome::IndexWait;
-/// The place of the lock.
-use crate::service_index_lock::lock_path_of;
+use crate::lock::index_wait_outcome::IndexWait;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path,

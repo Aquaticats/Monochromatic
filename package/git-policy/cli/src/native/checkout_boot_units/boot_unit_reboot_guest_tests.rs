@@ -525,7 +525,7 @@ fn ensure_a_passing_probe_record() {
                 srcversion = live.module_srcversion.as_deref().unwrap_or(absent),
                 build = live.module_build_id.as_deref().unwrap_or(absent),
                 handler = live.handler.as_deref().unwrap_or(absent),
-                time = crate::iso_time::now_iso()
+                time = crate::foundation::iso_time::now_iso()
             );
             if let Some(folder) = path.parent() {
                 std::fs::create_dir_all(folder).expect("the probe record's folder is made");

@@ -3,8 +3,8 @@
 //! and no neighbour does.
 
 use super::*;
-use crate::repository_link_identity::LinkPhase;
-use crate::test_support::{
+use crate::repository_link_check::repository_link_identity::LinkPhase;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -17,7 +17,7 @@
 
 /// Import the reader under test and the values it produces.
 use super::read_batch_reply;
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };

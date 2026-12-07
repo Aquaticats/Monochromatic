@@ -3,7 +3,7 @@
 //! and how a settled run ends.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -11,15 +11,15 @@ use crate::test_support::{
     remove,
     repository,
 };
-/// The two plans a settled run's facts may carry.
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
-use crate::worktree_command_facts::{
+use crate::worktree::worktree_command_facts::{
     AddPlan,
     RemovePlan,
 };
+/// The two plans a settled run's facts may carry.
+use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
 /// The words a failed step is named with,
 /// written in the file that reports every run's ending.
-use crate::worktree_copy_forward_outcome::words_of;
+use crate::worktree_copying::worktree_copy_forward_outcome::words_of;
 use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     BoundSlotRemovalAnswer,
     TheSlotRemoval,
@@ -282,7 +282,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|about: &WorktreeAboutToGo| asked.borrow_mut().push(about.clone()),
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
@@ -298,7 +298,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
     assert_eq!(stops[0].git_dir, registered);
     assert_eq!(
         stops[0].instance,
-        crate::service_instance::instance_of(registered.as_path())
+        crate::service::service_instance::instance_of(registered.as_path())
     );
     remove(root.as_path());
 }
@@ -327,7 +327,8 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
     let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
     let registered: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
-    let pool: PathBuf = crate::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
+    let pool: PathBuf =
+        crate::shadow::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
     let member: PathBuf = pool.join("member-left-by-the-fill");
     std::fs::create_dir_all(member.as_path()).expect("a finished member of the pool");
     let facts: CopyFacts = CopyFacts {
@@ -422,7 +423,8 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
     let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
     let registered: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
-    let pool: PathBuf = crate::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
+    let pool: PathBuf =
+        crate::shadow::shadow_pool::pool_root_for(common.as_path(), registered.as_path());
     let member: PathBuf = pool.join("member-left-by-the-fill");
     std::fs::create_dir_all(member.as_path()).expect("a finished member of the pool");
     let facts: CopyFacts = CopyFacts {
@@ -455,7 +457,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
@@ -502,10 +504,10 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 #[cfg(target_os = "linux")]
 #[test]
 fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
-    use crate::fs_btrfs_ioctl::subvolume_create_at;
-    use crate::fs_btrfs_test_support::btrfs_fixture;
-    use crate::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
-    use crate::worktree_ladder_test_support::{
+    use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::worktree::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
+    use crate::worktree::worktree_ladder_test_support::{
         commit_all,
         tracked,
     };
@@ -542,7 +544,10 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     // start the filter.
     let filters: PathBuf = root.join("filters");
     std::fs::create_dir_all(filters.as_path()).expect("filter directory");
-    crate::test_support::executable(filters.join("git-lfs").as_path(), b"#!/bin/sh\nsleep 5\n");
+    crate::testing::test_support::executable(
+        filters.join("git-lfs").as_path(),
+        b"#!/bin/sh\nsleep 5\n",
+    );
     git(main.as_path(), &["config", "filter.lfs.clean", "cat"]);
     git(
         main.as_path(),
@@ -629,7 +634,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
 /// ```
 #[test]
 fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
-    use crate::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
+    use crate::worktree::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
     use std::time::Duration;
     let root: PathBuf = fixture("forward-person-read-tree");
     let (main, common) = source(root.as_path());
@@ -753,9 +758,9 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 #[cfg(target_os = "linux")]
 #[test]
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
-    use crate::fs_btrfs_ioctl::subvolume_create_at;
-    use crate::fs_btrfs_test_support::btrfs_fixture;
-    use crate::worktree_copy_selection::STAGE_PREFIX;
+    use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;
     };
@@ -812,7 +817,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
         common_dir: Some(main.join(".git")),
         creates: true,
         destination: Some(topic.clone()),
-        add_plan: Some(crate::worktree_command_facts::AddPlan {
+        add_plan: Some(crate::worktree::worktree_command_facts::AddPlan {
             destination: topic.clone(),
             insert_at: 4,
             quiet: true,
@@ -844,9 +849,11 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     );
     assert_eq!(made, ForwardedRun::Ran(0), "the add ran");
     // The positive control on the rung: the record of the add's steps names the leave-out, which only a snapshot runs.
-    let timing: String =
-        std::fs::read_to_string(main.join(".git").join(crate::add_timing::ADD_TIMING_FILE))
-            .expect("the add's timing record");
+    let timing: String = std::fs::read_to_string(
+        main.join(".git")
+            .join(crate::worktree::add_timing::ADD_TIMING_FILE),
+    )
+    .expect("the add's timing record");
     assert!(
         timing.contains("\"prune\""),
         "the snapshot rung served this add, so a trash was made: {timing}"
@@ -863,7 +870,8 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     //  person's next `git add --all` stages any of it, which the repository's own exclude line is what prevents here.
     //  The target commit does not ignore `.claude/`, so anything still there would be staged without that line.
     assert!(
-        std::fs::symlink_metadata(topic.join(crate::worktree_trash::TRASH_PARENT)).is_ok(),
+        std::fs::symlink_metadata(topic.join(crate::worktree::worktree_trash::TRASH_PARENT))
+            .is_ok(),
         "the trash stands until the service empties it, so the exclusion below is what keeps it out of the index"
     );
     git(topic.as_path(), &["add", "--all"]);
@@ -950,7 +958,7 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             // The writer of this wrapper lands here: the step after a removal ended well is where a command
             // that is still filling the worktree writes, and it stands here at every run.
             stop_units: &|_about: &WorktreeAboutToGo| {
@@ -1024,7 +1032,7 @@ fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_w
         Some(&facts),
         TheRunsOwnSteps {
             the_bound_slots_removal:
-                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+                &crate::worktree_copying::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {
                 // A link at the name is what this removal's walk refuses, so the folder stays and the words
                 // have to say what met the removal there.
@@ -1108,7 +1116,7 @@ fn a_removal_the_sweep_handed_over(
     common: &Path,
     worktree: &Path,
     registration: &Path,
-) -> crate::work_item::WorkItem {
+) -> crate::landing::work_item::WorkItem {
     let context: GitContext = GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),
@@ -1116,7 +1124,7 @@ fn a_removal_the_sweep_handed_over(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return crate::worktree_remove_hand_over::hand_over_worktree_removal(
+    return crate::worktree::worktree_remove_hand_over::hand_over_worktree_removal(
         &context,
         common,
         worktree,
@@ -1147,7 +1155,7 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nprintf 'fatal: the stand-in Git was started\\n' >&2\nexit 128\n",
         marker.display()
     );
-    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
     return (stand_in, marker);
 }
 
@@ -1488,7 +1496,9 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
 fn a_removal_that_had_already_happened_says_so_in_one_line() {
     let target: &Path = Path::new("/home/person/repository/.claude/worktrees/topic");
     let line: String =
-        crate::worktree_removal_already_the_state::nothing_left_to_remove_notice(target);
+        crate::worktree_copying::worktree_removal_already_the_state::nothing_left_to_remove_notice(
+            target,
+        );
     assert_eq!(
         line.lines().count(),
         1,

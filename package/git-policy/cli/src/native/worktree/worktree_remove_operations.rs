@@ -18,7 +18,7 @@
 //! const linuxOperations: RemoveOperations = { isSubvolumeRoot, removalAllowed, checkClean, destroy };
 //! ```
 
-// What:     `use crate::diagnostic_log::debug;` imports the debug log sink
+// What:     `use crate::foundation::diagnostic_log::debug;` imports the debug log sink
 //           this file writes a line to when this kernel has no destroy by id.
 // Why:      That line says which of the two kernel calls the destroy took, and the
 //           person reads it in the journal rather than on the terminal.
@@ -27,8 +27,8 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::diagnostic_log::debug;
-// What:     `use crate::fs_btrfs_ioctl::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
+use crate::foundation::diagnostic_log::debug;
+// What:     `use crate::subvolume::fs_btrfs_ioctl::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
 //           imports the three kernel calls a destroy stands on: the id of a
 //           subvolume below a held directory, the destroy that names that id, and
 //           the destroy that names the subvolume below the held parent.
@@ -39,12 +39,12 @@ use crate::diagnostic_log::debug;
 // ```ts
 // import { snapshotDestroyById, snapshotDestroyIn, subvolumeId } from '../fs_btrfs_ioctl';
 // ```
-use crate::fs_btrfs_ioctl::{
+use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_destroy_by_id,
     snapshot_destroy_in,
     subvolume_id,
 };
-// What:     `use crate::fs_kind::is_subvolume_root;` imports the question "is this
+// What:     `use crate::subvolume::fs_kind::is_subvolume_root;` imports the question "is this
 //           directory the root of a subvolume, rather than the subvolume's content".
 // Why:      Only a root can be destroyed by one call, and the answer comes from the
 //           kernel rather than from a path's shape.
@@ -53,8 +53,8 @@ use crate::fs_btrfs_ioctl::{
 // ```ts
 // import { isSubvolumeRoot } from '../fs_kind';
 // ```
-use crate::fs_kind::is_subvolume_root;
-// What:     `use crate::fs_mount_options::read_mount_facts;` imports the mount
+use crate::subvolume::fs_kind::is_subvolume_root;
+// What:     `use crate::subvolume::fs_mount_options::read_mount_facts;` imports the mount
 //           options of the filesystem a path stands on.
 // Why:      The kernel refuses an unprivileged destroy on a mount that does not
 //           allow one, so the option is read before the call is made.
@@ -63,8 +63,8 @@ use crate::fs_kind::is_subvolume_root;
 // ```ts
 // import { readMountFacts } from '../fs_mount_options';
 // ```
-use crate::fs_mount_options::read_mount_facts;
-// What:     `use crate::transaction_git::GitContext;` imports the Git the removal
+use crate::subvolume::fs_mount_options::read_mount_facts;
+// What:     `use crate::transaction::transaction_git::GitContext;` imports the Git the removal
 //           runs and the overlay it runs Git in.
 // Why:      The hand-over of a subvolume to the commit service carries that context.
 //
@@ -72,8 +72,8 @@ use crate::fs_mount_options::read_mount_facts;
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction_git::GitContext;
-// What:     `use crate::worktree_clean_a_removals_proof::{TheWorktreeToProve,
+use crate::transaction::transaction_git::GitContext;
+// What:     `use crate::worktree::worktree_clean_a_removals_proof::{TheWorktreeToProve,
 //           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.
 // Why:      The destroy answers for the same files Git's unforced removal answers
@@ -83,12 +83,12 @@ use crate::transaction_git::GitContext;
 // ```ts
 // import { checkCleanForARemoval, checkCleanForARemovalByContent } from '../worktree_clean_a_removals_proof';
 // ```
-use crate::worktree_clean_a_removals_proof::{
+use crate::worktree::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal,
     check_clean_for_a_removal_by_content,
 };
-// What:     `use crate::worktree_removal_holds_the_worktree::Held;` imports the
+// What:     `use crate::worktree::worktree_removal_holds_the_worktree::Held;` imports the
 //           directories a removal holds open, with the identities it proved.
 // Why:      The destroy and the hand-over name the subvolume through those held
 //           descriptors, never through a path another process could have replaced.
@@ -97,8 +97,8 @@ use crate::worktree_clean_a_removals_proof::{
 // ```ts
 // import type { Held } from './worktree_removal_holds_the_worktree';
 // ```
-use crate::worktree_removal_holds_the_worktree::Held;
-// What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+// What:     `use crate::worktree::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
 // Why:      The proofs are given the plan the person named, and every line of this
 //           subject writes the same tag.
@@ -107,7 +107,7 @@ use crate::worktree_removal_holds_the_worktree::Held;
 // ```ts
 // import { TAG, type RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::worktree_remove_request_and_last_look::{
+use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
@@ -307,7 +307,7 @@ impl RemoveOperations for LinuxOperations {
                 ));
             }
         };
-        return crate::worktree_remove_hand_over::hand_over_removal(
+        return crate::worktree::worktree_remove_hand_over::hand_over_removal(
             context,
             common_dir,
             &held.parent,

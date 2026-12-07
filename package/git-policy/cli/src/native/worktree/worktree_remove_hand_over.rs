@@ -50,22 +50,22 @@
 //!  (`worktree_remove_hand_over_subvolume_delete.rs`).
 //!  What stays here is the hand-over itself and the names every caller already reads by this module.
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::rename_at;
-use crate::service_work::Verdict;
-use crate::transaction_git::GitContext;
-use crate::work_item::WorkItem;
-use crate::worktree_removal_interrupted_destroy::record_leaving;
-use crate::worktree_removal_leaving_that_outlives_its_record::{
+use crate::landing::service_work::Verdict;
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::fs_beneath::rename_at;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_interrupted_destroy::record_leaving;
+use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,
     forget_the_leaving,
     queue_the_delete_again,
     record_a_leaving,
 };
-// What:     `use crate::worktree_remove_hand_over_queue_and_wake::{...}` imports the
+// What:     `use crate::worktree::worktree_remove_hand_over_queue_and_wake::{...}` imports the
 //           queue record, the wake and the item a hand-over writes.
 // Why:      The record a hand-over leaves is that file's subject, and this file is
 //           the one that makes it, so it names the definitions rather than a re-export.
@@ -74,13 +74,13 @@ use crate::worktree_removal_leaving_that_outlives_its_record::{
 // ```ts
 // import { ThroughTheService, aRecordIsQueued, queueTheRemoval, theRemovalOf } from './worktree_remove_hand_over_queue_and_wake';
 // ```
-use crate::worktree_remove_hand_over_queue_and_wake::{
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
     ThroughTheService,
     a_record_is_queued,
     queue_the_removal,
     the_removal_of,
 };
-use crate::worktree_remove_hand_over_subvolume_delete::destroy_the_subvolume_of;
+use crate::worktree::worktree_remove_hand_over_subvolume_delete::destroy_the_subvolume_of;
 use std::ffi::{
     OsStr,
     OsString,
@@ -97,7 +97,7 @@ use std::path::Path;
 /// (`worktree_removal_leaves_a_subvolume_for_the_service.rs`),
 /// and a caller names them by this module,
 /// so the subject moved and the names did not.
-pub use crate::worktree_removal_leaves_a_subvolume_for_the_service::{
+pub use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     DELETE_REFERENCE,
     DELETING_PREFIX,
     deleting_name,
@@ -112,7 +112,7 @@ pub use crate::worktree_removal_leaves_a_subvolume_for_the_service::{
 /// and the two moved to the file that owns them
 /// (`worktree_removal_leaves_a_subvolume_for_the_service.rs`),
 /// so the names stay where the callers already read them.
-pub(crate) use crate::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
+pub(crate) use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
 
 /// What:
 ///  The calls one command of the repository makes about the records a removal queues,
@@ -125,7 +125,7 @@ pub(crate) use crate::worktree_removal_leaves_a_subvolume_for_the_service::leave
 /// ```ts
 /// export { handOverWorktreeRemoval, requeueRemovalsAnEarlierReleaseRefused, wakeTheService } from './queue-and-wake';
 /// ```
-pub use crate::worktree_remove_hand_over_queue_and_wake::{
+pub use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
     hand_over_worktree_removal,
     requeue_removals_an_earlier_release_refused,
     wake_the_service,
@@ -142,7 +142,7 @@ pub use crate::worktree_remove_hand_over_queue_and_wake::{
 /// ```ts
 /// export type { ToldOfHandOver } from './queue-and-wake';
 /// ```
-pub(crate) use crate::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
+pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 
 /// What:
 ///  The subvolume id a leaving record names,
@@ -155,7 +155,7 @@ pub(crate) use crate::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 /// ```ts
 /// export { recordedSubvolume } from './subvolume-delete';
 /// ```
-pub(crate) use crate::worktree_remove_hand_over_subvolume_delete::recorded_subvolume;
+pub(crate) use crate::worktree::worktree_remove_hand_over_subvolume_delete::recorded_subvolume;
 
 /// What:
 ///  The names the controls of this subject reach through this file.
@@ -164,7 +164,7 @@ pub(crate) use crate::worktree_remove_hand_over_subvolume_delete::recorded_subvo
 /// which is the name every reader already uses,
 /// and the names themselves belong to the files that define them.
 #[cfg(test)]
-pub(crate) use crate::worktree_remove_hand_over_begun_record::{
+pub(crate) use crate::worktree::worktree_remove_hand_over_begun_record::{
     BEGUN_FOLDER,
     record_begun,
 };
@@ -175,17 +175,17 @@ pub(crate) use crate::worktree_remove_hand_over_begun_record::{
 ///   A control writes a record of that kind by hand,
 /// and the word it writes is the one the queueing file defines.
 #[cfg(test)]
-pub(crate) use crate::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
 #[cfg(test)]
-pub(crate) use crate::worktree_remove_hand_over_queue_and_wake::{
+pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
     not_woken_warning,
     pending_record_path,
     worktree_removal_item,
 };
 #[cfg(test)]
-pub(crate) use crate::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
+pub(crate) use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 #[cfg(test)]
-pub(crate) use crate::worktree_remove_hand_over_service_removal::{
+pub(crate) use crate::worktree::worktree_remove_hand_over_service_removal::{
     delete_subvolume_of,
     delete_subvolume_of_with,
 };

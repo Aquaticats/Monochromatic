@@ -35,19 +35,7 @@
 //! process.kill(process.pid, stopSignal);
 //! ```
 
-use crate::journald_native::send_without_waiting;
-use crate::service_runtime_build_report::{
-    EXIT_NO_WORKER,
-    no_worker_words,
-    start_what_the_service_cannot_serve_without,
-};
-use crate::service_sweep_of_the_markers_at_the_stop::{
-    Swept,
-    TheSweepOfMarkersAtTheStop,
-    start_the_sweep_at_the_stop,
-};
-use crate::service_timing::stamped_line;
-use crate::stop_of_the_service_noticed_by_its_children::{
+use crate::process::stop_of_the_service_noticed_by_its_children::{
     SETTLE_CEILING,
     Settled,
     end_by_the_signal,
@@ -57,7 +45,19 @@ use crate::stop_of_the_service_noticed_by_its_children::{
     unfinished_work,
     wait_for_the_work,
 };
-use crate::wait_ceilings::{
+use crate::service::journald_native::send_without_waiting;
+use crate::service::service_runtime_build_report::{
+    EXIT_NO_WORKER,
+    no_worker_words,
+    start_what_the_service_cannot_serve_without,
+};
+use crate::service::service_sweep_of_the_markers_at_the_stop::{
+    Swept,
+    TheSweepOfMarkersAtTheStop,
+    start_the_sweep_at_the_stop,
+};
+use crate::service::service_timing::stamped_line;
+use crate::service::wait_ceilings::{
     SWEEP_CEILING,
     WARNING_WRITE_CEILING,
 };
@@ -133,7 +133,7 @@ async fn shut_down_after_a_stop() {
                 SETTLE_CEILING.as_secs()
             )
             .as_str(),
-            crate::service_timing::wall_millis(),
+            crate::service::service_timing::wall_millis(),
         );
         say_the_line(line);
     }
@@ -190,9 +190,12 @@ async fn shut_down_after_a_stop() {
 fn say_the_line(line: String) {
     let bytes: Vec<u8> = line.into_bytes();
     let _written: Option<Result<usize, libc::c_int>> =
-        crate::work_awaited_within_a_ceiling::work_within(WARNING_WRITE_CEILING, move || {
-            return send_without_waiting(libc::STDERR_FILENO, bytes.as_slice());
-        });
+        crate::foundation::work_awaited_within_a_ceiling::work_within(
+            WARNING_WRITE_CEILING,
+            move || {
+                return send_without_waiting(libc::STDERR_FILENO, bytes.as_slice());
+            },
+        );
 }
 
 /// What:
@@ -240,6 +243,6 @@ fn say_which_removal_was_left(
     };
     say_the_line(stamped_line(
         words.as_str(),
-        crate::service_timing::wall_millis(),
+        crate::service::service_timing::wall_millis(),
     ));
 }

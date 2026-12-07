@@ -5,15 +5,15 @@ use super::*;
 /// The mode a private directory ends with,
 /// and the call that sets a looser one,
 /// which the controls below use to make a folder they loosen.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
-use crate::test_support::{
+use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::time_spent_outside_the_phases::outside_the_phases;
 use std::os::unix::fs::{
     FileTypeExt as _,
     PermissionsExt,
@@ -382,8 +382,8 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     // The client that made this tree was killed a moment ago, and nothing a marker says can take the tree from its landing.
     let gone: String = format!(
         "{}{}0 0 1.1:0\n",
-        crate::service_index_marker::LOCK_MARKER,
-        crate::service_index_marker::MARKER_VERSION
+        crate::landing::service_index_marker::LOCK_MARKER,
+        crate::landing::service_index_marker::MARKER_VERSION
     );
     std::fs::write(read_by_a_landing.join("owner"), gone.as_bytes())
         .expect("a marker naming a process that is gone");
@@ -392,7 +392,8 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     std::fs::create_dir_all(&abandoned).expect("a tree no command writes any more");
     age(
         abandoned.as_path(),
-        crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER + Duration::from_secs(60),
+        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+            + Duration::from_secs(60),
     );
     let removed: usize = sweep_until(
         scratch.as_path(),
@@ -682,14 +683,14 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
     let script: String = format!(
         "echo first >&2; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second >&2",
         go.display(),
-        crate::test_support::while_test_lives(root.as_path())
+        crate::testing::test_support::while_test_lives(root.as_path())
     );
     let mut command: std::process::Command = std::process::Command::new("sh");
     command
         .args(["-c", script.as_str()])
         .current_dir(root.as_path())
         .stderr(for_child);
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("the child");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("the child");
     // The child writes to its standard error, which is the file; wait until its first line is there.
     let began: std::time::Instant = std::time::Instant::now();
     while file.metadata().expect("metadata").len() == 0 {
@@ -714,8 +715,8 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
 #[test]
 fn the_staleness_bound_outlasts_the_longest_wait() {
     for class in [
-        crate::child_class::ChildClass::Plumbing,
-        crate::child_class::ChildClass::Object,
+        crate::push::child_class::ChildClass::Plumbing,
+        crate::push::child_class::ChildClass::Object,
     ] {
         assert!(SCRATCH_STALE_AFTER > class.default_limit(), "{class:?}");
     }
@@ -1215,10 +1216,10 @@ fn a_scratch_tree_of_a_killed_command_is_swept() {
 fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("scratch-renew-named-pipe");
     let entry: PathBuf = root.join("a-waiter");
-    crate::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a scratch entry goes");
     let waitee: PathBuf = entry.clone();
-    let asked = crate::test_support::finished_within(move || {
+    let asked = crate::testing::test_support::finished_within(move || {
         renew(waitee.as_path());
         return std::fs::symlink_metadata(waitee.as_path())
             .expect("the pipe is still there")

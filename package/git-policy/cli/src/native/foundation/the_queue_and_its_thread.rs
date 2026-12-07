@@ -309,7 +309,7 @@ pub(crate) fn start_the_queue(policy: &'static QueuePolicy) -> SharedQueue {
         let said: String = format!(
             "monochromatic-git-policy-cli: {}. Every line is written on the thread that says it from now on, so nothing this \
              process says is lost while this limit stands.\n",
-            crate::scoped_start::refused_thread_sentence(purpose, &refusal)
+            crate::foundation::scoped_start::refused_thread_sentence(purpose, &refusal)
         );
         let mut held = started
             .0

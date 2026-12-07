@@ -203,10 +203,10 @@ fn argument_bytes_reach_git_unchanged() {
         String::from("-c"),
         format!(
             "core.hooksPath={}",
-            git_policy_cli::hooks_off::NO_HOOKS_DIRECTORY
+            git_policy_cli::invocation::hooks_off::NO_HOOKS_DIRECTORY
         ),
     ];
-    for event in git_policy_cli::hooks_off::switched_off_events() {
+    for event in git_policy_cli::invocation::hooks_off::switched_off_events() {
         off.push(String::from("-c"));
         off.push(format!("hook.{event}.enabled=false"));
     }

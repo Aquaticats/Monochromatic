@@ -28,7 +28,6 @@ use super::{
     is_this_clones_own_mount,
     sweep_one_clone,
 };
-use crate::fs_mount_options::MountFacts;
 use crate::start_probe::first_attach_record::{
     FIRST_ATTACH_NAME,
     FirstAttachClaim,
@@ -36,6 +35,7 @@ use crate::start_probe::first_attach_record::{
     FirstAttachPlace,
 };
 use crate::start_probe::probe_fingerprint::ProbeFingerprint;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
 use crate::testing::standing_slot_mounts::{
     MountedSlot,
@@ -310,7 +310,7 @@ impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
         let root: PathBuf =
-            crate::test_support::fixture(format!("sweep-one-clone-{name}").as_str());
+            crate::testing::test_support::fixture(format!("sweep-one-clone-{name}").as_str());
         let checkout: PathBuf = root.join("checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         for slot in ["one", "two"] {
@@ -2203,8 +2203,8 @@ fn a_mount_the_table_does_not_hold_is_read_live() {
     let standing: super::LiveStandingMounts =
         super::LiveStandingMounts::from_source(Box::new(source));
     let root: std::fs::File = std::fs::File::open("/").expect("the root opens");
-    let live_id: u64 =
-        crate::fs_beneath_mount_facts::mount_id_of(&root).expect("the root's mount number reads");
+    let live_id: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&root)
+        .expect("the root's mount number reads");
     let facts: MountFacts = standing
         .facts_of(live_id)
         .expect("an id the table lacks is read live");
@@ -2280,7 +2280,7 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
     ) {
         return;
     }
-    let root: PathBuf = crate::test_support::fixture("standing-poll-flags");
+    let root: PathBuf = crate::testing::test_support::fixture("standing-poll-flags");
     let slot: PathBuf = root
         .join("checkout")
         .join(".claude")

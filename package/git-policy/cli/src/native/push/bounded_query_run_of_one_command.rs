@@ -18,58 +18,58 @@
 //! const output = await runBoundedGitAwaiting({ command, arguments, windowMs, ceilingMs, graceMs, environment, input, cap });
 //! ```
 
-/// The writer of a command's request,
-/// and the bound its own result is waited for under.
-use crate::bounded_query_input::{
-    InputWriter,
-    WRITER_SETTLE_CEILING,
-    feed_standard_input,
-};
+/// The anonymous output file of the run,
+/// made in the per-user scratch directory.
+use crate::foundation::scratch_location::scratch_file;
+use crate::lock::stopped_git_locks::LockLedger;
 /// A child this process owns through its pidfd.
-use crate::child_awaited_through_a_pidfd::{
+use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-/// The word a stopped child is named by,
-/// and the refusal a stop gives.
-use crate::child_watch::{
-    ended_by_the_stop,
-    refused_while_stopping,
-};
-/// The failure type of the auto-push coordination.
-use crate::one_push_attempt_and_its_failure::SingleFlightError;
-/// The clock a wait is judged by,
-/// and its reading of the signs of work.
-use crate::push_progress::Clock;
-/// The patience a wait runs under,
-/// as the progress window or one fixed limit.
-use crate::push_progress::Patience;
-/// The look that sees a flood,
-/// and the wait that ends a run.
-use crate::push_wait_until_done::{
-    flooded,
-    wait_until_done_up_to,
-};
 /// The longest quiet gap of each step,
 /// kept for the timing records.
-use crate::quiet_ledger;
-/// The anonymous output file of the run,
-/// made in the per-user scratch directory.
-use crate::scratch_location::scratch_file;
-/// Starts that ride out a short shortage of processes.
-use crate::start_retry::spawn_retrying_without_blocking;
-/// The stop a finished wait names,
-/// which the run turns into its own failure.
-use crate::stop_cause_and_words::StopCause;
-/// The stop of a running push,
-/// which ends a run past its window the same way.
-use crate::stop_of_a_push_and_sweep_of_its_locks::stop_push;
-use crate::stop_of_the_service_noticed_by_its_children::{
+use crate::process::quiet_ledger;
+use crate::process::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
 };
-use crate::stopped_git_locks::LockLedger;
+/// The writer of a command's request,
+/// and the bound its own result is waited for under.
+use crate::push::bounded_query_input::{
+    InputWriter,
+    WRITER_SETTLE_CEILING,
+    feed_standard_input,
+};
+/// The word a stopped child is named by,
+/// and the refusal a stop gives.
+use crate::push::child_watch::{
+    ended_by_the_stop,
+    refused_while_stopping,
+};
+/// The failure type of the auto-push coordination.
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
+/// The clock a wait is judged by,
+/// and its reading of the signs of work.
+use crate::push::push_progress::Clock;
+/// The patience a wait runs under,
+/// as the progress window or one fixed limit.
+use crate::push::push_progress::Patience;
+/// The look that sees a flood,
+/// and the wait that ends a run.
+use crate::push::push_wait_until_done::{
+    flooded,
+    wait_until_done_up_to,
+};
+/// Starts that ride out a short shortage of processes.
+use crate::push::start_retry::spawn_retrying_without_blocking;
+/// The stop a finished wait names,
+/// which the run turns into its own failure.
+use crate::push::stop_cause_and_words::StopCause;
+/// The stop of a running push,
+/// which ends a run past its window the same way.
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;
 /// The anonymous output file and its reading back.

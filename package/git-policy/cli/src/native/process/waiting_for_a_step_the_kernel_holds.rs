@@ -24,13 +24,13 @@
 //! // { itEnded: status } | { theBound: true } | { theStopOfTheService: true }
 //! ```
 
-/// The child this wait keeps holding until one of its three ends comes.
-use crate::child_awaited_through_a_pidfd::OwnedChild;
 /// The one decision this wait shares with the notice's thread,
 ///  whose stand-aside is what gives the step this bound.
-use crate::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor;
+use crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor;
+/// The child this wait keeps holding until one of its three ends comes.
+use crate::process::child_awaited_through_a_pidfd::OwnedChild;
 /// The arm a stop of the service is told through.
-use crate::stop_of_the_service_noticed_by_its_children::StopArm;
+use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The queue the command's lines go through,
 ///  which the one line this wait says is handed to.
 use std::sync::mpsc::SyncSender;
@@ -146,19 +146,20 @@ pub(crate) async fn until_it_ends_or_the_hold_bound(
             // What: The line that says why the ceiling did not come, and the process the kernel is holding.
             // Why:  A step nothing could be learned about has no such process to name,
             //       and a line that named one would state a fact no look found (`scratch_step_held_by_the_kernel.rs`).
-            let line: String = crate::scratch_step_held_by_the_kernel::a_stall_is_waited_for(
-                crate::scratch_step_held_by_the_kernel::AStall {
-                    step: i32::try_from(owned.id()).unwrap_or(0),
-                    waited,
-                    until,
-                    why: why.clone(),
-                },
-            );
+            let line: String =
+                crate::commit::scratch_step_held_by_the_kernel::a_stall_is_waited_for(
+                    crate::commit::scratch_step_held_by_the_kernel::AStall {
+                        step: i32::try_from(owned.id()).unwrap_or(0),
+                        waited,
+                        until,
+                        why: why.clone(),
+                    },
+                );
             said = match lines {
                 Some(queue) => queue.try_send(line).is_ok(),
                 None => true,
             };
         }
-        pause = crate::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP;
+        pause = crate::process::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP;
     }
 }

@@ -5,19 +5,19 @@
 //! each read from one command line.
 
 use super::*;
-use crate::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of;
-use crate::forwarded_command::Route;
-use crate::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::invocation::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of;
+use crate::invocation::forwarded_command::Route;
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
     common_directory_in,
     publish_under,
     record_naming,
+};
+use crate::testing::test_support::{
+    fixture,
+    git,
+    remove,
 };
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use std::ffi::OsString;

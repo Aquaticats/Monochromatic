@@ -19,10 +19,10 @@
 //! const renewal = ClaimRenewal.start(renewer, every); renewal.stop();
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::claim_time::ClaimTime;
-use crate::lazy_runtime::spawn_on_runtime;
-use crate::service_claim_renewal::Renewer;
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_renewal::Renewer;
 use std::sync::OnceLock;
 use std::sync::mpsc::{
     SyncSender,
@@ -52,7 +52,7 @@ use tokio::time::Instant;
 /// wrote).
 /// Its own time is measured in `service_claim_renewal_tests.rs`.
 pub const RENEWAL_STOP_CEILING: Duration =
-    crate::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What a controller tells the renewal task.
 pub(crate) enum Control {
@@ -483,13 +483,13 @@ impl ClaimRenewal {
     /// renewal.stopOnTheCallingThread();
     /// ```
     pub fn stop_on_the_calling_thread(self) {
-        match crate::lazy_runtime::run_on_runtime(self.stop_awaiting()) {
+        match crate::foundation::lazy_runtime::run_on_runtime(self.stop_awaiting()) {
             Ok(()) => {}
             // A caller inside the runtime cannot enter it, and its wait would hold the worker the task needs to end: the task is
             //  told to stop and ends on its own, and a rename it finishes later finds the claim moved on and changes nothing. That
             //  caller is a job of the blocking pool today (`landing/service_round.rs`, `DrainEachDirectory::run`), and the round
             //  that awaits this stop is the landing round's own piece, so the line is the log's and not the journal's.
-            Err(refusal) => crate::diagnostic_log::debug(
+            Err(refusal) => crate::foundation::diagnostic_log::debug(
                 "claimRenewal",
                 format!("the renewal of claims was not waited for: {refusal}").as_str(),
             ),

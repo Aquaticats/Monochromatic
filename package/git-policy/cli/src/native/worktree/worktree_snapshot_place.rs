@@ -23,7 +23,7 @@
 //! const notes = settleDisplaced({ stage, destination, expected, pointer });
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     exchange_at,
     identity_at,
@@ -33,7 +33,7 @@ use crate::fs_beneath::{
     remove_at,
     rename_at,
 };
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::ffi::{
     OsStr,
     OsString,
@@ -93,7 +93,7 @@ fn is_directory_at(
     parent: &File,
     name: &OsStr,
 ) -> bool {
-    return match crate::fs_beneath::entry_metadata_at(parent, name) {
+    return match crate::subvolume::fs_beneath::entry_metadata_at(parent, name) {
         Ok(found) => found.is_dir(),
         Err(_unreadable) => false,
     };
@@ -319,23 +319,23 @@ pub fn settle_displaced(
             stage.display()
         )];
     };
-    if crate::fs_beneath::identity_of(&displaced).ok() != Some(expected) {
+    if crate::subvolume::fs_beneath::identity_of(&displaced).ok() != Some(expected) {
         return vec![format!(
             "{} is not the directory Git made and stays",
             stage.display()
         )];
     }
-    let listing: Vec<OsString> = match std::fs::read_dir(crate::fs_beneath::handle_path(&displaced))
-    {
-        Ok(found) => {
-            let mut names: Vec<OsString> = Vec::new();
-            for entry in found.flatten() {
-                names.push(entry.file_name());
+    let listing: Vec<OsString> =
+        match std::fs::read_dir(crate::subvolume::fs_beneath::handle_path(&displaced)) {
+            Ok(found) => {
+                let mut names: Vec<OsString> = Vec::new();
+                for entry in found.flatten() {
+                    names.push(entry.file_name());
+                }
+                names
             }
-            names
-        }
-        Err(error) => return vec![format!("{} cannot be listed ({error})", stage.display())],
-    };
+            Err(error) => return vec![format!("{} cannot be listed ({error})", stage.display())],
+        };
     for name in listing {
         if name == ".git" {
             let same: bool = file_holds(&displaced, name.as_os_str(), pointer);

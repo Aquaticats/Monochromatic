@@ -27,8 +27,8 @@
 //! const settings: IndexSettings | undefined = readIndexSettings(listedConfig); // undefined: ask Git
 //! ```
 
-use crate::repo_read_config_list::ListedEntry;
-use crate::repo_read_config_text::parse_bool;
+use crate::repo_read::repo_read_config_list::ListedEntry;
+use crate::repo_read::repo_read_config_text::parse_bool;
 
 /// What Git does with the untracked-cache extension while reading an index (`core.untrackedCache`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -128,7 +128,7 @@ pub fn shared_permission(value: Option<&[u8]>) -> Option<i32> {
 fn last_entry<'a>(
     listed: &'a [ListedEntry],
     key: &str,
-) -> Option<&'a crate::repo_read_config_text::ConfigEntry> {
+) -> Option<&'a crate::repo_read::repo_read_config_text::ConfigEntry> {
     for item in listed.iter().rev() {
         if item.entry.key == key {
             return Some(&item.entry);

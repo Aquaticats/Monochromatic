@@ -14,15 +14,15 @@
 //! ```
 
 use super::super::*;
-use crate::merge_isolation_journal::write_merge_intent;
-use crate::test_support::{
+use crate::merge::merge_isolation_journal::write_merge_intent;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     git_text,
     repository,
 };
-use crate::transaction_owner::{
+use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
 };
@@ -571,7 +571,7 @@ pub(super) fn stranded_name(
     location: &Path,
     transaction_id: &str,
 ) -> PathBuf {
-    return crate::merge_isolation_take_aside_names::aside_name(location, transaction_id);
+    return crate::merge::merge_isolation_take_aside_names::aside_name(location, transaction_id);
 }
 
 /// What:
@@ -594,7 +594,7 @@ pub(super) fn an_earlier_releases_name(location: &Path) -> PathBuf {
     let name: String = found.unwrap_or_default().to_string_lossy().into_owned();
     return location.with_file_name(format!(
         ".cli-git-recovery-{}-{}-0-1",
-        crate::merge_isolation_take_aside_names::name_key(name.as_str()),
+        crate::merge::merge_isolation_take_aside_names::name_key(name.as_str()),
         std::process::id()
     ));
 }
@@ -637,7 +637,7 @@ pub(super) fn extra_change(
 pub(super) fn record_with_a_capture(
     world: &World,
     id: &str,
-    capture: &crate::merge_isolation_carry_parts::Capture,
+    capture: &crate::merge::merge_isolation_carry_parts::Capture,
 ) -> PathBuf {
     let intent: MergeIntent = MergeIntent {
         owner: dead_owner(id),
@@ -667,15 +667,15 @@ pub(super) fn record_with_a_capture(
 pub(super) fn half_carried(
     world: &World,
     id: &str,
-) -> crate::merge_isolation_carry_parts::Capture {
+) -> crate::merge::merge_isolation_carry_parts::Capture {
     let person_lines: &str = "f.txt base\nthe person's line\n";
     std::fs::write(world.repo.join("f.txt"), person_lines).expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture: crate::merge_isolation_carry_parts::Capture =
-        crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
             &context,
             world.repo.as_path(),
-            &crate::merge_isolation_carry::capture_work(
+            &crate::merge::merge_isolation_carry::capture_work(
                 &context,
                 world.repo.as_path(),
                 &[b"f.txt".to_vec()],

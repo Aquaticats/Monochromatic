@@ -15,12 +15,12 @@
 /// The decision under test,
 ///  its result type and the shared argument builder.
 use super::atomic_push;
-use crate::command_options::{
+use crate::command::command_options::{
     OptionError,
     OptionErrorKind,
 };
-use crate::command_test_support::os_arguments;
-use crate::rule_argument_rewrite::ArgumentRewrite;
+use crate::command::command_test_support::os_arguments;
+use crate::command::rule_argument_rewrite::ArgumentRewrite;
 
 /// Decide with no wrapper flags.
 fn decide(values: &[&str]) -> Result<ArgumentRewrite, OptionError> {

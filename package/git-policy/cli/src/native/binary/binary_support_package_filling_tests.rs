@@ -36,7 +36,7 @@ use super::support::{
 /// Why:
 ///  A control states the state it starts from and the one each move lands in,
 ///  and the reader answers with the same names.
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
@@ -118,7 +118,7 @@ fn run_cargo(
         .env("HOME", fixture.root.join("home"));
     if let Some(staging) = build_directory {
         command.env(
-            git_policy_cli::package_repair_prewarm::BUILD_DIRECTORY_VARIABLE,
+            git_policy_cli::repair::package_repair_prewarm::BUILD_DIRECTORY_VARIABLE,
             staging,
         );
     }
@@ -182,7 +182,7 @@ fn a_fillings_clean_ends_with_the_signal_and_every_other_run_reaches_the_real_pr
     // The filling's clean is the one that ends by the signal, which is the ending the runner words `stopped by signal 9`.
     let staging: PathBuf = fixture.root.join("deeper/stale").join(format!(
         "target{}",
-        git_policy_cli::package_repair_prewarm::STAGING_SUFFIX
+        git_policy_cli::repair::package_repair_prewarm::STAGING_SUFFIX
     ));
     let killed: std::process::Output = run_cargo(
         &fixture,
@@ -293,14 +293,14 @@ fn a_queue_holding_a_filling(
         kind: WorkKind::Prewarm,
         repository: worktree.clone(),
         git_dir: git_dir.clone(),
-        branch_ref: String::from(git_policy_cli::package_repair_prewarm::PREWARM_REFERENCE),
+        branch_ref: String::from(git_policy_cli::repair::package_repair_prewarm::PREWARM_REFERENCE),
         oid: String::from("0123456789abcdef0123456789abcdef01234567"),
         parent: String::from("[]"),
-        created: git_policy_cli::iso_time::now_iso(),
+        created: git_policy_cli::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
-    let work: PathBuf = git_policy_cli::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = git_policy_cli::landing::service_work::work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("the record is queued");
     let id: String = item.id();
     if state != PENDING {

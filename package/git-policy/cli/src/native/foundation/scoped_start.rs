@@ -24,7 +24,7 @@
 //! ```
 
 /// The panic-catching call that runs the job here when no thread starts.
-use crate::call_catching_panics::call_catching_panics;
+use crate::foundation::call_catching_panics::call_catching_panics;
 use std::sync::{
     Arc,
     Mutex,

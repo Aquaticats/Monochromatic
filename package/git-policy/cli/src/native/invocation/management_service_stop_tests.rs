@@ -15,12 +15,12 @@
 
 use super::*;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use crate::service_protocol_encode_messages_to_lines::encode_service;
-use crate::test_support::{
+use crate::service::service_protocol_encode_messages_to_lines::encode_service;
+use crate::testing::test_support::{
     fixture,
     remove,
     spawn_owned,
@@ -91,9 +91,13 @@ fn folder(name: &str) -> PathBuf {
     // ```ts
     // const longest = LONGEST_SOCKET_PATH - (1 + '.sock'.length);
     // ```
-    let longest: usize = crate::service_instance::LONGEST_SOCKET_PATH - (1 + ".sock".len());
+    let longest: usize =
+        crate::service::service_instance::LONGEST_SOCKET_PATH - (1 + ".sock".len());
     // `runtime_directory_parent` is the shared chooser of a short folder a thread owns.
-    return crate::test_support::runtime_directory_parent(format!("ss-{name}").as_str(), longest);
+    return crate::testing::test_support::runtime_directory_parent(
+        format!("ss-{name}").as_str(),
+        longest,
+    );
 }
 
 /// What:
@@ -215,7 +219,7 @@ fn note_for(
     // ```ts
     // const identity = processBirthIdentity(pid) ?? '';
     // ```
-    let identity: String = crate::process_identity::process_birth_identity(i64::from(pid))
+    let identity: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
     // What: `identity_of_birth` spells that birth the way a lock's record and the note both spell it:
@@ -226,7 +230,7 @@ fn note_for(
     // ```ts
     // const written = identityOfBirth(identity); // `linux:8423337#<boot>#<scope>#<machine>`
     // ```
-    let written: String = crate::lock_holder_records::identity_of_birth(identity.as_str());
+    let written: String = crate::lock::lock_holder_records::identity_of_birth(identity.as_str());
     // `expect` ends the control when the note cannot be written, and `format!` builds the text the service writes.
     std::fs::write(note.as_path(), format!("{pid} {written}\n"))
         .expect("the note the service would write");
@@ -826,15 +830,15 @@ fn a_note_that_names_no_process_reaches_no_signal() {
     let notes: [String; 4] = [
         format!(
             "{live} {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000000")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
         format!(
             "0 {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000001")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000001")
         ),
         format!(
             "-1 {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000001")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000001")
         ),
         String::from("no-number linux:000001\n"),
     ];
@@ -901,7 +905,7 @@ const ANOTHER_BOOT: &str = "00000000000000000000000000000001";
 /// ```
 fn birth_of(pid: i32) -> String {
     // `expect` twice: the record of the control's own child is readable, and the child is there.
-    return crate::process_identity::process_birth_identity(i64::from(pid))
+    return crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
 }
@@ -1104,7 +1108,7 @@ fn a_silent_service_at(address: &Bind) -> Child {
     // const listener = bind(address);
     // ```
     let listener: UnixListener =
-        crate::service_server::bind(address).expect("the service's address");
+        crate::service::service_server::bind(address).expect("the service's address");
     // What: a copy of the listening descriptor, so the child owns one and this control closes its own.
     // Why:  `Stdio::from_raw_fd` takes ownership of the number it is given, so the child must be handed a copy.
     //
@@ -1246,7 +1250,7 @@ fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
     // const note = pidNote(directory, '3f9a'); writeFileSync(note, textOf(pid).value);
     // ```
     let note: PathBuf = pid_note(directory.as_path(), "3f9a");
-    let written: String = crate::service_server_pid_note_of_an_instance::text(pid)
+    let written: String = crate::service::service_server_pid_note_of_an_instance::text(pid)
         .expect("this host reads the process's own identity");
     std::fs::write(note.as_path(), written).expect("the note of this host's boot");
     // What: the next descriptor the kernel would make is refused instead, which is the state a descriptor limit leaves.
@@ -1256,7 +1260,7 @@ fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
     // ```ts
     // refuseTheNextDescriptors(1);
     // ```
-    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stopped: Action =
         stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
     let said: &str = stderr_of(&stopped);

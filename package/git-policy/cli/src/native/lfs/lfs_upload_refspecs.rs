@@ -18,7 +18,7 @@
 //! ```
 
 /// The plan's refs and the errors it reports.
-use crate::lfs_upload_settings::{
+use crate::lfs::lfs_upload_settings::{
     PlanError,
     Query,
 };

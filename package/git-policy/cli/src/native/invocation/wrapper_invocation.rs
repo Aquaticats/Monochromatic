@@ -33,40 +33,43 @@
 /// import { parseAddRegion } from './command_add.ts';
 /// import { withoutTokens } from './command_options_query.ts';
 /// ```
-use crate::command_add::parse_add_region;
-use crate::command_branch_create::{
+use crate::command::command_add::parse_add_region;
+use crate::command::command_branch_create::{
     branch_creation_command,
     parse_branch_creation_region,
 };
-use crate::command_clean::parse_clean_region;
-use crate::command_commit::parse_commit_region;
-use crate::command_config::parse_config_region;
-use crate::command_options::{
+use crate::command::command_clean::parse_clean_region;
+use crate::command::command_commit::parse_commit_region;
+use crate::command::command_config::parse_config_region;
+use crate::command::command_options::{
     OptionError,
     WrapperOccurrence,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     WrapperFlags,
     without_tokens,
 };
-use crate::command_push::parse_push_region;
-use crate::command_reset::parse_reset_region;
-use crate::command_stash::parse_stash_region;
-use crate::command_status::parse_status_region;
-use crate::command_worktree::changes_worktree_registrations;
-use crate::global_arguments::{
+use crate::command::command_push::parse_push_region;
+use crate::command::command_reset::parse_reset_region;
+use crate::command::command_stash::parse_stash_region;
+use crate::command::command_status::parse_status_region;
+use crate::command::command_worktree::changes_worktree_registrations;
+/// Both spellings of the namespace word:
+/// `current` is `monochromatic-git-policy-cli`,
+/// `earlier` the retired `cli-git`.
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
 };
 /// The namespace's own grammar,
 /// which is the one list of the spellings its help question takes.
-use crate::management_arguments::{
+use crate::invocation::management_arguments::{
     ManagementAction,
     parse_management_arguments,
 };
-use crate::policy_registry::PolicyId;
-use crate::wrapper_controls::{
+use crate::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,
     ControlMeaning,
     Controls,
@@ -76,10 +79,7 @@ use crate::wrapper_controls::{
     record_control,
     strip_global_controls,
 };
-/// Both spellings of the namespace word:
-/// `current` is `monochromatic-git-policy-cli`,
-/// `earlier` the retired `cli-git`.
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::policy::policy_registry::PolicyId;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

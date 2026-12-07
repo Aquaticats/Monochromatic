@@ -23,13 +23,11 @@
 //! ```
 
 /// The decision and its error type.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 /// Diagnostics on standard error,
 /// switched like the incumbent's console sink.
-use crate::diagnostic_log;
-/// Where Git's words go now that the run carries no `--quiet`.
-use crate::inner_git_words::record_words;
-use crate::maintenance_decision::{
+use crate::foundation::diagnostic_log;
+use crate::landing::maintenance_decision::{
     MAINTENANCE_CONFIG_PATTERN,
     MaintenanceDecision,
     MaintenanceError,
@@ -37,14 +35,16 @@ use crate::maintenance_decision::{
     parse_config_records,
 };
 /// The real-Git context and the captured output of one start.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
 /// The same start awaited by a task of the runtime.
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+/// Where Git's words go now that the run carries no `--quiet`.
+use crate::worktree::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.
 use std::collections::BTreeMap;
 /// `Path` is a borrowed filesystem path.

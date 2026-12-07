@@ -5,7 +5,7 @@
 //!  and release that never touches another lock.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

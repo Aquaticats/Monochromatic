@@ -31,15 +31,15 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::service_index_identity::own_identity;
-use crate::service_index_lock::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_lock::{
     lock_path_of,
     marker_text,
 };
-use crate::service_index_prestage;
-use crate::test_support::{
+use crate::landing::service_index_prestage;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -81,7 +81,7 @@ fn request_of(
         repository: git_dir.parent().expect("repository").to_path_buf(),
         common_dir: git_dir.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/control"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/control"),
         base: String::from("0".repeat(40)),
         changes: Vec::new(),
         message: String::from("control"),
@@ -151,7 +151,7 @@ fn the_batch_after_this_one_begins_flushing_when_the_landing_takes_the_lock() {
         module_path!(),
         "the_batch_after_this_one_begins_flushing_when_the_landing_takes_the_lock",
         || {
-            crate::landing_state_carried_by_its_task::in_a_landing(|| {
+            crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
                 let root: PathBuf = fixture("take-index-lock-starts-next-batchs-marker");
                 let git_dir: PathBuf = root.join("git-dir");
                 std::fs::create_dir(&git_dir).expect("directory");
@@ -300,7 +300,7 @@ fn taking_this_batchs_lock_does_not_wait_for_another_indexs_flush() {
             crate::room_for_blocking_jobs_in_a_control::for_a_control(
                 service_index_prestage::MARKERS_MADE_AHEAD,
             );
-            crate::landing_state_carried_by_its_task::in_a_landing(|| {
+            crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
                 let root: PathBuf = fixture("take-index-lock-other-index-flushing");
                 let other_git: PathBuf = root.join("other-git-dir");
                 std::fs::create_dir(&other_git).expect("directory");
@@ -355,7 +355,7 @@ fn taking_this_batchs_lock_does_not_wait_for_another_indexs_flush() {
                         return entry.file_name().to_string_lossy().into_owned();
                     })
                     .filter(|name| {
-                        return name.contains(crate::service_index_staging::STAGED_INFIX);
+                        return name.contains(crate::landing::service_index_staging::STAGED_INFIX);
                     })
                     .collect();
                 assert!(

@@ -25,22 +25,22 @@
 //! const outcome = await waitForServiceHold({ realIndex, command: 'add', cadence, stderr });
 //! ```
 
-use crate::service_index_identity::{
+use crate::landing::service_index_identity::{
     holder_is_running,
     mark_names_a_gone_holder,
     marker_of,
 };
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     LOCK_MARKER,
     Watch,
     lock_path_of,
 };
-use crate::service_index_watch::POLL_PAUSE;
-use crate::wait_ceilings::SERVICE_HOLD_CEILING;
-use crate::wait_progress::{
+use crate::landing::service_index_watch::POLL_PAUSE;
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
+use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
 use std::io::{
     Read,
     Write,
@@ -177,7 +177,7 @@ fn holder_after_pauses(
     pause: &dyn Fn(),
 ) -> Holder {
     for look in 0..EMPTY_LOOKS {
-        let mut file = match crate::plain_file::open_plain_file(lock) {
+        let mut file = match crate::foundation::plain_file::open_plain_file(lock) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Holder::Nobody,
             Err(_) => return Holder::Foreign,
@@ -405,7 +405,7 @@ pub fn wait_for_service_hold_here(
         real_index,
         command,
         Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         &mut std::io::stderr(),
     );

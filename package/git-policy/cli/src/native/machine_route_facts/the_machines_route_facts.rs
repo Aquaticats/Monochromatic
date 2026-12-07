@@ -19,7 +19,7 @@
 //!  `route_checks` takes one `RouteFacts` value and answers every check from
 //!  it,
 //!  so the facts are gathered once here and never re-read between two checks
-//!  (`crate::doctor_zfs_route::route_checks`;
+//!  (`crate::health::doctor_zfs_route::route_checks`;
 //!  plan step 18,
 //!  "What it builds").
 //!  A fact nobody could read does not stop the report:
@@ -117,24 +117,24 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
 };
 /// What the covered entry answered,
 /// and the account it must belong to.
-use crate::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
+use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// One check's stable name,
 /// and the report line a check answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
-use crate::doctor_zfs_route::checkout_record_checks::CheckoutRecordFacts;
+use crate::health::doctor_zfs_route::checkout_record_checks::CheckoutRecordFacts;
 /// What every check plan step 18 adds reads,
 /// with each managed clone's group left to the sibling round.
-use crate::doctor_zfs_route::route_checks::RouteFacts;
+use crate::health::doctor_zfs_route::route_checks::RouteFacts;
 /// One live staging bind.
-use crate::doctor_zfs_route::staging_folder_checks::StagingBind;
+use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
-use crate::doctor_zfs_route::staging_folder_checks::staging_binds;
+use crate::health::doctor_zfs_route::staging_folder_checks::staging_binds;
 /// The account this report is about,
 /// which is the one the kernel judges a delegation against.
 use crate::worktree_clone_add_route::add_grants::this_account;
@@ -278,7 +278,7 @@ pub(crate) fn the_machines_route_facts(
     let pool: &dyn TheMachinesPool = reads.pool;
     let mut unread: Vec<CheckReport> = Vec::new();
     let device = the_device_facts(places, pool);
-    let abi: crate::doctor_zfs_route::zfs_checks::AbiFacts = pool.the_layouts_verdict();
+    let abi: crate::health::doctor_zfs_route::zfs_checks::AbiFacts = pool.the_layouts_verdict();
     let pool_facts = the_pool_facts(&layout, pool);
     let datasets = the_dataset_facts(&layout, pool, &mut unread);
     let mounts = the_mount_facts(places, &layout, &mut unread);
@@ -290,12 +290,12 @@ pub(crate) fn the_machines_route_facts(
         unread: &mut unread,
     });
     let handler: TheHandlerPaths = the_handler_paths_read(places, &mut unread);
-    let readiness: crate::doctor_zfs_route::handler_checks_readiness::ReadinessFacts =
+    let readiness: crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts =
         the_readiness_facts(reads.readiness);
     let live_boot: String = the_live_boot(places, &mut unread);
     let requests = the_request_facts(datasets.as_slice(), reads.receipts, &mut unread);
     let account: u32 = this_account();
-    let staging: crate::doctor_zfs_route::staging_folder_checks::StagingFolderFacts =
+    let staging: crate::health::doctor_zfs_route::staging_folder_checks::StagingFolderFacts =
         the_staging_facts(places, account);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
     // What:     the boot setup's plan, read at each install path, with the key unit and the datasets under the checkout.

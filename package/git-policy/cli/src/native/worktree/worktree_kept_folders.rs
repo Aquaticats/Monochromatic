@@ -31,10 +31,10 @@
 //! const kept = keptFolders(stage); // every <stage>/.claude/cli-git-trash/.cli-git-worktree-kept-*
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::ObjectId;
-use crate::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::worktree_trash_set_aside::Trash;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_set_aside::Trash;
 use std::path::{
     Path,
     PathBuf,
@@ -143,7 +143,7 @@ pub(crate) fn kept_folders(stage: &Path) -> Vec<PathBuf> {
 /// const keptName = () => `.cli-git-worktree-kept-${randomHex(32)}`;
 /// ```
 fn kept_name() -> Result<String, String> {
-    let made: String = match crate::random_id::random_uuid() {
+    let made: String = match crate::foundation::random_id::random_uuid() {
         Ok(uuid) => uuid,
         Err(error) => {
             return Err(format!(

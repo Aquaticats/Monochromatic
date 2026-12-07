@@ -21,11 +21,11 @@
 //! const said = theActThatCouldNotEndEveryHolder(request, ended, left, requesterWent);
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::worktree_clone_forced_removal::blocker_end::TheRequestThisCannotServe;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
@@ -243,7 +243,8 @@ pub(super) fn the_act_that_could_not_end_every_holder(
     // ```ts
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+    let quoted_slot: String =
+        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and this removal of the slot `{slot}` ({dataset}) could not end every holder the holder scan named.\n\
          {why}\n\

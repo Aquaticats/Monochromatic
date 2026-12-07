@@ -21,7 +21,7 @@ use super::{
     dataset_mounts_of,
     holding_of,
 };
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     mount_holding,
     parse_mount_table,
 };

@@ -34,11 +34,11 @@
 //! if (made) await settleSubvolumeDestination(made); // rmdir when still empty
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     handle_path,
     identity_at,
@@ -46,12 +46,12 @@ use crate::fs_beneath::{
     open_directory_at,
     remove_at,
 };
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_kind::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_command_facts::AddPlan;
 use std::fs::File;
 use std::path::{
     Path,

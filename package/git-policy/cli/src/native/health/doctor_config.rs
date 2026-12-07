@@ -18,25 +18,25 @@
 //! const findings = await configFindings({ context, cwd }); // { hooks: [...], retiredHooksKey, retiredIndexLockKey, retiredLandingKey }
 //! ```
 
-use crate::config_file::load_repository_config;
-use crate::config_schema::{
+use crate::config::config_file::load_repository_config;
+use crate::config::config_schema::{
     CliGitConfig,
     ConcurrencyConfig,
 };
-use crate::config_snapshot::read_config_snapshot_awaiting;
-use crate::discarded_prune::Limits;
-use crate::external_hooks::{
+use crate::config::config_snapshot::read_config_snapshot_awaiting;
+use crate::conflict::discarded_prune::Limits;
+use crate::health::external_hooks::{
     ConfiguredHook,
     configured_hooks,
     describe_hook,
     explain_external_hooks,
 };
-use crate::transaction_git::{
+use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::wait_ceilings::LANDING_LOCK_CEILING;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

@@ -22,23 +22,23 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::service_client::{
+use git_policy_cli::landing::service_messages::ClientFailure;
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
     Submitted,
     submit,
 };
-use git_policy_cli::service_instance::{
+use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
 };
-use git_policy_cli::service_messages::ClientFailure;
-use git_policy_cli::service_protocol::{
+use git_policy_cli::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{
@@ -188,10 +188,10 @@ fn config(
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }
@@ -228,7 +228,7 @@ fn request(
         repository: root.to_path_buf(),
         common_dir,
         git_dir: git_dir.to_path_buf(),
-        reference: git_policy_cli::ref_name::RefName::from_text(
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
             format!("refs/heads/{branch}").as_str(),
         ),
         base: query(&["rev-parse", "HEAD"]),

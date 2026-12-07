@@ -467,7 +467,7 @@ impl std::fmt::Display for OwnIdentityRefusal {
 }
 
 pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
-    return crate::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
+    return crate::foundation::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
         .map(|text| return text.trim().to_string())
         .map_err(|error| {
             return OwnIdentityRefusal::Boot {

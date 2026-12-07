@@ -24,30 +24,30 @@
 //! const taken: IndexLock = acquirePlacing(platform, index, seq, ceiling, announce, notes, prestaged)?;
 //! ```
 
-use crate::service_index_attempts::{
+use crate::landing::service_index_attempts::{
     Placing,
     wait_and_place,
 };
-use crate::service_index_found::WaitNotes;
-use crate::service_index_hold::IndexLock;
-use crate::service_index_marker::marker_text;
-use crate::service_index_placement::{
+use crate::landing::service_index_found::WaitNotes;
+use crate::landing::service_index_hold::IndexLock;
+use crate::landing::service_index_marker::marker_text;
+use crate::landing::service_index_placement::{
     Placed,
     Platform,
     log_placement_failure,
 };
-use crate::service_index_prestage::Prestaged;
-use crate::service_index_staging::{
+use crate::landing::service_index_prestage::Prestaged;
+use crate::landing::service_index_staging::{
     remove_dead_staging,
     stage_marker_synced,
 };
-use crate::service_index_watch::Watch;
-use crate::service_protocol::FailureCode;
-use crate::the_names_of_the_index_lock::{
+use crate::landing::service_index_watch::Watch;
+use crate::landing::the_names_of_the_index_lock::{
     Announcer,
     LockFailure,
     lock_path_of,
 };
+use crate::service::service_protocol::FailureCode;
 use std::path::{
     Path,
     PathBuf,
@@ -105,7 +105,7 @@ pub(crate) fn acquire_placing(
                 Err(error) => {
                     log_placement_failure(&lock, &error);
                     return Err(LockFailure {
-                        code: crate::service_land_follow::storage_failure(&error),
+                        code: crate::landing::service_land_follow::storage_failure(&error),
                     });
                 }
             };

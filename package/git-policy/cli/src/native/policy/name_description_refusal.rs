@@ -20,14 +20,14 @@
 //! refusalMessage({ name: 'feat/ccc-push', verdict: 'shortNamespacedTail' });
 //! ```
 
-use crate::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
-use crate::name_description_thresholds::{
+use crate::invocation::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
+use crate::policy::name_description_thresholds::{
     MIN_DISTINCT_WORD_COUNT,
     MIN_NAMESPACED_TAIL_WORD_COUNT,
     MIN_WORD_COUNT,
     SHORT_PHRASE_WORD_COUNT,
 };
-use crate::name_description_verdict::NameDescriptionVerdict;
+use crate::policy::name_description_verdict::NameDescriptionVerdict;
 
 /// What:
 ///  `fn what_the_test_saw({ verdict }) -> &'static str` is the clause saying which test refused the name,

@@ -22,35 +22,35 @@
 //! const end = await finishInterruptedCheckout({ commonDir, destination, source, context });
 //! ```
 
-use crate::fs_beneath::{
+use crate::foundation::json_record::quote;
+use crate::lock::index_lock_holders::{
+    HolderEvidence,
+    scan_platform_holders,
+};
+use crate::subvolume::fs_beneath::{
     ObjectId,
     Owned,
     identity_at,
     open_root,
     remove_if_identical,
 };
-use crate::index_lock_holders::{
-    HolderEvidence,
-    scan_platform_holders,
-};
-use crate::json_record::quote;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     bind_registration,
     path_identity,
 };
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
 };
-use crate::worktree_copy_interrupted_add_settlement::{
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     INDEX,
     INDEX_LOCK,
     add_is_finished,

@@ -23,11 +23,11 @@
 //! const cap = (args: string[], input?: Uint8Array): number => { /* ... */ };
 //! ```
 
+/// The largest stage one command of the pass takes.
+use crate::merge::merge_second_pass::LARGEST_STAGE_BYTES;
 /// The push report's own cap,
 ///  which every command of the pass but a whole `merge-file` answer keeps.
-use crate::bounded_push::MAX_PUSH_OUTPUT;
-/// The largest stage one command of the pass takes.
-use crate::merge_second_pass::LARGEST_STAGE_BYTES;
+use crate::push::bounded_push::MAX_PUSH_OUTPUT;
 
 /// The bytes one `git cat-file --batch` header may take:
 /// the object name,

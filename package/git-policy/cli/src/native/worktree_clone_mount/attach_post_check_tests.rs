@@ -3,14 +3,20 @@
 //! and each way a mount can land elsewhere is refused naming its cause.
 
 use super::*;
-use crate::attached_mount_identity::{
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::testing::test_support::{
+    fixture,
+    remove,
+};
+use crate::worktree_clone_mount::STORE_HEADER;
+use crate::worktree_clone_mount::attached_mount_identity::{
     ATTACH_MOUNT_FLAGS,
     MountIdentity,
     mount_facts_of,
     mount_identity_of,
 };
-use crate::clone_folder_identity::CloneFolderIdentity;
-use crate::clone_slot_walk::{
+use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
+use crate::worktree_clone_mount::clone_slot_walk::{
     HeldCloneSlot,
     HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
@@ -18,12 +24,6 @@ use crate::clone_slot_walk::{
     look_again_at_the_slot,
     mount_id_at_the_held_target,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::test_support::{
-    fixture,
-    remove,
-};
-use crate::worktree_clone_mount::STORE_HEADER;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -359,7 +359,7 @@ fn a_stopped_walk_a_moved_path_and_an_unreadable_table_are_reported() {
     assert!(
         refused
             .message()
-            .contains(crate::fs_mount_options::MOUNTINFO_PATH),
+            .contains(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
         "{}",
         refused.message()
     );

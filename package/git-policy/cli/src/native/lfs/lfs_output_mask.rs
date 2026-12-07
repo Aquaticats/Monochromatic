@@ -67,14 +67,14 @@
 
 /// The one word that replaces a secret in a URL,
 /// and the two readings of a URL's host the rest of the crate asks for.
-pub use crate::lfs_output_mask_url_parts::{
+pub use crate::lfs::lfs_output_mask_url_parts::{
     CREDENTIALS_MASK,
     host_of,
     hosts_in,
 };
 /// Where a URL's authority and its rest end,
 /// which the one pass below walks.
-use crate::lfs_output_mask_url_parts::{
+use crate::lfs::lfs_output_mask_url_parts::{
     SCHEME_SEPARATOR,
     authority_end_of,
     ends_scheme,

@@ -8,19 +8,19 @@ use super::{
     read,
     write,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     identity_of,
     open_directory_at,
     open_root,
     plain_components,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_trash::TRASH_PARENT;
-use crate::worktree_trash_manifest::{
+use crate::worktree::worktree_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };
@@ -200,10 +200,10 @@ fn a_manifest_name_that_holds_a_pipe_is_refused_without_waiting() {
     let path: PathBuf = root.join(TRASH_PARENT).join(&name).join(MANIFEST_FILE_NAME);
     write(root.as_path(), &manifest).expect("positive control: an ordinary name is written");
     std::fs::remove_file(path.as_path()).expect("make room for the pipe");
-    crate::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("a named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("a named pipe");
     let written_root: PathBuf = root.clone();
     let written_manifest: TrashManifest = manifest.clone();
-    let outcome = crate::test_support::finished_within(move || {
+    let outcome = crate::testing::test_support::finished_within(move || {
         return write(written_root.as_path(), &written_manifest)
             .map_err(|error| return error.to_string());
     });
@@ -238,10 +238,10 @@ fn a_manifest_name_that_holds_a_link_or_a_pipe_is_no_manifest_and_does_not_wait(
         "the bytes behind a link prove nothing"
     );
     std::fs::remove_file(path.as_path()).expect("make room for the pipe");
-    crate::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("a named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("a named pipe");
     let held: std::fs::File = opened(root.as_path(), name.as_str());
     let read_name: String = name.clone();
-    let outcome: Option<bool> = crate::test_support::finished_within(move || {
+    let outcome: Option<bool> = crate::testing::test_support::finished_within(move || {
         return its_own(&held, read_name.as_str()).is_none();
     });
     let Some(answered) = outcome else {
@@ -260,7 +260,7 @@ fn a_root_without_that_trash_answers_nothing() {
     assert_eq!(read(root.as_path(), name.as_str()), None);
     let manifest: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::fs_beneath::ObjectId {
+        trash: crate::subvolume::fs_beneath::ObjectId {
             device: 1,
             inode: 1,
             birth: None,

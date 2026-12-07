@@ -19,8 +19,8 @@
 /// ```ts
 /// import { POLICY_REGISTRY, type PolicyId, type Severity } from './policy-registry.ts';
 /// ```
-use crate::discarded_prune::Limits;
-use crate::policy_registry::{
+use crate::conflict::discarded_prune::Limits;
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
