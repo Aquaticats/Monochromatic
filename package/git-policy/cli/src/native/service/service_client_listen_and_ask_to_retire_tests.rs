@@ -385,7 +385,16 @@ fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
             std::thread::sleep(Duration::from_millis(100));
             let mut line: String = encode_service(&ServiceMessage::Heartbeat);
             line.push('\n');
-            std::io::Write::write_all(&mut service, line.as_bytes()).expect("a message");
+            // What: The write of the line, whose failure is this control's evidence and not its end.
+            // Why:  A reader that answered the signal with a close has dropped its end of the connection, so this write is
+            //       the first thing that says so; the assertion below names the state.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const wrote = writeAll(service, line); // keep the error for the message
+            // ```
+            let wrote: std::io::Result<()> =
+                std::io::Write::write_all(&mut service, line.as_bytes());
             let heard: Heard = reading.join().expect("the reader ends");
             // Put back what this process's `SIGUSR1` was before the body, so the child this body runs in ends as it began.
             unsafe {
@@ -393,7 +402,7 @@ fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
             }
             assert!(
                 matches!(heard, Heard::Message(ServiceMessage::Heartbeat)),
-                "a line read after a signal is its message, not the service's close"
+                "a line read after a signal is its message, not the service's close: the write of it answered {wrote:?}"
             );
         },
     );
