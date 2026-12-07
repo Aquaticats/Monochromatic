@@ -246,6 +246,35 @@ fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
 }
 
 #[test]
+fn a_refusal_of_a_shadow_says_what_the_status_means() {
+    let shadow: PathBuf = test_program();
+    let refusal = vet(&shadow, OsStr::new("rg"))
+        .err()
+        .expect("the test program is a shadow");
+
+    let line: String = refused_start(&shadow, StartFault::from(refusal)).line();
+
+    // What:     `line.lines()` splits the text at each line end and `collect` gathers the pieces into a `Vec<&str>`,
+    //           so the control reads the parts as a person does, one per line.
+    // Why:      The check refusing a file that is or leads to a shadow is an arm no fixture reaches, because the
+    //           search passes such a candidate over; this control is the one that reads its parts.
+    let parts: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        parts.len(),
+        3,
+        "a refused start prints three parts, each on its own line, and the third says what the status 126 means: {line}"
+    );
+    assert!(
+        parts[1].starts_with("search-shadow: what to do: "),
+        "the second part names the repair: {line}"
+    );
+    assert!(
+        parts[2].starts_with("search-shadow: exit status: "),
+        "the third part says what the status 126 means: {line}"
+    );
+}
+
+#[test]
 fn a_gone_program_says_no_file_is_there_and_what_to_run() {
     let folder: tempfile::TempDir = scratch();
     let missing: PathBuf = folder.path().join("no-such-rg");
