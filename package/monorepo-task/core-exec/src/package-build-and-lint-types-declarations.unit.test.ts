@@ -57,7 +57,11 @@ type PackageTaskFile = {
    */
   readonly path: string;
   /**
-   Every task table the file declares.
+   The file's contents, kept so the scan can be shown to have read every table it declares.
+   */
+  readonly text: string;
+  /**
+   Every task table the file declares, empty for the six comment-only files that declare none.
    */
   readonly sections: readonly TaskSection[];
 };
@@ -313,7 +317,7 @@ packageTaskPaths.sort();
 const packageTaskFiles: readonly PackageTaskFile[] = await Promise.all(
   packageTaskPaths.map(async function readPackageTaskFile(path,) {
     const text = await readFile(`${repositoryRoot}${path}`, 'utf8',);
-    return { path, sections: sectionsOf({ table: 'tasks', text, },), };
+    return { path, sections: sectionsOf({ table: 'tasks', text, },), text, };
   },),
 );
 
@@ -368,8 +372,12 @@ await describe({
           .toBeGreaterThan(0,);
         expect(packagesWithCombined.length,)
           .toBeGreaterThan(0,);
-        expect(packageTaskFiles.filter((file,) => file.sections.length > 0,).length,)
-          .toBe(packageTaskFiles.length,);
+        /** A file that names a task table and reads none would make every scan below miss that package. */
+        const unread = packageTaskFiles
+          .filter((file,) => (file.sections.length === 0) && file.text.includes('[tasks.',),)
+          .map((file,) => file.path,);
+        expect(unread,)
+          .toEqual([],);
       },
     },),
     it({
