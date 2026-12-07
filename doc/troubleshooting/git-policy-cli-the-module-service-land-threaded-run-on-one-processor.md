@@ -104,6 +104,9 @@ and giving it a child of its own would make the module green on this cap
 while hiding the record-folder state above;
 that state is written here for the owner instead,
 with the lines to open.
+Mended on 2026-12-06:
+`doc/troubleshooting/git-policy-cli-the-commit-services-record-folder-is-made-again-when-it-is-gone.md` holds that state's cause,
+the service's repair and the controls that guard it.
 
 ## How to repeat it
 
