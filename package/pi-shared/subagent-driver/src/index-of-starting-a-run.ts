@@ -215,46 +215,11 @@ export {
   programOnAPath,
 } from './program-on-a-path.ts';
 export { siblingCommandEntry, } from './sibling-command-entry.ts';
-export {
-  type AnEntryThatStayed,
-  type EntryTheRemovalTook,
-  type RemovalOfAnEntry,
-  foldersTextOf,
-  removeAnEntry,
-  sentenceOfARemoval,
-} from './an-entry-the-operating-system-refused-to-remove.ts';
-export {
-  type EntriesOfTheScratchFolder,
-  detailOfTheLine,
-  entriesOrTheAnswer,
-  entriesTextOf,
-  removedClauseOf,
-} from './words-of-a-cleared-scratch-folder.ts';
-export {
-  type BitsOfAFolder,
-  type OwnerBitsGivenBack,
-  type OwnerBitsInsideAnEntry,
-  giveBackOwnerBitsInside,
-  giveBackOwnerBitsOf,
-  modeShownAs,
-} from './giving-back-the-owner-bits-of-a-refused-folder.ts';
-export { shellWordOf, } from './shell-word-of-a-path.ts';
-export {
-  AGENT_SCRATCH_FOLDER_PARTS,
-  KEPT_FOLDER_NAME,
-  SCRATCH_FOLDER_NAME_END,
-  type ScratchFolderOutcome,
-  ScratchFolderNotNamedError,
-  clearScratchFolderOfARun,
-  namedScratchFolderOfARun,
-  scratchFolderOfARun,
-} from './scratch-folder-of-a-run.ts';
-export {
-  type ScratchFolderMade,
-  ScratchFolderNotMadeError,
-  makeScratchFolderOfAStart,
-  makeScratchFolderOfARun,
-} from './making-the-scratch-folder-of-a-run.ts';
+/**
+ The library surface of one run's scratch folder: naming it, making it, clearing it, and the words and the file moves each of those
+ answers with, kept in a file of its own for the same reason.
+ */
+export * from './index-of-a-runs-scratch-folder.ts';
 export {
   type TailKeeper,
   tailKeeper,

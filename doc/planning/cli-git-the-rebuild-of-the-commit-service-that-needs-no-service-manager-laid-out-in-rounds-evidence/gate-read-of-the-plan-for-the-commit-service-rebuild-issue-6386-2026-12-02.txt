@@ -124,7 +124,7 @@ Verdict: START WITH CORRECTIONS (after A1).
 - Decide which of A3's pieces A1 carries (round A1, correction 1); the branch's start file uses `PID_NOTE_ENDING` and
   `end_the_service`.
 - `service/service_server.rs` is also named by a running round: the prompt
-  of the round on issue 6426, in the runs' scratch tree, which no longer stands,
+  of the round on issue 6426, in the runs' scratch tree, which still stood there (measured 2026-12-07T16:18:10-05:00),
   cites `service_server.rs:332,:349,:355,:417` for the service's exit; its change is `drain()` in
   `service_durable_the_background_sync_thread.rs`, so a collision is possible, not certain. Check before A3 starts.
 - Any `pub` item A3's binary controls name needs a line in `items_nameable_from_outside_release.txt` (see whole-plan finding b).
