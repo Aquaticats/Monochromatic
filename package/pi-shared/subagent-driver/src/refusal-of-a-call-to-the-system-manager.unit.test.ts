@@ -393,12 +393,12 @@ const CALLS_THE_SLICE_WORD_LEAVES_ALONE: readonly {
     words: ['--user', '--slice-inherit', '--scope', '--', 'true',],
   },
   {
-    what: 'a systemctl that names --user, which starts no unit of its own',
+    what: 'a systemctl that names --user, whose words are handed on because --slice is no option of that tool',
     program: 'systemctl',
     words: ['--user', 'is-active', 'a.service',],
   },
   {
-    what: 'a version printed, which opens no connection and starts no unit',
+    what: 'a version printed, which opens no connection and asks no manager for a unit',
     program: 'systemd-run',
     words: ['--version',],
   },
