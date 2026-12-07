@@ -157,9 +157,11 @@ struct Shape {
     edited: usize,
     /// How many files the arm adds and stages before its commit.
     added: usize,
-    /// Whether the edited files are written without their final newline,
-    /// which only the wrapper's arm meets.
-    without_final_newline: bool,
+    /// How many of the edited files are written without their final newline,
+    /// which only the wrapper's arm meets;
+    /// the first this many of them,
+    /// so a shape whose count is neither zero nor the whole edit is one the pass corrects only in part.
+    corrected: usize,
 }
 
 impl Shape {
@@ -183,7 +185,7 @@ impl Shape {
     ) {
         for number in 0..self.edited {
             let path: String = shaped_file(number);
-            if self.without_final_newline && !direct {
+            if number < self.corrected && !direct {
                 std::fs::write(repo.join(path.as_str()), format!("edit {number}"))
                     .expect("edit without a newline");
             } else {
@@ -193,6 +195,22 @@ impl Shape {
         for path in new_paths(self.added) {
             std::fs::write(repo.join(path.as_str()), format!("new {path}\n")).expect("new file");
         }
+    }
+
+    /// What:
+    ///  The repository-relative paths this shape's commit names.
+    /// Why:
+    ///  The control of unchanged behaviour reads each named file's worktree bytes,
+    ///  and a `git commit -a` names the tracked paths it changes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [...shapedPaths(edited), ...newPaths(added)]
+    /// ```
+    fn named(&self) -> Vec<String> {
+        let mut paths: Vec<String> = shaped_paths(self.edited);
+        paths.extend(new_paths(self.added));
+        return paths;
     }
 }
 
@@ -303,12 +321,17 @@ fn the_two_arms_land_one_tree(
         wrapped_parent, base,
         "{fixture_name}: the wrapper's commit sits on the base"
     );
-    if shape.without_final_newline {
+    if shape.corrected > 0 {
         // The correction reaches the worktree, so a tree that matched while the bytes did not cannot pass.
         assert_eq!(
             porcelain(&fixture, repo.as_path()),
             "",
             "{fixture_name}: the correction reached the worktree and left nothing staged"
+        );
+        the_index_and_the_worktree_hold_the_landed_tree(
+            &fixture,
+            repo.as_path(),
+            shape.named().as_slice(),
         );
     }
     restore(&fixture, repo.as_path(), base.as_str());
@@ -331,6 +354,76 @@ fn the_two_arms_land_one_tree(
 }
 
 /// What:
+///  The real index stages exactly the tree the commit landed,
+///  and every named file's worktree bytes are the blob `HEAD` holds at it.
+/// Why:
+///  A staged entry left behind is work the person did not ask for,
+///  and a worktree holding other bytes than the commit landed is a correction that reached only the commit.
+///  `git diff --cached --name-only` reads the index against `HEAD` and `git diff --name-only` reads the worktree against
+///  the index, so the two empty answers say the real index stages exactly what landed and the worktree holds it.
+///  Each named file's own bytes are compared with the blob the commit holds,
+///  because two empty answers alone do not say the bytes are the corrected ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(gitText(['diff', '--cached', '--name-only'])).toBe(''); expect(gitText(['diff', '--name-only'])).toBe('');
+/// for (const path of named) expect(readFile(path)).toEqual(nativeGit(['show', `HEAD:${path}`]).stdout);
+/// ```
+fn the_index_and_the_worktree_hold_the_landed_tree(
+    fixture: &Fixture,
+    repo: &Path,
+    named: &[String],
+) {
+    let staged: String = git_text(fixture, repo, &["diff", "--cached", "--name-only"]);
+    assert_eq!(
+        staged.trim(),
+        "",
+        "the real index stages exactly the tree the commit landed: {staged}"
+    );
+    let unstaged: String = git_text(fixture, repo, &["diff", "--name-only"]);
+    assert_eq!(
+        unstaged.trim(),
+        "",
+        "the worktree holds the tree the real index stages: {unstaged}"
+    );
+    for path in named {
+        let held: std::process::Output =
+            native_git(fixture, repo, &["show", format!("HEAD:{path}").as_str()]);
+        let worktree: Vec<u8> =
+            std::fs::read(repo.join(path.as_str())).expect("the named file is in the worktree");
+        assert_eq!(
+            worktree, held.stdout,
+            "{path}: the worktree holds the bytes the commit holds at it"
+        );
+    }
+}
+
+/// What:
+///  The shape of a commit whose named files are only partly ones a policy corrects:
+///  the first half lose their final newline and the wrapper corrects them,
+///  and the rest are ordinary edits the pass leaves alone.
+/// Why:
+///  A round that stops `git add` from writing the entries the pass corrects must keep staging every path the pass left:
+///  a shape where every named path is corrected cannot see a path dropped from the staging,
+///  and a shape where none is cannot see a corrected path kept out of the pass.
+fn a_mixed_corrections_shape() -> Shape {
+    let mut words: Vec<String> = vec![
+        String::from("commit"),
+        String::from("--quiet"),
+        String::from("--message=shape"),
+        String::from("--"),
+    ];
+    words.extend(shaped_paths(MANY_FILES));
+    return Shape {
+        direct: words.clone(),
+        wrapped: words,
+        edited: MANY_FILES,
+        added: 0,
+        corrected: MANY_FILES / 2,
+    };
+}
+
+/// What:
 ///  The shape of a commit that names every changed file of the repository.
 /// Why:
 ///  It is the issue's own first shape,
@@ -348,7 +441,7 @@ fn an_edit_shape() -> Shape {
         wrapped: words,
         edited: MANY_FILES,
         added: 0,
-        without_final_newline: false,
+        corrected: 0,
     };
 }
 
@@ -371,7 +464,7 @@ fn a_new_files_shape() -> Shape {
         wrapped: words,
         edited: 0,
         added: MANY_FILES,
-        without_final_newline: false,
+        corrected: 0,
     };
 }
 
@@ -393,7 +486,7 @@ fn a_corrections_shape() -> Shape {
         wrapped: words,
         edited: MANY_FILES,
         added: 0,
-        without_final_newline: true,
+        corrected: MANY_FILES,
     };
 }
 
@@ -420,7 +513,7 @@ fn an_all_shape() -> Shape {
         ],
         edited: ALL_FILES,
         added: 0,
-        without_final_newline: false,
+        corrected: 0,
     };
 }
 
@@ -543,6 +636,14 @@ fn a_commit_naming_many_new_files_lands_the_tree_real_git_lands() {
 #[test]
 fn a_commit_of_many_final_newline_corrections_lands_the_tree_real_git_lands() {
     the_two_arms_land_one_tree("shape-corrections", &a_corrections_shape());
+}
+
+/// A commit whose named files a policy corrects only in part lands the tree real Git lands,
+/// leaves the real index staging exactly that tree,
+/// and leaves every named file's worktree bytes equal to the blob `HEAD` holds at it.
+#[test]
+fn a_commit_of_a_mixed_selection_keeps_the_index_and_the_worktree_holding_the_landed_tree() {
+    the_two_arms_land_one_tree("shape-mixed-corrections", &a_mixed_corrections_shape());
 }
 
 /// The issue's `git commit -a` shape lands the same tree and parent as real Git's own commit of it.
