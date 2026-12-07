@@ -318,10 +318,11 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     removeWords: backend.mvmArgumentWords,
   },)}`,);
   // A whole gate is green only when all three of its parts are: the gate's own program, the four controls its suite's
-  // container cannot run, and the package's three TypeScript checks, whose own answers the sentence above prints. A
-  // `checks` call starts no gate at all, so its status is the three checks' own.
+  // container cannot run, and the package's three TypeScript checks, whose own answers the lines above print. A `checks`
+  // call starts no gate at all, so its answer is the three checks' own: green only when the script that ran them said so
+  // and every mark this call read is a zero, which is the same rule without the gate's parts.
   if (options.step === 'checks')
-    return status;
+    return ((status === 0) && checks.everyCheckPassed) ? 0 : 1;
   return gateVerdictOf({
     gateRunStatus: status,
     controlsRan: pidNamespaceControlsRan({ gateText, },),

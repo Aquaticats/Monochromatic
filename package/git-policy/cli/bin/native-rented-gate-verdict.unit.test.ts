@@ -558,6 +558,23 @@ await describe({
           },
         },),
         it({
+          name: 'ends one when its script said zero and a mark this call read is not zero',
+          fn: async () => {
+            const call = await aGateCallWith({
+              step: 'checks',
+              scriptStatus: 0,
+              gateLog: '',
+              checksLog: checksLogOf({ statuses: [
+                0,
+                1,
+                0,
+              ], },),
+            },);
+            expect(call.status,).toBe(1,);
+            expect(call.stdout,).toContain('check lint:types: exit 1, so this gate is not green',);
+          },
+        },),
+        it({
           name: 'ends zero only when every check answered zero and its script answered zero',
           fn: async () => {
             const call = await aGateCallWith({
