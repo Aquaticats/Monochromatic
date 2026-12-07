@@ -23,6 +23,8 @@ import {
   dailyUpdateGroups,
   type DailyUpdateEffects,
   FILE_NOT_THERE,
+  INSTALL_TIMEOUT_MS,
+  miseExec,
   isAlive,
   renderUnit,
   runCommandBounded,
@@ -106,10 +108,10 @@ type World = {
    */
   readonly logLines: string[];
   /**
-   One entry per command that laid the dependency tree down, in order: what it was told to run, and the text of the lock
-   it installed from, absent where the repository held no lock.
+   One entry per command that laid the dependency tree down, in order: the command as the plan built it, and the text of
+   the lock it installed from, absent where the repository held no lock.
    */
-  readonly installs: { readonly label: string; readonly lock?: string; }[];
+  readonly installs: { readonly command: UpdateCommand; readonly lock?: string; }[];
 };
 
 /**
@@ -177,7 +179,7 @@ function fakeWorld({
          */
         const lockText = world.files.get(`${REPOSITORY}/${PNPM_LOCK_PATH}`,);
         world.installs.push({
-          label: command.label,
+          command,
           ...(lockText === undefined ? {} : { lock: lockText, }),
         },);
         if (lockText !== undefined)
@@ -376,6 +378,34 @@ await describe({
                 }
               }
             }
+          },
+        },),
+        it({
+          name: 'builds the install that follows a restore the way the plan builds its own installs',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: TRACKED,
+              edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+              failing: ['mise run deps:update', 'mise run catalog:tighten',],
+            },);
+            await runDailyUpdate({ effects, groups: GROUPS, },);
+            /**
+             The install the run made right after the failed pnpm step.
+             */
+            const repair = world.installs
+              .find(function followsTheStep(install,) {
+                return install.command.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+              },);
+            // Built as the plan builds its own installs: inside the repository's mise environment, which is what supplies
+            // `PNPM_CONFIG_STORE_DIR` (`mise.toml:1530-1541`), with the same words and under the install bound.
+            expect(repair?.command,).toEqual(miseExec({
+              words: [
+                'pnpm',
+                'install',
+              ],
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),);
+            expect(repair?.command.timeoutMs,).toBe(INSTALL_TIMEOUT_MS,);
           },
         },),
         it({
@@ -590,7 +620,7 @@ await describe({
                  */
                 const nextInstall = world.installs
                   .find(function followsTheStep(install,) {
-                    return install.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+                    return install.command.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
                   },);
                 // The tree is laid down again before the rest of the group goes on, and from the text the lock was put
                 // back to rather than from the half-resolved text the failed step left.
@@ -659,14 +689,14 @@ await describe({
                 // The positive control: the night that goes through installs what the plan's own installing commands
                 // install, so an empty list would make the comparison below say nothing.
                 expect(night.world.installs.map(function labelOf(install,) {
-                  return install.label;
+                  return install.command.label;
                 },),).toEqual(PLAN_INSTALLS,);
                 const failed = fakeWorld({ tracked: TRACKED, failing: ['mise run toolchain:install',], },);
                 await runDailyUpdate({ effects: failed.effects, groups: GROUPS, },);
                 // The toolchain group installs nothing of pnpm's, so putting its files back lays nothing down: the
                 // night installs exactly what the night that goes through installs.
                 expect(failed.world.installs.map(function labelOf(install,) {
-                  return install.label;
+                  return install.command.label;
                 },),).toEqual(PLAN_INSTALLS,);
               },
             },),
