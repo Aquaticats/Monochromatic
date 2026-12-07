@@ -4,8 +4,10 @@
 //! and the repository's common Git directory.
 //! Why:
 //!  The repair library runs no Git of its own:
-//! its caller asks Git for these two facts before it calls,
-//! and hands the answers in,
+//! its caller asks Git for the manifest folders before it calls and hands the answer in,
+//! and hands in the ask for the common directory,
+//! which the repair makes at most once and only where it reads it
+//! (`CommonDirectoryAskedAtMostOnce`),
 //! so the repair depends on no module of this program
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! "The repair is given the manifest folders").
@@ -247,28 +249,6 @@ pub(crate) async fn common_directory_awaiting(
         ))
     } else {
         Ok(path_of_the_answer(named))
-    };
-}
-
-/// What:
-///  `common_directory_awaiting` for a caller that is not a task of the runtime.
-/// Why:
-///   The callers of a package repair are synchronous commands,
-/// and a task of the runtime refuses the entering this face makes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function commonDirectory(git, destination): string;
-/// ```
-pub(crate) fn common_directory(
-    git: &GitContext,
-    destination: &Path,
-) -> Result<PathBuf, String> {
-    return match run_on_runtime(common_directory_awaiting(git, destination)) {
-        Ok(named) => named,
-        Err(refusal) => Err(format!(
-            "the repository's common directory could not be read ({refusal})"
-        )),
     };
 }
 

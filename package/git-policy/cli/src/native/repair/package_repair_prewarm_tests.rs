@@ -372,9 +372,14 @@ fn the_common_directory_of_a_repository_whose_name_is_not_text_is_gits() {
         &["init", "--quiet", "--initial-branch=main"],
     );
     let context = git_context();
-    let named: PathBuf =
-        crate::the_git_facts_a_package_repair_is_given::common_directory(&context, repo.as_path())
-            .expect("Git names the common directory");
+    let named: PathBuf = crate::lazy_runtime::run_on_runtime(
+        crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+            &context,
+            repo.as_path(),
+        ),
+    )
+    .expect("the runtime builds")
+    .expect("Git names the common directory");
     assert_eq!(
         named,
         std::fs::canonicalize(repo.join(".git")).expect("the common directory")
@@ -423,10 +428,13 @@ fn the_common_directory_of_a_repository_whose_name_ends_in_a_space_is_gits() {
         ],
     );
     let context = git_context();
-    let named: PathBuf = crate::the_git_facts_a_package_repair_is_given::common_directory(
-        &context,
-        linked.as_path(),
+    let named: PathBuf = crate::lazy_runtime::run_on_runtime(
+        crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+            &context,
+            linked.as_path(),
+        ),
     )
+    .expect("the runtime builds")
     .expect("Git names the common directory");
     assert_eq!(
         named,

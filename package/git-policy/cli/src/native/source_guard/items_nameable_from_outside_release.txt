@@ -340,6 +340,16 @@ foundation::the_holders_a_forced_removal_hands_over enum WhereTheActWasMade
 #   `git worktree remove` of a bound slot builds keeps it so the removal has one on the path its caller takes
 worktree_clone_removal_proof_and_plan::removal_completion_inputs field RemovalCompletion::forced_arm
 worktree_copying::worktree_removal_of_a_bound_clone field TheSlotRemoval::forced_arm
+#   f14f76b43c fix(git-policy-cli): the add asks Git for the common directory only where the repair reads it
+#   publishes the value a package repair asks for the repository's common Git directory at most once, and its one
+#   constructor: a `pub` field of the published `RepairRequest` holds that type, so a caller outside this crate builds
+#   one to hand `repair_copied_folder` its request, as the two `add` callers do. Its reader stays `pub(crate)`, because
+#   what a caller does with this value is hand it to the repair. The commit after it moved both lines here from
+#   `transaction::the_git_facts_a_package_repair_is_given`, because a folder that runs Git may not be named from the
+#   repair's own folder
+#
+repair::package_repair_request fn CommonDirectoryAskedAtMostOnce::of
+repair::package_repair_request struct CommonDirectoryAskedAtMostOnce
 # The rest of the surface 0.6.1-alpha.47 already had.
 # What: every entry below was nameable at 68af165851 (0.6.1-alpha.47) with the same kind and name: an item declared
 #       `pub` in a module the chain reached, or a `pub` field or method of a type published then. The release that
