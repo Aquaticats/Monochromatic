@@ -235,7 +235,7 @@ so they cannot change the report.
 The round ran the three steps once more after its last commit,
 and every one of those runs is kept:
 the `analyze` after the last commit is `keep/slopo-analyze-after-the-last-commit.log`,
-whose `index` step reported `Indexed 0 code units from 13 files`
+whose `index` step reported `Indexed 0 code units`
 and whose `embed` step reported `No new code units to embed.`
 
 ### The four hashes are gone
