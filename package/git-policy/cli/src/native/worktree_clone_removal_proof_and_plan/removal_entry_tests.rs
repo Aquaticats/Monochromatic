@@ -712,10 +712,29 @@ fn a_registration_swapped_during_the_unmount_stops_the_plan() {
     )
     .expect_err("a registration swapped during the unmount stops the removal")
     {
-        RemovalStop::IdentityDiffers {
-            field,
-            ..
-        } => assert_eq!(field, "registrationIdentity"),
+        // What: the identity refusal, carried inside the clause that says this removal had already unmounted the clone
+        //       from its slot.
+        // Why:  the registration is proved a second time after the unmount was answered, so the stop a person reads
+        //  says what refused and where the clone is, and the clause is the one finding L3 of the second-pass read of
+        //  `0.6.1-alpha.67` (of 2026-12-07) asks for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stop).toEqual({ kind: 'the-clone-is-unmounted-before-this-stop', slot: SLOT, then: { kind: 'identity-differs', field: 'registrationIdentity' } });
+        // ```
+        RemovalStop::TheCloneIsUnmountedBeforeThisStop {
+            slot,
+            then,
+        } => {
+            assert_eq!(slot, SLOT, "the clause names the slot the clone left");
+            match *then {
+                RemovalStop::IdentityDiffers {
+                    field,
+                    ..
+                } => assert_eq!(field, "registrationIdentity"),
+                other => panic!("a swapped registration stops on its identity, not {other:?}"),
+            }
+        }
         other => panic!("a swapped registration stops on its identity, not {other:?}"),
     }
     assert_eq!(

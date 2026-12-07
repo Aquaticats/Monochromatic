@@ -59,6 +59,7 @@ pub(super) fn the_head_destroy_the_act_asks_again(
     return destroy_the_head(&mut HeadDestroyRequest {
         plan: request.plan,
         folder: request.folder,
+        slot: request.slot,
         probe: request.probe,
         device: request.device,
         wait: bounds.wait,
@@ -79,13 +80,16 @@ pub(super) fn the_head_destroy_the_act_asks_again(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHeadDestroyTheRemovalReaches = { plan; folder; probe; device; forcedArm };
+/// type TheHeadDestroyTheRemovalReaches = { plan; folder; slot; probe; device; forcedArm };
 /// ```
 pub(super) struct TheHeadDestroyTheRemovalReaches<'a> {
     /// The plan the head destroy rewrites.
     pub plan: &'a mut DestructionPlan,
     /// The folder each write publishes into.
     pub folder: &'a PlanFolder,
+    /// The slot this removal is removing,
+    /// which a refused write's sentence names with the way back.
+    pub slot: &'a str,
     /// The pool reads the absence proof makes.
     pub probe: &'a dyn DatasetReader,
     /// The device the one destroy goes to.

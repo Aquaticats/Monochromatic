@@ -546,7 +546,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs",
+        "worktree_clone_removal_proof_and_plan/the_settling_command_sentences.rs",
         4,
         "the-program-refuses-the-mark",
     ),
