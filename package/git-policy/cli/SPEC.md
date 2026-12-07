@@ -15666,13 +15666,16 @@ now inside these bounds:
   whether the commit was made,
   that the staged changes and the working files are as they were,
   and the three steps that end it.
-  The steps name the unit of this worktree's service and no other,
+  The steps name the service of this worktree and no other,
   which is why the failure text names no `@*` pattern:
   stopping every service of the account stops the commits of every other worktree.
   The first step is `git monochromatic-git-policy-cli service status`,
   which connects to the service of this worktree,
   waits for its greeting for `HAND_OVER_GREETING_WAIT`,
-  and names its unit;
+  and names the address it answers at;
+  the step that sends a person to the log names the file beside that address,
+  whose name is the address's own with `.log` where the address ends `.sock`,
+  and never a journal read of every service of the machine;
   a service that takes the connection and greets nothing is running and stopped inside itself,
   which the status says rather than reporting it as a service that answers.
   Tests:
@@ -23223,7 +23226,8 @@ No such run carries `--quiet` or `-q` where the option only hides messages or pr
 Git's words are not discarded with the capture of the run:
 the service records them as one entry at priority `info` in
 its log,
-which the service manager keeps in the journal of its unit,
+which is the file of the worktree's service beside its address and a line in the journal
+under the identifier every entry of the service carries,
 and the wrapper records the words of a run it made while
 carrying out the person's command as one client entry in the journal (`journalctl --identifier=monochromatic-git-policy-cli`);
 both carry the field

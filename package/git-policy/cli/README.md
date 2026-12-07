@@ -1559,7 +1559,7 @@ Read-only commands,
    may cost have run out:
      the record is then kept in the repository's `failed` work state,
      and the service says in
-   `journalctl --identifier=monochromatic-git-policy-cli` why it could not delete it
+   `journalctl --identifier=monochromatic-git-policy-cli-service` why it could not delete it
    (a worktree a program still has open,
    or a mount
    without `user_subvol_rm_allowed`,
@@ -1577,7 +1577,7 @@ Read-only commands,
    which is the three attempts a record may cost,
      that command
    prints one line naming the directory,
-   the `journalctl --identifier=monochromatic-git-policy-cli` line holding the service's reason,
+   the `journalctl --identifier=monochromatic-git-policy-cli-service` line holding the service's reason,
    and the `btrfs subvolume delete` command that removes it,
      so the files are yours to remove by hand and the space comes back.
      A delete the queue still holds is not woken again by a later command,
@@ -12190,23 +12190,48 @@ The landing's own figures are on the same line and in the record's `landing`:
   A background batch of a landing's records says in the journal how many it made and what they cost.
 
 The service writes to its standard error,
-which the service manager keeps in the journal of its unit.
-The unit is `monochromatic-git-policy-cli@<instance>.service`,
-and `<instance>` is the `instance` field of the commit's line.
-Without a line,
+which is one file of its own and a line in the account's journal on every start.
+The file has no cap and nothing empties it while its instance's folder stands:
+it is `<instance>.log` in the folder of the socket the service answers at,
+so it sits beside the address `git monochromatic-git-policy-cli service status` prints.
+The instance is unchanged:
+without a line naming it,
 it is 32 hexadecimal digits,
 the 128-bit FNV-1a hash of the real path of the worktree's own Git directory
 (`.git` in the main worktree,
 `.git/worktrees/<name>` in a linked one):
 
 ```sh
-# sh: the unit instance of the worktree you are in
+# sh: the instance of the worktree you are in
 node --input-type=module -e '
 import { realpathSync } from "node:fs";
 let hash = 0x6c62272e07bb014262b821756295c58dn;
 for (const byte of Buffer.from(realpathSync(process.argv[1]))) { hash ^= BigInt(byte); hash = (hash * 0x0000000001000000000000000000013bn) & ((1n << 128n) - 1n); }
 console.log(hash.toString(16).padStart(32, "0"));
 ' "$(git rev-parse --absolute-git-dir)"
+```
+
+The journal holds the service's lines under the identifier `monochromatic-git-policy-cli-service`,
+which is not the `monochromatic-git-policy-cli` a wrapper command's own entries carry.
+The reads below carry no `--user`,
+as the failure the program prints declares them (`LOG_COMMAND`),
+because journalctl's own words for that form are that it shows "all messages that the user can see".
+Its note on `--user` is why a read a person copies does not carry it:
+journalctl says `--user` "only works if persistent logging is enabled".
+Read the journal around the commit's `startMillis`:
+
+```sh
+# sh: the service's lines one worktree wrote on 2026-11-01 between 22:52 and 22:54
+journalctl --identifier=monochromatic-git-policy-cli-service --since="2026-11-01 22:52:00" --until="2026-11-01 22:54:00" CLI_GIT_INSTANCE=<instance>
+```
+
+Or find the service's entry for one commit by the `requestId` of its timing line:
+
+```sh
+# sh: the service's entry for one request, with its fields
+journalctl --output=json-pretty CLI_GIT_REQUEST_ID=30cbb78e-677f-41ff-b059-87d9f49d3409
+# sh: only what failed or did not go as intended
+journalctl --identifier=monochromatic-git-policy-cli-service --priority=warning
 ```
 
 Every line the service writes about a batch,
@@ -12231,22 +12256,8 @@ a line a settlement writes from the locks alone says only that the move of the b
 because it read nothing else
 (see "A commit held behind a reference lock").
 
-`systemctl --user list-units --all 'monochromatic-git-policy-cli@*.service'` lists the instances that exist.
-Read the unit around the commit's `startMillis`:
-
-```sh
-# sh: the service's lines for one worktree on 2026-11-01 between 22:52 and 22:54
-journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --since="2026-11-01 22:52:00" --until="2026-11-01 22:54:00"
-```
-
-Or find the service's entry for one commit by the `requestId` of its timing line:
-
-```sh
-# sh: the service's entry for one request, with its fields
-journalctl --user --output=json-pretty CLI_GIT_REQUEST_ID=30cbb78e-677f-41ff-b059-87d9f49d3409
-# sh: only what failed or did not go as intended
-journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --priority=warning
-```
+`systemctl --user list-units --all 'monochromatic-git-policy-cli@*.service'` lists the unit instances an earlier release left,
+and nothing of this release is in it.
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).

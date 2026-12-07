@@ -159,7 +159,7 @@ pub(crate) fn work_not_handed_over(
 ///  The commit was not made and nothing lands later by itself.
 ///  A service of this worktree that was already running is the one thing the reader can look at,
 ///  so its state is asked about only for that reader:
-///  the status command answers that question and names the unit.
+///  the status command answers that question and names the address it answers at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +173,7 @@ pub(crate) fn did_not_answer(waited: std::time::Duration) -> String {
          that could land later by itself. That silence says nothing about whether the manager is there: it may be busy, \
          stopped, or waiting on something else of its own. Run the commit again, which asks the manager again and sets \
          this worktree's service up then. If a service of this worktree was already running before this commit, \
-         `{STATUS_COMMAND}` says whether it still answers and names its unit, which is what the manager would be asked \
-         about. {NOTHING_CHANGED}"
+         `{STATUS_COMMAND}` says whether it still answers and names the address it answers at. {NOTHING_CHANGED}"
     );
 }
 

@@ -47,7 +47,7 @@ pub(crate) use crate::service_messages_of_a_wait_for_the_service::{
     waiting_for,
 };
 
-/// The name of the link the commit service's unit starts its program from,
+/// The name of the link a commit service unit an earlier release left starts its program from,
 /// which the failure for another release names when that link is what could not be pointed
 /// (`service_instance.rs`,
 /// `PROGRAM_LINK`).
@@ -78,7 +78,6 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     NOTHING_CHANGED,
     NOTHING_CHANGED_AND_THE_STAGED_WORK,
     STATUS_COMMAND,
-    STOP_COMMAND,
     STOP_THE_SERVICE_COMMAND,
     path_text,
 };
@@ -140,17 +139,17 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::NoCommonVersion => format!(
             "This git is older than the commit service that is running, which was started from a newer release of this git \
              wrapper, so this commit was not made. Update this git with the tool that installed it, or install the release it \
-             belongs to and stop the newer service with `{STOP_COMMAND}`; then run the commit again. {NOTHING_CHANGED}"
+             belongs to and stop the newer service with `{STOP_THE_SERVICE_COMMAND}`; then run the commit again. {NOTHING_CHANGED}"
         ),
         ClientFailure::OtherRelease => format!(
             "The commit service that is running was started from another release of this git wrapper, and it did not step \
-             aside when it was asked to retire nor when this worktree's unit was restarted, so this commit was not made. Run the \
-             commit again: a service that was only still finishing the work it held is replaced by the next commit, which stops this \
-             worktree's unit and starts the program the units install. If this message comes back, the program those units start \
-             is not the release you are running: the log of the command that set the service up names the link \
-             `{PROGRAM_LINK}` it could not point at this release, and a runtime directory that cannot hold that link keeps \
-             every commit here from being made, so set `XDG_RUNTIME_DIR` to a runtime directory this account can write. A \
-             service that still will not stop can be stopped with `{STOP_THE_SERVICE_COMMAND}`. {NOTHING_CHANGED}"
+             aside when it was asked to retire, so this commit was not made. Run the commit again: a service that was only still \
+             finishing the work it held is replaced by the next commit, which stops this worktree's service and starts the \
+             program the wrapper's link names. If this message comes back, the program that answers here is not the release you \
+             are running: the log of the command that set the service up names the link `{PROGRAM_LINK}` it could not point at \
+             this release, and a runtime directory that cannot hold that link keeps a commit service unit an earlier release \
+             left from starting anything, so set `XDG_RUNTIME_DIR` to a runtime directory this account can write. A service that \
+             still will not stop can be stopped with `{STOP_THE_SERVICE_COMMAND}`. {NOTHING_CHANGED}"
         ),
         ClientFailure::RepositoryFull(path) => format!(
             "There is no space left for {path}, so this commit was not made. Free some space and run the commit again. \

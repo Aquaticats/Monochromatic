@@ -4,7 +4,7 @@
 //!  the words for each of those answers,
 //!  whether any service greets at a runtime directory,
 //!  and the report line itself,
-//!  with the unit that serves the worktree.
+//!  with the address the worktree's service answers at.
 //! Why:
 //!   A socket that takes a connection is not a service that answers,
 //!  and the status is what the message of a failed commit sends a person to,
