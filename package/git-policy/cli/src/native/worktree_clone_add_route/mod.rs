@@ -83,6 +83,9 @@
 //!   and the names a person reads.
 //! - `add_registration.rs`:
 //!   the scan of `<common>/worktrees` and what it settles.
+//! - `add_slot_name_for_a_new_clone.rs`:
+//!   the slot the gate takes for a new clone,
+//!   and the two refusals a destination earns.
 //! - `add_route_gate.rs`:
 //!   which add the route serves,
 //!   and its facts.
@@ -220,6 +223,9 @@ pub mod add_registration_reads;
 /// Why the route declined an add after its gate,
 /// and the one line a person reads for it.
 mod add_route_decline;
+/// The slot the gate takes for a new clone,
+/// and the two refusals a destination earns before the add writes.
+mod add_slot_name_for_a_new_clone;
 /// Which add the route serves,
 /// and the facts every step uses.
 pub mod add_route_gate;
