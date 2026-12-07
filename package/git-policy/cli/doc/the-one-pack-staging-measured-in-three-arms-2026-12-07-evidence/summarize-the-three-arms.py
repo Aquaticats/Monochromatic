@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """What:
   Reads the raw samples `measure-three-arms-against-real-git.py` wrote, and prints every figure the page reports: the
-  spread, each round's three times, the three ratios the page quotes (main's tip over real Git, main's tip over the tree
-  before issue 6358's three merges, and the spread of one arm against itself), the rule's verdict for main's tip, and
+  spread, each round's three times, the three ratios the page quotes (this branch over real Git, this branch over the
+  older build, and the spread of one arm against itself), the rule's verdict for this branch, and
   each shape's time split by the phases and by the steps the commit's own record names.
 
 Why:
@@ -191,7 +191,7 @@ def main():
         with open(options.compact, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(compact, indent=1) + "\n")
         print("wrote {}".format(options.compact))
-    print("binary (main's tip): {}".format(document["binary"]))
+    print("binary (this branch): {}".format(document["binary"]))
     print("binary (tree before the three merges): {}".format(document.get("binary_before")))
     print("spread rounds: {} paired rounds: {} planted: {} ms".format(document["spread_rounds"], document["paired_rounds"], document.get("plant_milliseconds")))
     for shape in document["shapes"]:
@@ -227,12 +227,12 @@ def main():
             print(ratio_line("main over before", [item["ratio_main_over_before"] for item in shape["rounds"]]))
             print(ratio_line("before over native", [item["ratio_before_over_native"] for item in shape["rounds"]]))
             print(ratio_line("spread of one arm against itself", shape["spread_ratios"]))
-            print("  rounds inside the rule (main's tip) {} of {}".format(shape["rounds_inside"], shape["rounds_total"]))
+            print("  rounds inside the rule (this branch) {} of {}".format(shape["rounds_inside"], shape["rounds_total"]))
             print("  rounds inside the rule (the tree before the three) {} of {}".format(shape["rounds_inside_before"], shape["rounds_total"]))
             print("  rounds all three arms landed one tree {} of {}".format(shape["rounds_with_one_tree"], shape["rounds_total"]))
         if len(shape["failed_rounds"]) > 0:
             print("  failed rounds: {}".format(shape["failed_rounds"]))
-        print("  --- main's tip, split by its own record")
+        print("  --- this branch, split by its own record")
         for phase, figures in phase_split(shape["rounds"]).items():
             print("  phase {:14} median {:8.1f} range {}".format(phase, figures["median_ms"], figures["range_ms"]))
         for name, middle, rounds_named, total in named_costs(shape["rounds"], "steps", "durationMs")[:14]:

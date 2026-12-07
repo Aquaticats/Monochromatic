@@ -425,12 +425,15 @@ and the complete bytes the file should hold.
 The retired TypeScript wrapper carried a textual unified Git diff and applied it with `git apply --cached --3way`;
 the native engine already holds the corrected bytes,
 so it writes them directly.
-A commit transaction stores a pass's corrections in two Git starts,
+A commit transaction stores a pass's corrections in at most two Git starts,
 never two for each correction:
-the corrected bytes of the pass are written beside the private index and stored by one
-`git hash-object -w --no-filters --stdin-paths`,
-and the entries then point at those blobs through one `git update-index --add -z --index-info`,
-whose NUL-terminated records carry a path of any bytes.
+an explicit-path commit's corrected bytes join the commit's own pack, which its staging wrote
+(`commit_objects_pack.rs`),
+and the entries then point at them through one `git update-index --add -z --index-info`,
+whose NUL-terminated records carry a path of any bytes;
+every other commit's corrected bytes are written beside the private index and stored by one
+`git hash-object -w --no-filters --stdin-paths` before that same entry write,
+which is also what an explicit-path commit falls back to when its pack cannot take them.
 A pass Git refuses is written one correction at a time,
 which is what names the path Git refused,
 and a correction the private index still cannot take is a failure of the pass.
@@ -24544,7 +24547,9 @@ and keeps the bytes such a path is meant to hold by leaving it to Git: a path a 
 `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
 are asked of Git in one `git check-attr` start over the whole selection and staged by `git add`,
 which runs the filter and stores what Git stores.
-The staging therefore never stores a byte native Git would have transformed.
+A path whose `filter` attribute names a clean filter is left to `git add` whatever its bytes hold,
+and a path whose `text` or `eol` attribute applies is left to it when its bytes hold a carriage return,
+so the staging stores no byte native Git would have transformed.
 Only the final unchanged pass emits findings.
 A commit prepared again after a moved branch runs every policy again
 (see "Policy re-run after a retried landing").

@@ -29,9 +29,12 @@
 //!  a path the worktree no longer holds is staged as its deletion by Git,
 //!  a link, an executable file and a submodule are modes Git decides,
 //!  and an element that names a directory or a pattern is a pathspec only Git resolves.
-//!  A file under a clean filter or an end-of-line rule is read here as the bytes the worktree holds and not as the
-//!  bytes Git would store,
-//!  which the owner's answer of 2026-12-07 gives up
+//!  A path Git itself would store as other bytes than the worktree holds is asked of Git in one `git check-attr`
+//!  start over the whole selection and left to `git add`,
+//!  which runs the filter and stores what Git stores:
+//!  a path whose `filter` attribute names a clean filter,
+//!  and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return.
+//!  That keeps the give-up the owner's answer of 2026-12-07 records from being taken
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The 10,000-file commit is built inside the cost rule").
 //!

@@ -231,8 +231,9 @@ const AMEND: Budget = Budget {
 /// which the round's own report keeps;
 /// a commit that knows its correction before it stages anything names no path to `git add` at all,
 /// so `add` is 0;
-/// the two starts of the correction stand
-/// (`SPEC.md`, "A commit transaction stores a pass's corrections in two Git starts").
+/// the pass's corrected bytes join the commit's own pack, so no `git hash-object` start runs for it,
+/// and its entries go in the one `git update-index` start
+/// (`SPEC.md`, "A commit transaction stores a pass's corrections in at most two Git starts").
 /// Every other figure is `main`'s:
 /// the listing that answers the changed paths,
 /// the attribute question,

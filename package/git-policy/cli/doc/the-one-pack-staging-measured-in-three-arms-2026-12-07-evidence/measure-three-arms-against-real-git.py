@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What:
   Measures every commit shape issue 6358 names, on THREE arms in one paired round, as interleaved rounds: a run-to-run
-  spread with one binary in both arms first, then real Git, the wrapper built from main's tip, and the wrapper built
+  spread with one binary in both arms first, then real Git, the wrapper built from this branch, and the wrapper built
   from the tree before issue 6358's three merges, each from a fresh copy of the same prepared state, with each shape's
   time split by the steps the commit's own record logs.
 
@@ -18,7 +18,7 @@ Why:
   shown able to report a shape outside the rule.
 
 How:
-  `python3 measure-three-arms-against-real-git.py --binary <main's tip> --binary-before <the tree before the three>
+  `python3 measure-three-arms-against-real-git.py --binary <this branch> --binary-before <main's tip>
    --root <dir> --runtime <short dir> [--shape edits-20000,new-files-20000,corrections-10000,commit-a-4096]
    [--spread-rounds 4] [--paired-rounds 6]`
 
@@ -163,7 +163,7 @@ COMMIT_DEADLINE_SECONDS = 600
 # measured run: a planted delay is the harness's own positive control, and it is never a figure for a shape.
 PLANT_MILLISECONDS = 0.0
 
-# What: the role name of the arm that runs the wrapper built from main's tip.
+# What: the role name of the arm that runs the wrapper built from the branch under measurement.
 # Why:  the judgement the rule asks for is this arm's, so its name says which binary it runs.
 #
 # In TS you'd write (pseudocode):
@@ -854,7 +854,7 @@ def main():
         if os.path.lexists(link):
             os.unlink(link)
         # What: the build this role's `git` is a link to.
-        # Why:  the arm named `before` must run the older build, and every other wrapper arm runs main's tip.
+        # Why:  the arm named `before` must run the older build, and every other wrapper arm runs this branch.
         #
         # In TS you'd write (pseudocode):
         # ```ts
