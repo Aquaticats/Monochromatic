@@ -14,8 +14,7 @@
 //!  The last of those has two answers,
 //!  because a merge this wrapper completes is finished beside the checkout,
 //!  saved where a save comes,
-//!  and a command it passes to Git is saved
-//!  nowhere,
+//!  and a command it passes to Git is saved nowhere,
 //!  so each line is built for its own answer and no line promises the person something that cannot happen.
 //!  Each sentence is built from those facts alone,
 //!  so the file that reads and waits stays inside the code-line limit,
