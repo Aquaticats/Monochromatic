@@ -654,10 +654,8 @@ fn a_line_that_cannot_be_read_refuses_before_any_stop() {
 ///  this process and the children the control states are the fixture's own,
 ///  and this machine's first process and the runner that started this process are
 ///  the two a signal to a number the control never started reaches.
-///  A process below this one that the control does not state is a test beside
-///  this one's own,
-///  and a reader that walked the whole tree reported that neighbour's end as a
-///  change no signal of this control made.
+///  A process below this one that the control does not state is a test beside this one's own,
+///  and a reader that walked the whole tree reported that neighbour's end as a change no signal of this control made.
 ///  The gate of 2026-12-04 met exactly that:
 ///  the control then named this machine's first process,
 ///  the suite's container gave it a first process that owns the runner,
@@ -689,11 +687,9 @@ struct TheTableThisControlReads {
 ///  A number and a start time are what say a process is still the one
 ///  that was read before,
 ///  and the state letter is what says it is not a zombie.
-///  The letter is kept whole and is compared through
-///  `a_state_letter_has_exited`:
+///  The letter is kept whole and is compared through `a_state_letter_has_exited`:
 ///  a letter also says what the scheduler is doing with a live process,
-///  and a reader that compared two letters whole reported a neighbour's end as
-///  a signal this control never sent
+///  and a reader that compared two letters whole reported a neighbour's end as a signal this control never sent
 ///  (`package/git-policy/cli/doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -717,8 +713,7 @@ fn the_one_process(pid: i32) -> Option<(i32, u64, char)> {
 /// Why:
 ///  The stop is about to be asked,
 ///  and what the machine answered before it is the half a claim about afterwards needs.
-///  The children are the ones the control states rather than every process below
-///  this one,
+///  The children are the ones the control states rather than every process below this one,
 ///  because a module's tests are threads of one process when a round runs them
 ///  the way this package's guide prescribes:
 ///  a neighbour's child stands below this process too,
@@ -1076,18 +1071,13 @@ fn the_table_a_control_reads_names_a_child_it_ended_and_no_other() {
 
 /// What:
 ///  A child a test beside this one started and ended is no change to the table,
-///  which is what makes the empty list of the control above mean this control's
-///  own work.
+///  which is what makes the empty list of the control above mean this control's own work.
 /// Why:
-///  A module's tests are threads of one process when a round runs them the way
-///  this package's guide prescribes,
+///  A module's tests are threads of one process when a round runs them the way this package's guide prescribes,
 ///  so every child a test beside this one starts stands below this process,
-///  and a reader that walked that tree reported the neighbour's end as a change
-///  no signal of this control made.
-///  The neighbour here is a thread of this process that starts a child and ends
-///  it when it is told to,
-///  so the state is the same on every run rather than the one a suite of threads
-///  happens to put there.
+///  and a reader that walked that tree reported the neighbour's end as a change no signal of this control made.
+///  The neighbour here is a thread of this process that starts a child and ends it when it is told to,
+///  so the state is the same on every run rather than the one a suite of threads happens to put there.
 #[test]
 fn a_child_a_test_beside_this_one_started_is_no_change_when_it_ends() {
     // What: the channel the neighbour tells this control its child's number over, and the one it is told to end it over.
@@ -1215,8 +1205,7 @@ struct TheTwoProcessesOutside {
 ///  with no process below the control and the two processes outside it as stated.
 /// Why:
 ///  The comparison is what the control below is about,
-///  so every row of its table is a value the control says rather than one
-///  the machine happened to hold at that moment.
+///  so every row of its table is a value the control says rather than one the machine happened to hold at that moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
