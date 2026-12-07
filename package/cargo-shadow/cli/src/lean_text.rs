@@ -208,7 +208,8 @@ pub fn read_small_bytes(
 /// and Cargo's own reader refuses a link before it opens anything.
 /// A reader that followed one would answer the bytes of a file the directory does not hold at that name,
 /// so a regular tag file replaced by a link between the entry's record and this read would be read through the link.
-/// The bound and the refusal of a pipe, a folder or a device are `read_small_bytes`'s own,
+/// The bound and the refusal of a pipe,
+/// a folder or a device are `read_small_bytes`'s own,
 /// and the one flag that differs between them is the open's.
 ///
 /// In TS you'd write (pseudocode):

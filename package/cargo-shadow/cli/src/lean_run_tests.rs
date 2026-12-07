@@ -1652,7 +1652,8 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 /// The state the merge of `3a64bf384c` named and no recorded run has met:
 /// a directory of a person's under a shard of the base whose `CACHEDIR.TAG` is a symbolic link to a file that begins with the
 /// Cache Directory Tagging specification's header.
-/// The tag is asked about in two steps, and both of them refuse a link:
+/// The tag is asked about in two steps,
+/// and both of them refuse a link:
 /// the entry's own record is read with `fs::symlink_metadata`,
 /// which answers a link as no tag,
 /// and the bytes are then read through `read_unlinked_small_bytes`,

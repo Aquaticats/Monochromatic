@@ -8,9 +8,11 @@
 //! and then a directory of a person's is judged a tree nothing identifies
 //! and removed once it is past the idle bar.
 //! No control can stage that swap:
-//! it happens inside one function, between two calls,
+//! it happens inside one function,
+//! between two calls,
 //! and this crate has no injection point there.
-//! So the control is about the reader, exactly as the tag question calls it:
+//! So the control is about the reader,
+//! exactly as the tag question calls it:
 //! a file that begins with the specification's header stands behind a link at the tag's name,
 //! and the reader asked for the header's length answers an error rather than those bytes.
 
@@ -34,9 +36,11 @@ use super::{
     CACHE_DIRECTORY_TAG_FILE,
     CACHE_DIRECTORY_TAG_SIGNATURE,
 };
-/// The reader that answers the first bytes of the file at a path, and refuses a symbolic link at it.
+/// The reader that answers the first bytes of the file at a path,
+/// and refuses a symbolic link at it.
 use crate::lean_text::read_unlinked_small_bytes;
-/// One empty folder of this control's own, removed when the test ends.
+/// One empty folder of this control's own,
+/// removed when the test ends.
 use crate::test_scratch::scratch;
 
 /// What:

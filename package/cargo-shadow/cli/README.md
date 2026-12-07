@@ -2410,7 +2410,8 @@ Six mechanisms
   no `.rustc_info.json`,
   no ledger and no `CACHEDIR.TAG` that is an ordinary file beginning with the Cache Directory Tagging signature
   is not a build tree:
-  a symbolic link of that name counts as no tag, and the bytes behind a link are never read in its place,
+  a symbolic link of that name counts as no tag,
+  and the bytes behind a link are never read in its place,
   the pass names it as one it left alone,
   and neither judges nor removes it.
   A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
