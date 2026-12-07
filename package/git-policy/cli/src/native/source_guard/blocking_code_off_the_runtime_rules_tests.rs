@@ -503,6 +503,11 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at a stopped service's end, on the synchronous sweep and removal commands, which build no runtime",
     },
     Allowed {
+        file: "service/service_fault.rs",
+        rule: "blocking-sleep",
+        why: "the test-only stall holds the removal's own thread, which `subvolume_delete_awaiting` starts with no runtime in it, so `tokio::time::sleep` cannot end it; nothing outside a build with `test-only-switches` reaches it, and the entry goes with the stall",
+    },
+    Allowed {
         file: "service/service_client_send_and_wait.rs",
         rule: "blocking-sleep",
         why: "the client's pause between connects, on the synchronous commit command",

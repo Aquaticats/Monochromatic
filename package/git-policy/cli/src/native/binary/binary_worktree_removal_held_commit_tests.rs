@@ -1322,16 +1322,15 @@ fn the_landing_merge_control(
 ///  and the worktree standing beside it is the state the wait has to read
 ///  (`worktree_remove_hand_over_service_removal.rs`).
 fn a_removal_settled_without_removing_it(scene: &HeldScene) {
-    let pending: PathBuf = a_removal_record_waiting_for_the_service(scene);
+    let written: PathBuf = a_removal_record_waiting_for_the_service(scene);
+    let name: std::ffi::OsString = written
+        .file_name()
+        .expect("the record's own name")
+        .to_owned();
     let work: PathBuf = work_directory(scene.common.as_path());
     let settled: PathBuf = state_directory(work.as_path(), FAILED);
     std::fs::create_dir_all(settled.as_path()).expect("the folder a record is settled in");
-    let item: WorkItem = worktree_removal_item(
-        scene.common.as_path(),
-        scene.linked.as_path(),
-        scene.common.join(LINKED_REGISTRATION).as_path(),
-    );
-    std::fs::rename(pending.join(item.id()), settled.join(item.id()))
+    std::fs::rename(written.as_path(), settled.join(name))
         .expect("the record the service settled without removing the worktree");
 }
 
