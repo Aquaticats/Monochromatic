@@ -114,12 +114,13 @@ async function runFolderHolding({
     'the-start-after-a-merge-1',
   );
   await mkdir(runFolder, { recursive: true, },);
-  for (const [name, text,] of Object.entries(files,)) {
-    await writeFile(
-      join(runFolder, name,),
-      text,
-    );
-  }
+  await Promise.all(Object.entries(files,)
+    .map(async function writeOne([name, text,],) {
+      await writeFile(
+        join(runFolder, name,),
+        text,
+      );
+    },),);
   return runFolder;
 }
 
