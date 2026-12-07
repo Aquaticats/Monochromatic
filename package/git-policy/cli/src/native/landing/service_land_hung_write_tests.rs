@@ -980,6 +980,10 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
 /// so a journal read that waits on storage,
 /// or a thread the run holds up,
 /// spends the control's wait and never the notice's own promise.
+/// What the person reads is one sentence per write the request goes through,
+/// never the same sentence twice:
+/// a commit's own import and the reference update that follows it are two writes,
+/// so two sentences are this service's promise and a sentence said twice is not.
 #[test]
 fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     let world: World = world("service-hung-write-told-at-start");
@@ -1017,10 +1021,32 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     crate::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (answer, notices) = only.join().expect("client");
     crate::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
+    // What: the lines that tell this person their commit is inside a write, and the same lines with a repeat taken
+    //  out.
+    // Why:  the service says a write's words again only when they change (`StuckNotice`), and the write moves from the
+    //       commit's own import to the reference update inside the first interval, so two different sentences are the
+    //       service's promise and one sentence said twice is not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = notices.split('\n').filter(l => l.includes(INSIDE_THE_WRITE)); const once = [...new Set(said)];
+    // ```
+    let said: Vec<&str> = notices
+        .lines()
+        .filter(|line| line.contains(INSIDE_THE_WRITE))
+        .collect();
+    let mut once: Vec<&str> = said.clone();
+    once.sort_unstable();
+    once.dedup();
+    assert!(
+        !said.is_empty(),
+        "the write is said: {notices}\n{}",
+        steps_of(&world, &serving)
+    );
     assert_eq!(
-        notices.matches(INSIDE_THE_WRITE).count(),
-        1,
-        "said once: {notices}\n{}",
+        once.len(),
+        said.len(),
+        "no words are said twice: {notices}\n{}",
         steps_of(&world, &serving)
     );
     assert!(
