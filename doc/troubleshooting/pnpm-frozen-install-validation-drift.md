@@ -321,6 +321,7 @@ the group's steps remember that one of them ran,
 and the install that follows a restore is `mise exec -- pnpm install` over the files as they now stand,
 the command the 08:37 repair above ran by hand.
 Four controls stand in the two lock files,
+in `package/monorepo-task/core-exec/src/daily-update.unit.test.ts`,
 and each is red on `main` by name before the change:
 the pnpm update failing after installing,
 the tail failing at its own install,
@@ -342,6 +343,16 @@ The other way the issue names is not built either:
 `mise run deps:update` is still `pnpm update --recursive --no-save`
 (`package/deps-update/cli/src/update.ts:51-55`),
 and the Pi driver's `installDiffersFromTheLock` is unchanged.
+One night reads differently on the branch,
+and the peer hold's control records it
+(`package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`):
+a night whose pnpm update meets a conflict naming no family the lock can put back
+used to fail whole at the tail's own install,
+because the tree the failed resolution left installed still held the version that resolution failed on;
+now the failed step installs again from the lock it put back,
+the tail's install reuses the version that lock names,
+and the group lands what the tail proves,
+still telling the owner that the family could not be held.
 The machine the failure left the state on is not mended by this:
 its next install is still the one `mise run prepare:pnpm:install` makes.
 
