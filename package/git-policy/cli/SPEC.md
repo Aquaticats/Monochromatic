@@ -8027,7 +8027,10 @@ a namespace whose tasks it cannot weigh,
 and a locked namespace with no task this act may end,
 with the design's word and the sentence the refusal file prints
 (`src/native/worktree_clone_forced_removal/the_holders_before_the_first_mount_call.rs`,
-which the turn asks through `src/native/worktree_clone_unmount/unmount_turn_preflight.rs`).
+which the turn asks through `src/native/worktree_clone_unmount/unmount_turn_preflight.rs`;
+the order that read keeps,
+the namespaces it reads and the file it publishes are
+`package/git-policy/cli/doc/the-order-a-forced-removals-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07.md`).
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/native/worktree_clone_forced_removal/holder_preflight.rs`,
