@@ -76,6 +76,7 @@ fn every_check_appears_exactly_once() {
             "checkout-dataset",
             "checkout-mount",
             "checkout-propagation",
+            "checkout-record",
             "checkout-snapdir",
             "clone-origin",
             "clone-properties",
@@ -461,6 +462,7 @@ fn the_step_nineteen_and_twenty_checks_follow_the_clone_groups() {
             "cancel-command",
             "boot-protection",
             "service-unit",
+            "checkout-record",
             "backup-coverage",
             "sanoid"
         ],
