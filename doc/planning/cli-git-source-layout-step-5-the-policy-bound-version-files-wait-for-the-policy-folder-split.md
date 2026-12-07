@@ -320,3 +320,30 @@ one step requires every line whose use the change removed to be deleted,
 and "What this round must not touch" forbids touching any line of `layout-allow-list/folder-rule.txt`.
 No line was touched,
 because no move landed.
+
+## The coordinating session's answers of 2026-12-07T07:43:17-05:00 (veto open)
+
+Unapproved and non-final.
+The session took these under the owner's instruction for this session to take non-destructive choices the owner would
+likely pick.
+
+- Question 1,
+  whether the relocation may merge with its five findings or waits:
+  it waits for step 7's split of `policy/`,
+  the order this page ranks first,
+  because waiting removes the state and adds or deletes nothing.
+  The owner's "Merge red,
+  untangle later" does not reach it:
+  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md` gives that answer to a round that wires a built
+  piece of the ZFS route into a command,
+  and a later record reads the owner's words no wider than they were.
+- Question 3,
+  which instruction wins when a round's brief says both to delete every allow-list line a change empties and to touch no
+  line of `layout-allow-list/folder-rule.txt`:
+  the same decision lets the allow list only shrink,
+  so a round deletes the lines its change empties and adds none.
+- Question 2,
+  where `policy_added_path.rs` and `policy_dependent_version_outcomes.rs` go:
+  open,
+  for the design of step 7's split,
+  which places them with the rest of `policy/`.
