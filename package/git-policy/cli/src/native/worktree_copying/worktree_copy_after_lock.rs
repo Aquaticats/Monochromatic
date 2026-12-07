@@ -126,11 +126,11 @@ fn repair_created(
         //       written here because this folder is where the Git call belongs and the repair runs none.
         // Why:  the two facts are copied into the closure, so the wait it makes borrows nothing of this frame.
         let common_directory_ask = {
-            let git = invocation.context.clone();
-            let destination: PathBuf = root.clone();
+            let the_git = invocation.context.clone();
+            let the_destination: PathBuf = root.clone();
             Box::new(move || {
-                let git = git.clone();
-                let destination = destination.clone();
+                let git = the_git.clone();
+                let destination: PathBuf = the_destination.clone();
                 return Box::pin(async move {
                     return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                         &git,

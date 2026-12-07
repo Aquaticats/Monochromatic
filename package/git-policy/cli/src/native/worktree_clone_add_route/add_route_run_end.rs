@@ -86,11 +86,11 @@ pub(super) fn finish_the_add(
         //       written here because this folder is where the Git call belongs and the repair runs none.
         // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
         let common_directory_ask = {
-            let git = steps.context.clone();
-            let destination: std::path::PathBuf = steps.route.destination.clone();
+            let the_git = steps.context.clone();
+            let the_destination: std::path::PathBuf = steps.route.destination.clone();
             Box::new(move || {
-                let git = git.clone();
-                let destination = destination.clone();
+                let git = the_git.clone();
+                let destination: std::path::PathBuf = the_destination.clone();
                 return Box::pin(async move {
                     return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                         &git,

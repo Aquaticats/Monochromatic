@@ -227,17 +227,17 @@ fn fake_pnpm(
 /// ```
 fn the_common_directory_ask(
     context: &crate::transaction_git::GitContext,
-    destination: &std::path::Path,
+    worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
         + Send
         + Sync,
 > {
-    let git = context.clone();
-    let destination: PathBuf = destination.to_path_buf();
+    let the_git = context.clone();
+    let the_worktree: PathBuf = worktree.to_path_buf();
     return Box::new(move || {
-        let git = git.clone();
-        let destination: PathBuf = destination.clone();
+        let git = the_git.clone();
+        let destination: PathBuf = the_worktree.clone();
         return Box::pin(async move {
             return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                 &git,
