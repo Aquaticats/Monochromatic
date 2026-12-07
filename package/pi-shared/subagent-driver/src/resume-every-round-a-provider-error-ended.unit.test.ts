@@ -1036,7 +1036,7 @@ await describe({
               'utf8',
             );
             expect(prompt,).toContain('because one of the model providers answered a server error eight times in a row (`500 Internal Server Error`)',);
-            expect(prompt,).toContain('`feat/a-round`',);
+            expect(prompt,).toContain('This session, your worktree and your branch are as you left them',);
           },
         },),
         it({

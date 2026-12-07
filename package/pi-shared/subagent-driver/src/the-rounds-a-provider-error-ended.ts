@@ -50,6 +50,7 @@ import {
 } from './a-provider-error-that-ends-a-round.ts';
 import {
   RoundStateUnreadableError,
+  resumeEntryOf,
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
 import {
@@ -682,7 +683,11 @@ async function answerOfRound({
       run: newestRun,
       uncommitted: standing.uncommitted,
     },),
-    entry,
+    entry: resumeEntryOf({
+      entry,
+      prompt,
+      finishedRun: `${name}${ATTEMPT_SEPARATOR}${String(newestRun,)}`,
+    },),
   };
 }
 
