@@ -84,6 +84,15 @@ const PACKAGE_TASK_PREFIX = '//package/';
 export const BUILD_TASK = 'build';
 
 /**
+ The task a package declares when it needs a build before its type check: one task that runs the build and then the type
+ check, because a task does only what its name says, and a caller that needs both asks for a task named for both.
+
+ A package reaches the root template by declaring `[tasks."buildAndLint:types"] extends = "buildAndLint:types"`, which is
+ the declaration this name is read from.
+ */
+export const BUILD_AND_LINT_TYPES_TASK = 'buildAndLint:types';
+
+/**
  What a package's build task name starts with: `build`, `build:js`, `build:js:node`.
  */
 const BUILD_TASK_PREFIX = 'build';
@@ -383,4 +392,73 @@ export function reproduceBuildCommand(check: PackageCheck,): string {
    */
   const directory = check.package;
   return `mise run //${directory}:${task}`;
+}
+
+/**
+ The command that runs a package's own combined task, which builds what its check reads and then type checks it.
+
+ The update runs this one command instead of the build and the check when the package declares one, so what it runs is
+ what the package says must be built before its type check, including a first step that builds another package.
+
+ @param check - the check whose package declares the combined task
+
+ @returns the command line, as a person types it at the repository root
+
+ @throws Error when the check's package declares no combined task, so this command would run nothing
+
+ @example
+ ```ts
+ reproduceCombinedCommand({ package: 'package/a/b', kind: 'typescript', task: 'lint:types', timeoutMs: 1, build: { task: 'build', reason: 'r', combinedTask: 'buildAndLint:types', }, },);
+ // 'mise run //package/a/b:buildAndLint:types'
+ ```
+ */
+export function reproduceCombinedCommand(check: PackageCheck,): string {
+  /**
+   The build this check runs, absent when it reads no file its package builds.
+   */
+  const { build, } = check;
+  /**
+   The task the package declares to run its build and then this check.
+   */
+  const task = build?.combinedTask;
+  if (task === undefined)
+    throw new Error(`${check.package} declares no ${BUILD_AND_LINT_TYPES_TASK} task, so nothing runs its build and its check as one command`,);
+  return `mise run //${check.package}:${task}`;
+}
+
+/**
+ The command lines that reproduce what a check ran, in the order they ran.
+
+ One command answers a check whose package declares the combined task, because that is the whole of what the update ran,
+ and two answer a check that ran its build and then itself: the build when the build is what failed, and always the
+ check.
+
+ @param check - the check
+
+ @param buildFailed - whether the build that runs before the check is what failed, so the check never ran
+
+ @returns the commands, one or two
+
+ @example
+ ```ts
+ reproduceCommands({ check, buildFailed: false, },); // ['mise run //package/a/b:lint:types']
+ ```
+ */
+export function reproduceCommands({
+  check,
+  buildFailed,
+}: {
+  readonly check: PackageCheck;
+  readonly buildFailed: boolean;
+},): readonly string[] {
+  /**
+   The build this check runs, absent when it reads no file its package builds.
+   */
+  const { build, } = check;
+  if (build?.combinedTask !== undefined)
+    return [reproduceCombinedCommand(check,),];
+  return [
+    ...(buildFailed ? [reproduceBuildCommand(check,),] : []),
+    reproduceCommand(check,),
+  ];
 }
