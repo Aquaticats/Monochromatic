@@ -239,3 +239,5 @@ which is the number the next run of the same filter turned into 316 passed.
 - The resumed entry's publish refusal still prints `PlanRefusal::message`,
   whose last clause speaks of a later release that knows a newer grammar.
   That clause is the reader's own and is unchanged by this round.
+  A later round said it of a read alone and mended the stops of the removal's plan writes:
+  `doc/the-removal-stops-name-the-clone-s-state-and-never-hide-a-stop-2026-12-07.md`.
