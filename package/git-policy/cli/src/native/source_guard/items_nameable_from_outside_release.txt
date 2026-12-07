@@ -13623,15 +13623,21 @@ repo_read::repository_facts field MarksTheFormWritesOver::assume_unchanged
 repo_read::repository_facts field MarksTheFormWritesOver::skip_worktree
 
 # What changed on 2026-12-07, in the round that made `doctor` print the checkout record the boot gate reads on a
-#       line of its own: six names joined the list and none left it. Every check of `doctor_zfs_route` is published
+#       line of its own: nine names joined the list and none left it. Every check of `doctor_zfs_route` is published
 #       with its facts, and this one is the record the route's boot gate reads before it mounts a nested dataset, so
 #       the fact travels in a published value of the same shape as the boot setup's: the record stands, is not there,
 #       or could not be read, and a caller outside this crate needs the three states and the record itself to build
 #       one. The reading is the release's own `read_record`, which no line here publishes separately because the
-#       handler's modules already carry it.
+#       handler's modules already carry it. Three more names the fact's field reaches take their lines with it: the
+#       field on the two values the report is built from, and the mode word the missing-record finding prints, which
+#       the parser matches on, so no caller outside this crate can build those two values or spell that command
+#       without them.
 health::doctor_zfs_route::checkout_record_checks enum TheRecordAtThePath
 health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::checkout
 health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::path
 health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::reading
 health::doctor_zfs_route::checkout_record_checks fn check_checkout_record
 health::doctor_zfs_route::checkout_record_checks struct CheckoutRecordFacts
+health::doctor_zfs_route::later_checks_report_lines field LaterCheckFacts::checkout_record
+health::doctor_zfs_route::route_checks field RouteFacts::checkout_record
+worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
