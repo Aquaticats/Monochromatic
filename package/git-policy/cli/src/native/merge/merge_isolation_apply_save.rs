@@ -358,13 +358,15 @@ pub(crate) fn save_for_a_later_finish(
     // What: the merge another command left open, when that and not a lock is what held this checkout;
     //       `None` is the lock's arm.
     // Why:  every line this function prints names what held the checkout, and an open merge is no lock.
+    // Gotcha: the name is not `open`, because the match below binds a hold's own open merge to that
+    //         name and clippy refuses an unrelated binding that shadows another.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const open = hold.kind === 'an-open-merge' ? hold.open : undefined;
+    // const openMerge = hold.kind === 'an-open-merge' ? hold.open : undefined;
     // ```
-    let open: Option<&AnOpenMerge> = match hold {
-        WhatHeldTheCheckout::AnOpenMerge(merge) => Some(merge),
+    let open_merge: Option<&AnOpenMerge> = match hold {
+        WhatHeldTheCheckout::AnOpenMerge(held) => Some(held),
         WhatHeldTheCheckout::TheIndexLock(_) => None,
     };
     // What: whether the merge is saved because a merge another command left open stood in this checkout.
@@ -375,7 +377,7 @@ pub(crate) fn save_for_a_later_finish(
     // ```ts
     // const anOpenMergeStood = hold.kind === 'an-open-merge';
     // ```
-    let an_open_merge_stood: bool = open.is_some();
+    let an_open_merge_stood: bool = open_merge.is_some();
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
     if the_branch_moved(session, intent) {
@@ -412,7 +414,7 @@ pub(crate) fn save_for_a_later_finish(
             return Ok(the_merge_is_not_saved(
                 reference,
                 lock.as_path(),
-                open,
+                open_merge,
                 &bytes,
             ));
         }
@@ -421,7 +423,7 @@ pub(crate) fn save_for_a_later_finish(
         return Ok(the_merge_is_not_saved(
             reference,
             lock.as_path(),
-            open,
+            open_merge,
             &bytes,
         ));
     };
@@ -439,7 +441,7 @@ pub(crate) fn save_for_a_later_finish(
                 lock.as_path(),
                 side_ref.as_str(),
                 plan.new_oid,
-                open,
+                open_merge,
                 &bytes,
             ),
         });
