@@ -187,6 +187,20 @@ Measured on this workstation on 2026-12-06,
 both forms show the service's lines there,
 so the choice is which one carries no condition.
 
+Both controls were red by name in one run of the library on a rented machine,
+which started 1200 tests:
+1198 passed,
+2 failed,
+and 11358 were skipped.
+The same filter after the words came back ran 1200 of 1200,
+and the whole set after the last commit and the last merge of `main` started 1472 tests,
+all of which passed,
+with the whole `source_guard` module's 272 among them.
+The second run touched three files:
+`src/native/landing/service_messages_tests.rs` for the two controls,
+`README.md` for the `--user` the examples dropped,
+and this page.
+
 ## Which files this round touched
 
 - `src/native/landing/service_messages_what_a_failure_gives_a_person.rs`:
