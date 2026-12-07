@@ -206,6 +206,56 @@ async function entriesIn(folder: string,): Promise<readonly string[]> {
 }
 
 /**
+ Says whether anything is at one path, given as the parts the test joins below a folder.
+
+ @param request - the folder the path starts at and the parts below it
+
+ @returns whether a path is there
+
+ @example
+ ```ts
+ const there = await isThereIn({ folder: '/runs/a', parts: ['logs',], });
+ ```
+ */
+async function isThereIn({
+  folder,
+  parts,
+}: {
+  readonly folder: string;
+  readonly parts: readonly string[];
+},): Promise<boolean> {
+  return isThere(join(
+    folder,
+    ...parts,
+  ),);
+}
+
+/**
+ Reads the entries of one folder, given as the parts the test joins below a folder.
+
+ @param request - the folder the path starts at and the parts below it that name the folder to list
+
+ @returns its entries, sorted
+
+ @example
+ ```ts
+ const entries = await entriesInOf({ folder: '/runs/a', parts: ['keep',], });
+ ```
+ */
+async function entriesInOf({
+  folder,
+  parts,
+}: {
+  readonly folder: string;
+  readonly parts: readonly string[];
+},): Promise<readonly string[]> {
+  return entriesIn(join(
+    folder,
+    ...parts,
+  ),);
+}
+
+/**
  Writes one process into a test's process table, as the kernel would list it.
 
  @param request - the process folder, the process's number, and the folder it works in
@@ -333,6 +383,35 @@ function refusalOf(named: ReturnType<typeof scratchFolderOfARun>,): string {
   return named.refusal;
 }
 
+/**
+ The name every fixture of this file is a run of, which is the name its scratch folder carries.
+ */
+const RUN_NAME = 'copy-route';
+
+/**
+ Clears the scratch folder of the run a test's home was made for, as the launcher does once the run's unit has ended.
+
+ @param home - the home of this test's own, whose run folder is the newest attempt of the name
+
+ @returns what the clearing answered
+
+ @example
+ ```ts
+ const outcome = await clearingOfTheRunOf({ home });
+ ```
+ */
+async function clearingOfTheRunOf({ home, }: { readonly home: TestHome },): Promise<ScratchFolderOutcome> {
+  return clearScratchFolderOfARun({
+    agentScratchFolder: home.agentScratchFolder,
+    runsFolder: home.runsFolder,
+    runFolder: home.runFolder,
+    runName: RUN_NAME,
+    unitEnded: true,
+    ownWorkStillRuns: false,
+    processFolder: home.processFolder,
+  },);
+}
+
 await describe({
   name: clearScratchFolderOfARun.name,
   children: [
@@ -411,6 +490,463 @@ await describe({
         expect(outcome.line,).toContain('3 entries removed',);
       },
     },),
+    //region The files a report names
+
+    it({
+      name: 'keeps the file a report names by its path relative to the folder, and removes the rest',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         The run's scratch folder, as its brief names it.
+         */
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        // The report a run leaves names the check log beside its kept folder, which is the evidence a merge owner reads once the
+        // folder is gone: on 2026-12-07 a run cited two logs under `logs/`, and the clearing took both.
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: '282 checks passed\n', },);
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'b.txt',
+        ), text: 'a log the report names nowhere', },);
+        /**
+         What the clearing answered.
+         */
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome,).toMatchObject({ removed: 1, },);
+        // The control: the file the report names holds the same bytes under the kept folder, at the same path below it.
+        expect(await readFile(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'logs',
+            'a.txt',
+          ),
+          'utf8',
+        ),).toBe('282 checks passed\n',);
+        // The folder the named file stood in is gone, with every other entry beside the kept folder.
+        expect(await isThereIn({
+          folder,
+          parts: ['logs',],
+        },),).toBe(false,);
+        expect(await entriesIn(folder,),).toEqual([KEPT_FOLDER_NAME,],);
+        // The log the report does not name is kept nowhere.
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual([
+          'logs',
+          'report.md',
+        ],);
+        expect(await isThereIn({
+          folder,
+          parts: [KEPT_FOLDER_NAME, 'logs', 'b.txt',],
+        },),).toBe(false,);
+        expect(outcome.line,).toContain(`the report names logs/a.txt, and it was moved to ${join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'logs',
+          'a.txt',
+        )}`,);
+        expect(outcome.line,).toContain('1 file the report names was moved into the kept folder',);
+      },
+    },),
+    it({
+      name: 'says what became of a named folder, link, fifo and missing path, and keeps none of them',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'nested',
+          'inside.txt',
+        ), text: 'a file of the folder the report names', },);
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'target.txt',
+        ), text: 'the file the report does not name', },);
+        await symlink(
+          'target.txt',
+          join(
+            folder,
+            'logs',
+            'link.txt',
+          ),
+        );
+        await execFileAsync('mkfifo', [join(
+          folder,
+          'logs',
+          'a-fifo',
+        ),],);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The folder `logs/nested`, the link `logs/link.txt`, the fifo `logs/a-fifo`, and the log `logs/absent.txt` are named here.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        // Each of the four is said in one sentence of its own, and none of them is a file the clearing keeps.
+        expect(outcome.line,).toContain('the report names logs/nested, and it is a folder, so nothing was kept for it',);
+        expect(outcome.line,).toContain('the report names logs/link.txt, and it is a symbolic link, so nothing was kept for it',);
+        expect(outcome.line,).toContain('the report names logs/a-fifo, and it is no regular file, so nothing was kept for it',);
+        expect(outcome.line,).toContain('the report names logs/absent.txt, and nothing is there, so nothing was kept for it',);
+        expect(outcome.line,).not.toContain('moved into the kept folder',);
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual(['report.md',],);
+      },
+    },),
+    it({
+      name: 'keeps the copy already in the kept folder when the report names a file of the same path beside it',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'logs',
+          'a.txt',
+        ), text: 'the copy the run kept', },);
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: 'a copy a later write left beside it', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        // The file the kept folder held stays, and the one beside it goes with the rest.
+        expect(await readFile(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'logs',
+            'a.txt',
+          ),
+          'utf8',
+        ),).toBe('the copy the run kept',);
+        expect(outcome.line,).toContain('a file already stands at',);
+        expect(outcome.line,).not.toContain('moved into the kept folder',);
+      },
+    },),
+    it({
+      name: 'keeps nothing for a bare file name the report holds, which is no path relative to the folder',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The measurements are in `measurements.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome,).toMatchObject({ removed: 1, },);
+        expect(await isThereIn({
+          folder,
+          parts: ['measurements.txt',],
+        },),).toBe(false,);
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual(['report.md',],);
+        expect(outcome.line,).not.toContain('the report names',);
+      },
+    },),
+    it({
+      name: 'reads no path of the worktree or of the kept folder the report names, since neither is a file beside it',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'logs',
+          'a.txt',
+        ), text: 'the copy the run kept', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The source is `package/pi-shared/subagent-driver/src/x.ts`, and its result is at `keep/logs/a.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        // Neither path names a place inside the folder beside keep/, so the clearing says nothing of either.
+        expect(outcome.line,).not.toContain('the report names',);
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual([
+          'logs',
+          'report.md',
+        ],);
+        expect(await readFile(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'logs',
+            'a.txt',
+          ),
+          'utf8',
+        ),).toBe('the copy the run kept',);
+      },
+    },),
+    it({
+      name: 'follows no symbolic link to a file the report names, so what stands outside the folder is never moved',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         A folder of the run's account, which the link inside the scratch folder names.
+         */
+        const elsewhere = join(
+          home.home,
+          'a-checkout',
+        );
+        await writeFileIn({ file: join(
+          elsewhere,
+          'logs',
+          'a.txt',
+        ), text: 'a file of a checkout the run linked to', },);
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await mkdir(
+          folder,
+          { recursive: true, },
+        );
+        await symlink(
+          join(
+            elsewhere,
+            'logs',
+          ),
+          join(
+            folder,
+            'logs',
+          ),
+        );
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        // The link above the named path is never followed, so nothing of the file outside the folder is moved or removed.
+        expect(outcome.line,).toContain(`the report names logs/a.txt, and it cannot be read through ${join(
+          folder,
+          'logs',
+        )} (it is a symbolic link), so nothing was kept for it`,);
+        expect(await readFile(
+          join(
+            elsewhere,
+            'logs',
+            'a.txt',
+          ),
+          'utf8',
+        ),).toBe('a file of a checkout the run linked to',);
+        expect(await isThereIn({
+          folder,
+          parts: [KEPT_FOLDER_NAME, 'logs',],
+        },),).toBe(false,);
+        // The link itself goes with the rest, as every entry beside keep/ does.
+        expect(await entriesIn(folder,),).toEqual([KEPT_FOLDER_NAME,],);
+      },
+    },),
+    it({
+      name: 'says a named file was not moved when a file stands where the folder above it would be kept',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: 'the log the report names', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'logs',
+        ), text: 'a file where the folder would be', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome.line,).toContain('the report names logs/a.txt, and it could not be moved to',);
+        expect(outcome.line,).toContain('so it goes with the rest',);
+        // The file that stood where the folder would be is the run's own, and stays as it is.
+        expect(await readFile(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'logs',
+          ),
+          'utf8',
+        ),).toBe('a file where the folder would be',);
+        expect(await isThereIn({
+          folder,
+          parts: ['logs',],
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'says the report could not be read, and keeps no file for a report it cannot read',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: 'the log the report names', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        await chmod(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'report.md',
+          ),
+          0o000,
+        );
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome.line,).toContain('its report could not be read, so no file it names was kept',);
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual(['report.md',],);
+      },
+    },),
+    it({
+      name: 'says nothing of a report when the run left none, and keeps no file for one',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: 'a log no report of this run names', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        // A folder that keeps a keep/ and no report names nothing, so the line says nothing of one.
+        expect(outcome.line,).not.toContain('the report');
+        expect(await entriesInOf({
+          folder,
+          parts: [KEPT_FOLDER_NAME,],
+        },),).toEqual(['measurements.txt',],);
+        expect(await isThereIn({
+          folder,
+          parts: ['logs',],
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'says a named file could not be read in the kept folder, keeping what stands there as it is',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `${RUN_NAME}${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'logs',
+          'a.txt',
+        ), text: 'the log the report names', },);
+        // A link that names itself is one no read of what stands below it can answer: the kept folder answers `ELOOP` rather than
+        // keeping nothing there.
+        await mkdir(
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+          ),
+          { recursive: true, },
+        );
+        await symlink(
+          'logs',
+          join(
+            folder,
+            KEPT_FOLDER_NAME,
+            'logs',
+          ),
+        );
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'The whole check set is in `logs/a.txt`.\n', },);
+        const outcome = await clearingOfTheRunOf({ home, },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome.line,).toContain('the report names logs/a.txt, and it could not be moved to',);
+        expect(outcome.line,).toContain('ELOOP',);
+        // The link the kept folder held is left exactly as it was.
+        expect((await lstat(join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'logs',
+        ),)).isSymbolicLink(),).toBe(true,);
+      },
+    },),
+
+    //endregion The files a report names
+
     it({
       name: 'clears an entry whose name only starts with keep, and says one entry was removed',
       fn: async () => {
