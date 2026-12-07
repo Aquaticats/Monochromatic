@@ -251,28 +251,6 @@ pub(crate) async fn common_directory_awaiting(
 }
 
 /// What:
-///  `common_directory_awaiting` for a caller that is not a task of the runtime.
-/// Why:
-///   The callers of a package repair are synchronous commands,
-/// and a task of the runtime refuses the entering this face makes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function commonDirectory(git, destination): string;
-/// ```
-pub(crate) fn common_directory(
-    git: &GitContext,
-    destination: &Path,
-) -> Result<PathBuf, String> {
-    return match run_on_runtime(common_directory_awaiting(git, destination)) {
-        Ok(named) => named,
-        Err(refusal) => Err(format!(
-            "the repository's common directory could not be read ({refusal})"
-        )),
-    };
-}
-
-/// What:
 ///  One answer of Git without the single line feed it ends a path with.
 /// Why:
 ///   Exactly one line feed is the terminator;
