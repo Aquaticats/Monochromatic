@@ -103,7 +103,8 @@ const THE_SUFFIX_OF_A_TEST_MODULE_FILE: &str = "_tests.rs";
 /// ```ts
 /// const THE_CALLS_THAT_READ_A_FILE_AT_COMPILE_TIME = ['include_str!("', 'include_bytes!("']
 /// ```
-const THE_CALLS_THAT_READ_A_FILE_AT_COMPILE_TIME: [&str; 2] = ["include_str!(\"", "include_bytes!(\""];
+const THE_CALLS_THAT_READ_A_FILE_AT_COMPILE_TIME: [&str; 2] =
+    ["include_str!(\"", "include_bytes!(\""];
 
 /// What:
 /// `struct TheReadsOfTheReleaseCode` holds what one walk of the shipped sources found:
@@ -524,7 +525,7 @@ fn the_reads_of_the_release_code(
         // const source = readFileSync(sourcePath, 'utf8')
         // ```
         let source: String = fs::read_to_string(&source_path).unwrap_or_else(|error| {
-            return panic!("read the shipped source {}: {error}", source_path.display());
+            panic!("read the shipped source {}: {error}", source_path.display())
         });
         // What: `.push(String::from(listed.as_str()))` copies the listed path into the list of sources read.
         // Why: The two lists are answered together, and the caller cannot see this loop's own work otherwise.
@@ -662,10 +663,7 @@ fn the_package_carries_every_file_the_packaged_code_reads() {
 /// it stands in for what cargo would print, and no claim about this crate rests on it.
 #[test]
 fn a_read_the_planted_listing_lacks_is_found() {
-    let planted_listing: Vec<String> = vec![
-        String::from("Cargo.toml"),
-        String::from("src/lib.rs"),
-    ];
+    let planted_listing: Vec<String> = vec![String::from("Cargo.toml"), String::from("src/lib.rs")];
     let planted_read: String = String::from("src/a_file_the_package_does_not_ship.txt");
     let planted_reads: Vec<String> = vec![String::from(planted_read.as_str())];
     assert_eq!(
