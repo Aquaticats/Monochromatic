@@ -686,24 +686,32 @@ so the driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
 Nothing the check starts asks this machine's service manager for a unit,
 and nothing reads or writes this machine's real runs folder:
-every path a start is given lies under
-`${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
-which holds the repository, the runs folder,
-a home of its own, and the stand-ins.
+every path a start is given lies under `${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
+which holds the repository,
+the runs folder,
+a home of its own,
+and the stand-ins.
 
 It reads the run folder the launcher made and passes only when Pi took a turn in it.
-A run folder is refused, with a non-zero status and a sentence naming the file it read and what that file held, when it:
+A run folder is refused,
+with a non-zero status and a sentence naming the file it read and what that file held,
+when it:
 
 - holds only the launcher's note and no feed and no summary,
   which is the state the second incident left;
 - holds a summary whose `endReason` names a start that never took the prompt
-  (`pi-exited-before-prompt`, `prompt-rejected`, `compaction-failed`, `masking-not-armed`),
+  (`pi-exited-before-prompt`,
+  `prompt-rejected`,
+  `compaction-failed`,
+  `masking-not-armed`),
   or whose turn count is zero;
 - holds a feed whose records include no `turn_start`;
 - is not there at all,
   in which case the refusal also quotes the launcher's own last line.
 
-A pass prints the clock, the lines the launcher printed, the evidence it read and the seconds the start took.
+A pass prints the clock,
+the lines the launcher printed,
+the evidence it read and the seconds the start took.
 The paths below stand for the check's own folder as `<check>`;
 the run's own output names each of them whole.
 
@@ -728,7 +736,8 @@ and the arm a change to the check is tried against.
 
 The merge owner runs it after a merge to this package's `src/`,
 in place of the fifteen-minute watch the handover describes
-(`doc/handover/cli-git-rust-implementation.md`, "The merge owner"):
+(`doc/handover/cli-git-rust-implementation.md`,
+"The merge owner"):
 
 ```sh
 mise run //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-drivers-source
@@ -737,14 +746,17 @@ mise run //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-
 Nothing runs it by itself:
 a merge that lands outside such a run is caught only by the next start.
 
-What it costs is the start it makes: 2.2 seconds of wall clock in the passing run above,
+What it costs is the start it makes:
+2.2 seconds of wall clock in the passing run above,
 against the quarter of an hour the second incident of 2026-11-30 stood
 before anybody read the note it left
 (`gh issue view 6747 --comments`).
 What it does not cover is anything outside the driver's own start:
-the stand-ins for Pi, `mise` and the manager answer in the shapes this package's tests hand the driver,
+the stand-ins for Pi,
+`mise` and the manager answer in the shapes this package's tests hand the driver,
 so a real Pi that answers differently is the first real run's to show,
-and the worktree add, the refresh of Pi's built plugin files,
+and the worktree add,
+the refresh of Pi's built plugin files,
 and the batch's own check of the driver's built files are not exercised here.
 
 ### The main checkout is read-only for a run

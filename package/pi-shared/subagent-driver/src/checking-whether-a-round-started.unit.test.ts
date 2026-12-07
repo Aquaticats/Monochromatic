@@ -25,18 +25,10 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   PI_PLUGINS_REFRESH_FILE_NAME,
+  RUN_FEED_FILE_NAME,
+  SUMMARY_FILE_NAME,
   verdictOfARunFolder,
 } from '../dist/final/node/index.mjs';
-
-/**
- The summary a finished run writes, which this file writes by hand.
- */
-const SUMMARY_FILE_NAME = 'summary.json';
-
-/**
- The feed a run writes, whose records this file writes by hand.
- */
-const FEED_FILE_NAME = 'feed.jsonl';
 
 /**
  The line a start that ended without a run leaves.
@@ -56,7 +48,7 @@ const SUMMARY_REFUSAL_FILE = SUMMARY_FILE_NAME;
 /**
  The line the file name of a feed keeps, which the refusals name.
  */
-const FEED_REFUSAL_FILE = FEED_FILE_NAME;
+const FEED_REFUSAL_FILE = RUN_FEED_FILE_NAME;
 
 /**
  A folder for one test, removed when the test ends.
@@ -169,7 +161,7 @@ await describe({
         const runFolder = await runFolderHolding({
           folder: folder.path,
           files: {
-            [FEED_FILE_NAME]: [
+            [RUN_FEED_FILE_NAME]: [
               JSON.stringify({ t: 1, kind: 'prompt_sent', },),
               JSON.stringify({ t: 1, kind: 'turn_start', n: 1, },),
               JSON.stringify({ t: 2, kind: 'settled', n: 1, },),
@@ -212,7 +204,7 @@ await describe({
         expect(verdict.started,).toBe(false,);
         expect(verdict.started ? '' : verdict.refusal,).toContain(join(runFolder, PI_PLUGINS_REFRESH_FILE_NAME,),);
         expect(verdict.started ? '' : verdict.refusal,).toContain(NOTE_TEXT,);
-        expect(verdict.started ? '' : verdict.refusal,).toContain(FEED_FILE_NAME,);
+        expect(verdict.started ? '' : verdict.refusal,).toContain(RUN_FEED_FILE_NAME,);
         expect(verdict.started ? '' : verdict.refusal,).toContain(SUMMARY_FILE_NAME,);
       },
     },),
@@ -286,7 +278,7 @@ await describe({
         const runFolder = await runFolderHolding({
           folder: folder.path,
           files: {
-            [FEED_FILE_NAME]: [
+            [RUN_FEED_FILE_NAME]: [
               JSON.stringify({ t: 1, kind: 'scratch-folder', },),
               JSON.stringify({ t: 1, kind: 'state', },),
               JSON.stringify({ t: 2, kind: 'commands', },),
