@@ -40,6 +40,9 @@ use super::check_outcome::{
     Check,
     CheckReport,
 };
+/// The checkout record the route's boot gate reads,
+/// and the read of it the gather made.
+use super::checkout_record_checks::CheckoutRecordFacts;
 use super::sanoid_report::SanoidReport;
 
 /// What:
@@ -51,7 +54,7 @@ use super::sanoid_report::SanoidReport;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = { bootProtection, bootSetup, cancelCommand, sanoid };
+/// const facts = { bootProtection, bootSetup, checkoutRecord, cancelCommand, sanoid };
 /// ```
 pub struct LaterCheckFacts<'a> {
     /// The checkout's covered entry and the account that must own it.
@@ -59,6 +62,8 @@ pub struct LaterCheckFacts<'a> {
     /// The boot setup's plan,
     /// the files installed from it and the datasets under the checkout.
     pub boot_setup: &'a BootSetupFacts,
+    /// The checkout record the route's boot gate reads.
+    pub checkout_record: &'a CheckoutRecordFacts,
     /// The cancel command this build carries,
     /// as its own grammar states it.
     pub cancel_command: &'a CancelCommandFacts,

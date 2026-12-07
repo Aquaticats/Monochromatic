@@ -56,6 +56,7 @@ pub use super::handler_mode_words::{
     MODE_WORDS,
     NONCE_OPTION,
     PRINT_OPTION,
+    RECORD_CHECKOUT_WORD,
     REPLACE_OPTION,
     ROOT_MODE_FILE_PLACEHOLDER,
     VERSION_WORD,
@@ -137,7 +138,7 @@ pub fn parse(arguments: &[OsString]) -> Result<HandlerMode, ArgumentRefusal> {
         "adopt-worktree-parent" => {
             parse_adoption(&words[1..]).map(HandlerMode::AdoptWorktreeParent)
         }
-        "record-checkout" => parse_record_checkout(&words[1..]).map(HandlerMode::RecordCheckout),
+        RECORD_CHECKOUT_WORD => parse_record_checkout(&words[1..]).map(HandlerMode::RecordCheckout),
         "mount-path-descendant" => {
             parse_mount_path_descendant(&words[1..]).map(HandlerMode::MountPathDescendant)
         }

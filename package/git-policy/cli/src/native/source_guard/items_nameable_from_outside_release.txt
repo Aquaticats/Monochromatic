@@ -13621,3 +13621,17 @@ repo_read::the_facts_a_repository_reads struct SubmoduleWork
 repo_read::repository_facts pub use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver
 repo_read::repository_facts field MarksTheFormWritesOver::assume_unchanged
 repo_read::repository_facts field MarksTheFormWritesOver::skip_worktree
+
+# What changed on 2026-12-07, in the round that made `doctor` print the checkout record the boot gate reads on a
+#       line of its own: six names joined the list and none left it. Every check of `doctor_zfs_route` is published
+#       with its facts, and this one is the record the route's boot gate reads before it mounts a nested dataset, so
+#       the fact travels in a published value of the same shape as the boot setup's: the record stands, is not there,
+#       or could not be read, and a caller outside this crate needs the three states and the record itself to build
+#       one. The reading is the release's own `read_record`, which no line here publishes separately because the
+#       handler's modules already carry it.
+health::doctor_zfs_route::checkout_record_checks enum TheRecordAtThePath
+health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::checkout
+health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::path
+health::doctor_zfs_route::checkout_record_checks field CheckoutRecordFacts::reading
+health::doctor_zfs_route::checkout_record_checks fn check_checkout_record
+health::doctor_zfs_route::checkout_record_checks struct CheckoutRecordFacts

@@ -123,6 +123,8 @@ pub enum Check {
     BootProtection,
     /// Step 19's boot and shutdown units.
     ServiceUnit,
+    /// The checkout record the route's boot gate reads.
+    CheckoutRecord,
     /// Step 19's backup coverage.
     BackupCoverage,
     /// Step 20's Sanoid coverage and exclusions.
@@ -180,6 +182,7 @@ impl Check {
             Check::CancelCommand => "cancel-command",
             Check::BootProtection => "boot-protection",
             Check::ServiceUnit => "service-unit",
+            Check::CheckoutRecord => "checkout-record",
             Check::BackupCoverage => "backup-coverage",
             Check::Sanoid => "sanoid",
         };
