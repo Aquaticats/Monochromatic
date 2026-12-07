@@ -468,7 +468,9 @@ the record's section "Who runs the checkout migration",
 said "at a time it chooses",
 and the later record's section "The moments everything stops",
 `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
-gives that moment to the owner ("You pick, I prepare"),
+gives that moment to the owner
+("You pick,
+I prepare"),
 and what keeps `zfs mount -a` from mounting it before the gate proved the checkout.
 The one this page was written for,
 `zpcachyos/nosnap/vm-builder-output`,
