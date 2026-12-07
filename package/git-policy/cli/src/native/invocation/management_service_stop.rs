@@ -406,6 +406,20 @@ const NOT_PROVEN_AT_THE_HANDLE: &str = "is a note of this boot whose process thi
 const NOT_PROVEN_AT_THE_SIGNAL: &str = "is a note of this boot whose process this command could not prove, because the kernel refused the signal sent through the handle for it";
 
 /// What:
+///  The clause for a platform that gives no descriptor to tie a signal to a process.
+/// Why:
+///  No build the release ships on Linux reaches it,
+///  and a platform without the descriptor still owes a person the cause it met rather than a boot it proved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_PROVEN_AT_THE_PLATFORM = 'is a note this command could not prove, because this platform gives no handle to a process';
+/// ```
+#[cfg(not(target_os = "linux"))]
+const NOT_PROVEN_AT_THE_PLATFORM: &str =
+    "is a note this command could not prove, because this platform gives no handle to a process";
+
+/// What:
 ///  The clause for the note this command found but did not start,
 ///  which is not this command's to end.
 /// Why:
@@ -440,6 +454,8 @@ fn the_clause_of_an_unproven_note(cause: CauseOfAnUnprovenNote) -> &'static str 
         CauseOfAnUnprovenNote::TheNoteSpellsNoStartTime => NOT_PROVEN_AT_THE_START_TIME,
         CauseOfAnUnprovenNote::TheProcessCouldNotBeHeld => NOT_PROVEN_AT_THE_HANDLE,
         CauseOfAnUnprovenNote::TheKernelRefusedTheSignal => NOT_PROVEN_AT_THE_SIGNAL,
+        #[cfg(not(target_os = "linux"))]
+        CauseOfAnUnprovenNote::ThePlatformGivesNoHandle => NOT_PROVEN_AT_THE_PLATFORM,
     };
 }
 
