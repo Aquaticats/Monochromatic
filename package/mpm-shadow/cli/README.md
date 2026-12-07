@@ -1033,15 +1033,33 @@ naming the program and every argument it was started with:
   and never from the store folder's name
   (`src/toolchain/scope.rs`,
   `ScopeKind::store_word`).
-  An install of one store's pair also retires the pair an earlier release wrote
+  An install of one store's pair also retires what an earlier release wrote
   at `mpm-shadow-prune.path` and `mpm-shadow-prune.service`,
   whose names carried no store word:
   after it writes its own store's pair it removes those two files,
   and the link `systemctl --user enable` made for the earlier path unit under `default.target.wants/`,
   and says one line for each path it removed.
+  A retired pair served the one store whose `service-install` ran last,
+  and the line for its path unit names the store that unit watched,
+  which its own `PathExists=` setting spells.
+  When that is the other store,
+  the line also names the command that starts that store's pass again,
+  because until a person runs it that store has no unit at all and the marker its installs leave starts nothing.
+  Nothing is removed that an earlier release did not write:
+  a file at one of those names whose bytes are not the text that release's writer made,
+  a name that holds a symbolic link or a folder rather than that file,
+  and a link that points anywhere but at the earlier path unit in its own folder
+  all stay where they are,
+  one line each saying so,
+  because a person may have edited the pair and the edit is theirs.
+  The three names go together or not at all:
+  a path unit and its service are one unit,
+  so a name that stays keeps the other file of its pair and the link with it.
   The pair is written before the earlier one goes,
-  so a removal that fails leaves two pairs rather than none,
-  and the install says which path stayed and ends 1.
+  and the whole retirement runs before the install asks the manager for anything,
+  so a removal that fails leaves this store's own pair written and nothing enabled,
+  names the path that stayed,
+  and ends 1.
   No reload of the manager is asked for by any of this,
   which is the 2026-12-04 answer's own shape of the enable call:
   a manager that is already running keeps the units it loaded until it next reloads,
@@ -3151,13 +3169,17 @@ by those numbers against a name of the same prefix,
 which makes `b1399` newer than `b1398`,
 and `b1398` newer than `b1392`.
 A name goes for being outside the two newest only when two names that stay are provably newer than it,
-so a name this still cannot place is kept rather than deleted,
-because the pass never deletes the newer of two names it cannot tell apart,
-and it says one line naming the tool and those names,
+so a name this still cannot place is kept while the two names that outrank it are the two it keeps.
+It is not kept otherwise:
+when two names it keeps are provably newer than both of a pair it cannot order between themselves,
+both of that pair go,
+the newer one included,
+because the rule reads the two names that stay and never the pair between themselves,
+and its one line about a pair it cannot order is said only when it keeps that pair,
 as it says one line about a copy it keeps for want of a completion marker:
 they stay until a person removes a directory by hand,
 once no lock of theirs wants it.
-A name the count cannot place is therefore never deleted for being outside the two newest,
+A name the count cannot place is therefore kept when no dotted name that stays outranks it,
 so a store whose version names are Git revisions keeps every revision,
 and each pass says the one line about them.
 The order by number reaches only names `compare_versions` answers Equal:
@@ -3211,13 +3233,17 @@ A version that process may have opened after its own start stays,
 a version whose birth cannot be read stays,
 and a process whose start cannot be read keeps every version it might hold.
 So the pass keeps every version that existed before such a process started,
-and every version born in the whole second it started in;
+and every version born in the whole second it started in,
+as the pass counts that second;
 a version born after that second may go,
 which is the gap the owner's answer names.
+The second it counts can be one second before the second that process really started in,
+because the boot moment `/proc/stat` reports and the process's own start are both cut down to whole seconds,
+so a version born in the process's own second can be deleted although that process existed after it was born.
 Both halves of the rule stand in one bullet of the 2026-11-29 record,
 "No age floor",
 at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-lines 8219 to 8226.
+lines 8220 to 8228.
 The second half there is the session's reading and not the owner's words:
 the session took it under the instruction for that day,
 and the record says so in its section of 2026-12-07

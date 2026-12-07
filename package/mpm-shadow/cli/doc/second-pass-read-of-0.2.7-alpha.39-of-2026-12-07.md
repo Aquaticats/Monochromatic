@@ -18,6 +18,46 @@ and no systemd unit was installed,
 enabled,
 started or removed.
 
+## What a later branch answered
+
+Recorded 2026-12-07T07:48:51-05:00.
+This section was written by the branch
+`fix/mpm-shadow-cli-the-global-refusal-names-install-g-and-the-retirement-keeps-an-edited-unit-file`,
+which is unapproved and non-final like the rest of this page,
+and every finding below is answered on that branch and on no release.
+
+- M1, answered.
+  The refusal for a farm link that is not there now prints the install of the scope the run was asked for,
+  through `the_command(scope.kind, "install", "")`,
+  so a machine-wide run names `mpm-shadow install -g`.
+- L1, answered in words.
+  The install's line for a retired pair names the store the earlier path unit watched,
+  which its own `PathExists=` spells,
+  and, when that is the other store, the command that starts that store's pass again;
+  the README says the same of the pair and of the store that loses it.
+- L2, answered.
+  Each of the three names is judged before anything is removed and removed only when its bytes are the text
+  this build's own writer makes of the values the file spells,
+  so a file a person edited, a link into their dotfiles folder and a folder at the name all stay,
+  each named in the report with the reason it stayed;
+  the comment that gave the owner's answer of 2026-12-07 the retirement now says the retirement is this
+  package's own design.
+- L3, answered in words.
+  The README says the whole retirement runs before the install asks the manager for anything,
+  so a removal that fails leaves this store's own pair written and nothing enabled.
+- L4, answered in words.
+  The README gives the start second as the pass counts it and says the count can be one second early.
+- L5, answered in words.
+  The README says a name goes when two names it keeps are provably newer than it,
+  so a pair it cannot order between themselves is deleted when two other names outrank both,
+  and its line about a pair it cannot order is said only when it keeps that pair.
+- L8, answered in words.
+  The README cites the "No age floor" bullet as lines 8220 to 8228,
+  and the three older pages' notes name commit `0b1280d8f6` and its time
+  (`0b1280d8f6` is 2026-12-07T06:00:00-05:00 by author and committer date).
+
+L6, L7, L9 and L10 are not this branch's task and stand as this page states them.
+
 ## What was read
 
 - The release.
