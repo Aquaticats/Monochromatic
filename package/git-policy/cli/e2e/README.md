@@ -1130,6 +1130,15 @@ and `bin/mvm-guest-detached-script.ts`).
 `HOME: scratch`),
 and the drivers of its required-step cases inherit the check's home like the other three files' drivers.
 
+Every stand-in program a check of this folder starts is written by `bin/stand-in-node-program-files-for-tests.ts`,
+which gives its folder a CommonJS module type of its own.
+A program written without one,
+under a home inside this package,
+is read as a module,
+and its `require` is not defined
+(`doc/the-ten-unit-cases-the-rented-machine-failed-2026-12-06.md`,
+which holds the measurement).
+
 This control's first run found one defect in `a-check-gives-its-children-a-home.unit.test.ts`:
 the arm that hands its subject no check home inherited one from the run,
 because the stand-in's own environment is this process's,
