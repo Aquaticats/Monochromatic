@@ -312,7 +312,6 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     object_directory: &Path,
     real_index: &Path,
     candidates: CandidateRequest,
-    known: Vec<(crate::candidate_object::ObjectId, std::rc::Rc<[u8]>)>,
 ) -> ShippedChecks<PrivateIndexFacts<&'a mut F>> {
     // The scanner settings and the Markdown linter move to the rebuilt checks; the originals are placeholders that
     // nothing reads again, because the rebuilt checks run every policy of this transaction.
@@ -326,7 +325,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     let allowed_worktree_dirs: Vec<ToolCacheDirectory> = checks.allowed_worktree_dirs.clone();
     let start: crate::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
-        PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
+        PrivateIndexFacts::new(&mut checks.facts, index, object_directory),
         arguments,
         LifecycleContent::Requested(candidates),
         allowed_worktree_dirs,

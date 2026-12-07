@@ -183,7 +183,7 @@ fn full_entries_by_path(
 /// ```ts
 /// const spelled = elements.map((each) => namesOneFile(base, each, literal) ? Buffer.concat([prefix, each]) : undefined);
 /// ```
-pub(crate) fn spelled_named_paths(
+fn spelled_named_paths(
     elements: &[&OsString],
     base: &Path,
     prefix: &[u8],
@@ -214,7 +214,7 @@ pub(crate) fn spelled_named_paths(
 /// const layout = readLayoutIgnoringPathspecModes(cwd, overlay); if (!layout) return undefined;
 /// return { layout, base: pathspecBase(cwd, layout.worktreeRoot) };
 /// ```
-pub(crate) fn layout_and_base(
+fn layout_and_base(
     context: &GitContext,
     cwd: &Path,
 ) -> Option<(RepoLayout, std::path::PathBuf)> {

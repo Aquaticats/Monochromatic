@@ -45,8 +45,6 @@ pub use crate::commit_index_listings::{
     list_unmerged_index_paths,
     write_private_tree,
 };
-/// The staging of one selection into the private commit index,
-/// kept in a file of its own.
 /// The one start every private-index step makes,
 /// and the empty index a repository with no index file starts from.
 use crate::commit_index_private_git::{
@@ -61,6 +59,8 @@ pub use crate::commit_index_selection::{
     IndexSelection,
     prepare_interactive_selection,
 };
+/// The staging of one selection into the private commit index,
+/// kept in a file of its own.
 use crate::commit_index_staging::stage_into_the_private_index;
 /// The stat-data refresh that keeps the scratch commit inside its ceiling,
 /// and when it is asked for.
@@ -209,15 +209,6 @@ pub fn initialize_commit_index(
     // In TS you'd write (pseudocode):
     // ```ts
     // const refresh = statRefreshIfStale({ context, cwd, index: commitIndex, staging });
-    // ```
-    // What: the entries of the named files are the worktree's own stat data, so a path this staged in process needs no
-    //  refresh: the question above skips every path the commit stages from the worktree, and Git would hash only the
-    //  files whose bytes moved after they were read.
-    // Why: a refresh here would read and hash every corrected file again, which is the wait this step removes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const outcome = statRefreshIfStale({...}); return staged;
     // ```
     let _outcome: StatRefresh =
         refresh_stat_data_when_stale(context, cwd, indexes.commit_index.as_path(), staging);

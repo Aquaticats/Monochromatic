@@ -34,7 +34,6 @@ use crate::commit_index::{
 use crate::commit_selection_staging::SelectionStagingFailure;
 use crate::commit_transaction::{
     CommitInvocation,
-    TransactionResult,
     TransactionStop,
     failed,
 };
@@ -199,13 +198,6 @@ pub(crate) fn the_commit_index(
             // ```
             return Ok(IndexBuilt::Ended(Prepared::Ended(ending)));
         }
-        // Git refused a pathspec the caller wrote for matching nothing: that is the caller's input, not the engine's, so it
-        // ends as the finding that names the token. Every other failure of the staging stays an engine failure (issue 6283).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const staged = await initializeCommitIndex({...}); // or the ending the refusal comes to
-        // ```
         if let Err(stop) = initialize_commit_index(
             context,
             cwd,
@@ -214,8 +206,19 @@ pub(crate) fn the_commit_index(
             indexes,
             index_selection,
         ) {
-            return staging_ending(stop)
-                .map(|ended| return IndexBuilt::Ended(Prepared::Ended(ended)));
+            // Git refused a pathspec the caller wrote for matching nothing: that is the caller's input, not the engine's, so it
+            // ends as the finding that names the token. Every other failure of the staging stays an engine failure (issue 6283).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { ended: pathspecMatchingNothing(refused) } // or throw the staging failure
+            // ```
+            return match stop {
+                SelectionStagingFailure::Git(git) => Err(failed(git.0)),
+                SelectionStagingFailure::PathspecMatchesNothing(refused) => Ok(IndexBuilt::Ended(
+                    Prepared::Ended(pathspec_matching_nothing_ending(refused.as_slice())),
+                )),
+            };
         }
     }
     // A commit that landed but did not finish its index update leaves this worktree's index describing the branch before that
@@ -249,29 +252,4 @@ pub(crate) fn the_commit_index(
     return Ok(IndexBuilt::Ready {
         word_merge_events,
     });
-}
-
-/// What:
-///  The ending a refusal of the selection's staging comes to.
-/// Why:
-///   Git refused a pathspec the caller wrote for matching nothing,
-///  which is the caller's input and not the engine's,
-///  so it ends as the finding that names the token;
-///  every other failure of the staging stays an engine failure (issue 6283).
-///  The staging has two seams, one before the policies read the named files and one after,
-///  and both must end exactly as Git answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ending = (stop) => stop.kind === 'git' ? fail(stop) : pathspecMatchingNothing(stop.refused);
-/// ```
-pub(crate) fn staging_ending(
-    stop: SelectionStagingFailure
-) -> Result<TransactionResult, TransactionStop> {
-    return match stop {
-        SelectionStagingFailure::Git(git) => Err(failed(git.0)),
-        SelectionStagingFailure::PathspecMatchesNothing(refused) => {
-            Ok(pathspec_matching_nothing_ending(refused.as_slice()))
-        }
-    };
 }
