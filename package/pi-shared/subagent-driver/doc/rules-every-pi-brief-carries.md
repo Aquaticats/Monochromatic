@@ -240,7 +240,7 @@ Each rule is the project's own requirement.
   and a push follows every commit here.
   The scan a round runs as its own step is the one before its branch is merged,
   and the session that merges scans the branch again before it merges it.
-  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file holding no name>`
+  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file that names no machine>`
   and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.

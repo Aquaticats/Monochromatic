@@ -194,7 +194,7 @@ const SENTENCES_THE_ORDER_MUST_SAY: readonly Requirement[] = [
   },
   {
     holds: 'names the scan a round runs with a listing it hands, and not with a provider backend',
-    sentence: 'Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file holding no name>`',
+    sentence: 'Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file that names no machine>`',
   },
   {
     holds: 'keeps what the scan reads of a branch that already carries evidence naming a standing machine',
