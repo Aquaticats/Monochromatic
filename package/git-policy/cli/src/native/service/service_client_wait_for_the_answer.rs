@@ -166,7 +166,7 @@ impl TheWaitForTheAnswer<'_> {
         // const scope = scopeOfAddress(self.config.address);
         // ```
         let scope: Option<&std::path::Path> =
-            crate::service_step_instants::scope_of_address(&self.config.address);
+            crate::service_client_settings_and_watches::the_scope_of(self.config);
         // What: The identity this wait's steps are recorded under.
         // Why:  Two clients of one fixture share the socket, so the identity is what keeps their steps apart.
         //

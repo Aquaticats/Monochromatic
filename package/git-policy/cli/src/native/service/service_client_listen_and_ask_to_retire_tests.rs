@@ -292,7 +292,8 @@ fn a_line_leaves_the_bound_the_connection_carries_as_it_was() {
 ///   and this process runs eight test threads at once (`cargo test --lib`),
 ///   so a signal delivered while a client waits is a state a client of a real machine meets:
 ///   in the capped threaded run of `landing::service_land` on 2026-12-06 a client read
-///   `Interrupted system call (os error 4)` as the service's close, sent its request four times,
+///   `Interrupted system call (os error 4)` as the service's close,
+///  sent its request four times,
 ///   and its withdrawal ended as "not known whether the commit was made" 1.3 ms after asking
 ///   (`doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`).
 ///   A disposition belongs to the whole process,

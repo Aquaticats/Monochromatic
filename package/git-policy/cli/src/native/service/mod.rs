@@ -363,6 +363,9 @@
 //! - `service_release_order.rs`:
 //!   which of two release texts of this program is the newer one,
 //!   so a client keeps a service at least as new as its own.
+//! - `service_client_listen_and_ask_to_retire_write_within.rs`:
+//!   what became of writing one line into a connection,
+//!   and the write itself.
 //! - `service_client_listen_and_ask_to_retire.rs`:
 //!   connecting to the service,
 //!   reading one line from it,
@@ -889,6 +892,10 @@ pub mod service_client_why_withdrawn;
 
 /// Which of two release texts of this program is the newer one.
 pub mod service_release_order;
+
+/// What became of writing one line into a connection of the service,
+/// and the write itself.
+pub(crate) mod service_client_listen_and_ask_to_retire_write_within;
 
 /// Connecting to the service,
 /// reading one line from it,

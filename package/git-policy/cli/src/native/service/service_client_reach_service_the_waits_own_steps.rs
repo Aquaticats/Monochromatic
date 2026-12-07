@@ -117,7 +117,7 @@ pub(crate) fn reach(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_step_instants::scope_of_address(&config.address);
+        crate::service_client_settings_and_watches::the_scope_of(config);
     loop {
         trace.tries += 1;
         // What: One connection try of this wait.

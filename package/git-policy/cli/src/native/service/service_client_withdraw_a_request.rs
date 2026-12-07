@@ -76,7 +76,7 @@ pub(crate) fn withdraw(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_step_instants::scope_of_address(&config.address);
+        crate::service_client_settings_and_watches::the_scope_of(config);
     // What: The step at which this command stopped waiting for an answer and asked for its request to be withdrawn.
     // Why:  A withdrawal writes the person's words to nothing, so a control that reads only the notices cannot see that the
     //        command took this path at all; this step says it did.

@@ -146,7 +146,7 @@ fn submit_loop(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_step_instants::scope_of_address(&config.address);
+        crate::service_client_settings_and_watches::the_scope_of(config);
     // What: The identity every step of this request is recorded under, which is what tells this client's steps from the
     //        other clients of the same fixture.
     // Why:   A fixture of a threaded control sends two and three requests to one socket, and a control reads one request's

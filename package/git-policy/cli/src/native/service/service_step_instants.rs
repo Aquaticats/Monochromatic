@@ -9,7 +9,9 @@
 //!   and a measurement built out of a control's own sleeps cannot tell a slow connect from a slow greeting
 //!   (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
 //!   So each step of a request calls one of the functions here with a scope that belongs to one fixture and nothing else
-//!   (the socket a client reaches, the directory a service keeps its records in, or the journal and the repository a
+//!   (the socket a client reaches,
+//!  the directory a service keeps its records in,
+//!  or the journal and the repository a
 //!   request names),
 //!   and a control reads the entries of its own scopes,
 //!   with the monotonic clock the operating system hands this process,
@@ -17,9 +19,11 @@
 //!   The scope is a path and the name is text,
 //!   so a release build passes both to a function that computes nothing and allocates nothing.
 //! Gotcha:
-//!  This ledger belongs to the whole process, so the scope is what keeps two controls apart:
+//!  This ledger belongs to the whole process,
+//!  so the scope is what keeps two controls apart:
 //!  every entry of one fixture carries a path only that fixture holds.
-//!  A control that read the ledger without a scope would read other controls' steps, which is why
+//!  A control that read the ledger without a scope would read other controls' steps,
+//!  which is why
 //!  `steps_of_the_scopes` takes the scopes it may read rather than offering the whole ledger.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,7 +57,8 @@ pub(crate) use self::kept::steps_of_the_scopes;
 mod kept;
 
 /// What:
-///  `step(scope, name)` records that `name` was reached now, under `scope`.
+///  `step(scope, name)` records that `name` was reached now,
+///  under `scope`.
 /// Why:
 ///   One call at each step a request takes is what turns "the fixture was slow" into "this step took the time";
 ///   a call with a scope no control asks for costs a test build one entry and a release build nothing.
@@ -83,7 +88,10 @@ pub(crate) fn step(
 }
 
 /// What:
-///  `step_of(scope, name, detail)` records that `name`, about `detail`, was reached now, under `scope`.
+///  `step_of(scope, name, detail)` records that `name`,
+///  about `detail`,
+///  was reached now,
+///  under `scope`.
 /// Why:
 ///   Two requests of one fixture reach the same steps,
 ///   and the detail is what tells the first request's admission from the second's in the list a control reads.
@@ -112,9 +120,11 @@ pub(crate) fn step_of(
 ///  one connection ending and why,
 ///  which a client of any fixture may meet.
 /// Why:
-///   The end of a connection is read by the code that reads the line, which knows no socket path,
+///   The end of a connection is read by the code that reads the line,
+///  which knows no socket path,
 ///   and a control that found a request closed under it has to read the reason;
-///   the scope is not a path any fixture holds, so a control that reads its own scopes never sees another fixture's steps.
+///   the scope is not a path any fixture holds,
+///  so a control that reads its own scopes never sees another fixture's steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,7 +133,8 @@ pub(crate) fn step_of(
 const A_CONNECTION_THAT_ENDED: &str = "no-fixture/a-connection-that-ended";
 
 /// What:
-///  `note_a_close(reason)` records why one connection of this process ended, under the scope no fixture holds.
+///  `note_a_close(reason)` records why one connection of this process ended,
+///  under the scope no fixture holds.
 /// Why:
 ///   The reader of a line has no socket path in hand,
 ///   and the reason is what tells a service that closed its end from a read a signal interrupted.
@@ -158,7 +169,9 @@ pub(crate) fn mark(
 }
 
 /// What:
-///  `mark_of(scope, name, detail)` records a step of a client, about `detail`, under the socket it reaches,
+///  `mark_of(scope, name, detail)` records a step of a client,
+///  about `detail`,
+///  under the socket it reaches,
 ///  and records nothing where the address has no path.
 /// Why:
 ///   Two clients of one fixture reach the same socket,
@@ -177,28 +190,4 @@ pub(crate) fn mark_of(
     if let Some(path) = scope {
         step_of(path, name, detail);
     }
-}
-
-/// What:
-///  `scope_of_address(address)` is the socket's path when the address is a path, and nothing otherwise.
-/// Why:
-///   A control of a fixture reaches a socket in a folder of its own,
-///   so that path is the scope that separates its client's steps from every other fixture's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// scopeOfAddress({ kind: 'path', path }) // the path
-/// ```
-pub(crate) fn scope_of_address(address: &crate::service_server::Bind) -> Option<&std::path::Path> {
-    // What: The two arms that are not a path have no path to lend, and the path arm lends its own.
-    // Why:  The scope is compared as text with the path a control computed from the folder it made, so it must be that path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return address.kind === 'path' ? address.path : undefined;
-    // ```
-    return match address {
-        crate::service_server::Bind::Path(path) => Some(path.as_path()),
-        crate::service_server::Bind::Abstract(_) | crate::service_server::Bind::Inherited => None,
-    };
 }
