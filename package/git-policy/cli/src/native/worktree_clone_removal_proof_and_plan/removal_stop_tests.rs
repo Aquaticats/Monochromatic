@@ -646,7 +646,8 @@ fn every_stop_that_prints_a_slot_prints_it_as_one_word_after_the_end_of_options(
 ///  One sentence said "the clone stands" at all of them,
 ///  which is false where the pool proved the clone gone and unproved where the destroy's effect was not read,
 ///  and no state named the way back
-///  (finding L1 of the second-pass read of `0.6.1-alpha.67`, of 2026-12-07).
+///  (finding L1 of the second-pass read of `0.6.1-alpha.67`,
+///  of 2026-12-07).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -712,7 +713,8 @@ fn every_state_of_a_refused_plan_write_says_where_the_clone_is_and_the_way_back(
 ///  The five stops that carry the clause are raised both before and after the unmount,
 ///  so their own sentences say what refused and nothing of the slot,
 ///  and a person who reads only those looks for work in an underlay the next mount covers
-///  (finding L3 of the second-pass read of `0.6.1-alpha.67`, of 2026-12-07).
+///  (finding L3 of the second-pass read of `0.6.1-alpha.67`,
+///  of 2026-12-07).
 ///  The clause is added where the removal knows the clone left its slot,
 ///  and a stop raised before the unmount keeps the words it had.
 ///

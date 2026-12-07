@@ -959,7 +959,8 @@ fn no_plan_write_is_refused() {
 ///  The write that records the head's `gone` word is the last step of the clone's destruction,
 ///  and the sentence it printed named "the clone stands",
 ///  which sends a person to look for work in a dataset that no longer exists
-///  (finding L1 of the second-pass read of `0.6.1-alpha.67`, of 2026-12-07,
+///  (finding L1 of the second-pass read of `0.6.1-alpha.67`,
+///  of 2026-12-07,
 ///  at its sites 5 with `Gone` and 6).
 ///  The refusal is also read as a write and not as a read:
 ///  the operating system's own error is what the person mends,

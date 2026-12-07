@@ -73,6 +73,8 @@
 //!   the two sentences about who holds a slot's claim.
 //! - `the_head_destroy_stop_sentences.rs`:
 //!   the two sentences a head destroy's own refusal prints.
+//! - `the_lineage_refusal_sentences.rs`:
+//!   the eight sentences of the refusals the proof makes before the first delete.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
 //! - `the_lock_a_removal_refuses.rs`:
@@ -339,6 +341,7 @@ pub mod the_self_cancelling_seam;
 mod the_sentences_of_a_plan_write_and_the_unmount;
 mod the_settling_command_sentences;
 mod the_slot_claim_sentences;
+mod the_lineage_refusal_sentences;
 mod the_snapshot_requests_of_the_head_present_path;
 pub mod unmount_request;
 

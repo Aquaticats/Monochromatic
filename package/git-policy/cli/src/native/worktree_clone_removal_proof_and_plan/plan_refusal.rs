@@ -93,9 +93,11 @@ pub enum PlanRefusalCause {
     /// Why:
     ///  A refused write and a refused read send a person to different work:
     ///  the read waits for a later release's grammar or for the file's owner,
-    ///  and the write waits for the space, the mode or the permission the operating system named,
+    ///  and the write waits for the space,
+    ///  the mode or the permission the operating system named,
     ///  so the two causes are read apart
-    ///  (finding L2 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    ///  (finding L2 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -125,7 +127,8 @@ impl PlanRefusalCause {
     ///  The grammar a later release knows is what reads a record this build refuses,
     ///  so a sentence about a refused write that promised that clause sent a person looking for a release
     ///  instead of at the space or the permission the operating system named
-    ///  (finding L2 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    ///  (finding L2 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

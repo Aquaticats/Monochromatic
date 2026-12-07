@@ -22,7 +22,6 @@
 //! stop.message();
 //! ```
 
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::removal_force_refusal_sentences::forced_refusal_sentence;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop_sentences_for_the_holders::the_holders_sentence;
@@ -32,6 +31,9 @@ use crate::worktree_clone_removal_proof_and_plan::the_head_destroy_stop_sentence
     the_destroy_still_met_a_holder_sentence,
     the_head_destroy_was_refused_sentence,
 };
+/// Import the eight lineage refusals,
+///  which name the objects the proof compared and sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_lineage_refusal_sentences::lineage_refusal_sentence;
 /// Import the two long sentences a stop after the unmount prints,
 ///  which sit beside this file so this one walks every stop and no more.
 use crate::worktree_clone_removal_proof_and_plan::the_sentences_of_a_plan_write_and_the_unmount::{
@@ -77,6 +79,17 @@ impl RemovalStop {
         if let Some(sentence) = forced_refusal_sentence(self) {
             return sentence;
         }
+        // What: the lineage refusals, which stand before the removal's first delete, print from their own file too.
+        // Why:  each of them names an object the proof compared, and they are the longest set of arms this walk would
+        //  otherwise hold (the same eight the design's step 2 lists).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lineage = lineageRefusalSentence(self); if (lineage !== undefined) return lineage;
+        // ```
+        if let Some(sentence) = lineage_refusal_sentence(self) {
+            return sentence;
+        }
         return match self {
             RemovalStop::NoBinding {
                 slot,
@@ -106,66 +119,6 @@ impl RemovalStop {
                 said,
             } => format!(
                 "the claim on the slot `{slot}` cannot be taken ({said}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: read what the message names, check whether a command of the wrapper is working on this slot, and run the removal again; a claim file is the object that decides who may work on the slot, so no automatic step removes one."
-            ),
-            RemovalStop::DoesNotAnswer {
-                object,
-                reason,
-            } => format!(
-                "the pool does not answer for `{object}` ({reason}), so the removal cannot prove its lineage and stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers for that name."
-            ),
-            RemovalStop::IdentityDiffers {
-                object,
-                field,
-                recorded,
-                live,
-            } => format!(
-                "`{object}` answers with {field} `{live}` and the add recorded `{recorded}`, so this object is not the one the add made and the removal stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the wrapper never changes a recorded identity to match the pool."
-            ),
-            RemovalStop::OriginIsNotTheRecordedOne {
-                clone,
-                recorded,
-                live,
-            } => format!(
-                "the clone `{clone}` answers with origin `{}`, and the add recorded `{recorded}`, so the clone inherited another history than the one this removal proved and stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the wrapper never updates the recorded lineage to match an external change.",
-                live.as_deref().unwrap_or("none")
-            ),
-            RemovalStop::TransferredHistory {
-                clone,
-                snapshot,
-                createtxg,
-                clone_createtxg,
-            } => format!(
-                "the live snapshot `{snapshot}` of `{clone}` was created in transaction group {createtxg}, which is not above the clone's own {clone_createtxg}, so it is history this clone inherited rather than made. Destroying it would delete a snapshot the main checkout still depends on, which item 11 measured as a loss no promotion restores. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the removal refuses a promoted or otherwise mismatched clone before its first delete."
-            ),
-            RemovalStop::OriginSideHit {
-                kind,
-                name,
-                guid,
-            } => format!(
-                "the live {} `{name}` carries GUID `{}`, which the origin-side inventory the add recorded also holds, so it belongs to the history this clone inherited. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; a removal destroys only a clone's own snapshots.",
-                match kind {
-                    EntryKind::Snapshot => "snapshot",
-                    EntryKind::Bookmark => "bookmark",
-                },
-                guid.file_name()
-            ),
-            RemovalStop::OriginInventoryUnreadable {
-                slot,
-                reason,
-            } => format!(
-                "the origin-side inventory the add recorded for the slot `{slot}` could not be read ({reason}), so nothing proves which history this clone inherited. Nothing was destroyed, and the registration stands. Ways forward: read the inventory beside the binding record and run the removal again; the removal never rebuilds or updates one."
-            ),
-            RemovalStop::OriginInventoryOfAnotherDataset {
-                inventory_dataset,
-                recorded_dataset,
-            } => format!(
-                "the origin-side inventory names the dataset `{inventory_dataset}` and the binding records `{recorded_dataset}` as the origin dataset, so the two records disagree about what this clone was cloned from. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the removal changes neither record."
-            ),
-            RemovalStop::InventoryUnreadable {
-                clone,
-                reason,
-            } => format!(
-                "the snapshots and bookmarks of `{clone}` could not be listed completely ({reason}), and a list this route could not read is a refusal rather than a short history. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers."
             ),
             RemovalStop::OriginCheckRefused {
                 refusal,

@@ -349,8 +349,9 @@ pub enum RemovalStop {
         ///  The slot whose clone this removal unmounted before it wrote the plan,
         ///  which the way back its sentence names quotes.
         /// Why:
-        ///  Every site that can reach this stop names it, and the two builders that append a line to a plan before a
-        ///  destroy is asked carry no slot, so the sentence says what it can rather than a name it has not got.
+        ///  Every site that can reach this stop names it,
+        ///  and the two builders that append a line to a plan before a destroy is asked carry no slot,
+        ///  so the sentence says what it can rather than a name it has not got.
         slot: Option<String>,
         /// The plan's file.
         path: PathBuf,
@@ -396,9 +397,10 @@ pub enum RemovalStop {
     ///  the recorded names' settlement and the two clocks stand after the unmount,
     ///  and their sentences say what refused and that nothing was destroyed
     ///  without saying that the clone left its slot,
-    ///  so a person looks for work in an underlay the next mount covers and does not read the command that puts
-    ///  the clone back
-    ///  (finding L3 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    ///  so a person looks for work in an underlay the next mount covers,
+    ///  and does not read the command that puts the clone back
+    ///  (finding L3 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
