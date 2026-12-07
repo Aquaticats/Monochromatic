@@ -42,7 +42,7 @@ and Slint.
 
 ### One design system on two platforms
 
-Material Design 3 is the shared specification of the desktop app and the Android app.
+The design takes Material Design 3 as the shared specification of the desktop app and the Android app.
 Compose gives it on Android,
 theme,
 motion,
@@ -67,13 +67,11 @@ the rows and the deck carry the design.
 
 ### Colour
 
-Both apps take the system's light or dark setting and its accent colour,
-and derive every other colour from the accent.
-The dark scheme keeps a true-black window,
-and its surface steps are the project's own,
-measured down from black:
-Material's own dark containers start higher and warmer,
-and the panes read as grey cards floating on black.
+Both apps take the system's light or dark setting and its accent colour.
+The accent is the only colour taken from the platform:
+every other colour is derived from it,
+and every text role is fitted to WCAG AA contrast on the surfaces it is drawn on.
+Dark uses a pure black canvas and light a pure white one.
 
 ### State without colour alone
 
@@ -88,7 +86,8 @@ so it stands out in light and in dark.
 ### Libraries in any script
 
 The letter rail beside the folder list once put every name that was not Latin under "#".
-Now only the writing systems present in the library get a section:
+One decision replaces that,
+giving a section only to the writing systems present in the library:
 Latin A to Z,
 Japanese kana with a row for kanji,
 Cyrillic,
@@ -100,7 +99,10 @@ and Hangul.
 The Android app was designed for a folding phone first.
 The cover screen holds a full player,
 and on the open screen the folder picker and the transport sit on one side and the tracks on the other.
-The panes follow the window from a phone to an open foldable.
+The panes follow the window from a phone to an open foldable,
+and no text sits on the hinge:
+text that would cross it moves aside,
+past a band of at least 7.5 mm.
 
 ## Result
 
