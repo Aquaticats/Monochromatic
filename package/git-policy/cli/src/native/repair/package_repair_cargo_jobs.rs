@@ -17,10 +17,6 @@
 //! export class ReadWorkspaceJob { ... }
 //! ```
 
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
 use crate::package_repair_cargo_clean_arguments::PROGRAM;
 use crate::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
 use crate::package_repair_cargo_one_workspace::{
@@ -31,6 +27,9 @@ use crate::package_repair_cargo_one_workspace::{
 };
 use crate::package_repair_cargo_workspaces::Workspace;
 use crate::package_repair_command::find_program;
+/// Import the steps one repair measures,
+/// so each job writes its own step's time into the repair's one list.
+use crate::package_repair_step_times::StepTimesMeasured;
 use std::ffi::OsString;
 use std::future::Future;
 use std::path::PathBuf;
@@ -46,14 +45,19 @@ use std::time::Instant;
 /// so the job owns the program and the bounds,
 /// and `cargo metadata` is a child the
 ///  task awaits rather than a thread it blocks.
+///  It owns a share of the repair's step list too,
+/// because a job of the pool cannot borrow the frame that started it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ReadWorkspaceJob implements ConcurrentAwaitingWork<string, Workspace> { constructor(readonly tool: CargoTool) {} async run(directory) { return timedReadWorkspaceAwaiting('cargoMetadataWorktree', this.tool, directory) } }
+/// class ReadWorkspaceJob implements ConcurrentAwaitingWork<string, Workspace> { constructor(readonly tool: CargoTool, readonly steps: StepTimesMeasured) {} async run(directory) { return timedReadWorkspaceAwaiting('cargoMetadataWorktree', this.tool, directory, this.steps) } }
 /// ```
 pub(super) struct ReadWorkspaceJob {
     /// The Cargo program and the bounds of its runs.
     pub(super) tool: CargoTool,
+    /// The repair's step list,
+    /// shared with every other lane of it.
+    pub(super) steps: StepTimesMeasured,
 }
 
 impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, String>> for ReadWorkspaceJob {
@@ -66,6 +70,7 @@ impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, String>> for ReadWorkspac
                 "cargoMetadataWorktree",
                 &self.tool,
                 directory.as_path(),
+                &self.steps,
             )
             .await;
         });
@@ -78,7 +83,8 @@ impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, String>> for ReadWorkspac
 /// Why:
 ///   Same as `ReadWorkspaceJob`:
 /// what the repair reads is owned,
-/// so the task may outlive the caller's borrows.
+/// so the task may outlive the caller's borrows,
+/// and its step's time goes into the repair's one list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,6 +101,9 @@ pub(super) struct RepairWorkspaceJob {
     /// or nothing when no Git directory is known,
     /// in which case a lock the clean changed is left as it is found.
     pub(super) kept_in: Option<PathBuf>,
+    /// The repair's step list,
+    /// shared with every other lane of it.
+    pub(super) steps: StepTimesMeasured,
 }
 
 impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
@@ -103,16 +112,17 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
         workspace: &'a Workspace,
     ) -> Pin<Box<dyn Future<Output = Done> + Send + 'a>> {
         return Box::pin(async move {
-            let began: Instant = begin_work();
+            let began: Instant = Instant::now();
             let done: Done = repair_workspace_awaiting(
                 &self.tool,
                 workspace,
                 self.destination_root.as_path(),
                 self.source.as_path(),
                 self.kept_in.as_deref(),
+                &self.steps,
             )
             .await;
-            end_work("cargoRepairWorkspace", began);
+            self.steps.note("cargoRepairWorkspace", began.elapsed());
             return done;
         });
     }

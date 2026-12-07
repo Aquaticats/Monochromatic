@@ -231,6 +231,25 @@ By the change that would close them:
   (`package_repair_cargo_hand_over.rs`,
   `package_repair_prewarm_job*`) that also note work
   through the same three calls.
+  Landed 2026-12-07T04:56:36-05:00 as `b715178d94`,
+  on `refactor/git-policy-cli-the-repair-reports-its-step-times-and-the-program-records-them`,
+  in five files that named the recorder:
+  `package_repair.rs` with `package_repair_cargo_jobs.rs`,
+  `package_repair_cargo_one_workspace.rs`,
+  `package_repair_cargo_hand_over.rs`,
+  and `package_repair_relink_hand_over.rs`.
+  Each of the eight pairs became a clock reading,
+  and a note in the one list `repair/package_repair_step_times.rs` holds,
+  the report type answers `WhatTheRepairDid`,
+  whose `steps` sit beside the findings,
+  and the two add callers (`worktree_clone_add_route/add_route_run_end.rs`,
+  `worktree_copying/worktree_copy_after_lock.rs`) write each one,
+  with `add_timing::note_work`.
+  No file of the repair names the recorder now,
+  so this change's five uses in five files are gone,
+  the count at the head of this section stands at 51 uses in 23 files,
+  and an add's own timing record held the same step names either side of it,
+  read from the 213 lines in this repository's common Git directory both ways.
 - The program's names (change 3),
   the rest:
   `stop_cause_and_words.rs` and `push_progress.rs` reading `push_deadline_advice`,
