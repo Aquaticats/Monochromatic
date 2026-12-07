@@ -14,6 +14,16 @@ no test suite was run,
 and nothing was published,
 filed or pushed.
 
+The unit names this record quotes are the pair an earlier release wrote,
+`mpm-shadow-prune.path` and `mpm-shadow-prune.service`,
+whose names carried no store word.
+Since 2026-12-07T05:51:43-05:00 the pair is named for its store:
+`mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service` for a checkout's,
+`mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service` for the machine-wide one
+(`package/mpm-shadow/cli/README.md`,
+"Commands").
+The quotations themselves are left as they were captured.
+
 ## How I read
 
 - Older tag:

@@ -1,5 +1,5 @@
 //! What:
-//! The two user unit files that make a manager start the cleanup pass when an install finishes:
+//! The two user unit files per store that make a manager start the cleanup pass when an install finishes:
 //! a path unit that watches the marker an install leaves,
 //! and the one-shot service that runs `prune` for the store the marker is in.
 //! Why:
@@ -10,6 +10,10 @@
 //! "`mpm-shadow-prune.path` with `[Path]` and `PathExists=<store>/an-install-finished`,
 //! `mpm-shadow-prune.service` with `[Service]`,
 //! `Type=oneshot` and `ExecStart=<mpm-shadow> prune --toolchain`".
+//! The owner then chose on 2026-12-07 that each store gets a pair of its own,
+//! whose name carries that store,
+//! in the section "`mpm-shadow`'s cleanup unit is one pair per store" of the same record,
+//! so one store's install adds its pair beside the other store's.
 //! A run of one such pair in a container on 2026-12-04 showed what the manager does with them
 //! (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`):
 //! a file that is there when the unit is enabled starts the service at once,
@@ -23,8 +27,10 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-units-that-start-the-pass.ts
-//! export const PATH_UNIT_NAME = 'mpm-shadow-prune.path';
-//! export const SERVICE_UNIT_NAME = 'mpm-shadow-prune.service';
+//! export const THE_EARLIER_PATH_UNIT_NAME = 'mpm-shadow-prune.path';
+//! export const THE_EARLIER_SERVICE_UNIT_NAME = 'mpm-shadow-prune.service';
+//! export function pathUnitName(scope: Scope): string
+//! export function serviceUnitName(scope: Scope): string
 //! export function pathUnitText(marker: string): string
 //! export function serviceUnitText(scope: Scope, program: string): string
 //! ```
@@ -55,32 +61,116 @@ use super::the_unit_grammar_a_path_goes_into::{
 };
 
 /// What:
-/// The file name of the path unit that watches the marker.
+/// The file name of the path unit an earlier release wrote,
+/// whose name carried no store word.
 /// Why:
-/// The owner's answer names this unit as a proposal,
-/// and `systemctl --user` is asked for exactly this name,
-/// so the name stands in one place for the writer and the enable call.
+/// Releases before this build wrote one pair per account at this name,
+/// so the install that writes a store's own pair removes this one,
+/// and the name stands here beside the names it is retired in favour of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PATH_UNIT_NAME = 'mpm-shadow-prune.path';
+/// const THE_EARLIER_PATH_UNIT_NAME = 'mpm-shadow-prune.path';
 /// ```
-pub const PATH_UNIT_NAME: &str = "mpm-shadow-prune.path";
+pub const THE_EARLIER_PATH_UNIT_NAME: &str = "mpm-shadow-prune.path";
 
 /// What:
-/// The file name of the one-shot service that runs the pass.
+/// The file name of the one-shot service an earlier release wrote beside that path unit.
+/// Why:
+/// A pair is two files,
+/// so retiring the path unit alone would leave a service no name starts and no install replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_EARLIER_SERVICE_UNIT_NAME = 'mpm-shadow-prune.service';
+/// ```
+pub const THE_EARLIER_SERVICE_UNIT_NAME: &str = "mpm-shadow-prune.service";
+
+/// What:
+/// `fn unit_name(scope: &Scope, suffix: &str) -> String` builds a unit's file name:
+/// the program's own name,
+/// the word that says what the unit does,
+/// the store's own word,
+/// then the suffix `systemd` reads (`path` or `service`).
+/// Why:
+/// Both names differ only in that suffix,
+/// and the store's word is what makes one store's pair stand apart from the other's,
+/// so the name is built in one place and read by every sentence that tells a person which unit to ask about.
+/// `String` is owned rather than borrowed `&str`,
+/// because the name is built at run time from the store's word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unitName = (scope: Scope, suffix: string): string => `${THE_PROGRAMS_OWN_NAME}-prune-${scope.kind.storeWord()}.${suffix}`
+/// ```
+fn unit_name(
+    scope: &Scope,
+    suffix: &str,
+) -> String {
+    // What: `format!("...{}.{suffix}", ...)` fills the program's name, the store's word and the suffix into one text;
+    //  braces hold a value and `suffix` in braces of its own names a variable rather than a position.
+    // Why: one line builds every unit name, so the base and the two words cannot drift from one another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${THE_PROGRAMS_OWN_NAME}-prune-${scope.kind.storeWord()}.${suffix}`
+    // ```
+    return format!(
+        "{THE_PROGRAMS_OWN_NAME}-prune-{}.{suffix}",
+        scope.kind.store_word()
+    );
+}
+
+/// What:
+/// `pub fn path_unit_name(scope: &Scope) -> String` answers the file name of the path unit that watches this scope's
+/// marker.
 /// Why:
 /// A path unit with no `Unit=` starts the service whose name is its own with the other suffix
 /// (`systemd.path(5)`:
 /// the value "defaults to a service that has the same name as the path unit,
-/// except for the /// suffix"),
-/// so the two names differ only in the suffix and both stand here.
+/// except for the suffix"),
+/// so the two names differ only in the suffix and both are built by one function.
+/// The install asks the manager for this name and the README tells a person to ask for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SERVICE_UNIT_NAME = 'mpm-shadow-prune.service';
+/// const PATH_UNIT_SUFFIX = 'path';
+/// const pathUnitName = (scope: Scope): string => unitName(scope, PATH_UNIT_SUFFIX)
 /// ```
-pub const SERVICE_UNIT_NAME: &str = "mpm-shadow-prune.service";
+pub fn path_unit_name(scope: &Scope) -> String {
+    // What: `unit_name(scope, "path")` builds the name with `systemd`'s path-unit suffix.
+    // Why: the suffix is the one thing this function adds to the shared builder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return unitName(scope, 'path')
+    // ```
+    return unit_name(scope, "path");
+}
+
+/// What:
+/// `pub fn service_unit_name(scope: &Scope) -> String` answers the file name of the one-shot service that runs this
+/// scope's pass.
+/// Why:
+/// It is the path unit's own name with the other suffix,
+/// which is the name `systemd` starts for it,
+/// and a person reads it in the journal after a pass ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVICE_UNIT_SUFFIX = 'service';
+/// const serviceUnitName = (scope: Scope): string => unitName(scope, SERVICE_UNIT_SUFFIX)
+/// ```
+pub fn service_unit_name(scope: &Scope) -> String {
+    // What: `unit_name(scope, "service")` builds the name with `systemd`'s service-unit suffix.
+    // Why: the path unit's own name plus this suffix is the unit the manager starts for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return unitName(scope, 'service')
+    // ```
+    return unit_name(scope, "service");
+}
 
 /// What:
 /// `pub fn exposure_link(scope: &Scope) -> PathBuf` answers the path the account reaches the program by,

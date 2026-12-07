@@ -250,8 +250,8 @@ fn bin_command(verb: &Verb) -> Command {
 
 /// What:
 /// The `service-install` verb:
-/// write the two user units that start the cleanup pass,
-/// and enable the path unit that watches the marker.
+/// write the two user units that start one store's cleanup pass,
+/// and enable the path unit that watches that store's marker.
 /// Why:
 /// The two options it takes are the two a control needs:
 /// `--no-enable` writes both files and asks no manager,
@@ -265,7 +265,7 @@ fn bin_command(verb: &Verb) -> Command {
 /// ```ts
 /// function serviceInstallCommand(verb: Verb): Command {
 ///   return verb.command()
-///     .about('Write the two systemd user units that start the cleanup pass when an install leaves the marker in the store, and enable the path unit')
+///     .about('Write the two systemd user units that start one store\'s cleanup pass when an install leaves the marker in it, and enable the path unit')
 ///     .arg(flag('no-enable'))
 ///     .arg(value('unit-directory'))
 ///     .arg(global_flag())
@@ -274,7 +274,7 @@ fn bin_command(verb: &Verb) -> Command {
 fn service_install_command(verb: &Verb) -> Command {
     return verb
         .command()
-        .about("Write the two systemd user units that start the cleanup pass when an install leaves a marker in the store, and enable the path unit: one pass then runs in the journal under `mpm-shadow-prune.service`, with its final status; a machine whose user manager does not answer gets a sentence and a non-zero status, and nothing cleans up there")
+        .about("Write the two systemd user units that start one store's cleanup pass when an install leaves a marker in it, and enable the path unit: one pass then runs in the journal under `mpm-shadow-prune-repo.service` or `mpm-shadow-prune-global.service`, with its final status; a machine whose user manager does not answer gets a sentence and a non-zero status, and nothing cleans up there")
         .arg(
             Arg::new("no-enable")
                 .long("no-enable")
