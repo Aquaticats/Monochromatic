@@ -1948,6 +1948,40 @@ fn the_measured_chain_is_one_that_runs_and_stops_on_its_own_name() {
 const MARKER_FIELD: &str = "hop=2";
 
 /// What:
+/// The five lines the record of the run beside the two bounds prints about the chain it measured,
+/// held here as a copy of them.
+/// Why:
+/// The control below holds what the recorded run printed to the sentence beside the bounds,
+/// and a packaged copy of this crate has to be able to compile and run that control;
+/// a path to the page itself compiles in this checkout alone,
+/// because a crate ships only what its `Cargo.toml` `include` list names and that list is `src/**/*.rs`,
+/// `Cargo.toml`, `Cargo.lock`, `README.md` and `LICENSES/*.txt`.
+/// This is a copy and not the record:
+/// the record is `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// whose section "The longest honest chain, two starts" holds these lines as its lines 416 to 420,
+/// and commit `9da9c5aead` (`2026-12-01T23:11:49-05:00`) is the one that last changed that page.
+/// A round that changes those lines changes this copy in the same commit;
+/// nothing inside a packaged crate can read the page to notice a drift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_RECORDED_RUN_SAID = [
+///   'the chain made two shadow starts,',
+///   "one under `egrep` and one under `grep` that the system's own script handed it,",
+///   'and that is all the line above shows.',
+///   'It shows no marker the real tool was handed,',
+///   'because the real tool never started:',
+/// ].join('\n');
+/// ```
+const THE_RECORDED_RUN_SAID: &str = "\
+the chain made two shadow starts,
+one under `egrep` and one under `grep` that the system's own script handed it,
+and that is all the line above shows.
+It shows no marker the real tool was handed,
+because the real tool never started:
+";
+
+/// What:
 /// The sentence beside the two bounds cites only what the recorded run printed:
 /// the run made two shadow starts,
 /// and the marker naming a start count appears neither in the bound's own documentation nor in the
@@ -1959,32 +1993,36 @@ const MARKER_FIELD: &str = "hop=2";
 /// because the installed release it ran (`0.2.3-alpha.2`) writes no start count at all,
 /// and because the real tool was never started in that chain.
 /// A comment that quotes a captured field is a claim about a run,
-/// so this control reads the comment and the record beside it and holds one to the other.
+/// so this control reads the comment and the record's own lines beside it and holds one to the other.
+/// It reads those lines from the copy `THE_RECORDED_RUN_SAID` above,
+/// which is a copy of lines 416 to 420 of the page and not the page itself,
+/// because a packaged crate ships no page to open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const rule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
 /// const bounds = rule.slice(0, rule.indexOf('pub const THE_LONGEST_HONEST_CHAIN_MEASURED'));
 /// expect(bounds).not.toContain(MARKER_FIELD);
-/// expect(readFileSync(RECORD, 'utf8')).not.toContain(MARKER_FIELD);
+/// expect(THE_RECORDED_RUN_SAID).not.toContain(MARKER_FIELD);
 /// ```
 #[test]
 fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed() {
     // What:
-    // the file this control lives beside and the record it names,
-    // compiled into this test binary so the control reads the shipped files themselves.
+    // the file this control lives beside, compiled into this test binary so the control reads the shipped file itself,
+    // and the copy of the recorded run's own lines, which is a constant of this file.
     // Why:
-    // A sentence copied into a control proves nothing about the files a reader opens.
+    // A sentence copied into a control proves nothing about the files a reader opens,
+    // so the sentence beside the bounds is read from the shipped file;
+    // the record is read as `THE_RECORDED_RUN_SAID`, because a packaged crate ships no page and this control has to
+    // compile there too.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const arrivalRule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
-    // const record = readFileSync('doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md', 'utf8');
+    // const record = THE_RECORDED_RUN_SAID;
     // ```
     let arrival_rule: &str = include_str!("shadow_identity/arrival_marker.rs");
-    let record: &str = include_str!(
-        "../../../mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
-    );
+    let record: &str = THE_RECORDED_RUN_SAID;
     // What:
     // the part of that file that documents the two bounds:
     // from the first line of the doc block above the first bound to the declaration of the second.
@@ -2043,11 +2081,11 @@ fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_ha
     // ```
     assert!(
         record.contains("the real tool never started"),
-        "the record says the real tool was never started in the chain it holds"
+        "the recorded run's own lines, copied into this file, say the real tool was never started in the chain"
     );
     assert!(
         record.contains("two shadow starts"),
-        "the record says how many shadow starts the chain made"
+        "the recorded run's own lines, copied into this file, say how many shadow starts the chain made"
     );
 }
 
