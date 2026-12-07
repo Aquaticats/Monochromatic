@@ -1723,7 +1723,10 @@ The lock keeps the version and the catalog keeps its floor,
 so the next night's `pnpm update` tries the move again by itself,
 and the night deck.gl ships a stable release that accepts luma.gl 10 the family moves with no file to clean up.
 A conflict that names no package the lock records a catalog version for is not held:
-the group fails as it did before and says what it could not trace.
+the group fails,
+puts its install back to the lock it restored
+(since the merge `089fe62f6c` of 2026-12-07, issue 6748),
+and says what it could not trace.
 
 The controls are `package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`:
 five nights over a scripted pnpm that answers the way 12.23.0 does,
