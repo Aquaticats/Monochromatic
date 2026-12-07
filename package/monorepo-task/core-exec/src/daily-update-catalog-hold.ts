@@ -539,8 +539,10 @@ export type HeldPackage = {
  What a conflict became: a set of packages to put back with the text that puts them back, or the reason no hold can be
  traced to one family.
 
- A conflict this run cannot trace is not a family it can hold back, and the group fails as it did before anything held
- anything: the owner reads pnpm's own words about a resolution nobody could put back.
+ A conflict this run cannot trace is not a family it can hold back, so the command that met it fails and the owner reads
+ pnpm's own words about a resolution nobody could put back. The group's remaining steps then decide what the night does;
+ since the update installs again from the lock a failed step put back (`./daily-update-run-steps.ts`), the tail of such a night
+ reads the version that lock names, so the night can land where it once failed whole.
  */
 export type HoldPlan =
   | {

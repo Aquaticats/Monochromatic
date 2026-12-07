@@ -97,6 +97,11 @@ export type CommandRun = {
    What this command held apart, absent when it held nothing.
    */
   readonly held?: readonly HeldTools[];
+  /**
+   Whether a command of the step that lays the dependency tree down had started before the step ended, so the machine's
+   install may name a lock the files a restore writes back do not. Absent when no such command ran.
+   */
+  readonly installed?: boolean;
 };
 
 /**
