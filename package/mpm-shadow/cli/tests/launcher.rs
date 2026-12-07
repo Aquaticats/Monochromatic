@@ -211,6 +211,7 @@ fn run(
 /// What:
 /// The part a launcher prints after the remedy,
 /// in the words the shadow mode prints for the same event,
+/// naming the program the launcher tried to start in place of the real `mpm`,
 /// with the tool's name in front of it as the launcher puts it in front of every part.
 /// Why:
 /// The words are one sentence both modes print,
@@ -218,12 +219,12 @@ fn run(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function the_status_part(): string {
-///   return `mpm-shadow: ${exitStatusSentence()}`;
+/// function theStatusPart(program: string): string {
+///   return `mpm-shadow: ${exitStatusSentence(program)}`;
 /// }
 /// ```
-fn the_status_part() -> String {
-    let sentence: String = exit_status_sentence();
+fn the_status_part(program: &Path) -> String {
+    let sentence: String = exit_status_sentence(program);
     return format!("mpm-shadow: {sentence}");
 }
 
@@ -328,7 +329,7 @@ fn a_real_program_whose_file_is_being_written_is_explained_and_the_same_command_
         "the program itself, or the interpreter its first line names (`/bin/sh`)",
         "cannot tell which process holds that file",
         "run the same command again",
-        &the_status_part(),
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -424,7 +425,7 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
         "cannot tell which process holds that file",
         "run the same command again",
         "what to do:",
-        &the_status_part(),
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -610,7 +611,7 @@ fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_th
         "run the same command again",
         "the start succeeds as soon as the file is free and whole",
         "writes a whole new copy into place",
-        &the_status_part(),
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -769,7 +770,7 @@ fn a_compiled_programs_linker_being_written_is_named_and_the_same_command_works_
         ),
         "cannot tell which process holds that file",
         "run the same command again",
-        &the_status_part(),
+        &the_status_part(&stand_in.program),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }

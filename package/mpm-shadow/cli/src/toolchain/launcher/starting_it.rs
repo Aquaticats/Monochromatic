@@ -377,11 +377,12 @@ pub fn run_launcher(
             shown_in_a_sentence(&launch.program)
         ));
         crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
-        // What:     The third part, in the words the shadow mode prints for the same event.
+        // What:     The third part, in the words the shadow mode prints for the same event, naming the program this
+        //           launcher could not start.
         // Why:      These two lines are the only text a person sees for a start that did not happen, and without
         //           this part nothing says that 126 is this tool's own convention for a program that was found
         //           and not started, rather than the status of something that ran and failed.
-        let status_part: String = exit_status_sentence();
+        let status_part: String = exit_status_sentence(&launch.program);
         crate::notices::say(&format!("mpm-shadow: {status_part}"));
         return EXEC_FAILED_EXIT_CODE;
     }
@@ -406,7 +407,7 @@ pub fn run_launcher(
         "mpm-shadow: could not start {}: {error}",
         shown_in_a_sentence(&launch.program)
     ));
-    let status_part: String = exit_status_sentence();
+    let status_part: String = exit_status_sentence(&launch.program);
     crate::notices::say(&format!("mpm-shadow: {status_part}"));
     return EXEC_FAILED_EXIT_CODE;
 }
