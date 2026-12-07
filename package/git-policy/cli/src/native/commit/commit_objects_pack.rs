@@ -314,15 +314,21 @@ fn deflate_a_window(
             offset += taken;
             scope.spawn(move || {
                 for (at, content) in part_contents.iter().enumerate() {
-                    // The framed bytes are what Git hashes and what the deflate stores: the type, the size and a NUL
-                    // ahead of the object's own bytes.
-                    let mut framed: Vec<u8> = format!("blob {}\0", content.len()).into_bytes();
-                    framed.extend_from_slice(content.as_slice());
                     chunk[at] = Some(Entry {
                         name: part_names[at].clone(),
                         size: content.len() as u64,
-                        // Level 1 is Git's own default for the objects a commit writes.
-                        body: miniz_oxide::deflate::compress_to_vec_zlib(framed.as_slice(), 1),
+                        // What: the object's own bytes, with no `blob <size>` framing.
+                        // Why:  a loose object carries the framing, and a pack entry does not: its type and size stand
+                        //  in the entry header, and Git inflates the body straight into the object.
+                        //  A body that carries the framing inflates to bytes the entry's size denies, and
+                        //  `git index-pack` answers `pack has bad object ... inflate returned -5`.
+                        //  Level 1 is Git's own default for the objects a commit writes.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // body: zlib.deflateSync(content, { level: 1 })
+                        // ```
+                        body: miniz_oxide::deflate::compress_to_vec_zlib(content.as_slice(), 1),
                     });
                 }
             });
