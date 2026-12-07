@@ -65,6 +65,16 @@
 //! - `removal_stop_sentences_for_the_holders.rs`:
 //!   the two sentences a removal prints when a fresh scan still finds the clone
 //!   held.
+//! - `the_sentences_of_a_plan_write_and_the_unmount.rs`:
+//!   the words of a refused plan write and of the clause that says the clone left its slot.
+//! - `the_settling_command_sentences.rs`:
+//!   the two sentences that name the settling command of a slot whose clone is gone.
+//! - `the_slot_claim_sentences.rs`:
+//!   the two sentences about who holds a slot's claim.
+//! - `the_head_destroy_stop_sentences.rs`:
+//!   the two sentences a head destroy's own refusal prints.
+//! - `the_lineage_refusal_sentences.rs`:
+//!   the eight sentences of the refusals the proof makes before the first delete.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
 //! - `the_lock_a_removal_refuses.rs`:
@@ -101,6 +111,10 @@
 //!   the two-stage file read and the folder and owner checks.
 //! - `plan_publication.rs`:
 //!   the folder's creation and the one write a removal makes.
+//! - `the_plan_writes_of_the_head.rs`:
+//!   the plan writes a head destroy makes,
+//!   what a refused one answers,
+//!   and the stop that carries it beside the stop an arm took.
 //! - `removal_inventory.rs`:
 //!   the clone's live snapshots and bookmarks by kind,
 //!   name,
@@ -229,6 +243,9 @@
 //!   the fresh all-namespace scan before each destroy,
 //!   its holders and the reads it could not finish,
 //!   and what two forces do with the holders a smaller count stops on.
+//! - `the_snapshot_requests_of_the_head_present_path.rs`:
+//!   the pass that settles the plan's names and sends its remaining snapshots,
+//!   and the plan writes it makes.
 //! - `removal_completion_head_present.rs`:
 //!   the steps one removal takes while its clone still stands.
 //! - `removal_completion_head_gone.rs`:
@@ -314,11 +331,18 @@ pub mod the_clones_absence;
 pub mod the_clones_own_objects;
 pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
+mod the_head_destroy_stop_sentences;
 pub(crate) mod the_holder_refusals_before_the_unmount;
+mod the_lineage_refusal_sentences;
 pub mod the_lock_a_removal_refuses;
+pub mod the_plan_writes_of_the_head;
 pub(crate) mod the_record_of_a_handed_on_removal;
 pub(crate) mod the_scan_as_the_arm_asks_about_it;
 pub mod the_self_cancelling_seam;
+mod the_sentences_of_a_plan_write_and_the_unmount;
+mod the_settling_command_sentences;
+mod the_slot_claim_sentences;
+mod the_snapshot_requests_of_the_head_present_path;
 pub mod unmount_request;
 
 pub use bookmark_rule::{
@@ -477,6 +501,7 @@ pub use removal_stop::{
     BookmarkRefusalReason,
     RefusedBookmark,
     RemovalStop,
+    WhatBecameOfTheClone,
 };
 pub use started_moment::{
     is_seconds_with_offset,
@@ -486,6 +511,7 @@ pub use the_clones_absence::{
     CloneAbsence,
     the_clone_absence,
 };
+pub use the_plan_writes_of_the_head::ThePlanWriteThatFailed;
 pub use the_self_cancelling_seam::{
     THE_ROLLBACK_STEPS,
     TheCancellationFailed,
