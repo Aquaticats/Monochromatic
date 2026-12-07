@@ -140,7 +140,7 @@ pub fn check_checkout_record(facts: &CheckoutRecordFacts) -> CheckOutcome {
             // What:         the pass, carrying every fact the record holds for this checkout.
             // Why:          A person compares the record with the kernel and with the configuration before a boot relies on it.
             pass(format!(
-                "{path} is there and names the checkout {}, whose dataset is `{}` with GUID {}, in pool `{}`, beside container `{}`; the boot gate reads it before it places a nested dataset",
+                "{path} is there and names the checkout {}, whose dataset is `{}` with GUID {}, in pool `{}`, beside container `{}`; the boot's nested-dataset unit reads it before it mounts that dataset under this checkout",
                 record.checkout.display(),
                 record.dataset,
                 record.guid,
@@ -154,7 +154,7 @@ pub fn check_checkout_record(facts: &CheckoutRecordFacts) -> CheckOutcome {
             finding(
                 path.clone(),
                 format!(
-                    "no record stands there, so the boot gate refuses and no nested dataset is mounted at boot; record this checkout as root with `{}`",
+                    "no record stands there, so the boot's nested-dataset unit refuses with `no-recorded-checkout` and no nested dataset is mounted at boot; record this checkout as root with `{}`",
                     the_words_to_record(facts)
                 ),
             )

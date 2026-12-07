@@ -159,7 +159,7 @@ fn a_record_that_is_not_there_is_a_finding_carrying_the_command_that_records_one
     assert!(
         report
             .line()
-            .contains("no record stands there, so the boot gate refuses"),
+            .contains("no record stands there, so the boot's nested-dataset unit refuses"),
         "{}",
         report.line()
     );

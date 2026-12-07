@@ -27,6 +27,9 @@ use super::super::one_fixtures_places_and_readers::{
     a_table_naming_no_checkout_dataset,
     the_underlays_own,
 };
+/// The section `doctor` prints from one gather,
+/// which a control builds from the fixture's own gather.
+use super::super::the_route_section;
 /// The value the whole gather answers,
 /// its refusal,
 /// and the section a control reads it through.
@@ -35,7 +38,6 @@ use super::{
     MachineRouteFacts,
     TheMachinesReads,
     the_machines_route_facts,
-    the_route_section,
 };
 /// The gate's install path,
 /// which the boot setup's finding names.
