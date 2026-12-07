@@ -1963,6 +1963,9 @@ fn a_merge_beside_an_open_merge_that_cannot_be_saved_names_the_open_merge_and_no
         Vec::<String>::new(),
         "no side ref keeps a merge that could not be saved"
     );
+    // The fault this control planted is a file where the side refs are made, so it goes before the
+    // check that reads the whole object database.
+    std::fs::remove_file(repo.join(".git/refs/cli-git/kept")).expect("the fault goes");
     git(
         &fixture,
         repo.as_path(),
