@@ -37,7 +37,10 @@ import {
   join,
 } from 'node:path';
 
-import { runLimitArguments, type ContainerLimits, } from '../bin/container-limits.ts';
+import {
+  type ContainerLimits,
+  runLimitArguments,
+} from '../bin/container-limits.ts';
 import {
   FOLDER_MODE,
   HOST_COMMAND_TIMEOUT_MS,
@@ -147,58 +150,80 @@ const BUILD_LOG = 'host-libtest-build.log';
 //region Reading the artefact `cargo` reported
 
 /**
- One message of `cargo`'s JSON output, as this module reads it.
+ What the reading wants out of `cargo`'s own messages: one target's path, and nothing else.
  */
-type CargoArtifact = {
+type TheBuiltTarget = {
   /**
-   The message's own kind, `compiler-artifact` for a target that was built.
+   The path the built target stands at, which `cargo` reports for a target a program can start.
    */
-  readonly reason: string;
-  /**
-   The path the built target stands at, present for a target a program can start.
-   */
-  readonly executable?: string | null;
-  /**
-   The target this message is about, whose kind says whether it is the library's own test target.
-   */
-  readonly target?: {
-    /**
-     The target's kinds, one of which is `lib` for the library and `test` for an integration test.
-     */
-    readonly kind?: readonly string[];
-  };
+  readonly executable: string;
 };
 
 /**
- Whether one parsed message is the library's own test target, built and given a path to start.
+ What:
+  Whether one message `cargo` wrote is the library's own test target, built and given a path to start.
+ Why:
+  `cargo` writes one JSON line per artifact and a run of progress lines between them,
+  and the library's test target is the one artifact whose own kind is `lib`:
+  the crate's two integration test targets are kinds `test`,
+  and their paths would run tests that are not this arm.
+ Narrowed by `in`:
+  the message arrives as parsed JSON,
+  so every field is read by its own name and checked before it is used,
+  and a message of another shape leaves the reading with nothing rather than with a guess.
 
- @param value - one message `cargo` wrote
+ @param value - one parsed line `cargo` wrote
 
- @returns true for the artifact this module packs, false for every other message
+ @returns true for the artifact this module packs
 
  @example
  ```ts
  isTheLibraryTestArtifact({ reason: 'compiler-artifact', executable: '/x/git_policy_cli-1', target: { kind: ['lib'] } }); // true
  ```
  */
-function isTheLibraryTestArtifact(value: unknown,): value is CargoArtifact & { readonly executable: string } {
+function isTheLibraryTestArtifact(value: unknown,): value is TheBuiltTarget {
   if ((typeof value) !== 'object')
     return false;
   if (value === null)
     return false;
+  if (!('reason' in value))
+    return false;
+  if (value.reason !== 'compiler-artifact')
+    return false;
+  if (!('executable' in value))
+    return false;
+  if ((typeof value.executable) !== 'string')
+    return false;
+  if (!('target' in value))
+    return false;
   /**
-   The message's own fields, as a record this reading can ask by name.
+   The message's own target, which holds the kind read next.
    */
-  const message = value as CargoArtifact;
-  if (message.reason !== 'compiler-artifact')
+  const target: unknown = value.target;
+  if ((typeof target) !== 'object')
     return false;
-  if ((typeof message.executable) !== 'string')
+  if (target === null)
     return false;
-  if (!Array.isArray(message.target?.kind))
+  if (!('kind' in target))
     return false;
-  return message.target.kind
+  /**
+   The target's own kinds, one of which is `lib` for the library and `test` for an integration test.
+   */
+  const kind: unknown = target.kind;
+  if (!Array.isArray(kind))
+    return false;
+  return kind
     .includes('lib',);
 }
+
+/**
+ What the artifact line opens with: `cargo` writes one compact JSON object per line, and only an artifact's own reason
+ stands first in the ones this reading parses.
+
+ Those lines are parsed rather than every line that begins with a brace, so a progress line that happens to open with one
+ is a line the reading passes over instead of a parse error.
+ */
+const THE_ARTIFACT_LINE_OPENS = '{"reason":"compiler-artifact"';
 
 /**
  The executable `cargo` reported for the library's test target.
@@ -207,7 +232,7 @@ function isTheLibraryTestArtifact(value: unknown,): value is CargoArtifact & { r
 
  @returns the path `cargo` gave, as the container holds it
 
- @throws GuestDriverError when the log holds no such artifact, naming what was looked for
+ @throws GuestDriverError when the log holds no such artifact, or holds a line this reading cannot parse
 
  @example
  ```ts
@@ -218,20 +243,23 @@ function executableOf({ buildLog, }: { readonly buildLog: string; },): string {
   /**
    Every artifact of the log that is the library's test target, in the order `cargo` wrote them.
    */
-  const artifacts: readonly (CargoArtifact & { readonly executable: string })[] = buildLog
+  const artifacts: readonly TheBuiltTarget[] = buildLog
     .split('\n',)
-    .filter(function isJsonLine(line: string,): boolean {
+    .filter(function isAnArtifactLine(line: string,): boolean {
       return line
-        .startsWith('{',);
+        .startsWith(THE_ARTIFACT_LINE_OPENS,);
     },)
-    .flatMap(function parsedOrNothing(line: string,): unknown[] {
+    .map(function parsed(line: string,): unknown {
       try {
-        return [JSON.parse(line,) as unknown,];
+        return JSON.parse(line,) as unknown;
       }
-      catch {
-        // `cargo`'s progress lines are not JSON, and one that begins with a brace is the only way a line here is not the
-        // artifact this reading wants: a line it cannot parse is not one of them.
-        return [];
+      catch (error) {
+        // A line this reading cannot parse is a line its own reading of `cargo` is wrong about, so it is refused with the
+        // line in the sentence rather than passed over as a message of another kind.
+        throw new GuestDriverError(
+          `cargo wrote an artifact line this reading cannot parse: ${line}`,
+          { cause: error, },
+        );
       }
     },)
     .filter(isTheLibraryTestArtifact,);
@@ -480,25 +508,25 @@ async function pushTheArchive({
 
 /**
  What:
-  Build the library's test binary in the container,
-  pack it,
-  push the pack into the guest,
-  and write the three paths a reader of the run needs into the build's log.
+  Build the library's test binary in the container and pack it,
+  so a step of its own can run beside the guest's create and preparation.
  Why:
-  The arm's own script starts {@link LIBTEST_BINARY_IN_THE_GUEST} and refuses without it,
-  so the driver's `run` step is this call and the arm and nothing else,
-  and the guest compiles nothing.
+  The machine bills by the second,
+  and the round of 2026-11-29 measured the container's build as wholly hidden behind the create and the preparation,
+  which is only true when the build is started before the guest exists.
 
  @param chosen - the run's guest and log folder
+
+ @returns the archive's path on this host, which {@link pushTheLibtestBinary} pushes
 
  @throws GuestDriverError from any step that refused
 
  @example
  ```ts
- await buildAndPushTheLibtestBinary({ chosen: { name: 'forced-act', logDir: '/logs' } });
+ const archive = await buildTheLibtestBinary({ chosen: { name: 'forced-act', logDir: '/logs' } });
  ```
  */
-export async function buildAndPushTheLibtestBinary({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+export async function buildTheLibtestBinary({ chosen, }: { readonly chosen: GuestFacts; },): Promise<string> {
   await refuseUnlessTheImageStands({ chosen, },);
   /**
    The folder the container's source mount is taken from, inside this run's own log folder.
@@ -522,10 +550,6 @@ export async function buildAndPushTheLibtestBinary({ chosen, }: { readonly chose
     chosen,
     executable,
   },);
-  await pushTheArchive({
-    chosen,
-    archive,
-  },);
   await appendFile(
     join(
       chosen.logDir,
@@ -541,6 +565,62 @@ export async function buildAndPushTheLibtestBinary({ chosen, }: { readonly chose
       '',
     ].join('\n',),
   );
+  return archive;
+}
+
+/**
+ What:
+  Push the archive a build left in this run's log folder into the guest,
+  where each arm's own script unpacks it.
+ Why:
+  A step of its own,
+  so the build can run before the machine exists and the push is the only part of the route the machine's billed window
+  carries.
+ Refuses rather than building:
+  a run that names no built archive has not run the build step,
+  and building here would put a compile inside the machine's window without saying so.
+
+ @param chosen - the run's guest and log folder
+
+ @throws GuestDriverError when this run holds no archive, naming the build step
+
+ @example
+ ```ts
+ await pushTheLibtestBinary({ chosen: { name: 'forced-act', logDir: '/logs' } });
+ ```
+ */
+export async function pushTheLibtestBinary({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+  /**
+   The archive a build of this run packed.
+   */
+  const archive = join(
+    chosen.logDir,
+    LIBTEST_ARCHIVE_NAME,
+  );
+  try {
+    await stat(archive,);
+  }
+  catch (error) {
+    // A run that never ran the build step holds no archive, and that is the refusal named here; a read that failed for
+    // another reason is the error it was, thrown on unchanged.
+    /**
+     Whether the read failed because the file is not there, which a run that skipped the build step has not made.
+     */
+    const absent: boolean = Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT');
+    if (absent) {
+      throw new GuestDriverError(
+        `this run holds no ${LIBTEST_ARCHIVE_NAME} in ${chosen.logDir}, so there is no binary to push: run the driver's 'build' step first, which builds it in ${LIBTEST_IMAGE} and packs it there`,
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+  await pushTheArchive({
+    chosen,
+    archive,
+  },);
 }
 
 //endregion The steps

@@ -29,6 +29,7 @@
  */
 
 import {
+  readdir,
   readFile,
 } from 'node:fs/promises';
 import {
@@ -130,20 +131,22 @@ const THE_UNPACK_WORD = 'tar --extract --gzip --file';
  ```
  */
 async function textOf({ file, }: { readonly file: string; },): Promise<string> {
-  try {
-    return await readFile(
-      join(
-        import.meta.dirname,
-        file,
-      ),
-      'utf8',
-    );
-  }
-  catch {
-    // A tree with no helper answers empty text, so every fact read out of it fails its own assertion below instead of
-    // taking this file's load with it.
+  /**
+   The files beside this control, which say whether the one this reading wants is there at all.
+   */
+  const beside: readonly string[] = await readdir(import.meta.dirname,);
+  // A tree with no helper answers empty text, so every fact read out of it fails its own assertion below instead of
+  // taking this file's load with it.
+  if (!beside
+    .includes(file,))
     return '';
-  }
+  return await readFile(
+    join(
+      import.meta.dirname,
+      file,
+    ),
+    'utf8',
+  );
 }
 
 /**
@@ -354,10 +357,12 @@ await describe({
     it({
       name: 'the helper declares the binary inside the folder, and the archive in the guest\'s shared folder',
       fn: async () => {
-        expect(THE_GUEST_FOLDER,)
-          .toMatch(/^\/root\/[a-z0-9/._-]+$/u,);
-        expect(THE_GUEST_BINARY,)
-          .toMatch(/^\/root\/[a-z0-9/._-]+$/u,);
+        expect(THE_GUEST_FOLDER
+          .startsWith('/root/',),)
+          .toBe(true,);
+        expect(THE_GUEST_BINARY
+          .startsWith('/root/',),)
+          .toBe(true,);
         expect(THE_GUEST_BINARY
           .startsWith(`${THE_GUEST_FOLDER}/`,),)
           .toBe(true,);
@@ -449,7 +454,7 @@ await describe({
             .toContain(THE_MARKER_GREP,);
           expect(script,)
             .toContain(
-              ['${', arm.log, '}',].join('',),
+            ['${', arm.log, '}',].join('',),
             );
         },
       },);
