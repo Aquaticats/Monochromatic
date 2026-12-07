@@ -356,6 +356,15 @@ fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
             let waiting: usize = who
                 .recv_timeout(PATIENCE)
                 .expect("the reader names its thread");
+            // What: The pause that puts the reading thread inside its read before the signal is sent.
+            // Why:  A signal delivered to a thread that has not entered the read yet interrupts nothing, and the control
+            //       would then pass for the wrong reason: the thread says which it is and its very next call is the read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(100); // the reader is in the read by now
+            // ```
+            std::thread::sleep(Duration::from_millis(100));
             // What: One signal, to the thread that waits in the read.
             // Why:  This is the state, and only the read's own answer tells that it happened.
             //
