@@ -229,8 +229,10 @@ fn the_store_behind(
     } else {
         modules.join(target)
     };
+    // The link's own text is kept before the path is moved into the read, because the refusal below names it.
+    let shown: String = absolute.display().to_string();
     return std::fs::canonicalize(absolute.as_path())
-        .unwrap_or_else(|error| panic!("the store link {target:?} does not resolve: {error}"));
+        .unwrap_or_else(|error| panic!("the store link {shown} does not resolve: {error}"));
 }
 
 /// What:
