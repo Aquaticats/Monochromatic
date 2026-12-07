@@ -71,8 +71,12 @@ struct Entry {
 ///  The one list of this process,
 ///  made on the first step any test build records.
 /// Why:
-///  A static of the whole process is what lets a step reached on a service's thread be read by the control's thread;
-///  the mutex is held for the push or the read and never across a wait.
+///  A static of the whole process is what lets a step reached on a service's thread be read by the control's thread.
+///  Lock kept:
+///  one list of the whole process,
+///  because a step is recorded on whichever thread reached it and read on the control's,
+///  and under the lock one entry is pushed or the oldest are dropped,
+///  while the instant itself is read before the lock and nothing under it touches a disk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
