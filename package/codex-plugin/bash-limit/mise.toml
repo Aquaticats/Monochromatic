@@ -6,6 +6,9 @@ run = "cargo build --release --jobs 1"
 description = "Check all native targets with warnings denied"
 run = "cargo clippy --locked --all-targets --jobs 1 -- --deny warnings"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks.lint]
 depends = ["lint:types"]
 

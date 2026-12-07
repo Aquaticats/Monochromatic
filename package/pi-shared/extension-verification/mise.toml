@@ -26,6 +26,9 @@ extends = "lint:types"
 # sibling `package/pi-shared/model-review` and `package/pi-shared/subagent-driver` give their type checks the same build.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 depends = ["build:js:node"]

@@ -1235,6 +1235,14 @@ which a CNAME or an ANAME would follow by itself.
   ANAME?
    Due around 2026-10-16.
    See "Residual risk and its fallback".
+   Measured 2026-12-07T16:51:07-05:00:
+   `fastly.aquati.cat` serves a Certainly certificate with `notBefore` 2026-11-25,
+   with `0 issue "certainly.com"` at the leaf and none at the apex,
+   so at least the issuance of 2026-11-25 passed under the leaf CAA.
+   The wire cannot tell the ANAME from a plain address record,
+   and `fastly.aquati.cat` moved to the Fastly Compute service on 2026-12-04,
+   so this does not settle the question as asked;
+   see "Re-measured" in [`doc/troubleshooting/aws-cloudfront-mirror.md`](../troubleshooting/aws-cloudfront-mirror.md).
 - Does the origin's Let's Encrypt certificate use DNS-01 against Njalla?
   Only relevant if DNS for the apex ever moves.
 - A Certificate Transparency watch for `aquati.cat` is tracked as

@@ -3868,6 +3868,25 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### The wrapper's oversized files wait for the move of its folders into child folders (taken 2026-12-07T17:14:34-05:00, veto open)
+
+Fourteen files under `package/git-policy/cli/src` stand over the 300-line budget,
+and a split of any of them inside a folder that holds child folders would add an allow-list line
+the owner's rule of 2026-11-25 forbids (the list only shrinks).
+A read-only round of 2026-12-07 ranked four ways;
+the session took its first,
+which keeps both rules:
+the layout plan's item 7 moves each source folder into its child folders first
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+item 7,
+"One level of groups in the program"),
+which deletes about 62 allow-list lines,
+and the files then split with no new line.
+Not taken:
+an exception of about 20 lines the move would delete later;
+leaving the files as they are;
+splitting a file into a child folder of its own group folder.
+
 ### The wrapper reads root's scan file for its report first, then refuses a destroy without it (taken 2026-12-07T11:23:43-05:00, veto open)
 
 Once the root handler writes the scan file beside its receipt (the round queued at 504),

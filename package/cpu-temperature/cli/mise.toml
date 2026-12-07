@@ -10,6 +10,9 @@ run = "cargo build --locked --release"
 description = "Check all Rust targets with warnings denied"
 run = "cargo clippy --locked --all-targets -- --deny warnings"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks.lint]
 depends = ["lint:types"]
 

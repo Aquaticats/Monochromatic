@@ -287,12 +287,13 @@ with the three repairs that fit.
 It never says a search chose the copy,
 because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
 chosen anything (issue 6766),
-and a copy whose file can be read prints the line it always printed.
+and a copy whose file can be read prints the same parts as any other refused start.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.
 When a candidate is chosen and the system will not start it because its interpreter or its loader is gone,
-the search ends with exit code 126 and one line on standard error.
+the search ends with exit code 126 and the parts of a refused start on standard error
+(see "When a start fails").
 That case is not retried at the next program of that name:
 asking whether a program starts costs starting it.
 A script whose interpreter is gone and a program whose loader is gone
@@ -970,16 +971,30 @@ and a compiled program is started through a descriptor that is closed on exec,
 so that shell found `/proc/self/fd/3` closed and printed
 `/bin/sh: /proc/self/fd/3: No such file or directory` with status 127:
 a message naming no tool,
-in place of this crate's line.
+in place of this crate's parts.
 `execve` makes no such retry,
-so the kernel's own answer reaches the line below
+so the kernel's own answer reaches the parts below
 (issue 6773).
 
-Every start this crate cannot make ends with one line on standard error and status 126:
+Every start this crate cannot make prints three parts on standard error
+and ends with status 126,
+each part on a line of its own,
+in that order:
 
 ```text
-search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <what to check>
+search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>
+search-shadow: what to do: <what to check>
+search-shadow: exit status: <what the number means>
 ```
+
+The shape is `pnpm-shadow`'s for the same event
+(`package/pnpm-shadow/cli/README.md`,
+"The three parts of a refused start"),
+so a person meets the same parts whichever shadow refuses.
+The parts are built in `src/refused_start.rs`
+and written by one function that gives each part its own line end,
+so a line break inside a part (one a path or the system's own words holds)
+is shown as `\n` or `\r` and never ends that part's line.
 
 The first name is the tool the person typed,
 which is the name the shadow was started under.
@@ -987,36 +1002,45 @@ The path is the program the PATH lookup chose,
 never the path the kernel was given:
 that one is the link in the start's own folder when this machine gave the start a folder of this account's own,
 and `/proc/self/fd/<n>` when it did not.
-One sentence follows the system's own words,
-chosen by a cause this crate can tell apart:
+The second part is the sentence for that cause,
+chosen from the causes this crate can tell apart:
 
 - The program is gone.
   The `stat` of its path at that moment answers that no file exists there,
   so something moved it between the lookup and the start,
-  and the line says so and asks for the command again.
+  and that part says so and asks for the command again.
 - The program is there and its interpreter or loader is missing.
-  The line names that file:
+  The second part names that file:
   the program after `#!` on a script's first line,
   or the dynamic linker a compiled program's own file points at.
   A program the shadow may not read is the one case its bytes cannot name (issue 6781).
 - The caller may not execute the program.
   The lookup passes such a candidate over and runs the tool behind it (see "Which program runs"),
-  so this line comes from a file whose rights changed between that answer and the start.
+  so this part comes from a file whose rights changed between that answer and the start.
   It names the execute bit to add,
   the folders on the way to search,
   and a `noexec` mount,
   which refuses every program on it.
 - The kernel refuses the file.
-  The line says which shape its first bytes show:
+  The second part says which shape its first bytes show:
   the ELF magic (cut short,
   damaged,
   or built for another processor),
   a `#!` line the kernel will not take,
   or neither.
 - The chosen file turned out to be a shadow.
-  The line names the shadow and says to put the real tool first on PATH.
+  The second part names the shadow and says to put the real tool first on PATH.
 
-A fault no sentence knows keeps the system's own words and claims no cause.
+The third part is the one `pnpm-shadow` prints for the same event.
+It says that the command reports `126`,
+the shell convention for a program that was found and could not be started,
+rather than a status of the tool's own,
+and that nothing of the tool ran,
+so a person who meets the number in a shell reads what it means.
+A fault no sentence knows keeps the system's own words and claims no cause,
+so it prints two parts,
+the cause and the status,
+with no part naming a repair.
 A start that reaches a program the shell then refuses is not a refused start:
 a script whose mode has no read bit for you is started by the kernel through its own interpreter,
 that interpreter cannot read the file either,
@@ -1231,7 +1255,9 @@ which holds the locked ripgrep.
   the real tool was found but could not be started
   (or,
   checked while open,
-  turned out to be a shadow).
+  turned out to be a shadow),
+  and the last part the shadow prints says what that number means
+  (see "When a start fails").
 - `127`:
   no real tool on PATH.
 - Anything else:
