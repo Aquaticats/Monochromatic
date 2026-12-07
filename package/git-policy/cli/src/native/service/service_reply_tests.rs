@@ -534,7 +534,14 @@ fn a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_c
     let ceiling: Duration = beat * BEATS_IN_THE_CEILING;
     let ((), ticks) = with_a_ticker_beside(async move {
         let (mut service, client) = UnixStream::pair().expect("a connected pair");
-        let mut client = BufReader::new(client);
+        // What: the client's end of the connection, read line by line, which is this control's only reader.
+        // Why:  the pair's client half is borrowed once, so no second name holds the same end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reading = new BufReader(client);
+        // ```
+        let mut reading = BufReader::new(client);
         let (reply, mut messages) = Reply::new();
         let mut note: ANoteWhoseReadOutlivesItsBeat = ANoteWhoseReadOutlivesItsBeat {
             read,
@@ -563,7 +570,7 @@ fn a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_c
         let mut heard: ServiceMessage = ServiceMessage::Heartbeat;
         while heard == ServiceMessage::Heartbeat {
             let read_by: Result<ServiceMessage, tokio::time::error::Elapsed> =
-                tokio::time::timeout_at(began + ceiling, next(&mut client)).await;
+                tokio::time::timeout_at(began + ceiling, next(&mut reading)).await;
             assert!(
                 read_by.is_ok(),
                 "the notice had not come {ceiling:?} after the wait began, though its read takes {read:?} and a turn of the pool is one beat"
@@ -578,7 +585,7 @@ fn a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_c
             "the note's own words are what the client reads"
         );
         drop(reply);
-        drop(client);
+        drop(reading);
         writer.await.expect("the writer ends");
     });
     assert!(ticks > 0, "the note's wait was awaited on the runtime");
