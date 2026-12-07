@@ -112,7 +112,7 @@ struct Budget {
 /// A commit with no hooks.
 const NO_HOOKS: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
         ("check-attr", 1),
         ("check-ignore", 0),
@@ -151,7 +151,7 @@ const NO_HOOKS: Budget = Budget {
 /// so every count equals the commit with no hooks.
 const CONFIGURED_HOOK: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
         ("check-attr", 1),
         ("check-ignore", 0),
@@ -188,7 +188,7 @@ const CONFIGURED_HOOK: Budget = Budget {
 /// An amending commit with no hooks.
 const AMEND: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 2),
         ("check-attr", 1),
         ("check-ignore", 0),
@@ -283,7 +283,7 @@ const CORRECTS: Budget = Budget {
 /// not the wrapper's.
 const WARM: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
         ("check-attr", 1),
         ("check-ignore", 0),

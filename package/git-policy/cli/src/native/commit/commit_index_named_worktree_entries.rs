@@ -370,7 +370,7 @@ enum Rewrite {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rows = await git(['check-attr', '-z', '--stdin', '--', 'filter', 'text', 'eol'], { input: spelled });
+/// const rows = await git(['check-attr', '-z', '--stdin', 'filter', 'text', 'eol'], { input: spelled });
 /// return rows.filter(([path, attr, value]) => attr === 'filter' ? named(value) : (attr !== 'filter' && set(value)));
 /// ```
 fn paths_git_would_rewrite(
@@ -382,7 +382,15 @@ fn paths_git_would_rewrite(
     if spelled.is_empty() {
         return Some(std::collections::BTreeMap::new());
     }
-    let arguments: Vec<OsString> = ["check-attr", "-z", "--stdin", "--", "filter", "text", "eol"]
+    // What: the attribute names stand before no `--`, because `--stdin` reads the paths and Git refuses the form that
+    //  names attributes after one (`error: No attribute specified`).
+    // Why:  this is the one spelling that answers for a list of paths in one start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // git(['check-attr', '-z', '--stdin', 'filter', 'text', 'eol'], { input: paths })
+    // ```
+    let arguments: Vec<OsString> = ["check-attr", "-z", "--stdin", "filter", "text", "eol"]
         .iter()
         .map(OsString::from)
         .collect();

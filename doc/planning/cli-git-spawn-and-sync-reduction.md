@@ -2331,32 +2331,34 @@ a permanent per-commit spawn budget test (no such
 test exists in this tree yet;
 the lowered count is 3 for the `findmnt` row).
 
-### The one `check-attr` start a named-path staging asks, 2026-12-07
+### The named-path staging's own one start, and the `git add` it removes, 2026-12-07
 
-The five scenarios of `binary_budget_tests.rs` each rise by one `check-attr` start,
-  and the
-correcting scenario by one more:
-`a.txt` is a plain tracked file,
-  so the staging that writes a named file's entry in process
-takes it,
-  and that staging asks Git itself which of the command's paths it would store as
-other bytes than the worktree holds.
-One `git check-attr -z --stdin -- filter text eol` start answers the whole selection,
-  and a
-path whose answer is a clean filter,
-  or a line-ending attribute over bytes that hold a
-carriage return,
-  is left to `git add`,
+A commit that names one plain tracked file stages that file in process now,
+  before the
+policies read it,
+  so the `git add` that used to stage it does not run at all:
+
+- `add` falls from 1 to 0 in the five scenarios that stage `a.txt` that way,
+which is the one hundredth of the shape this round exists to make cheaper:
+  the measured
+10,000-file correction pays one `git add` of 2,993.0 ms and this removes it;
+- `check-attr` rises from 0 to 1 in those five,
+  and `CORRECTS` reads 2 where it read 1,
+because a correcting commit also asks the candidate layer's own `text` question.
+
+The one `git check-attr -z --stdin filter text eol` start answers,
+  for the whole selection,
+which paths Git itself would store as other bytes than the worktree holds:
+  a named clean
+filter,
+  or a `text`/`eol` attribute over bytes that hold a carriage return.
+  Each such path is
+left to `git add`,
   which keeps today's bytes and today's refusals.
-
-The counts:
-  `check-attr` 1 for every scenario but `CORRECTS`,
-  which reads 2 because a
-correcting commit also asks the candidate layer's own `text` question.
 
 The rise buys correctness:
   without the question the staging would store unfiltered bytes
 where native Git filters them,
   which is a byte a person never asked for.
-The `git add` start the staging removes is 2,993.0 ms in the 10,000-file shape and each of
-these starts is one process of a few milliseconds.
+  One process of a few
+milliseconds buys back a start of 2,993.0 ms.
