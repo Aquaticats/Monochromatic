@@ -5422,8 +5422,7 @@ so the unit would have run nothing,
 and the refusal named `mpm-shadow install` as the way on.
 `mpm-shadow install --global --frozen-lockfile` then installed nothing
 (0 installed,
-60 unchanged)
-and gave the farm its link to the installed `0.2.7-alpha.39`,
+60 unchanged) and gave the farm its link to the installed `0.2.7-alpha.39`,
 as "The farm also carries the running `mpm-shadow`" in the README says a sync does.
 The second `service-install --global` wrote and enabled `mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service`,
 and its pass deleted exactly the four entries its listing named

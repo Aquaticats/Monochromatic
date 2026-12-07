@@ -50,13 +50,15 @@ export {
 const MIRROR_WRITE_REFERENCE_OFFSET_MS: number = MILLISECONDS_PER_SECOND;
 
 /**
- The repository toolchain group's files: the lock, the plan it is resolved from, and the Dylint library's toolchain file
- the generator writes from the lock's `rust` row.
+ The repository toolchain group's files: the lock, the plan it is resolved from, the Dylint library's toolchain file the
+ generator writes from the lock's `rust` row, and the Playwright image file the generator writes the lock's `bun` row
+ into.
  */
 const TOOLCHAIN_LOCK: PathSelector = {
   exact: [
     'toolchain.lock.json',
     'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
+    'playwright.Dockerfile',
   ],
   suffixes: [],
 };
@@ -230,6 +232,16 @@ export function dailyUpdateGroups({
             // last night's nightly, which the file's own control refuses.
             miseTask({
               task: 'toolchain:rust-toolchain-file',
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
+            // `playwright.Dockerfile` restates the lock's `bun` row in three `ARG` lines because a Docker build of a
+            // repository-root file cannot read the lock, and the owner chose that each nightly move of bun rewrites them
+            // in the same commit as the lock (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+            // section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version is not a
+            // lock row and stays a round's own edit. The file is in `touches`, so a step that fails puts it back with
+            // the lock.
+            miseTask({
+              task: 'toolchain:playwright-dockerfile-bun-pin',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],
