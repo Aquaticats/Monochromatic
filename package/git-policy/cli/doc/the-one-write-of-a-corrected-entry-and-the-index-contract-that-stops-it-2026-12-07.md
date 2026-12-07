@@ -402,10 +402,10 @@ the round's own report holds it and the machine's whole log.
 
 Run 2 closed route 1 measured on loose objects,
 whose cost was 10,000 files and their renames.
-  This run measured the same 10,000 blobs written into one pack file with its version 2 index,
+This run measured the same 10,000 blobs written into one pack file with its version 2 index,
 in process,
 through `miniz_oxide` and this crate's own index writer.
-  The machine,
+The machine,
 the arms and the sample count are run 2's:
 three samples on a `c3-16-flex` machine the round rented,
 with the temporary test reverted and the machine's whole log in the round's report.
@@ -415,7 +415,7 @@ with the temporary test reverted and the machine's whole log in the round's repo
 Each sample writes 10,000 blobs of `corrections-10000`'s own bytes,
 39 bytes each,
 into one `.pack` and one `.idx`.
-  The parts are run 2's:
+The parts are run 2's:
 the object names,
 the deflates,
 the pack,
@@ -442,9 +442,9 @@ index 8 ms.
 
 The pack's own part is the assembly of the whole file and its one atomic write;
 the index's is its assembly and its write.
-  Together they are 48 ms,
+Together they are 48 ms,
 against run 2's 563 to 839 ms for 10,000 loose files and their renames.
-  What is left is the deflate,
+What is left is the deflate,
 230 to 234 ms,
 and the object names,
 14 to 15 ms.
@@ -454,7 +454,7 @@ and the object names,
 The room is 283.2 to 500.5 ms,
 and it is a range because it is the six measured rounds' own `git add` less each round's own excess,
 so it is one bound a round and not a threshold.
-  The totals are 293,
+The totals are 293,
 294 and 298 ms,
 with a median of 294 ms.
 
@@ -464,7 +464,7 @@ one pack fits at every sample,
 with 207.5,
 206.5 and 202.5 ms to spare,
 and the median with 206.5 ms to spare.
-  Against the room's narrowest end,
+Against the room's narrowest end,
 283.2 ms,
 it does not fit:
 the three samples are 9.8,
@@ -473,13 +473,25 @@ and the median is 10.8 ms over.
 
 Measured plainly:
 **one pack sits inside the room's upper part and just outside its narrowest end.**
-  That is a large improvement on the loose objects of run 2,
+That is a large improvement on the loose objects of run 2,
 which sat outside every part of the room by 593.8 to 893.8 ms.
-  The writing is what changed,
+The writing is what changed,
 from 563 to 839 ms of loose files and renames down to 48 ms for one pack and its index.
-  What did not change is the deflate,
+What did not change is the deflate,
 230 to 234 ms,
 which is 78 per cent of the median total and the only part left that a cheaper writer could lower.
+
+Round by round,
+  the room is 500.5,
+  491.6,
+  423.8,
+  283.2,
+  455.2 and 423.2 ms,
+  so a route that costs 293 to 298 ms comes inside five of those six rounds and outside the one whose room is 283.2 ms.
+  That is the shape's verdict in the form the rule states it:
+  inside five rounds of six,
+  outside one by 9.8 to 14.8 ms,
+  where the loose objects were outside all six by 593.8 to 893.8 ms.
 
 Run 2's note on the arithmetic holds here too:
 the room assumed the staging start cost nothing,
@@ -508,5 +520,5 @@ so Git took the objects from the pack and not from 10,000 loose files.
 The pack is written once the corrections are known and before `git write-tree` reads the private index,
 and nothing measured here says what a commit pays to find it:
 one directory read of `objects/pack` for each Git start that resolves an object.
-  The deflate is 78 per cent of the total,
+The deflate is 78 per cent of the total,
 so a slower machine or a different deflate takes the shape back outside the room.
