@@ -11928,6 +11928,9 @@ worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed:
 worktree_clone_removal_proof_and_plan::the_clones_absence enum CloneAbsence
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::device
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::folder
+#   54b284467e is the second-pass read of 0.6.1-alpha.67, which found a plan write hiding the stop it interrupted
+#   publishes the slot a refused write's sentence names with the way back, which the removal's order fills
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::slot
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::plan
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::probe
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::errno
