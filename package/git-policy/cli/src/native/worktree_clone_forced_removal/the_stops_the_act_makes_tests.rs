@@ -59,6 +59,7 @@ use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
+    a_state_letter_has_exited,
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::TheActsJournal;
@@ -1076,12 +1077,13 @@ const A_STATED_RUNNER_STARTED: u64 = 7_701;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheTwoProcessesOutside = { first?: [started, letter]; runner?: [pid, started, letter] };
+/// type TheTwoProcessesOutside = { first?: [pid, started, letter]; runner?: [pid, started, letter] };
 /// ```
 struct TheTwoProcessesOutside {
     /// This machine's first process,
-    /// as its start time and the kernel's state letter for it.
-    first: Option<(u64, char)>,
+    /// as its number,
+    /// its start time and the kernel's state letter for it.
+    first: Option<(i32, u64, char)>,
     /// The runner that started this process,
     /// as its number,
     /// its start time and the kernel's state letter for it.
@@ -1128,10 +1130,10 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const still = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
+    // const still = table({ first: [A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
     // ```
     let the_two_that_live: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
-        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        first: Some((A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S')),
         runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S')),
     });
     // What: the same two processes, with the letter the scheduler moved and nothing else changed.
@@ -1139,10 +1141,10 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const moved = table({ first: [A_STATED_FIRST_STARTED, 'R'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'R'] });
+    // const moved = table({ first: [A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'R'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'R'] });
     // ```
     let the_letter_moved: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
-        first: Some((A_STATED_FIRST_STARTED, 'R')),
+        first: Some((A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'R')),
         runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'R')),
     });
     // What: what a reader of the two tables says changed.
@@ -1162,10 +1164,10 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const endedRunner = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'Z'] });
+    // const endedRunner = table({ first: [A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'Z'] });
     // ```
     let the_runner_ended: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
-        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        first: Some((A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S')),
         runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'Z')),
     });
     // What: what the reader says changed when the runner it was started by has ended.
@@ -1193,10 +1195,10 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const endedFirst = table({ first: [A_STATED_FIRST_STARTED, 'Z'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
+    // const endedFirst = table({ first: [A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'Z'], runner: [A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S'] });
     // ```
     let the_first_ended: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
-        first: Some((A_STATED_FIRST_STARTED, 'Z')),
+        first: Some((A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'Z')),
         runner: Some((A_STATED_RUNNER, A_STATED_RUNNER_STARTED, 'S')),
     });
     // What: what the reader says changed when this machine's first process has ended.
@@ -1218,10 +1220,10 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const runnerGone = table({ first: [A_STATED_FIRST_STARTED, 'S'], runner: undefined });
+    // const runnerGone = table({ first: [A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S'], runner: undefined });
     // ```
     let the_runner_gone: TheTableThisControlReads = a_stated_table(TheTwoProcessesOutside {
-        first: Some((A_STATED_FIRST_STARTED, 'S')),
+        first: Some((A_MACHINES_FIRST_PROCESS, A_STATED_FIRST_STARTED, 'S')),
         runner: None,
     });
     // What: what the reader says changed when the kernel lists no runner at all.
