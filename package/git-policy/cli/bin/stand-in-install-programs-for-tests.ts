@@ -23,6 +23,7 @@ import {
 
 import { environmentAFixtureChildMayInherit } from './fixture-git-environment-for-tests.ts';
 import { fixtureGit } from './install-fixture-checkout-reads-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -96,8 +97,7 @@ const fixtureIdentity: readonly string[] = [
  The stand-in `mise`: records the call, moves the lockfile the way the repository's toolchain tasks do, and answers with
  the summary lines the install prints.
  */
-const standInMise = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInMise = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${installStandInDirectoryVariable};
 const version = process.env.${installStandInVersionVariable} ?? '';
@@ -136,8 +136,7 @@ process.exit(2);
  Two things another process does to the lockfile are modelled here, at the moment between installing the tools and
  committing the lock: writing another release into it, and committing this release's lock itself.
  */
-const standInGit = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInGit = `const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const directory = process.env.${installStandInDirectoryVariable};
@@ -186,8 +185,7 @@ process.exit(done.status === null ? 1 : done.status);
  The stand-in `journalctl`: records the call and prints one entry, so a test reads the bounds and the identifiers it was
  asked for without reading this machine's journal.
  */
-const standInJournalctl = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInJournalctl = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${installStandInDirectoryVariable};
 fs.appendFileSync(path.join(directory, 'journalctl.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
@@ -294,43 +292,21 @@ export async function createInstallFixture({
     repository,
     { recursive: true, },
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      mise: standInMise,
+      git: standInGit,
+      journalctl: standInJournalctl,
+    },
+  });
+  await writeFile(
+    join(
+      repository,
+      'toolchain.lock.json',
+    ),
+    '{"tools":{"cargo:monochromatic-git-policy-cli":"0.6.1-alpha.9"}}\n',
   );
-  await Promise.all([
-    writeFile(
-      join(
-        programs,
-        'mise',
-      ),
-      standInMise,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        programs,
-        'git',
-      ),
-      standInGit,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        programs,
-        'journalctl',
-      ),
-      standInJournalctl,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        repository,
-        'toolchain.lock.json',
-      ),
-      '{"tools":{"cargo:monochromatic-git-policy-cli":"0.6.1-alpha.9"}}\n',
-    ),
-  ]);
   await fixtureGit({
     directory: repository,
     args: [
