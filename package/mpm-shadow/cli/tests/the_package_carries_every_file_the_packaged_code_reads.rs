@@ -115,7 +115,8 @@ const THE_CALLS_THAT_READ_A_FILE_AT_COMPILE_TIME: [&str; 2] =
 /// and it is what a finding counts,
 /// so the two travel together.
 struct TheReadsOfTheReleaseCode {
-    /// The paths the release code reads, written relative to the crate's folder.
+    /// The paths the release code reads,
+    /// written relative to the crate's folder.
     reads: Vec<String>,
     /// The listed paths the walk read as release code.
     sources: Vec<String>,
@@ -235,9 +236,10 @@ fn package_listing() -> Vec<String> {
 /// and a comment that shows what an include looks like is not an include;
 /// the same removal is what `tests/no_shipped_line_spells_a_path_without_the_rule.rs` does with the same reason.
 /// Gotcha:
-/// Only a whole-line comment and a comment that follows code after one space are removed, which is how this crate
-/// writes them;
-/// a comment written another way reads as code and turns the control red, which is the safe direction.
+/// Only a whole-line comment and a comment that follows code after one space are removed,
+/// which is how this crate writes them;
+/// a comment written another way reads as code and turns the control red,
+/// which is the safe direction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,9 +283,11 @@ fn without_its_comment(line: &str) -> &str {
 
 /// What:
 /// `fn the_paths_one_source_reads(source: &str) -> Vec<String>` answers every path one source file reads at compile
-/// time, written as the include spells it.
+/// time,
+/// written as the include spells it.
 /// Why:
-/// A source may read more than one file, and a control that stopped at the first would leave the rest unjudged.
+/// A source may read more than one file,
+/// and a control that stopped at the first would leave the rest unjudged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,7 +394,8 @@ fn the_paths_one_source_reads(source: &str) -> Vec<String> {
 /// and cargo's listing names the same file by its real path,
 /// so the two texts are one file only after the dots are resolved.
 /// Gotcha:
-/// An absolute path is answered unchanged, because it names no file of the package either way.
+/// An absolute path is answered unchanged,
+/// because it names no file of the package either way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -469,7 +474,8 @@ fn a_shipped_source_holds_release_code(listed: &str) -> bool {
 /// Why:
 /// The listing decides which files are scanned,
 /// so a file the package does not carry is never read here and never turns the control red,
-/// and the reads are written relative to the crate's folder, which is how the listing spells its own paths.
+/// and the reads are written relative to the crate's folder,
+/// which is how the listing spells its own paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -656,11 +662,13 @@ fn the_package_carries_every_file_the_packaged_code_reads() {
     );
 }
 
-/// A read the listing does not hold is reported, and the same read inside a listing that holds it is not,
+/// A read the listing does not hold is reported,
+/// and the same read inside a listing that holds it is not,
 /// so the control above is able to fail and to pass.
 ///
 /// The listing planted here is made up:
-/// it stands in for what cargo would print, and no claim about this crate rests on it.
+/// it stands in for what cargo would print,
+/// and no claim about this crate rests on it.
 #[test]
 fn a_read_the_planted_listing_lacks_is_found() {
     let planted_listing: Vec<String> = vec![String::from("Cargo.toml"), String::from("src/lib.rs")];
