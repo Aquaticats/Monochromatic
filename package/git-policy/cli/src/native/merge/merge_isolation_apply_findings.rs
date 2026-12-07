@@ -246,7 +246,7 @@ fn how_a_person_ends_it(open: Option<&AnOpenMerge>) -> &'static str {
 /// and merges the branch that was typed again on the head the open one concluded at,
 /// keeping the saved merge on its side reference,
 /// named,
-/// when what was typed would conflict there,
+/// wherever that merge cannot be made again,
 /// which is the behaviour the owner's answer gives a merge that meets a lock another program holds
 /// (`SPEC.md`,
 /// "Merges and commits never fail").

@@ -12,7 +12,9 @@
 //!  which paths it left unmerged,
 //!  and what becomes of the command at the bound.
 //!  The last of those has two answers,
-//!  because a merge this wrapper completes is saved beside the checkout and a command it passes to Git is saved
+//!  because a merge this wrapper completes is finished beside the checkout,
+//!  saved where a save comes,
+//!  and a command it passes to Git is saved
 //!  nowhere,
 //!  so each line is built for its own answer and no line promises the person something that cannot happen.
 //!  Each sentence is built from those facts alone,
@@ -290,7 +292,8 @@ fn waits_for_the_open_merge_of_a_forwarded_command(
 ///  so the wait names the merge that is still open,
 ///  how long it was waited for,
 ///  and what becomes of this command;
-///  the merge this wrapper completed says its result is saved beside the checkout,
+///  the merge this wrapper completed says it is finished beside the checkout and that the lines after it say what
+///  stopped a save,
 ///  and the command it passed to Git says it goes there as typed and that nothing was saved.
 ///  That merge's own line follows either one,
 ///  so this line says only what the bound found and that the open merge was not touched.
