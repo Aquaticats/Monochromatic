@@ -1390,6 +1390,13 @@ and 148 of the 250 packages pay it whether or not their tests read a built file.
 This round changed nothing of the root `mise.toml` and nothing of any other package,
 because that trade is the owner's.
 
+A later round took the same work the other way on 2026-12-07:
+the 29 package task files whose `lint:types` declared a build through `depends` dropped it,
+so no type check builds,
+and a caller that needs the build runs the package's `buildAndLint:types`.
+The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
+fails a `lint:types` whose `depends` names a build task.
+
 ## Images built
 
 On 2026-11-07,

@@ -1425,7 +1425,22 @@ Where both lint readers build,
 `lint` runs them one after the other instead of through the shared fanout template,
 because two builds writing one `dist` while the other reader reads it is this same staleness in a new shape.
 
-Two packages carry that declaration as the worked example:
+The type check stopped declaring that build on 2026-12-07.
+`lint:types` builds nothing, by the owner's answer of 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
+so the `depends` naming a build left every `lint:types` table in the repository,
+and a caller that needs the built copy fresh runs the package's combined
+`buildAndLint:types`,
+which runs `mise run build` and then `mise run lint:types`.
+The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
+holds every package task file to that,
+and the paragraphs below describe the `depends` those tables carried before that date;
+their `lint:oxlint`, `format:oxlint` and `test:unit` declarations are unchanged,
+and each package's guard test now reads the combined task's steps as well as the type check's `depends`.
+A `lint:types` run on its own in a tree holding no built copy therefore fails where it used to build first,
+and `buildAndLint:types` is what a caller uses.
+
+Two packages carried that `lint:types` declaration as the worked example:
 `package/mvm/cli` for issue 6707,
 and `package/pi-shared/subagent-driver` for issue 6409,
 whose declaration landed in merge `96c14c2629`.
