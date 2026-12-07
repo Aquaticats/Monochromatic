@@ -1,19 +1,19 @@
 //! What:
-//!  The tree and the parent every commit shape of issue 6358 lands,
-//!  held against real Git's own commit of the same change set,
-//!  and the answer an ignore rule earns from the same command line.
+//! The tree and the parent every commit shape of issue 6358 lands,
+//! held against real Git's own commit of the same change set,
+//! and the answer an ignore rule earns from the same command line.
 //! Why:
-//!  A round that takes Git starts and byte reads out of the preparation must not move what lands:
+//! A round that takes Git starts and byte reads out of the preparation must not move what lands:
 //! the commit the wrapper makes holds the same tree,
-//!  on the same parent,
-//!  as real Git's commit of the same change set,
-//!  and a path an ignore rule covers is refused or taken exactly as before.
-//!  The shapes are the issue's own:
+//! on the same parent,
+//! as real Git's commit of the same change set,
+//! and a path an ignore rule covers is refused or taken exactly as before.
+//! The shapes are the issue's own:
 //! a commit naming many changed files,
-//!  one naming many new files,
-//!  one whose files lose their final newline,
-//!  and `git commit -a`.
-//!  Each is measured at the size a control can afford,
+//! one naming many new files,
+//! one whose files lose their final newline,
+//! and `git commit -a`.
+//! Each is measured at the size a control can afford,
 //! and these sizes are this file's own,
 //! not the issue's:
 //! what the issue's page measures at 20,000 paths is the same shape at a size where one control can hold it.
@@ -47,8 +47,8 @@ use std::path::{
 
 /// How many tracked files the changed-files,
 /// new-files and corrections shapes carry.
-///  Each is large enough that the preparation meets several files and small enough that one control of the whole
-///  binary target is quick,
+/// Each is large enough that the preparation meets several files and small enough that one control of the whole
+/// binary target is quick,
 /// which is the size this file can afford rather than the issue's own.
 const MANY_FILES: usize = 24;
 
@@ -60,22 +60,22 @@ const ALL_FILES: usize = 16;
 const DIRECTORIES: usize = 4;
 
 /// The file the byte-order control commits before the paths it names.
-///  Its name is one the new names sort among,
+/// Its name is one the new names sort among,
 /// so a tree that holds the new names in their own right order and this one anywhere cannot pass.
 const BASE_NAME: &str = "base.txt";
 
 /// What:
-///  The new paths the byte-order control stages and names,
-///  in the order its command line spells them,
-///  which is not the order Git writes them in.
+/// The new paths the byte-order control stages and names,
+/// in the order its command line spells them,
+/// which is not the order Git writes them in.
 /// Why:
-///  The order of names on a command line is no part of what a commit may mean (issue 6931),
-///  so the control spells them in the reverse of the index's own order,
-///  once and by hand.
-///  `a-b` and `a/x.txt` are the pair a reader orders wrongly by comparing the bare names:
-///  Git sorts a directory as if its name ended with `/`,
-///  and `/` sorts after `-`,
-///  so the file `a-b` comes before the directory `a` in the tree.
+/// The order of names on a command line is no part of what a commit may mean (issue 6931),
+/// so the control spells them in the reverse of the index's own order,
+/// once and by hand.
+/// `a-b` and `a/x.txt` are the pair a reader orders wrongly by comparing the bare names:
+/// Git sorts a directory as if its name ended with `/`,
+/// and `/` sorts after `-`,
+/// so the file `a-b` comes before the directory `a` in the tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,14 +84,14 @@ const BASE_NAME: &str = "base.txt";
 const NAMES_AS_THE_CONTROL_SPELLS_THEM: &[&str] = &["z/z.txt", "a/x.txt", "a-b"];
 
 /// What:
-///  The paths the byte-order control's commit must hold,
-///  each once,
-///  in the order Git writes them:
-///  the order the index itself keeps them in.
+/// The paths the byte-order control's commit must hold,
+/// each once,
+/// in the order Git writes them:
+/// the order the index itself keeps them in.
 /// Why:
-///  A tree whose entries stand in another order is one GitHub refuses on push,
-///  and a path written twice in a tree is one Git reports as `treeNotSorted`,
-///  so the control compares the whole listing and not a count.
+/// A tree whose entries stand in another order is one GitHub refuses on push,
+/// and a path written twice in a tree is one Git reports as `treeNotSorted`,
+/// so the control compares the whole listing and not a count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,17 +100,17 @@ const NAMES_AS_THE_CONTROL_SPELLS_THEM: &[&str] = &["z/z.txt", "a/x.txt", "a-b"]
 const NAMES_IN_GITS_ORDER: &[&str] = &["a-b", "a/x.txt", "base.txt", "z/z.txt"];
 
 /// The one new path the doubled-path control stages and names twice.
-///  Its name sorts after `base.txt` and before `z/z.txt`,
+/// Its name sorts after `base.txt` and before `z/z.txt`,
 /// so a tree that holds it once is one whose whole order the control can compare.
 const TWICE_NAMED: &str = "twice.txt";
 
 /// What:
-///  The paths the doubled-path control's tree must hold,
-///  each once,
-///  in Git's own order.
+/// The paths the doubled-path control's tree must hold,
+/// each once,
+/// in Git's own order.
 /// Why:
-///  A commit naming one path twice must land the same tree a commit naming it once lands,
-///  and a tree holding it twice is one `git fsck` reports as `duplicateEntries`.
+/// A commit naming one path twice must land the same tree a commit naming it once lands,
+/// and a tree holding it twice is one `git fsck` reports as `duplicateEntries`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,11 +142,11 @@ fn new_paths(count: usize) -> Vec<String> {
 }
 
 /// What:
-///  The words of a commit that names `paths`,
-///  and the words of a `git commit -a`.
+/// The words of a commit that names `paths`,
+/// and the words of a `git commit -a`.
 /// Why:
-///  The two arms of a round must be given one change set,
-///  so the difference between them is the route and never the change.
+/// The two arms of a round must be given one change set,
+/// so the difference between them is the route and never the change.
 struct Shape {
     /// The words real Git's arm is given.
     direct: Vec<String>,
@@ -176,7 +176,7 @@ impl Shape {
     }
 
     /// Write this shape's change set into `repo` for one arm.
-    ///  The corrections shape's direct arm is given the corrected bytes,
+    /// The corrections shape's direct arm is given the corrected bytes,
     /// because a file the wrapper corrects is the file real Git can only commit with its newline.
     fn prepare(
         &self,
@@ -198,10 +198,10 @@ impl Shape {
     }
 
     /// What:
-    ///  The repository-relative paths this shape's commit names.
+    /// The repository-relative paths this shape's commit names.
     /// Why:
-    ///  The control of unchanged behaviour reads each named file's worktree bytes,
-    ///  and a `git commit -a` names the tracked paths it changes.
+    /// The control of unchanged behaviour reads each named file's worktree bytes,
+    /// and a `git commit -a` names the tracked paths it changes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -215,11 +215,11 @@ impl Shape {
 }
 
 /// What:
-///  A repository holding `count` committed files,
+/// A repository holding `count` committed files,
 /// with automatic maintenance kept in the foreground.
 /// Why:
-///  A detached repack under a control's own reads is the flakiness this keeps out,
-///  as the correction pass's control does.
+/// A detached repack under a control's own reads is the flakiness this keeps out,
+/// as the correction pass's control does.
 fn repository_of_files(
     fixture: &Fixture,
     count: usize,
@@ -292,12 +292,12 @@ fn stage_new_files(
 }
 
 /// What:
-///  One shape's proof:
-///  the wrapper's commit and real Git's commit of the same change set land one tree on one parent,
-///  and the wrapper's arm leaves no transaction behind.
+/// One shape's proof:
+/// the wrapper's commit and real Git's commit of the same change set land one tree on one parent,
+/// and the wrapper's arm leaves no transaction behind.
 /// Why:
-///  Both arms start from the base commit restored whole,
-///  so a difference between the trees is the route's and never the fixture's.
+/// Both arms start from the base commit restored whole,
+/// so a difference between the trees is the route's and never the fixture's.
 fn the_two_arms_land_one_tree(
     fixture_name: &str,
     shape: &Shape,
@@ -354,16 +354,16 @@ fn the_two_arms_land_one_tree(
 }
 
 /// What:
-///  The real index stages exactly the tree the commit landed,
-///  and every named file's worktree bytes are the blob `HEAD` holds at it.
+/// The real index stages exactly the tree the commit landed,
+/// and every named file's worktree bytes are the blob `HEAD` holds at it.
 /// Why:
-///  A staged entry left behind is work the person did not ask for,
-///  and a worktree holding other bytes than the commit landed is a correction that reached only the commit.
-///  `git diff --cached --name-only` reads the index against `HEAD` and `git diff --name-only` reads the worktree against
-///  the index,
-///  so the two empty answers say the real index stages exactly what landed and the worktree holds it.
-///  Each named file's own bytes are compared with the blob the commit holds,
-///  because two empty answers alone do not say the bytes are the corrected ones.
+/// A staged entry left behind is work the person did not ask for,
+/// and a worktree holding other bytes than the commit landed is a correction that reached only the commit.
+/// `git diff --cached --name-only` reads the index against `HEAD` and `git diff --name-only` reads the worktree against
+/// the index,
+/// so the two empty answers say the real index stages exactly what landed and the worktree holds it.
+/// Each named file's own bytes are compared with the blob the commit holds,
+/// because two empty answers alone do not say the bytes are the corrected ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,13 +400,13 @@ fn the_index_and_the_worktree_hold_the_landed_tree(
 }
 
 /// What:
-///  The shape of a commit whose named files are only partly ones a policy corrects:
-///  the first half lose their final newline and the wrapper corrects them,
-///  and the rest are ordinary edits the pass leaves alone.
+/// The shape of a commit whose named files are only partly ones a policy corrects:
+/// the first half lose their final newline and the wrapper corrects them,
+/// and the rest are ordinary edits the pass leaves alone.
 /// Why:
-///  A round that stops `git add` from writing the entries the pass corrects must keep staging every path the pass left:
-///  a shape where every named path is corrected cannot see a path dropped from the staging,
-///  and a shape where none is cannot see a corrected path kept out of the pass.
+/// A round that stops `git add` from writing the entries the pass corrects must keep staging every path the pass left:
+/// a shape where every named path is corrected cannot see a path dropped from the staging,
+/// and a shape where none is cannot see a corrected path kept out of the pass.
 fn a_mixed_corrections_shape() -> Shape {
     let mut words: Vec<String> = vec![
         String::from("commit"),
@@ -425,10 +425,10 @@ fn a_mixed_corrections_shape() -> Shape {
 }
 
 /// What:
-///  The shape of a commit that names every changed file of the repository.
+/// The shape of a commit that names every changed file of the repository.
 /// Why:
-///  It is the issue's own first shape,
-///  and the one whose preparation asks Git the most questions at this size.
+/// It is the issue's own first shape,
+/// and the one whose preparation asks Git the most questions at this size.
 fn an_edit_shape() -> Shape {
     let mut words: Vec<String> = vec![
         String::from("commit"),
@@ -447,9 +447,9 @@ fn an_edit_shape() -> Shape {
 }
 
 /// What:
-///  The shape of a commit that names every new file of the repository.
+/// The shape of a commit that names every new file of the repository.
 /// Why:
-///  It is the issue's own second shape;
+/// It is the issue's own second shape;
 /// the new files are staged before the commit,
 /// as `native-perf` stages them.
 fn a_new_files_shape() -> Shape {
@@ -470,9 +470,9 @@ fn a_new_files_shape() -> Shape {
 }
 
 /// What:
-///  The shape of a commit whose named files lose their final newline.
+/// The shape of a commit whose named files lose their final newline.
 /// Why:
-///  It is the issue's own third shape,
+/// It is the issue's own third shape,
 /// and the wrapper corrects those bytes inside the commit it makes.
 fn a_corrections_shape() -> Shape {
     let mut words: Vec<String> = vec![
@@ -492,11 +492,11 @@ fn a_corrections_shape() -> Shape {
 }
 
 /// What:
-///  The shape of a `git commit -a` over many changed files.
+/// The shape of a `git commit -a` over many changed files.
 /// Why:
-///  It is the issue's fourth shape;
+/// It is the issue's fourth shape;
 /// the wrapper refuses `--all` unless the invocation opts out,
-///  so its arm carries the opt-out and real Git's carries none.
+/// so its arm carries the opt-out and real Git's carries none.
 fn an_all_shape() -> Shape {
     return Shape {
         direct: vec![
@@ -519,11 +519,11 @@ fn an_all_shape() -> Shape {
 }
 
 /// What:
-///  A repository whose `*.log` files an ignore rule covers,
-///  with one committed file beside them.
+/// A repository whose `*.log` files an ignore rule covers,
+/// with one committed file beside them.
 /// Why:
-///  A path an ignore rule covers is what `git add` refuses while the index holds no entry at it,
-///  and that refusal is the answer a commit must not change.
+/// A path an ignore rule covers is what `git add` refuses while the index holds no entry at it,
+/// and that refusal is the answer a commit must not change.
 fn a_repository_with_an_ignore_rule(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join(".gitignore"), "*.log\n").expect("ignore file");
@@ -654,22 +654,22 @@ fn a_commit_all_of_many_changed_files_lands_the_tree_real_git_lands() {
 }
 
 /// What:
-///  A repository whose real index stages the control's new paths as additions,
-///  each one added in the order the control spells them and not in Git's order.
+/// A repository whose real index stages the control's new paths as additions,
+/// each one added in the order the control spells them and not in Git's order.
 /// Why:
-///  Issue 6931 is met only when an `add` before the commit changes nothing about the tree,
-///  so the additions are staged in the caller's own order and the commit names the same paths,
-///  and the base commit is made first so the tree holds an entry the commit does not name.
+/// Issue 6931 is met only when an `add` before the commit changes nothing about the tree,
+/// so the additions are staged in the caller's own order and the commit names the same paths,
+/// and the base commit is made first so the tree holds an entry the commit does not name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aRepositoryStagingNewPathsOutOfOrder(fixture): string {
-///   const repo = repository(fixture, 'repo');
-///   write(join(repo, BASE_NAME), 'base\n'); git(fixture, repo, ['add', '--', BASE_NAME]);
-///   git(fixture, repo, ['commit', '--quiet', '--message=base']);
-///   for (const name of NAMES_AS_THE_CONTROL_SPELLS_THEM) write(join(repo, name), `new ${name}\n`);
-///   git(fixture, repo, ['add', '--', ...NAMES_AS_THE_CONTROL_SPELLS_THEM]);
-///   return repo;
+/// const repo = repository(fixture, 'repo');
+/// write(join(repo, BASE_NAME), 'base\n'); git(fixture, repo, ['add', '--', BASE_NAME]);
+/// git(fixture, repo, ['commit', '--quiet', '--message=base']);
+/// for (const name of NAMES_AS_THE_CONTROL_SPELLS_THEM) write(join(repo, name), `new ${name}\n`);
+/// git(fixture, repo, ['add', '--', ...NAMES_AS_THE_CONTROL_SPELLS_THEM]);
+/// return repo;
 /// }
 /// ```
 fn a_repository_staging_new_paths_out_of_byte_order(fixture: &Fixture) -> PathBuf {
@@ -695,21 +695,21 @@ fn a_repository_staging_new_paths_out_of_byte_order(fixture: &Fixture) -> PathBu
 }
 
 /// What:
-///  The paths the commit `repo`'s `HEAD` landed,
-///  in Git's own order,
-///  once `git fsck --strict` has accepted the tree.
+/// The paths the commit `repo`'s `HEAD` landed,
+/// in Git's own order,
+/// once `git fsck --strict` has accepted the tree.
 /// Why:
-///  A tree Git reports on is one GitHub refuses on push,
-///  so one read answers both questions the control asks,
-///  and a failure that is about the order shows the whole tree beside Git's words.
+/// A tree Git reports on is one GitHub refuses on push,
+/// so one read answers both questions the control asks,
+/// and a failure that is about the order shows the whole tree beside Git's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function thePathsOfTheAcceptedTree(fixture, repo): string[] {
-///   const fsck = nativeGit(fixture, repo, ['fsck', '--strict', '--no-dangling']);
-///   const listing = gitText(fixture, repo, ['ls-tree', '-r', '--name-only', 'HEAD']);
-///   assert(fsck.status === 0 && fsck.stdout === '' && fsck.stderr === '', `${fsck.stderr}${listing}`);
-///   return listing.trim().split('\n');
+/// const fsck = nativeGit(fixture, repo, ['fsck', '--strict', '--no-dangling']);
+/// const listing = gitText(fixture, repo, ['ls-tree', '-r', '--name-only', 'HEAD']);
+/// assert(fsck.status === 0 && fsck.stdout === '' && fsck.stderr === '', `${fsck.stderr}${listing}`);
+/// return listing.trim().split('\n');
 /// }
 /// ```
 fn the_paths_of_the_accepted_tree(
@@ -732,19 +732,19 @@ fn the_paths_of_the_accepted_tree(
 }
 
 /// What:
-///  The one setting that makes the wrapper hand a commit to Git,
-///  written into the repository at `repo`.
+/// The one setting that makes the wrapper hand a commit to Git,
+/// written into the repository at `repo`.
 /// Why:
-///  The defect this file controls is in the private index the commit is made through,
-///  so a control reaches it only on the route where Git builds the commit:
-///  the route a signed commit takes
-///  (`config_needs_native` in `landing/service_prepare_changes_config_and_pathspec_steps.rs`),
-///  which is every commit of a workstation whose configuration signs.
-///  A fixture holds no signing key,
-///  so the control names another key of that same list,
-///  and one that changes no byte of a commit whose message came on the command line.
-///  A commit of named paths whose message is embedded takes the other route,
-///  where the service builds it with `git fast-import` and the tree holds Git's order whatever the carry holds.
+/// The defect this file controls is in the private index the commit is made through,
+/// so a control reaches it only on the route where Git builds the commit:
+/// the route a signed commit takes
+/// (`config_needs_native` in `landing/service_prepare_changes_config_and_pathspec_steps.rs`),
+/// which is every commit of a workstation whose configuration signs.
+/// A fixture holds no signing key,
+/// so the control names another key of that same list,
+/// and one that changes no byte of a commit whose message came on the command line.
+/// A commit of named paths whose message is embedded takes the other route,
+/// where the service builds it with `git fast-import` and the tree holds Git's order whatever the carry holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
