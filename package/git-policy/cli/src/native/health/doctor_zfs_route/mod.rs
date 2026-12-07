@@ -186,6 +186,11 @@
 //! - `boot_setup_checks.rs`:
 //!   the boot and shutdown units against the files this build's plan writes
 //!   and against `canmount` on every dataset under the checkout.
+//! - `checkout_record_checks.rs`:
+//!   the checkout record the route's boot gate reads:
+//!   its path,
+//!   the checkout it names,
+//!   and the command that records one where none stands.
 //! - `boot_protection_checks.rs`:
 //!   the immutable covered entry's three answers.
 //! - `cancel_command_checks.rs`:
@@ -368,6 +373,9 @@ pub mod boot_setup_facts;
 /// The boot and shutdown units against the installed files and the datasets.
 pub mod boot_setup_checks;
 
+/// The checkout record the route's boot gate reads.
+pub mod checkout_record_checks;
+
 /// The immutable covered entry's three answers.
 pub mod boot_protection_checks;
 
@@ -527,6 +535,12 @@ pub use check_outcome::{
     finding,
     pass,
     unknown,
+};
+/// The checkout record the route's boot gate reads.
+pub use checkout_record_checks::{
+    CheckoutRecordFacts,
+    TheRecordAtThePath,
+    check_checkout_record,
 };
 /// The origin each clone names and its deferred-destroy mark.
 pub use clone_origin_checks::{

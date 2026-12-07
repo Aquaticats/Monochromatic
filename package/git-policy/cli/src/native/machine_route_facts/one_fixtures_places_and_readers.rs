@@ -64,6 +64,8 @@ use crate::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
     LIVE_BOOT,
+    POOL,
+    THE_RECORDED_GUID,
 };
 /// A mount table whose text a control writes,
 /// which is the reader a control hands a gather.
@@ -88,6 +90,9 @@ use crate::worktree_clone_mount::{
 };
 /// The root-owned program every unit line starts.
 use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+/// The version of the record's own format,
+/// which the document a control writes carries.
+use crate::worktree_clone_mount_handler::record_checkout_mode::RECORD_VERSION;
 /// The handler's reader of the readiness record.
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 /// The folder the handler files its receipts in.
@@ -322,6 +327,34 @@ impl TheFixturesReaders {
             });
         }
         return written;
+    }
+
+    /// What:
+    ///  The record a recording run writes,
+    ///  at the path the route's boot gate reads it from.
+    /// Why:
+    ///  the gather reads that file through the release's own reader,
+    ///  and the reader refuses a file whose shape it does not know,
+    ///  so a control writes the document the record's own writer builds and
+    ///  the control beside it proves the reader accepts it.
+    ///  The document stands in for that writer's output:
+    ///  the writer is private to the handler's folder,
+    ///  and its text is `record_checkout_mode_record_file.rs`'s `write_record`,
+    ///  the `serde_json::json!` object of the six fields below.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fixture.writeTheRecord(); // { checkout: fixture.checkout, container: CONTAINER_DATASET, dataset: CHECKOUT_DATASET, guid: THE_RECORDED_GUID, pool: 'zpcachyos', version: 1 }
+    /// ```
+    pub(crate) fn write_the_record(&self) -> PathBuf {
+        // What:     the record's own document, written by hand in the shape its writer builds.
+        // Why:      The reader parses this text, so a control that changes one field judges one field.
+        let document: String = format!(
+            "{{\n  \"checkout\": \"{}\",\n  \"container\": \"{CONTAINER_DATASET}\",\n  \"dataset\": \"{CHECKOUT_DATASET}\",\n  \"guid\": \"{THE_RECORDED_GUID}\",\n  \"pool\": \"{POOL}\",\n  \"version\": {RECORD_VERSION}\n}}\n",
+            self.checkout.display()
+        );
+        write_file(self.places.checkout_record.as_path(), document.as_str());
+        return self.places.checkout_record.clone();
     }
 
     /// What:

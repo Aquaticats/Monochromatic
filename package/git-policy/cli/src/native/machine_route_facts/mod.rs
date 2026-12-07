@@ -72,6 +72,9 @@
 //!   the boot setup's plan read at each install path,
 //!   the key-loading unit the checkout's encryption root names,
 //!   and every dataset under the checkout with its `canmount` value.
+//! - `the_checkout_record_read.rs`:
+//!   the one record the route's boot gate reads,
+//!   read through the release's own reader of that file.
 //! - `the_mount_table_read.rs`:
 //!   the caller's own mount table.
 //! - `the_boot_identity_read.rs`:
@@ -118,6 +121,8 @@ mod the_boot_identity_read;
 /// the key unit,
 /// and the datasets under the checkout.
 mod the_boot_setup_read;
+/// The one record the route's boot gate reads.
+mod the_checkout_record_read;
 /// Each clone's request and the receipt that answers it.
 mod the_clone_requests_read;
 /// The checkout's covered entry,

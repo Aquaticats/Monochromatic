@@ -51,6 +51,9 @@ use super::the_boot_setup_read::{
     TheBootSetupRead,
     the_boot_setup_read,
 };
+/// The checkout record the route's boot gate reads,
+/// read at its own path.
+use super::the_checkout_record_read::the_checkout_record;
 /// Each clone's request and the receipt that answers it.
 use super::the_clone_requests_read::the_request_facts;
 /// The checkout's covered entry,
@@ -121,6 +124,9 @@ use crate::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
+/// The checkout record the route's boot gate reads,
+/// as one read of its own path answered it.
+use crate::doctor_zfs_route::checkout_record_checks::CheckoutRecordFacts;
 /// What every check plan step 18 adds reads,
 /// with each managed clone's group left to the sibling round.
 use crate::doctor_zfs_route::route_checks::RouteFacts;
@@ -311,6 +317,10 @@ pub(crate) fn the_machines_route_facts(
             ),
             boot_setup: read_boot_setup,
         });
+    // What:     the one record the route's boot gate reads, read at the path the places name.
+    // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
+    let checkout_record: CheckoutRecordFacts =
+        the_checkout_record(places, layout.checkout.as_path());
     unread.sort_by_key(|report| return report.check);
     unread.dedup_by_key(|report| return report.check);
     return Ok(MachineRouteFacts {
@@ -336,6 +346,7 @@ pub(crate) fn the_machines_route_facts(
             clones: Vec::new(),
             boot_protection,
             boot_setup,
+            checkout_record,
             cancel_command,
             sanoid,
         },

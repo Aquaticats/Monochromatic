@@ -8256,6 +8256,9 @@ in order:
     the version files or the test helpers' split,
     so item 6 still waits on those,
     and its own record says so.
+    The version files' move waits for the policy folder's split,
+    which its own record states:
+    `doc/planning/cli-git-source-layout-step-5-the-policy-bound-version-files-wait-for-the-policy-folder-split.md`.
 6.  `refactor/git-policy-cli-split-flat-re-exports`:
     step 6,
     which rewrites every `use crate::<file>` to name the folder and then deletes the 53 flat re-exports
