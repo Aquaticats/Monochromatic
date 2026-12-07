@@ -1,6 +1,7 @@
 # The order a forced removal's unmount turn reads every holder namespace before its first mount call
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 The owner declares completion.
 This page holds what one round built,
 what it rests on,
@@ -8,8 +9,7 @@ and what it left open.
 
 The round's own commit timestamp names it:
 `git log --format=%cI -1` on the commit that wrote this page.
-The design it serves is
-`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`
+The design it serves is `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`
 ("The preflight",
 its step list's third step,
 and V1 to V4).
@@ -87,7 +87,8 @@ never from a spelling written again here.
 The wrapper writes the property before the intent,
 all with one nonce,
 so a matching nonce proves the three belong to one request
-(the design, step 1,
+(the design,
+step 1,
 and V3).
 
 ## The scan, and the file it publishes
@@ -144,8 +145,7 @@ For each holder namespace the scan named:
   because `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused `EINVAL`;
 - the child also answers the mount number of the topmost mount at the slot,
   which is the row a later read compares;
-- the namespace's tasks are listed and each is weighed by
-  `the_tasks_the_act_weighs`:
+- the namespace's tasks are listed and each is weighed by `the_tasks_the_act_weighs`:
   which of them something shows to hold the clone,
   which kind each is,
   and which reads were refused;
@@ -176,8 +176,7 @@ and the tasks a namespace's copy is freed by travel no further than the decision
 The design's structural bullets (exactly one own-root copy,
 no child mount below the copy,
 a parent that is the checkout's own mount,
-a destination for way 7)
-belong to the act's structural stage,
+a destination for way 7) belong to the act's structural stage,
 which stands after the plan;
 this read hands the decision none of them,
 and the act's own stage still refuses them.
