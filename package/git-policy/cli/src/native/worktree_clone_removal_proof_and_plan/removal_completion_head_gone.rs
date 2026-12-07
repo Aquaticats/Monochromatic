@@ -29,7 +29,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_present::publish_the_plan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbsence;
@@ -47,7 +46,11 @@ use crate::worktree_clone_removal_proof_and_plan::removal_settle::SettleAnswer;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle_step::settle_the_registration;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::ClaimEnd;
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::push_a_line;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+};
+use crate::worktree_clone_removal_proof_and_plan::the_snapshot_requests_of_the_head_present_path::publish_the_plan;
 use std::path::PathBuf;
 /// The head-gone path:
 /// the absent clone proved again,
@@ -86,7 +89,18 @@ pub(super) fn the_head_gone_path(
     // return theRestOfTheHeadGonePath(input, folder, standing, planPath, lost, forced).catch(theStopNamingWhatForceDid);
     // ```
     let acts_a_force_made: ForcedActs = forced.clone();
+    // What: every stop of this path, with the clause that says the clone has left the slot and the way back.
+    // Why:  the clone this plan names is gone from the pool, so the slot is an empty folder; the settlement's own
+    //  refusals and the plan's writes say what refused without saying that, and the clause stands inside the wrapping
+    //  that names what force did so a person reads the acts first (finding L3 of the second-pass read of
+    //  0.6.1-alpha.67, of 2026-12-07).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theRestOfTheHeadGonePath(...).catch((stop) => stop.afterTheUnmount(input.entry.slot)).catch((stop) => theStopNamingWhatForceDid(stop, acts));
+    // ```
     return the_rest_of_the_head_gone_path(input, folder, standing, plan_path, lost, forced)
+        .map_err(|stop| return stop.after_the_unmount(input.entry.slot))
         .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
 }
 
@@ -148,10 +162,21 @@ fn the_rest_of_the_head_gone_path(
         {
             continue;
         }
-        push_a_line(&mut plan, &snapshot, SnapshotOutcome::Destroyed, None)?;
+        push_a_line(
+            &mut plan,
+            &snapshot,
+            SnapshotOutcome::Destroyed,
+            None,
+            WhatBecameOfTheClone::Destroyed,
+        )?;
     }
     plan.head = HeadWord::Gone;
-    publish_the_plan(&folder, &plan)?;
+    publish_the_plan(
+        &folder,
+        &plan,
+        input.entry.slot,
+        WhatBecameOfTheClone::Destroyed,
+    )?;
     let origin: OriginCleanupDone = attempt_the_origin_cleanup(input, &plan)?;
     let settle: SettleAnswer =
         settle_the_registration(input, &plan, WhichCloneThisRunDestroyed::TheRecordsOwn)?;
