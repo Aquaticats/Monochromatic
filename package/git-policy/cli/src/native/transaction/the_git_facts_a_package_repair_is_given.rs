@@ -335,8 +335,10 @@ impl CommonDirectoryAskedAtMostOnce {
         // Why:  the two lanes of one repair meet here, and one Git process answers both.
         let answer: &Result<PathBuf, String> = self
             .asked
-            .get_or_init(|| async {
-                return common_directory_awaiting(&self.git, self.destination.as_path()).await;
+            .get_or_init(|| {
+                return async {
+                    return common_directory_awaiting(&self.git, self.destination.as_path()).await;
+                };
             })
             .await;
         // What: `clone` hands the reader its own copy of the answer the cell keeps, a `PathBuf` or the words.
