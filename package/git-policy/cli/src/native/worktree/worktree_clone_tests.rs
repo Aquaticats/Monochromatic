@@ -20,8 +20,10 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean::StatEntry;
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean::{
+    StatEntry,
+    stored_stats,
+};
 use crate::worktree::worktree_clone_entries::clone_with;
 use crate::worktree::worktree_clone_entry::{
     Seams,

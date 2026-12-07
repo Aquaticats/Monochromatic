@@ -33,8 +33,10 @@ use crate::landing::service_amend_replayed::{
     rebuilt_onto,
     stored_commit_fields,
 };
-use crate::merge::merge_second_pass::ContextRunner;
-use crate::merge::merge_second_pass::conflicts_of_merge_tree;
+use crate::merge::merge_second_pass::{
+    ContextRunner,
+    conflicts_of_merge_tree,
+};
 use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,

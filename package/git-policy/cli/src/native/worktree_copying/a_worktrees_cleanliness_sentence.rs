@@ -33,8 +33,10 @@
 //! const sentence = aWorktreesCleanlinessSentence('one', refusal);
 //! ```
 
-use crate::worktree::worktree_clean::CleanRefusal;
-use crate::worktree::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_clean::{
+    CleanRefusal,
+    CleanRefusalKind,
+};
 
 /// What:
 ///  What the proof found,

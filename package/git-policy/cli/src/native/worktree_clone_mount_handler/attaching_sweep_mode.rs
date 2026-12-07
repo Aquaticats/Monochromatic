@@ -38,8 +38,10 @@ use super::sweep_configuration::{
 };
 use super::sweep_dataset_reader::ZfsDatasetReader;
 use super::sweep_first_attach::LiveFirstAttach;
-use super::sweep_one_clone::LiveStandingMounts;
-use super::sweep_one_clone::SweepContext;
+use super::sweep_one_clone::{
+    LiveStandingMounts,
+    SweepContext,
+};
 use super::sweep_preconditions::{
     BootFacts,
     PreparedBoot,

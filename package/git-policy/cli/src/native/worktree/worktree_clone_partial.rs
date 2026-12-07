@@ -51,8 +51,10 @@ use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clone::Created;
-use crate::worktree::worktree_clone::clone_these_bytes_beside;
+use crate::worktree::worktree_clone::{
+    Created,
+    clone_these_bytes_beside,
+};
 use crate::worktree::worktree_clone_conversion_beside_the_clone::fence_beside_the_clone;
 use crate::worktree::worktree_clone_conversion_fence::{
     AttributeFence,

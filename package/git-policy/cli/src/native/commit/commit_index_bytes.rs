@@ -25,9 +25,11 @@
 //! ```
 
 /// The names a read of an index and a copy of it are stated under.
-use crate::commit::prepare_work_spans::INDEX_COPY;
-use crate::commit::prepare_work_spans::INDEX_READ;
-use crate::commit::prepare_work_spans::note_span;
+use crate::commit::prepare_work_spans::{
+    INDEX_COPY,
+    INDEX_READ,
+    note_span,
+};
 /// The failure a step of the commit reports.
 use crate::transaction::transaction_git::GitFailure;
 /// `FileTimes` carries the copied access and modification times.

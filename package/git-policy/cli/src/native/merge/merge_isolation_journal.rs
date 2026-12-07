@@ -54,11 +54,13 @@ use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_owner::TransactionOwner;
-use crate::transaction::transaction_owner::classify_transaction_owner_record;
 use crate::transaction::transaction_owner::{
     OwnerLiveness,
     OwnerLivenessError,
+};
+use crate::transaction::transaction_owner::{
+    TransactionOwner,
+    classify_transaction_owner_record,
 };
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{

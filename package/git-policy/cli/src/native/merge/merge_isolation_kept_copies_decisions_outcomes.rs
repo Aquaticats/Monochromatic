@@ -31,8 +31,10 @@ use crate::foundation::rename_that_never_replaces::{
 };
 /// The copies a merge kept,
 /// and the record of each.
-use crate::merge::merge_isolation_kept_copies::KeptCopy;
-use crate::merge::merge_isolation_kept_copies::forget_the_copy;
+use crate::merge::merge_isolation_kept_copies::{
+    KeptCopy,
+    forget_the_copy,
+};
 /// The lines a kept copy earns.
 use crate::merge::merge_isolation_kept_copies_words::say_the_copy_stays;
 /// The proof that no program can write into a file whose last name is about to go.

@@ -29,8 +29,10 @@ use crate::testing::test_support::{
 use crate::transaction::transaction_owner::TransactionOwner;
 use std::path::PathBuf;
 
-use crate::merge::merge_isolation_recovery_records::merge_intents_to_recover;
-use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::{
+    merge_intents_to_recover,
+    recover_interrupted_merges,
+};
 /// A record whose owner is in another PID namespace and older than the patience is neither alive nor dead (owner,
 /// 2026-11-04,
 /// "Refuse and name it (Recommended)"):

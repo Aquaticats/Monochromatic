@@ -27,8 +27,10 @@ use super::TheReasonTheChildIsAsked;
 use super::make_the_childs_answer;
 use super::the_line_naming_a_child;
 use super::the_reasons_the_weighing_gave;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
+};
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     ThePlanToReread,
     TheRestOfTheAct,
@@ -55,13 +57,19 @@ use crate::worktree_clone_forced_removal::the_detached_child::{
 };
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
-use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
-use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedProcess;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::{
+    RecordedAncestry,
+    RecordedProcess,
+};
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    HowItHolds,
+    WhyTheTaskWasNotRead,
+};
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;

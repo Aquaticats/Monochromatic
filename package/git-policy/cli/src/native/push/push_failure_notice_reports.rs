@@ -24,8 +24,10 @@
 
 use crate::foundation::private_storage::create_private_directory_all;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::push::auto_push_branch_key::encode_branch_key;
-use crate::push::auto_push_branch_key::fnv_hex;
+use crate::push::auto_push_branch_key::{
+    encode_branch_key,
+    fnv_hex,
+};
 use crate::push::push_failure_notice_record_text::{
     BRANCH_FIELD,
     COMMIT_FIELD,

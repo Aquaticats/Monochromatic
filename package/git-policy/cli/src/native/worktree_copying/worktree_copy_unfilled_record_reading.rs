@@ -15,13 +15,17 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_error::failure_with_cause;
-use crate::worktree_copying::worktree_copy_error::raw_failure;
-use crate::worktree_copying::worktree_copy_error::raw_failure_of;
-use crate::worktree_copying::worktree_copy_journal::Role;
-use crate::worktree_copying::worktree_copy_journal::assert_private_path;
-use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_error::{
+    WorktreeCopyError,
+    failure_with_cause,
+    raw_failure,
+    raw_failure_of,
+};
+use crate::worktree_copying::worktree_copy_journal::{
+    Role,
+    assert_private_path,
+    journal_root,
+};
 use crate::worktree_copying::worktree_copy_selection::js_order;
 use crate::worktree_copying::worktree_copy_unfilled_record_words::UNFILLED_SUFFIX;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;

@@ -38,9 +38,11 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::FolderLook;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::ThePlansFolder;
+use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
+    FolderLook,
+    TheLivePlansFolder,
+    ThePlansFolder,
+};
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::{
     DestructionPlan,

@@ -42,6 +42,10 @@ use crate::merge::merge_isolation_changes::{
 
 /// The version of the record of what Git's update left.
 pub const LANDED_RECORD_SCHEMA_VERSION: i64 = 1;
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::json_record::ObjectWriter;
+use crate::foundation::json_record::string_field;
+use crate::merge::merge_isolation_journal::intent_directory;
 use std::path::{
     Path,
     PathBuf,
@@ -150,8 +154,7 @@ pub fn landed_record_path(
     git_dir: &Path,
     transaction_id: &str,
 ) -> PathBuf {
-    return crate::merge::merge_isolation_journal::intent_directory(git_dir)
-        .join(format!("{transaction_id}.landed"));
+    return intent_directory(git_dir).join(format!("{transaction_id}.landed"));
 }
 
 /// The hex text of one path,
@@ -221,9 +224,7 @@ fn number_field(
     map: &serde_json::Map<String, serde_json::Value>,
     key: &str,
 ) -> Option<i64> {
-    return crate::foundation::json_record::string_field(map, key)?
-        .parse::<i64>()
-        .ok();
+    return string_field(map, key)?.parse::<i64>().ok();
 }
 
 /// One landed path as the record holds it.
@@ -233,8 +234,7 @@ fn number_field(
 /// `${JSON.stringify(entry)}`
 /// ```
 fn encode_one(landed: &LandedFile) -> String {
-    let mut writer: crate::foundation::json_record::ObjectWriter =
-        crate::foundation::json_record::ObjectWriter::new();
+    let mut writer: ObjectWriter = ObjectWriter::new();
     writer
         .string("pathHex", hex_of(landed.path.as_slice()).as_str())
         .string(
@@ -303,8 +303,7 @@ pub fn encode_landed_record(
     transaction_id: &str,
     landed: &[LandedFile],
 ) -> String {
-    let mut writer: crate::foundation::json_record::ObjectWriter =
-        crate::foundation::json_record::ObjectWriter::new();
+    let mut writer: ObjectWriter = ObjectWriter::new();
     writer
         .integer("schemaVersion", LANDED_RECORD_SCHEMA_VERSION)
         .string("state", "merge-landed")
@@ -338,7 +337,7 @@ pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
         &map,
         "schemaVersion",
         LANDED_RECORD_SCHEMA_VERSION,
-    ) || crate::foundation::json_record::string_field(&map, "state")? != "merge-landed"
+    ) || string_field(&map, "state")? != "merge-landed"
     {
         return None;
     }
@@ -350,24 +349,21 @@ pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
         let serde_json::Value::Object(entry) = value else {
             return None;
         };
-        let path: Vec<u8> = bytes_of_hex(crate::foundation::json_record::string_field(
-            entry, "pathHex",
-        )?)?;
+        let path: Vec<u8> = bytes_of_hex(string_field(entry, "pathHex")?)?;
         let changed_seconds: i64 = number_field(entry, "changedSeconds")?;
         let changed_nanos: i64 = number_field(entry, "changedNanos")?;
-        let identity: Option<FileIdentity> =
-            match crate::foundation::json_record::string_field(entry, "holds")? {
-                "nothing" => None,
-                "file" => Some(FileIdentity {
-                    device: u64::try_from(number_field(entry, "device")?).ok()?,
-                    inode: u64::try_from(number_field(entry, "inode")?).ok()?,
-                    size: u64::try_from(number_field(entry, "size")?).ok()?,
-                    mode: u32::try_from(number_field(entry, "mode")?).ok()?,
-                    modified_seconds: number_field(entry, "modifiedSeconds")?,
-                    modified_nanos: number_field(entry, "modifiedNanos")?,
-                }),
-                _ => return None,
-            };
+        let identity: Option<FileIdentity> = match string_field(entry, "holds")? {
+            "nothing" => None,
+            "file" => Some(FileIdentity {
+                device: u64::try_from(number_field(entry, "device")?).ok()?,
+                inode: u64::try_from(number_field(entry, "inode")?).ok()?,
+                size: u64::try_from(number_field(entry, "size")?).ok()?,
+                mode: u32::try_from(number_field(entry, "mode")?).ok()?,
+                modified_seconds: number_field(entry, "modifiedSeconds")?,
+                modified_nanos: number_field(entry, "modifiedNanos")?,
+            }),
+            _ => return None,
+        };
         landed.push(LandedFile {
             path,
             identity,
@@ -422,7 +418,7 @@ pub fn write_landed_record(
         partial.as_path(),
         bytes.as_bytes(),
     ) {
-        crate::foundation::diagnostic_log::warn(
+        warn(
             "mergeCarry",
             format!("the landed reading was not written: {error}").as_str(),
         );
@@ -430,7 +426,7 @@ pub fn write_landed_record(
     }
     if let Err(error) = std::fs::rename(partial.as_path(), path.as_path()) {
         let _unwritten = std::fs::remove_file(partial.as_path());
-        crate::foundation::diagnostic_log::warn(
+        warn(
             "mergeCarry",
             format!("the landed reading was not written: {error}").as_str(),
         );
@@ -455,8 +451,7 @@ pub fn partial_landed_record_path(
     git_dir: &Path,
     transaction_id: &str,
 ) -> PathBuf {
-    return crate::merge::merge_isolation_journal::intent_directory(git_dir)
-        .join(format!("{transaction_id}.landed.writing"));
+    return intent_directory(git_dir).join(format!("{transaction_id}.landed.writing"));
 }
 
 /// What:

@@ -19,8 +19,10 @@ use super::{
     sweep,
 };
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
-use crate::worktree_clone_mount::CloneFolderIdentity;
-use crate::worktree_clone_mount::publish_parent_identity_under_root_control;
+use crate::worktree_clone_mount::{
+    CloneFolderIdentity,
+    publish_parent_identity_under_root_control,
+};
 use crate::worktree_clone_mount::{
     MountIdentity,
     SlotIdentityStore,

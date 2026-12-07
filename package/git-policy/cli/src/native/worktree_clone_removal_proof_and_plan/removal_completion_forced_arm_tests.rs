@@ -121,8 +121,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_origin_full_name;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -143,6 +141,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     complete_with_the_arm,
     the_budget,
     the_checks_pool,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
+    TheHoldersAForceAsksAboutOwned,
+    the_origin_full_name,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,

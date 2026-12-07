@@ -29,8 +29,10 @@ use super::fixtures::{
     saved_beside_an_open_merge_of,
     world,
 };
-use crate::merge::merge_isolation_journal::MergeIntent;
-use crate::merge::merge_isolation_journal::write_merge_intent;
+use crate::merge::merge_isolation_journal::{
+    MergeIntent,
+    write_merge_intent,
+};
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 use crate::testing::test_support::{
     git,

@@ -55,6 +55,7 @@ use crate::worktree_copying::worktree_copy_stage_binding::{
     stage_binding,
     verify_stage_binding,
 };
+use crate::worktree_copying::worktree_copy_stage_claim::settled_by_the_copy;
 use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
 use crate::worktree_copying::worktree_copy_stage_claim_reaping::{
     judge_stage_owners,
@@ -66,6 +67,7 @@ use crate::worktree_copying::worktree_copy_transaction::{
     complete_journal,
 };
 use crate::worktree_copying::worktree_copy_unfilled_record::report_unfilled_records;
+use crate::worktree_copying::worktree_copy_unreadable_records::settle_unreadable_records;
 use std::io::Write;
 use std::path::{
     Path,
@@ -260,10 +262,7 @@ fn recover_transaction(
         // claim's release leaves both: the copy's own end settles it here, and a copy that finished settles it complete
         // while one that ended releases it, because the record of the unfilled worktree now names what is missing.
         Outcome::Installed(installed) => {
-            crate::worktree_copying::worktree_copy_stage_claim::settled_by_the_copy(
-                named_claim,
-                true,
-            )?;
+            settled_by_the_copy(named_claim, true)?;
             // What: the lines this finished copy says: the entries the worktree wrote after its claim and kept, and what
             //       the staging left out.
             // Why: this command finished a copy it did not start, so these lines are the only place the person learns
@@ -278,10 +277,7 @@ fn recover_transaction(
             return Ok((true, notices));
         }
         Outcome::Ended(failure) => {
-            crate::worktree_copying::worktree_copy_stage_claim::settled_by_the_copy(
-                named_claim,
-                false,
-            )?;
+            settled_by_the_copy(named_claim, false)?;
             let mut notices: Vec<String> = vec![format!(
                 "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named, by every command run in it, as one whose ignored files are missing, until it is removed or replaced.",
                 failure.0
@@ -322,11 +318,7 @@ pub fn recover_worktree_copy_transactions(
     common_dir: &Path
 ) -> Result<RecoveryReport, WorktreeCopyError> {
     let mut verdicts: StageVerdicts = judge_stage_owners(common_dir)?;
-    let mut settled: Vec<String> =
-        crate::worktree_copying::worktree_copy_unreadable_records::settle_unreadable_records(
-            common_dir,
-            &mut verdicts,
-        )?;
+    let mut settled: Vec<String> = settle_unreadable_records(common_dir, &mut verdicts)?;
     // What: the sweep's own reach, which names and finishes every worktree of the repository, and its copy ceiling,
     // which nothing bounds. Why: no command holds this entry point, and a forwarded command hands its own worktree in
     // instead.
@@ -472,11 +464,7 @@ pub fn recover_pending_worktree_copies(
     let mut verdicts: StageVerdicts = judge_stage_owners(common_dir)?;
     // The records nothing can read are settled before anything reads them, so one record a crash published before its
     // bytes never stops a command of this repository, in this worktree or any other.
-    let mut settled: Vec<String> =
-        crate::worktree_copying::worktree_copy_unreadable_records::settle_unreadable_records(
-            common_dir,
-            &mut verdicts,
-        )?;
+    let mut settled: Vec<String> = settle_unreadable_records(common_dir, &mut verdicts)?;
     let ceiling: CopyCeiling =
         CopyCeiling::lasting(crate::worktree_copying::worktree_copy_ceiling::OWED_COPY_CEILING);
     let mut finished: Vec<String> =

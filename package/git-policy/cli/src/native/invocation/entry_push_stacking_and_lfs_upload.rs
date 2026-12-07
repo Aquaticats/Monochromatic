@@ -13,8 +13,10 @@
 //! // stackIfPush(action, env): Action; needsLfsUpload(command, realGit, overlay): [boolean, string, settings?]
 //! ```
 
-use crate::command::command_push::parse_push_region;
-use crate::command::command_push::stackable_option_tokens;
+use crate::command::command_push::{
+    parse_push_region,
+    stackable_option_tokens,
+};
 use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,

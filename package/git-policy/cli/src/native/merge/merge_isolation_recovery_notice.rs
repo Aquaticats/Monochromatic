@@ -15,8 +15,10 @@
 //! function recoveryNotice(outcome: MergeRecoveryOutcome): string | undefined;
 //! ```
 
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
+use crate::merge::merge_isolation_recovery_record::{
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
 /// A borrowed filesystem path.
 use std::path::Path;
 

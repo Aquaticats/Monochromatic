@@ -14,8 +14,10 @@
 
 use super::*;
 /// The trait the service's push handler is reached through.
-use crate::landing::service_work::WorkHandlers;
-use crate::landing::service_work::work_directory;
+use crate::landing::service_work::{
+    WorkHandlers,
+    work_directory,
+};
 use crate::landing::work_item::{
     WorkKind,
     hold,

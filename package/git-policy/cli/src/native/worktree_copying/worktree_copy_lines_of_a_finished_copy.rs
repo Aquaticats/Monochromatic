@@ -21,8 +21,10 @@ use crate::foundation::json_record::quote;
 use crate::worktree_copying::worktree_copy_install::Installed;
 // What: the count the left-out lines already name before they say how many more there are.
 // Why: one count bounds every notice's flood, so this line names exactly as many entries as the others do.
-use crate::worktree_copying::worktree_copy_notices::NOTICE_PATHS;
-use crate::worktree_copying::worktree_copy_notices::left_out_notices;
+use crate::worktree_copying::worktree_copy_notices::{
+    NOTICE_PATHS,
+    left_out_notices,
+};
 use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
 use crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut;
 use std::path::Path;

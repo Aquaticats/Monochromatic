@@ -81,8 +81,10 @@ use crate::transaction::transaction_git::GitContext;
 // import { DELETE_REFERENCE } from './worktree_removal_leaves_a_subvolume_for_the_service';
 // ```
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;
-use crate::worktree::worktree_snapshot_ahead_asks::TAG;
-use crate::worktree::worktree_snapshot_ahead_asks::wake_the_service;
+use crate::worktree::worktree_snapshot_ahead_asks::{
+    TAG,
+    wake_the_service,
+};
 use crate::worktree::worktree_snapshot_index_step::Proof;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{

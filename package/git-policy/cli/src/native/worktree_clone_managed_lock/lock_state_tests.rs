@@ -21,8 +21,10 @@ use super::{
     TheWordsCause,
 };
 use crate::worktree_clone_binding_record::EntryRow;
-use crate::worktree_clone_managed_lock::ARefusedReading;
-use crate::worktree_clone_managed_lock::Reading;
+use crate::worktree_clone_managed_lock::{
+    ARefusedReading,
+    Reading,
+};
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::path::PathBuf;
 

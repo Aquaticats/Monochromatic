@@ -94,8 +94,10 @@ use crate::foundation::file_open_for_write_by_any_process::{
 };
 /// The rename that never replaces an existing name,
 /// and the sync that makes a folder's entries durable.
-use crate::foundation::private_storage::rename_noreplace;
-use crate::foundation::private_storage::sync_directory;
+use crate::foundation::private_storage::{
+    rename_noreplace,
+    sync_directory,
+};
 /// How a fold of one log ended,
 /// and the numbered older copies a log keeps.
 pub use crate::foundation::the_lines_of_a_log_compared_and_appended::{

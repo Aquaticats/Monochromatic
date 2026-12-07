@@ -72,7 +72,9 @@ use crate::landing::owed_index_entries::{
     names_in,
     tree_entries,
 };
+use crate::landing::service_land_start::IndexWitness;
 use crate::landing::the_record_of_an_owed_index_update::Owed;
+use crate::policy::path_bytes::path_message_text;
 use crate::service::service_protocol::FailureCode;
 use crate::transaction::transaction_git::{
     GitContext,
@@ -141,7 +143,7 @@ pub fn exclude_what_a_landed_commit_left(
     live_index: &Path,
     commit_index: Option<&Path>,
     captured_index: Option<&Path>,
-    captured: &crate::landing::service_land_start::IndexWitness,
+    captured: &IndexWitness,
 ) -> Result<Vec<String>, String> {
     let mut note: Option<String> = None;
     let left: Vec<String> = exclude_with_note(
@@ -179,7 +181,7 @@ pub fn exclude_with_note(
     live_index: &Path,
     commit_index: Option<&Path>,
     captured_index: Option<&Path>,
-    captured: &crate::landing::service_land_start::IndexWitness,
+    captured: &IndexWitness,
     note: &mut Option<String>,
 ) -> Result<Vec<String>, String> {
     let mut left: Vec<String> = Vec::new();
@@ -201,9 +203,7 @@ pub fn exclude_with_note(
             }
         }
         for path in &at_risk {
-            left.push(crate::policy::path_bytes::path_message_text(
-                path.as_slice(),
-            ));
+            left.push(path_message_text(path.as_slice()));
         }
         *note = Some(unreadable_notice(unreadable, left.as_slice()));
     }
@@ -257,9 +257,7 @@ pub fn exclude_with_note(
                 ));
             }
             for path in &owned {
-                left.push(crate::policy::path_bytes::path_message_text(
-                    path.as_slice(),
-                ));
+                left.push(path_message_text(path.as_slice()));
             }
         }
     }
@@ -317,9 +315,7 @@ pub fn exclude_with_note(
         if commit_index.is_none() {
             for name in &names {
                 if held.get(name) == replaced.get(name) && !is_unmerged(held.get(name)) {
-                    left.push(crate::policy::path_bytes::path_message_text(
-                        name.as_slice(),
-                    ));
+                    left.push(path_message_text(name.as_slice()));
                 }
             }
             continue;
@@ -361,9 +357,7 @@ pub fn exclude_with_note(
             ));
         }
         for path in &excluded {
-            left.push(crate::policy::path_bytes::path_message_text(
-                path.as_slice(),
-            ));
+            left.push(path_message_text(path.as_slice()));
         }
     }
     return Ok(left);

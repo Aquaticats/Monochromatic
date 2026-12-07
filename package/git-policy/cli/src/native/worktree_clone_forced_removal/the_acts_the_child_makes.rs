@@ -29,8 +29,10 @@
 //! ```
 
 use crate::foundation::iso_time::now_iso;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
+};
 use crate::lock::single_owner_claim::take_claim_over;
 use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,

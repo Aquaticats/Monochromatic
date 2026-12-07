@@ -12,8 +12,10 @@
 //! the ignored-state copy ended before it finished (${reason}).` ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree_copying::worktree_copy_unfilled_record_words::Ended;
-use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::{
+    Ended,
+    UnfilledCopy,
+};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 

@@ -20,8 +20,10 @@
 //! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
-use crate::landing::service_work::Verdict;
-use crate::landing::service_work::work_directory;
+use crate::landing::service_work::{
+    Verdict,
+    work_directory,
+};
 use crate::landing::work_item::{
     PENDING,
     WorkKind,
@@ -30,8 +32,10 @@ use crate::landing::work_item::{
 };
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath::open_root;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::subvolume::fs_btrfs_ioctl::{
+    subvolume_create_at,
+    subvolume_id,
+};
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;

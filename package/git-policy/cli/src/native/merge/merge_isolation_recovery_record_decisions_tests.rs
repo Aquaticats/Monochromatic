@@ -46,8 +46,10 @@ use crate::transaction::transaction_owner::{
 };
 use std::path::PathBuf;
 
-use crate::merge::merge_isolation_recovery_records::merge_intents_to_recover;
-use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::{
+    merge_intents_to_recover,
+    recover_interrupted_merges,
+};
 /// A merge killed before it touched anything is discarded,
 /// and the checkout is as it was.
 #[test]

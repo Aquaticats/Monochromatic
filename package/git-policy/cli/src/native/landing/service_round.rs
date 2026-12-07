@@ -35,10 +35,14 @@ use crate::foundation::parallel_budget::{
     TheHostOfABatch,
     worker_budget,
 };
-use crate::foundation::parallel_runner::Event;
-use crate::foundation::parallel_runner::OrderedEvents;
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime::OrderedRunError;
+use crate::foundation::parallel_runner::{
+    Event,
+    OrderedEvents,
+};
+use crate::foundation::parallel_runner_on_the_runtime::{
+    LinesToTheConsumer,
+    OrderedRunError,
+};
 use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
@@ -55,8 +59,10 @@ use crate::landing::service_work_drains_awaiting::{
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::PUSH_KINDS;
 #[cfg(test)]
-use crate::landing::the_memory_one_round_keeps::MEASURED_REPOSITORY_PEAK;
-use crate::landing::the_memory_one_round_keeps::REPOSITORY_MEMORY;
+use crate::landing::the_memory_one_round_keeps::{
+    MEASURED_REPOSITORY_PEAK,
+    REPOSITORY_MEMORY,
+};
 use crate::push::push_retry::{
     RetryChange,
     Retrying,

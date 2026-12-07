@@ -19,8 +19,10 @@ use crate::repo_read::repo_read_config_text::{
     ConfigEntry,
     last_entry,
 };
-use crate::worktree::worktree_clean_content::ContentJudge;
-use crate::worktree::worktree_clean_content::unmodelled;
+use crate::worktree::worktree_clean_content::{
+    ContentJudge,
+    unmodelled,
+};
 use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,

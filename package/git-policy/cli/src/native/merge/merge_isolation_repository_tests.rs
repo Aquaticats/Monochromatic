@@ -7,8 +7,10 @@
 
 use super::*;
 use crate::invocation::child_environment::environment_with_overlay;
-use crate::invocation::forwarded_command::ResolvedCommand;
-use crate::invocation::forwarded_command::Route;
+use crate::invocation::forwarded_command::{
+    ResolvedCommand,
+    Route,
+};
 use crate::lock::stale_ref_lock_killed_git::Helper;
 /// The entry an isolated merge comes through,
 /// which lives in the file that loops over rounds.

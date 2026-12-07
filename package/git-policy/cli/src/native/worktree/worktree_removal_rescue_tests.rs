@@ -8,8 +8,10 @@
 
 use super::*;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::WorkItem;
-use crate::landing::work_item::enqueue;
+use crate::landing::work_item::{
+    WorkItem,
+    enqueue,
+};
 use crate::push::push_failure_notice::{
     ORPHAN_NOTICE_DIRECTORY,
     orphaned_push_failures,

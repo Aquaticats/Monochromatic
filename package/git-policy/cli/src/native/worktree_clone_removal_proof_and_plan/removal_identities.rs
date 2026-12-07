@@ -28,8 +28,10 @@ use crate::worktree_clone_binding_record::binding_inventory::{
     InventoryKind,
     InventoryRecord,
 };
-use crate::worktree_clone_binding_record::record_publication::read_binding;
-use crate::worktree_clone_binding_record::record_publication::read_inventory;
+use crate::worktree_clone_binding_record::record_publication::{
+    read_binding,
+    read_inventory,
+};
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;

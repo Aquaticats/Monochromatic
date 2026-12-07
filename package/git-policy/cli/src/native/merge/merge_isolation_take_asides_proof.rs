@@ -31,15 +31,21 @@ use crate::lock::index_lock_holders::{
 ///  which a platform without leases acts through.
 #[cfg(not(target_os = "linux"))]
 use crate::lock::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
-use crate::merge::merge_isolation_changes::FileIdentity;
-use crate::merge::merge_isolation_changes::file_identity;
-use crate::merge::merge_isolation_changes::the_objects_a_link_hashes_to_awaiting;
-use crate::merge::merge_isolation_changes::worktree_path;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::merge::merge_isolation_changes::{
+    FileIdentity,
+    file_identity,
+    the_objects_a_link_hashes_to_awaiting,
+    worktree_path,
+};
+use crate::transaction::transaction_git_awaiting::{
+    run_git_awaiting,
+    run_git_checked_awaiting,
+};
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+};
 /// `Path` is a borrowed filesystem path of raw OS bytes,
 /// and `PathBuf` is the owned one a job of the pool can carry.
 use std::path::{

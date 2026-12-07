@@ -28,8 +28,10 @@ use crate::push::child_class::{
 /// The bound of a step,
 /// which the controls of the steps' bounds still ask.
 #[cfg(test)]
-use crate::push::child_watch::StepBound;
-use crate::push::child_watch::WatchTerms;
+use crate::push::child_watch::{
+    StepBound,
+    WatchTerms,
+};
 use crate::push::child_watch_clock_marks_and_stopping::grace_for;
 use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
 use crate::push::push_deadline_and_patience_settings::connected_window;

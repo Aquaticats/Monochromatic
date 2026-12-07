@@ -28,8 +28,10 @@ use crate::process::process_tree::{
     still_running,
 };
 use crate::process::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
-use crate::push::push_progress::Clock;
-use crate::push::push_progress::Patience;
+use crate::push::push_progress::{
+    Clock,
+    Patience,
+};
 use crate::push::wait_progress::{
     Cadence,
     Ticker,

@@ -46,8 +46,10 @@ use crate::merge::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies
 use crate::merge::merge_isolation_recovery::settle_failed_merge_awaiting;
 use crate::merge::merge_isolation_recovery_notice::recovery_notice;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
+use crate::merge::merge_isolation_recovery_record::{
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
 use crate::merge::merge_isolation_take_aside_names::merge_key_of_a_record;
 use crate::transaction::recovery_error::{
     RecoveryError,

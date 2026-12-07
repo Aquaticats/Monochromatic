@@ -24,9 +24,11 @@ use crate::testing::test_support::{
     remove,
 };
 use crate::worktree::worktree_clean::CleanRefusalKind;
-use crate::worktree_copying::the_slots_cleanliness::TheLiveCleanliness;
-use crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck;
-use crate::worktree_copying::the_slots_cleanliness::TheSlotsCleanliness;
+use crate::worktree_copying::the_slots_cleanliness::{
+    TheLiveCleanliness,
+    TheSlotToCheck,
+    TheSlotsCleanliness,
+};
 use std::path::Path;
 use std::path::PathBuf;
 

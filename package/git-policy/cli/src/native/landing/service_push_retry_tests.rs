@@ -28,8 +28,10 @@ use crate::landing::service_claim_watch::{
 };
 use crate::landing::service_retry::RETRY_SLACK;
 use crate::landing::service_work_run_round::run_planned_round;
-use crate::landing::work_item::WorkKind;
-use crate::landing::work_item::enqueue;
+use crate::landing::work_item::{
+    WorkKind,
+    enqueue,
+};
 use crate::push::push_failure_notice::{
     notice_directory,
     push_failures,

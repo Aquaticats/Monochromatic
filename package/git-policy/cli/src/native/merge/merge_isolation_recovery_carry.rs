@@ -30,15 +30,19 @@ use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 use crate::merge::merge_isolation_changes::Change;
 use crate::merge::merge_isolation_journal::MergeIntent;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge::merge_isolation_recovery_record::MergeRefusal;
-use crate::merge::merge_isolation_recovery_record::partly_installed;
+use crate::merge::merge_isolation_recovery_record::{
+    MergeRefusal,
+    partly_installed,
+};
 use crate::merge::merge_isolation_recovery_steps::merge_changes_awaiting;
 use crate::transaction::recovery_error::RecoveryError;
 use std::io::Write;
 use std::path::Path;
 
-use crate::merge::merge_isolation_recovery_cleanup::SideRef;
-use crate::merge::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record;
+use crate::merge::merge_isolation_recovery_cleanup::{
+    SideRef,
+    drop_the_records_refs_then_the_record,
+};
 /// What:
 ///  Merge the person's own work in the merge's paths with the merge,
 /// and say whether it is back.

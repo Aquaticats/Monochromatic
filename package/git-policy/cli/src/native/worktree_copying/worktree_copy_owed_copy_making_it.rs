@@ -40,8 +40,10 @@ use crate::worktree_copying::worktree_copy_owed_copy_records::{
     OwedAdd,
     selection_of,
 };
-use crate::worktree_copying::worktree_copy_owed_copy_settling::settle_unfilled;
-use crate::worktree_copying::worktree_copy_owed_copy_settling::the_answer_the_copy_left;
+use crate::worktree_copying::worktree_copy_owed_copy_settling::{
+    settle_unfilled,
+    the_answer_the_copy_left,
+};
 use crate::worktree_copying::worktree_copy_owed_copy_source::{
     source_could_be_a_worktree,
     source_is_no_worktree_reason,

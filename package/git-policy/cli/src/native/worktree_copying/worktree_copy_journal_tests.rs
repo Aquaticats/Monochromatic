@@ -4,8 +4,10 @@
 //! private storage and removal on disk.
 
 use super::*;
-use crate::foundation::path_bytes_in_records::hex_of_bytes;
-use crate::foundation::path_bytes_in_records::hex_of_path;
+use crate::foundation::path_bytes_in_records::{
+    hex_of_bytes,
+    hex_of_path,
+};
 use crate::foundation::private_storage::{
     take_directory_syncs,
     take_file_syncs,

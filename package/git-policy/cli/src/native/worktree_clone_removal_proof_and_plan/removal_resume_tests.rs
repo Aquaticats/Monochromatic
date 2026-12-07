@@ -69,8 +69,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::an_object;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
@@ -83,14 +81,24 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     RemovalFixture,
     ScriptedPool,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+    an_object,
+    the_stats,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
-use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal;
-use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal_with_force;
-use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStart;
-use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStartingRemoval;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThePlanCouldNotDo;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThisRunDidToTheClone;
+use crate::worktree_clone_removal_proof_and_plan::removal_resume::{
+    start_the_removal,
+    start_the_removal_with_force,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
+    TheStart,
+    TheStartingRemoval,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,

@@ -20,8 +20,10 @@
 //! const naming = registrationNaming(commonDir, destination); // { named } | none | unknown
 //! ```
 
-use crate::foundation::plain_file::SMALL_FILE_LIMIT;
-use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree::worktree_add_binding::resolve_lexically;
 use std::path::{

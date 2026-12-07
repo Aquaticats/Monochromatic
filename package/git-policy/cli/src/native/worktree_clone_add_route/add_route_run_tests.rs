@@ -35,8 +35,10 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     plant,
 };
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::worktree::worktree_command_facts::{
+    AddPlan,
+    CopyFacts,
+};
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_ladder_test_support::main_identity;
 use crate::worktree::worktree_snapshot_source::{

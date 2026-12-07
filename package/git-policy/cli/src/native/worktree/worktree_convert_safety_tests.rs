@@ -24,8 +24,10 @@ use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree::worktree_convert_journal::Phase as JournalPhase;
-use crate::worktree::worktree_convert_journal::is_recorded_object;
+use crate::worktree::worktree_convert_journal::{
+    Phase as JournalPhase,
+    is_recorded_object,
+};
 use crate::worktree::worktree_convert_remove::remove_recorded_old_tree_seamed;
 use crate::worktree::worktree_convert_remove::{
     Removal,

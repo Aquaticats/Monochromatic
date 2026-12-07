@@ -16,8 +16,10 @@
 //! ```
 
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_error::raw_failure_of;
+use crate::worktree_copying::worktree_copy_error::{
+    WorktreeCopyError,
+    raw_failure_of,
+};
 use crate::worktree_copying::worktree_copy_other_file_systems::{
     FileSystemReads,
     ThisMachinesFileSystems,

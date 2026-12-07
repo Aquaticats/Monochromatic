@@ -5,9 +5,9 @@
 # How: a line is `uses <folder> -> <folder>`, paths relative to package/git-policy/cli.
 #      A line matches only while the use is still made and its two folders are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-glob src/native/landing/service_work.rs crate::service_work_handlers_replanning_and_acceptance
-glob src/native/service/service_server_land_group.rs crate::service_server_land_group_owed_pushes
-glob src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copy_interrupted_add_settlement
+glob src/native/landing/service_work.rs crate::landing::service_work_handlers_replanning_and_acceptance
+glob src/native/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
+glob src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
 group-file src/native/health checkout_layout.rs
 group-file src/native/health doctor.rs
 group-file src/native/health doctor_config.rs
@@ -73,54 +73,6 @@ group-file src/native/invocation wrapper_invocation.rs
 link src/native/checkout_boot_units/uses/testing not-a-source-folder
 link src/native/checkout_underlay_entry/uses/testing not-a-source-folder
 link src/native/worktree_clone_removal_cancel/uses/testing not-a-source-folder
-missing-link src/native -> src/native/candidate
-missing-link src/native -> src/native/checkout_boot_units
-missing-link src/native -> src/native/checkout_underlay_entry
-missing-link src/native -> src/native/command
-missing-link src/native -> src/native/commit
-missing-link src/native -> src/native/config
-missing-link src/native -> src/native/conflict
-missing-link src/native -> src/native/dependent_version
-missing-link src/native -> src/native/foundation
-missing-link src/native -> src/native/index
-missing-link src/native -> src/native/kept_references
-missing-link src/native -> src/native/landing
-missing-link src/native -> src/native/lfs
-missing-link src/native -> src/native/lock
-missing-link src/native -> src/native/markdown
-missing-link src/native -> src/native/merge
-missing-link src/native -> src/native/policy
-missing-link src/native -> src/native/process
-missing-link src/native -> src/native/push
-missing-link src/native -> src/native/repair
-missing-link src/native -> src/native/repo_read
-missing-link src/native -> src/native/repository_link_check
-missing-link src/native -> src/native/service
-missing-link src/native -> src/native/shadow
-missing-link src/native -> src/native/standards_review
-missing-link src/native -> src/native/subvolume
-missing-link src/native -> src/native/transaction
-missing-link src/native -> src/native/worktree
-missing-link src/native -> src/native/worktree_clone_add_route
-missing-link src/native -> src/native/worktree_clone_binding_record
-missing-link src/native -> src/native/worktree_clone_forced_removal
-missing-link src/native -> src/native/worktree_clone_link_repair
-missing-link src/native -> src/native/worktree_clone_managed_lock
-missing-link src/native -> src/native/worktree_clone_mount
-missing-link src/native -> src/native/worktree_clone_mount_protocol
-missing-link src/native -> src/native/worktree_clone_move_refusal
-missing-link src/native -> src/native/worktree_clone_origin_cleanup
-missing-link src/native -> src/native/worktree_clone_prune_pointer
-missing-link src/native -> src/native/worktree_clone_record_settling
-missing-link src/native -> src/native/worktree_clone_removal_cancel
-missing-link src/native -> src/native/worktree_clone_removal_finish_pass
-missing-link src/native -> src/native/worktree_clone_removal_proof_and_plan
-missing-link src/native -> src/native/worktree_clone_slot_state
-missing-link src/native -> src/native/worktree_clone_snapshot_batch
-missing-link src/native -> src/native/worktree_clone_unmount
-missing-link src/native -> src/native/worktree_clone_watch_rebinding
-missing-link src/native -> src/native/worktree_copying
-missing-link src/native -> src/native/worktree_removal_deferred_origin_check
 missing-link src/native/account_companion -> src/native/foundation
 missing-link src/native/account_companion -> src/native/process
 missing-link src/native/account_companion -> src/native/start_probe
@@ -456,8 +408,6 @@ missing-link src/native/worktree_copying -> src/native/worktree_clone_removal_pr
 missing-link src/native/worktree_copying -> src/native/worktree_clone_slot_state
 missing-link src/native/worktree_copying -> src/native/zfs_compatibility_gate
 missing-link src/native/worktree_copying -> src/native/zfs_mounted_dataset
-names-group src/native src/native/health
-names-group src/native src/native/invocation
 names-group src/native/candidate src/native/invocation
 names-group src/native/command src/native/invocation
 names-group src/native/commit src/native/health
@@ -510,53 +460,6 @@ summary-missing src/native/invocation src/native/process
 summary-missing src/native/invocation src/native/push
 summary-missing src/native/invocation src/native/service
 unused-link src/native/worktree_clone_removal_cancel/uses/lock
-uses src/native -> src/native/candidate
-uses src/native -> src/native/command
-uses src/native -> src/native/commit
-uses src/native -> src/native/config
-uses src/native -> src/native/conflict
-uses src/native -> src/native/dependent_version
-uses src/native -> src/native/foundation
-uses src/native -> src/native/health
-uses src/native -> src/native/index
-uses src/native -> src/native/invocation
-uses src/native -> src/native/kept_references
-uses src/native -> src/native/landing
-uses src/native -> src/native/lfs
-uses src/native -> src/native/lock
-uses src/native -> src/native/markdown
-uses src/native -> src/native/merge
-uses src/native -> src/native/policy
-uses src/native -> src/native/process
-uses src/native -> src/native/push
-uses src/native -> src/native/repair
-uses src/native -> src/native/repo_read
-uses src/native -> src/native/repository_link_check
-uses src/native -> src/native/service
-uses src/native -> src/native/shadow
-uses src/native -> src/native/standards_review
-uses src/native -> src/native/subvolume
-uses src/native -> src/native/transaction
-uses src/native -> src/native/worktree
-uses src/native -> src/native/worktree_clone_add_route
-uses src/native -> src/native/worktree_clone_binding_record
-uses src/native -> src/native/worktree_clone_forced_removal
-uses src/native -> src/native/worktree_clone_link_repair
-uses src/native -> src/native/worktree_clone_managed_lock
-uses src/native -> src/native/worktree_clone_mount
-uses src/native -> src/native/worktree_clone_mount_protocol
-uses src/native -> src/native/worktree_clone_move_refusal
-uses src/native -> src/native/worktree_clone_origin_cleanup
-uses src/native -> src/native/worktree_clone_prune_pointer
-uses src/native -> src/native/worktree_clone_record_settling
-uses src/native -> src/native/worktree_clone_removal_cancel
-uses src/native -> src/native/worktree_clone_removal_finish_pass
-uses src/native -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native -> src/native/worktree_clone_slot_state
-uses src/native -> src/native/worktree_clone_unmount
-uses src/native -> src/native/worktree_clone_watch_rebinding
-uses src/native -> src/native/worktree_copying
-uses src/native -> src/native/worktree_removal_deferred_origin_check
 uses src/native/account_companion -> src/native/foundation
 uses src/native/account_companion -> src/native/process
 uses src/native/account_companion -> src/native/start_probe
@@ -692,13 +595,11 @@ uses src/native/invocation/typed_network_command_relay -> src/native/lock
 uses src/native/invocation/typed_network_command_relay -> src/native/process
 uses src/native/invocation/typed_network_command_relay -> src/native/push
 uses src/native/invocation/typed_network_command_relay -> src/native/service
-uses src/native/kept_references -> src/native
 uses src/native/kept_references -> src/native/foundation
 uses src/native/kept_references -> src/native/invocation
 uses src/native/kept_references -> src/native/landing
 uses src/native/kept_references -> src/native/push
 uses src/native/kept_references -> src/native/transaction
-uses src/native/landing -> src/native
 uses src/native/landing -> src/native/candidate
 uses src/native/landing -> src/native/command
 uses src/native/landing -> src/native/commit
@@ -800,7 +701,6 @@ uses src/native/process -> src/native/invocation
 uses src/native/process -> src/native/lock
 uses src/native/process -> src/native/push
 uses src/native/process -> src/native/service
-uses src/native/push -> src/native
 uses src/native/push -> src/native/candidate
 uses src/native/push -> src/native/command
 uses src/native/push -> src/native/config
@@ -818,7 +718,6 @@ uses src/native/push -> src/native/service
 uses src/native/push -> src/native/transaction
 uses src/native/push -> src/native/worktree
 uses src/native/push -> src/native/worktree_copying
-uses src/native/repair -> src/native
 uses src/native/repair -> src/native/foundation
 uses src/native/repair -> src/native/invocation
 uses src/native/repair -> src/native/landing
@@ -846,7 +745,6 @@ uses src/native/repository_link_check -> src/native/foundation
 uses src/native/repository_link_check -> src/native/invocation
 uses src/native/repository_link_check -> src/native/landing
 uses src/native/repository_link_check -> src/native/subvolume
-uses src/native/service -> src/native
 uses src/native/service -> src/native/commit
 uses src/native/service -> src/native/foundation
 uses src/native/service -> src/native/health
@@ -897,7 +795,6 @@ uses src/native/transaction -> src/native/push
 uses src/native/transaction -> src/native/repo_read
 uses src/native/transaction -> src/native/service
 uses src/native/transaction -> src/native/worktree
-uses src/native/worktree -> src/native
 uses src/native/worktree -> src/native/config
 uses src/native/worktree -> src/native/conflict
 uses src/native/worktree -> src/native/foundation
@@ -944,12 +841,6 @@ uses src/native/worktree_clone_binding_record -> src/native/landing
 uses src/native/worktree_clone_binding_record -> src/native/subvolume
 uses src/native/worktree_clone_binding_record -> src/native/worktree_clone_mount
 uses src/native/worktree_clone_binding_record -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_forced_removal -> src/native/clone_holder_scan
-uses src/native/worktree_clone_forced_removal -> src/native/foundation
-uses src/native/worktree_clone_forced_removal -> src/native/process
-uses src/native/worktree_clone_forced_removal -> src/native/subvolume
-uses src/native/worktree_clone_forced_removal -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_forced_removal -> src/native/worktree_clone_unmount
 uses src/native/worktree_clone_link_repair -> src/native/worktree
 uses src/native/worktree_clone_link_repair -> src/native/worktree_clone_binding_record
 uses src/native/worktree_clone_link_repair -> src/native/worktree_clone_prune_pointer
@@ -1014,14 +905,6 @@ uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_remov
 uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_slot_state
 uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_unmount
 uses src/native/worktree_clone_removal_cancel -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_removal_finish_pass -> src/native/foundation
-uses src/native/worktree_clone_removal_finish_pass -> src/native/lock
-uses src/native/worktree_clone_removal_finish_pass -> src/native/subvolume
-uses src/native/worktree_clone_removal_finish_pass -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_removal_finish_pass -> src/native/worktree_clone_managed_lock
-uses src/native/worktree_clone_removal_finish_pass -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_clone_removal_finish_pass -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_removal_finish_pass -> src/native/worktree_clone_removal_proof_and_plan
 uses src/native/worktree_clone_removal_proof_and_plan -> src/native/clone_holder_scan
 uses src/native/worktree_clone_removal_proof_and_plan -> src/native/foundation
 uses src/native/worktree_clone_removal_proof_and_plan -> src/native/lock

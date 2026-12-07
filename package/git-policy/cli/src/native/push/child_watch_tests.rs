@@ -15,8 +15,10 @@ use crate::push::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
 };
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::push::child_watch_step_bounds_and_errors::output_of;
+use crate::push::child_watch_step_bounds_and_errors::{
+    StepBound,
+    output_of,
+};
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use crate::testing::test_support::{
