@@ -480,7 +480,8 @@ the update tells the owner what the update broke:
   a package with neither build task still runs its check alone.
   A Rust check is untouched:
   it compiles its own crate.
-  **Unapproved and non-final:** one command cannot say which of its two steps failed,
+  **Unapproved and non-final:**
+  one command cannot say which of its two steps failed,
   so a check that ran the combined task and exited nonzero has the status `failed`,
   never `build-failed`,
   and the journal names that one command and its first error,
