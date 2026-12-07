@@ -37,6 +37,37 @@ which is the property this document was written to protect.
 moved to the same leaf-CAA shape at `fastly.aquati.cat`.
  Tracked as
 [issue 674](https://github.com/Aquaticat/Monochromatic/issues/674).
+Origin move:
+ 2026-12-04.
+ Step 17 of the site update's runbook replaced the origin this document describes:
+both AWS names now serve their own copy of each build from a private S3 bucket,
+read through Origin Access Control,
+and a clean-URL rewrite function took the place of the viewer-request function `AquatiCat-OriginHost`.
+ The record is the entry of 2026-12-04T08:15:11-05:00 in
+[`TODO.site-update-decisions-and-open-questions.md`](../../package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md).
+ Issue 7 and the mirror status of 2026-09-07 describe the origin before that move.
+ The DNS,
+ CAA and certificate records of this document do not depend on the origin.
+Re-measured:
+ 2026-12-07T16:51:07-05:00,
+ with `dig` against the authoritative server `1-you.njalla.no`,
+ `openssl s_client` and `curl`.
+ The apex answers only `0 issue "letsencrypt.org"`.
+`amazon.aquati.cat` answers the four Amazon `issue` records beside A and AAAA records and no CNAME;
+`mirror.amazon.aquati.cat` answers a CNAME to the distribution domain;
+`aws.aquati.cat` answers nothing.
+ Both AWS names serve a certificate with subject `CN=amazon.aquati.cat`,
+ issuer `Amazon ECDSA 256 M04`,
+ `notBefore` 2026-10-09 and `notAfter` 2027-04-24,
+ which `curl` accepted on each name,
+ and both answer HTTP 200 with `server: AmazonS3`.
+ The ACM validation CNAMEs were not queried.
+`fastly.aquati.cat` answers `0 issue "certainly.com"` beside one A and one AAAA record and no CNAME,
+and serves a certificate issued by `Certainly Intermediate R1` with `notBefore` 2026-11-25.
+ With no `certainly.com` record at the apex,
+ that issuance shows the leaf CAA authorizes Certainly on its own.
+ The wire cannot tell Njalla's `ANAME` from a plain address record,
+ so it does not show which of the two the leaf holds.
 Subject:
  Setting up `aws.aquati.cat` as a public CloudFront mirror of
 self-hosted `aquati.cat` while keeping the apex CAA limited to
@@ -1387,6 +1418,17 @@ Its historical rejection does not make future execution safe.
 
 Status:
 mirror restoration verified on 2026-09-07.
+**Superseded,
+ 2026-12-04**:
+ the origin moved to a private S3 bucket,
+ as the "Origin move" paragraph of this document's opening records,
+ so the sentences of this status about the deployed function and the original policies
+describe the distribution before that move.
+ The CAA and CNAME records and the served certificate's names and dates in this section
+match the re-measurement of 2026-12-07T16:51:07-05:00.
+ `amazon.aquati.cat` answered A and AAAA records and no CNAME,
+ which fits the ANAME but cannot tell it from a plain address record;
+ the validation CNAMEs were not queried.
 The deployed function overrides origin HTTP Host and TLS SNI to `aquati.cat`.
 Both original policies remain associated,
 and all other distribution fields match the original snapshot.

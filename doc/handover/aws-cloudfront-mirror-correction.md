@@ -186,6 +186,15 @@ with its package README link in `0c7be2c4f`.
 
 No AWS cleanup or live deployment work remains.
 The only retained task-created AWS resource is the live-associated function.
+**Superseded,
+ 2026-12-04**:
+ step 17 of the site update's runbook attached the clean-URL rewrite function in place of `AquatiCat-OriginHost`
+and moved the origin to a private S3 bucket,
+as the entry of 2026-12-04T08:15:11-05:00 in
+[`TODO.site-update-decisions-and-open-questions.md`](../../package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md)
+records.
+Whether `AquatiCat-OriginHost` still exists unassociated was not read:
+`aws sts get-caller-identity` answered `Your session has expired` at 2026-12-07T17:02:35-05:00.
 
 ## Wait correction and verification limits
 
