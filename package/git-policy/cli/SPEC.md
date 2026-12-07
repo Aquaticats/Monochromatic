@@ -15577,10 +15577,9 @@ now inside these bounds:
   however busy its landing is,
   and a service that stopped greets nothing,
   which ends the command at that bound.
-  The beat is written before the note it carries,
-  each interval of a client's wait asks for its note as it opens,
-  and the words that note's read answers with are written the moment it answers,
-  with the beats going on meanwhile
+  Each interval of a client's wait asks for its note as it opens and ends with its beat,
+  the words that note's read answers with are written the moment it answers,
+  and the beat is written at its own instant whatever that read is doing
   (`service_reply.rs`,
   `write_the_interval`),
   because that note is a read of the journal through the blocking pool,
@@ -15588,7 +15587,7 @@ now inside these bounds:
   a beat written after its note waited 27 to 32 s in the record of 2026-11-10
   (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`),
   and the client gave up on a commit that had landed.
-  An ask made at its beat's own instant,
+  An ask made at the interval's end,
   or words held for the beat behind their read,
   spends a whole beat of the person's wait on nothing,
   and a notice of a write that never ends came past its client's ceiling that way

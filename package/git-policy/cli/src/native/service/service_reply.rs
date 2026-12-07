@@ -235,29 +235,22 @@ impl NoteSource for NothingToSay {
 
 /// What:
 ///  `write_until_answered`,
-/// where each interval of a client's wait begins with a beat that `note` is asked after,
-/// and what that note returns is
-///  written as soon as its read answers,
+/// where each interval of a client's wait opens by asking `note`,
+/// ends with that interval's beat,
+///  and has what the note's read answers written as soon as it answers,
 /// with the beats going on meanwhile.
 /// Why:
 ///   A client queued behind a write that never ends is told what the service is stuck in (`service_busy.rs`);
-/// the beat is the
-///  one moment this task has nothing queued to write,
-/// so the notice rides on it and is asked for at most once a beat.
-///  The beat is written first because it is the proof of life the client's wait rests on,
-/// and the note reads the journal,
+/// the note is a read of the journal,
 ///  which can wait on storage,
 /// and that read is a job of the blocking pool a round of the after-commit work holds while it removes a
-///  trash:
-/// a note asked first would hold back the beat,
-/// the answer behind it,
-///  and every later beat,
-/// which is what left a waiting client 27 to 32 s without a word
-///  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
-///   The ask comes at the interval's start and never after its beat (`write_the_interval`),
-/// because the answer has to be one turn of the pool behind it:
+///  trash,
+/// so it is asked once an interval and held until it answers,
+///  and a read that outlives many intervals is made once and never queued behind itself.
+///   The ask opens its interval (`write_the_interval`)
+/// because the answer is one turn of the pool away:
 /// a client's ceiling is a whole number of beats away from its request,
-/// so an ask made at the beat's own instant leaves the read one interval and no more,
+/// so an ask made at the interval's end leaves the read one interval and no more,
 ///  and a pool turn of one interval then carries the words past that ceiling
 /// (measured for `landing::service_land::hung_write_tests`,
 ///  2026-12-06:
@@ -267,8 +260,10 @@ impl NoteSource for NothingToSay {
 ///   The words are written when the read answers,
 ///  and never held for the beat behind it:
 /// that cost a person a whole beat more.
-///  The read is asked once an interval and held until it answers,
-/// so a read that outlives many intervals is made once and never queued behind itself.
+///   The beat still proves life at its own instant,
+/// because its instant is one arm of the wait the read is held in and never an `await` after the read:
+/// a beat that waited for the note was 27 to 32 s without a word in the record of 2026-11-10
+///  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,16 +310,14 @@ enum WhatTheWaitMet {
 
 /// What:
 ///  Writes one interval of a client's wait:
-/// its beat,
-/// then the words of the note whose read that beat asked for as soon as the read answers,
-///  with the landing's queued messages written meanwhile;
+/// the ask for the note whose words it carries,
+/// the words themselves as soon as its read answers,
+///  and its beat at its end,
+/// with the landing's queued messages written meanwhile;
 /// false when the client is gone
 ///  or the reply was dropped.
 /// Why:
-///   The beat is the proof of life the client's wait rests on,
-/// so it is written before anything that may wait for the pool,
-/// and the first of them tells a client whose request was just read that the service has it.
-///   The ask comes right after that beat and not after the interval,
+///   The ask opens the interval and its beat closes it,
 /// because the answer is one turn of the blocking pool away:
 ///  a run whose process is held to one place,
 /// as a capped threaded run holds it,
@@ -334,12 +327,18 @@ enum WhatTheWaitMet {
 ///  (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
 ///   A queued message is preferred to the note whenever both are ready,
 /// so an answer is never written behind a notice that stands after it in the queue;
-/// and every interval whose read is still out writes its beat,
-/// so a read that outlives many intervals never takes the proof of life away.
+/// and the beat is written at its own instant whatever the read is doing,
+/// so a read that outlives many intervals never takes the proof of life away;
+/// a beat asked for first would hold back the answer behind it,
+/// which is what left a waiting client 27 to 32 s without a word
+///  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
+///   A client whose read answers before its first beat hears those words first,
+/// which is proof of life enough:
+/// what the beat adds is that the service is alive when nothing else is said.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function writeTheInterval(stream, messages, every, note) { if (!write(HEARTBEAT)) return false; const reading = note.note(); let answered = false, endsAt = now() + every; for (;;) { const met = await first(['message', messages.recv()], ['note', reading], ['beatDue', sleepUntil(endsAt)]); if (met.kind === 'message') { if (!met.heard) return false; if (!write(met.heard)) return false; } else if (met.kind === 'note') { answered = true; if (met.words && !write(met.words)) return false; } else if (answered) return true; else { if (!write(HEARTBEAT)) return false; endsAt += every; } } }
+/// async function writeTheInterval(stream, messages, every, note) { const reading = note.note(); let answered = false, endsAt = now() + every; for (;;) { const met = await first(['message', messages.recv()], ['note', reading], ['beatDue', sleepUntil(endsAt)]); if (met.kind === 'message') { if (!met.heard) return false; if (!write(met.heard)) return false; } else if (met.kind === 'note') { answered = true; if (met.words && !write(met.words)) return false; } else { if (!write(HEARTBEAT)) return false; if (answered) return true; endsAt += every; } } }
 /// ```
 async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
     stream: &mut Stream,
@@ -347,10 +346,7 @@ async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
     every: Duration,
     note: &mut Notes,
 ) -> bool {
-    if !write_line(stream, &ServiceMessage::Heartbeat).await {
-        return false;
-    }
-    // What: the note's read, asked for once by the beat above and held while it answers.
+    // What: the note's read, asked for once as this interval opens and held while it answers.
     // Why:  it is asked once an interval, so a read that outlives many intervals is made once and never queued
     //       behind itself.
     //
@@ -417,15 +413,16 @@ async fn write_the_interval<Stream: AsyncWrite + Unpin, Notes: NoteSource>(
                     return false;
                 }
             }
-            // The interval ends: the next beat opens the next one, which asks for its own note.
+            // The interval ends with its beat, and the next interval asks for its own note.
             WhatTheWaitMet::BeatDue => {
-                if answered {
-                    return true;
-                }
-                // The read is still out: this beat is the proof of life that keeps the client's wait on.
+                // The beat is the proof of life, written at its instant whatever the read is doing.
                 if !write_line(stream, &ServiceMessage::Heartbeat).await {
                     return false;
                 }
+                if answered {
+                    return true;
+                }
+                // The read is still out: the next interval's beat keeps the client's wait on.
                 ends_at += every;
             }
         }

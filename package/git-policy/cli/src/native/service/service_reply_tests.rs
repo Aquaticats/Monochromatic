@@ -231,17 +231,20 @@ fn beats_and_answers_never_interleave_their_bytes_and_keep_their_order() {
 }
 
 /// What:
-///  The beat is written before its note is asked,
-///  and a note that takes a while still follows it.
+///  A note whose read takes a while is written as soon as it answers,
+///  and the beat still comes at its own instant.
 /// Why:
 ///  A note reads the journal,
 ///  which can wait on storage,
-/// and the beat is the proof of life the client's wait rests on,
-///  so the beat is written first and the note rides behind it.
+/// and the beat is the proof of life the client's wait rests on:
+///  the read is held in one wait beside the beat's instant (`write_the_interval`),
+/// so a read that takes a moment never holds the beat back,
+///  and the words it answers with are a message of their own,
+/// which is proof of life too and is written the moment they come.
 ///  The other tasks keep their turns throughout,
 /// which is what a note awaited on the runtime means.
 #[test]
-fn a_note_that_takes_a_while_is_written_after_the_beat() {
+fn a_note_that_takes_a_while_is_written_when_it_answers_and_the_beat_keeps_its_instant() {
     /// A note source that answers after a pause and says so.
     struct SlowNote;
 
@@ -266,15 +269,15 @@ fn a_note_that_takes_a_while_is_written_after_the_beat() {
         });
         assert_eq!(
             next(&mut client).await,
-            ServiceMessage::Heartbeat,
-            "the beat is written before its note is asked"
-        );
-        assert_eq!(
-            next(&mut client).await,
             ServiceMessage::Waiting {
                 text: String::from("slow")
             },
-            "the note follows the beat it rides on"
+            "the note's words are written as soon as its read answers"
+        );
+        assert_eq!(
+            next(&mut client).await,
+            ServiceMessage::Heartbeat,
+            "the beat follows at its own instant, held back by nothing the read did"
         );
         drop(reply);
         drop(client);
