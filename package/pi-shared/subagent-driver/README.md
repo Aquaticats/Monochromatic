@@ -2067,16 +2067,37 @@ the same install as the wrapper's relink,
 which it could only repeat,
 and its status stopped nothing and named nothing a reader could act on
 (issue 6418).
-It now prints one line saying where the worktree's `node_modules` comes from.
+It now prints one line saying where the worktree's `node_modules` comes from,
+and one line after it saying which of the queue's states that relink is in.
 A worktree this launch found already there took no add of its own,
-so this launch hands no relink over and installs nothing.
+so this launch hands no relink over and installs nothing,
+and the queue line says that as a worktree no record of the queue names.
 
 For as long as the service has not run that record,
 the worktree holds the copied links,
 which is the state the copy left.
-Nothing tells this launcher,
-the driver or the run when the relink has finished,
-so a run whose first commands need `node_modules` may read it while it is being rewritten;
+The line after the add reads the queue once:
+it asks git for the common Git directory in the new worktree,
+reads the four state folders under it
+(`<git-common-dir>/monochromatic-git-policy-cli/work/pending`,
+`claimed`,
+`done` and `failed`),
+and compares each `relink-…` record's own `repository` field with the worktree the add made,
+answering the state of the newest record that names it.
+The folder it read is in the line,
+so one look at the line answers whether the relinking has finished:
+`done` says the service finished the record,
+`pending` and `claimed` say it has not,
+and `failed` says the service gave it up
+(`package/git-policy/cli/README.md`,
+"What the hand-over costs you").
+A worktree no record names is said as that,
+and a queue the launcher cannot read is said as a state it could not read,
+never as `done`.
+That doesn't tell a run when the relink has finished either:
+the line is printed once,
+before the unit starts,
+so a run whose first commands need `node_modules` may still read it while it is being rewritten;
 the wrapper's own reading of that cost is in
 `package/git-policy/cli/README.md`,
 "What the hand-over costs you".
@@ -2086,9 +2107,14 @@ veto open,
 under the owner's instruction to take non-destructive choices
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 its section "The session's determinations of 2026-12-07T05:16:33-05:00").
-It is to print the relink's state once a finished relink gives a signal,
-which is part of what issue 6339 records as owed;
-until then this package waits for no signal it does not have.
+The read is the launcher's own and carries no wait of its own:
+the question to git is bounded the way every other git question of this launcher is (two minutes),
+and the pass over the queue is one listing of four folders and one read of each `relink-…` record there,
+which is bounded by how many records the queue holds rather than by a clock.
+Measured on this repository's queue on 2026-12-07,
+4,337 relink records took 167 to 199 ms on each of three warm passes and 3.3 s on the first cold one,
+so a start pays a moment rather than a wait
+(issue 6339).
 
 Three further cases are open,
 and no record decides them.
@@ -2098,12 +2124,13 @@ so the run starts without dependencies;
 the install this launcher ran until 2026-11-27 made them from the offline store
 whenever the store held every tarball.
 A worktree that was already there holds what the add that made it left,
-which nothing here hands a relink over for or checks;
-the install this launcher used to run applied to it as well.
+which nothing here hands a relink over for;
+the queue line reads the state of any record naming it and installs nothing for it.
+The install this launcher used to run applied to it as well.
 And the `git` this launcher makes the worktree with is the one its own `PATH` names,
 while the preflight above checks the `git` the session would run:
 a plain `git worktree add` copies no ignored files and relinks nothing,
-so the line this launcher prints would be wrong about such a worktree,
+so both lines this launcher prints would be wrong about such a worktree,
 and the run would start without the dependencies the checkout holds.
 A run that finds something its build needs missing names it in its report
 (`doc/rules-every-pi-brief-carries.md`).
