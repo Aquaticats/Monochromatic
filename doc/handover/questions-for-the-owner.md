@@ -3868,6 +3868,39 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
+
+Each read-only round drafted options and ranked them;
+the session took each first-ranked one.
+
+- The resume loop and its first helper become commands of `package/pi-shared/subagent-driver`,
+  like the eight beside them,
+  with the first helper's own rule written in the package
+  (six hours,
+  two error texts,
+  at most three resumes of a round);
+  the second helper,
+  a placeholder that starts no round,
+  stays absent until a rule for it is decided (issue 6893).
+  Not taken:
+  keeping the loop in scratch behind the stopgap unit.
+- A round's own scan says the live-label class is unverified where it could not read a provider's listing,
+  and the prefix walk keeps its documented best effort.
+  Not taken:
+  the merging session handing each round a listing;
+  dropping the round's scan;
+  widening the prefix walk to every remote ref.
+- Every shadow tool's refused start prints the exit status as `pnpm-shadow`'s does,
+  so a person meets the same lines whichever shadow refuses.
+  Not taken:
+  `search-shadow` alone;
+  no status line.
+- `mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`,
+  and the four shadow tools' READMEs state the glibc floor.
+  Not taken:
+  the floor sentence alone;
+  shipping a `musl` build.
+
 ### Three choices for the guard against requests that put a password dialog on the owner's desktop (taken 2026-12-07T10:58:06-05:00, veto open)
 
 A read-only round of 2026-12-07 read the session's task on this guard against `main` and drafted three questions;
