@@ -33,9 +33,9 @@
 //! const [inherited, overlay] = pushEnvironment(extra, programs);
 //! ```
 
-use crate::child_environment::service_child_overlay;
-use crate::lfs_program_search::PUSH_FROM_SERVICE;
-use crate::service_push_programs_held_in_memory::{
+use crate::invocation::child_environment::service_child_overlay;
+use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
+use crate::service::service_push_programs_held_in_memory::{
     CARRIED,
     FROM_THE_REQUEST,
     FROM_THE_SERVICE,

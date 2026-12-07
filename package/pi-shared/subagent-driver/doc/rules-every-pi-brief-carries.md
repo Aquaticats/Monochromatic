@@ -32,6 +32,8 @@ Each rule is the project's own requirement.
   fixture repositories,
   binaries,
   dependency folders).
+  The clearing keeps a file the report names by its path relative to the scratch folder,
+  and anything else outside `keep/` goes.
 - A run of a test,
   a check or a measurement that failed keeps its whole output in `keep/` under a name of its own,
   written once:

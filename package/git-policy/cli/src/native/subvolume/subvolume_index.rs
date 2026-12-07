@@ -43,17 +43,17 @@
 //! and `subvolume_index_bytes` reads an index file's header,
 //! entries and extensions.
 
-use crate::subvolume_index_bytes::{
+use crate::subvolume::subvolume_index_bytes::{
     DECLINED,
     DROPPED,
     is_listed,
 };
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
 
-pub(crate) use crate::subvolume_index_bytes::{
+pub(crate) use crate::subvolume::subvolume_index_bytes::{
     HEADER,
     Located,
     STAT,
@@ -62,7 +62,7 @@ pub(crate) use crate::subvolume_index_bytes::{
     walk_entries,
 };
 
-pub use crate::subvolume_index_rewrite_contract::{
+pub use crate::subvolume::subvolume_index_rewrite_contract::{
     AcceptEveryStat,
     IndexOutcome,
     RewriteContext,

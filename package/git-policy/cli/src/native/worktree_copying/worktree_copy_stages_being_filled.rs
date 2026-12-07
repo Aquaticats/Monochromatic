@@ -16,14 +16,14 @@
 //! const filled = await filledStagesBelow(commonDir, worktree, converting); // [{ container, owner }]
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     token_owner_is_dead,
 };
-use crate::worktree_copy_stage_claim::claim_names;
-use crate::worktree_copy_stage_claim_record::read_claim;
+use crate::worktree_copying::worktree_copy_stage_claim::claim_names;
+use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use std::path::{
     Path,
     PathBuf,

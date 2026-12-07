@@ -60,15 +60,15 @@
 
 /// The longest quiet gap of each tool,
 /// kept for the timing records.
-use crate::quiet_ledger;
+use crate::process::quiet_ledger;
 /// The thread's own number,
 /// and the clock that says when a thread has been quiet for a window.
-use crate::thread_quiet::{
+use crate::process::thread_quiet::{
     ThreadClock,
     current_thread_id,
 };
 /// When a long wait prints its notices.
-use crate::wait_progress::{
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
@@ -449,7 +449,10 @@ pub fn run_guarded<T: Send + 'static>(
         });
     if let Err(error) = spawned {
         return Err(GuardFailure::Start(
-            crate::scoped_start::refused_thread_sentence("run the markdown check", &error),
+            crate::foundation::scoped_start::refused_thread_sentence(
+                "run the markdown check",
+                &error,
+            ),
         ));
     }
     let (result, longest): (Result<T, GuardFailure>, Duration) = wait_for(

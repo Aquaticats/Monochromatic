@@ -33,7 +33,7 @@
 /// ```ts
 /// import { ADD_ESCAPE_HATCH, LITERAL_VARIABLE, caller_global_prefix, literal_pathspecs_enabled, parse_add_region } from './command_add.ts';
 /// ```
-use crate::command_add::{
+use crate::command::command_add::{
     ADD_ESCAPE_HATCH,
     AddRegion,
     LITERAL_VARIABLE,
@@ -42,8 +42,8 @@ use crate::command_add::{
     names_no_literal_character,
     parse_add_region,
 };
-use crate::command_options_types::OptionError;
-use crate::global_arguments::command_tokens;
+use crate::command::command_options_types::OptionError;
+use crate::invocation::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

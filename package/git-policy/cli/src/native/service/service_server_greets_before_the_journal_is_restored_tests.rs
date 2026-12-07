@@ -11,10 +11,10 @@
 //! ```
 
 use super::*;
-use crate::service_client_listen_and_ask_to_retire::read_message;
-use crate::service_journal_restored_at_start::read_at_a_start_point;
-use crate::service_land::LandContext;
-use crate::service_protocol::{
+use crate::landing::service_land::LandContext;
+use crate::service::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_journal_restored_at_start::read_at_a_start_point;
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -23,7 +23,7 @@ use crate::service_protocol::{
     ServiceMessage,
     encode_client,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     repository,
 };
@@ -74,8 +74,9 @@ fn world(label: &str) -> World {
         .join(format!("sbjr-{}-{label}", std::process::id()));
     let _stale = std::fs::remove_dir_all(&socket_directory);
     std::fs::create_dir_all(&socket_directory).expect("short directory");
-    let root: PathBuf =
-        crate::test_support::fixture(format!("service-greets-before-the-journal-{label}").as_str());
+    let root: PathBuf = crate::testing::test_support::fixture(
+        format!("service-greets-before-the-journal-{label}").as_str(),
+    );
     let repo: PathBuf = repository(root.as_path(), "repo");
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
@@ -91,10 +92,10 @@ impl World {
     /// The context the service lands in.
     fn context(&self) -> LandContext {
         return LandContext {
-            git: crate::test_support::git_context(),
+            git: crate::testing::test_support::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
-            lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+            lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
         };
     }
 
@@ -137,7 +138,7 @@ fn a_request(
         repository: world.repo.clone(),
         common_dir: world.repo.join(".git"),
         git_dir: world.repo.join(".git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(format!("{MESSAGE}.txt")),
@@ -191,9 +192,9 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     let world: World = world("restore-stalled");
     // What: the plan whose read this control holds, which the service reads from its own journal.
     // Why:  the hold names the read of that plan, so it is this control's hold and no other control's (issue 6497).
-    let plans: std::path::PathBuf = world.journal.join(crate::push_retry::PLAN_DIRECTORY);
+    let plans: std::path::PathBuf = world.journal.join(crate::push::push_retry::PLAN_DIRECTORY);
     // The journal's read answers only when this control lets it go.
-    let (reached, let_go) = crate::service_fault::hooks::hold_the_point(
+    let (reached, let_go) = crate::service::service_fault::hooks::hold_the_point(
         read_at_a_start_point(plans.as_path()).as_str(),
     );
     let listener: UnixListener = UnixListener::bind(world.socket()).expect("bind");
@@ -204,7 +205,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     });
     // The read it holds can only be reached after the acceptor started, so this says the service is up and its journal is not read.
     let reached_the_read: Option<bool> =
-        crate::test_support::finished_within_at(PATIENCE, move || {
+        crate::testing::test_support::finished_within_at(PATIENCE, move || {
             return reached.blocking_recv().is_ok();
         });
     assert_eq!(

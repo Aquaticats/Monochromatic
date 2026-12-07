@@ -16,7 +16,7 @@
 
 /// Real Git and its environment,
 /// as the place hands them to every command it runs.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths;
 /// the place owns the three it holds,
 /// because it outlives the call that built it.
@@ -81,7 +81,9 @@ impl RecoveryPlace {
     ) -> RecoveryPlace {
         let common_dir: PathBuf = match git.common_dir.as_ref() {
             Some(found) => found.clone(),
-            None => crate::common_directory_of_a_git_directory::common_directory_of(git_dir),
+            None => {
+                crate::foundation::common_directory_of_a_git_directory::common_directory_of(git_dir)
+            }
         };
         return RecoveryPlace {
             git: GitContext {

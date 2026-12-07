@@ -21,16 +21,16 @@ use super::{
     scope_candidates,
     staged_delta,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateChange,
     CandidateRecord,
 };

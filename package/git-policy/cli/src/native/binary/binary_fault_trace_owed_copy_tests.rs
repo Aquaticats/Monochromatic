@@ -103,18 +103,19 @@ fn owed_copy_setup(fixture: &Fixture) -> PathBuf {
     let destination: PathBuf =
         std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
     let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
-    let owed: git_policy_cli::worktree_add_binding::OwedCopy =
-        git_policy_cli::worktree_add_binding::OwedCopy {
+    let owed: git_policy_cli::worktree::worktree_add_binding::OwedCopy =
+        git_policy_cli::worktree::worktree_add_binding::OwedCopy {
             source,
-            selection: git_policy_cli::worktree_add_binding::OwedSelection::MainCheckout,
+            selection: git_policy_cli::worktree::worktree_add_binding::OwedSelection::MainCheckout,
         };
-    let claim = git_policy_cli::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
-        repo.join(".git").as_path(),
-        destination.as_path(),
-        &super::super::support::dead_copy_owner(),
-        Some(&owed),
-    )
-    .expect("the claim an interrupted add leaves");
+    let claim =
+        git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            repo.join(".git").as_path(),
+            destination.as_path(),
+            &super::super::support::dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("the claim an interrupted add leaves");
     // The add's process died here, so neither record is released nor dropped cleanly.
     std::mem::forget(claim);
     return destination;

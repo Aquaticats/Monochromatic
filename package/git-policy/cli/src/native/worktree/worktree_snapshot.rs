@@ -30,22 +30,22 @@
 //! await putInPlace({ stage, destination, mode });
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-};
-use crate::diagnostic_log::warn;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::warn;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     open_root,
 };
-use crate::fs_btrfs_ioctl::snapshot_create_at;
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_path_failure_message::subject_failure;
-pub use crate::worktree_snapshot_index_step::CopyState;
-use crate::worktree_snapshot_index_step::{
+use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+};
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+pub use crate::worktree::worktree_snapshot_index_step::CopyState;
+use crate::worktree::worktree_snapshot_index_step::{
     Proof,
     install_index,
     read_own_index,
@@ -53,27 +53,27 @@ use crate::worktree_snapshot_index_step::{
 /// The swap of the finished snapshot with the destination,
 /// and the settling of what it displaced,
 /// re-exported so every caller of this rung names them here.
-pub use crate::worktree_snapshot_place::{
+pub use crate::worktree::worktree_snapshot_place::{
     PlaceError,
     PlaceSeams,
     put_in_place,
     put_in_place_with,
     settle_displaced,
 };
-use crate::worktree_snapshot_placeholders::HandOver;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_placeholders::HandOver;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 /// The stubs a nested worktree leaves in a snapshot,
 /// and the worktree's own `.git` pointer,
 /// re-exported so every caller of this rung names them here.
-pub(crate) use crate::worktree_snapshot_stubs::{
+pub(crate) use crate::worktree::worktree_snapshot_stubs::{
     remove_stubs,
     replace_git_pointer,
 };
-use crate::worktree_trash::{
+use crate::worktree::worktree_trash::{
     Pruned,
     prune_snapshot,
 };
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::fs::File;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -145,8 +145,8 @@ pub fn record_made_of_the_stage(
     made: Option<ObjectId>,
 ) {
     let Some(object) = made else { return };
-    let recorded: Result<(), crate::worktree_copy_error::WorktreeCopyError> =
-        crate::worktree_copy_stage_made_object::record_made(
+    let recorded: Result<(), crate::worktree_copying::worktree_copy_error::WorktreeCopyError> =
+        crate::worktree_copying::worktree_copy_stage_made_object::record_made(
             source.common_dir.as_path(),
             stage,
             object,
@@ -192,12 +192,13 @@ pub fn take_snapshot(
     // the creation below and the record of the identity left a whole snapshot nothing could prove the wrapper made
     // (`worktree_copy_stage_reaping_proof_and_words.rs`). The binding record this rung wrote a moment ago was flushed, so
     // the journal's own subvolume carries the last committed transaction, and the snapshot made now is later than it.
-    let origin: Option<crate::worktree_copy_stage_snapshot_origin::SnapshotOrigin> =
-        crate::worktree_copy_stage_snapshot_origin::origin_of_the_source(
-            source.root.as_path(),
-            source.common_dir.as_path(),
-        );
-    if let Err(error) = crate::worktree_copy_stage_made_object::record_creating_at(
+    let origin: Option<
+        crate::worktree_copying::worktree_copy_stage_snapshot_origin::SnapshotOrigin,
+    > = crate::worktree_copying::worktree_copy_stage_snapshot_origin::origin_of_the_source(
+        source.root.as_path(),
+        source.common_dir.as_path(),
+    );
+    if let Err(error) = crate::worktree_copying::worktree_copy_stage_made_object::record_creating_at(
         source.common_dir.as_path(),
         stage,
         std::time::SystemTime::now(),
@@ -273,7 +274,7 @@ pub fn take_snapshot(
     //  command killed between the swap and its record leaves a trash the next pass can prove and empty, where a trash only a
     //  record describes left an orphan nothing would ever name.
     if let Some(manifest) = trash.as_ref()
-        && let Err(reason) = crate::worktree_trash_own_manifest::write(stage, manifest)
+        && let Err(reason) = crate::worktree::worktree_trash_own_manifest::write(stage, manifest)
     {
         warn(TAG, format!("monochromatic-git-policy-cli: the trash {} cannot say what it is ({reason}), so a kill before its record leaves it for the next pass to name and the person to remove", manifest.name).as_str());
     }

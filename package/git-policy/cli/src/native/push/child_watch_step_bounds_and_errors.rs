@@ -18,7 +18,7 @@
 //! const isNotKnown = (error: Error): boolean => error instanceof NotKnown;
 //! ```
 
-use crate::output_capture::Capture;
+use crate::process::output_capture::Capture;
 use std::process::Output;
 use std::time::Duration;
 
@@ -151,8 +151,8 @@ pub(crate) fn output_of(
             stderr: Vec::new(),
         };
     };
-    let shown: crate::output_capture::Captured =
-        files.snapshot(crate::output_capture::STEP_OUTPUT_LIMIT);
+    let shown: crate::process::output_capture::Captured =
+        files.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
     let mut stderr: Vec<u8> = shown.stderr;
     for note in &shown.notes {
         stderr.extend_from_slice(format!("\nmonochromatic-git-policy-cli: {note}\n").as_bytes());
@@ -296,7 +296,7 @@ pub fn ended_by_the_stop(waiting_for: &str) -> std::io::Error {
 /// throw new EndedByStop(refusal.message);
 /// ```
 pub fn refused_while_stopping(
-    refusal: &crate::stop_of_the_service_noticed_by_its_children::RefusedWhileStopping
+    refusal: &crate::process::stop_of_the_service_noticed_by_its_children::RefusedWhileStopping
 ) -> std::io::Error {
     return std::io::Error::new(
         std::io::ErrorKind::Interrupted,

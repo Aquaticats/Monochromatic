@@ -15,17 +15,17 @@
 //! ```
 
 /// The sentence every text ends with.
-use crate::rule_linked_worktree_messages::HATCH_ADVICE;
+use crate::command::rule_linked_worktree_messages::HATCH_ADVICE;
 /// How a text names the guarded form,
 /// what it can destroy,
 /// and the alternatives.
-use crate::rule_linked_worktree_messages::describe;
+use crate::command::rule_linked_worktree_messages::describe;
 /// The list of named paths and the tree name the texts here share with `rule_linked_worktree_messages.rs`.
-use crate::rule_linked_worktree_messages::{
+use crate::command::rule_linked_worktree_messages::{
     named_paths,
     tree_name,
 };
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsStr;
 
 /// What:

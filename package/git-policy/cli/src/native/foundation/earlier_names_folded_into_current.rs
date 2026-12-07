@@ -34,42 +34,26 @@
 
 /// The fold of a folder kept under an earlier name,
 /// and how it ended.
-use crate::earlier_folder_entries_moved_into_current_folder::{
+use crate::foundation::earlier_folder_entries_moved_into_current_folder::{
     FolderFold,
     fold_folder,
 };
 /// The fold of a log kept under an earlier name,
 /// the steps it reports through and its numbered copies.
-use crate::earlier_log_lines_added_to_current_log::{
+use crate::foundation::earlier_log_lines_added_to_current_log::{
     FoldSteps,
     LogFold,
     fold_log,
     numbered_copies,
 };
-/// The journals an earlier commit service kept in the state folder,
-/// and their names.
-use crate::earlier_service_journal_adopted::earlier_journals_in_state;
-/// The look at an earlier program of this Git directory,
-/// and the ceiling on that look.
-use crate::earlier_service_process_look::{
-    Hold,
-    Holding,
-    ServiceLook,
-    earlier_service_process_hold,
-    effective_user,
-};
 /// The rename that never replaces an existing name.
-use crate::private_storage::rename_noreplace;
-/// The instance a Git directory belongs to.
-use crate::service_instance::instance_of;
-/// The ceiling on a look at the process table.
-use crate::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::foundation::private_storage::rename_noreplace;
 /// What a fold is given and what it answers:
 /// the names and their kinds,
 /// the surroundings it reads,
 /// how one name's fold ended,
 /// and one Git directory's report.
-pub use crate::what_a_fold_is_given_and_what_it_answers::{
+pub use crate::foundation::what_a_fold_is_given_and_what_it_answers::{
     FoldReport,
     FoldSurroundings,
     KeptKind,
@@ -78,16 +62,32 @@ pub use crate::what_a_fold_is_given_and_what_it_answers::{
 };
 /// The two lines a fold says,
 /// and the switches that say each once in a process.
-use crate::what_a_fold_says_to_a_person::{
+use crate::foundation::what_a_fold_says_to_a_person::{
     FAILURE_SAID,
     WAIT_SAID,
     failure_line,
     waiting_line,
 };
 /// The suffix a copy of a moving log takes when its name is taken.
-use crate::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
+use crate::foundation::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
 /// The pair of spellings of each name the folds above work on.
-use crate::wrapper_names_old_and_new::RenamedName;
+use crate::foundation::wrapper_names_old_and_new::RenamedName;
+/// The journals an earlier commit service kept in the state folder,
+/// and their names.
+use crate::landing::earlier_service_journal_adopted::earlier_journals_in_state;
+/// The look at an earlier program of this Git directory,
+/// and the ceiling on that look.
+use crate::landing::earlier_service_process_look::{
+    Hold,
+    Holding,
+    ServiceLook,
+    earlier_service_process_hold,
+    effective_user,
+};
+/// The instance a Git directory belongs to.
+use crate::service::service_instance::instance_of;
+/// The ceiling on a look at the process table.
+use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
 /// Writing a line to standard error.
 use std::io::Write;
 /// Paths of the Git directory,
@@ -122,7 +122,7 @@ fn needs_fold(
                     .join(format!(
                         "{}{}",
                         kept.name.current,
-                        crate::earlier_log_lines_added_to_current_log::WAITING_SUFFIX
+                        crate::foundation::earlier_log_lines_added_to_current_log::WAITING_SUFFIX
                     ))
                     .as_path(),
             ) || present(
@@ -130,7 +130,7 @@ fn needs_fold(
                     .join(format!(
                         "{}{}",
                         kept.name.current,
-                        crate::earlier_log_lines_added_to_current_log::JOURNAL_SUFFIX
+                        crate::foundation::earlier_log_lines_added_to_current_log::JOURNAL_SUFFIX
                     ))
                     .as_path(),
             );

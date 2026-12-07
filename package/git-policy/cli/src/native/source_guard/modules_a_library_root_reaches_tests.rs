@@ -17,8 +17,8 @@
 //! const modules = readTheTree(srcRoot); // Map<chain, { file, public, testOnly, children }>
 //! ```
 
-use crate::source_scan_tests::declaration::declarations;
-use crate::source_scan_tests::tree::locate;
+use crate::source_guard::source_scan_tests::declaration::declarations;
+use crate::source_guard::source_scan_tests::tree::locate;
 use std::collections::BTreeMap;
 use std::path::Path;
 

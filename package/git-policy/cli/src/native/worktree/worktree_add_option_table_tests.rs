@@ -15,7 +15,7 @@
 //! ```
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
@@ -99,7 +99,7 @@ fn the_option_table_matches_what_git_prints_for_dash_h() {
     // the container gate's working directory, Git stops with "not a git repository" and prints no usage.
     let root: PathBuf = fixture("add-plan-dash-h");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let output: Output = std::process::Command::new(crate::test_support::REAL_GIT)
+    let output: Output = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .args(["worktree", "add", "-h"])
         .current_dir(repo.as_path())
         .env("GIT_CONFIG_NOSYSTEM", "1")

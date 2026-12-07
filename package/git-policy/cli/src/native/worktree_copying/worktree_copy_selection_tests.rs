@@ -2,14 +2,14 @@
 //! what the ignored-state copy takes from a source worktree.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::cmp::Ordering;
 
 /// A named FIFO created with the platform's `mkfifo` utility.
@@ -303,7 +303,7 @@ fn named_ignored_file_is_selected_alone() {
 fn a_named_ignored_file_is_selected_under_the_callers_conflicting_glob_modes() {
     let root: PathBuf = fixture("selection-named-glob-modes");
     let source: PathBuf = source_with_named_file(root.as_path(), "source");
-    let mut inherited: crate::transaction_git::GitContext = git_context();
+    let mut inherited: crate::transaction::transaction_git::GitContext = git_context();
     inherited.overlay.push((
         std::ffi::OsString::from("GIT_GLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
@@ -446,7 +446,7 @@ fn unsafe_named_path_is_refused() {
 
 /// The context of a caller whose environment turns pathspec magic off,
 /// as `GIT_LITERAL_PATHSPECS=1` in a person's shell does for every Git the copy starts.
-fn literal_pathspec_context() -> crate::transaction_git::GitContext {
+fn literal_pathspec_context() -> crate::transaction::transaction_git::GitContext {
     let mut context = git_context();
     context.overlay.push((
         std::ffi::OsString::from("GIT_LITERAL_PATHSPECS"),
@@ -607,7 +607,7 @@ fn special_entries_inside_a_private_stage_container_are_not_selected() {
 fn the_ignore_question_about_a_special_entry_starts_check_ignore_without_quiet() {
     let root: PathBuf = fixture("selection-check-ignore-no-quiet");
     let repo: PathBuf = ignoring(root.as_path(), "repo", "ignored.fifo\n");
-    let (context, log) = crate::recording_git::recording_context(root.as_path());
+    let (context, log) = crate::testing::recording_git::recording_context(root.as_path());
     assert!(
         is_ignored_special_path(&context, repo.as_path(), b"ignored.fifo").expect("answer"),
         "an ignored path answers yes"
@@ -616,7 +616,7 @@ fn the_ignore_question_about_a_special_entry_starts_check_ignore_without_quiet()
         !is_ignored_special_path(&context, repo.as_path(), b"kept.fifo").expect("answer"),
         "any other path answers no"
     );
-    let asks: Vec<String> = crate::recording_git::recorded_starts(log.as_path())
+    let asks: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
         .into_iter()
         .filter(|start| {
             return start.contains("check-ignore");
@@ -624,7 +624,7 @@ fn the_ignore_question_about_a_special_entry_starts_check_ignore_without_quiet()
         .collect();
     assert_eq!(asks.len(), 2, "one start for each question: {asks:?}");
     assert_eq!(
-        crate::recording_git::quiet_starts(log.as_path()),
+        crate::testing::recording_git::quiet_starts(log.as_path()),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );

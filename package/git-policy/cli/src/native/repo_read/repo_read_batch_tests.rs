@@ -6,9 +6,9 @@
 //! and a name the store lacks is left to Git.
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::repo_read_hook::switch_off;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::repo_read::repo_read_hook::switch_off;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -16,7 +16,7 @@ use crate::test_support::{
     git_output,
     remove,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
@@ -81,7 +81,7 @@ fn real_batch(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
     // Owned, so a control that fails while it reads the batch does not leave Git waiting for input.
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("cat-file");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("cat-file");
     child
         .stdin
         .take()

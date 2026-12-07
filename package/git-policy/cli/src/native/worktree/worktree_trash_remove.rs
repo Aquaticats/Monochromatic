@@ -40,7 +40,7 @@
 //! await removeTreeBeneath({ label, parent, name, expected }); // throws a reason; the entry is left as it is when it is not the expected object
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     device_of,
     handle_path,
@@ -49,12 +49,12 @@ use crate::fs_beneath::{
     open_directory_at,
     remove_at,
 };
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     refused_as_not_empty,
     refused_because_not_empty,
     verify_below,
 };
-use crate::worktree_path_failure_message::path_failure;
+use crate::worktree::worktree_path_failure_message::path_failure;
 use std::ffi::{
     OsStr,
     OsString,
@@ -85,7 +85,7 @@ const TAG: &str = "worktreeTrashRemove";
 /// ```ts
 /// const STAND_IN_INODE = BTRFS_STAND_IN_INODE;
 /// ```
-const BTRFS_STAND_IN_INODE: u64 = crate::fs_kind::BTRFS_STAND_IN_INODE;
+const BTRFS_STAND_IN_INODE: u64 = crate::subvolume::fs_kind::BTRFS_STAND_IN_INODE;
 
 /// What a removal found.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -230,7 +230,7 @@ fn make_writable(
         return;
     }
     if let Err(error) = dir.set_permissions(std::fs::Permissions::from_mode(mode | 0o700)) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             TAG,
             format!("{} keeps its mode ({error})", shown.path().display()).as_str(),
         );
@@ -363,7 +363,7 @@ pub fn remove_tree_beneath(
                 shown.push(entry);
                 stack.push(next);
                 #[cfg(test)]
-                crate::subvolume_remove_listing_test_support::after_listing(
+                crate::subvolume::subvolume_remove_listing_test_support::after_listing(
                     Describe::new(top.as_path(), shown.as_slice())
                         .path()
                         .as_path(),

@@ -37,11 +37,11 @@ use super::staging_folder_name::{
     staging_folder_name,
     staging_record_name,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     remove_at,
 };
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
 use std::path::{
@@ -196,7 +196,10 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         Err(refusal) => return claim_kept(refusal),
     };
     let token: Option<&str> = request.owner_token.or(Some(claim.owner.as_str()));
-    match crate::worktree_copy_owner::token_owner_is_dead(token, request.claim_path) {
+    match crate::worktree_copying::worktree_copy_owner::token_owner_is_dead(
+        token,
+        request.claim_path,
+    ) {
         Ok(true) => {}
         Ok(false) => {
             return kept(
@@ -258,7 +261,7 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
             ),
         );
     }
-    match crate::entries_of_one_open_folder::entry_names(&folder) {
+    match crate::foundation::entries_of_one_open_folder::entry_names(&folder) {
         Ok(names) if names.is_empty() => {}
         Ok(names) => {
             return kept(
@@ -339,12 +342,12 @@ fn release_the_claim(
 /// ```
 pub fn create_the_staging_folder(
     home: &Path,
-    pin: &crate::user_cache_pin::UserCachePin,
+    pin: &crate::worktree_clone_unmount::user_cache_pin::UserCachePin,
     guid: DatasetGuid,
 ) -> Result<bool, String> {
-    let cache: std::fs::File =
-        crate::user_cache_pin::open_cache(home).map_err(|refusal| return refusal.message())?;
-    crate::user_cache_pin::check_live_pin(&cache, pin)
+    let cache: std::fs::File = crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
+        .map_err(|refusal| return refusal.message())?;
+    crate::worktree_clone_unmount::user_cache_pin::check_live_pin(&cache, pin)
         .map_err(|refusal| return refusal.message())?;
     return make_staging_folder(&cache, guid);
 }
@@ -364,7 +367,8 @@ pub fn create_the_staging_folder(
 /// const cache = theAccountCache(home);
 /// ```
 pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
-    return crate::user_cache_pin::open_cache(home).map_err(|refusal| return refusal.message());
+    return crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
+        .map_err(|refusal| return refusal.message());
 }
 
 /// What:
@@ -390,15 +394,17 @@ pub fn make_staging_folder(
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
     let made: std::io::Result<bool> =
-        crate::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
+        crate::subvolume::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
     return match made {
         Ok(made_now) => Ok(made_now),
-        Err(error) => match crate::fs_beneath::a_directory_stands_at(cache, name.as_os_str()) {
-            Ok(true) => Ok(false),
-            Ok(false) | Err(_) => Err(format!(
-                "the staging folder {name:?} could not be made: {error}"
-            )),
-        },
+        Err(error) => {
+            match crate::subvolume::fs_beneath::a_directory_stands_at(cache, name.as_os_str()) {
+                Ok(true) => Ok(false),
+                Ok(false) | Err(_) => Err(format!(
+                    "the staging folder {name:?} could not be made: {error}"
+                )),
+            }
+        }
     };
 }
 

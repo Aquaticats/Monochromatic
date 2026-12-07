@@ -17,21 +17,21 @@
 
 /// The paths an index lists as conflicted,
 /// and the command that ends a stopped operation.
-use crate::conflict_side_state::conflicted_paths;
+use crate::conflict::conflict_side_state::conflicted_paths;
 /// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The tag this folder's diagnostics carry.
 use crate::merge::merge_second_pass_worktree_remerge::TAG;
-use crate::merge_second_pass_worktree_watch::index_entries;
-use crate::merge_second_pass_worktree_words::{
+use crate::merge::merge_second_pass_worktree_watch::index_entries;
+use crate::merge::merge_second_pass_worktree_words::{
     ending_command,
     unfinished_words,
 };
 /// The bytes of a path as text a message may name.
-use crate::path_bytes::path_message_text;
+use crate::policy::path_bytes::path_message_text;
 /// The repository layout,
 /// whose index is read again once a finish answered.
-use crate::repo_read_layout::RepoLayout;
+use crate::repo_read::repo_read_layout::RepoLayout;
 use std::io::Write;
 
 /// What:
@@ -68,7 +68,7 @@ pub(crate) enum Resolution {
 /// ```
 pub(crate) struct UnfinishedOperation {
     /// The finish that ends the operation.
-    pub(crate) finishing: Box<crate::merge_second_pass_finish_step::Finishing>,
+    pub(crate) finishing: Box<crate::merge::merge_second_pass_finish_step::Finishing>,
     /// What the words of a failed finish read,
     /// kept from the pass's own frame.
     pub(crate) left: WhatAFailedFinishLeft,

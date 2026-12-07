@@ -36,7 +36,7 @@ use crate::support_resource_limits::{
     ServiceLaunch,
     restrict_to_one_cpu,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -75,8 +75,8 @@ fn address_of_a_worktree(
     runtime: &Path,
     key: &Path,
 ) -> Bind {
-    let instance: String = git_policy_cli::service_instance::instance_of(key);
-    return git_policy_cli::service_address_of_a_worktree::socket_address_of(
+    let instance: String = git_policy_cli::service::service_instance::instance_of(key);
+    return git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
         runtime,
         instance.as_str(),
     );
@@ -130,19 +130,21 @@ impl FixtureService {
             self.remember_the_worktree_the_command_starts(key);
             return;
         }
-        let instance: String = git_policy_cli::service_instance::instance_of(key.as_path());
-        let address: Bind = git_policy_cli::service_address_of_a_worktree::socket_address_of(
-            self.runtime.as_path(),
-            instance.as_str(),
-        );
+        let instance: String =
+            git_policy_cli::service::service_instance::instance_of(key.as_path());
+        let address: Bind =
+            git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
+                self.runtime.as_path(),
+                instance.as_str(),
+            );
         // A service ended a moment ago may still hold the socket; the new one would end with its address in use while the poll below
         //  connected to the old one and called the new one ready.
         wait_until_nothing_listens(&address);
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
-            git_policy_cli::service_main::EARLIER_SERVICE_WORDS
+            git_policy_cli::service::service_main::EARLIER_SERVICE_WORDS
         } else {
-            git_policy_cli::service_main::SERVICE_WORDS
+            git_policy_cli::service::service_main::SERVICE_WORDS
         };
         let mut command: Command = match launch.prefix.split_first() {
             Some((program, rest)) => {
@@ -195,7 +197,7 @@ impl FixtureService {
             // The road of the service's own entries to the journal's native socket, which is this machine's path and
             //  not the fixture's: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -254,7 +256,7 @@ impl FixtureService {
                 children.remove(&key);
                 panic!(
                     "the fixture's commit service ended ({status}) before it listened at {}; what it wrote to its log is in this test's output",
-                    git_policy_cli::service_server::address_text(&address)
+                    git_policy_cli::service::service_server::address_text(&address)
                 );
             }
             // A service that is starting on a loaded host is working: it reads its configuration, opens its log and binds
@@ -267,7 +269,7 @@ impl FixtureService {
             assert!(
                 last_change.elapsed() < SERVICE_QUIET_WINDOW,
                 "the fixture's commit service at {} showed no sign of work for {:?} while it was starting",
-                git_policy_cli::service_server::address_text(&address),
+                git_policy_cli::service::service_server::address_text(&address),
                 SERVICE_QUIET_WINDOW
             );
             std::thread::sleep(std::time::Duration::from_millis(5));

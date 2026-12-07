@@ -12,26 +12,26 @@
 //! await opened.log.appendIntents(paths);
 //! ```
 
-use crate::json_record::quote;
-use crate::path_bytes_in_records::{
+use crate::foundation::json_record::quote;
+use crate::foundation::path_bytes_in_records::{
     list_fragment,
     read_path_list,
 };
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
 };
-use crate::worktree_copy_install_entry::InstalledPath;
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     encode_installed_entry,
     installed_entry,
 };
-use crate::worktree_copy_selection::assert_safe_repository_path;
+use crate::worktree_copying::worktree_copy_selection::assert_safe_repository_path;
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
@@ -214,7 +214,7 @@ fn parse_line(
 fn read_complete_records(path: &Path) -> Result<(InstallLogRecords, u64, u64), WorktreeCopyError> {
     assert_private_path(path, Role::JournalFile)?;
     let mut opened: std::fs::File =
-        crate::plain_file::open_plain_file(path).map_err(raw_failure_of)?;
+        crate::foundation::plain_file::open_plain_file(path).map_err(raw_failure_of)?;
     let mut content: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut opened, &mut content).map_err(raw_failure_of)?;
     let complete_length: usize = match content.iter().rposition(is_line_feed) {

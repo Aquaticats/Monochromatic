@@ -32,7 +32,7 @@ use serde_json::Value;
 /// ```
 pub(crate) fn programs_of(
     entry: &Value
-) -> Result<crate::service_push_programs_held_in_memory::PushPrograms, String> {
+) -> Result<crate::service::service_push_programs_held_in_memory::PushPrograms, String> {
     let mut variables: Vec<(String, String)> = Vec::new();
     for item in entry
         .get("variables")
@@ -48,7 +48,7 @@ pub(crate) fn programs_of(
         let (Some(name), Some(value)) = (pair[0].as_str(), pair[1].as_str()) else {
             return Err(String::from("a carried variable is not text"));
         };
-        if !crate::service_push_programs_held_in_memory::CARRIED.contains(&name) {
+        if !crate::service::service_push_programs_held_in_memory::CARRIED.contains(&name) {
             return Err(format!(
                 "a carried variable this release never carries: {name}"
             ));
@@ -69,7 +69,7 @@ pub(crate) fn programs_of(
             let name: &str = item
                 .as_str()
                 .ok_or("a name whose value could not travel is not text")?;
-            if !crate::service_push_programs_held_in_memory::CARRIED.contains(&name) {
+            if !crate::service::service_push_programs_held_in_memory::CARRIED.contains(&name) {
                 return Err(format!(
                     "a variable this release never carries was named as one whose value could not travel: {name}"
                 ));
@@ -81,9 +81,11 @@ pub(crate) fn programs_of(
         .get("transport")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    return Ok(crate::service_push_programs_held_in_memory::PushPrograms {
-        variables,
-        not_text,
-        transport,
-    });
+    return Ok(
+        crate::service::service_push_programs_held_in_memory::PushPrograms {
+            variables,
+            not_text,
+            transport,
+        },
+    );
 }

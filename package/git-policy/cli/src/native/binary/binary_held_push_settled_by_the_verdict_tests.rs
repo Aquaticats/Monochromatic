@@ -36,8 +36,8 @@ use super::support::{
     run_wrapped,
     start_fixture_service,
 };
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     HELD,
     PENDING,
     state_directory,
@@ -214,7 +214,10 @@ fn commit_and_die_at(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    command.env(git_policy_cli::service_fault::FAULT_VARIABLE, fault);
+    command.env(
+        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        fault,
+    );
     let output: Output = command.output().expect("the wrapped commit runs");
     assert!(
         !output.status.success(),
@@ -241,7 +244,7 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
     let commit: String = commit_and_die_at(
         &setup,
         "one\n",
-        git_policy_cli::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
     );
     assert_eq!(
         held_push_records(&setup).len(),
@@ -371,8 +374,8 @@ fn a_commit_whose_command_left_a_refusal_stays_local_and_is_named() {
     );
     amend.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     amend.env(
-        git_policy_cli::service_fault::FAULT_VARIABLE,
-        git_policy_cli::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
     );
     let refused: Output = amend.output().expect("the wrapped amend runs");
     assert!(

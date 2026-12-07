@@ -31,7 +31,7 @@
 
 /// The journal a fold holds,
 /// and the round it records.
-use crate::earlier_log_lines_journal_held_and_recorded::{
+use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
     HeldJournal,
     Round,
 };
@@ -232,7 +232,7 @@ pub(crate) fn append_block(
     }
     file.write_all(block.as_slice())?;
     // A control whose subject is not what a crash leaves skips the flush, which on a bad disk costs a second and more.
-    if crate::private_storage::syncing_is_faithful() {
+    if crate::foundation::private_storage::syncing_is_faithful() {
         file.sync_all()?;
     }
     return Ok(());

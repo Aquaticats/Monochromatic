@@ -19,14 +19,49 @@
 //! // const facts = createGitFacts({ gitPath, globalPrefix }); await facts.location();
 //! ```
 
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// Candidate preparation on a private index.
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
     prepare_candidates,
 };
-use crate::command_clean::clean_deleted_paths_from_answer;
+use crate::command::command_clean::clean_deleted_paths_from_answer;
+use crate::command::rule_add_explicit::StagedSelection;
+use crate::command::rule_branch_worktree::{
+    remote_guess_creates_branch,
+    remote_guess_query_arguments,
+};
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_repository_stash::{
+    stash_from_output,
+    stash_query_arguments,
+};
+use crate::command::rule_worktree_dirty::{
+    DirtyScope,
+    dirty_from_output,
+    dirty_query_arguments,
+};
+/// Which index marks a form writes over,
+///  which is the one question of that interface whose answer is taken as a value of this type.
+/// A provider outside this crate writes that question's signature,
+///  so the type must be nameable from outside;
+///  its own module stays crate-visible,
+///  since nothing else of it is a caller's to read.
+pub use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::commit::rule_commit_index::{
+    IndexVsHead,
+    index_query_arguments,
+    index_state_from_exit,
+};
+use crate::commit::rule_commit_sequencer::{
+    SequencerFacts,
+    SequencerState,
+    sequencer_head_paths,
+    sequencer_query_arguments,
+    sequencer_state,
+    sequencer_state_when_query_fails,
+};
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -42,81 +77,44 @@ use crate::command_clean::clean_deleted_paths_from_answer;
 /// import { indexQueryArguments, indexStateFromExit } from './rule_commit_index.ts';
 /// ```
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
 /// The captured-query runner and its byte helpers.
-use crate::git_metadata::MetadataOutput;
-use crate::kept_names_in_the_git_directories::settle_kept_names;
-use crate::repo_read_adapter::{
+use crate::repo_read::git_metadata::MetadataOutput;
+use crate::repo_read::repo_read_adapter::{
     location_of,
     sequencer_of,
 };
 /// The one query for the main checkout,
 ///  which a linked-worktree refusal names.
-use crate::repo_read_main_worktree::{
+use crate::repo_read::repo_read_main_worktree::{
     main_worktree_from_answer,
     main_worktree_query_arguments,
 };
-pub use crate::repository_facts_git_provider::GitFacts;
+/// What one abort form would discard,
+/// and the forms that ask.
+use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
+pub use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// The reading of a dry run written with one force,
 ///  which names the nested repositories that force keeps.
 /// The answer one `git add` selection question gives.
-use crate::repository_facts_git_provider::error_as_message;
-pub use crate::repository_facts_git_provider::git_facts;
-use crate::repository_location::{
+use crate::repo_read::repository_facts_git_provider::error_as_message;
+pub use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::repo_read::repository_location::{
     RepositoryLocation,
     location_query_arguments,
     parse_location_output,
 };
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_branch_worktree::{
-    remote_guess_creates_branch,
-    remote_guess_query_arguments,
-};
-use crate::rule_commit_index::{
-    IndexVsHead,
-    index_query_arguments,
-    index_state_from_exit,
-};
-use crate::rule_commit_sequencer::{
-    SequencerFacts,
-    SequencerState,
-    sequencer_head_paths,
-    sequencer_query_arguments,
-    sequencer_state,
-    sequencer_state_when_query_fails,
-};
-use crate::rule_repository_stash::{
-    stash_from_output,
-    stash_query_arguments,
-};
-use crate::rule_worktree_dirty::{
-    DirtyScope,
-    dirty_from_output,
-    dirty_query_arguments,
-};
-/// Which index marks a form writes over,
-///  which is the one question of that interface whose answer is taken as a value of this type.
-/// A provider outside this crate writes that question's signature,
-///  so the type must be nameable from outside;
-///  its own module stays crate-visible,
-///  since nothing else of it is a caller's to read.
-pub use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-use crate::sequencer_marker::head_file_exists;
+use crate::repo_read::sequencer_marker::head_file_exists;
 /// The interface every repository-fact provider answers,
 ///  which lives in a file of its own so that the readings it names can use it in turn.
-pub use crate::the_facts_a_repository_reads::RepositoryFacts;
+pub use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The transaction Git context.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The common directory of a location's identity.
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     common_directory,
     git_directory,
-};
-/// What one abort form would discard,
-/// and the forms that ask.
-use crate::{
-    repository_facts_abort_discard::AbortDiscard,
-    rule_linked_worktree::GuardedCommand,
 };
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
@@ -197,7 +195,9 @@ impl RepositoryFacts for GitFacts {
         &mut self,
         pathspecs: Vec<OsString>,
     ) -> Result<StagedSelection, String> {
-        return crate::repository_facts_staged_selection::staged_selection(self, pathspecs);
+        return crate::repo_read::repository_facts_staged_selection::staged_selection(
+            self, pathspecs,
+        );
     }
 
     fn worktree_dirty(
@@ -228,7 +228,7 @@ impl RepositoryFacts for GitFacts {
         revision: Option<&OsStr>,
     ) -> Result<Vec<String>, String> {
         // The query and its reading live beside this provider, as the `git add` fact's do.
-        return crate::repository_facts_ignored_files::ignored_files_the_tree_tracks(
+        return crate::repo_read::repository_facts_ignored_files::ignored_files_the_tree_tracks(
             self, revision,
         );
     }
@@ -237,7 +237,7 @@ impl RepositoryFacts for GitFacts {
         &mut self,
         revision: &OsStr,
     ) -> Result<Vec<String>, String> {
-        return crate::repository_facts_untracked_files::untracked_files_the_tree_tracks(
+        return crate::repo_read::repository_facts_untracked_files::untracked_files_the_tree_tracks(
             self, revision,
         );
     }
@@ -247,7 +247,7 @@ impl RepositoryFacts for GitFacts {
         revision: Option<&OsStr>,
     ) -> Result<Vec<String>, String> {
         // The query and its reading live beside this provider, as the ignored files' do.
-        return crate::repository_facts_entries_in_the_way::untracked_files_the_tree_writes(
+        return crate::repo_read::repository_facts_entries_in_the_way::untracked_files_the_tree_writes(
             self, revision,
         );
     }
@@ -257,17 +257,17 @@ impl RepositoryFacts for GitFacts {
         command: GuardedCommand,
         region: &[OsString],
     ) -> Result<Vec<String>, String> {
-        return crate::repository_facts_entries_in_the_way::entries_those_forms_write_over(
+        return crate::repo_read::repository_facts_entries_in_the_way::entries_those_forms_write_over(
             self, command, region,
         );
     }
 
     fn index_work_no_status_names(
         &mut self,
-        marks: crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
-    ) -> Result<crate::the_facts_a_repository_reads::WorkNoStatusNames, String> {
+        marks: crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,
+    ) -> Result<crate::repo_read::the_facts_a_repository_reads::WorkNoStatusNames, String> {
         // The reading lives beside this provider, as the entries-in-the-way question does.
-        return crate::repository_facts_the_marks_the_index_hides::index_work_no_status_names(
+        return crate::repo_read::repository_facts_the_marks_the_index_hides::index_work_no_status_names(
             self, marks,
         );
     }
@@ -275,15 +275,15 @@ impl RepositoryFacts for GitFacts {
     fn submodules_holding_changes(
         &mut self,
         recorded: &[String],
-    ) -> Result<Vec<crate::the_facts_a_repository_reads::SubmoduleWork>, String> {
+    ) -> Result<Vec<crate::repo_read::the_facts_a_repository_reads::SubmoduleWork>, String> {
         // The reading sits beside this provider for the same reason, and it asks each submodule in its own repository.
-        return crate::repository_facts_submodules_with_changes::submodules_holding_changes(
+        return crate::repo_read::repository_facts_submodules_with_changes::submodules_holding_changes(
             self, recorded,
         );
     }
 
     fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
-        return crate::repository_facts_submodules_with_changes::submodule_recursion_is_on(self);
+        return crate::repo_read::repository_facts_submodules_with_changes::submodule_recursion_is_on(self);
     }
 
     fn sequencer_state(&mut self) -> Result<SequencerState, String> {
@@ -317,7 +317,7 @@ impl RepositoryFacts for GitFacts {
         &mut self,
         command: GuardedCommand,
     ) -> Result<AbortDiscard, String> {
-        return crate::repository_facts_abort_discard::abort_discard(self, command);
+        return crate::repo_read::repository_facts_abort_discard::abort_discard(self, command);
     }
 
     fn remote_guess_creates_branch(

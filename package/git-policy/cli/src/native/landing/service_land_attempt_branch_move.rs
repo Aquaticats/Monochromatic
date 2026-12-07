@@ -16,15 +16,15 @@
 //! const moved = moveTheBranch(the, built); // throws the code the write ended with
 //! ```
 
-use crate::service_land_attempt_batch_built::WhatTheBatchBuilt;
-use crate::service_land_attempt_values::TheAttempt;
-use crate::service_land_git_steps_and_import_stream::run_words;
-use crate::service_land_hold_a_batch::{
+use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
+use crate::landing::service_land_attempt_values::TheAttempt;
+use crate::landing::service_land_git_steps_and_import_stream::run_words;
+use crate::landing::service_land_hold_a_batch::{
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::GitOutput;
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::GitOutput;
 use std::time::Instant;
 
 /// What:
@@ -48,13 +48,13 @@ pub(crate) fn move_the_branch(
     the: &mut TheAttempt<'_>,
     built: &WhatTheBatchBuilt,
 ) -> Result<GitOutput, FailureCode> {
-    crate::service_fault::reach("before-ref");
+    crate::service::service_fault::reach("before-ref");
     // Every batch holds its commits on the scratch branch until this move, a commit Git built included: the branch write
     //  removes it in the same transaction (`service_land_objects_of_batch.rs`). A reference this attempt did not prove is not
     //  this landing's to remove: the name may hold another command's commit, so the delete is left out and the branch move
     //  names the commit without it (`service_land_without_its_scratch_reference.rs`).
     let removal: String =
-        crate::service_land_without_its_scratch_reference::the_removal_of_the_scratch_reference(
+        crate::landing::service_land_without_its_scratch_reference::the_removal_of_the_scratch_reference(
             the.scratch.as_str(),
         );
     // A detached head is the `HEAD` file itself and is updated as such. The update follows a symbolic `HEAD` as native Git's
@@ -63,7 +63,7 @@ pub(crate) fn move_the_branch(
     //  detached new one). A head that became a branch at another value fails the compare; at the same value the branch it
     //  names takes the commit, and the head is read again below.
     let transaction: Vec<u8> =
-        crate::service_land_branch_move_transaction::reference_move_transaction(
+        crate::landing::service_land_branch_move_transaction::reference_move_transaction(
             &the.first.reference,
             built.new.as_str(),
             the.old.as_str(),
@@ -96,7 +96,7 @@ pub(crate) fn move_the_branch(
                 scratch = the.scratch
             )
         };
-        let _described = crate::current_step_record::detail(described);
+        let _described = crate::foundation::current_step_record::detail(described);
         match run_words(
             &the.git,
             the.repository,

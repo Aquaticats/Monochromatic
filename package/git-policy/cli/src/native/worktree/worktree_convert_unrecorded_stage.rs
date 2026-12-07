@@ -15,13 +15,13 @@
 //! const mine = stageIsThisConversions(journal, worktree); // recorded identity, or the empty unrecorded one
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::worktree_convert_inspection::converting_path;
-use crate::worktree_convert_journal::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert_journal::{
     Journal,
     Phase,
 };
-use crate::worktree_convert_stage_identity::stage_identity_of;
+use crate::worktree::worktree_convert_stage_identity::stage_identity_of;
 use std::path::{
     Path,
     PathBuf,

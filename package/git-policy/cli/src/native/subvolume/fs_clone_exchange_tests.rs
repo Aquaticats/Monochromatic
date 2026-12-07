@@ -1,8 +1,8 @@
 //! Controls for `FICLONE` and the atomic exchange.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

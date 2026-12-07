@@ -26,7 +26,7 @@ use super::*;
 
 /// The lines this thread has written,
 /// which is where the notice about a stopped reader is read.
-use crate::diagnostic_log::take_lines_written;
+use crate::foundation::diagnostic_log::take_lines_written;
 /// Reading what a stream already holds,
 /// which is how a control sees a line without waiting for a thread.
 use std::io::Read;
@@ -168,7 +168,7 @@ fn read_while_it_keeps_coming(
 #[cfg(target_os = "linux")]
 #[test]
 fn a_stream_nobody_drains_holds_no_caller() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stream_nobody_drains_holds_no_caller",
         || {
@@ -221,7 +221,7 @@ fn a_stream_nobody_drains_holds_no_caller() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_stream_that_drains_gets_the_lines_in_the_order_they_were_said() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stream_that_drains_gets_the_lines_in_the_order_they_were_said",
         || {
@@ -265,7 +265,7 @@ fn a_stream_that_drains_gets_the_lines_in_the_order_they_were_said() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_handed_before_the_end_waits_and_reaches_the_stream() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_handed_before_the_end_waits_and_reaches_the_stream",
         || {
@@ -302,7 +302,7 @@ fn a_line_handed_before_the_end_waits_and_reaches_the_stream() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_end_gives_up_at_its_bound_on_a_stream_nobody_drains() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_end_gives_up_at_its_bound_on_a_stream_nobody_drains",
         || {
@@ -340,7 +340,7 @@ fn the_end_gives_up_at_its_bound_on_a_stream_nobody_drains() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_the_queue_could_not_take_is_counted_and_said_before_the_next() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_queue_could_not_take_is_counted_and_said_before_the_next",
         || {
@@ -382,11 +382,11 @@ fn a_line_the_queue_could_not_take_is_counted_and_said_before_the_next() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
         || {
-            crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
                 || {
@@ -435,7 +435,7 @@ fn a_pipe_with_whole_pages_free(pages: usize) -> (std::io::PipeReader, std::io::
     let mut room: Vec<u8> = vec![
         0;
         pages.saturating_mul(
-            crate::lines_written_by_a_thread::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM,
+            crate::foundation::lines_written_by_a_thread::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM,
         )
     ];
     reader
@@ -468,16 +468,16 @@ fn a_pipe_with_whole_pages_free(pages: usize) -> (std::io::PipeReader, std::io::
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_longer_than_the_stream_s_room_is_settled_at_once() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_longer_than_the_stream_s_room_is_settled_at_once",
         || {
-            crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_line_longer_than_the_stream_s_room_is_settled_at_once",
                 || {
                     let page: usize =
-                        crate::lines_written_by_a_thread::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
+                        crate::foundation::lines_written_by_a_thread::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
                     // What: The child's first standard error, kept under a number of its own.
                     // Why:  A judgement this control makes after the write must be readable, so descriptor 2
                     //       goes back to this before any assertion.
@@ -543,7 +543,7 @@ fn a_line_longer_than_the_stream_s_room_is_settled_at_once() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_the_stream_took_is_answered_written() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_stream_took_is_answered_written",
         || {
@@ -574,11 +574,13 @@ fn a_line_the_stream_took_is_answered_written() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_a_closed_stream_refused_is_answered_unwritten() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_a_closed_stream_refused_is_answered_unwritten",
         || {
-            give_the_thread(Box::new(crate::test_support::AStreamThatRefusesEveryByte));
+            give_the_thread(Box::new(
+                crate::testing::test_support::AStreamThatRefusesEveryByte,
+            ));
             let answered: HandedOver = write_bytes(b"[warn] a line nobody can read\n");
             assert_eq!(
                 answered,
@@ -601,7 +603,7 @@ fn a_line_a_closed_stream_refused_is_answered_unwritten() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_a_stream_nobody_drains_is_answered_unwritten_and_holds_no_caller() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_a_stream_nobody_drains_is_answered_unwritten_and_holds_no_caller",
         || {
@@ -661,7 +663,7 @@ fn a_line_a_stream_nobody_drains_is_answered_unwritten_and_holds_no_caller() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_notice_about_a_reader_that_stopped_is_said_once_at_its_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
         module_path!(),
         "the_notice_about_a_reader_that_stopped_is_said_once_at_its_bound",
         &[("MONOCHROMATIC_VERBOSE", std::ffi::OsStr::new("true"))],

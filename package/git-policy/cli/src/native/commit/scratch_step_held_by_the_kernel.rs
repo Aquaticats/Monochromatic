@@ -34,14 +34,14 @@
 /// The process the kernel is holding,
 /// and why a ceiling stood aside for a step,
 /// which the lines of this file say.
-use crate::scratch_step_stall_decided_once::{
+use crate::commit::scratch_step_stall_decided_once::{
     HeldProgram,
     WhyTheStepWasWaitedFor,
 };
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

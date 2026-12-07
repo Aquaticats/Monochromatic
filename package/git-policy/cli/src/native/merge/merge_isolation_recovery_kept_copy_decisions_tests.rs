@@ -26,10 +26,10 @@ use super::readings::{
     judged_changes,
     the_bytes_of_a_commit,
 };
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The put-back of the files a killed take left beside their paths.
-use crate::merge_isolation_recovery_steps::put_back_stranded_takes_awaiting;
-use crate::test_support::remove;
+use crate::merge::merge_isolation_recovery_steps::put_back_stranded_takes_awaiting;
+use crate::testing::test_support::remove;
 use std::path::PathBuf;
 
 /// What:
@@ -73,7 +73,7 @@ fn a_copy_an_earlier_release_left_of_the_merges_own_file_is_put_back() {
     .expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path a killed take emptied");
     let mut said: Vec<u8> = Vec::new();
-    crate::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -134,7 +134,7 @@ fn a_copy_an_earlier_release_left_of_newer_bytes_stays_and_is_recorded() {
     std::fs::write(aside.as_path(), b"the person's own newer bytes\n").expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path a killed take emptied");
     let mut said: Vec<u8> = Vec::new();
-    crate::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -164,7 +164,7 @@ fn a_copy_an_earlier_release_left_of_newer_bytes_stays_and_is_recorded() {
         "the line says how to put it back: {text}"
     );
     assert!(
-        crate::merge_isolation_kept_copies::record_of_a_control(
+        crate::merge::merge_isolation_kept_copies::record_of_a_control(
             world.git_dir.as_path(),
             aside.as_path()
         )
@@ -196,7 +196,7 @@ fn a_copy_the_persons_file_holds_again_is_removed() {
     std::fs::write(aside.as_path(), b"mine\n").expect("the copy");
     std::fs::write(location.as_path(), b"mine\n").expect("the person's file holds the same bytes");
     let mut said: Vec<u8> = Vec::new();
-    crate::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -244,7 +244,7 @@ fn a_kept_copy_is_decided_once_more_and_ends_when_the_file_holds_its_bytes() {
     let kept: &[u8] = b"the person's own newer bytes\n";
     std::fs::write(aside.as_path(), kept).expect("the copy");
     let mut said: Vec<u8> = Vec::new();
-    crate::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),
@@ -254,7 +254,7 @@ fn a_kept_copy_is_decided_once_more_and_ends_when_the_file_holds_its_bytes() {
         &mut said,
     ))
     .expect("the runtime of the controls");
-    let record: PathBuf = crate::merge_isolation_kept_copies::record_of_a_control(
+    let record: PathBuf = crate::merge::merge_isolation_kept_copies::record_of_a_control(
         world.git_dir.as_path(),
         aside.as_path(),
     );

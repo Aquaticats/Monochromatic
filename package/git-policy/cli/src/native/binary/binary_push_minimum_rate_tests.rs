@@ -54,7 +54,7 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::bounded_push::{
+use git_policy_cli::push::bounded_push::{
     PUSH_DEADLINE_VARIABLE,
     PUSH_MINIMUM_RATE_VARIABLE,
 };
@@ -797,17 +797,18 @@ fn push_record_id(
     branch: &str,
     commit: &str,
 ) -> String {
-    let item: git_policy_cli::work_item::WorkItem = git_policy_cli::work_item::WorkItem {
-        kind: git_policy_cli::work_item::WorkKind::Push,
-        repository: PathBuf::new(),
-        git_dir: PathBuf::new(),
-        branch_ref: String::from(branch),
-        oid: String::from(commit),
-        parent: String::new(),
-        created: String::new(),
-        tries: 0,
-        transport: false,
-    };
+    let item: git_policy_cli::landing::work_item::WorkItem =
+        git_policy_cli::landing::work_item::WorkItem {
+            kind: git_policy_cli::landing::work_item::WorkKind::Push,
+            repository: PathBuf::new(),
+            git_dir: PathBuf::new(),
+            branch_ref: String::from(branch),
+            oid: String::from(commit),
+            parent: String::new(),
+            created: String::new(),
+            tries: 0,
+            transport: false,
+        };
     return item.id();
 }
 
@@ -869,7 +870,7 @@ fn report_of_the_push(
     let git_dir: PathBuf = repo.join(".git");
     wait_for_the_push_record(git_dir.as_path(), "refs/heads/main", commit);
     let mut report: String = String::from_utf8_lossy(landed.stderr.as_slice()).into_owned();
-    for notice in git_policy_cli::push_failure_notice::push_failures(git_dir.as_path()) {
+    for notice in git_policy_cli::push::push_failure_notice::push_failures(git_dir.as_path()) {
         let mut shown: Vec<u8> = Vec::new();
         let _written = notice.show(&mut shown);
         report.push_str(String::from_utf8_lossy(shown.as_slice()).as_ref());

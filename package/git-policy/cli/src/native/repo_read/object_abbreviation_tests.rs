@@ -7,11 +7,11 @@
 //! in a repository where four characters are often ambiguous.
 
 use super::*;
-use crate::object_abbreviation_pack_index::{
+use crate::repo_read::object_abbreviation_pack_index::{
     SortedNames,
     open_index,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,

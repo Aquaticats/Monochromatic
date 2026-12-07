@@ -15,15 +15,15 @@
 //! ```
 
 /// The captured invocation and the private indexes it built.
-use crate::capture_invocation::InvocationCapture;
-use crate::commit_transaction::TransactionStop;
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_transaction::TransactionStop;
+use crate::commit::private_index_request::CaptureIndexes;
 /// The step itself,
 /// which the landing's owed-index update owns.
-use crate::owed_index_update::exclude_or_stop;
-use crate::private_index_request::CaptureIndexes;
-use crate::service_land_start::IndexWitness;
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::TransactionMode;
+use crate::landing::owed_index_update::exclude_or_stop;
+use crate::landing::service_land_start::IndexWitness;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::TransactionMode;
 
 /// What:
 ///  The staging step of the preparation at `capture`,

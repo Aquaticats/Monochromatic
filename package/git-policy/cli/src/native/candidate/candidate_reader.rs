@@ -14,32 +14,32 @@
 //! ```
 
 /// Import the pure reply reader and the values it produces.
-use crate::candidate_batch::{
+use crate::candidate::candidate_batch::{
     BatchReply,
     ObjectKind,
     read_batch_reply_within,
 };
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the validated object name every request line holds.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
+/// Import the shared child-command builder.
+use crate::invocation::forwarding::git_command;
+/// Who a real-Git start runs for:
+/// the wrapper's own work,
+/// not the person's command.
+use crate::invocation::hooks_off::StartOwner;
 /// The watch that announces a request that takes long and stops the process at the bound.
-use crate::child_watch::{
+use crate::push::child_watch::{
     ChildWatch,
     WatchTerms,
     watched_timeout_text,
 };
-/// Import the shared child-command builder.
-use crate::forwarding::git_command;
-/// Who a real-Git start runs for:
-/// the wrapper's own work,
-/// not the person's command.
-use crate::hooks_off::StartOwner;
 /// Starts that ride out a short shortage of processes.
-use crate::start_retry::RetryStart;
+use crate::push::start_retry::RetryStart;
 /// What:
 ///  `HashMap<K, V>` is a key-to-value table (siblings:
 ///  `BTreeMap`,
@@ -220,7 +220,7 @@ pub fn start_object_reader(
         real_git,
         global_prefix,
         overlay,
-        crate::transaction_git::object_reader_terms(),
+        crate::transaction::transaction_git::object_reader_terms(),
     );
 }
 
@@ -246,7 +246,7 @@ pub fn start_object_reader_with(
         global_prefix,
         overlay,
         terms,
-        crate::candidate_batch::CONTENT_CEILING,
+        crate::candidate::candidate_batch::CONTENT_CEILING,
     );
 }
 
@@ -319,12 +319,12 @@ pub fn start_object_reader_within(
     };
     // `Ok(...)` is the success variant; `Some(...)` is the "present" variant.
     let watch: ChildWatch = ChildWatch::start(
-        crate::transaction_git::reader_subject().as_str(),
+        crate::transaction::transaction_git::reader_subject().as_str(),
         child.id(),
         terms,
     )
     .kept_as("git cat-file --batch")
-    .within(crate::wait_ceilings::OBJECT_STEP_CEILING);
+    .within(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
     return Ok(ObjectReader {
         child,
         pipes: Some(ReaderPipes {
@@ -386,7 +386,7 @@ impl ObjectReader {
                 format!(
                     "monochromatic-git-policy-cli could not read a Git object: {}",
                     watched_timeout_text(
-                        crate::transaction_git::reader_subject().as_str(),
+                        crate::transaction::transaction_git::reader_subject().as_str(),
                         self.watch.limit(),
                         self.watch.window_variable(),
                     )

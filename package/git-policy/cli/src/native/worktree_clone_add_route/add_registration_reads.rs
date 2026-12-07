@@ -25,8 +25,8 @@
 //! const gitdir = readTheGitdir(registration); // resolved against the folder
 //! ```
 
-use crate::private_storage::read_regular_file;
-use crate::worktree_add_binding::resolve_lexically;
+use crate::foundation::private_storage::read_regular_file;
+use crate::worktree::worktree_add_binding::resolve_lexically;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use crate::worktree_clone_binding_record::registration_home::record_name_of;
 use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;
@@ -132,7 +132,7 @@ pub(super) fn read_optional(
 ) -> Result<Option<Vec<u8>>, String> {
     return match read_regular_file(path, limit) {
         Ok(bytes) => Ok(Some(bytes)),
-        Err(crate::private_storage::ReadRefusal::Missing) => Ok(None),
+        Err(crate::foundation::private_storage::ReadRefusal::Missing) => Ok(None),
         Err(refusal) => Err(format!(
             "the record {} cannot be read ({refusal:?})",
             path.display()

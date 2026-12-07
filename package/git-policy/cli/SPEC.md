@@ -3789,7 +3789,7 @@ and `git status` in the worktree still works,
 so nothing else would say why every write to it fails.
 Every path this report prints stands inside a command the person copies,
 so it is quoted the way a shell reads a word back
-(`crate::shell_quote`,
+(`crate::worktree::shell_quote`,
 the one owner of that spelling,
 `src/native/worktree/shell_quote.rs`):
 bare when every byte is one a shell leaves alone,
@@ -9683,6 +9683,39 @@ no space,
 no control character,
 no leading dot,
 and neither `.` nor `..`.
+The clone route's add refuses one character more than that rule does,
+early enough that the name is refused before the slot is taken,
+and before any record is written:
+the clone's dataset is `<container>/<slot>`,
+so the pool would refuse a name OpenZFS cannot hold,
+at the step that asks for the clone,
+which runs after the add has written its claim.
+That set is the pool's own:
+`valid_char` (`module/zcommon/zfs_namecheck.c`:59 to `:65`,
+OpenZFS `zfs-2.4.4`) accepts letters,
+digits,
+`-`,
+`_`,
+`.`,
+`:`
+and a space,
+and every other character is refused,
+so a slot holding `;`,
+`&`,
+`|`,
+`$`,
+a quote,
+a backtick,
+`@`,
+`#`
+or a letter outside ASCII stops the add there.
+The sentence names the character and its code point,
+says that a ZFS dataset name cannot hold it,
+says that the add wrote nothing,
+and names the way forward.
+The refusal belongs to the add alone:
+every reader of a record that already exists answers the slot the record holds,
+so a name an older release wrote still reads.
 
 The device field is the device number the kernel assigned the filesystem the folder is on,
 not the dataset's own identity,
@@ -12679,7 +12712,7 @@ and every one of them is true of the checkout the command leaves
 `src/native/merge/merge_isolation_carry_notice.rs`):
 
 - A path inside a command is quoted the way a shell reads a word back
-  (`crate::shell_quote`,
+  (`crate::worktree::shell_quote`,
   the one owner of that spelling).
   Unquoted,
   `rm -- gone with space.txt` reached `rm` as three paths and deleted files the merge never named
@@ -12798,7 +12831,7 @@ which replaced the pipe with a plain file and left `git status` empty.
 No worktree read ever opens one:
 the bytes of a captured path come from a handle that can only be a plain file,
 and a name swapped for a pipe between the type check and the open is refused
-(`crate::plain_file`,
+(`crate::foundation::plain_file`,
 `src/native/merge/merge_isolation_carry.rs`).
 The move the auto-push makes after a published reconcile merge names its branch instead,
 because `git merge --ff-only` moves whichever branch `HEAD` names at the instant it runs:
@@ -26133,7 +26166,7 @@ a copy whose bytes the branch's own commit holds for that path is removed with t
 and any other copy stays,
 is named on standard error with `mv` and `rm` as the two commands that end it,
 with both paths in them quoted the way a shell reads a word back
-(`crate::shell_quote`,
+(`crate::worktree::shell_quote`,
 the one owner of that spelling,
 `commands_that_end_the_copy` in `src/native/merge/merge_isolation_carry_writes.rs`),
 and is removed the moment the file at its path holds its bytes again;

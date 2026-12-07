@@ -12,14 +12,14 @@
 //! const format = readFormat(entries); // { objectFormat, worktreeConfig }
 //! ```
 
-use crate::repo_read_config_scan::read_following;
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_scan::read_following;
+use crate::repo_read::repo_read_config_text::{
     ConfigEntry,
     last_entry,
     parse_bool,
     parse_config_text,
 };
-use crate::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use std::path::Path;
 
 /// The per-worktree configuration file in a worktree's own Git directory.

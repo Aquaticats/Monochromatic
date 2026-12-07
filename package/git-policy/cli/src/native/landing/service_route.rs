@@ -30,38 +30,38 @@
 //! const route = chooseRoute({ runtimeDir, busAddress, configHome, homeDir, ownExecutable, realGit }); // undefined: no route
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
 /// A pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::hooks_path_values::{
+use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_in,
 };
-use crate::service_address_of_a_worktree::{
+use crate::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use crate::service_host_of_a_worktree::{
+use crate::service::service_host_of_a_worktree::{
     ServiceHost,
     state_dir_of,
 };
-use crate::service_instance::try_instance_of;
-use crate::service_server::Bind;
-use crate::transaction_git::{
+use crate::service::service_instance::try_instance_of;
+use crate::service::service_server::Bind;
+use crate::service::wait_ceilings::ROUTE_STATE_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::wait_ceilings::ROUTE_STATE_CEILING;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -74,7 +74,7 @@ use std::time::Duration;
 /// are declared beside this file
 /// (`service_route_what_the_status_answers.rs`),
 /// because the route that names the address is at its line bound.
-pub use crate::service_route_what_the_status_answers::{
+pub use crate::landing::service_route_what_the_status_answers::{
     StatusReport,
     service_status,
 };
@@ -533,7 +533,10 @@ pub fn worktree_git_dir(
     cwd: &Path,
 ) -> Option<PathBuf> {
     let selection: Vec<std::ffi::OsString> =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+        crate::invocation::repository_selection::from_global_options(
+            cwd,
+            context.global_prefix.as_slice(),
+        );
     let named: bool = !selection.is_empty();
     if !named && let Some(layout) = read_layout_in(cwd, context.overlay.as_slice()) {
         return Some(layout.git_dir);
@@ -568,7 +571,10 @@ pub async fn worktree_git_dir_awaiting(
     cwd: &Path,
 ) -> Option<PathBuf> {
     let selection: Vec<std::ffi::OsString> =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+        crate::invocation::repository_selection::from_global_options(
+            cwd,
+            context.global_prefix.as_slice(),
+        );
     let named: bool = !selection.is_empty();
     if !named
         && let Some(layout) =
@@ -634,17 +640,19 @@ pub fn route_from_environment(
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
     let named: Option<PathBuf> =
-        crate::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
     let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
     // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
     //       of its own under its home, so a commit lands there as real Git's does.
     // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
-    let runtime: Option<PathBuf> =
-        crate::service_host_of_a_worktree::runtime_directory(named.as_deref(), home.as_deref());
+    let runtime: Option<PathBuf> = crate::service::service_host_of_a_worktree::runtime_directory(
+        named.as_deref(),
+        home.as_deref(),
+    );
     let bus_address: Option<String> =
-        crate::session_runtime_directory_and_bus_address::bus_address();
+        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
     return choose_route(&RouteInputs {
         runtime_dir: runtime.as_deref(),
         named_runtime_dir: named.as_deref(),

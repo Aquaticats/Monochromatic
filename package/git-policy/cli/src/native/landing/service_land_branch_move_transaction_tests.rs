@@ -15,7 +15,7 @@ use super::{
     reference_move_transaction,
 };
 /// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
+use crate::foundation::ref_name::RefName;
 
 /// The name of the branch one control moves,
 /// with a byte that is not text in it.
@@ -37,11 +37,11 @@ fn the_branch_question_names_the_branch_by_its_bytes() {
     let reference: RefName = RefName::from_git_output(RAW_NAME);
     let words: [std::ffi::OsString; 4] = branch_commit_question(&reference);
     assert_eq!(
-        crate::path_bytes::argument_bytes(words[3].as_os_str()),
+        crate::policy::path_bytes::argument_bytes(words[3].as_os_str()),
         b"refs/heads/topic-\xff^{commit}"
     );
     assert_eq!(
-        crate::path_bytes::argument_bytes(words[0].as_os_str()),
+        crate::policy::path_bytes::argument_bytes(words[0].as_os_str()),
         b"rev-parse"
     );
 }

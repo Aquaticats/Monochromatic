@@ -305,7 +305,7 @@ impl Fixture {
             checkout_state: ReadyState::Ready,
             sweep_nonce: None,
             sweep_state: SweepState::Never,
-            time: git_policy_cli::iso_time::now_iso(),
+            time: git_policy_cli::foundation::iso_time::now_iso(),
         };
         file.publish(&record).expect("the readiness report");
     }
@@ -978,12 +978,13 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     );
     // T22: the origin inventory is the checkout's snapshots as `zfs list` reads them.
     let home: PathBuf = fixture.home();
-    let origin: git_policy_cli::InventoryRecord = git_policy_cli::read_inventory(
-        home.as_path(),
-        "whole",
-        git_policy_cli::InventoryKind::Origin,
-    )
-    .expect("the origin inventory reads");
+    let origin: git_policy_cli::worktree_clone_binding_record::InventoryRecord =
+        git_policy_cli::worktree_clone_binding_record::read_inventory(
+            home.as_path(),
+            "whole",
+            git_policy_cli::worktree_clone_binding_record::InventoryKind::Origin,
+        )
+        .expect("the origin inventory reads");
     let snapshots: Output = fixture.zfs(&[
         "list",
         "-H",
@@ -1001,7 +1002,10 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     let recorded: Vec<String> = origin
         .entries
         .iter()
-        .filter(|entry| return entry.kind == git_policy_cli::EntryKind::Snapshot)
+        .filter(|entry| {
+            return entry.kind
+                == git_policy_cli::worktree_clone_binding_record::EntryKind::Snapshot;
+        })
         .map(|entry| return entry.name.clone())
         .collect();
     assert_eq!(

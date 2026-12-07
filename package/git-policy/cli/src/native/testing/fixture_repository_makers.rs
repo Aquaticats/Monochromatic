@@ -20,7 +20,7 @@
 
 /// The commands a fixture's Git is started with,
 /// which name no account setting of this machine.
-use crate::test_support::git;
+use crate::testing::test_support::git;
 /// `Path` is a borrowed filesystem path of raw OS bytes,
 /// and `PathBuf` one this fixture owns.
 use std::path::{

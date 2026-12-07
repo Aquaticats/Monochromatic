@@ -19,11 +19,7 @@
 //! cloneOneEntry({ entry, source, sourceRoot, directories, heldSource, seams }, { created, stats }); // throws a reason
 //! ```
 
-use crate::add_timing::{
-    begin_work,
-    note_work,
-};
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     create_file_at,
     entry_metadata_at,
     open_file_at,
@@ -31,14 +27,18 @@ use crate::fs_beneath::{
     set_times_at,
     symlink_at,
 };
-use crate::fs_clone_exchange::clone_file;
-use crate::subvolume_index::StatFields;
-use crate::subvolume_index_files::fields_of;
-use crate::worktree_clean::{
+use crate::subvolume::fs_clone_exchange::clone_file;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_files::fields_of;
+use crate::worktree::add_timing::{
+    begin_work,
+    note_work,
+};
+use crate::worktree::worktree_clean::{
     StatEntry,
     metadata_differs_from_entry,
 };
-use crate::worktree_clone_paths::{
+use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,
     ensure_parents,
@@ -47,8 +47,8 @@ use crate::worktree_clone_paths::{
     source_directory,
     times_of,
 };
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashMap;
 use std::ffi::{
     OsStr,

@@ -15,12 +15,12 @@
 //! ```
 
 use super::stands_in_its_own_mount_namespace;
-use crate::child_test_process::{
+use crate::testing::child_test_process::{
     ChildTest,
     ProgramRunningTheTest,
     started,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     wait_until,
 };

@@ -1,7 +1,7 @@
 //! Controls for the raw difference reader and the worktree states.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

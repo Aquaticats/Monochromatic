@@ -17,25 +17,25 @@
 //! const SHIPPED_MOVE: BranchMove;
 //! ```
 
+/// Import the diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::{
+    debug,
+    warn,
+};
 /// Import the module's tag and the runner's argument builder.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     TAG,
     argv,
 };
 /// Import the probe's Git runner and its awaited queries.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
     run_query_awaiting,
 };
-/// Import the diagnostic log of the wrapper.
-use crate::diagnostic_log::{
-    debug,
-    warn,
-};
 /// Import the record of what a Git step said,
 /// so the fast-forward's own words reach the service's log.
-use crate::inner_git_words::record_streams;
+use crate::worktree::inner_git_words::record_streams;
 /// Import the future a step's caller awaits,
 /// which keeps a task's work out of the synchronous face,
 /// and the box a borrowed future is handed back in.

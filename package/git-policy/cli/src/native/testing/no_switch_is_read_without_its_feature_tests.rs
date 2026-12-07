@@ -32,29 +32,29 @@ use crate::account_companion::companion_test_switch::{
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
     from_environment as the_companion_switch_from_environment,
 };
-use crate::add_route_plan::{
-    HOLD_STEP_VARIABLE,
-    HOLD_UNTIL_VARIABLE,
-    STOP_AFTER_VARIABLE,
-    Stops,
-};
-use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
-use crate::journald_native::TEST_SOCKET_VARIABLE;
-use crate::lazy_runtime::{
+use crate::foundation::lazy_runtime::{
     SLOW_BUILD_VARIABLE,
     the_pause_a_control_asks_for,
 };
-use crate::lock_birth_times::{
+use crate::foundation::runtime_probe::is_requested;
+use crate::foundation::session_runtime_directory_and_bus_address::{
+    BUS_ADDRESS_SWITCH,
+    RUNTIME_DIRECTORY_SWITCH,
+    bus_address,
+    runtime_directory,
+};
+use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
+use crate::lock::lock_birth_times::{
     BIRTH_TIME_VARIABLE,
     BirthTimes,
     times_in_force,
 };
-use crate::push_deadline_and_patience_settings::{
+use crate::push::push_deadline_and_patience_settings::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::runtime_probe::is_requested;
-use crate::service_fault::{
+use crate::service::journald_native::TEST_SOCKET_VARIABLE;
+use crate::service::service_fault::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
     QUEUED_DIRECTORY_VARIABLE,
@@ -62,16 +62,11 @@ use crate::service_fault::{
     queued,
     reach,
 };
-use crate::service_warm_request_control_window::{
+use crate::service::service_warm_request_control_window::{
     PARK_VARIABLE,
     the_answer_waits_where_a_control_says,
 };
-use crate::session_runtime_directory_and_bus_address::{
-    BUS_ADDRESS_SWITCH,
-    RUNTIME_DIRECTORY_SWITCH,
-    bus_address,
-    runtime_directory,
-};
+use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 use crate::start_probe::TestSwitch;
 use crate::start_probe::probe_test_switch::{
     KEEP_DESCRIPTOR_VARIABLE,
@@ -79,12 +74,17 @@ use crate::start_probe::probe_test_switch::{
     keep_descriptor_from_environment,
     test_switch_from_environment,
 };
-use crate::transaction_phase::{
+use crate::transaction::transaction_phase::{
     PHASE_SIGNAL_VARIABLE,
     Phase,
     reach_transaction_phase,
 };
-use crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::worktree_clone_add_route::add_route_plan::{
+    HOLD_STEP_VARIABLE,
+    HOLD_UNTIL_VARIABLE,
+    STOP_AFTER_VARIABLE,
+    Stops,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -195,7 +195,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     // The address an entry goes to: a released run reaches nothing here, because a unit-test build that was given no
     // switch names no socket at all, and a build that read the switch would name the one this run was given.
     assert_eq!(
-        crate::client_journal::target(),
+        crate::service::client_journal::target(),
         None,
         "a release build read {TEST_SOCKET_VARIABLE}"
     );
@@ -261,7 +261,7 @@ fn the_answers_a_build_without_the_feature_gives() {
 
     asking(PHASE_SIGNAL_VARIABLE);
     // The marker would end this process; returning at all is the answer.
-    let reached: Result<(), crate::transaction_phase::PhaseMarkerError> =
+    let reached: Result<(), crate::transaction::transaction_phase::PhaseMarkerError> =
         reach_transaction_phase(Phase::MergeIntent, None);
     assert!(
         reached.is_ok(),
@@ -375,8 +375,9 @@ fn a_build_without_the_feature_reads_no_test_only_switch() {
     }
     // Two folders this run owns: the queue a control would watch, and the folder the parking point sits in. A build that
     // read either switch writes into them, which the child then finds.
-    let queue: PathBuf = crate::test_support::fixture("release-ignores-switches-queue");
-    let park_folder: PathBuf = crate::test_support::fixture("release-ignores-switches-park");
+    let queue: PathBuf = crate::testing::test_support::fixture("release-ignores-switches-queue");
+    let park_folder: PathBuf =
+        crate::testing::test_support::fixture("release-ignores-switches-park");
     // The release file a parking control would wait for, left at once so a build that parked its answer here returns
     // rather than holding the control open.
     let release: PathBuf =
@@ -392,9 +393,9 @@ fn a_build_without_the_feature_reads_no_test_only_switch() {
     }
     // The child runs this same test name and gets every switch armed; `passed` fails this control, with both of the child's
     // streams, when the child did not end cleanly or ran no single passing test.
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: THE_TEST,
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
 }

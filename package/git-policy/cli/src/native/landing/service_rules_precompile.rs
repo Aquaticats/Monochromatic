@@ -23,23 +23,23 @@
 //! afterLanding(journal, repository, changedPaths); // fire and forget
 //! ```
 
-/// The blocking pool,
-/// for the compile.
-use crate::blocking_job::run_blocking_job;
-/// The repository's wrapper configuration.
-use crate::config_file::load_repository_config;
-/// The process's runtime,
-/// for the task that waits for the pool.
-use crate::lazy_runtime::spawn_on_runtime;
 /// The client's own load of the rules,
 /// so what is published is exactly what the client would look for.
-use crate::scanner_adapter::CandidateScanner;
+use crate::candidate::scanner_adapter::CandidateScanner;
 /// The choice of the rules files,
 /// as the client makes it.
-use crate::scanner_selection::{
+use crate::candidate::scanner_selection::{
     rules_candidate_paths,
     rules_source,
 };
+/// The repository's wrapper configuration.
+use crate::config::config_file::load_repository_config;
+/// The blocking pool,
+/// for the compile.
+use crate::foundation::blocking_job::run_blocking_job;
+/// The process's runtime,
+/// for the task that waits for the pool.
+use crate::foundation::lazy_runtime::spawn_on_runtime;
 use std::path::{
     Path,
     PathBuf,

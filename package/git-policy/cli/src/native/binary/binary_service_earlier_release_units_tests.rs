@@ -40,7 +40,7 @@ use super::the_unit_files_an_earlier_release_left::{
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
 };
-use git_policy_cli::service_instance::{
+use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
     instance_of,
@@ -131,7 +131,7 @@ fn the_earlier_releases_running_service(
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 super::support::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -218,18 +218,19 @@ fn batches_this_release_landed(
     state: &Path,
     instance: &str,
 ) -> usize {
-    let journal: PathBuf = git_policy_cli::service_journal_folder_of_an_instance::journal_of(
-        state
-            .join(git_policy_cli::wrapper_names_old_and_new::SERVICE_UNIT.current)
-            .as_path(),
-        instance,
-    );
+    let journal: PathBuf =
+        git_policy_cli::service::service_journal_folder_of_an_instance::journal_of(
+            state
+                .join(git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
+                .as_path(),
+            instance,
+        );
     return std::fs::read_dir(journal).map_or(0, |entries| {
         return entries
             .flatten()
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
-                    return extension == git_policy_cli::service_journal::DONE_EXTENSION;
+                    return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
                 });
             })
             .count();

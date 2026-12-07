@@ -17,12 +17,14 @@
 //! const answer = await second_attempt_of(commonDir, destination); // undefined unless a record names the worktree
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_unfilled_record_reading::UnfilledCopy;
-use crate::worktree_copy_unfilled_record_reading::read_unfilled;
-use crate::worktree_copy_unfilled_record_reading::unfilled_names;
-use crate::worktree_copy_unfilled_record_words::Ended;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::{
+    UnfilledCopy,
+    read_unfilled,
+    unfilled_names,
+};
+use crate::worktree_copying::worktree_copy_unfilled_record_words::Ended;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -90,7 +92,7 @@ pub(crate) enum SecondAttempt {
 /// const answer = ceiling.reached() ? AnotherAttempt.Never : AnotherAttempt.ByTheNextCommand;
 /// ```
 pub(crate) fn another_attempt_of(
-    ceiling: &crate::worktree_copy_ceiling::CopyCeiling
+    ceiling: &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling
 ) -> AnotherAttempt {
     // `if` keeps the two answers on the one fact the clock decides.
     if ceiling.reached() {
@@ -164,7 +166,9 @@ pub(crate) fn answer_and_the_record_a_line_is_made_from(
         .filter(|candidate| return answer_of_one_record(&candidate.1) == answer)
         .min_by_key(|candidate| {
             return moment_last_when_unknown(
-                crate::worktree_copy_unfilled_record_reading::written_at(candidate.0.as_path()),
+                crate::worktree_copying::worktree_copy_unfilled_record_reading::written_at(
+                    candidate.0.as_path(),
+                ),
             );
         })?;
     return Some((answer, chosen));
@@ -249,7 +253,7 @@ pub(crate) fn records_of(
     destination: &Path,
 ) -> Result<Vec<(PathBuf, UnfilledCopy)>, WorktreeCopyError> {
     // A worktree whose identity cannot be read matches no record: nothing would prove the record still describes it.
-    let Some(asked) = crate::worktree_add_binding::path_identity(destination) else {
+    let Some(asked) = crate::worktree::worktree_add_binding::path_identity(destination) else {
         return Ok(Vec::new());
     };
     let root: PathBuf = journal_root(common_dir);

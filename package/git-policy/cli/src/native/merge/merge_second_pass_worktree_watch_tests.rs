@@ -31,25 +31,25 @@
 //!  both readers answer the same and the only difference the control measures is what the read holds.
 
 use super::the_named_index_holds_conflicts;
-use crate::conflict_side_state::conflicted_paths;
-use crate::forwarded_command::{
+use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::helper_process_test_support::{
+use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::merge::merge_second_pass_worktree_watch_index::{
+    INDEX_LIMIT_BYTES,
+    index_holds_conflict_stages,
+};
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,
     verdict_in_a_helper,
     wait_for_file_while_a_helper_runs,
 };
-use crate::index_writer_forward::CoordinatedForward;
-use crate::merge_second_pass_worktree_watch_index::{
-    INDEX_LIMIT_BYTES,
-    index_holds_conflict_stages,
-};
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -57,7 +57,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,
 };
@@ -777,7 +777,7 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     // const merged = gitOutput(repo, ['merge', 'topic']); expect(merged.status).toBe(1);
     // ```
     let merged: std::process::Output =
-        crate::test_support::git_output(repo.as_path(), &["merge", "topic"]);
+        crate::testing::test_support::git_output(repo.as_path(), &["merge", "topic"]);
     assert_eq!(
         merged.status.code(),
         Some(1),
@@ -878,7 +878,7 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
         // ```
         let bytes: Vec<u8> = std::fs::read(index.as_path()).expect("an index file");
         // The entries the whole-file parser reads, or nothing when it declines the file.
-        let parsed: Option<Vec<crate::repo_read_index::IndexEntry>> =
+        let parsed: Option<Vec<crate::repo_read::repo_read_index::IndexEntry>> =
             parse_index(bytes.as_slice(), format);
         // What: the whole-file answer: the file parses and one of its entries carries a stage.
         // Why:  it is the answer every other path of the wrapper acts on.

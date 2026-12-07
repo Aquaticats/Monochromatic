@@ -1,7 +1,7 @@
 //! Controls for the scan of processes that use a directory or a file.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     spawn_owned,
@@ -257,13 +257,17 @@ fn a_descriptor_is_matched_by_device_and_inode() {
 #[cfg(target_os = "linux")]
 #[test]
 fn two_subvolumes_that_share_an_inode_number_are_two_files() {
-    let Some(root) = crate::fs_btrfs_test_support::btrfs_fixture("process-use-subvolumes") else {
+    let Some(root) =
+        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("process-use-subvolumes")
+    else {
         return;
     };
     let first: PathBuf = root.join("sv-a");
     let second: PathBuf = root.join("sv-b");
-    crate::fs_btrfs_ioctl::subvolume_create_at(first.as_path()).expect("the first subvolume");
-    crate::fs_btrfs_ioctl::subvolume_create_at(second.as_path()).expect("the second subvolume");
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(first.as_path())
+        .expect("the first subvolume");
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(second.as_path())
+        .expect("the second subvolume");
     let lock: PathBuf = first.join("index.lock");
     let held: PathBuf = second.join("held");
     std::fs::write(&lock, b"").expect("lock");
@@ -452,7 +456,7 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
         .expect("a descriptor of the control's own");
     let head: String = format!("pos:\t0\nmnt_id:\t7\nino:\t{}\n", metadata.ino());
     let filler: String =
-        "x".repeat(crate::descriptor_record::RECORD_BYTES_AT_MOST - head.len() + 1);
+        "x".repeat(crate::process::descriptor_record::RECORD_BYTES_AT_MOST - head.len() + 1);
     std::fs::write(table.join("fdinfo").join("3"), format!("{head}{filler}\n"))
         .expect("a record past the bound");
     match descriptor_is_file_with(
@@ -463,7 +467,7 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
         read_the_link,
     ) {
         Err(Unread::File(reason)) => assert!(
-            reason.contains(&crate::descriptor_record::RECORD_BYTES_AT_MOST.to_string()),
+            reason.contains(&crate::process::descriptor_record::RECORD_BYTES_AT_MOST.to_string()),
             "the reason says how long the scan reads: {reason}"
         ),
         other => panic!("a record past the bound is a file that may be held: {other:?}"),
@@ -477,10 +481,10 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
 fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::open_file_of_a_descriptor::OpenedFile> {
+) -> std::io::Result<crate::process::open_file_of_a_descriptor::OpenedFile> {
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
-    return Ok(crate::open_file_of_a_descriptor::OpenedFile {
+    return Ok(crate::process::open_file_of_a_descriptor::OpenedFile {
         device: opened.dev(),
         inode: opened.ino(),
     });
@@ -635,14 +639,15 @@ impl Watches {
                 std::ffi::OsStr::new(count_text.as_str()),
             ),
         ];
-        let mut child: std::process::Child =
-            crate::child_test_process::started(crate::child_test_process::ChildTest {
+        let mut child: std::process::Child = crate::testing::child_test_process::started(
+            crate::testing::child_test_process::ChildTest {
                 exact_test: HOLD_WATCHES_TEST,
                 environment: environment.as_slice(),
                 standard_input: std::process::Stdio::piped(),
                 standard_error: std::process::Stdio::null(),
-                ..crate::child_test_process::ChildTest::default()
-            });
+                ..crate::testing::child_test_process::ChildTest::default()
+            },
+        );
         let line: String = ready_line(&mut child);
         assert!(
             line.contains(&format!("watches={count}")),

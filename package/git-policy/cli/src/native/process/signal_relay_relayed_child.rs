@@ -19,13 +19,13 @@
 
 /// The guard whose handlers the child is published to,
 /// and the two doors onto the relay's descriptor.
-use crate::signal_relay::{
+use crate::process::signal_relay::{
     SignalGuard,
     publish_child,
     retire_child,
 };
 /// Starts that ride out a short shortage of processes.
-use crate::start_retry::spawn_retrying_without_blocking;
+use crate::push::start_retry::spawn_retrying_without_blocking;
 /// The I/O error a refused start answers with,
 /// and the command that is started.
 use std::io;
@@ -110,7 +110,8 @@ impl SignalGuard {
         &self,
         command: &mut Command,
     ) -> io::Result<RelayedChild> {
-        let started: std::process::Child = crate::start_retry::RetryStart::spawn_retrying(command)?;
+        let started: std::process::Child =
+            crate::push::start_retry::RetryStart::spawn_retrying(command)?;
         let published: bool = self.relays() && publish_child(started.id());
         // The token holds the child and whether the descriptor points at it.
         return Ok(RelayedChild {
@@ -172,7 +173,8 @@ impl SignalGuard {
         &self,
         command: &mut Command,
     ) -> io::Result<RelayedChild> {
-        let started: std::process::Child = crate::start_retry::RetryStart::spawn_retrying(command)?;
+        let started: std::process::Child =
+            crate::push::start_retry::RetryStart::spawn_retrying(command)?;
         // Nothing is published: this system has no handler.
         return Ok(RelayedChild {
             child: Some(started),

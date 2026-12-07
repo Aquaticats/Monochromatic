@@ -67,7 +67,8 @@ const NO_USER_NAMESPACE_ACKNOWLEDGED: &str = "CLI_GIT_NO_USER_NAMESPACE_ACKNOWLE
 ///  and a control that read the variable would pass only on a host whose
 ///  session made one.
 fn runtime_folder(name: &str) -> RuntimeFolder {
-    let root: PathBuf = crate::test_support::fixture_with_prefix("account-companion", name);
+    let root: PathBuf =
+        crate::testing::test_support::fixture_with_prefix("account-companion", name);
     return RuntimeFolder::at(root.as_path()).expect("the fixture root is a directory");
 }
 

@@ -45,7 +45,7 @@ use super::subvolume_remove_walk_boundary_and_refusal::{
     boundary_met_after_the_listing,
     refused_words,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     device_of,
     handle_path,
     open_directory_widening,
@@ -300,7 +300,9 @@ fn walk(
         #[cfg(test)]
         {
             if pass == Pass::Remove {
-                crate::subvolume_remove_listing_test_support::after_listing(just_listed.as_path());
+                crate::subvolume::subvolume_remove_listing_test_support::after_listing(
+                    just_listed.as_path(),
+                );
             }
         }
     }

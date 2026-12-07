@@ -12,18 +12,18 @@
 //! ```
 
 /// The error type that names the offending configuration key.
-use crate::config_error::ConfigError;
+use crate::config::config_error::ConfigError;
 /// The typed settings of the policy,
 /// the rule names it accepts,
 /// and the defaults a missing key keeps.
-use crate::config_schema::{
+use crate::config::config_schema::{
     MarkdownAutofixOptions,
     MarkdownRule,
     PolicyConfig,
     markdown_rule_from_name,
 };
 /// The shared value readers.
-use crate::config_values::{
+use crate::config::config_values::{
     member_keys,
     member_path,
     strings,

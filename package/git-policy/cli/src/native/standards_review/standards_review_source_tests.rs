@@ -1,7 +1,8 @@
 //! Controls for the Git reads against real Git in a fixture repository.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -9,7 +10,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::PathBuf;
 
 /// The batch parser reads by size,
@@ -167,7 +167,7 @@ fn names_and_message_are_read_raw() {
     let message: String =
         read_message(&git_context(), root.as_path(), sha.as_str()).expect("message");
     assert_eq!(
-        crate::standards_review_text::commit_subject(message.as_str()),
+        crate::standards_review::standards_review_text::commit_subject(message.as_str()),
         "feat(a): subject line"
     );
     let root_commit: String = git_text(root.as_path(), &["rev-list", "--max-parents=0", "HEAD"]);
@@ -305,12 +305,12 @@ fn an_unquoted_non_utf8_path_keeps_its_changed_line() {
         names.as_slice(),
     )
     .expect("read");
-    let input: crate::standards_review_input::ReviewInput =
-        crate::standards_review_input::build_input(&commit, names.as_slice());
+    let input: crate::standards_review::standards_review_input::ReviewInput =
+        crate::standards_review::standards_review_input::build_input(&commit, names.as_slice());
     let changed: i64 = i64::try_from(CHANGED_LINE).expect("a line number that fits");
     let (from, to) = (
-        changed - crate::standards_review_input::EXCERPT_CONTEXT,
-        changed + crate::standards_review_input::EXCERPT_CONTEXT,
+        changed - crate::standards_review::standards_review_input::EXCERPT_CONTEXT,
+        changed + crate::standards_review::standards_review_input::EXCERPT_CONTEXT,
     );
     let header: &str = input
         .model_input

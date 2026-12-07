@@ -15,27 +15,27 @@
 //! }
 //! ```
 
-use crate::checkout_workers::{
-    insert_parallel_checkout,
-    is_fallback_checkout,
-    parallel_checkout_wanted,
-};
-use crate::forwarding::{
+use crate::invocation::forwarding::{
     ChildOutcome,
     ChildStarted,
     run_real_git_naming,
     run_real_git_until,
 };
-use crate::hooks_off::StartOwner;
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_copy::{
+use crate::invocation::hooks_off::StartOwner;
+use crate::worktree::checkout_workers::{
+    insert_parallel_checkout,
+    is_fallback_checkout,
+    parallel_checkout_wanted,
+};
+use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
     GitStep,
     Invocation,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_forward_outcome::words_of;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_forward_outcome::words_of;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -141,16 +141,16 @@ impl ForwardedGit<'_> {
         // const relayed = relayWhenSshCarries(self.realGit, argv, env, owner);
         // return relayed && ('ran' in relayed ? { exited: relayed.ran } : { signaled: relayed.signalled });
         // ```
-        return match crate::typed_network_command_relay::relay_when_ssh_carries(
+        return match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
             self.real_git,
             arguments,
             overlay,
             owner,
         ) {
-            Some(Ok(crate::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code))) => {
+            Some(Ok(crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code))) => {
                 Some(Ok(ChildOutcome::Exited(code)))
             }
-            Some(Ok(crate::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+            Some(Ok(crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
                 signal,
             ))) => Some(Ok(ChildOutcome::Signaled(signal))),
             Some(Err(error)) => Some(Err(error)),
@@ -233,7 +233,7 @@ impl GitRunner for ForwardedGit<'_> {
             StartOwner::Person
         };
         let ceiling: Option<std::time::Duration> = if ladder_started {
-            crate::ladder_step_ceilings::ceiling_of(child_arguments.as_slice())
+            crate::worktree::ladder_step_ceilings::ceiling_of(child_arguments.as_slice())
         } else {
             None
         };

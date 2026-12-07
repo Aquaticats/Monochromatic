@@ -2,15 +2,15 @@
 //! a file that grows under the read may not hand over a byte the caller's bound never counted.
 
 use super::*;
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
 };
-use crate::worktree_clean_content::CONTENT_LIMIT;
-use crate::worktree_clean_content_attribute_bytes::INTERRUPTED_TRIES;
-use crate::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::worktree::worktree_clean_content::CONTENT_LIMIT;
+use crate::worktree::worktree_clean_content_attribute_bytes::INTERRUPTED_TRIES;
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use std::cell::Cell;
 
 /// What:
@@ -44,11 +44,11 @@ fn an_attributes_file_that_grows_under_the_read_takes_no_byte_past_the_room() {
     let root: std::path::PathBuf = fixture_root("attributes-grown", b"# eight\n");
     // The attributes file is written a moment before this control, and the proof trusts only a settled one, so the
     // control states the instant instead of waiting.
-    let _settled: crate::worktree_copy_stage_leaf_copying::ClockPin =
-        crate::worktree_copy_stage_leaf_copying::clock_reads(
+    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin =
+        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
             changed_nanos(
                 &std::fs::symlink_metadata(root.join(".gitattributes")).expect("metadata"),
-            ) + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            ) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
         );
     let handed: &Cell<u64> = Box::leak(Box::new(Cell::new(0)));
     let room: u64 = 8;
@@ -62,10 +62,11 @@ fn an_attributes_file_that_grows_under_the_read_takes_no_byte_past_the_room() {
         return Ok(taken);
     };
     let spent: Cell<u64> = Cell::new(CONTENT_LIMIT - room);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -102,11 +103,11 @@ fn an_attributes_file_rewritten_under_the_read_is_refused() {
     let root: std::path::PathBuf = fixture_root("attributes-rewritten", b"a -text\n");
     // The attributes file is written a moment before this control, and the proof trusts only a settled one, so the
     // control states the instant instead of waiting.
-    let _settled: crate::worktree_copy_stage_leaf_copying::ClockPin =
-        crate::worktree_copy_stage_leaf_copying::clock_reads(
+    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin =
+        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
             changed_nanos(
                 &std::fs::symlink_metadata(root.join(".gitattributes")).expect("metadata"),
-            ) + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            ) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
         );
     let handed: &Cell<u64> = Box::leak(Box::new(Cell::new(0)));
     let step: &Cell<usize> = Box::leak(Box::new(Cell::new(0)));
@@ -129,10 +130,11 @@ fn an_attributes_file_rewritten_under_the_read_is_refused() {
         return Ok(taken);
     };
     let spent: Cell<u64> = Cell::new(0);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -163,11 +165,11 @@ fn an_interrupted_attribute_read_is_tried_again() {
     let root: std::path::PathBuf = fixture_root("attributes-interrupted", b"a -text\n");
     // The attributes file is written a moment before this control, and the proof trusts only a settled one, so the
     // control states the instant instead of waiting.
-    let _settled: crate::worktree_copy_stage_leaf_copying::ClockPin =
-        crate::worktree_copy_stage_leaf_copying::clock_reads(
+    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin =
+        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
             changed_nanos(
                 &std::fs::symlink_metadata(root.join(".gitattributes")).expect("metadata"),
-            ) + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            ) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
         );
     let attempts: &Cell<usize> = Box::leak(Box::new(Cell::new(0)));
     let read = move |file: &std::fs::File, buffer: &mut [u8]| -> std::io::Result<usize> {
@@ -179,10 +181,11 @@ fn an_interrupted_attribute_read_is_tried_again() {
         return (&*file).read(buffer);
     };
     let spent: Cell<u64> = Cell::new(0);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -220,11 +223,13 @@ fn identity_at(
     root: &std::path::Path,
     clock: i128,
 ) -> Result<(), String> {
-    let _pin = crate::worktree_copy_stage_leaf_copying::clock_reads(clock);
+    let _pin = crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(clock);
     let spent: Cell<u64> = Cell::new(0);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
-    let held: std::fs::File = crate::fs_beneath::open_root(root).expect("the worktree opens");
+    let held: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(root).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -258,7 +263,7 @@ fn read_inode_of(file: &std::fs::File) -> u64 {
 /// The change time of a path's metadata in nanoseconds since the epoch.
 fn changed_nanos(metadata: &std::fs::Metadata) -> i128 {
     use std::os::unix::fs::MetadataExt as _;
-    return crate::worktree_copy_stage_leaf_copying::stamp_nanos((
+    return crate::worktree_copying::worktree_copy_stage_leaf_copying::stamp_nanos((
         metadata.ctime(),
         metadata.ctime_nsec(),
     ));
@@ -272,7 +277,8 @@ fn an_attributes_file_changed_within_the_granularity_is_refused_while_a_settled_
     let root: std::path::PathBuf = fixture_root("attributes-settled", b"a -text\n");
     let changed: i128 =
         changed_nanos(&std::fs::symlink_metadata(root.join(".gitattributes")).expect("metadata"));
-    let settled: i128 = changed + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
+    let settled: i128 =
+        changed + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
     assert!(
         identity_at(root.as_path(), settled).is_ok(),
         "an attributes file changed a whole granularity ago is trusted"
@@ -309,8 +315,8 @@ fn a_configured_attributes_link_swapped_under_the_read_is_refused() {
     );
     let settled: i128 =
         changed_nanos(&std::fs::symlink_metadata(root.join("one")).expect("metadata"))
-            + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
-    let _pin = crate::worktree_copy_stage_leaf_copying::clock_reads(settled);
+            + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS;
+    let _pin = crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(settled);
     let swapping: std::path::PathBuf = configured.clone();
     let other: std::path::PathBuf = root.join("two");
     // The configured target, so the control swaps the link only while that file is being read.
@@ -326,10 +332,11 @@ fn a_configured_attributes_link_swapped_under_the_read_is_refused() {
         return (&*file).read(buffer);
     };
     let spent: Cell<u64> = Cell::new(0);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -354,11 +361,11 @@ fn repeatedly_interrupted_attribute_reads_end_in_a_refusal() {
     let root: std::path::PathBuf = fixture_root("attributes-interrupted-forever", b"a -text\n");
     // The attributes file is written a moment before this control, and the proof trusts only a settled one, so the
     // control states the instant instead of waiting.
-    let _settled: crate::worktree_copy_stage_leaf_copying::ClockPin =
-        crate::worktree_copy_stage_leaf_copying::clock_reads(
+    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin =
+        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
             changed_nanos(
                 &std::fs::symlink_metadata(root.join(".gitattributes")).expect("metadata"),
-            ) + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            ) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
         );
     let attempts: &Cell<usize> = Box::leak(Box::new(Cell::new(0)));
     let read = move |_file: &std::fs::File, _buffer: &mut [u8]| -> std::io::Result<usize> {
@@ -370,10 +377,11 @@ fn repeatedly_interrupted_attribute_reads_end_in_a_refusal() {
         return Err(std::io::Error::from(std::io::ErrorKind::Interrupted));
     };
     let spent: Cell<u64> = Cell::new(0);
-    let environment: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let environment: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),

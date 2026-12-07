@@ -19,24 +19,24 @@
 //! const code = await executeRunAwaiting({ platform, arguments, cwd, interrupt, host }, say);
 //! ```
 
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::diagnostic_log::debug;
-use crate::parallel_budget::HostResources;
-use crate::parallel_runner_on_the_runtime_awaiting::{
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::parallel_budget::HostResources;
+use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::Platform;
-use crate::worktree_convert::ConvertOptions;
-use crate::worktree_convert_arguments::{
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert::ConvertOptions;
+use crate::worktree::worktree_convert_arguments::{
     ConvertArguments,
     RISK_NOTICE,
 };
-use crate::worktree_convert_budget::conversion_workers;
-use crate::worktree_convert_each_worktree::ConvertEachWorktree;
-use crate::worktree_convert_report::ConversionReport;
-use crate::worktree_convert_targets::{
+use crate::worktree::worktree_convert_budget::conversion_workers;
+use crate::worktree::worktree_convert_each_worktree::ConvertEachWorktree;
+use crate::worktree::worktree_convert_report::ConversionReport;
+use crate::worktree::worktree_convert_targets::{
     FoundTargets,
     Targets,
     find_the_targets_and_lanes,

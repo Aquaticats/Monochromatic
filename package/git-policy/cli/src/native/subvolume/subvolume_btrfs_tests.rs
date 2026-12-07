@@ -7,30 +7,30 @@
 //!  and the run states that this is known (`fs_btrfs_test_support`),
 //! and the host task `native:test:host:btrfs` runs them.
 
-use crate::fs_btrfs_test_support::{
+use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
 };
-use crate::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE;
-use crate::subvolume_arguments::{
+use crate::subvolume::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE;
+use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::{
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_preflight::{
     Layout,
     layout_of,
 };
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     checkout_with_worktree,
     migrate_arguments,
     run_command,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     remove,
 };

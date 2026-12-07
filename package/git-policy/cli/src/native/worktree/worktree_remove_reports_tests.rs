@@ -13,7 +13,7 @@ use crate::testing::a_printed_command_and_its_words::{
     expect_words,
     path_of,
 };
-use crate::worktree_remove_registry::Registration;
+use crate::worktree::worktree_remove_registry::Registration;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

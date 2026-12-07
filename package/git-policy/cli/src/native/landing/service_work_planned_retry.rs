@@ -18,20 +18,20 @@
 //! ```
 
 use super::service_work_drained_and_replanning::Replanning;
-use crate::journald_native::Priority;
-use crate::push_failure_notice::PushOutcome;
-use crate::push_retry::{
+use crate::landing::work_item::WorkItem;
+use crate::push::push_failure_notice::PushOutcome;
+use crate::push::push_retry::{
     RetryChange,
     pause_before,
 };
-use crate::push_retry_cause_line::cause_or_silence;
-use crate::push_retry_failure::{
+use crate::push::push_retry_cause_line::cause_or_silence;
+use crate::push::push_retry_failure::{
     PROTECTED_BRANCH_TRIES,
     lfs_integrity_refusal,
     protected_branch_refusal,
 };
-use crate::service_timing::log_entry;
-use crate::work_item::WorkItem;
+use crate::service::journald_native::Priority;
+use crate::service::service_timing::log_entry;
 use std::path::Path;
 use std::time::{
     Duration,

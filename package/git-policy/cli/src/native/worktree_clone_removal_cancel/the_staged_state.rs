@@ -25,7 +25,7 @@
 //! const settled = staged.settle(guid); // { kind: 'no-staged-folder' } | { kind: 'removed' } | { kind: 'kept'; step; said }
 //! ```
 
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MOUNTINFO_PATH,
     MountFacts,
     parse_mount_table,
@@ -220,7 +220,7 @@ fn this_process_mounts() -> Vec<MountFacts> {
     let text: Vec<u8> = match std::fs::read(MOUNTINFO_PATH) {
         Ok(text) => text,
         Err(error) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 TAG,
                 format!("the mount table {MOUNTINFO_PATH} could not be read ({error})").as_str(),
             );

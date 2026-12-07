@@ -38,7 +38,7 @@
 //! if (whatStands) return { incomplete: aFolderThatCameBackReport({ target, entries, whose, removal }) };
 //! ```
 
-// What:     `use crate::fs_beneath::identity_at;` imports the question what object a name in a held
+// What:     `use crate::subvolume::fs_beneath::identity_at;` imports the question what object a name in a held
 //           directory leads to.
 // Why:      The name is asked through the descriptor of the directory that holds it, so the answer is
 //           about that directory and never about a path resolved again.
@@ -47,8 +47,8 @@
 // ```ts
 // import { identityAt } from '../fs_beneath';
 // ```
-use crate::fs_beneath::identity_at;
-// What:     `use crate::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
+use crate::subvolume::fs_beneath::identity_at;
+// What:     `use crate::worktree::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
 //           this program, and `a_folder_that_came_back_report` the words for a folder that stays.
 // Why:      A folder that comes back is answered in one line that names the writer this wrapper knows,
 //           and the words are one subject in the file every refusal is worded in.
@@ -57,13 +57,13 @@ use crate::fs_beneath::identity_at;
 // ```ts
 // import { AWriterOfOurs, aFolderThatCameBackReport } from './worktree_remove_reports';
 // ```
-use crate::worktree_remove_reports::{
+use crate::worktree::worktree_remove_reports::{
     AWriterOfOurs,
     NAMED_NAMES,
     WhyItStayed,
     a_folder_that_came_back_report,
 };
-// What:     `use crate::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
+// What:     `use crate::worktree::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
 //           removes one directory tree below a held parent, and its two answers.
 // Why:      The folder that came back is removed with the walk the wrapper already trusts: it follows
 //           no link, refuses a volume it did not make, and reports what it met.
@@ -72,7 +72,7 @@ use crate::worktree_remove_reports::{
 // ```ts
 // import { Removal, removeTreeBeneath } from './worktree_trash_remove';
 // ```
-use crate::worktree_trash_remove::{
+use crate::worktree::worktree_trash_remove::{
     Removal,
     remove_tree_beneath,
 };
@@ -296,7 +296,9 @@ impl TheRecordsPresent<'_> {
         &self,
         target: &Path,
     ) -> Option<AWriterOfOurs> {
-        let pending = crate::worktree_copy_journal::read_pending_journals(self.common_dir).ok()?;
+        let pending =
+            crate::worktree_copying::worktree_copy_journal::read_pending_journals(self.common_dir)
+                .ok()?;
         for found in pending {
             if found.journal.destination_root != target {
                 continue;
@@ -316,7 +318,7 @@ impl TheRecordsPresent<'_> {
                     .iter()
                     .chain(found.journal.intended_entries.iter())
                     .chain(found.journal.created_entries.iter().map(
-                        |entry: &crate::worktree_copy_install_entry::InstalledPath| {
+                        |entry: &crate::worktree_copying::worktree_copy_install_entry::InstalledPath| {
                             return &entry.relative_path;
                         },
                     )),
@@ -352,21 +354,27 @@ impl TheRecordsPresent<'_> {
         target: &Path,
     ) -> Option<AWriterOfOurs> {
         let work: PathBuf =
-            crate::service_work_handlers_replanning_and_acceptance::work_directory(self.common_dir);
+            crate::landing::service_work_handlers_replanning_and_acceptance::work_directory(
+                self.common_dir,
+            );
         for state in [
-            crate::work_item::PENDING,
-            crate::work_item::CLAIMED,
-            crate::work_item::RECOVERING,
+            crate::landing::work_item::PENDING,
+            crate::landing::work_item::CLAIMED,
+            crate::landing::work_item::RECOVERING,
         ] {
-            for (name, _queued) in crate::work_item::entries_oldest_first(work.as_path(), state) {
+            for (name, _queued) in
+                crate::landing::work_item::entries_oldest_first(work.as_path(), state)
+            {
                 let record: PathBuf =
-                    crate::work_item::state_directory(work.as_path(), state).join(name.as_str());
+                    crate::landing::work_item::state_directory(work.as_path(), state)
+                        .join(name.as_str());
                 // A record this command cannot read proves nothing either way, so the loop goes on: the
                 //  words say what a record names, never a guess at one.
-                let Ok(text) = crate::plain_file::read_plain_text(record.as_path()) else {
+                let Ok(text) = crate::foundation::plain_file::read_plain_text(record.as_path())
+                else {
                     continue;
                 };
-                let Ok(item) = crate::work_item::WorkItem::decode(text.as_str()) else {
+                let Ok(item) = crate::landing::work_item::WorkItem::decode(text.as_str()) else {
                     continue;
                 };
                 if item.repository != target {
@@ -376,11 +384,11 @@ impl TheRecordsPresent<'_> {
                 //  queue item, a push and a review write nothing there. A filling says which build
                 //  directories it fills; a relink says which tools it runs, and no name of its own.
                 let (what, writes): (&'static str, Option<Vec<OsString>>) = match item.kind {
-                    crate::work_item::WorkKind::Prewarm => (
+                    crate::landing::work_item::WorkKind::Prewarm => (
                         "the package state of this worktree, which is still to be filled",
-                        crate::work_item::the_names_a_writer_writes(&item),
+                        crate::landing::work_item::the_names_a_writer_writes(&item),
                     ),
-                    crate::work_item::WorkKind::Relink => (
+                    crate::landing::work_item::WorkKind::Relink => (
                         "the package state of this worktree, which is still to be relinked",
                         None,
                     ),
@@ -436,7 +444,7 @@ fn the_first_names_of<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<OsStr
     for path in paths {
         let end: usize = path
             .iter()
-            .position(crate::worktree_copy_repository_path::is_separator_byte)
+            .position(crate::worktree_copying::worktree_copy_repository_path::is_separator_byte)
             .unwrap_or(path.len());
         // What:     the name as the operating system spells it, which keeps every byte of the path.
         // Why:      a repository path is bytes and not text, so the name is bytes too.
@@ -659,7 +667,7 @@ pub(crate) fn the_folder_a_removal_left(
     // ```ts
     // const parent = fs.openSync(parentPath, fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
     // ```
-    let parent: File = match crate::fs_beneath::open_root(parent_path) {
+    let parent: File = match crate::subvolume::fs_beneath::open_root(parent_path) {
         Ok(opened) => opened,
         // A parent that is gone took the name with it, so nothing is left there.
         Err(_gone) => return None,
@@ -685,12 +693,12 @@ pub(crate) fn the_folder_a_removal_left(
 /// const outcome = theEndingOfAFinishedRemoval({ held, registration, request, marked }); // Removed | DestroyedInPlace | Incomplete
 /// ```
 pub(crate) fn the_ending_of_a_finished_removal(
-    held: &crate::worktree_removal_holds_the_worktree::Held,
-    registration: &crate::worktree_remove_registry::Registration,
-    request: &crate::worktree_remove_request_and_last_look::RemoveRequest<'_>,
+    held: &crate::worktree::worktree_removal_holds_the_worktree::Held,
+    registration: &crate::worktree::worktree_remove_registry::Registration,
+    request: &crate::worktree::worktree_remove_request_and_last_look::RemoveRequest<'_>,
     marked: bool,
-) -> crate::worktree_remove_outcome::RemoveOutcome {
-    crate::worktree_removal_interrupted_destroy::forget_destroy(
+) -> crate::worktree::worktree_remove_outcome::RemoveOutcome {
+    crate::worktree::worktree_removal_interrupted_destroy::forget_destroy(
         request.common_dir,
         registration.id.as_os_str(),
     );
@@ -703,18 +711,18 @@ pub(crate) fn the_ending_of_a_finished_removal(
         held.name.as_os_str(),
         &records,
     ) {
-        crate::diagnostic_log::warn(
-            crate::worktree_remove_request_and_last_look::TAG,
+        crate::foundation::diagnostic_log::warn(
+            crate::worktree::worktree_remove_request_and_last_look::TAG,
             report.as_str(),
         );
-        return crate::worktree_remove_outcome::RemoveOutcome::Incomplete(report);
+        return crate::worktree::worktree_remove_outcome::RemoveOutcome::Incomplete(report);
     }
     // The files went in this command, not in a later round of the commit service, so the ending says
     // which of the two happened: the hand-over's line promises a delete on this path that nobody will
     // make.
     return match marked {
-        true => crate::worktree_remove_outcome::RemoveOutcome::DestroyedInPlace,
-        false => crate::worktree_remove_outcome::RemoveOutcome::Removed,
+        true => crate::worktree::worktree_remove_outcome::RemoveOutcome::DestroyedInPlace,
+        false => crate::worktree::worktree_remove_outcome::RemoveOutcome::Removed,
     };
 }
 

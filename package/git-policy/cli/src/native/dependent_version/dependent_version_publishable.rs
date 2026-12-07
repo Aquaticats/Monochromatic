@@ -37,7 +37,7 @@
 //! ```
 
 /// The block document reader and its problems.
-use crate::dependent_version_yaml::{
+use crate::dependent_version::dependent_version_yaml::{
     YamlNode,
     parse_yaml_document,
 };

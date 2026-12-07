@@ -15,46 +15,46 @@
 //! const updates = await probeManualPushUpdates({ gitPath, cwd, args });
 //! ```
 
-/// The probe,
-/// the published set and the range,
-/// and the candidate request they feed.
-use crate::auto_push_single_flight::PushGit;
-use crate::candidate_object::parse_object_id;
-use crate::candidate_prediction::PushedScope;
-/// The branches a destination reported,
-/// which the upload plan of the same push reads.
-use crate::lfs_destination_confirms_tracking_refs::DestinationHeads;
-use crate::line_sink::LineSink;
-use crate::manual_push_cause::ManualPushCause;
-use crate::manual_push_probe::{
-    GitRefusal,
-    MOST_CONCURRENT_LOCAL_QUERIES,
-    PushUpdate,
-    QUERY_MEMORY,
-    probe_manual_push_and_destination,
-};
-use crate::manual_push_range::{
-    UpdateScope,
-    update_scope,
-};
-use crate::manual_push_range_published_tips::{
-    peel_commits,
-    published_tips,
-    tracking_commits,
-};
-use crate::manual_push_update_and_query_limits::ManualPushRangeError;
-use crate::parallel_budget::{
+use crate::candidate::candidate_object::parse_object_id;
+use crate::candidate::candidate_prediction::PushedScope;
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::parallel_runner::{
+use crate::foundation::parallel_runner::{
     Event,
     OrderedEvents,
     OrderedRun,
     OrderedWork,
     run_ordered,
 };
+/// The branches a destination reported,
+/// which the upload plan of the same push reads.
+use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+/// The probe,
+/// the published set and the range,
+/// and the candidate request they feed.
+use crate::push::auto_push_single_flight::PushGit;
+use crate::push::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_probe::{
+    GitRefusal,
+    MOST_CONCURRENT_LOCAL_QUERIES,
+    PushUpdate,
+    QUERY_MEMORY,
+    probe_manual_push_and_destination,
+};
+use crate::push::manual_push_range::{
+    UpdateScope,
+    update_scope,
+};
+use crate::push::manual_push_range_published_tips::{
+    peel_commits,
+    published_tips,
+    tracking_commits,
+};
+use crate::push::manual_push_update_and_query_limits::ManualPushRangeError;
 /// Maps keyed by remote name and by object name,
 /// and the sets that answer whether a commit or tree is already listed.
 use std::collections::{
@@ -124,7 +124,7 @@ impl std::error::Error for ManualPushFailure {}
 /// ```ts
 /// caughtValueText(error)
 /// ```
-fn from_probe(error: &crate::manual_push_probe::ManualPushProbeError) -> ManualPushFailure {
+fn from_probe(error: &crate::push::manual_push_probe::ManualPushProbeError) -> ManualPushFailure {
     return ManualPushFailure {
         message: error.message.clone(),
         refusal: error.refusal.clone(),
@@ -307,13 +307,13 @@ pub fn scopes_of_updates_on(
 /// function candidateTargets(scopes: UpdateScope[]): { commits: string[]; trees: string[] };
 /// ```
 pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFailure> {
-    let mut commits: Vec<crate::candidate_object::ObjectId> = Vec::new();
+    let mut commits: Vec<crate::candidate::candidate_object::ObjectId> = Vec::new();
     // A set answers "is this one already listed" by naming the one collected name the
     //  candidate is compared with, so a push that publishes many commits stays one pass
     //  (`AGENTS.md` `RG2`); the list beside it keeps first-seen order.
-    let mut listed_commits: HashSet<crate::candidate_object::ObjectId> = HashSet::new();
-    let mut trees: Vec<crate::candidate_object::ObjectId> = Vec::new();
-    let mut listed_trees: HashSet<crate::candidate_object::ObjectId> = HashSet::new();
+    let mut listed_commits: HashSet<crate::candidate::candidate_object::ObjectId> = HashSet::new();
+    let mut trees: Vec<crate::candidate::candidate_object::ObjectId> = Vec::new();
+    let mut listed_trees: HashSet<crate::candidate::candidate_object::ObjectId> = HashSet::new();
     for scope in scopes {
         match scope {
             UpdateScope::None => {}
@@ -325,7 +325,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                             format!("Git named a commit that is not an object name: {name}"),
                         ));
                     };
-                    crate::collected_elements_looked_at::note_looked_at(1);
+                    crate::foundation::collected_elements_looked_at::note_looked_at(1);
                     if listed_commits.insert(oid.clone()) {
                         commits.push(oid);
                     }
@@ -338,7 +338,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                         format!("Git named a commit that is not an object name: {tip}"),
                     ));
                 };
-                crate::collected_elements_looked_at::note_looked_at(1);
+                crate::foundation::collected_elements_looked_at::note_looked_at(1);
                 if listed_trees.insert(oid.clone()) {
                     trees.push(oid);
                 }
@@ -405,7 +405,7 @@ pub fn manual_push_scope_with_destination(
             #[cfg(unix)]
             if let Some(refusal) = error.refusal.as_ref() {
                 failure.sentence =
-                    crate::typed_network_command_relay::sentence_after_a_refused_probe_of_a_push(
+                    crate::invocation::typed_network_command_relay::sentence_after_a_refused_probe_of_a_push(
                         git.real_git.as_path(),
                         git.cwd.as_path(),
                         git.environment.as_slice(),

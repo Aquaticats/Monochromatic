@@ -23,21 +23,21 @@
 //! const machine = machine('units-survey'); // { root, runtime, state, folders() }
 //! ```
 
-use crate::service_claim_watch::WATCH_DIRECTORY;
-use crate::service_instance::{
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::landing::service_claim_watch::WATCH_DIRECTORY;
+use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::service_journal::DONE_EXTENSION;
-use crate::service_journal_folder_of_an_instance::journal_of;
-use crate::service_server::Bind;
-use crate::service_units_of_removed_worktrees::UnitFolders;
-use crate::test_support::{
+use crate::service::service_journal::DONE_EXTENSION;
+use crate::service::service_journal_folder_of_an_instance::journal_of;
+use crate::service::service_server::Bind;
+use crate::service::service_units_of_removed_worktrees::UnitFolders;
+use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
+use crate::testing::test_support::{
     fixture,
     track_for_this_thread,
 };
-use crate::wait_ceilings::A_FINISHED_RECORD_IS_READ;
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::PathBuf;
 
 /// The record the journal keeps of a landing that is in flight.
@@ -99,8 +99,9 @@ pub fn write_a_claim_watch_note(
     let folder: PathBuf = journal.join(WATCH_DIRECTORY);
     std::fs::create_dir_all(&folder).expect("claim watch folder");
     // The bytes of the Git directory, as the note spells them.
-    let hex: String =
-        crate::hexadecimal_of_bytes::hexadecimal_of_bytes(git_dir.as_os_str().as_bytes());
+    let hex: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        git_dir.as_os_str().as_bytes(),
+    );
     std::fs::write(
         folder.join("0123456789abcdef-0.watch"),
         format!("claim-watch-1 {hex}\n"),
@@ -186,8 +187,8 @@ pub fn a_short_runtime_directory() -> PathBuf {
     // ```
     assert!(
         runtime.as_os_str().len()
-            <= crate::service_instance::longest_runtime_directory(
-                "0".repeat(crate::service_instance::INSTANCE_LENGTH)
+            <= crate::service::service_instance::longest_runtime_directory(
+                "0".repeat(crate::service::service_instance::INSTANCE_LENGTH)
                     .as_str()
             ),
         "the runtime directory {} is too long for a path address, so this machine would test an abstract name",
@@ -256,7 +257,7 @@ impl Machine {
         &self,
         instance: &str,
     ) -> Bind {
-        return crate::service_address_of_a_worktree::socket_address_of(
+        return crate::service::service_address_of_a_worktree::socket_address_of(
             self.runtime.as_path(),
             instance,
         );

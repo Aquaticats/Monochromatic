@@ -15,14 +15,14 @@ use super::{
     branch_deletion,
     branch_deletions,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git,
     git_status,
     os_arguments,
     remove,
     repository,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

@@ -1,11 +1,11 @@
 //! Controls for recognizing content that was removed before a commit landed.
 
 use super::*;
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     git_output,
@@ -24,7 +24,7 @@ fn failure(
 ) -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code,
-        hint: crate::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
         message: message.to_string(),
         trigger: None,
         policy: None,
@@ -62,7 +62,7 @@ fn request(blob: &str) -> CommitRequest {
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: PathBuf::from("/nowhere/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: NAME.to_string(),
         changes: vec![Change {
             path: PathBuf::from("a.txt"),

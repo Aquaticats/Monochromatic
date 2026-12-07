@@ -6,19 +6,19 @@
 //!  and the limits derived from the environment.
 
 use super::*;
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     member_of,
 };
-use crate::stop_of_a_push_and_sweep_of_its_locks::grace_remains;
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::grace_remains;
 use std::time::Instant;
 // The flood look's own test reads the size rule, which the wait's module owns.
-use crate::push_wait_until_done::is_flood;
-use crate::test_support::scratch_environment;
+use crate::push::push_wait_until_done::is_flood;
+use crate::testing::test_support::scratch_environment;
 // The floor a connected stop is judged on, and the window a connected run is stopped by, which the wait line names.
-use crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-use crate::stop_cause_and_words::PushStopWords;
-use crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use crate::push::stop_cause_and_words::PushStopWords;
+use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 
 /// An environment holding the given pairs.
 fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
@@ -178,7 +178,7 @@ fn a_push_ended_by_a_signal_keeps_the_signal() {
     assert_eq!(attempt.signal, Some(9));
     assert_eq!(
         attempt.exit_code,
-        i64::from(crate::forwarding::SIGNAL_EXIT_BASE + 9)
+        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + 9)
     );
     assert_eq!(attempt.output, "before");
 }
@@ -372,7 +372,7 @@ fn a_program_that_cannot_start_is_a_start_failure() {
 #[cfg(unix)]
 #[test]
 fn a_child_released_late_is_swept_and_its_lock_stays_named() {
-    let root: std::path::PathBuf = crate::test_support::fixture("sweep-after-exit");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("sweep-after-exit");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("late.lock");
@@ -382,13 +382,14 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
         .current_dir(root.as_path())
         .env("LOCK", lock.as_os_str())
         .env("PIDFILE", heads.join("late~pid.lock").as_os_str());
-    let locks: LockLedger =
-        LockLedger::before_start(&command).with_judge(crate::stale_ref_lock_killed_git::judge());
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("start the child");
+    let locks: LockLedger = LockLedger::before_start(&command)
+        .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
+    let child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("start the child");
     let member: TreeMember =
         member_of(i32::try_from(child.id()).expect("pid")).expect("a running child");
     let sweeper = sweep_after_exit(child, vec![member], locks).expect("the sweeping task starts");
-    crate::lazy_runtime::run_on_runtime(sweeper)
+    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(
@@ -402,16 +403,16 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     // The judgement that this sweep ran is the one the earlier rounds pinned; here the outcome is what the person meets:
     // the lock is still on disk, and the notice of the next command names it with the command that clears it.
     let git_dir: std::path::PathBuf = root.join(".git");
-    let judged = crate::stale_ref_locks::clear_stale_ref_locks(
+    let judged = crate::lock::stale_ref_locks::clear_stale_ref_locks(
         std::slice::from_ref(&git_dir),
-        &crate::stale_ref_lock_killed_git::judge(),
+        &crate::lock::stale_ref_lock_killed_git::judge(),
     );
     assert!(
         judged.notice().contains("rm -- ") && judged.notice().contains("late.lock"),
         "the notice names the file and the command: {}",
         judged.notice()
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// How long the control below holds its own thread before it settles the locks,
@@ -436,18 +437,18 @@ const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 #[cfg(unix)]
 #[test]
 fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays() {
-    let root: std::path::PathBuf = crate::test_support::fixture("sweep-lingering-member");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("sweep-lingering-member");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("lingering.lock");
     let mut command: Command = Command::new("true");
     command.current_dir(root.as_path());
-    let locks: LockLedger =
-        LockLedger::before_start(&command).with_judge(crate::stale_ref_lock_killed_git::judge());
+    let locks: LockLedger = LockLedger::before_start(&command)
+        .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
     let mut ended: Child =
-        crate::test_support::spawn_owned(&mut command).expect("start the collected child");
+        crate::testing::test_support::spawn_owned(&mut command).expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
-    let mut lingering: Child = crate::test_support::spawn_owned(
+    let mut lingering: Child = crate::testing::test_support::spawn_owned(
         Command::new("cat")
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null()),
@@ -463,7 +464,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     .expect("the pid file of the member");
     ended.wait().expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
-    let started = crate::lazy_runtime::run_on_runtime(settle_locks(
+    let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
         None,
         vec![member],
         locks,
@@ -474,7 +475,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     let sweeper = started.expect("the sweep waits for the tree in a task of its own");
     drop(lingering.stdin.take());
     lingering.wait().expect("the member ends");
-    crate::lazy_runtime::run_on_runtime(sweeper)
+    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(
@@ -486,16 +487,16 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         "its pid file stays with it"
     );
     let git_dir: std::path::PathBuf = root.join(".git");
-    let judged = crate::stale_ref_locks::clear_stale_ref_locks(
+    let judged = crate::lock::stale_ref_locks::clear_stale_ref_locks(
         std::slice::from_ref(&git_dir),
-        &crate::stale_ref_lock_killed_git::judge(),
+        &crate::lock::stale_ref_lock_killed_git::judge(),
     );
     assert!(
         judged.notice().contains("rm -- ") && judged.notice().contains("lingering.lock"),
         "the notice names the file and the command: {}",
         judged.notice()
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -514,7 +515,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
             stall: Duration::from_secs(60),
         },
         Duration::from_secs(1),
-        crate::test_support::scratch_environment().as_slice(),
+        crate::testing::test_support::scratch_environment().as_slice(),
     )
     .expect("a push attempt");
     assert_eq!(
@@ -550,7 +551,8 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 #[test]
 fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
     use std::os::unix::process::ExitStatusExt;
-    let root: std::path::PathBuf = crate::test_support::fixture("bounded-push-ended-over-cap");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("bounded-push-ended-over-cap");
     let path: std::path::PathBuf = root.join("output.txt");
     let cap: usize = usize::try_from(MAX_PUSH_OUTPUT).expect("a cap");
     let line: String = format!("{}\n", "x".repeat(4095));
@@ -588,7 +590,7 @@ fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
     );
     assert_eq!(
         signalled.exit_code,
-        i64::from(crate::forwarding::SIGNAL_EXIT_BASE + 9),
+        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + 9),
         "and the code is 128 + N"
     );
     // A run the flood look stopped is not given the ended run's words.
@@ -597,7 +599,7 @@ fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
             .contains("only the whole lines that fit"),
         "a stop keeps the stop's own words"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 //region The words of a stop name the window that fired
@@ -885,7 +887,7 @@ fn the_words_of_a_wait_name_the_program_once() {
         "the line names the program once: {line}"
     );
     // The diagnostic names this program once in its own prefix and tags the wait itself, so no name is printed twice in a row.
-    let diagnostic: String = crate::diagnostic_log::diagnostic_line(
+    let diagnostic: String = crate::foundation::diagnostic_log::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
         "wait_with_clock",
@@ -922,7 +924,7 @@ fn the_words_of_a_wait_name_the_program_once() {
 /// ```
 #[test]
 fn a_capped_output_keeps_whole_lines_and_says_it_was_cut() {
-    let root = crate::test_support::fixture("bounded-push-capped-output");
+    let root = crate::testing::test_support::fixture("bounded-push-capped-output");
     let path: std::path::PathBuf = root.join("output.txt");
     let secret: &str = "plantedsecretpassword";
     let url: String = format!("https://user:{secret}@lfs.example.invalid/objects/batch");
@@ -943,5 +945,5 @@ fn a_capped_output_keeps_whole_lines_and_says_it_was_cut() {
         !shown.contains("planted"),
         "no part of the password survives: {shown}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

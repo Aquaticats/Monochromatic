@@ -41,7 +41,7 @@ use super::{
     RealAttachStep,
     RollbackCalls,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
 use crate::testing::standing_slot_mounts::{
     MountedSlot,
@@ -97,7 +97,7 @@ impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
         let root: PathBuf =
-            crate::test_support::fixture(format!("sweep-attach-standing-{name}").as_str())
+            crate::testing::test_support::fixture(format!("sweep-attach-standing-{name}").as_str())
                 .join("checkout");
         let parent: PathBuf = root.join(".claude").join("worktrees");
         let slot: PathBuf = parent.join("one");

@@ -3,12 +3,12 @@
 //! and a watch handed nothing runs nothing.
 
 use super::*;
-use crate::child_watch::{
+use crate::push::child_watch::{
     StepBound,
     WatchTerms,
 };
-use crate::child_watch_one_shot_run::output_watched_within_for_a_stop;
-use crate::test_support::{
+use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -47,14 +47,14 @@ impl AfterTheStop for Recorded {
 fn terms() -> WatchTerms {
     return WatchTerms {
         limit: Duration::from_millis(100),
-        cadence: crate::wait_progress::Cadence {
+        cadence: crate::push::wait_progress::Cadence {
             grace: Duration::from_millis(50),
             interval: Duration::from_millis(50),
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 

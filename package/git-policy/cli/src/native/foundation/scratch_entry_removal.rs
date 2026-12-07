@@ -26,12 +26,12 @@
 //! ```
 
 /// Debug lines for the removals that do not finish.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The recursive removal of a directory tree.
-use crate::private_storage::remove_tree;
+use crate::foundation::private_storage::remove_tree;
 /// The two costs a command pays outside its phases,
 /// one of which is removing a scratch tree.
-use crate::time_spent_outside_the_phases::note_scratch_removal;
+use crate::foundation::time_spent_outside_the_phases::note_scratch_removal;
 /// A path,
 /// a span of time and a moment.
 use std::path::{
@@ -129,7 +129,8 @@ impl Drop for ThePlaceOfARunningRemoval {
 /// const place = takeAPlace(); // undefined when every place is held
 /// ```
 fn take_a_place() -> Option<ThePlaceOfARunningRemoval> {
-    let cap: usize = crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs().max(1);
+    let cap: usize =
+        crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs().max(1);
     loop {
         let running: usize = UNFINISHED_REMOVALS.load(Ordering::SeqCst);
         if running >= cap {

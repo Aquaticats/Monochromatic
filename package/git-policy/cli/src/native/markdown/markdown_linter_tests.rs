@@ -29,22 +29,22 @@ use super::{
     embedded_linter_with,
     guard_failure_reason,
 };
-use crate::config_schema::{
+use crate::config::config_schema::{
     MarkdownAutofixOptions,
     MarkdownRule,
     PolicyConfig,
 };
-use crate::markdown_linter_guard::GuardFailure;
-use crate::markdown_linter_output::{
+use crate::markdown::markdown_linter_guard::GuardFailure;
+use crate::markdown::markdown_linter_output::{
     EXPLANATION_LIMIT,
     LintRun,
     RemainingFinding,
 };
-use crate::policy_markdown::{
+use crate::markdown::policy_markdown::{
     LintRequest,
     MarkdownLinter,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     wait_until,
@@ -464,5 +464,5 @@ fn a_linter_that_keeps_working_is_abandoned_at_its_ceiling_naming_the_file() {
 /// or the window would never end anything.
 #[test]
 fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
-    assert!(crate::wait_ceilings::LINT_CEILING > LINT_QUIET_WINDOW);
+    assert!(crate::service::wait_ceilings::LINT_CEILING > LINT_QUIET_WINDOW);
 }

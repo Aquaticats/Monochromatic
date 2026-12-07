@@ -17,8 +17,8 @@
 //! const object = (entries) => JSON.stringify(Object.fromEntries(entries));
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_messages_and_name_checks::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_messages_and_name_checks::{
     Change,
     Cleanup,
     LandedCapture,
@@ -187,7 +187,7 @@ pub(crate) fn object(entries: Vec<(&str, Value)>) -> String {
 /// const programsJson = (programs) => programs === null ? null : ({ transport: programs.transport, variables: programs.variables, notText: programs.notText });
 /// ```
 pub(crate) fn programs_json(
-    programs: Option<&crate::service_push_programs_held_in_memory::PushPrograms>
+    programs: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>
 ) -> Value {
     let Some(carried) = programs else {
         return Value::Null;

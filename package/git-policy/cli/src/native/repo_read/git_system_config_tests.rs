@@ -13,12 +13,13 @@
 //!  A question that gave nothing is also said in the wrapper's diagnostics (issue 6540).
 
 use super::*;
-use crate::captured_child_run_to_its_end::output_of_within_bound;
-use crate::diagnostic_log::take_lines_written;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_layout::read_layout_with;
-use crate::test_support::{
+use crate::foundation::diagnostic_log::take_lines_written;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_layout::read_layout_with;
+use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -26,7 +27,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::wait_ceilings::PLUMBING_STEP_CEILING;
 use std::cell::{
     Cell,
     RefCell,
@@ -279,7 +279,7 @@ fn the_scope_reads_the_file_the_git_names() {
             // ```
             let scope = ScopeEnvironment::from_variables(
                 variables.as_slice(),
-                crate::git_system_config::system_default_for(variables.as_slice()),
+                crate::repo_read::git_system_config::system_default_for(variables.as_slice()),
             );
             assert_eq!(scope.system_default, Some(printed_by_git()));
             assert!(!scope.unresolvable);
@@ -301,7 +301,9 @@ fn the_scope_reads_the_file_the_git_names() {
                 vec![(OsString::from("HOME"), root.join("home").into_os_string())];
             let unknown = ScopeEnvironment::from_variables(
                 unknown_variables.as_slice(),
-                crate::git_system_config::system_default_for(unknown_variables.as_slice()),
+                crate::repo_read::git_system_config::system_default_for(
+                    unknown_variables.as_slice(),
+                ),
             );
             assert!(unknown.unresolvable);
             // With the system file removed or replaced, nothing needs to be learned.
@@ -316,7 +318,9 @@ fn the_scope_reads_the_file_the_git_names() {
                 vec![(OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1"))];
             let removed = ScopeEnvironment::from_variables(
                 removed_variables.as_slice(),
-                crate::git_system_config::system_default_for(removed_variables.as_slice()),
+                crate::repo_read::git_system_config::system_default_for(
+                    removed_variables.as_slice(),
+                ),
             );
             assert!(!removed.unresolvable);
             // What: the scope where `GIT_CONFIG_SYSTEM` replaces the compiled-in file.
@@ -332,7 +336,9 @@ fn the_scope_reads_the_file_the_git_names() {
             )];
             let replaced = ScopeEnvironment::from_variables(
                 replaced_variables.as_slice(),
-                crate::git_system_config::system_default_for(replaced_variables.as_slice()),
+                crate::repo_read::git_system_config::system_default_for(
+                    replaced_variables.as_slice(),
+                ),
             );
             assert!(!replaced.unresolvable);
             remove(root.as_path());
@@ -411,7 +417,7 @@ fn the_reader_that_is_handed_nothing_starts_no_git() {
             // const learned = systemDefaultFor(variables);
             // ```
             let learned: Option<PathBuf> =
-                crate::git_system_config::system_default_for(variables.as_slice());
+                crate::repo_read::git_system_config::system_default_for(variables.as_slice());
             assert_eq!(learned, Some(printed_by_git()));
             assert!(
                 std::fs::read_dir(cache.as_path())
@@ -473,14 +479,15 @@ fn the_content_decision_that_is_handed_nothing_starts_no_git() {
             // ```ts
             // const environment = ConversionEnvironment.fromVariables(variables, undefined);
             // ```
-            let environment = crate::worktree_clean_content::ConversionEnvironment::from_variables(
-                variables.as_slice(),
-                None,
-                None,
-            );
+            let environment =
+                crate::worktree::worktree_clean_content::ConversionEnvironment::from_variables(
+                    variables.as_slice(),
+                    None,
+                    None,
+                );
             assert_eq!(
                 environment.system_attributes,
-                crate::worktree_clean_content::SystemAttributes::Unknown,
+                crate::worktree::worktree_clean_content::SystemAttributes::Unknown,
                 "a decision whose attributes path nothing learned cannot settle it"
             );
             assert!(
@@ -499,17 +506,21 @@ fn the_content_decision_that_is_handed_nothing_starts_no_git() {
             // const learned = systemAttributesDefaultFor(variables);
             // ```
             let learned: Option<PathBuf> =
-                crate::git_system_config::system_attributes_default_for(variables.as_slice());
+                crate::repo_read::git_system_config::system_attributes_default_for(
+                    variables.as_slice(),
+                );
             assert!(
                 learned.is_some(),
                 "the host Git names a system attributes file"
             );
             assert_eq!(
-                crate::worktree_clean_content::system_attributes_from(
+                crate::worktree::worktree_clean_content::system_attributes_from(
                     variables.as_slice(),
                     learned.clone()
                 ),
-                crate::worktree_clean_content::SystemAttributes::File(learned.expect("a path")),
+                crate::worktree::worktree_clean_content::SystemAttributes::File(
+                    learned.expect("a path")
+                ),
                 "the path the caller learned is the one the decision reads"
             );
             assert!(

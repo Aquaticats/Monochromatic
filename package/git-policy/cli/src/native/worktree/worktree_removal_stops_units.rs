@@ -36,12 +36,12 @@
 //! if (about) await endTheServiceAfterRemoval(about, folders);
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::service_instance::try_instance_of;
-use crate::service_units_of_removed_worktrees::{
+use crate::service::service_instance::try_instance_of;
+use crate::service::service_units_of_removed_worktrees::{
     JournalAfterStop,
     UnitFolders,
     forget_stopped_instance,
@@ -51,8 +51,8 @@ use crate::service_units_of_removed_worktrees::{
     stop_units,
     worktree_is_gone,
 };
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_remove_registry::registered_worktree;
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
     Path,
     PathBuf,
@@ -162,7 +162,7 @@ pub fn stop_units_after_removal(
     stop_units(folders, about.instance.as_str())?;
     // The ending is a signal the process has not acted on yet, so one question more says the service is gone,
     //  and only then may the journal it writes be removed.
-    let quiet: bool = crate::service_is_gone_after_a_stop::service_is_gone(
+    let quiet: bool = crate::service::service_is_gone_after_a_stop::service_is_gone(
         folders.runtime_dir,
         about.instance.as_str(),
     );
@@ -235,7 +235,8 @@ pub fn stop_units_of_removed_worktree(about: &WorktreeAboutToGo) {
     // ```ts
     // const runtime = session.runtimeDirectory(); if (!runtime) return;
     // ```
-    let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime_dir) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return;
     };

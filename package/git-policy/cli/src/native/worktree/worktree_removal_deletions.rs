@@ -40,11 +40,11 @@
 //! // {"at":"2026-12-02T…","worktree":"/x/wt","takes":"node_modules/"}
 //! ```
 
-use crate::iso_time::now_iso;
-use crate::json_record::quote;
-use crate::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::log_lines_appended_without_a_lock::append_line;
-use crate::transaction_git::{
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::json_record::quote;
+use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -124,7 +124,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         cwd: target.to_path_buf(),
         arguments: IGNORED_WORDS.iter().copied().map(OsString::from).collect(),
         without_prefix: true,
-        environment: crate::worktree_ladder_target::checkout_environment(admin, target),
+        environment: crate::worktree::worktree_ladder_target::checkout_environment(admin, target),
         ..GitRequest::default()
     };
     // A Git that cannot answer names nothing, and nothing is what the record then says: a removal is never stopped by this.
@@ -148,7 +148,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         let spelled: String = quote(String::from_utf8_lossy(entry).as_ref());
         let line: String = format!("{{\"at\":{at},\"worktree\":{worktree},\"takes\":{spelled}}}\n");
         if let Err(error) = append_line(log.as_path(), line.as_bytes(), &UNPINNED_LOG) {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 TAG,
                 format!(
                     "what the removal of {} takes is not recorded in {}: {error}",
@@ -170,7 +170,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         // for (const branchLine of nestedRepositoryLines({ context, target, at, worktree, entry: spelled })) append(log, branchLine);
         // ```
         let branch_lines: Vec<String> =
-            crate::worktree_removal_nested_repository::nested_repository_lines(
+            crate::worktree::worktree_removal_nested_repository::nested_repository_lines(
                 context,
                 target,
                 at.as_str(),
@@ -179,7 +179,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
             );
         for branch_line in branch_lines {
             if let Err(error) = append_line(log.as_path(), branch_line.as_bytes(), &UNPINNED_LOG) {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     TAG,
                     format!(
                         "the branches a nested repository of {} holds are not recorded in {}: {error}",

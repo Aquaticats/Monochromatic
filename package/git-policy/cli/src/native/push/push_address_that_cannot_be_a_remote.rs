@@ -44,34 +44,34 @@
 //! const proof = await provedAwaiting(git, branchRef, said); // { address: 'DISABLED' } | undefined
 //! ```
 
-/// The destination the push itself resolved,
-/// so the address read here is the one Git pushes to.
-use crate::auto_push_destination::{
-    NamedPush,
-    named_push_awaiting,
-};
-/// The service's Git,
-/// and the one bounded query this reading asks it.
-use crate::auto_push_single_flight::{
-    PushGit,
-    run_query_awaiting,
-};
-/// The answer a bounded query gives.
-use crate::bounded_query::QueryOutput;
-/// The first of Git's own lines that gives a reason for a failure,
-/// which a journal line names.
-use crate::push_retry_cause_line::cause_or_silence;
 /// What the filesystem proved about a Git directory that cannot be resolved,
 /// and the two functions that ask it.
 /// Why:
 ///   The same question is what a name below the worktree is asked here:
 /// may something still put a repository there,
 /// and the answer that ends a plan is `Gone`.
-use crate::unreachable_git_dir_proven_gone::{
+use crate::landing::unreachable_git_dir_proven_gone::{
     Proof,
     prove,
     the_mounts,
 };
+/// The destination the push itself resolved,
+/// so the address read here is the one Git pushes to.
+use crate::push::auto_push_destination::{
+    NamedPush,
+    named_push_awaiting,
+};
+/// The service's Git,
+/// and the one bounded query this reading asks it.
+use crate::push::auto_push_single_flight::{
+    PushGit,
+    run_query_awaiting,
+};
+/// The answer a bounded query gives.
+use crate::push::bounded_query::QueryOutput;
+/// The first of Git's own lines that gives a reason for a failure,
+/// which a journal line names.
+use crate::push::push_retry_cause_line::cause_or_silence;
 /// Owned OS text the query's words are made of.
 use std::ffi::OsString;
 /// One part of a name,
@@ -307,7 +307,7 @@ pub(crate) fn journal_line(
     return format!(
         "monochromatic-git-policy-cli: the retry plan of {branch_ref} for {commit} {} ended: the push of this clone \
          goes to `{address}`, and {proof}: no try is planned, and the person is told once. cause: {cause}",
-        crate::service_timing::in_the_repository_at(repository),
+        crate::service::service_timing::in_the_repository_at(repository),
         proof = PROOF_WORDS,
         cause = cause_or_silence(said)
     );

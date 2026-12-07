@@ -26,24 +26,24 @@
 //! const asked = await runPlannedRound(host, directories, handlers, retries, now);
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::parallel_runner_on_the_runtime::OrderedRunError;
-use crate::push_retry::{
-    PushRetries,
-    RetryChange,
-    Retrying,
-};
-use crate::service_review_key::ReviewKey;
-use crate::service_round::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::foundation::parallel_runner_on_the_runtime::OrderedRunError;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_round::{
     Assignment,
     RoundAnswer,
     RoundDrain,
     drain_directories,
     drain_directories_awaiting,
 };
-use crate::service_work::GitHandlers;
-use crate::service_work_handlers_replanning_and_acceptance::*;
+use crate::landing::service_work::GitHandlers;
+use crate::landing::service_work_handlers_replanning_and_acceptance::*;
+use crate::push::push_retry::{
+    PushRetries,
+    RetryChange,
+    Retrying,
+};
+use crate::service::service_review_key::ReviewKey;
 use std::path::{
     Path,
     PathBuf,
@@ -317,7 +317,8 @@ pub fn run_planned_round<H: WorkHandlers + Sync + Send + 'static>(
 ) -> Vec<(PathBuf, Duration)> {
     // A child a stop left behind and the kernel has since released is collected here, so the service keeps no zombie for a
     //  process it abandoned.
-    let _collected: usize = crate::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
+    let _collected: usize =
+        crate::push::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
     let taken_at: Instant = Instant::now();
     let assignments: Vec<Assignment> = plan_the_round(directories, retries, taken_at);
     let answered: RoundAnswer = drain_directories(&RoundDrain {
@@ -363,7 +364,8 @@ pub async fn run_planned_round_awaiting<H: WorkHandlers + Sync + Send + 'static>
 ) -> (PushRetries, Vec<(PathBuf, Duration)>) {
     // A child a stop left behind and the kernel has since released is collected here, so the service keeps no zombie for a
     //  process it abandoned.
-    let _collected: usize = crate::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
+    let _collected: usize =
+        crate::push::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
     let taken_at: Instant = Instant::now();
     let assignments: Vec<Assignment> = plan_the_round(directories, &mut retries, taken_at);
     let (answered, stopped): (RoundAnswer, Option<OrderedRunError>) =

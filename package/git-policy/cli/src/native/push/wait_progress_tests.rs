@@ -26,7 +26,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     assert_eq!(
         Cadence::from_value(
             None,
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
         ),
         Cadence::standard()
     );
@@ -35,7 +35,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     assert_eq!(
         Cadence::from_value(
             Some(OsStr::new("30")),
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
         ),
         Cadence {
             grace: NOTICE_GRACE,
@@ -46,7 +46,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
         assert_eq!(
             Cadence::from_value(
                 Some(OsStr::new(value)),
-                crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+                crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
             ),
             Cadence::standard(),
             "{value:?}"

@@ -9,9 +9,9 @@
 //! so these controls need a repository on any filesystem.
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::subvolume_index_files::fields_of;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_index_files::fields_of;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -19,15 +19,15 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clone_conversion_fence::fence_the_attributes;
-use crate::worktree_clone_index::PendingIndex;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clone_conversion_fence::fence_the_attributes;
+use crate::worktree::worktree_clone_index::PendingIndex;
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     tracked,
 };
-use crate::worktree_snapshot_source::common_source;
+use crate::worktree::worktree_snapshot_source::common_source;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -272,7 +272,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "the worktree holds no index while a path Git must write has none of Git's bytes"
     );
     assert!(
-        !crate::worktree_copy_interrupted_add_settlement::add_is_finished(
+        !crate::worktree_copying::worktree_copy_interrupted_add_settlement::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),
@@ -318,7 +318,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         gits_size,
         "the bytes on disk at this moment are not the ones Git's checkout writes, so a stat that vouched for them would have been a lie"
     );
-    crate::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
         (admin.as_path(), destination.as_path(), &git_context()),
         pending.path_in(),
         fence.git_writes.as_slice(),
@@ -360,7 +360,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "Git wrote its own conversion"
     );
     assert!(
-        crate::worktree_copy_interrupted_add_settlement::add_is_finished(
+        crate::worktree_copying::worktree_copy_interrupted_add_settlement::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),

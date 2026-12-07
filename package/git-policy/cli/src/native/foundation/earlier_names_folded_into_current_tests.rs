@@ -10,22 +10,22 @@
 //! `foundation/earlier_log_lines_added_to_current_log_tests.rs` holds the measurement).
 
 use super::*;
-use crate::earlier_log_lines_added_to_current_log::NeverStopped;
-/// Starting a control's body in a child of its own,
-/// for the controls whose subject is the one lock of a fold.
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::service_instance::instance_of;
-use crate::wrapper_names_old_and_new::{
+use crate::foundation::earlier_log_lines_added_to_current_log::NeverStopped;
+use crate::foundation::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     PUSH_TRIGGER_LOG,
     WORKTREE_COPY_RECORD_FOLDER,
 };
+use crate::service::service_instance::instance_of;
+/// Starting a control's body in a child of its own,
+/// for the controls whose subject is the one lock of a fold.
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-names-fold", name);
+    return crate::testing::test_support::fixture_with_prefix("native-names-fold", name);
 }
 
 /// The names the controls fold.
@@ -187,7 +187,7 @@ impl FoldSteps for RecordingSteps {
 /// so that every kill point can be named.
 fn steps_of_one_fold() -> Vec<&'static str> {
     // The sweep's subject is the fold's steps and their outcomes, not what a crash leaves, so its syncs are no-ops here.
-    crate::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::private_storage::skip_the_durability_syncs_here();
     let world: World = world("kill-points");
     let mut recording: RecordingSteps = RecordingSteps {
         names: Vec::new(),
@@ -240,7 +240,7 @@ fn kill_then_fold(point: KillPoint<'_>) {
     } = point;
     // The stop this point makes is the fold's own step boundary and not a crash, so what the fold leaves on the disk is not
     //  what this control asks about, and its syncs are no-ops here.
-    crate::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::private_storage::skip_the_durability_syncs_here();
     let world: World = world(format!("kill-{limit}").as_str());
     let mut stop: StopAfter = StopAfter {
         limit,
@@ -311,11 +311,12 @@ fn an_earlier_program_whose_journal_word_a_removed_link_no_longer_resolves_holds
     let root: PathBuf = world.git_dir.parent().expect("root").to_path_buf();
     let instance: String = instance_of(world.git_dir.as_path());
     let state: PathBuf = root.join("state");
-    let per_instance: PathBuf = crate::earlier_service_journal_adopted::earlier_journals_in_state(
-        state.as_path(),
-        instance.as_str(),
-    )
-    .per_instance;
+    let per_instance: PathBuf =
+        crate::landing::earlier_service_journal_adopted::earlier_journals_in_state(
+            state.as_path(),
+            instance.as_str(),
+        )
+        .per_instance;
     std::fs::create_dir_all(per_instance.as_path()).expect("the earlier journal");
     world.surroundings.state_dir = Some(state);
     let shared: PathBuf = per_instance

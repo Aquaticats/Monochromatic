@@ -19,12 +19,12 @@ use super::{
     example_of,
     refusal_message,
 };
-use crate::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
-use crate::name_description_verdict::{
+use crate::invocation::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
+use crate::policy::name_description_verdict::{
     NameDescriptionVerdict,
     judge_name,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     policy_descriptor,
 };

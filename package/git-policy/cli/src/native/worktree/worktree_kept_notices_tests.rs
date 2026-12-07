@@ -23,8 +23,8 @@ use super::{
     record_kept_worktree,
     record_name,
 };
-use crate::push_failure_notice_shown_then_removed::Notice;
-use crate::test_support::{
+use crate::push::push_failure_notice_shown_then_removed::Notice;
+use crate::testing::test_support::{
     fixture,
     remove,
     shown_notices,
@@ -103,7 +103,7 @@ fn the_record_the_program_writes(
 /// afterTheStagingFileIsWritten = seam;
 /// ```
 fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(seam));
     });
 }
@@ -111,7 +111,7 @@ fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
 /// Take the seam above away again,
 /// so no later write of this thread meets it.
 fn take_the_seam_away() {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }
@@ -184,7 +184,7 @@ fn a_record_whose_words_could_not_be_written_stays_for_the_next_command() {
     let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
     assert_eq!(notices.len(), 1, "one record to show");
     let refused: std::io::Result<()> =
-        notices[0].show(&mut crate::test_support::AStreamThatRefusesEveryByte);
+        notices[0].show(&mut crate::testing::test_support::AStreamThatRefusesEveryByte);
     assert!(
         refused.is_err(),
         "a standard error that refuses the words says so"
@@ -235,13 +235,14 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("kept-notice-named-pipe");
     let directory: PathBuf = kept_notice_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the kept-notice folder");
-    crate::subvolume_sync_attrs::make_fifo(
+    crate::subvolume::subvolume_sync_attrs::make_fifo(
         directory.join("kept-0123456789abcdef.txt").as_path(),
         0o600,
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::test_support::finished_within(move || return shown(inside.as_path()));
+    let answered =
+        crate::testing::test_support::finished_within(move || return shown(inside.as_path()));
     let Some(texts) = answered else {
         panic!("a kept notice that is a named pipe held the command")
     };
@@ -261,7 +262,7 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///  so a line nobody could read is the whole of what that decision has.
 #[test]
 fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command",
         || {
@@ -276,7 +277,8 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             .expect("the record of a worktree a removal kept");
             let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
-            let mut notes = crate::test_support::standard_error_whose_writer_refuses_every_line();
+            let mut notes =
+                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),
@@ -512,10 +514,10 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
     let directory: PathBuf = kept_notice_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
     let written: PathBuf = directory.join(record_name(worktree.as_path()));
-    crate::subvolume_sync_attrs::make_fifo(written.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(written.as_path(), 0o600)
         .expect("a named pipe where a notice goes");
     let inside: PathBuf = worktree.clone();
-    let refused: String = crate::test_support::finished_within(move || {
+    let refused: String = crate::testing::test_support::finished_within(move || {
         return record_kept_worktree(root.as_path(), inside.as_path(), BRANCH, A_LOCK_KEEPS_IT);
     })
     .expect("a name that cannot be read answers at once")
@@ -529,7 +531,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
         "and the words this removal would have recorded: {refused}"
     );
     assert!(
-        crate::plain_file::read_plain_text(written.as_path()).is_err(),
+        crate::foundation::plain_file::read_plain_text(written.as_path()).is_err(),
         "the pipe is still a pipe, and nothing was written at its name"
     );
 }

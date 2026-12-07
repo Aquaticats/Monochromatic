@@ -18,7 +18,7 @@
 //! ```ts
 //! waitLine(seq, repository, total, notes, taken) // 'waited for the index lock batch=7 ...' | undefined
 //! ```
-use crate::service_index_found::WaitNotes;
+use crate::landing::service_index_found::WaitNotes;
 use std::path::Path;
 use std::time::Duration;
 

@@ -17,7 +17,7 @@
 //! const line = heldBackLine(branchRef, stopped); const unsure = unansweredLine(branchRef, stopped);
 //! ```
 
-use crate::push_held_back_by_a_blocked_commit::{
+use crate::push::push_held_back_by_a_blocked_commit::{
     Held,
     Stopped,
     named_reason,

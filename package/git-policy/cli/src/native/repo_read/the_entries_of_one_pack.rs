@@ -20,17 +20,17 @@
 
 #![cfg(unix)]
 
-use crate::applying_a_git_delta::{
+use crate::repo_read::applying_a_git_delta::{
     BaseByName,
     apply_delta,
 };
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_object::{
     OBJECT_SIZE_LIMIT,
     ObjectKind,
     RawObject,
     inflate_exact,
 };
-use crate::repo_read_pack::{
+use crate::repo_read::repo_read_pack::{
     CACHE_BYTE_LIMIT,
     Pack,
     read_at,
@@ -88,7 +88,8 @@ impl Pack {
         }
         self.decoded.set(self.decoded.get() + 1);
         #[cfg(test)]
-        crate::repo_read_pack::DECODED_TOTAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        crate::repo_read::repo_read_pack::DECODED_TOTAL
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         // Room for the size and distance varints and, for a `REF_DELTA`, the base name that follows them.
         let head: Vec<u8> = read_at(
             &self.data,

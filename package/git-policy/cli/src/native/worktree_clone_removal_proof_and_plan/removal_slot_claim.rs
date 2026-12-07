@@ -40,7 +40,7 @@
 //! const end = releaseAtTheLastStep(claim);
 //! ```
 
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,

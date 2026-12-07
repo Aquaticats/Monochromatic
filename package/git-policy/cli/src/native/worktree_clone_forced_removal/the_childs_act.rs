@@ -64,7 +64,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 /// ```ts
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
-use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
@@ -291,7 +291,7 @@ fn the_line_naming_a_child(
     //       so printed bare it reaches Git as several operands or as shell syntax, and one that begins with a dash
     //       reaches it as an option: on Git 2.56.1 `git worktree remove -rf` read `-rf` as options and refused with
     //       its usage, while `git worktree remove -- -rf` removed that worktree.
-    // Gotcha: this folder may not take `crate::shell_quote` itself,
+    // Gotcha: this folder may not take `crate::worktree::shell_quote` itself,
     //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
     //       line may be added, so the line asks the delegation the crate already keeps beside the quoter,
     //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
@@ -303,7 +303,8 @@ fn the_line_naming_a_child(
     // ```ts
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+    let quoted_slot: String =
+        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its answer in the receipt file {receipt} and the lines of what it ended and destroyed in the lines file {lines}.\n\
@@ -363,7 +364,8 @@ fn the_line_naming_a_child_that_may_be_running(
     // ```ts
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
-    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+    let quoted_slot: String =
+        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) was handed to a child of its own session, and that child did not say which session it started ({refusal}), so the act may be running.\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child's receipt at {receipt} and the lines it files at {lines} are the record of what it ended and destroyed: read them before anything else.\n\

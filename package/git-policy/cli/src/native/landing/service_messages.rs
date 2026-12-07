@@ -32,7 +32,7 @@
 /// (`service_messages_of_a_wait_for_the_service.rs`),
 /// because the rendering of every failure is at its line bound,
 /// and the call sites read them from here.
-pub use crate::service_messages_of_a_wait_for_the_service::{
+pub use crate::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
     position_notice,
@@ -42,7 +42,7 @@ pub use crate::service_messages_of_a_wait_for_the_service::{
     unplaced_notice,
 };
 /// The sentences about what the service last said it waited for are read by the failures below and by the two of an interrupt.
-pub(crate) use crate::service_messages_of_a_wait_for_the_service::{
+pub(crate) use crate::landing::service_messages_of_a_wait_for_the_service::{
     it_had_said,
     waiting_for,
 };
@@ -51,14 +51,14 @@ pub(crate) use crate::service_messages_of_a_wait_for_the_service::{
 /// which the failure for another release names when that link is what could not be pointed
 /// (`service_instance.rs`,
 /// `PROGRAM_LINK`).
-pub use crate::service_instance::PROGRAM_LINK;
+pub use crate::service::service_instance::PROGRAM_LINK;
 
 /// Every failure the client can meet,
 /// and the facts its text names,
 /// are declared beside this file
 /// (`service_messages_the_failures_a_person_can_meet.rs`),
 /// because the rendering of every failure is at its line bound.
-pub use crate::service_messages_the_failures_a_person_can_meet::{
+pub use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     ManagerLastWords,
     Platform,
@@ -69,7 +69,7 @@ pub use crate::service_messages_the_failures_a_person_can_meet::{
 /// The commands and words a failure gives a person are declared beside this file
 /// (`service_messages_what_a_failure_gives_a_person.rs`),
 /// because the rendering of every failure is at its line bound.
-pub use crate::service_messages_what_a_failure_gives_a_person::{
+pub use crate::landing::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
     DEFAULT_OPEN_FILES_COMMAND,
     DENYLIST,
@@ -84,7 +84,7 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
 
 /// The clause that says what stands of a commit Git built,
 /// which two refusals of a commit print.
-use crate::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
+use crate::landing::service_messages_what_a_failure_gives_a_person::the_built_commit_stands;
 
 /// What:
 ///  The text for a failure.
@@ -107,7 +107,7 @@ pub fn render(failure: &ClientFailure) -> String {
         } => format!(
             "The commit service did not start, so this commit was not made: {}. Its log shows why: `{LOG_COMMAND}`. \
              Run the commit again after fixing that. {NOTHING_CHANGED}",
-            crate::service_messages_of_a_start_the_manager_did_not_finish::did_not_start(
+            crate::landing::service_messages_of_a_start_the_manager_did_not_finish::did_not_start(
                 unit.as_deref(),
                 answer,
                 *asked
@@ -116,7 +116,7 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::NothingAnswered {
             address,
             waited,
-        } => crate::service_messages_of_a_service_that_stopped::nothing_answered(
+        } => crate::landing::service_messages_of_a_service_that_stopped::nothing_answered(
             address.as_str(),
             *waited,
         ),
@@ -126,7 +126,7 @@ pub fn render(failure: &ClientFailure) -> String {
         ),
         ClientFailure::ManagerDidNotAnswer {
             waited,
-        } => crate::service_messages_of_a_start_the_manager_did_not_finish::did_not_answer(*waited),
+        } => crate::landing::service_messages_of_a_start_the_manager_did_not_finish::did_not_answer(*waited),
         ClientFailure::OtherAccount => format!(
             "Another account runs the commit service here, so this commit was not made. Use your own account, or ask \
              the other account to stop its service, then run the commit again. {NOTHING_CHANGED}"
@@ -197,7 +197,7 @@ pub fn render(failure: &ClientFailure) -> String {
             "The branch {branch} moved while this commit was being prepared, so it was not made. The message you wrote is saved \
              in {file}. Run `git commit {}-F {quoted_file}` to make the commit on the branch as it is now. {NOTHING_CHANGED}",
             if *amend { "--amend " } else { "" },
-            quoted_file = crate::shell_quote::shell_quote(file.as_bytes())
+            quoted_file = crate::worktree::shell_quote::shell_quote(file.as_bytes())
         ),
         ClientFailure::BranchSwitched {
             branch,
@@ -209,18 +209,18 @@ pub fn render(failure: &ClientFailure) -> String {
             match file {
                 Some(saved) => format!(
                     "The message you wrote is saved in {saved}; `git commit -F {quoted_saved}` uses it.",
-                    quoted_saved = crate::shell_quote::shell_quote(saved.as_bytes())
+                    quoted_saved = crate::worktree::shell_quote::shell_quote(saved.as_bytes())
                 ),
                 None => String::new(),
             }
         ),
-        ClientFailure::ServiceSilent => crate::service_messages_of_a_service_that_stopped::silent(),
+        ClientFailure::ServiceSilent => crate::landing::service_messages_of_a_service_that_stopped::silent(),
         ClientFailure::ServiceNotReading {
             took_nothing,
-        } => crate::service_messages_of_a_service_that_stopped::not_reading(*took_nothing),
+        } => crate::landing::service_messages_of_a_service_that_stopped::not_reading(*took_nothing),
         ClientFailure::ServiceSilentAfterPreparing {
             shows,
-        } => crate::service_messages_of_a_service_that_stopped::silent_after_preparing(*shows),
+        } => crate::landing::service_messages_of_a_service_that_stopped::silent_after_preparing(*shows),
         ClientFailure::StillWithService {
             minutes,
             blocker,
@@ -246,7 +246,7 @@ pub fn render(failure: &ClientFailure) -> String {
             signal,
             blocker,
             ..
-        } => crate::service_messages_of_an_interrupted_commit::interrupted(
+        } => crate::landing::service_messages_of_an_interrupted_commit::interrupted(
             *signal,
             blocker.as_deref(),
         ),
@@ -255,7 +255,7 @@ pub fn render(failure: &ClientFailure) -> String {
             blocker,
             ..
         } => {
-            crate::service_messages_of_an_interrupted_commit::not_known(*signal, blocker.as_deref())
+            crate::landing::service_messages_of_an_interrupted_commit::not_known(*signal, blocker.as_deref())
         }
         ClientFailure::StepTooSlow => format!(
             "A Git step of this commit ran longer than the commit service allows and was ended, so this commit was not made and will not \
@@ -308,7 +308,7 @@ pub fn render(failure: &ClientFailure) -> String {
             length,
             longest,
             longest_runtime,
-        } => crate::service_messages_of_a_start_that_cannot_come::socket_path_too_long(
+        } => crate::landing::service_messages_of_a_start_that_cannot_come::socket_path_too_long(
             path,
             *length,
             *longest,
@@ -319,7 +319,7 @@ pub fn render(failure: &ClientFailure) -> String {
             looked_for,
             manager_runtime,
             client_runtime,
-        } => crate::service_messages_of_a_start_that_cannot_come::service_elsewhere(
+        } => crate::landing::service_messages_of_a_start_that_cannot_come::service_elsewhere(
             made,
             looked_for,
             manager_runtime,
@@ -332,7 +332,7 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::Unavailable {
             built,
             cause: Some(cause),
-        } => crate::service_messages_of_a_record_that_could_not_be_written::record_not_written(
+        } => crate::landing::service_messages_of_a_record_that_could_not_be_written::record_not_written(
             built.as_deref(),
             cause.as_str(),
         ),
@@ -365,12 +365,12 @@ pub fn render(failure: &ClientFailure) -> String {
 /// The remedy sentence for a platform is declared beside this file
 /// (`service_messages_of_a_platform.rs`),
 /// because the rendering of every failure is at its line bound.
-pub use crate::service_messages_of_a_platform::platform_remedy;
+pub use crate::landing::service_messages_of_a_platform::platform_remedy;
 
 /// The word a failure goes by in the timing record is declared beside this file
 /// (`service_messages_of_a_failure.rs`),
 /// because the rendering of every failure is at its line bound.
-pub use crate::service_messages_of_a_failure::failure_code;
+pub use crate::landing::service_messages_of_a_failure::failure_code;
 
 /// Message controls stay out of the release executable.
 #[cfg(test)]

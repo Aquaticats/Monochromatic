@@ -7,7 +7,7 @@
 
 use super::*;
 #[cfg(unix)]
-use crate::a_record_made_durable_with_a_sync::settle_directory_sync;
+use crate::foundation::a_record_made_durable_with_a_sync::settle_directory_sync;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -17,7 +17,7 @@ use crate::source_guard::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

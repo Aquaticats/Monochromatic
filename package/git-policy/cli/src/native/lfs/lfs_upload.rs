@@ -29,57 +29,37 @@
 //! const code = await spawn(findProgram(env.PATH), plan.arguments(), { env: withPrefix(env, globalPrefix), stdio: 'inherit' });
 //! ```
 
-/// The attempt record,
-/// the coordinator's Git and its error type.
-use crate::auto_push_single_flight::{
-    PushAttempt,
-    PushGit,
-    SingleFlightError,
-};
 /// One job of the process's bound on blocking work,
 /// for the filesystem lookups a task may not make.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-/// What ended a stopped child,
-/// which the controls of the stop's words still ask for.
-#[cfg(test)]
-use crate::bounded_push::StopCause;
-/// The grace a stopped child gets,
-/// the push runner,
-/// and how long a push's patience lets a wait pass.
-use crate::bounded_push::{
-    STOP_GRACE,
-    STOPPED_EXIT_CODE,
-    push_patience,
-    run_bounded_push_naming,
-};
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The invocation's environment values,
 /// merged with the overlay its children run under.
-use crate::child_environment::{
+use crate::invocation::child_environment::{
     environment_value,
     environment_with_overlay,
 };
 /// How a child ended,
 /// as a status.
-use crate::forwarding::{
+use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
 };
 /// The caller's own command-line configuration,
 /// as the variables the child reads.
-pub use crate::lfs_command_line_configuration::child_configuration_variables;
+pub use crate::lfs::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
-use crate::lfs_output_mask::hosts_in;
+use crate::lfs::lfs_output_mask::hosts_in;
 /// The program lookup.
-use crate::lfs_pre_push::find_program;
+use crate::lfs::lfs_pre_push::find_program;
 /// The folders searched and the refusal that names them.
-use crate::lfs_program_search::{
+use crate::lfs::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };
 /// The command of one upload run,
 /// its captured standard error,
 /// and the wait that ends it.
-use crate::lfs_upload_child_run::{
+use crate::lfs::lfs_upload_child_run::{
     CaptureError,
     UploadEnd,
     path_with_real_git_first,
@@ -89,17 +69,17 @@ use crate::lfs_upload_child_run::{
 /// The masked head of a run's captured standard error,
 /// which the controls of that read still ask for.
 #[cfg(test)]
-use crate::lfs_upload_child_run::{
+use crate::lfs::lfs_upload_child_run::{
     relayed_head,
     shortened_relay_notice,
 };
 /// The cap on the bytes of a standard error that are relayed,
 /// which the controls of the cut still ask for.
 #[cfg(test)]
-use crate::lfs_upload_explanations::MAX_RELAYED_BYTES;
+use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// Every word about a failed,
 /// stopped or refused upload.
-use crate::lfs_upload_explanations::{
+use crate::lfs::lfs_upload_explanations::{
     capture_failed_message,
     explanation_after_failure,
     failed_upload,
@@ -110,7 +90,27 @@ use crate::lfs_upload_explanations::{
     stopped_upload_words,
 };
 /// What to upload.
-use crate::lfs_upload_plan::UploadPlan;
+use crate::lfs::lfs_upload_plan::UploadPlan;
+/// The attempt record,
+/// the coordinator's Git and its error type.
+use crate::push::auto_push_single_flight::{
+    PushAttempt,
+    PushGit,
+    SingleFlightError,
+};
+/// What ended a stopped child,
+/// which the controls of the stop's words still ask for.
+#[cfg(test)]
+use crate::push::bounded_push::StopCause;
+/// The grace a stopped child gets,
+/// the push runner,
+/// and how long a push's patience lets a wait pass.
+use crate::push::bounded_push::{
+    STOP_GRACE,
+    STOPPED_EXIT_CODE,
+    push_patience,
+    run_bounded_push_naming,
+};
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// The real Git whose directory leads `PATH`.
@@ -391,24 +391,25 @@ pub async fn run_upload_bounded_awaiting(
     };
     for (remote, command) in commands {
         let program: String = command.get_program().to_string_lossy().into_owned();
-        let attempt: PushAttempt = match crate::bounded_push::run_bounded_push_awaiting_naming(
-            command,
-            push_patience(git.environment.as_slice()),
-            STOP_GRACE,
-            git.environment.as_slice(),
-            plan.lfs_server.as_deref(),
-        )
-        .await
-        {
-            Ok(finished) => finished,
-            Err(SingleFlightError::Start(error)) => {
-                return Ok(Some(start_failed_attempt(
-                    program.as_str(),
-                    error.to_string().as_str(),
-                )));
-            }
-            Err(other) => return Err(other),
-        };
+        let attempt: PushAttempt =
+            match crate::push::bounded_push::run_bounded_push_awaiting_naming(
+                command,
+                push_patience(git.environment.as_slice()),
+                STOP_GRACE,
+                git.environment.as_slice(),
+                plan.lfs_server.as_deref(),
+            )
+            .await
+            {
+                Ok(finished) => finished,
+                Err(SingleFlightError::Start(error)) => {
+                    return Ok(Some(start_failed_attempt(
+                        program.as_str(),
+                        error.to_string().as_str(),
+                    )));
+                }
+                Err(other) => return Err(other),
+            };
         if let Some(failed) = failed_upload(&attempt, remote.as_os_str()) {
             return Ok(Some(failed));
         }
@@ -428,7 +429,9 @@ pub async fn run_upload_bounded_awaiting(
 /// ```ts
 /// SingleFlightError.Start(new Error(refusal.message));
 /// ```
-pub(crate) fn refused_job(refusal: crate::blocking_job::BlockingJobError) -> SingleFlightError {
+pub(crate) fn refused_job(
+    refusal: crate::foundation::blocking_job::BlockingJobError
+) -> SingleFlightError {
     return SingleFlightError::Start(std::io::Error::other(refusal.to_string()));
 }
 

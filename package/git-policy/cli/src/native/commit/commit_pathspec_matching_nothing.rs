@@ -28,7 +28,7 @@
 //! const refused = [...stderr.matchAll(/pathspec '(.*)' did not match any files$/gm)].map((found) => found[1]);
 //! ```
 
-use crate::path_bytes::path_message_text;
+use crate::policy::path_bytes::path_message_text;
 use std::ffi::OsString;
 
 /// The core of the finding:

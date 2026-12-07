@@ -34,13 +34,13 @@
 
 /// One thread for this collection,
 /// and the sentence a machine writes when it refuses one.
-use crate::scoped_start::{
+use crate::foundation::scoped_start::{
     refused_thread_sentence,
     spawn_named,
 };
 /// What a collection does,
 /// and the rules it applies.
-use crate::scratch_location::sweep_repository_scratch;
+use crate::foundation::scratch_location::sweep_repository_scratch;
 /// A path,
 /// and what keeps one collection at a time for each directory.
 use std::path::{
@@ -192,9 +192,11 @@ pub fn start(common_dir: &Path) {
         // A control holds this collection at its beginning, on the thread that runs it, so "while it collects" is a state
         //  and not a duration.
         #[cfg(test)]
-        crate::service_fault::hooks::run_on_any_thread(collection_point(owned.as_path()).as_str());
+        crate::service::service_fault::hooks::run_on_any_thread(
+            collection_point(owned.as_path()).as_str(),
+        );
         let removed: usize = sweep_repository_scratch(owned.as_path());
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "repositoryScratchSweep",
             format!(
                 "collected {} stale entries of the repository scratch directory of {named}",

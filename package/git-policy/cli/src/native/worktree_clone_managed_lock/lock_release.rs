@@ -26,12 +26,12 @@ use super::clone_destruction_proof::CloneDestructionProof;
 use super::lock_installation::LOCK_FILE_NAME;
 use super::reading_a_bounded_file::ARefusedReading;
 use super::recorded_lock_facts::RecordedLockFacts;
-use crate::entries_of_one_open_folder::{
+use crate::foundation::entries_of_one_open_folder::{
     open_entry_for_reading,
     read_entry_bytes,
 };
-use crate::private_storage::ReadRefusal;
-use crate::publishing_entries_in_one_open_folder::sync_folder;
+use crate::foundation::private_storage::ReadRefusal;
+use crate::foundation::publishing_entries_in_one_open_folder::sync_folder;
 use crate::worktree_clone_binding_record::lock_words::{
     LOCK_WORDS_MAXIMUM_BYTES,
     LockStanding,
@@ -221,7 +221,11 @@ pub fn release_the_managed_lock(
             });
         }
     }
-    return match crate::fs_beneath::remove_at(registration, OsStr::new(LOCK_FILE_NAME), false) {
+    return match crate::subvolume::fs_beneath::remove_at(
+        registration,
+        OsStr::new(LOCK_FILE_NAME),
+        false,
+    ) {
         Ok(()) => match sync_folder(registration) {
             Ok(()) => Ok(ReleaseOutcome {
                 registration: registration_path.to_path_buf(),

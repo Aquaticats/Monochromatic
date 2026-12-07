@@ -16,15 +16,15 @@
 //! const { path, handle } = await stageMarker(lock, seq, marker)
 //! ```
 
-use crate::process_identity::process_birth_identity;
-use crate::random_id::random_uuid;
-use crate::service_index_identity::{
+use crate::foundation::random_id::random_uuid;
+use crate::landing::service_index_identity::{
     HolderState,
     ReaderView,
     current_pid_scope,
     holder_state_in,
     marker_of,
 };
+use crate::process::process_identity::process_birth_identity;
 use std::io::Write;
 use std::path::{
     Path,
@@ -200,7 +200,10 @@ pub fn staging_is_dead_in(
     path: &Path,
     suffix: &[u8],
     view: &ReaderView,
-    ask: &dyn Fn(i64) -> Result<Option<String>, crate::process_identity::ProcessIdentityError>,
+    ask: &dyn Fn(
+        i64,
+    )
+        -> Result<Option<String>, crate::process::process_identity::ProcessIdentityError>,
 ) -> bool {
     if suffix.is_empty() {
         // The fixed name an earlier release used: no attempt of this or the last release writes it.

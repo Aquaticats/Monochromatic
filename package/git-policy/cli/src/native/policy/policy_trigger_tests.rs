@@ -20,7 +20,7 @@ use super::{
     trigger_is_ported,
     trigger_name,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
 };

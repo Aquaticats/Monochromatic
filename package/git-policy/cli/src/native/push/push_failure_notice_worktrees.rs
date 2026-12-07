@@ -44,7 +44,8 @@ pub struct Worktrees {
 /// ```
 pub fn branch_of_head(git_dir: &Path) -> Option<String> {
     // A HEAD that is a named pipe is no HEAD, and it answers at once rather than holding every command that asks.
-    let text: String = crate::plain_file::read_plain_text(&git_dir.join("HEAD")).ok()?;
+    let text: String =
+        crate::foundation::plain_file::read_plain_text(&git_dir.join("HEAD")).ok()?;
     let target: &str = text.lines().next()?.strip_prefix("ref: ")?.trim();
     if target.starts_with("refs/heads/") {
         return Some(target.to_string());

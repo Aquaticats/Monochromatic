@@ -26,13 +26,15 @@
 //! ```
 
 use super::registration_entry_reading::read_one_entry;
-use crate::worktree_clone_binding_record::RecordKind;
-use crate::worktree_clone_binding_record::record_name_of;
 use crate::worktree_clone_binding_record::registration_finder::candidate_names;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_binding_record::registration_resume::{
     EntryDecision,
     decide,
+};
+use crate::worktree_clone_binding_record::{
+    RecordKind,
+    record_name_of,
 };
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::path::{

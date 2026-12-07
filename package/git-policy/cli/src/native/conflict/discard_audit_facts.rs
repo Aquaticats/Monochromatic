@@ -19,7 +19,7 @@
 
 /// Quoting one JSON string,
 ///  as every other field of the line is quoted.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 
 /// What:
 ///  One named fact a record carries beside the fields every record has.

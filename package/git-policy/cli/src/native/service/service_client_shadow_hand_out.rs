@@ -25,23 +25,23 @@
 //! const tree = askForADrawnShadow(address, template, scratch); // the path, or undefined
 //! ```
 
+/// What a connection to a socket that takes no connection costs.
+use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
 /// A reader of the answers,
 /// and the failure of a socket that closed.
-use crate::service_client_listen_and_ask_to_retire::read_message;
+use crate::service::service_client_listen_and_ask_to_retire::read_message;
 /// One line of the protocol in each direction.
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ClientMessage,
     ServiceMessage,
     encode_client,
 };
 /// Where the service listens.
-use crate::service_server_socket_binding::Bind;
+use crate::service::service_server_socket_binding::Bind;
 /// The facts a creation is made from.
-use crate::shadow_create::ShadowTemplate;
+use crate::shadow::shadow_create::ShadowTemplate;
 /// Whether an answer names a tree of this worktree's drawn folder.
-use crate::shadow_drawn::is_a_drawn_tree;
-/// What a connection to a socket that takes no connection costs.
-use crate::unix_socket_connect_within_a_deadline::connect_within;
+use crate::shadow::shadow_drawn::is_a_drawn_tree;
 /// The connection and the reader over it.
 use std::io::BufReader;
 /// The bytes of one line.
@@ -134,7 +134,7 @@ pub fn ask_for_a_drawn_shadow(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     ) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "shadowDrawn",
             format!(
                 "refused the answer {}: it is not a drawn shadow of this worktree",

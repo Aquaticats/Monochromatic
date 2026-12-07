@@ -15,7 +15,7 @@
 //! ```
 
 use super::record_not_written;
-use crate::service_messages_what_a_failure_gives_a_person::{
+use crate::landing::service_messages_what_a_failure_gives_a_person::{
     DENYLIST,
     NOTHING_CHANGED,
 };
@@ -37,7 +37,7 @@ const THE_FOLDER: &str =
 /// const cause = theRecordThatCouldNotBeWritten(THE_FOLDER, new Error('No space left on device', { cause: 28 }));
 /// ```
 fn the_cause() -> String {
-    return crate::service_busy::the_record_that_could_not_be_written(
+    return crate::service::service_busy::the_record_that_could_not_be_written(
         std::path::Path::new(THE_FOLDER),
         &std::io::Error::from_raw_os_error(libc::ENOSPC),
     );

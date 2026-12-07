@@ -7,7 +7,11 @@ use super::{
     destination_is_the_routes_slot,
     the_routes_add,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_clone_binding_record::{
+    home_folder,
+    plans_folder,
+};
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     MountHoldingAPath,
     MountedDatasetInstance,
@@ -129,6 +133,66 @@ fn a_slot_name_the_route_cannot_key_refuses_with_a_way_forward() {
     assert!(refusal.contains("Ways forward:"), "{refusal}");
 }
 
+/// What:
+///  An add on the clone route to a destination named `a;b` is refused,
+///  and the refusal comes before the add writes a record or a plan.
+/// Why:
+///  The clone the route makes is the dataset `<container>/<slot>`,
+///  and OpenZFS refuses `;` in a dataset name,
+///  so such an add would reach the step that asks the pool for the clone,
+///  and stop there with its claim already written.
+///  The gate is the whole of what an add runs first,
+///  so a refusal there is a refusal before any record,
+///  and the two folders an add writes into are asked for after it answers.
+#[test]
+fn an_add_to_a_slot_a_dataset_name_cannot_hold_is_refused_before_any_record_is_written() {
+    // What: the fixture root is one empty folder of this test's own.
+    let root: PathBuf =
+        crate::testing::test_support::fixture("route-gate-a-slot-a-dataset-name-cannot-hold");
+    // What: `common_dir` is the fixture's Git common directory,
+    //       which is where the route's records and plans live.
+    let common_dir: PathBuf = root.join(".git");
+    // What: `create_dir_all` makes that folder so a later write into it would show.
+    // Why:  a folder that never existed cannot say whether the refused add wrote into it.
+    std::fs::create_dir_all(common_dir.as_path()).expect("the fixture's common directory is made");
+    // What: the identity says this fixture is a main checkout whose common directory is the one above.
+    let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
+        common_dir: common_dir.clone(),
+        git_dir: common_dir.clone(),
+        worktree_root: root.clone(),
+    };
+    // What: the destination is the last name `a;b` in the route's own worktrees folder.
+    let destination: PathBuf = root.join(".claude").join("worktrees").join("a;b");
+    // What: `expect_err` takes the refusal out of the `Result`.
+    // Why:  the control has to fail when a `;` slot is served,
+    //       and that panic is the failing assertion.
+    let refusal: String =
+        decide_the_routes_add(&identity, destination.as_path(), &the_designs_checkout())
+            .expect_err("a `;` is no character a ZFS dataset name holds");
+    // What: `contains` asks the sentence for the character, its code point and the way forward.
+    assert!(refusal.contains("`;`"), "{refusal}");
+    assert!(refusal.contains("U+003B"), "{refusal}");
+    assert!(
+        refusal.contains("a ZFS dataset name cannot hold"),
+        "{refusal}"
+    );
+    assert!(refusal.contains("The add wrote nothing"), "{refusal}");
+    assert!(refusal.contains("Ways forward:"), "{refusal}");
+    // What: the record home the claim and the binding are written into is absent after the refusal.
+    assert!(
+        !home_folder(common_dir.as_path()).exists(),
+        "the refused add wrote a record into {}",
+        home_folder(common_dir.as_path()).display()
+    );
+    // What: the folder the removal's plans are filed in is absent after the refusal too.
+    assert!(
+        !plans_folder(common_dir.as_path()).exists(),
+        "the refused add wrote a plan into {}",
+        plans_folder(common_dir.as_path()).display()
+    );
+    crate::testing::test_support::remove(root.as_path());
+}
+
 #[test]
 fn the_slot_shape_is_the_worktrees_folder() {
     assert!(destination_is_the_routes_slot(
@@ -231,7 +295,7 @@ impl MountedDatasets for ATableNoControlReads {
 ///  on this host's ZFS root it fails before the fix.
 #[test]
 fn an_add_outside_the_routes_slot_reads_no_mount_table() {
-    let root: PathBuf = crate::test_support::fixture("route-gate-outside-the-slot");
+    let root: PathBuf = crate::testing::test_support::fixture("route-gate-outside-the-slot");
     let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: root.join(".git"),
         git_dir: root.join(".git"),
@@ -244,5 +308,5 @@ fn an_add_outside_the_routes_slot_reads_no_mount_table() {
         None,
         "an add outside the route's slot is no add of this route"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

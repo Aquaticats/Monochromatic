@@ -27,18 +27,18 @@
 //! handOverTrash(after.trash); repairCreated(after); // the trash's emptying is the service's
 //! ```
 
+use crate::foundation::shared_notice_stream::SharedNoticeStream;
 #[cfg(target_os = "linux")]
-use crate::package_repair::{
+use crate::repair::package_repair::{
     RepairEnvironment,
     RepairRequest,
     repair_copied_folder,
 };
 #[cfg(target_os = "linux")]
-use crate::package_repair_report::WhatTheRepairDid;
-use crate::shared_notice_stream::SharedNoticeStream;
-use crate::worktree_copy::Invocation;
+use crate::repair::package_repair_report::WhatTheRepairDid;
 #[cfg(target_os = "linux")]
-use crate::worktree_trash::PendingTrash;
+use crate::worktree::worktree_trash::PendingTrash;
+use crate::worktree_copying::worktree_copy::Invocation;
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -109,7 +109,7 @@ fn repair_created(
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
-        let switch: crate::package_repair::RepairSwitch = invocation.repair;
+        let switch: crate::repair::package_repair::RepairSwitch = invocation.repair;
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -118,7 +118,7 @@ fn repair_created(
             None
         } else {
             Some(
-                crate::the_git_facts_a_package_repair_is_given::manifest_directories(
+                crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
                     &invocation.context,
                     root.as_path(),
                 ),
@@ -134,7 +134,7 @@ fn repair_created(
                 let git = the_git.clone();
                 let destination: PathBuf = the_destination.clone();
                 return Box::pin(async move {
-                    return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                    return crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                         &git,
                         destination.as_path(),
                     )
@@ -145,10 +145,10 @@ fn repair_created(
                     >;
             })
         };
-        let common_directory: crate::package_repair::CommonDirectoryAskedAtMostOnce =
-            crate::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+        let common_directory: crate::repair::package_repair::CommonDirectoryAskedAtMostOnce =
+            crate::repair::package_repair::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
         let request: RepairRequest<'_> = RepairRequest {
-            manifest_directories: crate::package_repair_request::lent_manifest_directories(
+            manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
             common_directory: &common_directory,
@@ -186,7 +186,7 @@ pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
         // ```ts
         // addTiming.noteWork(name, spent);
         // ```
-        crate::add_timing::note_work(name.as_str(), spent);
+        crate::worktree::add_timing::note_work(name.as_str(), spent);
     }
 }
 
@@ -218,23 +218,24 @@ pub(crate) fn finish_trash_and_repair(
     after: &AfterLock,
     stderr: &mut (dyn Write + Send),
 ) {
-    let stream: crate::shared_notice_stream::NoticeStream<'_> = std::sync::Mutex::new(stderr);
+    let stream: crate::foundation::shared_notice_stream::NoticeStream<'_> =
+        std::sync::Mutex::new(stderr);
     if let Some(pending) = after.trash.as_ref() {
         // The hand-over is a step of its own: a record and a wake, timed beside the repair so the record of the add says what
         //  the service was told and how long that took.
-        let hand_over_entered: bool = crate::add_timing::begin_step("handOverTrash");
+        let hand_over_entered: bool = crate::worktree::add_timing::begin_step("handOverTrash");
         let mut notices = SharedNoticeStream {
             held: &stream,
             quiet: false,
         };
-        let told: Result<(), String> = crate::worktree_trash::hand_over_to_the_service(
+        let told: Result<(), String> = crate::worktree::worktree_trash::hand_over_to_the_service(
             &invocation.context,
             pending,
             &mut notices,
         );
-        crate::add_timing::end_step(hand_over_entered);
+        crate::worktree::add_timing::end_step(hand_over_entered);
         if let Err(reason) = told {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 "worktreeCopyAfterLock",
                 format!("monochromatic-git-policy-cli: {reason}").as_str(),
             );

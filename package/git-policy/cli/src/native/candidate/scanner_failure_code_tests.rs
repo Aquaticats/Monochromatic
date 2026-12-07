@@ -20,19 +20,19 @@ use super::{
     scanner_failure_code,
 };
 /// Import the failures being mapped and the codes they map to.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::diagnostics::{
-    EngineFailureCode,
-    engine_failure_code_name,
-};
-use crate::scanner_adapter::{
+use crate::candidate::scanner_adapter::{
     ScannerError,
     ScannerFailure,
 };
-use crate::scanner_run::ScanRunError;
+use crate::candidate::scanner_run::ScanRunError;
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    engine_failure_code_name,
+};
 use forbidden_strings::ScanFinding;
 
 /// Every candidate-layer cause that means "Git could not list or hand over content",

@@ -20,13 +20,13 @@
 /// ```ts
 /// import { classifyCandidate } from './real-git-candidate.ts';
 /// ```
-use crate::child_environment::environment_value;
-use crate::real_git_candidate::{
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::real_git_candidate::{
     CandidateKind,
     classify_candidate,
 };
 /// `pub use` re-exports names so callers keep importing the resolution from this module.
-pub use crate::real_git_resolution::{
+pub use crate::invocation::real_git_resolution::{
     RecordedGit,
     ResolvedGit,
     resolve_real_git,
@@ -601,7 +601,7 @@ pub fn host_platform() -> Platform {
 /// ```
 pub fn process_resolution_inputs(
     environment: &[(OsString, OsString)],
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> std::io::Result<ResolutionInputs> {
     let platform: Platform = host_platform();
     // A trailing `?` returns the OS error to our caller, or unwraps the value.
@@ -612,7 +612,7 @@ pub fn process_resolution_inputs(
         reason = "identifies the wrapper so the search for the real Git skips it; nothing is started from the path"
     )]
     let own_executable: PathBuf = std::env::current_exe()?;
-    crate::service_route::remember_own_executable(own_executable.as_path());
+    crate::landing::service_route::remember_own_executable(own_executable.as_path());
     // The directory the process was started in is read once, at the executable's entry, and reaches this resolver as an
     //  input, so no second read can answer with a directory another test moved the process to.
     let Some(started_in) = start.path() else {
@@ -642,8 +642,10 @@ pub fn process_resolution_inputs(
     let runtime: Option<PathBuf> =
         environment_value(environment, "XDG_RUNTIME_DIR").map(PathBuf::from);
     let home: Option<PathBuf> = environment_value(environment, "HOME").map(PathBuf::from);
-    let record_folder: Option<PathBuf> =
-        crate::real_git_record::record_folder_below(runtime.as_deref(), home.as_deref());
+    let record_folder: Option<PathBuf> = crate::invocation::real_git_record::record_folder_below(
+        runtime.as_deref(),
+        home.as_deref(),
+    );
     return Ok(ResolutionInputs {
         platform,
         path,

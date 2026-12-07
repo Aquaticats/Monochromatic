@@ -19,10 +19,10 @@
 //! ```
 
 /// Removing a tree made of the wrapper's own entries.
-use crate::private_storage::remove_tree;
+use crate::foundation::private_storage::remove_tree;
 /// What the pool's folder is called,
 /// beside the repository scratch directory.
-use crate::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
+use crate::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// Paths and time.
 use std::path::{
     Path,
@@ -185,7 +185,7 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
         let folder: PathBuf = entry.path();
         match remove_tree(folder.as_path()) {
             Ok(()) => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "shadowPool",
                     format!("removed the pool of the worktree Git no longer lists: {name}")
                         .as_str(),
@@ -193,7 +193,7 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
                 removed.push(folder);
             }
             Err(error) => {
-                crate::diagnostic_log::warn("shadowPool", format!("the pool of the worktree Git no longer lists, {}, was not removed: {error}", folder.display()).as_str());
+                crate::foundation::diagnostic_log::warn("shadowPool", format!("the pool of the worktree Git no longer lists, {}, was not removed: {error}", folder.display()).as_str());
             }
         }
     }
@@ -237,7 +237,7 @@ pub(super) fn sweep_abandoned(
         };
         if old {
             let _removed: std::io::Result<()> = remove_tree(entry.path().as_path());
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "shadowPool",
                 format!("removed the abandoned fill {name}").as_str(),
             );

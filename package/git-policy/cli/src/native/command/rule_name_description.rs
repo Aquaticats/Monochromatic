@@ -20,20 +20,20 @@
 //! // ['feat/ccc-push', 'ccc-push']
 //! ```
 
-use crate::command_checkout_table::{
+use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     SWITCH_TABLE,
 };
-use crate::global_arguments::command_tokens;
-use crate::rule_name_description_branch::{
+use crate::command::rule_name_description_branch::{
     branch_names,
     checkout_names,
 };
-use crate::rule_name_description_text::{
+use crate::command::rule_name_description_text::{
     last_path_component,
     text_of,
 };
-use crate::rule_name_description_worktree_add::worktree_add_names;
+use crate::command::rule_name_description_worktree_add::worktree_add_names;
+use crate::invocation::global_arguments::command_tokens;
 use std::ffi::OsString;
 
 /// What:

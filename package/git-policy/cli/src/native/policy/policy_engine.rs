@@ -19,6 +19,7 @@
 //! // const stage = await runPolicyStage({ policies, context, trigger, severities, selectedPolicyIds, escapedPolicyIds, keepGoing });
 //! ```
 
+use crate::config::config_schema::PolicyConfig;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -33,29 +34,28 @@
 /// ```ts
 /// import { PolicyEvent } from './policy_events.ts';
 /// ```
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::config_schema::PolicyConfig;
-use crate::diagnostics::EngineFailureCode;
-use crate::event_path::EventPath;
-use crate::policy_events::{
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::invocation::wrapper_controls::{
+    Controls,
+    is_escaped,
+};
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_events::{
     FindingEvent,
     FindingLocation,
     PolicyEvent,
     event_blocks,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
     policy_descriptor,
 };
-use crate::policy_trigger::{
+use crate::policy::policy_trigger::{
     Trigger,
     policy_runs_on,
     trigger_is_ported,
-};
-use crate::wrapper_controls::{
-    Controls,
-    is_escaped,
 };
 
 /// What:
@@ -107,7 +107,7 @@ pub struct PolicyFinding {
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub commit_correction: Option<crate::event_hints::CommitCorrection>,
+    pub commit_correction: Option<crate::policy::event_hints::CommitCorrection>,
 }
 
 /// What:
@@ -446,8 +446,8 @@ pub fn run_policy_stage(
         //  one policy says which; the name is the word the person's configuration and the tool's events use.
         let began: std::time::Instant = std::time::Instant::now();
         let outcome: PolicyOutcome = checks.check(*policy, request.trigger);
-        crate::prepare_work_spans::note_span(
-            crate::prepare_work_spans::policy_span_name(
+        crate::commit::prepare_work_spans::note_span(
+            crate::commit::prepare_work_spans::policy_span_name(
                 policy_descriptor(*policy).name,
                 request.trigger,
             )
@@ -488,8 +488,8 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::policy_events::EngineFailureHint::Chosen(Some(
-                        crate::policy_events::STOPPED_READ_HINT,
+                    hint: crate::policy::policy_events::EngineFailureHint::Chosen(Some(
+                        crate::policy::policy_events::STOPPED_READ_HINT,
                     )),
                     message,
                     trigger: Some(request.trigger),
@@ -507,7 +507,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                    hint: crate::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message,
                     trigger: Some(request.trigger),
                     policy: Some(*policy),
@@ -522,7 +522,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code,
-                    hint: crate::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(request.trigger),
@@ -541,7 +541,7 @@ pub fn run_policy_stage(
         for note in notes {
             events.push(PolicyEvent::EngineFailure {
                 code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                hint: crate::policy_events::EngineFailureHint::Chosen(note.hint),
+                hint: crate::policy::policy_events::EngineFailureHint::Chosen(note.hint),
                 message: note.message,
                 trigger: Some(request.trigger),
                 policy: Some(*policy),

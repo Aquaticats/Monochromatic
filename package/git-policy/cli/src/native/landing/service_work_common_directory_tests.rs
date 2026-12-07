@@ -6,7 +6,7 @@
 //! Why:
 //!  A drain that waits on a pipe is a service that runs no record at all,
 //!  and the files it waits on are ones any process that may write the Git directory can put a pipe at
-//!  (`crate::plain_file`;
+//!  (`crate::foundation::plain_file`;
 //! issue 6415 for the same shape at the wrapper's own records).
 
 /// The rules under test.
@@ -16,7 +16,7 @@ use super::{
 };
 /// Fixture folders,
 /// their removal and a bound on the wait.
-use crate::test_support::{
+use crate::testing::test_support::{
     finished_within,
     fixture,
     remove,
@@ -71,7 +71,7 @@ fn core_bare_decides_whether_a_common_directory_is_bare() {
 #[test]
 fn a_commondir_that_is_a_named_pipe_names_no_directory_at_once() {
     let root: PathBuf = fixture("service-common-dir-named-pipe");
-    crate::subvolume_sync_attrs::make_fifo(root.join("commondir").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(root.join("commondir").as_path(), 0o600)
         .expect("a named pipe where a commondir goes");
     let inside: PathBuf = root.clone();
     let asked = finished_within(move || return common_directory_of(inside.as_path()));
@@ -96,7 +96,7 @@ fn a_commondir_that_is_a_named_pipe_names_no_directory_at_once() {
 #[test]
 fn a_config_that_is_a_named_pipe_is_not_bare_at_once() {
     let root: PathBuf = fixture("service-common-dir-config-named-pipe");
-    crate::subvolume_sync_attrs::make_fifo(root.join("config").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(root.join("config").as_path(), 0o600)
         .expect("a named pipe where a configuration goes");
     let inside: PathBuf = root.clone();
     let asked = finished_within(move || return is_bare_common_directory(inside.as_path()));

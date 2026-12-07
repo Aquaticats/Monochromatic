@@ -64,9 +64,15 @@ use crate::checkout_boot_units::boot_unit_names::{
     BOOT_GATE_UNIT_PATH,
     SYSTEM_UNIT_DIRECTORY,
 };
+/// How much of a unit file this route reads,
+/// and the read that refuses a path which is not a plain file.
+use crate::foundation::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
 /// Every fact this file answers,
 /// and the states one file's path may be in.
-use crate::doctor_zfs_route::boot_setup_facts::{
+use crate::health::doctor_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,
     NestedDatasetSetting,
@@ -74,24 +80,18 @@ use crate::doctor_zfs_route::boot_setup_facts::{
 };
 /// The check these facts answer,
 /// and the report line a failed read leaves in its place.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// One path's state.
-use crate::doctor_zfs_route::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks::PathState;
 /// The path the root-owned file is installed at,
 /// which the plan's texts name.
-use crate::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
 /// Every dataset the gather read,
 /// whose checkout entry answers the key-loading unit.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
-/// How much of a unit file this route reads,
-/// and the read that refuses a path which is not a plain file.
-use crate::foundation::plain_file::{
-    SMALL_FILE_LIMIT,
-    read_plain_file,
-};
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
 /// A borrowed path,
 /// and the owned ones this file keeps.
 use std::path::{

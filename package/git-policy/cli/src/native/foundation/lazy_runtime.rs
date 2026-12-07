@@ -35,12 +35,12 @@
 /// which a build with the switches does not compile,
 /// so that build declares no name here to leave unused.
 #[cfg(all(test, not(feature = "test-only-switches")))]
-pub(crate) use crate::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
+pub(crate) use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 /// The build of the process's runtime:
 /// the deadline it is given,
 /// the pause a control gives that build,
 /// and the call that builds one and hands it over.
-pub use crate::the_build_of_the_process_runtime::{
+pub use crate::foundation::the_build_of_the_process_runtime::{
     BUILD_DEADLINE,
     SLOW_BUILD_VARIABLE,
     build_with_deadline,
@@ -48,7 +48,7 @@ pub use crate::the_build_of_the_process_runtime::{
 /// The runtime a build that missed its deadline keeps,
 /// the arena cap that build sets,
 /// and the three parts of it this file asks for.
-pub(crate) use crate::the_build_of_the_process_runtime::{
+pub(crate) use crate::foundation::the_build_of_the_process_runtime::{
     LATE_RUNTIME,
     cap_malloc_arenas,
     error_text,
@@ -57,14 +57,14 @@ pub(crate) use crate::the_build_of_the_process_runtime::{
 /// The build a control orders to finish after its deadline,
 /// and the two moments a control holds a build and its caller in.
 #[cfg(test)]
-pub(crate) use crate::the_build_of_the_process_runtime::{
+pub(crate) use crate::foundation::the_build_of_the_process_runtime::{
     THE_BUILD_STOPS_BEFORE_KEEPING,
     THE_CALLER_STOPS_WAITING,
     build_with_deadline_and,
 };
 /// The runtime and how it came to be what it is,
 /// as a build produces them and as a caller reads them.
-pub use crate::what_a_built_runtime_is::{
+pub use crate::foundation::what_a_built_runtime_is::{
     BuiltFlavor,
     BuiltRuntime,
     RuntimeBuild,
@@ -76,7 +76,7 @@ use std::time::Duration;
 use tokio::runtime::Runtime;
 
 /// The sizes a plan gives the multi-thread runtime.
-use crate::runtime_plan::RuntimePlan;
+use crate::foundation::runtime_plan::RuntimePlan;
 
 /// What:
 ///  The runtime a build that outlasted `BUILD_DEADLINE` left for the work it was built for,
@@ -135,8 +135,10 @@ pub fn cap_workers(cap: usize) {
 /// and keeps how long the build took.
 fn build_for_this_process() -> Result<BuiltRuntime, String> {
     cap_malloc_arenas();
-    let host: crate::parallel_budget::HostResources = crate::parallel_budget::HostResources::read();
-    let limits: crate::runtime_limits::RuntimeLimits = crate::runtime_limits::RuntimeLimits::read();
+    let host: crate::foundation::parallel_budget::HostResources =
+        crate::foundation::parallel_budget::HostResources::read();
+    let limits: crate::foundation::runtime_limits::RuntimeLimits =
+        crate::foundation::runtime_limits::RuntimeLimits::read();
     // What:     the workers this process builds with: the room a control gave it, or the budget bounded by the limits.
     // Why:      the room is this process's own fact, applied here at the one moment the runtime is made, so that a
     //           control which plans a fixed host of its own reads only that host.
@@ -145,9 +147,9 @@ fn build_for_this_process() -> Result<BuiltRuntime, String> {
     // ```ts
     // const workers = workersForThisProcess(host, limits);
     // ```
-    let workers: usize = crate::runtime_plan::workers_for_this_process(&host, &limits);
-    let plan: RuntimePlan = crate::runtime_plan::capped_at(
-        crate::runtime_plan::plan_with_workers(workers),
+    let workers: usize = crate::foundation::runtime_plan::workers_for_this_process(&host, &limits);
+    let plan: RuntimePlan = crate::foundation::runtime_plan::capped_at(
+        crate::foundation::runtime_plan::plan_with_workers(workers),
         WORKER_CAP.load(std::sync::atomic::Ordering::SeqCst),
     );
     let began: std::time::Instant = std::time::Instant::now();
@@ -313,7 +315,7 @@ pub fn tasks_can_run() -> bool {
 /// because `tasks_can_run` does:
 /// a threaded run consults it from every control's threads,
 ///  so the control that arms it runs its body in a child of its own
-/// (`crate::process_wide_state_child_test_support`),
+/// (`crate::testing::process_wide_state_child_test_support`),
 ///  and `a_control_refuses_every_task` refuses in any other process.
 #[cfg(test)]
 static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -338,7 +340,7 @@ static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 /// ```
 #[cfg(test)]
 pub fn a_control_refuses_every_task() -> RefusalForTheControl {
-    crate::process_wide_state_child_test_support::refuse_outside_the_child(
+    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
         "the stand-in for a system that refuses every thread of this process's runtime",
     );
     REFUSED.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -528,7 +530,7 @@ static THE_BUILD_WAS_LATE: std::sync::atomic::AtomicBool =
 /// ```
 #[cfg(test)]
 pub fn a_control_stands_in_for_a_late_runtime() -> LateRuntimeForTheControl {
-    crate::process_wide_state_child_test_support::refuse_outside_the_child(
+    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
         "the stand-in for a runtime build that outlasted its deadline",
     );
     THE_BUILD_WAS_LATE.store(true, std::sync::atomic::Ordering::SeqCst);

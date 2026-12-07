@@ -10,8 +10,8 @@
 //! const touches = paths.some((path) => underRepository(identity, resolve(path)));
 //! ```
 
-use crate::global_arguments::VALUE_OPTIONS;
-use crate::repository_link_identity::LinkIdentity;
+use crate::invocation::global_arguments::VALUE_OPTIONS;
+use crate::repository_link_check::repository_link_identity::LinkIdentity;
 use std::ffi::{
     OsStr,
     OsString,

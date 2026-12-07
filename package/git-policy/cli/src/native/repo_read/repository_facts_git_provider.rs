@@ -19,18 +19,18 @@
 //! type GitFacts = { realGit: string; globalPrefix: string[]; overlay: [string, string][]; location?: Result; queries: number };
 //! ```
 
-use crate::git_metadata::{
+use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     read_stopped_text,
     run_metadata_git,
 };
-use crate::git_system_config::with_real_git;
-use crate::kept_names_in_the_git_directories::settle_kept_names;
-use crate::repo_read_layout::{
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout,
 };
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 use std::ffi::OsString;
 use std::path::{
     Path,

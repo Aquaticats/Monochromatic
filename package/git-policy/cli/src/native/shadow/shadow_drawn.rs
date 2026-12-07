@@ -26,26 +26,28 @@
 //! sweepDrawn(commonDir, now);                       // what nobody renewed
 //! ```
 
-/// The reading of the clocks a renewal of a tree a command holds is judged by,
-/// which cannot be stepped by a time sync.
-use crate::claim_time::ClaimTime;
 /// Private directory creation and tree removal.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random names for the trees.
-use crate::random_id::random_uuid;
+use crate::foundation::random_id::random_uuid;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::scratch_location::renew;
+use crate::foundation::scratch_location::renew;
+/// What the folder beside the pool is called.
+use crate::foundation::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
+/// The reading of the clocks a renewal of a tree a command holds is judged by,
+/// which cannot be stepped by a time sync.
+use crate::landing::claim_time::ClaimTime;
 /// The renewal that keeps a tree a command holds from aging out.
-use crate::service_scratch_renewal::ScratchRenewal;
+use crate::landing::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
-use crate::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The reading a renewal writes beside a tree,
 /// and the rule that judges a tree by it.
-use crate::shadow_drawn_renewal_reading::{
+use crate::shadow::shadow_drawn_renewal_reading::{
     DRAWN_RENEWED_SUFFIX,
     mark_a_held_tree,
     nothing_holds_after,
@@ -58,23 +60,21 @@ use crate::shadow_drawn_renewal_reading::{
 };
 /// The entries a shadow of a worktree shares,
 /// and whether the worktree keeps its own `info`.
-use crate::shadow_links::keeps_its_own_info;
+use crate::shadow::shadow_links::keeps_its_own_info;
 /// The pool a member is drawn out of.
-use crate::shadow_pool::{
+use crate::shadow::shadow_pool::{
     members,
     pool_key,
     pool_root,
 };
 /// What a tree must be for this invocation,
 /// which is the question a claim asks and a draw asks the same way.
-use crate::shadow_pool_member::refusal;
+use crate::shadow::shadow_pool_member::refusal;
 /// One Git start.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
-/// What the folder beside the pool is called.
-use crate::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// Paths,
 /// the moment and the ages.
 use std::path::{
@@ -197,7 +197,7 @@ pub fn is_a_drawn_tree(
         && identity
             .as_bytes()
             .iter()
-            .all(crate::wrapper_names_old_and_new::is_identity_byte)
+            .all(crate::foundation::wrapper_names_old_and_new::is_identity_byte)
         && common_dir.is_absolute()
         && git_dir.is_absolute()
         && !tree.to_string_lossy().contains('\0');
@@ -238,7 +238,7 @@ pub fn draw(
     _context: &GitContext,
     template: &ShadowTemplate,
 ) -> Result<Option<PathBuf>, GitFailure> {
-    if template.ref_format == crate::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         return Ok(None);
     }
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {
@@ -301,7 +301,7 @@ fn note_refusal(
     drawn: &Path,
     reason: &str,
 ) {
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "shadowDrawn",
         format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
     );
@@ -402,7 +402,7 @@ fn sweep_drawn_folder(
             Ok(()) => {
                 // The reading goes with the tree it names, so no record of a tree that is gone is left standing.
                 remove_a_renewal_reading(renewed_record_of(drawn.as_path()).as_path());
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "shadowDrawn",
                     format!(
                         "removed the drawn shadow nothing renewed: {}",
@@ -413,7 +413,7 @@ fn sweep_drawn_folder(
                 removed.push(drawn);
             }
             Err(error) => {
-                crate::diagnostic_log::warn(
+                crate::foundation::diagnostic_log::warn(
                     "shadowDrawn",
                     format!(
                         "the drawn shadow {} was not removed: {error}",
@@ -527,7 +527,10 @@ impl HandedShadow {
     /// HandedShadow.hold(tree)
     /// ```
     pub fn hold(path: PathBuf) -> Self {
-        return Self::hold_renewed_every(path, crate::scratch_location::SCRATCH_REFRESH_EVERY);
+        return Self::hold_renewed_every(
+            path,
+            crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY,
+        );
     }
 
     /// What:
@@ -587,7 +590,7 @@ impl Drop for HandedShadow {
         if self.the_service_removes_it {
             return;
         }
-        crate::service_scratch_release_removal::start(self.path.clone());
+        crate::service::service_scratch_release_removal::start(self.path.clone());
     }
 }
 

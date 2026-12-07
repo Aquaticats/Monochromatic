@@ -27,7 +27,7 @@
 //! const answer = takeTheRunClaim(folder); // { held } | { heldByAnother } | { unreadable }
 //! ```
 
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     BusyOwner,
     ClaimOutcome,
     OwnerClaim,

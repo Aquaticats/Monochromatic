@@ -9,28 +9,28 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
-use crate::service_busy::LandingBoard;
-use crate::service_fault::hooks::{
+use crate::landing::service_work::Wake;
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_fault::hooks::{
     self,
     HoldOnAnyThread,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ClientMessage,
     FailureCode,
     HEARTBEAT_EVERY,
     decode_service,
     encode_client,
 };
-use crate::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
-use crate::service_reply::NoteSource;
-use crate::service_scratch_trees_of_queued_requests::{
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_reply::NoteSource;
+use crate::service::service_scratch_trees_of_queued_requests::{
     is_held,
     release,
 };
-use crate::service_server_queue_types_and_send::Job;
-use crate::service_timing::Arrival;
-use crate::service_work::Wake;
-use crate::ticker_beside_a_wait::with_a_ticker_beside;
+use crate::service::service_server_queue_types_and_send::Job;
+use crate::service::service_timing::Arrival;
+use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
     Path,
     PathBuf,
@@ -58,14 +58,14 @@ const CONTROL_PLACES: usize = 2;
 /// What a connection of a control shares,
 /// and the end where the landing thread would read its queue.
 fn shared_in(name: &str) -> (ConnectionShared, UnboundedReceiver<Job>) {
-    let journal: PathBuf = crate::test_support::fixture(name);
+    let journal: PathBuf = crate::testing::test_support::fixture(name);
     let (queue, jobs) = unbounded_channel::<Job>();
     let (work, _wakes) = unbounded_channel::<Wake>();
     let board: Arc<LandingBoard> = LandingBoard::new(journal, Duration::from_secs(60));
     let shared: ConnectionShared = ConnectionShared {
         queue,
         work,
-        drawn: crate::service_shadow_draw::DrawnShadows::none_yet(),
+        drawn: crate::service::service_shadow_draw::DrawnShadows::none_yet(),
         board,
         release: String::from("test"),
         instance: Some(String::from(INSTANCE)),
@@ -115,7 +115,7 @@ fn connection() -> (OwnedReadHalf, OwnedWriteHalf, BufReader<UnixStream>) {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable",
         || {
@@ -195,7 +195,7 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread",
         || {
@@ -245,7 +245,7 @@ fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
 /// and the beat itself is still written by the writer.
 #[test]
 fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_note_of_a_beat_is_left_out",
         || {
@@ -261,7 +261,7 @@ fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
 
 /// A request the fake services below never look at,
 /// so it needs no repository.
-fn a_request_of(id: &str) -> crate::service_protocol::CommitRequest {
+fn a_request_of(id: &str) -> crate::service::service_protocol::CommitRequest {
     return a_request_at(Path::new("/nowhere/repo/gitdir"), id);
 }
 
@@ -270,13 +270,13 @@ fn a_request_of(id: &str) -> crate::service_protocol::CommitRequest {
 fn a_request_at(
     git_dir: &Path,
     id: &str,
-) -> crate::service_protocol::CommitRequest {
-    return crate::service_protocol::CommitRequest {
+) -> crate::service::service_protocol::CommitRequest {
+    return crate::service::service_protocol::CommitRequest {
         id: String::from(id),
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),
@@ -405,7 +405,7 @@ fn a_commit_whose_directory_check_waits_is_beaten_while_it_waits() {
 /// ```
 #[test]
 fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing",
         || {
@@ -829,10 +829,11 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
 /// ```
 #[test]
 fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_batch() {
-    let root: PathBuf = crate::test_support::fixture("connection-shadow-answer");
+    let root: PathBuf = crate::testing::test_support::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
-    let drawn: PathBuf = crate::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
-        .join("drawn-00000000000000000000000000000003");
+    let drawn: PathBuf =
+        crate::shadow::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
+            .join("drawn-00000000000000000000000000000003");
     std::fs::create_dir_all(drawn.as_path()).expect("a drawn tree");
     // The instance is named for the Git directory the question names, so the answer is this service's to give without
     //  asking the filesystem whose the directory is.
@@ -854,7 +855,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
         scratch: scratch.clone(),
     });
     // A commit the landing thread has been given and has not begun to land.
-    let (reply, _messages) = crate::service_reply::Reply::new();
+    let (reply, _messages) = crate::service::service_reply::Reply::new();
     let busy = Job::Commit(
         Box::new(a_request_at(git_dir.as_path(), "the-commit-in-the-landing")),
         reply,
@@ -914,7 +915,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
         jobs.try_recv().is_err(),
         "the question took no place in the landing's queue"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The next message a client reads on either half of a connection.
@@ -944,7 +945,7 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
         entered.push(said_waits);
         let held_by_this_job: Arc<std::sync::Barrier> = Arc::clone(&gate);
         let _holding = tokio::spawn(async move {
-            let _held = crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+            let _held = crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                 move || {
                     let _said = said.send(());
                     held_by_this_job.wait();
@@ -990,7 +991,7 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
 /// ```
 #[test]
 fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held",
         || {
@@ -1002,7 +1003,7 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
                 a_request_at(Path::new("/srv/repo/gitdir"), "held-pool"),
             )));
             request_line.push('\n');
-            let outcome = crate::lazy_runtime::run_on_runtime(async move {
+            let outcome = crate::foundation::lazy_runtime::run_on_runtime(async move {
         let gate: Arc<std::sync::Barrier> = hold_every_place(places).await;
         // The client connects and sends a commit that names this worktree's own Git directory, which is the shape every
         //  commit of a service that knows its worktree has: the check of whose the request is asks no thread.
@@ -1068,7 +1069,7 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
 /// and that a refusal is not a forget.
 #[test]
 fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
-    use crate::service_push_programs_held_in_memory::{
+    use crate::service::service_push_programs_held_in_memory::{
         PushPrograms,
         held,
         remember,
@@ -1152,8 +1153,8 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
         "a refused message forgets nothing"
     );
     // Leave the process's memory as it was found for the controls that run beside this one.
-    crate::service_push_programs_held_in_memory::forget_every(own.as_path());
-    crate::service_push_programs_held_in_memory::forget_every(elsewhere.as_path());
+    crate::service::service_push_programs_held_in_memory::forget_every(own.as_path());
+    crate::service::service_push_programs_held_in_memory::forget_every(elsewhere.as_path());
 }
 
 /// What:
@@ -1200,8 +1201,8 @@ fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
     // ```ts
     // const lines = capture(() => { await answerRequest('retire'); await answerRequest('retire'); });
     // ```
-    let lines: Vec<crate::service_timing::capture::Captured> =
-        crate::service_timing::capture::entries_of(|| {
+    let lines: Vec<crate::service::service_timing::capture::Captured> =
+        crate::service::service_timing::capture::entries_of(|| {
             let ((), _ticks) = with_a_ticker_beside(async {
                 let (_read_half, mut write_half, _client) = connection();
                 answer_request(

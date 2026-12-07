@@ -37,13 +37,13 @@
 //! const copy = await PrivateCopy.make(lock, seq) // mkdir beside the index, owner only; copy the index into it
 //! ```
 
-use crate::random_id::{
+use crate::foundation::random_id::{
     is_canonical_uuid,
     random_uuid,
 };
-use crate::service_index_hold::IndexLock;
-use crate::service_protocol::FailureCode;
-use crate::the_names_of_the_index_lock::storage_failure;
+use crate::landing::service_index_hold::IndexLock;
+use crate::landing::the_names_of_the_index_lock::storage_failure;
+use crate::service::service_protocol::FailureCode;
 use std::io::Write as _;
 use std::os::unix::fs::{
     DirBuilderExt as _,

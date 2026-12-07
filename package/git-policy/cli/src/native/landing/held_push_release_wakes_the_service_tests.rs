@@ -134,11 +134,11 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
 ///  so a seam that started a server writes one of them there.
 #[test]
 fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
-    use crate::service_address_of_a_worktree::socket_address_of;
-    use crate::service_host_of_a_worktree::ServiceHost;
-    use crate::service_instance::longest_runtime_directory;
-    use crate::service_route::Route;
-    use crate::test_support::{
+    use crate::landing::service_route::Route;
+    use crate::service::service_address_of_a_worktree::socket_address_of;
+    use crate::service::service_host_of_a_worktree::ServiceHost;
+    use crate::service::service_instance::longest_runtime_directory;
+    use crate::testing::test_support::{
         fixture,
         remove,
         runtime_directory_parent,
@@ -223,12 +223,16 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
 /// ```
 #[test]
 fn a_settled_records_values_reach_the_service_of_their_worktree() {
-    use crate::service_address_of_a_worktree::socket_address_of;
-    use crate::service_instance::{
+    use crate::foundation::session_runtime_directory_and_bus_address::{
+        BUS_ADDRESS_SWITCH,
+        RUNTIME_DIRECTORY_SWITCH,
+    };
+    use crate::service::service_address_of_a_worktree::socket_address_of;
+    use crate::service::service_instance::{
         longest_runtime_directory,
         try_instance_of,
     };
-    use crate::service_protocol::{
+    use crate::service::service_protocol::{
         ClientMessage,
         PROTOCOL_VERSION,
         RELEASE,
@@ -236,12 +240,8 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         decode_client,
         encode_service,
     };
-    use crate::service_server::bind;
-    use crate::session_runtime_directory_and_bus_address::{
-        BUS_ADDRESS_SWITCH,
-        RUNTIME_DIRECTORY_SWITCH,
-    };
-    use crate::test_support::{
+    use crate::service::service_server::bind;
+    use crate::testing::test_support::{
         fixture,
         remove,
         runtime_directory_parent,
@@ -330,7 +330,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // const given = runtimeDirectory()!; // the switch the parent set
             // ```
             let given: PathBuf =
-                crate::session_runtime_directory_and_bus_address::runtime_directory()
+                crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
                     .expect("the runtime directory this body was handed");
             // What:     the address this worktree's own service listens at, and the folder that address's file stands in.
             // Why:      a service's socket lives in a folder a start makes, and this stand-in is the first thing to
@@ -340,9 +340,9 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const address = socketAddressOf(given, instance); mkdirSync(dirname(address.path), { recursive: true }); const service = bind(address);
             // ```
-            let address: crate::service_server::Bind =
+            let address: crate::service::service_server::Bind =
                 socket_address_of(given.as_path(), instance.as_str());
-            if let crate::service_server::Bind::Path(socket) = &address {
+            if let crate::service::service_server::Bind::Path(socket) = &address {
                 std::fs::create_dir_all(socket.parent().expect("a socket file inside a folder"))
                     .expect("the folder the socket stands in");
             }
@@ -394,7 +394,8 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const context = gitContext(); const ask = new AskTheService(context);
             // ```
-            let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+            let context: crate::transaction::transaction_git::GitContext =
+                crate::testing::test_support::git_context();
             let ask: super::AskTheService<'_> = super::AskTheService {
                 context: &context,
             };

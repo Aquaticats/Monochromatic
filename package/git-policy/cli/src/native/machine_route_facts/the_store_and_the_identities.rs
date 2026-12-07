@@ -15,7 +15,7 @@
 //!  Nothing here removes anything:
 //!  the two staging forms a killed writer left are plan step 18's removal and
 //!  the report reads first
-//!  (`crate::doctor_zfs_route::store_staging_removal`).
+//!  (`crate::health::doctor_zfs_route::store_staging_removal`).
 //!  The store's own descriptor is opened by the caller,
 //!  because the route reads it under root control and a control reads a
 //!  fixture folder through the grammar's own open,
@@ -31,31 +31,31 @@
 use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
+/// Opening one folder and listing its entries by their names.
+use crate::foundation::entries_of_one_open_folder::{
+    entry_names,
+    open_folder,
+};
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// What the store's parent record answered,
 /// and the live folder the walk held.
-use crate::doctor_zfs_route::identity_checks::{
+use crate::health::doctor_zfs_route::identity_checks::{
     LiveIdentity,
     ParentIdentityFacts,
     RecordedIdentity,
     SlotIdentityFacts,
 };
 /// What the store's folder listing answered.
-use crate::doctor_zfs_route::store_listing::{
+use crate::health::doctor_zfs_route::store_listing::{
     ListedEntry,
     RecordFacts,
     SlotRecordFacts,
     StoreListingFacts,
-};
-/// Opening one folder and listing its entries by their names.
-use crate::foundation::entries_of_one_open_folder::{
-    entry_names,
-    open_folder,
 };
 /// One slot's walk,
 /// the request it takes,

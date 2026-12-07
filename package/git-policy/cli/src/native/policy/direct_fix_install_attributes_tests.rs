@@ -20,12 +20,12 @@ use super::{
     is_a_label,
 };
 /// The module under test.
-use crate::direct_fix_install_attributes_reading::{
+use crate::policy::direct_fix_install_attributes_reading::{
     ATTRIBUTE_ATTEMPTS,
     read_until_it_fits,
 };
 /// A disposable fixture and its removal.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -43,6 +43,9 @@ extends = "lint:types"
 # writes that folder, named as `package/mvm/cli` names it for its own type check.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 depends = ["build"]

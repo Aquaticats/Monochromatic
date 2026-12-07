@@ -12,14 +12,14 @@
 
 /// Tokenizer types,
 ///  the shared synthetic table and the real-Git fixture helpers.
-use crate::command_options::{
+use crate::command::command_options::{
     Occurrence,
     OptionError,
     OptionErrorKind,
     OptionValue,
     ParsedOptions,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     CONTAINS,
     MESSAGE,
     fixture,

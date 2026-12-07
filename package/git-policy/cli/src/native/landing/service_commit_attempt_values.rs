@@ -23,27 +23,27 @@
 //! const the: TheAttempt = theAttempt(invocation, timing);
 //! ```
 
-use crate::commit_timing::CommitTiming;
-use crate::commit_transaction::{
+use crate::commit::commit_timing::CommitTiming;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::random_id::random_uuid;
-use crate::service_amend_replayed::AmendedCommit;
-use crate::service_client::ClientConfig;
-use crate::service_commit_args::opens_editor;
-use crate::service_commit_input_notes_and_embedded_commit::{
+use crate::foundation::random_id::random_uuid;
+use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_commit_args::opens_editor;
+use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     arguments_after_subcommand,
     managed_client_config,
     route_for_this_worktree,
     standard_input_for,
 };
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_replay::Captured;
-use crate::service_server::Bind;
-use crate::service_server_start_what_a_start_needs::ServerToStart;
+use crate::landing::service_replay::Captured;
+use crate::service::service_client::ClientConfig;
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_server::Bind;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -113,7 +113,7 @@ pub(crate) struct TheAttempt {
     pub(crate) retry: Option<Captured>,
     /// The branch (or `HEAD`) the first preparation found,
     /// which every later preparation must find again.
-    pub(crate) first_reference: Option<crate::ref_name::RefName>,
+    pub(crate) first_reference: Option<crate::foundation::ref_name::RefName>,
     /// The commits Git built that the branch moving made useless:
     /// Git printed a summary for each,
     /// so the wrapper names them once the commit that did land is known.
@@ -177,7 +177,7 @@ pub(crate) fn the_attempt(
     // The address is kept for the build, which asks the service for a finished shadow before anything is created.
     let config: ClientConfig = managed_client_config(address.clone());
     let editor_possible: bool = opens_editor(after.as_slice());
-    let rewords: bool = crate::service_commit_line_reissued::rewords_a_commit(
+    let rewords: bool = crate::landing::service_commit_line_reissued::rewords_a_commit(
         invocation.arguments,
         invocation.subcommand_index,
     );

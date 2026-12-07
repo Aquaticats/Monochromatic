@@ -23,28 +23,28 @@
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config_error::ConfigError;
+use crate::config::config_error::ConfigError;
 /// The options of `markdown/autofix`,
 /// validated in a file of their own.
-use crate::config_policies_markdown::markdown_autofix_options;
+use crate::config::config_policies_markdown::markdown_autofix_options;
 /// The check of a `rulesFile` value and the words of each refusal.
-use crate::config_rules_file::{
+use crate::config::config_rules_file::{
     check_rules_file,
     rules_file_refusal_reason,
 };
-use crate::config_schema::{
+use crate::config::config_schema::{
     ForbiddenStringsOptions,
     PolicyConfig,
     RulesFileEntry,
 };
-use crate::config_values::{
+use crate::config::config_values::{
     boolean,
     member_keys,
     member_path,
     text,
     wrong_kind,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,

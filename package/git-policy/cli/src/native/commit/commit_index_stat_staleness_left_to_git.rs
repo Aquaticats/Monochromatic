@@ -17,16 +17,16 @@
 //! ```
 
 /// What a commit stages from the worktree.
-use crate::commit_index_stat_staleness_staging::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 /// An entry whose mode names another repository,
 /// and the bits of a mode that name its type.
-use crate::commit_index_stat_staleness_worktree_file::{
+use crate::commit::commit_index_stat_staleness_worktree_file::{
     GITLINK,
     TYPE_BITS,
 };
 /// An entry of the whole index,
 ///  and the flags that say Git's refresh skips it.
-use crate::index_full::{
+use crate::index::index_full::{
     ASSUME_VALID,
     FullEntry,
     SKIP_WORKTREE,

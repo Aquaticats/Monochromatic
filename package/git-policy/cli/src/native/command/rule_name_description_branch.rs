@@ -18,37 +18,37 @@
 //! branchNames({ region: ['-b', 'feat/ccc-push', 'main'] }); // ['feat/ccc-push']
 //! ```
 
-use crate::command_branch_mode::branch_creates;
-use crate::command_branch_table::{
+use crate::command::command_branch_mode::branch_creates;
+use crate::command::command_branch_table::{
     BRANCH_TABLE,
     COPY,
     COPY_FORCE,
 };
-use crate::command_branch_target::creates_explicitly;
-use crate::command_checkout_table::{
+use crate::command::command_branch_target::creates_explicitly;
+use crate::command::command_checkout_table::{
     NEW_BRANCH,
     NEW_BRANCH_FORCE,
     ORPHAN,
     TRACK,
 };
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     last_occurrence,
     positional_tokens,
     value_bytes,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     OptionSpec,
     ParsedOptions,
 };
-use crate::escape_hatch::{
+use crate::command::rule_name_description_text::text_of;
+use crate::invocation::escape_hatch::{
     BRANCH_WORKTREE_ESCAPE_HATCH,
     NAME_DESCRIPTION_ESCAPE_HATCH,
 };
-use crate::rule_name_description_text::text_of;
 use std::ffi::OsString;
 
 /// What:

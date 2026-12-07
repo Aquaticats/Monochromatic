@@ -19,7 +19,7 @@
 //!  owns the state it changes.
 //!  The interrupted module's own controls answer the stop note with their lock instead,
 //!  so the stop ban names the note by the path the client tests reach it by
-//!  (`crate::service_client_interrupted::stop_requested_for_test(`),
+//!  (`crate::service::service_client_interrupted::stop_requested_for_test(`),
 //!  and never the bare call those controls make through their own import.
 //!  The scan that splits a source into its controls is
 //!  `source_guard/process_wide_fact_readers_tests.rs`,
@@ -27,7 +27,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // every control that names MANAGER or crate::service_client_interrupted::stop_requested_for_test(
+//! // every control that names MANAGER or crate::service::service_client_interrupted::stop_requested_for_test(
 //! // must also name run_the_body_in_a_child_of_its_own(.
 //! ```
 
@@ -81,12 +81,12 @@ const THE_STAND_IN: Requirement = Requirement {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_STOP_FLAG = { what: "the stop flag the client controls note", named: [['crate::service_client_interrupted::stop_requested_for_test(', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['service/service_client_tests.rs', '...']] };
+/// const THE_STOP_FLAG = { what: "the stop flag the client controls note", named: [['crate::service::service_client_interrupted::stop_requested_for_test(', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['service/service_client_tests.rs', '...']] };
 /// ```
 const THE_STOP_FLAG: Requirement = Requirement {
     what: "the stop flag the client controls note",
     named: &[(
-        "crate::service_client_interrupted::stop_requested_for_test(",
+        "crate::service::service_client_interrupted::stop_requested_for_test(",
         "writes the one stop word of the process, which every wait resets",
     )],
     excused_by: &[IN_A_CHILD_OF_ITS_OWN],
@@ -174,13 +174,13 @@ let _state = MANAGER.lock();\n\
 \n\
 #[test]\n\
 fn notes_a_stop_in_the_run_s_own_process() {\n\
-crate::service_client_interrupted::stop_requested_for_test(2, None);\n\
+crate::service::service_client_interrupted::stop_requested_for_test(2, None);\n\
 }\n\
 \n\
 #[test]\n\
 fn notes_a_stop_in_a_child_of_its_own() {\n\
 run_the_body_in_a_child_of_its_own(module_path!(), \"notes_a_stop_in_a_child_of_its_own\", || {\n\
-crate::service_client_interrupted::stop_requested_for_test(2, None);\n\
+crate::service::service_client_interrupted::stop_requested_for_test(2, None);\n\
 });\n\
 }\n";
     assert_eq!(

@@ -51,7 +51,8 @@ fn fingerprint() -> ProbeFingerprint {
 
 /// One fixture directory of this control's own.
 fn place(name: &str) -> FirstAttachPlace {
-    let directory: PathBuf = crate::test_support::fixture(format!("first-attach-{name}").as_str());
+    let directory: PathBuf =
+        crate::testing::test_support::fixture(format!("first-attach-{name}").as_str());
     return FirstAttachPlace::at(directory);
 }
 

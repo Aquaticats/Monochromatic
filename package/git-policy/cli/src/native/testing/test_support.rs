@@ -12,7 +12,7 @@
 /// Native string,
 ///  path and process types used by the fixtures.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -25,7 +25,7 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
 ///  The Git-free half of the fixtures,
-///  named here so every `crate::test_support::name` path stays the same.
+///  named here so every `crate::testing::test_support::name` path stays the same.
 /// Why:
 ///  These helpers name no program and no program variable,
 ///  so they stand apart in `disposable_test_folders.rs`
@@ -68,7 +68,7 @@ pub(crate) use super::disposable_test_folders::{
 pub(crate) use super::fixture_support_shared_by_both_test_targets;
 
 /// The shared helpers,
-/// named here so every `crate::test_support::name` path stays the same.
+/// named here so every `crate::testing::test_support::name` path stays the same.
 pub(crate) use super::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     fixture_root,
@@ -81,7 +81,7 @@ pub(crate) use super::fixture_support_shared_by_both_test_targets::{
 
 /// What:
 ///  Whether a test process still runs inside one fixture's folder,
-///  named here so every `crate::test_support::name` path stays the same.
+///  named here so every `crate::testing::test_support::name` path stays the same.
 /// Why:
 ///  A fixture that a process still works in cannot be removed,
 ///  and the file that answers the question is `test_alive.rs`.
@@ -95,7 +95,7 @@ pub(crate) use super::test_alive::while_test_lives;
 
 /// What:
 ///  The owner of every helper process a control starts,
-///  named here so every `crate::test_support::name` path stays the same.
+///  named here so every `crate::testing::test_support::name` path stays the same.
 ///  The owner is a file of its own because the binary controls' crate and the candidate consumer's crate include it by
 ///  path,
 ///  and the library's test-only modules are invisible to them.
@@ -114,8 +114,8 @@ pub(crate) use super::test_alive::while_test_lives;
 pub(crate) use super::test_process_owner::spawn_owned;
 
 /// The folder chooser and the runtime directory built to a length inside it,
-/// named here so every `crate::test_support::name` path stays the same.
-pub(crate) use crate::runtime_directory_folders::*;
+/// named here so every `crate::testing::test_support::name` path stays the same.
+pub(crate) use crate::testing::runtime_directory_folders::*;
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
@@ -131,7 +131,7 @@ pub(crate) use crate::runtime_directory_folders::*;
 /// ```ts
 /// notices.map((notice) => { const out = []; notice.show(out); return out.join('').replace(/\n$/, '') })
 /// ```
-pub(crate) fn shown_notices(notices: Vec<crate::push_failure_notice::Notice>) -> Vec<String> {
+pub(crate) fn shown_notices(notices: Vec<crate::push::push_failure_notice::Notice>) -> Vec<String> {
     let mut texts: Vec<String> = Vec::new();
     for notice in notices {
         let mut written: Vec<u8> = Vec::new();
@@ -225,8 +225,8 @@ pub(crate) use test_support_wait_bounds::{
 };
 
 /// The variables that isolate a fixture's Git children and name its cache place,
-/// re-exported here so every `crate::test_support::isolated_overlay` path stays the same.
-pub(crate) use crate::fixture_environment_naming_a_cache_place::*;
+/// re-exported here so every `crate::testing::test_support::isolated_overlay` path stays the same.
+pub(crate) use crate::testing::fixture_environment_naming_a_cache_place::*;
 
 /// What:
 ///  A transaction Git context running the real fixture Git with the isolating overlay.
@@ -237,8 +237,8 @@ pub(crate) use crate::fixture_environment_naming_a_cache_place::*;
 /// ```ts
 /// const context = { gitPath: '/usr/bin/git', overlay: isolatedOverlay(), globalPrefix: [] };
 /// ```
-pub(crate) fn git_context() -> crate::transaction_git::GitContext {
-    return crate::transaction_git::GitContext {
+pub(crate) fn git_context() -> crate::transaction::transaction_git::GitContext {
+    return crate::transaction::transaction_git::GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix: Vec::new(),
@@ -339,7 +339,7 @@ pub(crate) fn open_descriptors() -> usize {
 /// refuseOutsideTheChild(); const before = getrlimit('nofile'); setrlimit('nofile', { soft }); return before;
 /// ```
 pub(crate) fn set_soft_limit(soft: u64) -> rustix::process::Rlimit {
-    crate::descriptor_limit_child_test_support::refuse_outside_the_child();
+    crate::testing::descriptor_limit_child_test_support::refuse_outside_the_child();
     let before: rustix::process::Rlimit =
         rustix::process::getrlimit(rustix::process::Resource::Nofile);
     let lowered: rustix::process::Rlimit = rustix::process::Rlimit {
@@ -414,4 +414,4 @@ mod tests;
 
 /// The owner of a process that really started and was then killed,
 /// a fixture a control builds instead of waiting for a real crash.
-pub(crate) use crate::test_support_dead_copy_owner::dead_copy_owner;
+pub(crate) use crate::testing::test_support_dead_copy_owner::dead_copy_owner;

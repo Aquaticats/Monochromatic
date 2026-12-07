@@ -14,9 +14,10 @@ use super::{
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::fs_kind::is_subvolume_root;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
     fixture,
@@ -25,22 +26,21 @@ use crate::test_support::{
     repository,
     saying_its_program_is,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_copy::{
-    GitStatus,
-    GitStep,
-};
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_ladder_run::{
+use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,
     begin_ladder,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
     subvolume_repository,
 };
+use crate::worktree_copying::worktree_copy::{
+    GitStatus,
+    GitStep,
+};
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -290,7 +290,7 @@ const THE_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
 fn a_hidden_process_in_another_mount_namespace_does_not_stop_the_removal_on_the_second_look() {
     let fixture: Fixture =
         a_repository_with_a_worktree("second-look-hidden-elsewhere", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf =
         a_table_with_a_hidden_process(fixture.root.as_path(), 4242, THE_TABLE_OF_ANOTHER_NAMESPACE);
     let look: SecondLook<'_> = SecondLook {
@@ -318,7 +318,7 @@ fn a_hidden_process_in_another_mount_namespace_does_not_stop_the_removal_on_the_
 #[test]
 fn a_hidden_process_in_this_namespace_stops_the_second_look_and_names_its_program() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-hidden-here", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf =
         a_table_with_a_hidden_process(fixture.root.as_path(), 4242, THE_TABLE_OF_THIS_COMMAND);
     let look: SecondLook<'_> = SecondLook {
@@ -352,7 +352,7 @@ fn a_hidden_process_in_this_namespace_stops_the_second_look_and_names_its_progra
 #[test]
 fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-hidden-listed", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf =
         a_table_with_a_hidden_process(fixture.root.as_path(), 4242, THE_TABLE_OF_THIS_COMMAND);
     saying_its_program_is(table.as_path(), 4242, "kscreenlocker_greet");
@@ -390,7 +390,7 @@ fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
 #[test]
 fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-clean", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -417,7 +417,7 @@ fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
 #[test]
 fn a_worktree_a_process_is_working_in_stays_on_the_second_look() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-busy", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf =
         a_table_with_one_process(fixture.root.as_path(), 4242, fixture.worktree.as_path());
     let look: SecondLook<'_> = SecondLook {
@@ -453,7 +453,7 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
             inside.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -505,7 +505,7 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
         b"# an edit that exists nowhere else\n",
     )
     .expect("an edit in the nested worktree");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -560,7 +560,7 @@ fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
             inside.as_os_str().to_os_string(),
         ],
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -660,7 +660,7 @@ fn a_worktree_whose_folder_is_older_than_its_registration_is_judged_by_the_regis
         ".claude/\n",
         Duration::from_millis(1_200),
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let folder_born: SystemTime = std::fs::metadata(fixture.worktree.as_path())
         .expect("the worktree")
         .created()
@@ -777,7 +777,7 @@ fn btrfs_a_worktree_made_as_a_snapshot_is_judged_by_when_the_worktree_was_made()
         source_born < made,
         "the record that says when the worktree was made is younger than the source it was copied from"
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let common: PathBuf = repo.join(".git");
     let older: SystemTime = source_born
         + made
@@ -903,7 +903,7 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
         b"what the person wrote\n",
     )
     .expect("an ignored file");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -930,7 +930,7 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
 #[test]
 fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-no-source", ".claude/\n");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let empty: PathBuf = fixture.root.join("proc");
     std::fs::create_dir(empty.as_path()).expect("an empty process table");
     let look: SecondLook<'_> = SecondLook {
@@ -964,10 +964,11 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
     let fixture: Fixture =
         a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
     let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "kept");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
     // statement that built the look.
-    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
+    let table: PathBuf =
+        crate::testing::test_support::an_empty_process_table(fixture.root.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),
@@ -1012,7 +1013,7 @@ fn a_commit_only_its_detached_head_names_is_gone_once_a_removal_asks_nothing() {
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::test_support::git_output(
+    let answered: std::process::Output = crate::testing::test_support::git_output(
         fixture.main.as_path(),
         &["cat-file", "-e", commit.as_str()],
     );
@@ -1314,7 +1315,7 @@ fn a_commit_an_expired_log_entry_alone_names_is_gone_once_a_removal_asks_nothing
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::test_support::git_output(
+    let answered: std::process::Output = crate::testing::test_support::git_output(
         fixture.main.as_path(),
         &["cat-file", "-e", commit.as_str()],
     );
@@ -1363,7 +1364,7 @@ fn a_log_entry_inside_the_expiry_keeps_the_commit_through_a_collection() {
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::test_support::git_output(
+    let answered: std::process::Output = crate::testing::test_support::git_output(
         fixture.main.as_path(),
         &["cat-file", "-e", commit.as_str()],
     );
@@ -1491,8 +1492,9 @@ fn an_edit_behind_a_mark_is_gone_once_a_removal_asks_nothing() {
 /// const why = theSecondLookNames(fixture); // string | undefined
 /// ```
 fn the_second_look_names(fixture: &Fixture) -> Option<String> {
-    let context: crate::transaction_git::GitContext = git_context();
-    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
+    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let table: PathBuf =
+        crate::testing::test_support::an_empty_process_table(fixture.root.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),

@@ -29,13 +29,13 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_journal::{
+use crate::service::service_journal::{
     OPEN_EXTENSION,
     batch_path,
     parse_intent,
     write_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     remove,
 };
@@ -131,7 +131,8 @@ fn replayed_with_a_staging_index_in(
     named.staging_index = Some(staging.clone());
     write_intent(world.context.journal.as_path(), &named)
         .expect("the intent names the staging index");
-    let owed: PathBuf = crate::owed_index_update::path_of(world.repo.join(".git").as_path(), 1);
+    let owed: PathBuf =
+        crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), 1);
     assert!(
         owed.exists(),
         "{}: the batch owes the index update the failed build did not make",

@@ -16,7 +16,7 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
-use crate::test_support::spawn_owned;
+use crate::testing::test_support::spawn_owned;
 use std::process::Command;
 
 /// What:
@@ -32,7 +32,7 @@ use std::process::Command;
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub(crate) fn dead_copy_owner() -> crate::worktree_copy_owner::CopyOwner {
+pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner::CopyOwner {
     use std::process::Stdio;
     // Owned, so an assertion between the start and the kill does not leave the sleeper for a minute.
     let mut child: std::process::Child = spawn_owned(
@@ -44,14 +44,14 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copy_owner::CopyOwner {
     )
     .expect("sleep starts");
     let pid: i64 = i64::from(child.id());
-    let birth: String = crate::process_identity::process_birth_identity(pid)
+    let birth: String = crate::process::process_identity::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
     child.wait().expect("child is reaped");
-    return crate::worktree_copy_owner::CopyOwner {
+    return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
     };
 }

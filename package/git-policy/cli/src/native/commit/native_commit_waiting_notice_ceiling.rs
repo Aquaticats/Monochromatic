@@ -32,6 +32,6 @@ pub fn scratch_ceiling() -> Duration {
         .and_then(seconds_in)
     {
         Some(seconds) if seconds > 0 => Duration::from_secs(seconds),
-        _ => crate::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING,
+        _ => crate::service::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING,
     };
 }

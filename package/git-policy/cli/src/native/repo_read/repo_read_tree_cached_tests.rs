@@ -9,15 +9,15 @@
 //! and every state the cache-tree says nothing of is read in full or declined.
 
 use super::*;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::repo_read_index::parse_index_with_tree;
-use crate::repo_read_query::tests::{
+use crate::repo_read::repo_read_index::parse_index_with_tree;
+use crate::repo_read::repo_read_query::tests::{
     answered,
     declined,
     mine,
     text,
 };
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -161,7 +161,7 @@ fn cached_shapes(
 /// a fresh index has none until something writes a tree.
 fn without_cache_tree(repo: &Path) {
     let listing = git_output(repo, &["ls-files", "--stage", "-z"]);
-    let mut command = std::process::Command::new(crate::test_support::REAL_GIT);
+    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(repo)
         .env("GIT_INDEX_FILE", repo.join(".git/fresh-index"))
@@ -170,7 +170,8 @@ fn without_cache_tree(repo: &Path) {
         .args(["update-index", "-z", "--index-info"])
         .stdin(std::process::Stdio::piped());
     // Owned, so a control that fails while it writes the entries leaves no Git holding the fresh index.
-    let mut update = crate::test_support::spawn_owned(&mut command).expect("update-index starts");
+    let mut update =
+        crate::testing::test_support::spawn_owned(&mut command).expect("update-index starts");
     std::io::Write::write_all(
         &mut update.stdin.take().expect("stdin"),
         listing.stdout.as_slice(),
@@ -183,7 +184,7 @@ fn without_cache_tree(repo: &Path) {
 /// Whether the repository's index file holds a cache-tree.
 fn has_cache_tree(
     repo: &Path,
-    format: crate::repo_read_layout::ObjectFormat,
+    format: crate::repo_read::repo_read_layout::ObjectFormat,
 ) -> bool {
     let bytes = std::fs::read(repo.join(".git/index")).expect("index");
     return parse_index_with_tree(bytes.as_slice(), format)
@@ -198,9 +199,9 @@ fn the_answers_equal_git_in_every_state_of_the_cache_tree() {
     let root = fixture("repo-read-cached-states");
     for format in ["sha1", "sha256"] {
         let object_format = if format == "sha256" {
-            crate::repo_read_layout::ObjectFormat::Sha256
+            crate::repo_read::repo_read_layout::ObjectFormat::Sha256
         } else {
-            crate::repo_read_layout::ObjectFormat::Sha1
+            crate::repo_read::repo_read_layout::ObjectFormat::Sha1
         };
         let repo = committed_repository(root.as_path(), format, format, 6);
         assert!(
@@ -415,10 +416,10 @@ fn the_directories_the_cache_tree_proves_equal_are_not_read() {
             git(repo.as_path(), &["add", "d3/sub/f.txt"]);
             let head = text(repo.as_path(), &["rev-parse", "HEAD"]);
             let decoded_by = |shape: &[&str]| -> u64 {
-                let started =
-                    crate::repo_read_pack::DECODED_TOTAL.load(std::sync::atomic::Ordering::Relaxed);
+                let started = crate::repo_read::repo_read_pack::DECODED_TOTAL
+                    .load(std::sync::atomic::Ordering::Relaxed);
                 answered(root.as_path(), repo.as_path(), shape);
-                return crate::repo_read_pack::DECODED_TOTAL
+                return crate::repo_read::repo_read_pack::DECODED_TOTAL
                     .load(std::sync::atomic::Ordering::Relaxed)
                     - started;
             };
@@ -470,7 +471,7 @@ fn the_directories_the_cache_tree_proves_equal_are_not_read() {
 fn a_count_that_does_not_match_the_index_declines_the_walk() {
     let root = fixture("repo-read-cached-count");
     let repo = committed_repository(root.as_path(), "count", "sha1", 5);
-    let format = crate::repo_read_layout::ObjectFormat::Sha1;
+    let format = crate::repo_read::repo_read_layout::ObjectFormat::Sha1;
     let bytes = std::fs::read(repo.join(".git/index")).expect("index");
     let parsed = parse_index_with_tree(bytes.as_slice(), format).expect("index");
     let mut cache = parsed.tree.expect("a committed index has a cache-tree");
@@ -487,7 +488,7 @@ fn a_count_that_does_not_match_the_index_declines_the_walk() {
         .collect();
     let database =
         ObjectDatabase::open(repo.join(".git").as_path(), None, format).expect("database");
-    let head_tree: Vec<u8> = crate::repo_read_object::from_hex(
+    let head_tree: Vec<u8> = crate::repo_read::repo_read_object::from_hex(
         text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]).as_bytes(),
         format,
     )

@@ -17,34 +17,34 @@
 //! // expect(findings.some((f) => f.path === path)).toBe(normalizeFinalNewline(committed) !== undefined);
 //! ```
 
-use crate::candidate_object::parse_object_id;
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_test_support::os_arguments;
-use crate::commit_facts::PrivateIndexFacts;
-use crate::commit_index::{
+use crate::candidate::candidate_object::parse_object_id;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_test_support::os_arguments;
+use crate::commit::commit_facts::PrivateIndexFacts;
+use crate::commit::commit_index::{
     IndexSelection,
     initialize_commit_index,
     list_changed_index_paths,
 };
-use crate::commit_transaction::staged_at_base;
-use crate::effective_target::ToolCacheDirectory;
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::commit::commit_transaction::staged_at_base;
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::foundation::start_directory::StartDirectory;
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     PolicyChecks,
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::policy_final_newline::normalized_final_newline;
-use crate::policy_registry::PolicyId;
-use crate::policy_trigger::Trigger;
-use crate::private_index_request::CaptureIndexes;
-use crate::repository_facts::{
+use crate::policy::policy_final_newline::normalized_final_newline;
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::{
     RepositoryFacts,
     git_facts,
 };
-use crate::start_directory::StartDirectory;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -52,11 +52,11 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -410,7 +410,7 @@ fn the_file() -> Vec<OsString> {
 /// draws no finding from the commit that commits it.
 #[test]
 fn a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding",
         || {
@@ -435,7 +435,7 @@ fn a_staged_new_file_that_ends_with_one_line_feed_draws_no_finding() {
 ///  and the same file without its line feed draws the finding.
 #[test]
 fn a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree",
         || {
@@ -474,7 +474,7 @@ fn a_new_file_the_commit_names_and_nothing_staged_is_read_from_the_worktree() {
 ///  and the index's bytes for a commit of the whole index.
 #[test]
 fn a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it",
         || {
@@ -532,7 +532,7 @@ fn a_file_written_again_after_it_was_staged_is_read_as_the_commit_writes_it() {
 /// A file added with intent only is read for the bytes the commit records for it.
 #[test]
 fn an_intent_to_add_file_is_read_for_the_bytes_the_commit_records() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_intent_to_add_file_is_read_for_the_bytes_the_commit_records",
         || {
@@ -551,7 +551,7 @@ fn an_intent_to_add_file_is_read_for_the_bytes_the_commit_records() {
 /// A repository whose attributes convert line ends is read for the bytes Git records.
 #[test]
 fn a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records",
         || {
@@ -578,7 +578,7 @@ fn a_repository_that_converts_line_ends_is_read_for_the_bytes_git_records() {
 ///  and tells the person to edit the file.
 #[test]
 fn the_add_that_stages_a_new_file_names_only_bytes_without_one_line_feed() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_add_that_stages_a_new_file_names_only_bytes_without_one_line_feed",
         || {

@@ -16,14 +16,14 @@
 //! const words = recoveryWords(origHead, inTheWay); // Git's words + the guard's line + where every copy is
 //! ```
 
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use crate::path_bytes::path_bytes_of;
-use crate::pull_untracked_paths_in_the_way_kept::{
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::merge::pull_untracked_paths_in_the_way_kept::{
     KeptPath,
     PathLeftInTheWay,
     UntrackedInTheWay,
 };
-use crate::shell_quote::shell_quote;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::worktree::shell_quote::shell_quote;
 use std::path::Path;
 /// How many paths one sentence names before it says how many the folder holds besides.
 /// Five is the bound the wrapper's other messages use for a list of paths.

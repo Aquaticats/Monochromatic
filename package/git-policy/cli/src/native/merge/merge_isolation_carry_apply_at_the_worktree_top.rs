@@ -21,21 +21,21 @@
 
 /// The person's own work in the paths a merge changes,
 /// as one step reads it of a single path.
-use crate::merge_isolation_carry_parts::{
+use crate::merge::merge_isolation_carry_parts::{
     CapturedFile,
     CapturedIndex,
     CapturedPath,
 };
 /// The change the merge makes at one path,
 /// and the state the worktree holds there now.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     WorktreeState,
 };
 /// The runner the word-level pass is given.
-use crate::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A place in the worktree.
 use std::path::Path;
 

@@ -11,8 +11,8 @@
 //! checkUserCacheMount(cache, pin, { source: 'pool/cache', root: '/' });
 //! ```
 
-use crate::fs_mount_options::MountFacts;
-use crate::user_cache_pin::{
+use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_unmount::user_cache_pin::{
     PIN_KIND,
     PIN_VERSION,
     UserCachePin,
@@ -68,7 +68,7 @@ fn an_absent_pin_is_refused() {
         crate::testing::test_support::fixture_root().join("user-cache-pin-absent/pin");
     assert!(matches!(
         read_pin(path.as_path()),
-        Err(crate::user_cache_pin::PinRefusal::Missing { .. })
+        Err(crate::worktree_clone_unmount::user_cache_pin::PinRefusal::Missing { .. })
     ));
 }
 
@@ -108,7 +108,7 @@ fn a_pin_of_another_source_is_refused() {
         check_pin(&cache, &pin(inode), &facts("pool/home")).expect_err("another source is refused");
     assert!(matches!(
         refusal,
-        crate::user_cache_pin::PinRefusal::Source { .. }
+        crate::worktree_clone_unmount::user_cache_pin::PinRefusal::Source { .. }
     ));
 }
 
@@ -126,7 +126,7 @@ fn a_pin_of_another_inode_is_refused() {
         .expect_err("another inode is refused");
     assert!(matches!(
         refusal,
-        crate::user_cache_pin::PinRefusal::Inode { .. }
+        crate::worktree_clone_unmount::user_cache_pin::PinRefusal::Inode { .. }
     ));
 }
 

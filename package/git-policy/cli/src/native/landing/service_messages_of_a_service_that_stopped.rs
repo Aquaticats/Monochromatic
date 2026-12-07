@@ -21,16 +21,16 @@
 //! render({ kind: 'service-not-reading', tookNothing: true })
 //! ```
 
-use crate::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
-use crate::service_messages_what_a_failure_gives_a_person::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
+use crate::landing::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
     NOTHING_CHANGED,
     NOTHING_CHANGED_AND_THE_STAGED_WORK,
     STATUS_COMMAND,
     STOP_THE_SERVICE_COMMAND,
 };
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::wait_ceilings::{
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::wait_ceilings::{
     REQUEST_WRITE_CEILING,
     REQUEST_WRITE_SILENCE,
 };

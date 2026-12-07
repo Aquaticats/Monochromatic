@@ -4,11 +4,6 @@
 //! and the slots whose registration nothing here can protect.
 
 use super::*;
-use crate::test_support::{
-    fixture,
-    git,
-    remove,
-};
 use crate::testing::fixture_zfs_binding_record::{
     common_directory_in,
     publish_under,
@@ -17,6 +12,11 @@ use crate::testing::fixture_zfs_binding_record::{
 use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
+};
+use crate::testing::test_support::{
+    fixture,
+    git,
+    remove,
 };
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_prune_pointer::pointer_state::PointerSite;

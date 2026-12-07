@@ -22,13 +22,13 @@ use super::{
     run_real_git,
     run_real_git_until,
 };
-use crate::hooks_off::StartOwner;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::signal_disposition_of_the_process::{
+use crate::invocation::hooks_off::StartOwner;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
@@ -108,7 +108,7 @@ fn command_preserves_program_arguments_and_overlay() {
     for (name, found) in command.get_envs() {
         let text: OsString = found.expect("overlay sets, never removes").to_os_string();
         // Every real-Git start carries the marker that says which wrapper started it as Git.
-        if name == crate::started_as_git::STARTED_AS_GIT_VARIABLE {
+        if name == crate::invocation::started_as_git::STARTED_AS_GIT_VARIABLE {
             start_marker = Some(text);
             continue;
         }
@@ -116,14 +116,17 @@ fn command_preserves_program_arguments_and_overlay() {
     }
     seen_environment.sort();
     assert_eq!(seen_environment, overlay);
-    let marker = crate::started_as_git::parse_marker(
+    let marker = crate::invocation::started_as_git::parse_marker(
         start_marker
             .expect("the start carries the marker")
             .as_os_str(),
     )
     .expect("a well-formed marker");
     assert_eq!(marker.starter_pid, std::process::id());
-    assert_eq!(marker.mode, crate::started_as_git::StartMode::Child);
+    assert_eq!(
+        marker.mode,
+        crate::invocation::started_as_git::StartMode::Child
+    );
     // No overlay means the child environment is exactly the inherited one plus the marker.
     let bare: Command = git_command(Path::new("git"), &[], &[], StartOwner::Wrapper);
     assert_eq!(bare.get_envs().count(), 1);
@@ -132,7 +135,7 @@ fn command_preserves_program_arguments_and_overlay() {
             return name.to_os_string();
         }),
         Some(OsString::from(
-            crate::started_as_git::STARTED_AS_GIT_VARIABLE
+            crate::invocation::started_as_git::STARTED_AS_GIT_VARIABLE
         ))
     );
 }
@@ -325,7 +328,9 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
             std::io::ErrorKind::BrokenPipe,
             "a write to a pipe nobody reads answers EPIPE where the action is the ignore"
         );
-        std::process::exit(crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE);
+        std::process::exit(
+            crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        );
     }
     // What: a pipe whose read end this control drops before the child starts, so no reader holds one byte the child writes.
     // Why:  the reader of a pipe that `head` stopped reading is gone in exactly this way, and a pipe with no reader left is
@@ -335,21 +340,21 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
     let environment: [(&str, &OsStr); 1] = [(FAILED_REPLACEMENT_CHILD_VARIABLE, OsStr::new("1"))];
     // The ending by a signal is a case of its own, so this asks for the raw ending and judges it here.
     let ended: std::process::Output =
-        crate::child_test_process::finished(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
             exact_test: "invocation::forwarding::tests::a_wrapper_that_could_not_start_git_ends_by_the_status_it_means",
             environment: environment.as_slice(),
             standard_error: Stdio::from(OwnedFd::from(writer)),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         })
         .expect("the child ends within the deadline");
     let said: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
     assert_eq!(
         ended.status.code(),
-        Some(crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE),
+        Some(crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE),
         "a wrapper that could not start its Git ends with status {} and its own words, and this child ended as {:?}: a \
          write of those words to a pipe nobody reads ended the process by the signal instead, so the caller reads a \
          death where the wrapper meant a status. The child said: {said}",
-        crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         ended.status
     );
 }
@@ -699,10 +704,10 @@ fn a_blocked_terminating_signal_still_ends_by_it() {
     }
     // The death by signal is the assertion, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &OsStr); 1] = [(BLOCKED_SIGNAL_CHILD_VARIABLE, OsStr::new("1"))];
-    let output: std::process::Output = crate::child_test_process::finished(crate::child_test_process::ChildTest {
+    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
         exact_test: "invocation::forwarding::tests::a_blocked_terminating_signal_still_ends_by_it",
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     })
     .expect("the child ends within the deadline");
     assert_eq!(

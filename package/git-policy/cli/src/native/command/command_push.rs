@@ -14,8 +14,8 @@
 //! // parsePushRegion(postSubcommandArgs): PushRegion  (throws OptionError)
 //! ```
 
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     last_occurrence,
@@ -33,7 +33,7 @@ use crate::command_options_query::{
 /// import { Arity, DEFAULT_MODE, OptionError, OptionSpec, ParsedOptions, UNREAD, WrapperOccurrence, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionError,

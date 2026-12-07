@@ -22,9 +22,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  KEPT_FOLDER_NAME,
   detailOfTheLine,
   entriesOrTheAnswer,
   entriesTextOf,
+  keptClauseOf,
   removedClauseOf,
 } from '../dist/final/node/index.mjs';
 
@@ -85,6 +87,7 @@ await describe({
                 went: true,
                 givenBack: [],
               },],
+              reportSentences: [],
             },),).toBe('',);
           },
         },),
@@ -94,6 +97,7 @@ await describe({
             expect(detailOfTheLine({
               ownModeStands: `${FOLDER} belongs to uid 0 and this account is uid 1000`,
               removals: [],
+              reportSentences: [],
             },),).toBe(`. the folder's own mode stands: ${FOLDER} belongs to uid 0 and this account is uid 1000`,);
           },
         },),
@@ -117,12 +121,50 @@ await describe({
                   repair: { given: [], stands: [], },
                 },
               ],
+              reportSentences: [],
             },),).toBe(
               `. temporary-files-pi-wrote went only after the owner's read, write and enter bits were given back to 1 folder inside it (`
                 + `${GIVEN_BACK.folder}, 0o100 became 0o700). build: a removal was refused, and a second removal was refused too`
                 + ' (EACCES: permission denied, unlink \'/a/file\'); no folder inside it lacked the owner\'s read, write and enter bits;'
                 + ` to remove it, run: chmod --recursive u+rwX -- '${FOLDER}/build' && rm --recursive --force -- '${FOLDER}/build'`,
             );
+          },
+        },),
+        it({
+          name: 'says what became of a path the run\'s report names, after what was removed',
+          fn: async () => {
+            /**
+             Where the file the report names stands once it is moved into the kept folder.
+             */
+            const keptAt = `${FOLDER}/${KEPT_FOLDER_NAME}/logs/a.txt`;
+            expect(detailOfTheLine({
+              ownModeStands: '',
+              removals: [{
+                entry: 'build',
+                path: `${FOLDER}/build`,
+                went: true,
+                givenBack: [],
+              },],
+              reportSentences: [`the report names logs/a.txt, and it was moved to ${keptAt}`,],
+            },),).toBe(`. the report names logs/a.txt, and it was moved to ${keptAt}`,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: keptClauseOf.name,
+      children: [
+        it({
+          name: 'says nothing for a report that named no file the clearing kept',
+          fn: async () => {
+            expect(keptClauseOf({ count: 0, },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'says one file for a count of one, and the count with its noun for any other',
+          fn: async () => {
+            expect(keptClauseOf({ count: 1, },),).toBe(', and 1 file the report names was moved into the kept folder',);
+            expect(keptClauseOf({ count: 3, },),).toBe(', and 3 files the report names were moved into the kept folder',);
           },
         },),
       ],

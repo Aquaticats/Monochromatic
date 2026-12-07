@@ -3,17 +3,17 @@
 //! and the work one walk over the history costs for all of them.
 
 use super::*;
+/// The service's record of one landed capture.
+use crate::service::service_protocol::LandedCapture;
 /// One shared path with the entries a decision does not read.
-use crate::replay_shared_paths::{
+use crate::shadow::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };
-/// The service's record of one landed capture.
-use crate::service_protocol::LandedCapture;
 /// Fixtures,
 /// the real Git the fixtures run,
 /// and the context the queries of a site use.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -22,7 +22,7 @@ use crate::test_support::{
     repository,
 };
 /// The context the queries of a site run through.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 
 /// A capture of a commit that was never landed,
@@ -279,11 +279,11 @@ fn one_walk_decides_every_shared_path() {
     let paths: Vec<SharedPath> = (0..width)
         .map(|number| return shared(path_of(number).as_slice()))
         .collect();
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let order: BTreeMap<Vec<u8>, CaptureOrderDecision> =
         capture_order_of_each(&site, &captured, tip.as_str(), paths.as_slice())
             .expect("the capture order");
-    let counted: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let counted: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(order.len(), width, "every shared path is decided");
     assert!(
         order

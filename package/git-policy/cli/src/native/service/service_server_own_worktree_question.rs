@@ -15,7 +15,7 @@
 //! if (ownWorktreeGoneNow(settings, untilIdle)) stopOwnUnitsAndEnd();
 //! ```
 
-use crate::service_server_serve_settings::ServeSettings;
+use crate::service::service_server_serve_settings::ServeSettings;
 use std::time::Duration;
 
 /// What:
@@ -42,6 +42,6 @@ pub fn own_worktree_gone_now(
         return false;
     }
     return settings.own_git_dir.as_deref().is_some_and(
-        crate::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone,
+        crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone,
     );
 }

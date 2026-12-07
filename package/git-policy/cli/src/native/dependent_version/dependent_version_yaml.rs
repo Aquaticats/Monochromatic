@@ -27,7 +27,7 @@
 //! ```
 
 /// The line-level reader this file builds on.
-use crate::dependent_version_yaml_lines::{
+use crate::dependent_version::dependent_version_yaml_lines::{
     GENERATED_ITEM_GAP,
     YamlLine,
     YamlProblem,

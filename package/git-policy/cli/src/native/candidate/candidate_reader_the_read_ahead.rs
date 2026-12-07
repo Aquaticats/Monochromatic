@@ -32,19 +32,19 @@ use super::candidate_reader::{
 /// Import the pure reply reader,
 ///  which reads one reply's header and content from an open pipe,
 ///  and the reply shape it answers.
-use crate::candidate_batch::{
+use crate::candidate::candidate_batch::{
     BatchReply,
     read_batch_reply_within,
 };
 /// Import the layer's failure type,
 ///  so a reply that failed is kept under its own object name.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// Import the validated object name every request line holds,
 ///  from the file that defines it rather than from the reader's own import.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
 /// Import the length one request line reaches,
 ///  which sizes the buffer a whole window is written from in one write.
-use crate::candidate_object::SHA256_HEX_LENGTH;
+use crate::candidate::candidate_object::SHA256_HEX_LENGTH;
 /// Import the trait that gives the reader's request pipe its `.write_all(..)` method,
 ///  which one write of a whole window's request lines needs.
 use std::io::Write;

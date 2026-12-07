@@ -37,9 +37,11 @@ use super::{
     detach,
     the_session_the_line_names,
 };
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
-use crate::single_owner_claim::{
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
+};
+use crate::lock::single_owner_claim::{
     BusyOwner,
     plant_claim_for_tests,
 };
@@ -80,8 +82,10 @@ use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end:
     RecordedProcess,
     SessionLeaderRefusal,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::CloneMountReceipt;
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
+    CloneMountReceipt,
+    ReceiptOutcome,
+};
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
@@ -1313,14 +1317,14 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
     // ```ts
     // const owner = liveOwnerOf(folder, prefix);   // names the child, with the moment
     // ```
-    let owner: BusyOwner = match crate::single_owner_claim::take_claim(
+    let owner: BusyOwner = match crate::lock::single_owner_claim::take_claim(
         request.folder.as_path(),
         OsStr::new(THE_CLAIMS_PREFIX),
     )
     .expect("the claim answers")
     {
-        crate::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
-        crate::single_owner_claim::ClaimOutcome::Held(_claim) => {
+        crate::lock::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
+        crate::lock::single_owner_claim::ClaimOutcome::Held(_claim) => {
             panic!("a second command took the claim while the child still acts")
         }
     };

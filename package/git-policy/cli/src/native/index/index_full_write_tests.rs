@@ -3,13 +3,13 @@
 //! name compression and the checksum.
 
 use super::*;
-use crate::index_full::{
+use crate::index::index_full::{
     ASSUME_VALID,
     FullEntry,
     parse_full_index,
 };
-use crate::index_stat::StatData;
-use crate::subvolume_sha::sha1;
+use crate::index::index_stat::StatData;
+use crate::subvolume::subvolume_sha::sha1;
 
 /// An entry for `path` with the given extended flags.
 fn entry(
@@ -56,7 +56,7 @@ fn the_version_follows_the_extended_flags() {
             .expect("written");
     assert_eq!(plain[4..8], [0, 0, 0, 2]);
     let flagged: Vec<u8> = write_full_index(
-        &index(2, vec![entry("a", crate::index_full::INTENT_TO_ADD)]),
+        &index(2, vec![entry("a", crate::index::index_full::INTENT_TO_ADD)]),
         &checksum,
         Trailer::Hashed,
     )
@@ -145,7 +145,7 @@ fn the_monitor_bitmap_lists_entries_that_are_not_valid() {
     let mut last: FullEntry = entry("c", 0);
     last.monitor_valid = true;
     let mut written: FullIndex = index(2, vec![first, entry("b", 0), last]);
-    written.fsmonitor = Some(crate::index_fsmonitor::Fsmonitor {
+    written.fsmonitor = Some(crate::index::index_fsmonitor::Fsmonitor {
         token: b"tok".to_vec(),
         dirty: Vec::new(),
     });

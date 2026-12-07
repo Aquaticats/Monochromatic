@@ -30,7 +30,7 @@ use super::support::{
     spawn_owned,
     wrapper_first_path,
 };
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::io::{
     BufRead,
     BufReader,

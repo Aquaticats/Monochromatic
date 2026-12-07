@@ -21,26 +21,26 @@
 
 /// The raw differences of a merge,
 /// and the worktree path one of its changes writes.
-use crate::merge_isolation_changes::Change;
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_changes::Change;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The person's own work a merge carries,
 /// the dropping of the refs that kept it,
 /// and the removal of the record.
-use crate::merge_isolation_recovery_carry::{
+use crate::merge::merge_isolation_recovery_carry::{
     carry_the_capture_awaiting,
     drop_the_records_refs_then_the_record_or_say,
 };
 /// Which of a record's refs go when it is dropped.
-use crate::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// A landed merge found in another branch's worktree.
-use crate::merge_isolation_recovery_cleanup::a_landed_merge_in_another_branchs_worktree;
+use crate::merge::merge_isolation_recovery_cleanup::a_landed_merge_in_another_branchs_worktree;
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether a ref is checked out here.
-use crate::merge_isolation_recovery_reads::symbolic_ref_awaiting;
+use crate::merge::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     MergeRecoveryAction,
     MergeRefusal,
@@ -48,7 +48,7 @@ use crate::merge_isolation_recovery_record::{
 };
 /// The paths a merge changes,
 /// and the putting back of what a killed take left beside them.
-use crate::merge_isolation_recovery_steps::{
+use crate::merge::merge_isolation_recovery_steps::{
     merge_changes_awaiting,
     put_back_stranded_takes_awaiting,
 };
@@ -100,8 +100,8 @@ pub(crate) async fn a_merge_the_branch_already_names_awaiting<W: Write + ?Sized>
     //  once every byte of theirs is back in the checkout.
     // What the command that moved the checkout read is what this carry judges the paths against, so a save that
     //  arrived after a kill is left alone instead of being replaced by the person's older layer.
-    let mut landed: Vec<crate::merge_isolation_carry_landed::LandedFile> =
-        crate::merge_isolation_carry_landed::read_landed_record(
+    let mut landed: Vec<crate::merge::merge_isolation_carry_landed::LandedFile> =
+        crate::merge::merge_isolation_carry_landed::read_landed_record(
             place.git_dir.as_path(),
             intent.owner.transaction_id.as_str(),
         );
@@ -133,11 +133,11 @@ pub(crate) async fn a_merge_the_branch_already_names_awaiting<W: Write + ?Sized>
     //  changed only its change time, so the reading is taken again there and the carry writes over the file it put back.
     for location in &put_back {
         for entry in landed.iter_mut() {
-            if crate::merge_isolation_changes::worktree_path(root, entry.path.as_slice())
+            if crate::merge::merge_isolation_changes::worktree_path(root, entry.path.as_slice())
                 == *location
             {
                 let path: Vec<u8> = entry.path.clone();
-                *entry = crate::merge_isolation_carry_landed::landed_file_at(
+                *entry = crate::merge::merge_isolation_carry_landed::landed_file_at(
                     location.as_path(),
                     path.as_slice(),
                 );
@@ -147,7 +147,7 @@ pub(crate) async fn a_merge_the_branch_already_names_awaiting<W: Write + ?Sized>
     // A record whose carry already finished needs nothing from the capture's objects, which may be collected by then: a
     //  kill between the drop of a ref and the removal of the record leaves exactly that, and the read that failed there
     //  refused every command (`merge_isolation_journal.rs`, `carry_finished`).
-    let already_carried: bool = crate::merge_isolation_journal::carry_finished(record);
+    let already_carried: bool = crate::merge::merge_isolation_journal::carry_finished(record);
     if !already_carried
         && !carry_the_capture_awaiting(place, root, intent, landed.as_slice(), out).await?
     {

@@ -20,7 +20,10 @@
 //! const result = await pushOnceOnTheRuntime({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
 //! ```
 
-use crate::auto_push::{
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::work_item_holding::BlockedVerdict;
+use crate::lfs::lfs_bounded_push::run_push_awaiting;
+use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,
     PUSH_LOCK_PAUSE,
@@ -39,35 +42,32 @@ use crate::auto_push::{
     skipped_with,
     source_of,
 };
-use crate::auto_push_destination::{
+use crate::push::auto_push_destination::{
     NamedPush,
     named_by_settings_awaiting,
     no_remote_note,
 };
-use crate::auto_push_destination_settings::{
+use crate::push::auto_push_destination_settings::{
     names_a_remote,
     read_push_settings_awaiting,
     upstream_of,
 };
-use crate::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     PushGit,
     SingleFlightError,
     run_query_awaiting,
 };
-use crate::diagnostic_log::debug;
-use crate::lfs_bounded_push::run_push_awaiting;
 /// Whether a push Git reported as failed published the recorded branch all the same.
-use crate::matching_push_delivered_the_recorded_branch::{
+use crate::push::matching_push_delivered_the_recorded_branch::{
     MatchingPush,
     delivered_although_git_failed_awaiting,
 };
-use crate::push_held_back_by_a_blocked_commit::WhereThePushStops;
+use crate::push::push_held_back_by_a_blocked_commit::WhereThePushStops;
 /// Where the push of one branch stops when its questions go to a Git awaited on the runtime,
 /// which is what a task of the runtime asks.
-use crate::push_held_back_by_a_blocked_commit_awaiting::where_the_push_stops_awaiting;
-use crate::work_item_holding::BlockedVerdict;
+use crate::push::push_held_back_by_a_blocked_commit_awaiting::where_the_push_stops_awaiting;
 use std::ffi::OsString;
 use std::io::Write;
 
@@ -283,18 +283,20 @@ pub async fn push_once_awaiting(
         && let Some(of) = pushed_tracking_ref(upstream.as_deref(), &sent, pushed_ref.as_str())
     {
         // The reference is written by its full name: the name a branch's upstream is answered with, `origin/main`, is no ref.
-        let full: String = match crate::push_tracking_ref_repair::resolve_awaiting(git, of).await {
-            Some(named) => named,
-            None => of.to_owned(),
-        };
-        if !crate::push_tracking_ref_repair::bring_up_to_date_awaiting(
+        let full: String =
+            match crate::push::push_tracking_ref_repair::resolve_awaiting(git, of).await {
+                Some(named) => named,
+                None => of.to_owned(),
+            };
+        if !crate::push::push_tracking_ref_repair::bring_up_to_date_awaiting(
             git,
             full.as_str(),
             pinned.as_str(),
         )
         .await
         {
-            note = crate::push_tracking_ref_repair::still_behind(full.as_str(), pinned.as_str());
+            note =
+                crate::push::push_tracking_ref_repair::still_behind(full.as_str(), pinned.as_str());
         }
     }
     // A push held back by a verdict is never reconciled: the merge the reconcile publishes is made above the local tip, so it would
@@ -385,7 +387,7 @@ pub fn push_once(
     undecided: &[String],
     err: &mut (dyn Write + Send),
 ) -> Result<AutoPushResult, SingleFlightError> {
-    // What:     `crate::lazy_runtime::run_on_runtime(future)` waits on this thread for `future` to finish on the process's one
+    // What:     `crate::foundation::lazy_runtime::run_on_runtime(future)` waits on this thread for `future` to finish on the process's one
     //           runtime. `push_once_awaiting(...)` is that future: the push's body, whose every step awaits its Git start.
     //           The writer it carries must travel with the future, which is why this face takes a `Send` writer.
     // Why:      One body and one set of words, so a push cannot behave differently on the two faces.
@@ -396,7 +398,7 @@ pub fn push_once(
     // ```ts
     // const answered = runOnRuntime(pushOnceAwaiting({ git, branchRef, sentUpTo, blocked, undecided, err }))
     // ```
-    let answered = crate::lazy_runtime::run_on_runtime(push_once_awaiting(
+    let answered = crate::foundation::lazy_runtime::run_on_runtime(push_once_awaiting(
         git, branch_ref, sent_up_to, blocked, undecided, err,
     ));
     // What:     `match` splits the two shapes that answer has: the push's own answer, or the runtime's refusal.

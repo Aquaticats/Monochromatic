@@ -6,8 +6,8 @@
 //! concurrent appenders.
 
 use super::*;
-use crate::standards_review_entry::SHORT_SHA_LENGTH;
-use crate::test_support::{
+use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -155,8 +155,9 @@ fn a_full_standards_log_moves_aside_to_a_generation() {
     let log: PathBuf = absent_log(root.as_path());
     std::fs::create_dir_all(log.parent().expect("parent")).expect("the live log's folder");
     let mut filler: Vec<u8> =
-        vec![b'x'; crate::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize];
-    filler[crate::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize - 1] = b'\n';
+        vec![b'x'; crate::foundation::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize];
+    filler[crate::foundation::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize - 1] =
+        b'\n';
     std::fs::write(log.as_path(), filler.as_slice()).expect("a full live log");
     assert_eq!(
         deliver(log.as_path(), sha("aaa").as_str(), entry("aaa").as_str()),

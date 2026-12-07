@@ -21,10 +21,10 @@
 //! ```
 
 /// Debug diagnostics for a read that answered nothing.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Running real Git,
 ///  for the one read of the value Git keeps.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

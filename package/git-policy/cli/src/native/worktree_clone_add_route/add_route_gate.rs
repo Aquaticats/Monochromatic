@@ -37,12 +37,12 @@
 //! const facts = theRoutesAdd(identity, destination, mounts); // null: the ordinary add
 //! ```
 
-use crate::fs_kind::{
+use super::add_slot_name_for_a_new_clone::slot_of_a_new_clone;
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::worktree_clone_binding_record::slot_of;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,
@@ -221,18 +221,25 @@ pub fn decide_the_routes_add(
         || return dataset.clone(),
         |(pool, _rest)| return String::from(pool),
     );
-    let slot: String = match slot_of(destination) {
-        Ok(found) => found,
-        Err(reason) => {
-            return Err(format!(
-                "the ZFS clone route cannot key a record for this add: {reason}. Ways forward: name the worktree with a plain folder name below {}, or remove the record that blocks the name.",
-                worktree_root
-                    .join(WRAPPER_FOLDER_BELOW_THE_CHECKOUT)
-                    .join(WORKTREES_FOLDER)
-                    .display()
-            ));
-        }
-    };
+    // What: the slot the destination names for the clone this add makes,
+    //       or the sentence that refuses the name.
+    // Why:  the record family and the clone's dataset are both keyed by it,
+    //       and the clone's dataset is `<container>/<slot>`.
+    //       So the pool's own refusal is answered here,
+    //       where the add names it,
+    //       rather than at the step that asks for the clone after the claim.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slot = slotOfANewClone(destination, join(worktreeRoot, '.claude', 'worktrees'));
+    // ```
+    let slot: String = slot_of_a_new_clone(
+        destination,
+        worktree_root
+            .join(WRAPPER_FOLDER_BELOW_THE_CHECKOUT)
+            .join(WORKTREES_FOLDER)
+            .as_path(),
+    )?;
     let facts: RouteFacts = RouteFacts {
         source_root: worktree_root.clone(),
         common_dir: common_dir.clone(),

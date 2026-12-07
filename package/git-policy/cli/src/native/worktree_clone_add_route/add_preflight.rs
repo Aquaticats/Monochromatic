@@ -51,14 +51,22 @@ use super::add_zfs::{
     OpenedDevice,
     TheDeviceOpened,
 };
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     CheckOutcome,
     DatasetFacts,
     DatasetRole,
     Reading,
     check_dataset,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_snapshot_source::{
+    Refusal as SourceRefusal,
+    SnapshotSource,
+    snapshot_blocker,
+    source_or_dirty,
+};
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
@@ -70,14 +78,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_readiness_admission::{
     admit_attach,
 };
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_snapshot_source::{
-    Refusal as SourceRefusal,
-    SnapshotSource,
-    snapshot_blocker,
-    source_or_dirty,
-};
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
@@ -180,14 +180,14 @@ pub(super) fn preflight_the_add(
     )) {
         Ok(reasons) if reasons.is_empty() => {}
         Ok(reasons) => {
-            crate::diagnostic_log::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
+            crate::foundation::diagnostic_log::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
             // What: `Answered::Declined(..)` hands the runner the decline and the line a person reads for it, ...
             return Ok(Answered::Declined(
                 Decline::a_source_the_restore_cannot_prove(reasons),
             ));
         }
         Err(reason) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "addPreflight",
                 format!("the route declines a source whose shapes it could not read ({reason})")
                     .as_str(),
@@ -301,7 +301,7 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
     // const quotedContainer = shellQuote(container);
     // ```
     let operand_container: String =
-        crate::shell_quote::operand_after_the_end_of_options(container.as_bytes());
+        crate::worktree::shell_quote::operand_after_the_end_of_options(container.as_bytes());
     let answer: CheckOutcome = check_dataset(facts);
     return match answer {
         CheckOutcome::Pass {

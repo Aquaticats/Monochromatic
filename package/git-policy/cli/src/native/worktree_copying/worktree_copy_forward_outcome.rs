@@ -12,12 +12,12 @@
 //! type ForwardedRun = { kind: 'ran'; code: number } | { kind: 'killed'; signal: number } | { kind: 'failed'; stderr: string; code: number };
 //! ```
 
-use crate::forwarding::{
+use crate::invocation::forwarding::{
     ChildOutcome,
     run_real_git,
 };
-use crate::hooks_off::StartOwner;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::invocation::hooks_off::StartOwner;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -47,7 +47,7 @@ pub enum ForwardedRun {
     /// Git was ended by this signal,
     /// so this process ends by it too;
     /// a wrapper cannot always die of the same signal,
-    /// but [`crate::forwarding::end_as_git_ended`] does where it can.
+    /// but [`crate::invocation::forwarding::end_as_git_ended`] does where it can.
     Killed(i32),
     /// The run could not start or settle;
     /// the standard error text and exit status.
@@ -143,7 +143,7 @@ pub(super) fn words_of(arguments: &[OsString]) -> String {
         if index > 0 {
             text.push(' ');
         }
-        text.push_str(crate::shell_quote::shell_quote(word.as_bytes()).as_str());
+        text.push_str(crate::worktree::shell_quote::shell_quote(word.as_bytes()).as_str());
     }
     return text;
 }
@@ -176,15 +176,15 @@ pub(super) fn run_plain_of(
     // const relayed = relayWhenSshCarries(git, argv, env, owner); if (relayed?.value) return forwardedRun(relayed.value);
     // ```
     #[cfg(unix)]
-    match crate::typed_network_command_relay::relay_when_ssh_carries(
+    match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
         real_git, arguments, overlay, owner,
     ) {
         Some(Ok(ending)) => {
             return match ending {
-                crate::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code) => {
+                crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code) => {
                     ForwardedRun::Ran(code)
                 }
-                crate::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+                crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
                     signal,
                 ) => ForwardedRun::Killed(signal),
             };
@@ -195,7 +195,7 @@ pub(super) fn run_plain_of(
                     "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                     real_git.display()
                 ),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
         None => {}
@@ -215,7 +215,7 @@ pub(super) fn run_plain_of(
                     "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                     real_git.display()
                 ),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
     }

@@ -22,14 +22,14 @@
 //! ```
 
 /// Invocation capture.
-use crate::capture_invocation::InvocationCapture;
+use crate::commit::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the creation marks as it goes.
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The checks and parts that belong to one commit alone,
 /// re-exported under the path they had in this file.
-pub(crate) use crate::shadow_create_for_one_commit::may_be_handed_a_tree;
-use crate::shadow_create_for_one_commit::{
+pub(crate) use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
+use crate::shadow::shadow_create_for_one_commit::{
     carry_the_commit_parts,
     conclusion_state_present,
 };
@@ -38,31 +38,31 @@ use crate::shadow_create_for_one_commit::{
 /// re-exported under the paths they had in this file;
 /// only the controls of this module name them.
 #[cfg(test)]
-pub(crate) use crate::shadow_create_init::{
+pub(crate) use crate::shadow::shadow_create_init::{
     SHADOW_CREATION_ATTEMPTS,
     start_was_cut_or_refused,
 };
 /// The private parent of a shadow.
-use crate::shadow_create_private_storage::create_parent;
+use crate::shadow::shadow_create_private_storage::create_parent;
 /// The private directory a shadow is made in,
 /// re-exported under the path it had in this file.
-pub use crate::shadow_create_private_storage::ensure_private_directory;
+pub use crate::shadow::shadow_create_private_storage::ensure_private_directory;
 /// The facts a shadow is made from,
 /// re-exported under the path it had in this file.
-pub use crate::shadow_create_template::ShadowTemplate;
+pub use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The creation of everything but the commit's own parts,
 /// and the failure text of one step of it.
-use crate::shadow_create_the_commit_free_parts::{
+use crate::shadow::shadow_create_the_commit_free_parts::{
     create_shadow_template,
     step_failure,
 };
 /// Shadow path.
-use crate::shadow_git::shadow_repository_path;
+use crate::shadow::shadow_git::shadow_repository_path;
 /// What a tree must be for this invocation,
 /// which is the question a claim and a hand-out both ask.
-use crate::shadow_pool_member::refusal;
+use crate::shadow::shadow_pool_member::refusal;
 /// Process context and the failure of a step.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -204,7 +204,7 @@ pub struct ShadowTree {
     /// The drawn tree the service handed this commit,
     /// which is renewed while the commit lives and released when the service does not take it;
     /// nothing when the shadow is inside the commit's own scratch tree.
-    pub handed: Option<crate::shadow_drawn::HandedShadow>,
+    pub handed: Option<crate::shadow::shadow_drawn::HandedShadow>,
 }
 
 /// What:
@@ -241,7 +241,7 @@ pub fn take_or_create_shadow(
     transaction_directory: &Path,
     carry_conclusion: bool,
     clock: &mut BuildPartClock,
-    service: &crate::service_server_socket_binding::Bind,
+    service: &crate::service::service_server_socket_binding::Bind,
 ) -> Result<ShadowTree, GitFailure> {
     let template: ShadowTemplate = ShadowTemplate::of(context, &capture.layout)?;
     // What: The commit asks whether the service drew a finished shadow ahead of it, and where it is.
@@ -253,7 +253,7 @@ pub fn take_or_create_shadow(
     let concludes: bool =
         carry_conclusion && conclusion_state_present(capture.layout.git_dir.as_path());
     let asked: Option<PathBuf> = match may_be_handed_a_tree(&template, concludes) {
-        true => crate::service_client_shadow_hand_out::ask_for_a_drawn_shadow(
+        true => crate::service::service_client_shadow_hand_out::ask_for_a_drawn_shadow(
             service,
             &template,
             transaction_directory,
@@ -263,7 +263,7 @@ pub fn take_or_create_shadow(
     if let Some(drawn) = asked {
         match refusal(&template, drawn.as_path()) {
             Ok(None) => {
-                let handed = crate::shadow_drawn::HandedShadow::hold(drawn.clone());
+                let handed = crate::shadow::shadow_drawn::HandedShadow::hold(drawn.clone());
                 carry_the_commit_parts(
                     context,
                     cwd,
@@ -278,20 +278,20 @@ pub fn take_or_create_shadow(
                     handed: Some(handed),
                 });
             }
-            Ok(Some(reason)) => crate::diagnostic_log::debug(
+            Ok(Some(reason)) => crate::foundation::diagnostic_log::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
             ),
-            Err(error) => crate::diagnostic_log::debug(
+            Err(error) => crate::foundation::diagnostic_log::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {error}", drawn.display()).as_str(),
             ),
         }
         // A tree this invocation cannot use is the service's own, and this commit is the last thing that held it.
-        crate::service_scratch_release_removal::start(drawn);
+        crate::service::service_scratch_release_removal::start(drawn);
     }
     clock.next("shadow pool");
-    if crate::shadow_pool::take(&template, shadow) {
+    if crate::shadow::shadow_pool::take(&template, shadow) {
         carry_the_commit_parts(
             context,
             cwd,

@@ -20,17 +20,17 @@ use super::service_message_the_text_steps::{
     is_encoding_header,
     without_final_line_breaks,
 };
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// The text of a Git query that must succeed for the line to be covered.

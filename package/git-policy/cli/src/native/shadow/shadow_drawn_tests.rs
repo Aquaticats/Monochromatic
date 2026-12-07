@@ -7,41 +7,41 @@
 //!  and a held tree is renewed until it is released.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit_build_part_durations::BuildPartClock;
+use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
-use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ServiceMessage,
     encode_service,
 };
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
-use crate::service_shadow_draw::DrawnShadows;
-use crate::shadow_create::may_be_handed_a_tree;
-use crate::shadow_create_template::ShadowTemplate;
-use crate::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::shadow_pool::{
+use crate::service::service_shadow_draw::DrawnShadows;
+use crate::shadow::shadow_create::may_be_handed_a_tree;
+use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::shadow::shadow_pool::{
     fill,
     members,
     pool_root,
 };
-use crate::shadow_pool_member::refusal;
-use crate::test_support::{
+use crate::shadow::shadow_pool_member::refusal;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::io::{
     BufRead,
     BufReader,
@@ -382,17 +382,18 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
     std::fs::create_dir(scratch.as_path()).expect("the commit's scratch tree");
     let shadow: PathBuf = scratch.join("shadow");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
-    let taken: crate::shadow_create::ShadowTree = crate::shadow_create::take_or_create_shadow(
-        &context,
-        repo.as_path(),
-        &capture,
-        shadow.as_path(),
-        scratch.as_path(),
-        false,
-        &mut clock,
-        &crate::service_server_socket_binding::Bind::Path(socket),
-    )
-    .expect("the commit's shadow, built where the service said");
+    let taken: crate::shadow::shadow_create::ShadowTree =
+        crate::shadow::shadow_create::take_or_create_shadow(
+            &context,
+            repo.as_path(),
+            &capture,
+            shadow.as_path(),
+            scratch.as_path(),
+            false,
+            &mut clock,
+            &crate::service::service_server_socket_binding::Bind::Path(socket),
+        )
+        .expect("the commit's shadow, built where the service said");
     assert_eq!(
         taken.path, handed,
         "the commit built in the tree it was handed"
@@ -436,15 +437,17 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     );
     // A machine that resumed from a suspend longer than the margin
     // asks every sweep for a moment a whole renewal span past the bound.
-    let stepped: SystemTime =
-        SystemTime::now() + nothing_holds_after() + crate::scratch_location::SCRATCH_REFRESH_EVERY;
+    let stepped: SystemTime = SystemTime::now()
+        + nothing_holds_after()
+        + crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
     let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
     assert!(
         swept.is_empty(),
         "a tree a live command holds is kept whatever the wall clock reads: {swept:?}"
     );
     // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
-    let a_century: Duration = crate::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
+    let a_century: Duration =
+        crate::foundation::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
     let swept_again: Vec<PathBuf> =
         sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
     assert!(
@@ -517,7 +520,7 @@ fn a_reading_of(
 #[test]
 fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
     // This thread's host, as the sweep's own reading sees it: a machine of its own, whatever the real host has.
-    crate::claim_time::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
+    crate::landing::claim_time::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
     let root: PathBuf = fixture("shadow-drawn-reading-bound");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -550,7 +553,7 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
             Duration::ZERO,
             wall_reading_before(Duration::ZERO),
         )
-        .on_machine(crate::claim_time::current_machine_id()),
+        .on_machine(crate::landing::claim_time::current_machine_id()),
     );
     let removed: Vec<PathBuf> = sweep_drawn_folder(folder.as_path(), SystemTime::now());
     assert!(
@@ -586,7 +589,7 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
 #[test]
 fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal_alone() {
     // The machine identity this thread reads, which is the empty text a host with no machine identity file answers.
-    crate::claim_time::test_machine::inject("");
+    crate::landing::claim_time::test_machine::inject("");
     let root: PathBuf = fixture("shadow-drawn-reading-no-machine");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -751,7 +754,7 @@ fn a_stand_in_a_drawn_tree(
         .join(format!("drawn{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::test_support::track_for_this_thread(
+    crate::testing::test_support::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")
@@ -771,7 +774,7 @@ fn a_stand_in_a_drawn_tree(
         let welcome: String = format!(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
-                version: crate::service_protocol::PROTOCOL_VERSION,
+                version: crate::service::service_protocol::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );
@@ -841,9 +844,10 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     std::fs::create_dir(removed.as_path()).expect("a tree the command releases");
     drop(HandedShadow::hold(removed.clone()));
     assert!(
-        crate::test_support::wait_until(
-            &|| return std::fs::symlink_metadata(removed.as_path()).is_err()
-        ),
+        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
+            removed.as_path()
+        )
+        .is_err()),
         "a tree the service did not take is removed beside the command"
     );
     assert!(
@@ -878,7 +882,7 @@ fn a_conclusion_commit_or_a_shadow_no_draw_makes_is_never_handed_a_tree() {
         "a commit that concludes something is not"
     );
     let reftable: ShadowTemplate = ShadowTemplate {
-        ref_format: crate::transaction_journal::RefFormat::Reftable,
+        ref_format: crate::transaction::transaction_journal::RefFormat::Reftable,
         ..template_of(repo.as_path())
     };
     assert!(
@@ -920,17 +924,18 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     std::fs::create_dir(scratch.as_path()).expect("the commit's scratch tree");
     let shadow: PathBuf = scratch.join("shadow");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
-    let taken: crate::shadow_create::ShadowTree = crate::shadow_create::take_or_create_shadow(
-        &context,
-        repo.as_path(),
-        &capture,
-        shadow.as_path(),
-        scratch.as_path(),
-        false,
-        &mut clock,
-        &crate::service_server_socket_binding::Bind::Path(socket),
-    )
-    .expect("a shadow");
+    let taken: crate::shadow::shadow_create::ShadowTree =
+        crate::shadow::shadow_create::take_or_create_shadow(
+            &context,
+            repo.as_path(),
+            &capture,
+            shadow.as_path(),
+            scratch.as_path(),
+            false,
+            &mut clock,
+            &crate::service::service_server_socket_binding::Bind::Path(socket),
+        )
+        .expect("a shadow");
     assert_eq!(
         taken.path, shadow,
         "the pool's member is the tree the commit builds in"
@@ -945,9 +950,10 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     );
     assert!(!member.exists(), "and it is no longer a member");
     assert!(
-        crate::test_support::wait_until(
-            &|| return std::fs::symlink_metadata(refused.as_path()).is_err()
-        ),
+        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
+            refused.as_path()
+        )
+        .is_err()),
         "the tree this invocation refused is released beside the command"
     );
     remove(root.as_path());

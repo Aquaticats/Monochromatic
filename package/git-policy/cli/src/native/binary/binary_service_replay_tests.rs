@@ -39,8 +39,8 @@ use super::support::{
     spawn_owned,
     start_fixture_service,
 };
-use git_policy_cli::service_fault::QUEUED_DIRECTORY_VARIABLE;
-use git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;
+use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{
     OsStr,
     OsString,

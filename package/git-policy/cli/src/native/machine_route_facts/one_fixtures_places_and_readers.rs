@@ -58,9 +58,9 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
 };
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
-use crate::doctor_zfs_route::route_test_facts::mount_row;
+use crate::health::doctor_zfs_route::route_test_facts::mount_row;
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
     LIVE_BOOT,

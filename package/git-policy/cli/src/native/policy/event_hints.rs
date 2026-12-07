@@ -33,8 +33,8 @@
 
 /// The hint of one engine-failure code,
 /// which a manual push's missing content answers with.
-use crate::invocation_config::engine_failure_hint;
-use crate::manual_push_cause::ManualPushCause;
+use crate::config::invocation_config::engine_failure_hint;
+use crate::push::manual_push_cause::ManualPushCause;
 
 /// The policy codes whose messages already carry their own intent guess and next step.
 pub const SELF_HINTED: &[(&str, &str)] = &[

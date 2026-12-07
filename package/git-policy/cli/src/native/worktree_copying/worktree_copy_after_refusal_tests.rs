@@ -4,11 +4,11 @@
 //!  holds anything stays and is named.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_subvolume::{
+use crate::worktree::worktree_subvolume::{
     Reservation,
     reserve_destination,
 };

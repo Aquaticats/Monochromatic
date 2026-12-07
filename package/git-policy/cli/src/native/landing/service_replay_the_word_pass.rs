@@ -19,21 +19,21 @@ use super::service_replay_the_captured_change::{
     Merged,
 };
 
-use crate::child_environment::environment_with_overlay;
-use crate::journald_native::CLIENT_IDENTIFIER;
-use crate::merge_second_pass::{
+use crate::invocation::child_environment::environment_with_overlay;
+use crate::merge::merge_second_pass::{
     Conflict,
     ContextRunner,
     Merged as MergedFile,
 };
-use crate::merge_second_pass_tree::{
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     announce,
     attribute_tree_variables_on_the_runtime,
     resolve_tree_on_the_runtime,
 };
-use crate::policy_events::PolicyEvent;
-use crate::transaction_git::{
+use crate::policy::policy_events::PolicyEvent;
+use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git_checked,
 };
@@ -117,7 +117,7 @@ pub(crate) fn word_pass(
     // The repository the command line named, resolved once from the directory the command runs in: Git reads a relative
     //  `--git-dir` after its last `-C`, so a selection resolved at the top of the work tree would apply that directory
     //  change a second time and name a repository that does not exist (`repository_selection::from_global_options`).
-    let repository: Vec<OsString> = crate::repository_selection::from_global_options(
+    let repository: Vec<OsString> = crate::invocation::repository_selection::from_global_options(
         site.cwd,
         site.context.global_prefix.as_slice(),
     );

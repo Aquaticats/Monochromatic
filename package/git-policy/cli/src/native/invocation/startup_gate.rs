@@ -24,29 +24,29 @@
 //! await settleInterruptedMerges({ identity }); // throws the stop
 //! ```
 
-use crate::child_environment::environment_home;
-use crate::diagnostic_log::debug;
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure_with_hint,
-};
-use crate::merge_isolation_kept_copies::any_kept_copy;
-use crate::merge_isolation_recovery::RecoveryPlace;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::random_id::is_canonical_uuid;
+use crate::invocation::child_environment::environment_home;
+use crate::merge::merge_isolation_kept_copies::any_kept_copy;
+use crate::merge::merge_isolation_recovery::RecoveryPlace;
 /// The records a command reads at its start,
 /// and the walk over them the merge folder owns.
-use crate::merge_isolation_recovery_records::{
+use crate::merge::merge_isolation_recovery_records::{
     merge_intents_to_recover,
     recover_interrupted_merges,
 };
-use crate::random_id::is_canonical_uuid;
-use crate::recovery_error::RecoveryError;
-use crate::recovery_files::recovery_path_exists;
-use crate::repository_link_gate::{
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure_with_hint,
+};
+use crate::repository_link_check::repository_link_gate::{
     LinkGate,
     link_gate,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::transaction::recovery_error::RecoveryError;
+use crate::transaction::recovery_files::recovery_path_exists;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{
@@ -114,7 +114,7 @@ pub fn legacy_notice(directory: &Path) -> String {
 /// quotes or bytes that are not UTF-8;
 /// a word cut by one of them would remove a different path.
 ///  One function decides how such a word is spelled:
-/// `crate::shell_quote::shell_quote`,
+/// `crate::worktree::shell_quote::shell_quote`,
 /// whose doc names the four shells it is for and their measured versions.
 ///  This takes the path's bytes to it,
 /// so the word the note prints and the word a sentence prints are the same reading of the same rule,
@@ -129,12 +129,12 @@ pub fn shell_word(path: &Path) -> String {
     {
         /// The Unix view of a path as raw bytes.
         use std::os::unix::ffi::OsStrExt;
-        return crate::shell_quote::shell_quote(path.as_os_str().as_bytes());
+        return crate::worktree::shell_quote::shell_quote(path.as_os_str().as_bytes());
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(unix))]
     {
-        return crate::shell_quote::shell_quote(path.to_string_lossy().as_bytes());
+        return crate::worktree::shell_quote::shell_quote(path.to_string_lossy().as_bytes());
     }
 }
 

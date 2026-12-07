@@ -18,20 +18,20 @@
 //! ```
 
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::conclusion_cleanup::{
+use crate::commit::conclusion_cleanup::{
     CONCLUSION_STATE_FILES,
     SEQUENCER_DIRECTORY,
 };
-use crate::conclusion_copy::the_state_of_a_conclusion;
-use crate::service_prepare_ready_shapes::ReadyShape;
-use crate::service_protocol::Cleanup;
-use crate::service_replay_conclusion::the_state_read_failure;
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::RefFormat;
+use crate::commit::conclusion_copy::the_state_of_a_conclusion;
+use crate::landing::service_prepare_ready_shapes::ReadyShape;
+use crate::landing::service_replay_conclusion::the_state_read_failure;
+use crate::service::service_protocol::Cleanup;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::RefFormat;
 use std::path::Path;
 
 /// What:

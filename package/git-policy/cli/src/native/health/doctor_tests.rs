@@ -4,7 +4,8 @@
 //! and the exit status and output of the command.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -13,7 +14,6 @@ use crate::test_support::{
     repository,
     repository_without_automatic_maintenance,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::io::ErrorKind;
 
 /// Names of the paths in a list,
@@ -59,7 +59,8 @@ fn located(
     context: &GitContext,
     cwd: &Path,
 ) -> Result<HooksLocation, String> {
-    return crate::lazy_runtime::run_on_runtime(locate_hooks(context, cwd)).expect("the runtime");
+    return crate::foundation::lazy_runtime::run_on_runtime(locate_hooks(context, cwd))
+        .expect("the runtime");
 }
 
 /// Executable regular files and symbolic links are hooks;
@@ -288,7 +289,7 @@ fn a_repository_without_traditional_hooks_exits_zero_silently() {
         (
             0,
             "",
-            crate::doctor_fsmonitor::render_fsmonitor(&[]).as_str()
+            crate::health::doctor_fsmonitor::render_fsmonitor(&[]).as_str()
         )
     );
     remove(root.as_path());
@@ -506,7 +507,7 @@ fn the_two_faces_of_the_report_agree() {
     executable(repo.join(".git/hooks/pre-commit").as_path(), b"#!/bin/sh\n");
     let context: GitContext = git_context();
     let here: (i32, String, String) = exit_parts(doctor_action(&context, repo.as_path()));
-    let awaited: (i32, String, String) = crate::lazy_runtime::run_on_runtime(async {
+    let awaited: (i32, String, String) = crate::foundation::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)
                 .await,
@@ -531,7 +532,7 @@ fn the_synchronous_face_of_the_report_is_refused_from_inside_the_runtime() {
     let root: PathBuf = fixture("doctor-sync-refused");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let refused: (i32, String, String) = crate::lazy_runtime::run_on_runtime(async {
+    let refused: (i32, String, String) = crate::foundation::lazy_runtime::run_on_runtime(async {
         return exit_parts(doctor_action(&context, repo.as_path()));
     })
     .expect("the runtime");
@@ -565,8 +566,10 @@ fn the_report_is_built_on_the_runtime_it_is_awaited_on() {
     let hook: PathBuf = repo.join(".git/hooks/pre-commit");
     executable(hook.as_path(), b"#!/bin/sh\n");
     let mut context: GitContext = git_context();
-    context.overlay.extend(crate::repo_read_hook::switch_off());
-    let (code, stdout, stderr) = crate::lazy_runtime::run_on_runtime(async {
+    context
+        .overlay
+        .extend(crate::repo_read::repo_read_hook::switch_off());
+    let (code, stdout, stderr) = crate::foundation::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)
                 .await,
@@ -734,17 +737,17 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.
     let save: PathBuf = common
-        .join(crate::wrapper_names_old_and_new::DATA_FOLDER.earlier)
+        .join(crate::foundation::wrapper_names_old_and_new::DATA_FOLDER.earlier)
         .join("discarded")
         .join("2026-11-01T00-00-00");
     std::fs::create_dir_all(save.as_path()).expect("the earlier save directory");
     std::fs::write(save.join("f.txt"), b"a saved copy\n").expect("the copy");
     let earlier_log: PathBuf =
-        common.join(crate::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
+        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
     std::fs::write(earlier_log.as_path(), b"a line an earlier release wrote\n")
         .expect("the earlier log");
     let current_log: PathBuf =
-        common.join(crate::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
+        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
     std::fs::write(current_log.as_path(), b"a line this release wrote\n").expect("the current log");
     // The window the whole gate met once, met every time (issue 6351):
     // a maintenance run holds this file while it works and removes it as it ends.
@@ -1243,8 +1246,10 @@ fn the_checkout_is_the_one_git_names_and_its_layout_is_gits_answer() {
     let context: GitContext = git_context();
     let reported = |cwd: &Path| -> (Option<PathBuf>, CheckoutLayout) {
         let location: HooksLocation = located(&context, cwd).expect("locate");
-        return crate::lazy_runtime::run_on_runtime(checkout_of(&context, cwd, &location))
-            .expect("the runtime");
+        return crate::foundation::lazy_runtime::run_on_runtime(checkout_of(
+            &context, cwd, &location,
+        ))
+        .expect("the runtime");
     };
     assert_eq!(
         reported(repo.as_path()),
@@ -1286,8 +1291,10 @@ fn a_bare_repository_has_no_checkout_and_a_separate_git_directory_keeps_its_work
     let context: GitContext = git_context();
     let reported = |cwd: &Path| -> (Option<PathBuf>, CheckoutLayout) {
         let location: HooksLocation = located(&context, cwd).expect("locate");
-        return crate::lazy_runtime::run_on_runtime(checkout_of(&context, cwd, &location))
-            .expect("the runtime");
+        return crate::foundation::lazy_runtime::run_on_runtime(checkout_of(
+            &context, cwd, &location,
+        ))
+        .expect("the runtime");
     };
     assert_eq!(
         reported(bare.join(".git").as_path()),
@@ -1575,7 +1582,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let context: GitContext = git_context();
     // What:     one gathered value built from the fixture's facts, with the clone group the way this build's gather leaves it.
     // Why:      The route section reads a gathered value, so a control hands it facts rather than this machine's reads.
-    let mut route = crate::doctor_zfs_route::route_test_facts::healthy_route_facts();
+    let mut route = crate::health::doctor_zfs_route::route_test_facts::healthy_route_facts();
     route.clones = Vec::new();
     // What:     `MachineRouteFacts` holds those facts and no unknown, as a machine at the design's state answers.
     // Why:      It is the value `gather_the_machine_route_facts` answers, and the one the live section takes.
@@ -1600,12 +1607,9 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         filesystem: &filesystem_section,
         route: &route_section,
     };
-    let finished: Finished = crate::lazy_runtime::run_on_runtime(doctor_action_with_sections(
-        &context,
-        repo.as_path(),
-        None,
-        sections,
-    ))
+    let finished: Finished = crate::foundation::lazy_runtime::run_on_runtime(
+        doctor_action_with_sections(&context, repo.as_path(), None, sections),
+    )
     .expect("the runtime");
     // What:     `exit_parts` unpacks the status and the two streams as text.
     // Why:      A report of pathnames is text here, and the hook lines are none.

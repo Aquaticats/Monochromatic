@@ -19,14 +19,14 @@
 
 /// The candidate's mode,
 ///  which a correction keeps.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// The candidate's change kinds.
-use crate::candidate_record::CandidateChange as RecordChange;
+use crate::candidate::candidate_record::CandidateChange as RecordChange;
 /// The candidate and version types.
-use crate::candidate_version::Candidate as LayerCandidate;
+use crate::candidate::candidate_version::Candidate as LayerCandidate;
 /// The planner's failures,
 ///  modes and messages.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,
     PlanError,
     TrackedMode,
@@ -34,36 +34,36 @@ use crate::dependent_version_content::{
     plan_error_message,
 };
 /// The planner's view of the candidate state.
-use crate::dependent_version_lifecycle::LifecycleWorkspace;
+use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
-use crate::dependent_version_plan::ManifestBump;
+use crate::dependent_version::dependent_version_plan::ManifestBump;
 /// The planner's candidate and findings.
-use crate::dependent_version_policy::{
+use crate::dependent_version::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentFinding,
 };
-/// The engine's failure codes.
-use crate::diagnostics::EngineFailureCode;
-/// The event pathname type the finding carries.
-use crate::event_path::EventPath;
-/// The pathname conversion every worktree read uses.
-use crate::git_metadata::path_from_git_bytes;
 /// The precondition for a file a direct fix did not select,
 ///  its reasons and its message.
-use crate::policy_added_path::{
+use crate::dependent_version::policy_added_path::{
     ADDED_PATH_STAGED_REASON,
     added_path_message,
     head_mode,
     worktree_refusal,
 };
+/// The engine's failure codes.
+use crate::policy::diagnostics::EngineFailureCode;
+/// The event pathname type the finding carries.
+use crate::policy::event_path::EventPath;
 /// The correction a fix applies.
-use crate::policy_content::Correction;
+use crate::policy::policy_content::Correction;
 /// The finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
+/// The pathname conversion every worktree read uses.
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

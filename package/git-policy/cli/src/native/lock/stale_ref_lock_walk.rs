@@ -27,7 +27,7 @@
 //! const candidates = refLockCandidates(roots); // packed-refs.lock, HEAD.lock, refs/**/*.lock, reftable/tables.list.lock
 //! ```
 
-use crate::stale_ref_lock_names::{
+use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
     pid_file_beside,
@@ -187,7 +187,7 @@ pub fn lock_of_a_reference(
     root: &Path,
     name: &[u8],
 ) -> PathBuf {
-    let mut lock: PathBuf = root.join(crate::path_bytes::os_from_path_bytes(name));
+    let mut lock: PathBuf = root.join(crate::policy::path_bytes::os_from_path_bytes(name));
     lock.as_mut_os_string().push(LOCK_SUFFIX);
     return lock;
 }

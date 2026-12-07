@@ -22,39 +22,39 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// The watch on the Git directory and how long a wait without one sleeps between looks.
+use crate::landing::service_index_lock::Watch;
+use crate::landing::service_index_watch::POLL_PAUSE;
 /// The state the wait watches,
 /// and the look at it that starts no Git.
-use crate::merge_isolation_a_merge_that_is_open::{
+use crate::merge::merge_isolation_a_merge_that_is_open::{
     AnOpenMerge,
     MERGE_HEAD,
     a_merge_is_open_in,
     the_heads_of_the_open_merge,
 };
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The sentences this wait is reported in,
 /// and what becomes of the command that waits.
-use crate::merge_isolation_open_merge_words::{
+use crate::merge::merge_isolation_open_merge_words::{
     WhatTheWaitIsFor,
     the_open_merge_outlasted_the_wait,
     the_paths_the_open_merge_holds,
     waits_for_the_open_merge,
 };
 /// The tag this module's log lines carry.
-use crate::merge_isolation_run_types::TAG;
-/// The watch on the Git directory and how long a wait without one sleeps between looks.
-use crate::service_index_lock::Watch;
-use crate::service_index_watch::POLL_PAUSE;
-/// The longest a merge's wait lasts,
-/// whose measurement and reason are `wait_ceilings.rs`.
-use crate::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::merge::merge_isolation_run_types::TAG;
 /// When a wait's notices are due,
 /// and the ticker that decides it from elapsed time alone.
-use crate::wait_progress::{
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
+/// The longest a merge's wait lasts,
+/// whose measurement and reason are `wait_ceilings.rs`.
+use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -347,7 +347,7 @@ pub(crate) fn the_paths_the_open_merge_holds_refusal(
 /// ```
 fn the_ceiling() -> Duration {
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
+    if let Some(text) = crate::foundation::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {
@@ -385,7 +385,7 @@ pub(crate) fn wait_while_a_merge_is_open<W: Write + ?Sized>(
         git_dir,
         the_ceiling(),
         Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
         &Watch::on,

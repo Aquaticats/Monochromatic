@@ -22,33 +22,35 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, environment });
 //! ```
 
-use crate::abort_recheck::recheck_before_the_command;
+use crate::conflict::abort_recheck::recheck_before_the_command;
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-/// The failure event rendered for standard error.
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure,
-};
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// The resolved forwarded command.
-use crate::forwarded_command::ResolvedCommand;
+use crate::invocation::forwarded_command::ResolvedCommand;
 /// The once-per-process Git version check.
-use crate::git_version::check_git_version;
-/// The wait for any program's hold on the index lock,
-/// before a merge that native Git runs.
-use crate::index_holder_wait::wait_for_index_release_here;
-/// The classification of index writers.
-use crate::index_writer_commands::is_index_writer;
+use crate::invocation::git_version::check_git_version;
 /// The index a command writes.
-use crate::landing_location::{
+use crate::landing::landing_location::{
     LandingLocation,
     resolve_landing_location,
 };
+/// Starting a command again when the commit service took the index first.
+use crate::landing::service_hold_retry::{
+    may_run_again,
+    run_again_while_service_holds,
+};
+/// The wait for the commit service's own hold on the index.
+use crate::landing::service_index_wait::wait_for_service_hold_here;
+/// The wait for any program's hold on the index lock,
+/// before a merge that native Git runs.
+use crate::lock::index_holder_wait::wait_for_index_release_here;
+/// The classification of index writers.
+use crate::lock::index_writer_commands::is_index_writer;
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
-use crate::merge_isolation::{
+use crate::merge::merge_isolation::{
     IsolatedMerge,
     IsolatedMergeInput,
     run_isolated_merge,
@@ -56,35 +58,33 @@ use crate::merge_isolation::{
 /// The word-level second pass for the conflicts a merge,
 /// rebase,
 /// cherry-pick or revert created.
-use crate::merge_second_pass_worktree::{
+use crate::merge::merge_second_pass_worktree::{
     Watch,
     watch_before,
 };
 /// A pull that merges,
 /// split into its fetch and its merge so the merge is completed in isolation.
-use crate::pull_isolation::{
+use crate::merge::pull_isolation::{
     PullStep,
     pull_step,
 };
-/// Starting a command again when the commit service took the index first.
-use crate::service_hold_retry::{
-    may_run_again,
-    run_again_while_service_holds,
+/// The failure event rendered for standard error.
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure,
 };
-/// The wait for the commit service's own hold on the index.
-use crate::service_index_wait::wait_for_service_hold_here;
 /// Running real Git for the location query.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The facts a settled forward carries.
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_copy_forward::{
+use crate::worktree::worktree_command_facts::CopyFacts;
+/// The repository shape the invocation selects.
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_forward::{
     ForwardedRun,
     run_forwarded_git,
 };
-/// The repository shape the invocation selects.
-use crate::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// Writing the merge's own output.
@@ -214,7 +214,7 @@ pub(crate) enum BeforeTheSecondPass {
         /// for the sweep once the operation has ended.
         merge_window: Option<(
             GitContext,
-            crate::worktree_landed_after_a_merge::LandedWindow,
+            crate::worktree::worktree_landed_after_a_merge::LandedWindow,
         )>,
     },
 }
@@ -302,7 +302,7 @@ pub(crate) fn run_coordinated_forward(
     //       which commits the landed branch did not hold before (`worktree_landed_after_a_merge.rs`).
     let merge_window: Option<(
         GitContext,
-        crate::worktree_landed_after_a_merge::LandedWindow,
+        crate::worktree::worktree_landed_after_a_merge::LandedWindow,
     )> = if forward.command.word() == b"merge" {
         let sweep_context: GitContext = GitContext {
             real_git: forward.real_git.clone(),
@@ -311,7 +311,7 @@ pub(crate) fn run_coordinated_forward(
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };
-        crate::worktree_landed_after_a_merge::window(sweep_context, &forward.identity)
+        crate::worktree::worktree_landed_after_a_merge::window(sweep_context, &forward.identity)
     } else {
         None
     };
@@ -360,7 +360,7 @@ pub(crate) fn run_coordinated_forward(
     if let Some(refusal) = recheck_before_the_command() {
         return BeforeTheSecondPass::Ended(CoordinatedRun::Failed {
             stderr: refusal,
-            code: crate::action::REJECTED_EXIT_CODE,
+            code: crate::invocation::action::REJECTED_EXIT_CODE,
         });
     }
     // A command that takes the index lock before it changes anything is run again when the commit service took the index first.
@@ -420,7 +420,7 @@ pub(crate) fn run_coordinated_forward(
 pub(super) fn swept_after_a_merge(
     merge_window: Option<&(
         GitContext,
-        crate::worktree_landed_after_a_merge::LandedWindow,
+        crate::worktree::worktree_landed_after_a_merge::LandedWindow,
     )>,
     identity: &WorktreeIdentity,
     code: i32,
@@ -428,8 +428,9 @@ pub(super) fn swept_after_a_merge(
     let Some((context, window)) = merge_window else {
         return;
     };
-    let _swept =
-        crate::worktree_landed_after_a_merge::after_a_merge(context, identity, window, code);
+    let _swept = crate::worktree::worktree_landed_after_a_merge::after_a_merge(
+        context, identity, window, code,
+    );
 }
 
 /// What:
@@ -479,7 +480,7 @@ fn failed_with(
 ) -> CoordinatedRun {
     return CoordinatedRun::Failed {
         stderr: render_engine_failure(0, code, message),
-        code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
     };
 }
 

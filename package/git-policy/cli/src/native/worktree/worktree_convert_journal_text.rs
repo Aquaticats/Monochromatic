@@ -22,8 +22,8 @@
 //! const journal = Journal.decode(text); // a refusal when the shape is unknown
 //! ```
 
-use crate::fs_beneath::ObjectId;
-use crate::subvolume_error::MigrateError;
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::subvolume_error::MigrateError;
 
 /// The name of the journal inside the worktree's administrative directory.
 pub const JOURNAL_NAME: &str = "cli-git-convert";
@@ -208,7 +208,7 @@ pub fn now_milliseconds() -> i64 {
 
 /// The lowercase hexadecimal form of some bytes.
 fn hex(bytes: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes a hexadecimal string names.

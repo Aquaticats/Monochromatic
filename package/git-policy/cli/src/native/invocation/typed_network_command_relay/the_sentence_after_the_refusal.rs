@@ -120,13 +120,13 @@ pub fn refusal_in(tail: &str) -> Option<Refusal> {
     // The three readings below drop what Git relayed from the far end themselves, so a server's hook writing the refusal's words
     //  on a push that then lands is not read as a refusal `lfs/lfs_pre_push.rs`, `own_lines_of`).
     // A strict refusal is also an unknown key's own line, so it is asked first: its advice overrides the person's setting.
-    if crate::lfs_pre_push::reads_as_a_strict_host_key_refusal(tail) {
+    if crate::lfs::lfs_pre_push::reads_as_a_strict_host_key_refusal(tail) {
         return Some(Refusal::StrictChecking);
     }
-    if crate::lfs_pre_push::reads_as_unknown_host_key(tail) {
+    if crate::lfs::lfs_pre_push::reads_as_unknown_host_key(tail) {
         return Some(Refusal::HostKey);
     }
-    if crate::lfs_pre_push::reads_as_a_key_failure(tail) {
+    if crate::lfs::lfs_pre_push::reads_as_a_key_failure(tail) {
         return Some(Refusal::KeyNotUsable);
     }
     return None;

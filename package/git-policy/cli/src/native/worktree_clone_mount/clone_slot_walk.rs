@@ -240,7 +240,7 @@ pub use super::clone_slot_walk_to_the_slot::{
     observe_the_clone_slot_under_root_control,
 };
 #[cfg(test)]
-pub use crate::fs_beneath::identity_of;
+pub use crate::subvolume::fs_beneath::identity_of;
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

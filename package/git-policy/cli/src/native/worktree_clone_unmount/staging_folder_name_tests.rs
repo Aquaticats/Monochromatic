@@ -14,7 +14,8 @@
 //! expect(guidOfRecordName(stagingRecordName(guid))).toBe(guid);
 //! ```
 
-use crate::staging_folder_name::{
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staging_folder_name::{
     StagingNameRefusal,
     guid_of_claim_name,
     guid_of_folder_name,
@@ -24,7 +25,6 @@ use crate::staging_folder_name::{
     staging_record_name,
     staging_temporary_name,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 
 /// The GUID the controls use.
 fn guid() -> DatasetGuid {

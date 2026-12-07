@@ -12,21 +12,21 @@ use super::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::forwarded_command::MAX_ALIAS_EXPANSIONS;
-use crate::rule_linked_worktree::{
+use crate::command::rule_linked_worktree::{
     GuardedCommand,
     LinkedWorktreeDecision,
 };
-use crate::test_support::{
+/// Where the landing a run serves writes the step it is inside.
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::invocation::forwarded_command::MAX_ALIAS_EXPANSIONS;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
     isolated_overlay,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::path::PathBuf;
@@ -50,7 +50,7 @@ fn context_with_aliases(pairs: &[(&str, &str)]) -> GitContext {
         ));
     }
     return GitContext {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,

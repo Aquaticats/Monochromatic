@@ -26,8 +26,8 @@
 //! const answer = settleTheRegistration({ commonDir, slot, slotPath, plan, proof });
 //! ```
 
-use crate::entries_of_one_open_folder::entry_names;
-use crate::fs_beneath::{
+use crate::foundation::entries_of_one_open_folder::entry_names;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_of,
     open_directory_at,

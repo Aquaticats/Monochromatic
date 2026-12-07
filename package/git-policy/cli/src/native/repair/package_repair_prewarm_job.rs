@@ -63,24 +63,24 @@ use self::filling::{
 /// Import the tag every line of this module's diagnostic log carries.
 use self::names::TAG;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// Import what one work item came to.
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+/// Import the one item a record of the service holds.
+use crate::landing::work_item::WorkItem;
 /// Import the lookup of the program a filling runs.
-use crate::package_repair_command::find_program;
+use crate::repair::package_repair_command::find_program;
 /// Import the record's entries and the reading of them.
-use crate::package_repair_prewarm::{
+use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
     decode,
 };
 /// Import what one refusal of a worktree's registration settles this item as.
-use crate::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
+use crate::repair::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
-use crate::package_repair_request::RepairEnvironment;
-/// Import what one work item came to.
-use crate::service_work_handlers_replanning_and_acceptance::Verdict;
-/// Import the one item a record of the service holds.
-use crate::work_item::WorkItem;
+use crate::repair::package_repair_request::RepairEnvironment;
 /// Import the proof that a directory is still one of this repository's registrations.
-use crate::worktree_registration_proof::registration_of;
+use crate::worktree::worktree_registration_proof::registration_of;
 /// Import native paths.
 use std::path::{
     Path,
@@ -248,7 +248,7 @@ pub(crate) fn fill_one_in_a_control(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return match crate::lazy_runtime::run_on_runtime(fill_one(fill, entry)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(fill_one(fill, entry)) {
         Ok(filled) => filled,
         Err(refusal) => Err(format!("the filling could not run ({refusal})")),
     };

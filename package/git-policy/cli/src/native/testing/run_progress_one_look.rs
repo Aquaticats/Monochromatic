@@ -32,7 +32,7 @@ use super::readers::{
 };
 /// The reading of a `stat` line,
 /// the states that count as work.
-use crate::push_progress::{
+use crate::push::push_progress::{
     is_working,
     parse_activity,
 };

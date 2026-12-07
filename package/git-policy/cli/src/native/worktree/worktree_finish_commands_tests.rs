@@ -19,7 +19,7 @@ use super::{
     finish_and_remove,
     finish_or_remove_sentence,
 };
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::path::Path;
 
 /// A path a shell reads back unquoted is printed as it is,

@@ -22,7 +22,7 @@
 /// The answers a signal comes to,
 /// the descriptor that names one process for good,
 /// and a record proven against that descriptor.
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
@@ -30,7 +30,7 @@ use crate::member_signalled_through_its_pidfd::{
 /// The record read of one process,
 /// the processes below it,
 /// and the reading of both.
-use crate::process_tree::{
+use crate::process::process_tree::{
     MemberRead,
     TreeMember,
     descendants_of,
@@ -145,7 +145,7 @@ pub(crate) fn send_to_the_root(
         Pinned::Unproven => Delivered::Unproven,
     };
     if delivered == Delivered::Unproven {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "childWatch",
             format!(
                 "the step {raw} was not sent {}: nothing proved which process its number named, so no number was signalled. The \
@@ -167,7 +167,7 @@ pub(crate) fn send_to_the_root(
     raw: i32,
     signal: libc::c_int,
 ) -> Delivered {
-    crate::diagnostic_log::warn(
+    crate::foundation::diagnostic_log::warn(
         "childWatch",
         format!(
             "the step {raw} was not sent {}: this platform gives no descriptor to name a process with, so no number is signalled. \

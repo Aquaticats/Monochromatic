@@ -74,8 +74,8 @@ use super::slot_identity_store_publication::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::ffi::CString;
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt as _;

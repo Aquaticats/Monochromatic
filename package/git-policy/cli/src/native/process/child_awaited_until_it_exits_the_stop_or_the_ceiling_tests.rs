@@ -14,7 +14,7 @@
 //! ```
 
 use super::*;
-use crate::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_through_a_pidfd::adopt;
 use std::process::{
     Child,
     Command,
@@ -31,14 +31,17 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A step that would outlive every ceiling a control gives it.
 fn a_step_that_never_answers() -> Child {
-    return crate::test_support::spawn_owned(Command::new("sleep").arg("600").stdin(Stdio::null()))
-        .expect("a long-running child");
+    return crate::testing::test_support::spawn_owned(
+        Command::new("sleep").arg("600").stdin(Stdio::null()),
+    )
+    .expect("a long-running child");
 }
 
 /// Whether a process number names no process any more,
 /// which is also how a child that was reaped and one that never existed look.
 fn is_gone(number: i32) -> bool {
-    return crate::process_tree::member_read(number) == crate::process_tree::MemberRead::Gone;
+    return crate::process::process_tree::member_read(number)
+        == crate::process::process_tree::MemberRead::Gone;
 }
 
 /// The number of a process waits until it is gone,
@@ -71,15 +74,18 @@ fn went_within(
 #[test]
 fn a_step_that_ends_by_itself_is_reported_with_no_ceiling_stop() {
     let mut command: Command = Command::new("true");
-    let step: Child = crate::test_support::spawn_owned(&mut command).expect("a child that ends");
+    let step: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("a child that ends");
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            Ceilings::of(Duration::from_secs(30)),
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                Ceilings::of(Duration::from_secs(30)),
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the child ends");
     assert_eq!(outcome, ChildOutcome::Exited(0));
@@ -110,13 +116,15 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
     let ceiling: Duration = Duration::from_millis(200);
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            Ceilings::of(ceiling),
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                Ceilings::of(ceiling),
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     let lasted: Duration = began.elapsed();
@@ -159,7 +167,7 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
 #[test]
 fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(async {
+        crate::foundation::lazy_runtime::run_on_runtime(async {
             // The step ends by itself well after the ceiling, and was adopted inside the runtime so the wait holds its
             //  descriptor, which is what the control looks at.
             let mut command: Command = Command::new("sh");
@@ -167,8 +175,8 @@ fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
                 .arg("-c")
                 .arg("sleep 0.2; exit 0")
                 .stdin(Stdio::null());
-            let step: Child =
-                crate::test_support::spawn_owned(&mut command).expect("a step that ends by itself");
+            let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+                .expect("a step that ends by itself");
             a_control_ends_the_step_here();
             return wait_until_it_exits_the_stop_or_the_ceiling(
                 adopt(step),
@@ -218,19 +226,21 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
     let mut step: Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a step with a helper");
     let helper: i32 = number_below(&mut step);
     // The step's own descriptor is opened first, so the refusal falls on the helper's.
     let owned: OwnedChild = adopt(step);
-    crate::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            owned,
-            None,
-            Ceilings::of(Duration::from_millis(400)),
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                owned,
+                None,
+                Ceilings::of(Duration::from_millis(400)),
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     assert_eq!(
@@ -286,7 +296,7 @@ fn a_program_the_step_started_is_ended_with_it() {
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
     let mut step: Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a step with a helper");
     let ceiling: Duration = Duration::from_millis(400);
     let helper: i32 = {
         use std::io::{
@@ -301,13 +311,15 @@ fn a_program_the_step_started_is_ended_with_it() {
         line.trim().parse::<i32>().expect("a process number")
     };
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            Ceilings::of(ceiling),
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                Ceilings::of(ceiling),
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     assert_eq!(outcome, ChildOutcome::Signaled(libc::SIGKILL));
@@ -328,7 +340,7 @@ fn a_program_the_step_started_is_ended_with_it() {
 ///   so the command says the service stopped it rather than that it ran too long.
 ///   The stop and the pipe the handler wakes the shutdown through belong to the whole process,
 ///   so this control runs its body in a child of its own
-///   (`crate::process_wide_state_child_test_support`),
+///   (`crate::testing::process_wide_state_child_test_support`),
 ///   as issue 6531 found.
 ///
 /// In TS you'd write (pseudocode):
@@ -338,11 +350,11 @@ fn a_program_the_step_started_is_ended_with_it() {
 #[cfg(unix)]
 #[test]
 fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stop_of_the_service_ends_the_step_before_its_ceiling",
         || {
-            use crate::stop_of_the_service_noticed_by_its_children::{
+            use crate::process::stop_of_the_service_noticed_by_its_children::{
                 Settled,
                 prepare_to_notice,
                 record_from_a_signal_handler,
@@ -354,13 +366,13 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
             let result: (
                 std::io::Result<(ChildOutcome, Option<CeilingStop>)>,
                 Settled,
-            ) = crate::lazy_runtime::run_on_runtime(async {
+            ) = crate::foundation::lazy_runtime::run_on_runtime(async {
                 // The count is held until the wait answers, as the relay holds it, so the shutdown sees this step as work in
                 //  flight and nothing else.
                 let (unfinished, stop): (
-                    crate::stop_of_the_service_noticed_by_its_children::Unfinished,
-                    Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
-                ) = crate::child_awaited_until_it_exits_or_the_service_is_stopped::begin_an_awaited_child(
+                    crate::process::stop_of_the_service_noticed_by_its_children::Unfinished,
+                    Option<crate::process::stop_of_the_service_noticed_by_its_children::StopArm>,
+                ) = crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::begin_an_awaited_child(
                     "a step",
                 )
                 .expect("counted work");
@@ -388,7 +400,10 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
             })
             .expect("the runtime");
             let error: std::io::Error = result.0.expect_err("a stopped step has no outcome");
-            assert!(crate::child_watch::is_ended_by_stop(&error), "{error}");
+            assert!(
+                crate::push::child_watch::is_ended_by_stop(&error),
+                "{error}"
+            );
             assert_eq!(result.1, Settled::Completely);
         },
     );
@@ -412,29 +427,32 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
-    let _look_window = crate::scratch_step_look_below::the_controls_window::take_the_window();
+    let _look_window =
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
-    let step: Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step that ends by itself");
+    let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+        .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
-    crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
+    crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
     let ceilings: Ceilings = Ceilings {
         usually: Duration::from_millis(100),
         while_the_kernel_holds_it: Duration::from_secs(30),
     };
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            ceilings,
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                ceilings,
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     let lasted: Duration = began.elapsed();
@@ -475,10 +493,11 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
-    let _look_window = crate::scratch_step_look_below::the_controls_window::take_the_window();
+    let _look_window =
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let step: Child = a_step_that_never_answers();
     let number: i32 = i32::try_from(step.id()).expect("a process number");
-    crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
+    crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
     let bound: Duration = Duration::from_secs(1);
     let ceilings: Ceilings = Ceilings {
         usually: Duration::from_millis(100),
@@ -486,13 +505,15 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
     };
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            ceilings,
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                ceilings,
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     let lasted: Duration = began.elapsed();
@@ -533,18 +554,21 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_status() {
-    let _look_window = crate::scratch_step_look_below::the_controls_window::take_the_window();
+    let _look_window =
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(async {
+        crate::foundation::lazy_runtime::run_on_runtime(async {
             let mut command: Command = Command::new("sh");
             command
                 .arg("-c")
                 .arg("sleep 0.6; exit 0")
                 .stdin(Stdio::null());
-            let step: Child =
-                crate::test_support::spawn_owned(&mut command).expect("a step that ends by itself");
+            let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+                .expect("a step that ends by itself");
             let number: i32 = i32::try_from(step.id()).expect("a process number");
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                number, "git",
+            );
             a_control_ends_the_step_here();
             let ceilings: Ceilings = Ceilings {
                 usually: Duration::from_millis(50),
@@ -596,30 +620,33 @@ fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_stat
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
-    let _look_window = crate::scratch_step_look_below::the_controls_window::take_the_window();
+    let _look_window =
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
-    let step: Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step that ends by itself");
+    let step: Child = crate::testing::test_support::spawn_owned(&mut command)
+        .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
-    crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
-    crate::scratch_step_look_below::the_controls_window::plant_looks_that_cannot_be_made(1);
+    crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "git");
+    crate::commit::scratch_step_look_below::the_controls_window::plant_looks_that_cannot_be_made(1);
     let ceilings: Ceilings = Ceilings {
         usually: Duration::from_millis(100),
         while_the_kernel_holds_it: Duration::from_secs(30),
     };
     let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
-        crate::lazy_runtime::run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
-            adopt(step),
-            None,
-            ceilings,
-            "a step",
-            WhatTheCeilingIsTold::alone(),
-        ))
+        crate::foundation::lazy_runtime::run_on_runtime(
+            wait_until_it_exits_the_stop_or_the_ceiling(
+                adopt(step),
+                None,
+                ceilings,
+                "a step",
+                WhatTheCeilingIsTold::alone(),
+            ),
+        )
         .expect("the runtime")
         .expect("the wait answers");
     let lasted: Duration = began.elapsed();

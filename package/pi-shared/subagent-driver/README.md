@@ -660,6 +660,108 @@ Three things about the state this unit runs in:
   which `node` is in this checkout's `.cache/toolchain-bin`;
   `-- --check` reports an interpreter path that no longer runs,
   and `-- --install` writes the current one.
+
+### `check-a-start-after-a-merge-to-the-drivers-source`
+
+`--never-answers`
+and `--keep`.
+
+Every start runs the driver from the checkout's working tree:
+the launcher asks the folder of this package's own source for the driver's entry,
+so the unit's command is `node <checkout>/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts`,
+and a merge to a file under `src/` changes what every later start runs with nothing run in between (issue 6747).
+Two merges met that on 2026-11-30:
+`e5082d47a9` changed a run's stand-ins under twenty-four running rounds,
+and `8a5b19f582` made the launcher write a note the driver's own check refuses,
+so thirty-two starts left a run folder holding only that note,
+which the session's starter took for a start.
+
+This command is the check the project decided a merge owner runs:
+it starts the launcher as the package's own task does,
+against a `pi` on `PATH` that is a stand-in for Pi,
+with a stand-in for the system manager,
+in a throwaway repository and a runs folder of its own.
+The stand-in `systemd-run` runs the unit's own command in the check's process tree,
+so the driver really runs and really talks to the stand-in Pi;
+the stand-in `systemctl` names no unit at all.
+Nothing the check starts asks this machine's service manager for a unit:
+its `PATH` holds stand-ins for both manager tools,
+and `DBUS_SESSION_BUS_ADDRESS` is deleted from the check's own process before anything is started,
+so no program it starts inherits this machine's session bus.
+Nothing reads or writes this machine's real runs folder either:
+every path a start is given lies under `${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
+which holds the repository,
+the runs folder,
+a home of its own,
+and the stand-ins.
+
+It reads the run folder the launcher made and passes only when Pi took a turn in it.
+A run folder is refused,
+with a non-zero status and a sentence naming the file it read and what that file held,
+when it:
+
+- holds only the launcher's note and no feed and no summary,
+  which is the state the second incident left;
+- holds a summary whose `endReason` names a start that never took the prompt
+  (`pi-exited-before-prompt`,
+  `prompt-rejected`,
+  `compaction-failed`,
+  `masking-not-armed`),
+  or whose turn count is zero;
+- holds a feed whose records include no `turn_start`;
+- is not there at all,
+  in which case the refusal also quotes the launcher's own last line.
+
+A pass prints the clock,
+the lines the launcher printed,
+the evidence it read and the seconds the start took.
+The paths below stand for the check's own folder as `<check>`;
+the run's own output names each of them whole.
+
+```text
+check-a-start-after-a-merge-to-the-drivers-source: 2026-12-07T12:15:59-0500
+git: <checkout>/.cache/monochromatic-git-policy-cli-bin/git answers as the policy wrapper
+the-start-after-a-merge: scratch folder: <check>/home/temp/agent/the-start-after-a-merge-scratch was made, and the run reads its path in its first prompt
+the-start-after-a-merge: the launcher that started this run is ending with status 0 (its wait saw the unit end); unit pi-the-start-after-a-merge.service is inactive now, and a run that is still working keeps working. Run folder <check>/runs/the-start-after-a-merge-1; worktree <check>/repository
+the-start-after-a-merge: the scratch folder <check>/home/temp/agent/the-start-after-a-merge-scratch held no keep/, so it was removed: nothing was removed
+the-start-after-a-merge: the launcher ended with status 0 after 2.2 s
+a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endReason "idle" over 1 turn(s), so Pi took a turn and this round started
+the scratch folder <check> was removed
+```
+
+A refused check keeps its scratch folder and says where,
+so the run folder and the launcher's own output stay for a reader.
+`--keep` keeps the folder of a passing check as well.
+`--never-answers` starts a stand-in Pi that reads every message and answers none,
+which the check must refuse:
+it is how the refusal is shown to work,
+and the arm a change to the check is tried against.
+
+The merge owner runs it after a merge to this package's `src/`,
+in place of the fifteen-minute watch the handover describes
+(`doc/handover/cli-git-rust-implementation.md`,
+"The merge owner"):
+
+```sh
+mise run //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-drivers-source
+```
+
+Nothing runs it by itself:
+a merge that lands outside such a run is caught only by the next start.
+
+What it costs is the start it makes:
+2.2 seconds of wall clock in the passing run above,
+against the quarter of an hour the second incident of 2026-11-30 stood
+before anybody read the note it left
+(`gh issue view 6747 --comments`).
+What it does not cover is anything outside the driver's own start:
+the stand-ins for Pi,
+`mise` and the manager answer in the shapes this package's tests hand the driver,
+so a real Pi that answers differently is the first real run's to show,
+and the worktree add,
+the refresh of Pi's built plugin files,
+and the batch's own check of the driver's built files are not exercised here.
+
 ### The main checkout is read-only for a run
 
 A run works in a worktree,
@@ -2196,6 +2298,24 @@ and what stays:
   and so does a reader while the folder is still there.
 - An entry whose name merely starts with `keep` goes:
   only the entry named exactly `keep` is kept.
+- A file beside `keep/` that the run's `keep/report.md` names by its path relative to the scratch folder
+  is moved into `keep/` at that same path before anything beside it goes,
+  and the line counts the files it kept that way and says what became of every path the report names.
+  The report is the one file this step reads,
+  a bare file name is no path relative to the folder,
+  and neither is the worktree path a report also cites,
+  so neither is moved or named in the line.
+  The move is a rename inside the folder's own filesystem,
+  it never writes over the file `keep/` already holds at that path,
+  and a path that is a folder,
+  a symbolic link,
+  or not there is left as it is and said in one sentence of its own.
+  A link is never followed,
+  neither at the named path nor in a folder above it,
+  so nothing outside the run's own folder is ever moved.
+  On 2026-12-07 a run's `keep/report.md` cited two check logs under `logs/`,
+  the clearing took `logs/` with the rest,
+  and the round's merge owner held the round for want of a check log the report promised.
 - The folder itself goes when it holds no `keep/`,
   so a run that left nothing worth keeping leaves no folder behind at all.
 - An entry the operating system will not remove is tried once more
@@ -3461,6 +3581,86 @@ so its own commands read the repository the rounds belong to.
 rules `PX2` and `SGO`).
    The stopgap unit named in step 1 is stopped then,
    and not before.
+
+## The write-and-sync probe of the search for the drive's ceiling
+
+The search for how many agents this machine carries fails a level when a 4 KiB write-and-sync on either
+dataset takes over five seconds twice in a row
+(`doc/handover/agents-at-once-on-this-machine.md`,
+"What counts as the ceiling").
+Nothing here took that reading:
+the level of 2026-11-18 ended at its first one,
+because this host's Node refuses every form of syncing under the permission model every user unit inherits.
+So the reading is a Rust program with no dependencies,
+built by `build-write-four-kibibytes-and-sync-it` into
+`target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it`,
+and a command of this package that holds it.
+The page that records the probe,
+its controls and what its readings cannot show is
+`doc/the-write-and-sync-probe-of-the-search-for-how-many-agents-the-new-drive-carries-2026-12-07.md`.
+
+`hold-the-write-and-sync-probe` takes five arguments,
+each written as `--name=value`:
+
+- `--level`:
+  the level's name,
+  which the readings and the hold unit's name carry.
+- `--hold-seconds`:
+  how long the hold lasts.
+- `--bound-milliseconds`:
+  the bound a level fails on,
+  which defaults to the criterion's own five seconds.
+- `--period-seconds`:
+  how often a reading is taken,
+  which defaults to a minute.
+- `--readings-file`:
+  the file one line a round is written to,
+  which the caller names and owns:
+
+  it is never a path this package keeps.
+
+- `--program`:
+  the built probe.
+- `--home-folder`:
+  the folder on the home dataset the probe writes its file in,
+  which defaults to the readings file's own folder.
+- `--print-the-start-line`:
+  print the command a session holds the probe with,
+  instead of taking readings.
+
+```sh
+mise run //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
+mise run //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+  --level=20 --hold-seconds=28800 --period-seconds=60 \
+  --readings-file=<the session's folder>/probe-readings.jsonl \
+  --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
+  --print-the-start-line
+```
+
+That second line prints the one command a session runs to hold the probe,
+a transient user unit in `agent-work.slice`:
+
+```sh
+systemd-run --user --unit=disk-ceiling-probe-<level>-<time> --collect --slice=agent-work.slice \
+  --expand-environment=no --property=MemoryMax=512M --property=CPUQuota=100% \
+  --property=TasksMax=64 --property=IOWeight=1 --property=RuntimeMaxSec=<hold plus 900> \
+  -- node <the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
+  --level=<level> --hold-seconds=<seconds> --bound-milliseconds=<milliseconds> \
+  --period-seconds=<seconds> --readings-file=<file> --program=<the built probe> \
+  --home-folder=<folder>
+```
+
+The command writes one line a minute holding the round,
+its start,
+both arms of both datasets with their milliseconds,
+`/proc/pressure/io`,
+the load average and the count of `pi-*` units going,
+and keeps each round's hyperfine JSON beside the readings file.
+It ends `3` when a dataset's sync takes over the bound twice in a row,
+and `0` when the hold it was given ran out.
+The arms are timed one call each per round and never interleaved,
+because hyperfine 2.0.0 has no interleave option,
+and the two datasets are found with `findmnt` at start rather than trusted from the page.
 
 ## Reviewing a change
 

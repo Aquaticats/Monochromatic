@@ -16,7 +16,7 @@
 
 /// How to allow a push longer,
 /// in the words of the program that runs it.
-use crate::push_deadline_advice::limit_clause;
+use crate::push::push_deadline_advice::limit_clause;
 
 /// What:
 ///  Why a push or one of its Git queries could not finish.
@@ -101,7 +101,7 @@ impl std::fmt::Display for SingleFlightError {
                  not run for ever, so the merge it was computing is not made. Nothing was changed: the commit is kept, no reference \
                  moved and the worktree was not touched. Hint: a merge driver that keeps working without returning does this; make \
                  it return, or set {} higher",
-                crate::push_deadline_and_patience_settings::MERGE_CEILING_VARIABLE
+                crate::push::push_deadline_and_patience_settings::MERGE_CEILING_VARIABLE
             ),
         };
     }

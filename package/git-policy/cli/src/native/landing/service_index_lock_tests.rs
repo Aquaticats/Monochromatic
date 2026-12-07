@@ -20,13 +20,9 @@ impl<Say: Fn(Announce)> Announcer for Say {
         self(note);
     }
 }
-use crate::private_storage::rename_noreplace;
-use crate::process_identity::{
-    ProcessIdentityError,
-    process_birth_identity,
-};
-use crate::service_index_identity::own_identity;
-use crate::service_index_identity::{
+use crate::foundation::private_storage::rename_noreplace;
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_identity::{
     HolderState,
     ReaderView,
     check_procfs_view,
@@ -37,9 +33,13 @@ use crate::service_index_identity::{
     marker_of,
     pid_of_self_stat,
 };
-use crate::service_index_placement::place_marked;
-use crate::service_index_staging::stage_marker;
-use crate::test_support::{
+use crate::landing::service_index_placement::place_marked;
+use crate::landing::service_index_staging::stage_marker;
+use crate::process::process_identity::{
+    ProcessIdentityError,
+    process_birth_identity,
+};
+use crate::testing::test_support::{
     fixture,
     remove,
     wait_until,
@@ -85,8 +85,9 @@ impl Drop for LetsGoOnEveryPath<'_> {
 /// The number of a process that has exited and been reaped,
 /// so nothing runs under it.
 fn dead_pid() -> i64 {
-    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
     return pid;
@@ -100,7 +101,7 @@ fn marker_of_holder(
 ) -> String {
     return format!(
         "{LOCK_MARKER}{}{seq} {pid} {birth}\n",
-        crate::service_index_marker::MARKER_VERSION
+        crate::landing::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -290,7 +291,8 @@ fn a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself() {
     let letting_go: LetsGoOnEveryPath<'_> = LetsGoOnEveryPath(&looked);
     let heard: Mutex<Vec<Announce>> = Mutex::new(Vec::new());
     // How many waits on this thread had ended at their timer when this control's wait began.
-    let timed_out_before: usize = crate::service_index_watch::wakes_by_the_timer_on_this_thread();
+    let timed_out_before: usize =
+        crate::landing::service_index_watch::wakes_by_the_timer_on_this_thread();
     // Whether the foreign lock stood at each placement, in the order the placements were made.
     let met: Mutex<Vec<bool>> = Mutex::new(Vec::new());
     let noting = |from: &Path, to: &Path| -> std::io::Result<()> {
@@ -333,7 +335,7 @@ fn a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself() {
     );
     // The wait says which of the two ended it, so no reading of the clock is asked whether the removal was the faster one.
     assert_eq!(
-        crate::service_index_watch::wakes_by_the_timer_on_this_thread(),
+        crate::landing::service_index_watch::wakes_by_the_timer_on_this_thread(),
         timed_out_before,
         "the wait ended at its timer and not at the removal; placements {placements:?}"
     );
@@ -464,7 +466,7 @@ fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
     std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
     let gone: i64 = dead_pid();
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {gone}\n"),
     )
     .expect("PID file");
@@ -505,7 +507,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_holder_lets_go() {
     std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -626,7 +628,7 @@ impl Drop for Holder {
 fn a_live_service_holders_lock_is_never_taken_over() {
     let (root, index) = index_in("index-lock-live-holder");
     let holder: Holder = Holder(
-        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a live holder"),
     );
     let pid: i64 = i64::from(holder.0.id());
@@ -1020,7 +1022,8 @@ fn staging_files_are_created_new_under_names_no_attempt_repeats() {
 fn staging_files_are_judged_by_the_writer_in_their_name_and_never_by_their_content() {
     let (root, index) = index_in("index-lock-staging-by-name");
     let lock_path: PathBuf = lock_path_of(&index);
-    let scope: &str = crate::service_index_identity::current_pid_scope().expect("a PID namespace");
+    let scope: &str =
+        crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
     let live_empty: PathBuf = staged_path_for(&lock_path, 62, "writing");
     std::fs::write(&live_empty, "")
         .expect("a live writer between creating its file and writing it");
@@ -1082,7 +1085,8 @@ fn staging_files_are_judged_by_the_writer_in_their_name_and_never_by_their_conte
 fn a_whole_marker_decides_a_staging_files_fate_over_its_name() {
     let (root, index) = index_in("index-lock-staging-by-marker");
     let lock_path: PathBuf = lock_path_of(&index);
-    let scope: &str = crate::service_index_identity::current_pid_scope().expect("a PID namespace");
+    let scope: &str =
+        crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
     let dead: u32 = u32::try_from(dead_pid()).expect("pid");
     let named = |tag: &str| -> PathBuf {
         return PathBuf::from(format!(
@@ -1133,9 +1137,10 @@ fn a_whole_marker_decides_a_staging_files_fate_over_its_name() {
 /// the same file goes.
 #[test]
 fn an_unreadable_proc_is_no_evidence_that_a_writer_died() {
-    use crate::service_index_staging::staging_is_dead_in;
+    use crate::landing::service_index_staging::staging_is_dead_in;
     let (root, index) = index_in("index-lock-staging-proc");
-    let scope: &str = crate::service_index_identity::current_pid_scope().expect("a PID namespace");
+    let scope: &str =
+        crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
     let path: PathBuf = root.join("empty-staging-file");
     std::fs::write(&path, "").expect("an empty file");
     let suffix: String = format!("-4242.{scope}-1-token");
@@ -1194,11 +1199,11 @@ fn a_marker_cut_at_any_point_reads_as_no_marker() {
         assert_eq!(parse_marker(part), None, "cut at {cut}: {part:?}");
         std::fs::write(&lock_path, part).expect("a cut marker");
         assert!(
-            crate::service_index_identity::marker_of(&lock_path).is_none(),
+            crate::landing::service_index_identity::marker_of(&lock_path).is_none(),
             "cut at {cut}"
         );
         assert!(
-            !crate::service_index_identity::is_reclaimable(&lock_path),
+            !crate::landing::service_index_identity::is_reclaimable(&lock_path),
             "cut at {cut}: a cut marker is not a dead instance's"
         );
     }
@@ -1213,13 +1218,13 @@ fn a_marker_cut_at_any_point_reads_as_no_marker() {
 /// so a host with many processes does not hold its queue.
 #[test]
 fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
-    use crate::index_lock_holders::scan_proc_fd_holders_until;
+    use crate::lock::index_lock_holders::scan_proc_fd_holders_until;
     use std::os::unix::fs::MetadataExt;
     let (root, index) = index_in("index-lock-scan-bound");
     let lock_path: PathBuf = lock_path_of(&index);
     std::fs::write(&lock_path, "").expect("a lock");
     let holder: Holder = Holder(
-        crate::test_support::spawn_owned(
+        crate::testing::test_support::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
                 .arg("exec 3<\"$0\"; exec sleep 30")
@@ -1629,7 +1634,7 @@ fn the_ownership_check_tells_the_holders_own_file_from_a_replacement_with_the_sa
 /// the failed check read as "another program's lock" and the lock was abandoned with this process's name in it.
 #[test]
 fn a_check_that_cannot_be_made_leaves_the_lock_and_marks_it_unsettled() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, index) = index_in("index-lock-unreadable-drop");
         let platform: Platform = Platform {
             inspect: unreadable,
@@ -1706,7 +1711,7 @@ fn an_ended_watch_is_dropped_before_the_next_is_set() {
             std::fs::remove_dir(&decoy).expect("the watched directory goes");
             return Some(ending);
         }
-        if crate::service_index_watch::live_watches_on_this_thread() > 0 {
+        if crate::landing::service_index_watch::live_watches_on_this_thread() > 0 {
             return None;
         }
         std::fs::remove_file(&foreign).expect("the foreign holder lets go");
@@ -1919,7 +1924,7 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let identity: String = own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
-    let machine: &str = crate::claim_time::current_machine_id();
+    let machine: &str = crate::landing::claim_time::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },
@@ -2221,7 +2226,7 @@ fn vanished_removal(path: &Path) -> std::io::Result<()> {
 /// the failure was dropped and a lock naming this live process stayed for the whole life of the process.
 #[test]
 fn an_owned_lock_that_cannot_be_removed_is_unsettled() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, index) = index_in("index-lock-unremovable-owned");
         let platform: Platform = Platform {
             release: refused_removal,
@@ -2245,7 +2250,7 @@ fn an_owned_lock_that_cannot_be_removed_is_unsettled() {
 /// and the lock is counted as unsettled.
 #[test]
 fn a_release_whose_lock_cannot_be_removed_is_unsettled() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, index) = index_in("index-lock-unremovable-release");
         let platform: Platform = Platform {
             release: refused_removal,
@@ -2311,7 +2316,7 @@ fn a_lock_that_came_back_from_an_earlier_boot_is_reclaimed_by_the_next_acquisiti
         lock_path_of(&index),
         format!(
             "{LOCK_MARKER}{}103 {pid} {}#{}#{}{}\n",
-            crate::service_index_marker::MARKER_VERSION,
+            crate::landing::service_index_marker::MARKER_VERSION,
             parts[0],
             "0".repeat(32),
             parts[2],
@@ -2372,7 +2377,7 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
     std::fs::write(&lock_path, "").expect("foreign lock");
     // A process that has the lock open, as a Git that writes the index has.
     let holder: Holder = Holder(
-        crate::test_support::spawn_owned(
+        crate::testing::test_support::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
                 .arg("exec 3<\"$0\"; exec sleep 30")
@@ -2509,7 +2514,7 @@ fn a_marker_with_an_empty_identity_is_no_marker() {
 /// another kind of namespace and a missing bracket are no namespace.
 #[test]
 fn only_a_pid_link_with_a_number_names_a_scope() {
-    use crate::service_index_identity::scope_of_link;
+    use crate::landing::service_index_identity::scope_of_link;
     assert_eq!(
         scope_of_link("pid:[4026531836]").as_deref(),
         Some("4026531836")
@@ -2534,7 +2539,7 @@ fn only_a_pid_link_with_a_number_names_a_scope() {
 /// an empty one and one of another process do not.
 #[test]
 fn a_proc_agrees_only_when_its_record_names_the_process() {
-    use crate::service_index_identity::procfs_agrees_with;
+    use crate::landing::service_index_identity::procfs_agrees_with;
     let own: u32 = std::process::id();
     assert!(procfs_agrees_with(
         Ok(format!("{own} (cli) S 1").into_bytes()),
@@ -2547,7 +2552,7 @@ fn a_proc_agrees_only_when_its_record_names_the_process() {
     assert!(!procfs_agrees_with(Ok(Vec::new()), own));
     assert!(!procfs_agrees_with(Ok(b"1 (init) S 0".to_vec()), own));
     assert!(
-        crate::service_index_identity::ReaderView::current().procfs_agrees,
+        crate::landing::service_index_identity::ReaderView::current().procfs_agrees,
         "the real /proc of this process agrees"
     );
 }
@@ -2667,7 +2672,7 @@ fn a_check_is_repeated_only_while_it_cannot_be_made() {
 ///  (`the_lock_markers_flush_is_queued_and_the_background_task_makes_it`).
 #[test]
 fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing() {
-    use crate::service_index_placement::{
+    use crate::landing::service_index_placement::{
         LOCK_MARKER_SYNC,
         sync_file,
     };
@@ -2686,34 +2691,35 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
     // Positive control: the operating system does refuse this flush, so it is the queueing and not a lenient answer that
     // keeps the refusal off the commit. The call is the flush's own, and its answer is the caller's when the caller makes
     //  it; the marker's own flush is queued instead (`sync_file`, `service_durable::defer_file`).
-    let refused = crate::service_durable::flush_file(&writer, LOCK_MARKER_SYNC)
+    let refused = crate::landing::service_durable::flush_file(&writer, LOCK_MARKER_SYNC)
         .expect_err("a pipe cannot be flushed");
     assert_eq!(refused.raw_os_error(), Some(libc::EINVAL));
-    let before: u64 = crate::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
-    crate::service_fault::hooks::take_events();
+    let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
+    crate::service::service_fault::hooks::take_events();
     sync_file(&writer).expect("a pipe's flush is handed over like any other file's, so the step that asked for it goes on");
-    let events: Vec<String> = crate::service_fault::hooks::take_events();
+    let events: Vec<String> = crate::service::service_fault::hooks::take_events();
     assert_eq!(
         events,
         vec![format!("sync-queued:{LOCK_MARKER_SYNC}")],
         "the marker's flush is queued, and none is waited for"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     assert!(
-        crate::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before,
+        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before,
         "the background task made the flush of the pipe the step handed over"
     );
     drop((reader, writer));
     let (root, index) = index_in("index-lock-sync-file");
     let file = std::fs::File::create(index.with_file_name("a-file")).expect("a file");
-    let before_the_file: u64 = crate::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
+    let before_the_file: u64 =
+        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
     assert!(
         sync_file(&file).is_ok(),
         "a file that can be flushed is handed over the same way"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     assert!(
-        crate::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before_the_file,
+        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before_the_file,
         "the background task made the flush of a file that can be flushed"
     );
     remove(root.as_path());
@@ -2898,18 +2904,18 @@ fn a_new_pid_namespace_over_the_old_proc_is_told_from_the_view() {
         // The inner half is this test binary in a PID namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(OUTSIDE_SCOPE, std::ffi::OsStr::new(own_number))];
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "landing::service_index_lock::tests::a_new_pid_namespace_over_the_old_proc_is_told_from_the_view",
             environment: environment.as_slice(),
-            running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &["--user", "--map-root-user", "--pid", "--fork"],
             }),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
         return;
     };
-    let view = crate::service_index_identity::ReaderView::current();
+    let view = crate::landing::service_index_identity::ReaderView::current();
     assert!(
         !view.procfs_agrees,
         "the old /proc numbers this process by the old namespace"
@@ -2943,7 +2949,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
     // The PID file names this process, which runs and started before the lock was made.
     let pid: u32 = std::process::id();
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {pid}\n"),
     )
     .expect("PID file");
@@ -2951,13 +2957,14 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
         .expect("own name")
         .trim()
         .to_string();
-    let started_at_ms: f64 = match crate::process_start::resolve_process_start(i64::from(pid)) {
-        crate::process_start::ProcessStart::Running {
-            started_at_ms,
-            ..
-        } => started_at_ms,
-        other => panic!("this process runs: {other:?}"),
-    };
+    let started_at_ms: f64 =
+        match crate::process::process_start::resolve_process_start(i64::from(pid)) {
+            crate::process::process_start::ProcessStart::Running {
+                started_at_ms,
+                ..
+            } => started_at_ms,
+            other => panic!("this process runs: {other:?}"),
+        };
     let heard: Mutex<Vec<Announce>> = Mutex::new(Vec::new());
     let refused = acquire_within(&SYSTEM, &index, 20, Duration::from_millis(200), &|note| {
         heard.lock().expect("lock").push(note);
@@ -3012,7 +3019,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
 /// so no clock of its own can be what its verdict came from.
 #[test]
 fn a_lock_that_outlasted_one_wait_is_refused_at_once_to_the_next_commit() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, index) = index_in("index-lock-refused-once");
         std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
         // Over a whole second, so the first wait's seconds cannot be the zero a fresh wait of the second commit would report.
@@ -3097,7 +3104,7 @@ fn a_new_lock_is_waited_for_after_the_one_that_outlasted_a_wait_is_gone() {
 ///  other ceiling of `wait_ceilings.rs` is derived.
 #[test]
 fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
-    use crate::wait_ceilings::{
+    use crate::service::wait_ceilings::{
         LANDING_LOCK_CEILING,
         LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
     };
@@ -3126,10 +3133,11 @@ fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
 fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     let (root, index) = index_in("index-lock-pipe");
     let lock_path: PathBuf = lock_path_of(&index);
-    crate::subvolume_sync_attrs::make_fifo(lock_path.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(lock_path.as_path(), 0o600)
+        .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
-    let read: Option<Option<crate::service_index_marker::Marked>> =
-        crate::test_support::finished_within(move || {
+    let read: Option<Option<crate::landing::service_index_marker::Marked>> =
+        crate::testing::test_support::finished_within(move || {
             return marker_of(named_pipe.as_path());
         });
     let Some(marker) = read else {
@@ -3137,7 +3145,7 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     };
     assert_eq!(marker, None);
     let described_path: PathBuf = lock_path.clone();
-    let described: Option<String> = crate::test_support::finished_within(move || {
+    let described: Option<String> = crate::testing::test_support::finished_within(move || {
         return describe_lock(described_path.as_path());
     });
     let Some(description) = described else {

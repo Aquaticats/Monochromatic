@@ -107,7 +107,7 @@ fn a_claim_generation_reads_from_its_own_slots_name() {
 /// with mode `0700` and its two parents.
 #[test]
 fn the_first_command_makes_the_folder_private() {
-    let root: PathBuf = crate::test_support::fixture("record-home");
+    let root: PathBuf = crate::testing::test_support::fixture("record-home");
     let common: PathBuf = root.join(".git");
     std::fs::create_dir(common.as_path()).expect("the common directory is made");
     let folder: std::fs::File =
@@ -115,7 +115,7 @@ fn the_first_command_makes_the_folder_private() {
     let metadata: std::fs::Metadata = folder.metadata().expect("the folder's metadata reads");
     assert_eq!(metadata.permissions().mode() & 0o777, 0o700);
     assert!(home_folder(common.as_path()).is_dir());
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -132,7 +132,7 @@ fn the_first_command_makes_the_folder_private() {
 /// and a record mid-write is the same home's record.
 #[test]
 fn the_home_says_whether_it_holds_a_record() {
-    let root: PathBuf = crate::test_support::fixture("registration-home-records");
+    let root: PathBuf = crate::testing::test_support::fixture("registration-home-records");
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
     assert!(
@@ -165,5 +165,5 @@ fn the_home_says_whether_it_holds_a_record() {
         holds_a_record(common.as_path()),
         "a record being written answers yes"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

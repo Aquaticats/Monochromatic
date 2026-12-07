@@ -23,60 +23,60 @@
 //! finish(job);
 //! ```
 
-use crate::fs_beneath::{
-    ObjectId,
-    identity_at,
-};
-use crate::line_sink::LineSink;
-use crate::plain_file::read_plain_file;
-use crate::process_use::{
-    UseTarget,
-    processes_using,
-};
+use crate::foundation::line_sink::LineSink;
+use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::subvolume_error::{
+use crate::process::process_use::{
+    UseTarget,
+    processes_using,
+};
+use crate::subvolume::fs_beneath::{
+    ObjectId,
+    identity_at,
+};
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_index_files::{
     IndexLock,
     RefreshOptions,
     RefreshStatus,
     refresh_index_file_report,
     repository_hash_length,
 };
-use crate::subvolume_platform::Platform;
-use crate::worktree_convert_filled_stages::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert_filled_stages::{
     removal_refusal,
     swap_refusals,
 };
-use crate::worktree_convert_inspection::{
+use crate::worktree::worktree_convert_inspection::{
     Candidate,
     GIT_FILE_LIMIT,
 };
-use crate::worktree_convert_job::{
+use crate::worktree::worktree_convert_job::{
     Job,
     ensure_stage,
     release_index_lock,
 };
-use crate::worktree_convert_journal::{
+use crate::worktree::worktree_convert_journal::{
     JOURNAL_NAME,
     Journal,
     Phase,
     io_step,
     is_recorded_object,
 };
-use crate::worktree_convert_remove::{
+use crate::worktree::worktree_convert_remove::{
     Removal,
     remove_recorded_old_tree,
 };
-use crate::worktree_convert_stage_identity::identity_of_path;
+use crate::worktree::worktree_convert_stage_identity::identity_of_path;
 use std::path::{
     Path,
     PathBuf,
@@ -440,7 +440,7 @@ pub fn removal_phase(
 pub fn finish(job: &Job<'_>) -> Result<(), MigrateError> {
     release_index_lock(job)?;
     // Nothing is left at the converting name, so the record beside the worktree must not name anything either.
-    crate::worktree_convert_leftover_stage_record::forget_leftover_stage(
+    crate::worktree::worktree_convert_leftover_stage_record::forget_leftover_stage(
         job.candidate.path.as_path(),
     );
     let journal: PathBuf = job.candidate.admin.join(JOURNAL_NAME);

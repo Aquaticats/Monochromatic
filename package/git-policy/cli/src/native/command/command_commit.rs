@@ -27,7 +27,7 @@
 /// import { DEFAULT_MODE, Occurrence, OptionError, OptionValue, ParsedOptions } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::command_commit_table::{
+use crate::command::command_commit_table::{
     ALL,
     ALLOW_EMPTY,
     AMEND,
@@ -45,8 +45,8 @@ use crate::command_commit_table::{
     PORCELAIN,
     SHORT,
 };
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     WrapperFlags,
     is_enabled,
     last_occurrence,
@@ -54,7 +54,7 @@ use crate::command_options_query::{
     split_wrapper_flags,
     value_bytes,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     Occurrence,
     OptionError,

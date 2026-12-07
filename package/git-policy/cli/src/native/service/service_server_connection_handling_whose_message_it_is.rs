@@ -16,14 +16,14 @@
 //! const foreign = await isForeign(shared, gitDir); // true | false | undefined
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::service_instance::instance_of;
-use crate::service_protocol::{
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::service::service_instance::instance_of;
+use crate::service::service_protocol::{
     FailureCode,
     ServiceMessage,
 };
-use crate::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
-use crate::service_server_queue_types_and_send::send;
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+use crate::service::service_server_queue_types_and_send::send;
 use std::path::PathBuf;
 use tokio::net::unix::OwnedWriteHalf;
 /// What:
@@ -78,7 +78,7 @@ pub(crate) async fn is_foreign(
         #[cfg(test)]
         {
             let held_point: String = instance_read_point(git_dir.as_path());
-            crate::service_fault::hooks::run_on_any_thread(held_point.as_str());
+            crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
         }
         return instance_of(git_dir.as_path()) != mine;
     })

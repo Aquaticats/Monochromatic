@@ -24,7 +24,7 @@ use super::{
     pathspec_spellings,
     scope_of,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     byte_argument,
     os_arguments,
 };

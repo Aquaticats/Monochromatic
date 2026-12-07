@@ -58,21 +58,21 @@ use crate::checkout_boot_units::boot_unit_names::{
 };
 /// The dataset facts builder every control of this crate reads,
 /// so a scripted pool answers the kernel's own shape.
-use crate::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
 /// The design's pool and checkout dataset,
 /// which the fixture's own layout names.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     POOL,
 };
 /// The two `canmount` values the owner's answer V4 decides between.
-use crate::doctor_zfs_route::zfs_checks_limits::{
+use crate::health::doctor_zfs_route::zfs_checks_limits::{
     CANMOUNT_NOAUTO,
     CANMOUNT_ON,
 };
 /// What one dataset's read answered,
 /// which the scripted pool's table holds.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

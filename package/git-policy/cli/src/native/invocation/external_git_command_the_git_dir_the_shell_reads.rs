@@ -19,17 +19,17 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The reader that drops the newline an answer ends with.
-use crate::external_git_command::without_record_terminator;
+use crate::invocation::external_git_command::without_record_terminator;
 /// The printed-path reader and the record break the search beside this file holds.
-use crate::external_git_command::{
+use crate::invocation::external_git_command::{
     is_record_break,
     printed_path,
 };
 /// Running real Git,
 ///  for the two questions only Git answers.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

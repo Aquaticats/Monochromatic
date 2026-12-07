@@ -206,14 +206,14 @@ pub(crate) fn say_then_run_the_removal(said: TheRemovalSaidBeforeItRuns<'_>) -> 
     //  the person asked for from running: the line is a notice and the removal is the work.
     let written = said.said_to.write_all(said.said.as_bytes());
     if let Err(error) = written {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "sayThenRunTheRemoval",
             format!("the line before the removal was not written: {error}").as_str(),
         );
     }
     let flushed = said.said_to.flush();
     if let Err(error) = flushed {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "sayThenRunTheRemoval",
             format!("the line before the removal was not flushed: {error}").as_str(),
         );

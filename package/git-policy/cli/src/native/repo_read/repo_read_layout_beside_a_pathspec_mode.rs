@@ -15,17 +15,17 @@
 ///  the rule that removes each pathspec mode from them,
 ///  the reader whose environment must move no answer,
 ///  and the configuration scope that reader is given.
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_with,
     scope_of,
 };
-use crate::repo_read_layout_environment_rules::{
+use crate::repo_read::repo_read_layout_environment_rules::{
     effective_environment,
     without_pathspec_modes,
 };
 /// The switch a control or a person turns the in-process answers off with.
-use crate::the_switch_that_turns_the_answers_off::enabled;
+use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// `OsString` is owned operating-system text of raw OS bytes.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

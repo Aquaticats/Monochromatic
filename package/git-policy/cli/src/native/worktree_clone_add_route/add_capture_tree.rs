@@ -22,14 +22,14 @@
 //! walkPaths(root, entries, (entry) => entry.path, (entry, path, found) => { ... });
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_directory_at,
     open_root,
     read_link_at,
 };
-use crate::subvolume_index::StatFields;
-use crate::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_files::fields_of;
 use std::ffi::{
     OsStr,
     OsString,

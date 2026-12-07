@@ -21,7 +21,7 @@
 /// A stop's signal and its sender as one word,
 /// kept in the one place that encodes them.
 #[cfg(unix)]
-use crate::stop_word::{
+use crate::process::stop_word::{
     packed,
     unpacked,
 };

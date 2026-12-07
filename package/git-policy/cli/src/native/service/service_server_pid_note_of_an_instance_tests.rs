@@ -94,7 +94,7 @@ const WRITE_ROUNDS: usize = 8;
 /// const folder = runtimeDirectoryParent('pn-', LONGEST_SOCKET_PATH - SOCKET_NAME_ROOM);
 /// ```
 fn socket_folder() -> PathBuf {
-    return crate::test_support::runtime_directory_parent(
+    return crate::testing::test_support::runtime_directory_parent(
         "pn-",
         LONGEST_SOCKET_PATH - SOCKET_NAME_ROOM,
     );
@@ -119,7 +119,7 @@ fn own_pid() -> i32 {
 /// const birth = processBirthIdentity(process.pid); // 'linux:8423337'
 /// ```
 fn own_birth() -> Option<String> {
-    return crate::process_identity::process_birth_identity(i64::from(own_pid()))
+    return crate::process::process_identity::process_birth_identity(i64::from(own_pid()))
         .expect("this process's record is readable");
 }
 
@@ -136,7 +136,7 @@ fn own_birth() -> Option<String> {
 /// ```
 #[test]
 fn the_note_names_the_process_that_wrote_it() {
-    let root: PathBuf = crate::test_support::fixture("pid-note-written");
+    let root: PathBuf = crate::testing::test_support::fixture("pid-note-written");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     write(note.as_path(), own_pid()).expect("the note is written");
     let written: ServerProcess = read(note.as_path()).expect("the note reads back");
@@ -192,7 +192,7 @@ fn the_note_names_the_process_that_wrote_it() {
 /// ```
 #[test]
 fn a_note_with_another_birth_names_nothing() {
-    let root: PathBuf = crate::test_support::fixture("pid-note-reused");
+    let root: PathBuf = crate::testing::test_support::fixture("pid-note-reused");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     let note_of_another_birth: String = format!("{} linux:000000\n", own_pid());
     std::fs::write(note.as_path(), note_of_another_birth).expect("a note of another birth");
@@ -254,7 +254,7 @@ fn text_that_is_not_a_note_names_nothing() {
 /// ```
 #[test]
 fn two_writes_of_one_note_at_once_both_succeed() {
-    let root: PathBuf = crate::test_support::fixture("pid-note-two-writers");
+    let root: PathBuf = crate::testing::test_support::fixture("pid-note-two-writers");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     // What: `0..WRITE_ROUNDS` is a counted loop over the rounds, and `WRITE_ROUNDS` says how many pairs of writes meet.
     // Why: one pair can meet by chance in an order where both succeed; several rounds make the meeting the state of the test.

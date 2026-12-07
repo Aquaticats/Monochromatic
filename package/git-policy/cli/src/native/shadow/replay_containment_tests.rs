@@ -3,7 +3,7 @@
 //!  over the base lines `a b c d e`.
 
 use super::*;
-use crate::replay_patch::PatchLine;
+use crate::shadow::replay_patch::PatchLine;
 
 /// The base lines of every case,
 /// each with its newline.
@@ -327,10 +327,10 @@ fn a_wide_landed_change_reads_each_hunk_once() {
             ],
         ));
     }
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let contained: bool =
         contains_landed_change(landed.as_slice(), prepared.as_slice(), lines.as_slice());
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert!(contained, "every landed hunk is the prepared one's prefix");
     let allowed: u64 = (landed.len() + prepared.len()) as u64;
     assert!(looked > 0, "the decision looked at the hunks");

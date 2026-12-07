@@ -9,7 +9,7 @@
 //!  and a report names the dataset a property fails on,
 //!  so the role,
 //!  the name and the reading travel together
-//!  (`crate::doctor_zfs_route::zfs_checks_dataset_roles`).
+//!  (`crate::health::doctor_zfs_route::zfs_checks_dataset_roles`).
 //!  A clone is found by listing the container rather than by reading the
 //!  store,
 //!  because a clone whose record a killed writer never filed is still a
@@ -37,21 +37,21 @@ use super::the_machines_pool_answers::TheMachinesPool;
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
 /// One dataset under the checkout and its `canmount` value.
-use crate::doctor_zfs_route::boot_setup_facts::NestedDatasetSetting;
+use crate::health::doctor_zfs_route::boot_setup_facts::NestedDatasetSetting;
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::Check;
+use crate::health::doctor_zfs_route::check_outcome::Check;
 /// One report line.
-use crate::doctor_zfs_route::check_outcome::CheckReport;
+use crate::health::doctor_zfs_route::check_outcome::CheckReport;
 /// One dataset's role and its name and reading.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
 /// The property a dataset's `canmount` value is read from.
-use crate::doctor_zfs_route::zfs_checks_limits::CANMOUNT_PROPERTY;
+use crate::health::doctor_zfs_route::zfs_checks_limits::CANMOUNT_PROPERTY;
 /// What one dataset's read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The three names the route's layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// The property a dataset's mountpoint is read from,

@@ -20,38 +20,38 @@
 
 /// The blocking pool,
 /// for the sweep that reads directories.
-use crate::blocking_job::run_blocking_job;
+use crate::foundation::blocking_job::run_blocking_job;
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+/// The process's runtime,
+/// for the task that sweeps after the child ends.
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+/// The lock files a stopped push leaves,
+/// and the ledger that finds them.
+use crate::lock::stopped_git_locks::LockLedger;
 /// A child owned until it is reaped,
 /// awaited through its pidfd.
-use crate::child_awaited_through_a_pidfd::{
+use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-/// The process's runtime,
-/// for the task that sweeps after the child ends.
-use crate::lazy_runtime::spawn_on_runtime;
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     kill_members,
     terminate_members,
 };
 /// The processes a push started,
 /// and the calls that look at and end them.
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     descendants_of,
     member_of,
     still_running,
 };
 /// When a stop that asked its tree to end may force the end.
-use crate::stop_waits_while_a_member_cannot_be_interrupted::{
+use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
     STOP_CEILING,
     escalation_waits,
 };
-/// The lock files a stopped push leaves,
-/// and the ledger that finds them.
-use crate::stopped_git_locks::LockLedger;
 /// `Child` is a push handed to the sweeper.
 use std::process::Child;
 /// Time spans and the monotonic clock.

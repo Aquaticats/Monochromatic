@@ -69,7 +69,7 @@
 /// ```ts
 /// export { LinuxOperations, type RemoveOperations } from './worktree_remove_operations';
 /// ```
-pub use crate::worktree_remove_operations::{
+pub use crate::worktree::worktree_remove_operations::{
     LinuxOperations,
     RemoveOperations,
 };
@@ -88,7 +88,7 @@ pub use crate::worktree_remove_operations::{
 /// ```ts
 /// export { removeWith } from './worktree_remove_when_every_condition_holds';
 /// ```
-pub use crate::worktree_remove_when_every_condition_holds::remove_with;
+pub use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 
 /// What:
 ///  The directories one removal holds open,
@@ -103,7 +103,7 @@ pub use crate::worktree_remove_when_every_condition_holds::remove_with;
 /// ```ts
 /// export type { Held } from './worktree_removal_holds_the_worktree';
 /// ```
-pub use crate::worktree_removal_holds_the_worktree::Held;
+pub use crate::worktree::worktree_removal_holds_the_worktree::Held;
 
 /// The four lines a destroy leaves,
 ///  and the one place that chooses between them,
@@ -114,7 +114,7 @@ pub use crate::worktree_removal_holds_the_worktree::Held;
 /// and the removal's own file reached the repository's length limit with them in it,
 /// so the subject
 ///  moved and the names did not.
-pub use crate::worktree_remove_notices::{
+pub use crate::worktree::worktree_remove_notices::{
     DESTROY_FORCED_HERE_NOTICE,
     DESTROY_FORCED_NOTICE,
     DESTROY_HERE_NOTICE,
@@ -129,7 +129,7 @@ pub use crate::worktree_remove_notices::{
 /// and the removal's own file reached the repository's
 ///  length limit with them in it,
 /// so the subject moved and the name did not.
-pub use crate::worktree_remove_outcome::RemoveOutcome;
+pub use crate::worktree::worktree_remove_outcome::RemoveOutcome;
 
 /// What one removal is asked to do and in which repository,
 /// and the question its caller asks again before anything is destroyed,
@@ -139,7 +139,7 @@ pub use crate::worktree_remove_outcome::RemoveOutcome;
 /// and the removal's own file reached the repository's
 ///  length limit with it in it,
 /// so the subject moved and the names did not.
-pub use crate::worktree_remove_request_and_last_look::{
+pub use crate::worktree::worktree_remove_request_and_last_look::{
     LastLook,
     RemoveRequest,
 };

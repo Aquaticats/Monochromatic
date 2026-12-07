@@ -19,30 +19,30 @@
 //! // await rotate(auditFile); expect(await generations(dir)).toEqual([1, 2]);
 //! ```
 
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     os_arguments,
     remove,
 };
-use crate::discard_audit::{
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::conflict::discard_audit::{
     AUDIT_FILE,
     AUDIT_RETENTION,
     AuditOutcome,
 };
-use crate::discard_audit_record::{
+use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,
     audit_line,
 };
-use crate::log_generations_kept_to_a_bound::{
+use crate::foundation::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     a_pass_is_running,
 };
-use crate::log_lines_appended_without_a_lock::{
+use crate::foundation::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
-use crate::rule_linked_worktree::GuardedCommand;
 use std::path::{
     Path,
     PathBuf,
@@ -321,7 +321,7 @@ fn lines_that_name_nothing_on_disk_do_not_pin_a_generation() {
     let extra: u64 = 3;
     let pruned: String = format!(
         "{{\"schemaVersion\":1,\"form\":\"PruneDiscarded\",\"outcome\":\"pruned\",\"path\":{},\"copies\":[\"a.rs\"]}}",
-        crate::json_record::quote(&root.to_string_lossy())
+        crate::foundation::json_record::quote(&root.to_string_lossy())
     );
     write_generation(
         target.as_path(),

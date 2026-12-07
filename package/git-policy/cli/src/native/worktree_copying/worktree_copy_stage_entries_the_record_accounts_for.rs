@@ -24,7 +24,7 @@
 //! const unaccounted = firstEntryTheRecordDoesNotAccountFor(container, recordedInstant); // undefined when none
 //! ```
 
-use crate::worktree_copy_repository_path::shown_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
 use std::path::{
     Path,
     PathBuf,

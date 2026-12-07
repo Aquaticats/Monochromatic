@@ -49,22 +49,22 @@ use super::{
     config_table,
     parse_config_region,
 };
-use crate::command_options::OptionErrorKind::{
+use crate::command::command_options::OptionErrorKind::{
     AmbiguousOption,
     HelpRequested,
     MissingValue,
     UnexpectedValue,
     UnknownOption,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     OptionError,
     WrapperOccurrence,
 };
-use crate::command_test_completion::{
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     fixture,
     git,
@@ -343,7 +343,7 @@ fn tables_match_git() {
         // The leading `--` is dropped by Git's first look, so the legacy parser answers.
         (Legacy, vec!["config", "--"]),
     ] {
-        let table: Vec<crate::command_options::OptionSpec> = config_table(form);
+        let table: Vec<crate::command::command_options::OptionSpec> = config_table(form);
         assert_table_invariants(table.as_slice());
         assert_eq!(
             render_completion(table.as_slice()),

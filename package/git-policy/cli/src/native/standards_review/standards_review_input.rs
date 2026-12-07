@@ -20,12 +20,12 @@
 //! const plan = classify(names); const input = buildReviewInput({ commit });
 //! ```
 
-use crate::standards_review_patch::{
+use crate::standards_review::standards_review_patch::{
     NewSpan,
     is_line_feed_byte,
     new_spans,
 };
-use crate::standards_review_text::{
+use crate::standards_review::standards_review_text::{
     utf16_length,
     utf16_prefix,
 };

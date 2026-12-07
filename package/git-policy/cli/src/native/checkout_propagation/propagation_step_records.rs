@@ -69,7 +69,7 @@ pub(crate) fn an_answer(
         outcome,
         step: PropagationStep::NoStep,
         errno: None,
-        time: crate::iso_time::now_iso(),
+        time: crate::foundation::iso_time::now_iso(),
     };
 }
 
@@ -106,7 +106,7 @@ pub(crate) fn a_refusal(
         outcome: PropagationOutcome::Refused,
         step,
         errno,
-        time: crate::iso_time::now_iso(),
+        time: crate::foundation::iso_time::now_iso(),
     };
 }
 
@@ -147,7 +147,7 @@ pub(crate) fn a_refusal_with_facts(
         outcome: PropagationOutcome::Refused,
         step: word,
         errno,
-        time: crate::iso_time::now_iso(),
+        time: crate::foundation::iso_time::now_iso(),
     };
 }
 

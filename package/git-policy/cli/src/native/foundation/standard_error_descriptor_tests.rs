@@ -17,11 +17,12 @@ use super::*;
 #[test]
 fn a_write_to_the_descriptor_does_not_wait_for_the_shared_lock() {
     let held = std::io::stderr().lock();
-    let delivered: Option<std::io::Result<()>> = crate::work_awaited_within_a_ceiling::write_within(
-        std::time::Duration::from_secs(5),
-        StandardErrorDescriptor,
-        String::from("a descriptor write holds no lock another writer needs\n"),
-    );
+    let delivered: Option<std::io::Result<()>> =
+        crate::foundation::work_awaited_within_a_ceiling::write_within(
+            std::time::Duration::from_secs(5),
+            StandardErrorDescriptor,
+            String::from("a descriptor write holds no lock another writer needs\n"),
+        );
     drop(held);
     assert!(
         matches!(delivered, Some(Ok(()))),

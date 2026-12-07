@@ -13,20 +13,20 @@
 //!  and an exec of the same file in that window is refused with `ETXTBSY` (issue 6517).
 
 use super::*;
-use crate::git_version::{
+use crate::invocation::git_version::{
     GitRelease,
     ask_git_version,
     ask_git_version_cached,
 };
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
     git_context,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 
 /// A context whose Git is the executable at `path`.
 fn context_for(path: &Path) -> GitContext {

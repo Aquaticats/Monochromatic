@@ -21,7 +21,7 @@
 //! const stream = importStream(scratch, old, batch, amendedParents); const commits = commitsFromMarks(text, count)
 //! ```
 
-use crate::service_protocol::CommitRequest;
+use crate::service::service_protocol::CommitRequest;
 use std::collections::{
     BTreeSet,
     HashMap,
@@ -129,7 +129,9 @@ pub(crate) fn import_stream(
             bytes.extend(format!("from {old}\n").as_bytes());
         }
         for change in &request.changes {
-            let path: Vec<u8> = quoted(crate::path_bytes::path_bytes_of(change.path.as_path()));
+            let path: Vec<u8> = quoted(crate::policy::path_bytes::path_bytes_of(
+                change.path.as_path(),
+            ));
             match &change.blob {
                 Some(blob) => bytes.extend(format!("M {:o} {blob} ", change.mode).as_bytes()),
                 None => bytes.extend(b"D "),
@@ -199,7 +201,7 @@ pub(crate) fn changes_overlap_names(
     for change in &request.changes {
         for name in changed {
             if overlaps(
-                crate::path_bytes::path_bytes_of(change.path.as_path()),
+                crate::policy::path_bytes::path_bytes_of(change.path.as_path()),
                 name.as_slice(),
             ) {
                 return true;
@@ -226,8 +228,8 @@ pub(crate) fn changes_overlap_members(
     for change in &request.changes {
         for member in &earlier.changes {
             if overlaps(
-                crate::path_bytes::path_bytes_of(change.path.as_path()),
-                crate::path_bytes::path_bytes_of(member.path.as_path()),
+                crate::policy::path_bytes::path_bytes_of(change.path.as_path()),
+                crate::policy::path_bytes::path_bytes_of(member.path.as_path()),
             ) {
                 return true;
             }

@@ -20,6 +20,7 @@
     "check-in-on-pi-runs": "dist/final/node/check-in-on-pi-runs.mjs",
     "start-pi-run-when-a-pool-has-room": "dist/final/node/start-pi-run-when-a-pool-has-room.mjs",
     "start-pi-run-in-a-worktree": "dist/final/node/start-pi-run-in-a-worktree.mjs",
+    "check-a-start-after-a-merge-to-the-drivers-source": "dist/final/node/check-a-start-after-a-merge-to-the-drivers-source.mjs",
     "retry-pi-run-start-until-a-pool-has-room": "dist/final/node/retry-pi-run-start-until-a-pool-has-room.mjs",
     "start-pi-runs-from-a-batch-list": "dist/final/node/start-pi-runs-from-a-batch-list.mjs",
     "save-the-final-message-of-a-review-that-wrote-no-review-file": "dist/final/node/save-the-final-message-of-a-review-that-wrote-no-review-file.mjs",
@@ -47,7 +48,8 @@
     "print-the-whole-final-message-of-a-run": "dist/final/node/print-the-whole-final-message-of-a-run.mjs",
     "list-unmerged-branches-of-finished-rounds": "dist/final/node/list-unmerged-branches-of-finished-rounds.mjs",
     "send-a-note-to-each-run-named": "dist/final/node/send-a-note-to-each-run-named.mjs",
-    "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs"
+    "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs",
+    "hold-the-write-and-sync-probe": "dist/final/node/hold-the-write-and-sync-probe.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

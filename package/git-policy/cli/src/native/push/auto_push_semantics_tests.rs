@@ -4,9 +4,9 @@
 //! in disposable repositories with a local bare remote.
 
 use super::*;
-use crate::auto_push_awaiting::push_once;
-use crate::auto_push_single_flight::PushGit;
-use crate::test_support::{
+use crate::push::auto_push_awaiting::push_once;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -56,7 +56,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
         return (OsString::from(name), OsString::from(value));
     })
     .collect();
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 

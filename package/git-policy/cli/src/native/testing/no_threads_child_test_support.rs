@@ -65,7 +65,7 @@ fn refuse_outside_the_child(state: &str) {
         std::env::var_os(CHILD_VARIABLE).is_some(),
         "{state} belongs to the whole process, and `cargo test` runs a crate's tests as threads of one process, so \
          changing it here reaches every other test of that run: set it in a child of the control's own, which \
-         `crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start` starts"
+         `crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start` starts"
     );
 }
 

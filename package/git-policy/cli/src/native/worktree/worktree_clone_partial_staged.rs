@@ -26,13 +26,13 @@
 //! const refusal = aStagedPathAmongTheClones(staged, entries, clones);
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
 };
-use crate::worktree_clean::StatEntry;
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     plain,
 };

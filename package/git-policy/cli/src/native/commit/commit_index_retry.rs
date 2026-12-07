@@ -22,36 +22,36 @@
 
 /// The note of how each build was made,
 /// which the commit's timing record takes.
-use crate::commit_index_builds::{
+use crate::commit::commit_index_builds::{
     IndexBuildKind,
     note_index_build,
 };
 /// The bytes of the index the retry's seed and copy are made from.
-use crate::commit_index_bytes::IndexBytes;
+use crate::commit::commit_index_bytes::IndexBytes;
 /// How an index's bytes may seed an explicit-path commit,
 /// and the copy a reset to a tree follows.
-use crate::commit_index_copying::{
+use crate::commit::commit_index_copying::{
     PrivateIndexSeed,
     seed_of_index_bytes,
     write_index_for_reset,
 };
 /// The one Git start of a private-index step.
-use crate::commit_index_private_git::private_git;
+use crate::commit::commit_index_private_git::private_git;
 /// The stat-data refresh that keeps the scratch commit inside its ceiling,
 /// and when it is asked for.
-use crate::commit_index_stat_refresh::{
+use crate::commit::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
 /// Which paths this retry stages from the worktree,
 /// which is none of them.
-use crate::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
 /// The private index and object store a commit's preparation selects.
-use crate::private_index_request::CaptureIndexes;
+use crate::commit::private_index_request::CaptureIndexes;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  and the failure it reports.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

@@ -1,7 +1,7 @@
 //! Controls for the doctor's configuration findings against real repositories.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -16,7 +16,7 @@ fn findings_of(
     context: &GitContext,
     cwd: &Path,
 ) -> ConfigFindings {
-    return crate::lazy_runtime::run_on_runtime(config_findings(context, cwd))
+    return crate::foundation::lazy_runtime::run_on_runtime(config_findings(context, cwd))
         .expect("the runtime");
 }
 
@@ -89,7 +89,7 @@ fn the_inert_index_lock_and_landing_keys_are_named_with_the_remedy() {
             && lock_notes.contains("does nothing"),
         "{lock_notes}"
     );
-    let service_wait_seconds: u64 = crate::wait_ceilings::LANDING_LOCK_CEILING.as_secs();
+    let service_wait_seconds: u64 = crate::service::wait_ceilings::LANDING_LOCK_CEILING.as_secs();
     assert!(
         lock_notes.contains(format!("for at most {service_wait_seconds} seconds").as_str())
             && lock_notes.contains("Remove the key"),

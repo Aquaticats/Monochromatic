@@ -28,15 +28,15 @@
 //! const line = keptLine('feature', keptPath(entry, change, why, indexed));
 //! ```
 
-use crate::merge_isolation_carry_parts::CapturedPath;
+use crate::merge::merge_isolation_carry_parts::CapturedPath;
 /// The index records one step writes,
 /// whose entry the line about a deleted path reads.
-use crate::merge_isolation_carry_write_forms::IndexWrite;
-use crate::merge_isolation_changes::Change;
-use crate::path_bytes::path_message_text;
+use crate::merge::merge_isolation_carry_write_forms::IndexWrite;
+use crate::merge::merge_isolation_changes::Change;
+use crate::policy::path_bytes::path_message_text;
 /// The one owner of a path spelled for a shell,
 /// so a command the person copies takes the path as one word.
-use crate::shell_quote::shell_quote;
+use crate::worktree::shell_quote::shell_quote;
 
 /// The Git mode of a symbolic link.
 const SYMBOLIC_LINK_MODE: &str = "120000";
@@ -292,7 +292,7 @@ fn held_noun(holds: Holds) -> &'static str {
 /// a staged version and a later save are what stood after `git add` replaced one
 ///  with the other (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
-///  `quoted_path` is the path as `crate::shell_quote::shell_quote` spells it and not the path itself:
+///  `quoted_path` is the path as `crate::worktree::shell_quote::shell_quote` spells it and not the path itself:
 /// every command below takes it,
 /// and the caller quotes it once.
 ///
@@ -379,7 +379,7 @@ fn restore_words(
 /// and it never says the person
 ///  deleted a path the capture only saw empty.
 ///  Every path inside a command the line prints is quoted the way a shell reads a word back
-/// (`crate::shell_quote`),
+/// (`crate::worktree::shell_quote`),
 ///  because a name with a space reached `rm` as three paths
 /// (`merge-notice-for-a-deleted-file` round 133,
 /// finding 1).

@@ -55,7 +55,7 @@
 /// The bounded queue,
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
-use crate::lines_written_by_a_thread::{
+use crate::foundation::lines_written_by_a_thread::{
     QueuePolicy,
     SharedQueue,
     hand as queue_hand,
@@ -65,7 +65,7 @@ use crate::lines_written_by_a_thread::{
 /// The queue's control hooks,
 /// which only a control reads.
 #[cfg(test)]
-use crate::lines_written_by_a_thread::{
+use crate::foundation::lines_written_by_a_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,

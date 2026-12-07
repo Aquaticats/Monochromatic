@@ -45,28 +45,29 @@ const READS: usize = 64;
 #[cfg(target_os = "linux")]
 #[test]
 fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
-    let answers: Vec<std::io::Result<Vec<u8>>> = crate::lazy_runtime::run_on_runtime(async {
-        let mut answers: Vec<std::io::Result<Vec<u8>>> = Vec::new();
-        for _read in 0..READS {
-            let (reader, mut writer) = std::io::pipe().expect("a pipe");
-            writer
-                .write_all(THE_ANSWER)
-                .expect("the answer goes into the pipe");
-            let pipe: Receiver =
-                Receiver::from_owned_fd(OwnedFd::from(reader)).expect("the read end");
-            // The write end closes here, so every writer has closed and the pipe answers a read to its end.
-            drop(writer);
-            // The moment the step ended is a whole drain and a second in the past, so the drain's own timer is behind this
-            //  instant rather than inside the tick it is polled in, and it answers ready at its first poll.
-            let ended_at: Instant = Instant::now()
-                .checked_sub(OUTPUT_DRAIN_AFTER_EXIT + Duration::from_secs(1))
-                .expect("this process started two seconds ago");
-            let (_told, ends) = tokio::sync::watch::channel::<Option<Instant>>(Some(ended_at));
-            answers.push(read_until_the_step_has_ended(pipe, ends, "a step", None).await);
-        }
-        return answers;
-    })
-    .expect("the runtime");
+    let answers: Vec<std::io::Result<Vec<u8>>> =
+        crate::foundation::lazy_runtime::run_on_runtime(async {
+            let mut answers: Vec<std::io::Result<Vec<u8>>> = Vec::new();
+            for _read in 0..READS {
+                let (reader, mut writer) = std::io::pipe().expect("a pipe");
+                writer
+                    .write_all(THE_ANSWER)
+                    .expect("the answer goes into the pipe");
+                let pipe: Receiver =
+                    Receiver::from_owned_fd(OwnedFd::from(reader)).expect("the read end");
+                // The write end closes here, so every writer has closed and the pipe answers a read to its end.
+                drop(writer);
+                // The moment the step ended is a whole drain and a second in the past, so the drain's own timer is behind this
+                //  instant rather than inside the tick it is polled in, and it answers ready at its first poll.
+                let ended_at: Instant = Instant::now()
+                    .checked_sub(OUTPUT_DRAIN_AFTER_EXIT + Duration::from_secs(1))
+                    .expect("this process started two seconds ago");
+                let (_told, ends) = tokio::sync::watch::channel::<Option<Instant>>(Some(ended_at));
+                answers.push(read_until_the_step_has_ended(pipe, ends, "a step", None).await);
+            }
+            return answers;
+        })
+        .expect("the runtime");
     let mut read: Vec<u8> = Vec::new();
     let mut failures: usize = 0;
     for answer in answers {
@@ -74,7 +75,7 @@ fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
             Ok(bytes) => read.extend(bytes),
             Err(error) => {
                 failures = failures.saturating_add(1);
-                crate::diagnostic_log::warn(
+                crate::foundation::diagnostic_log::warn(
                     "stepOutput",
                     format!("a read whose end of file was ready failed: {error}").as_str(),
                 );
@@ -120,11 +121,11 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
             .await
             .expect("the pipes of the query");
         let child: Child =
-            crate::test_support::spawn_owned(&mut command).expect("the query starts");
+            crate::testing::test_support::spawn_owned(&mut command).expect("the query starts");
         release_write_ends(&mut command);
         let pid: u32 = child.id();
         // The signal of the ceiling is refused, and the child ends by itself after this control has read the answer.
-        crate::child_waited_for_within_a_ceiling::a_control_refuses_the_next_kill();
+        crate::process::child_waited_for_within_a_ceiling::a_control_refuses_the_next_kill();
         let carried: CarriedCeiling =
             carried_by(Duration::from_millis(100), CeilingWhy::TheQueryIsBounded);
         let failure: std::io::Error =
@@ -134,8 +135,9 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         return (failure, pid);
     });
     // The child could not be ended, so this control ends it; the thread that watches it collects its end.
-    if crate::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(&failure)
-    {
+    if crate::process::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+        &failure,
+    ) {
         // SAFETY: `kill` takes two integers and touches no memory; the number is the query this control started.
         let _ended =
             unsafe { libc::kill(i32::try_from(pid).expect("a process number"), libc::SIGKILL) };
@@ -148,7 +150,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         "the ceiling is what ended the wait: {failure}"
     );
     assert!(
-        crate::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+        crate::process::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
             &failure
         ),
         "a query the kernel would not let end was reported as one that was ended: {failure}"
@@ -189,7 +191,7 @@ fn only_a_watch_that_can_end_the_step_puts_the_backstop_behind_its_ceiling() {
     );
     assert_eq!(
         proven.backstop,
-        ceiling.saturating_add(crate::child_watch_running_task::THE_WATCH_HAS_ITS_ENDING)
+        ceiling.saturating_add(crate::push::child_watch_running_task::THE_WATCH_HAS_ITS_ENDING)
     );
     assert_eq!(
         proven.why, None,
@@ -283,7 +285,8 @@ fn a_step_that_writes_more_than_a_pipe_holds_is_read_while_it_writes() {
         let pipes: StepPipes = attach_pipes_awaiting(&mut command)
             .await
             .expect("the pipes of the step");
-        let child: Child = crate::test_support::spawn_owned(&mut command).expect("the step starts");
+        let child: Child =
+            crate::testing::test_support::spawn_owned(&mut command).expect("the step starts");
         release_write_ends(&mut command);
         let carried: CarriedCeiling =
             carried_by(PIPE_CONTROL_CEILING, CeilingWhy::TheQueryIsBounded);

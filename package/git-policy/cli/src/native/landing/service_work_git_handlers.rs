@@ -24,24 +24,24 @@
 //! ```
 
 use super::service_work_handlers_and_verdicts::Verdict;
-use crate::auto_push_single_flight::PushGit;
-use crate::child_environment::environment_with_overlay;
 /// The synchronous configuration read,
 /// which only the control that builds the push's Git without the runtime asks.
 #[cfg(test)]
-use crate::config_snapshot::read_config_snapshot;
-use crate::config_snapshot::read_config_snapshot_awaiting;
-use crate::lfs_pre_push::uses_lfs;
-use crate::service_review::{
+use crate::config::config_snapshot::read_config_snapshot;
+use crate::config::config_snapshot::read_config_snapshot_awaiting;
+use crate::invocation::child_environment::environment_with_overlay;
+use crate::landing::work_item::WorkItem;
+use crate::lfs::lfs_pre_push::uses_lfs;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::service::service_review::{
     options_for,
     review_item_in,
     review_item_in_awaiting,
     review_variables,
 };
-use crate::service_review_key::ReviewKey;
-use crate::standards_review_run::ReviewOptions;
-use crate::transaction_git::GitContext;
-use crate::work_item::WorkItem;
+use crate::service::service_review_key::ReviewKey;
+use crate::standards_review::standards_review_run::ReviewOptions;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -71,7 +71,7 @@ pub struct GitHandlers {
     /// and a crate's tests run as threads of one process,
     /// so a control that reviewed in the shared one failed while another control's review held it (issue 6500).
     #[cfg(test)]
-    review_runner: Option<&'static crate::standards_review_run::Containment>,
+    review_runner: Option<&'static crate::standards_review::standards_review_run::Containment>,
     /// Variables a test adds to the environment of the push,
     /// such as a short stall window.
     #[cfg(test)]
@@ -143,7 +143,7 @@ impl GitHandlers {
     #[cfg(test)]
     pub fn with_review_runner(
         mut self,
-        runner: &'static crate::standards_review_run::Containment,
+        runner: &'static crate::standards_review::standards_review_run::Containment,
     ) -> GitHandlers {
         // What: `Some(runner)` is this instance's answer from now on: a runner of the control's, never the shared one.
         // Why: the control's reviews then see only each other's jobs, and never another control's.
@@ -194,7 +194,9 @@ impl GitHandlers {
     /// ```ts
     /// reviewRunnerOf(): Containment { return this.reviewRunner ?? RUNNER; }
     /// ```
-    fn review_runner_of(&self) -> &'static crate::standards_review_run::Containment {
+    fn review_runner_of(
+        &self
+    ) -> &'static crate::standards_review::standards_review_run::Containment {
         #[cfg(test)]
         {
             // What: `Some(own)` is the runner a control handed these handlers, and it wins over the shared one.
@@ -208,14 +210,14 @@ impl GitHandlers {
                 return own;
             }
         }
-        // What: `&crate::standards_review_run::RUNNER` is the one runner of the service's process, borrowed for the job's life.
+        // What: `&crate::standards_review::standards_review_run::RUNNER` is the one runner of the service's process, borrowed for the job's life.
         // Why: a release has one service and one review at a time, which is what `SPEC.md` states.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return RUNNER;
         // ```
-        return &crate::standards_review_run::RUNNER;
+        return &crate::standards_review::standards_review_run::RUNNER;
     }
 
     /// The credential held for this repository,
@@ -236,8 +238,8 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service_push_programs_held_in_memory::held(
+        let programs: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
+            crate::service::service_push_programs_held_in_memory::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
             );
@@ -271,8 +273,8 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service_push_programs_held_in_memory::held(
+        let programs: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
+            crate::service::service_push_programs_held_in_memory::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
             );
@@ -326,7 +328,7 @@ impl GitHandlers {
     /// ```
     fn push_environment_of(
         &self,
-        programs: Option<&crate::service_push_programs_held_in_memory::PushPrograms>,
+        programs: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>,
     ) -> (
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
@@ -335,7 +337,7 @@ impl GitHandlers {
         let extra: &[(std::ffi::OsString, std::ffi::OsString)] = self.push_environment.as_slice();
         #[cfg(not(test))]
         let extra: &[(std::ffi::OsString, std::ffi::OsString)] = &[];
-        return crate::service_work_push_environment::push_environment_of(extra, programs);
+        return crate::landing::service_work_push_environment::push_environment_of(extra, programs);
     }
 }
 
@@ -358,7 +360,7 @@ pub(super) fn review(
         &handlers.context,
         item,
         options,
-        crate::wait_ceilings::REVIEW_CEILING,
+        crate::service::wait_ceilings::REVIEW_CEILING,
     );
 }
 
@@ -398,7 +400,7 @@ pub(super) fn review_awaiting<'a>(
             &handlers.context,
             item,
             options,
-            crate::wait_ceilings::REVIEW_CEILING,
+            crate::service::wait_ceilings::REVIEW_CEILING,
         )
         .await;
     });

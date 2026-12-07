@@ -19,9 +19,9 @@
 //! await removeSubvolumeTree(run, path);
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_remove::remove_tree;
-use crate::subvolume_run::Run;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_remove::remove_tree;
+use crate::subvolume::subvolume_run::Run;
 use std::path::{
     Path,
     PathBuf,

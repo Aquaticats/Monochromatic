@@ -35,15 +35,15 @@
 //! const below = await takeThePendingDeletionsBelow({ commonDir, held, target }); // clear | foreign | unreadable
 //! ```
 
-use crate::fs_btrfs_ioctl::subvolume_id;
-use crate::fs_kind::is_subvolume_root;
-use crate::subvolume_remove_around::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::subvolume::subvolume_remove_around::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume_remove_walk::Boundary;
-use crate::worktree_removal_holds_the_worktree::Held;
-// What:     `use crate::worktree_removal_leaves_a_subvolume_for_the_service::{DELETING_PREFIX, leave_a_subvolume_for_the_service};`
+use crate::subvolume::subvolume_remove_walk::Boundary;
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+// What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{DELETING_PREFIX, leave_a_subvolume_for_the_service};`
 //           imports the prefix of a leaving name and the step that moves one out of a tree.
 // Why:      Both are written by the hand-over's own subject file, and naming that
 //           file rather than the hand-over keeps this file off the hand-over, whose
@@ -53,7 +53,7 @@ use crate::worktree_removal_holds_the_worktree::Held;
 // ```ts
 // import { DELETING_PREFIX, leaveASubvolumeForTheService } from './worktree_removal_leaves_a_subvolume_for_the_service';
 // ```
-use crate::worktree_removal_leaves_a_subvolume_for_the_service::{
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     DELETING_PREFIX,
     leave_a_subvolume_for_the_service,
 };

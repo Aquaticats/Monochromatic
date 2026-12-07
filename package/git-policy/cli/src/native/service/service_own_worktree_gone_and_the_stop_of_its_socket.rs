@@ -24,33 +24,33 @@
 //! if (state.gone) await stopOwnSocket(instance);
 //! ```
 
-use crate::service_files_of_a_stopped_instance::{
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::service::service_files_of_a_stopped_instance::{
     journal_of_the_instance,
     work_a_person_may_want,
 };
-use crate::service_instance::socket_unit_instance;
-use crate::service_journal_folder_of_an_instance::{
+use crate::service::service_instance::socket_unit_instance;
+use crate::service::service_journal_folder_of_an_instance::{
     JOURNAL_FOLDER,
     journal_of,
     state_dir_of_journal,
 };
-use crate::service_unit_folders_and_the_worktree_of_an_instance::{
+use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
     worktree_is_gone,
     worktree_of,
 };
-use crate::systemd_dbus::{
+use crate::service::systemd_dbus::{
     Bus,
     CallError,
     EXCHANGE_WAIT,
     session_bus_path,
 };
-use crate::systemd_dbus_the_calls_a_stop_asks::{
+use crate::service::systemd_dbus_the_calls_a_stop_asks::{
     Manager,
     stop_one_unit_alone,
 };
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
     Path,
     PathBuf,
@@ -126,7 +126,8 @@ pub fn own_worktree_state(
     // ```ts
     // const runtime = session.runtimeDirectory(); if (!runtime) return 'unmapped';
     // ```
-    let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime_dir) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return OwnWorktree::Unmapped;
     };
@@ -200,7 +201,7 @@ pub(crate) fn stop_own_socket_of_a_gone_worktree(
     if let Some(state) = folders.state_dir {
         let journal: PathBuf = journal_of(state.join(SERVICE_UNIT.current).as_path(), instance);
         let ended: Vec<String> =
-            crate::service_plans_of_a_gone_repository::end_plans_of_gone_repositories(
+            crate::service::service_plans_of_a_gone_repository::end_plans_of_gone_repositories(
                 journal.as_path(),
             );
         if !ended.is_empty() {
@@ -308,7 +309,8 @@ pub fn stop_own_socket_when_the_worktree_is_gone(
     // ```ts
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
-    let Some(runtime_dir) = crate::session_runtime_directory_and_bus_address::runtime_directory()
+    let Some(runtime_dir) =
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return false;
     };
@@ -321,7 +323,8 @@ pub fn stop_own_socket_when_the_worktree_is_gone(
     let OwnWorktree::Gone(gone) = own_worktree_state(instance, journal) else {
         return false;
     };
-    let address: Option<String> = crate::session_runtime_directory_and_bus_address::bus_address();
+    let address: Option<String> =
+        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
         crate::service_warn!(
             "the worktree of this commit service is gone ({}), so it serves nothing, but no session bus was found to stop its socket; `git monochromatic-git-policy-cli doctor` counts it and the sweep stops it",

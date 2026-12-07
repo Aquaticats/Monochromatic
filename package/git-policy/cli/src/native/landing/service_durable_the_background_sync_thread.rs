@@ -19,13 +19,13 @@
 //! export const handToTheBackground = (batch: Pending[]): Pending[] | undefined => ...;
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::lazy_runtime::spawn_on_runtime;
-use crate::scoped_start::{
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::foundation::lazy_runtime::spawn_on_runtime;
+use crate::foundation::scoped_start::{
     Started,
     start_or_run_with,
 };
-use crate::side_by_side_threads::{
+use crate::foundation::side_by_side_threads::{
     ScopeBody,
     in_thread_scope,
 };
@@ -222,7 +222,8 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                 // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
                 // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
                 #[cfg(test)]
-                crate::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS).await;
+                crate::service::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
+                    .await;
                 if let Err(error) = run_blocking_job(move || {
                     sync_batch(batch);
                 })

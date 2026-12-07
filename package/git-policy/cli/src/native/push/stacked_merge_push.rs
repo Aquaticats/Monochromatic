@@ -25,13 +25,13 @@
 //! ```
 
 /// The command a step hands the top level to run next.
-use crate::a_command_to_run_next::NextCommand;
+use crate::foundation::a_command_to_run_next::NextCommand;
 /// Where the merge is published.
-use crate::auto_push_destination::Destination;
+use crate::push::auto_push_destination::Destination;
 /// The coordinator's Git and its error type.
-use crate::auto_push_single_flight::PushGit;
+use crate::push::auto_push_single_flight::PushGit;
 /// The pushes run as children.
-use crate::push_stacking::STACKED_PUSH_MARKER;
+use crate::push::push_stacking::STACKED_PUSH_MARKER;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 

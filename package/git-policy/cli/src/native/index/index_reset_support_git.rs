@@ -19,7 +19,7 @@
 
 /// The Git binary the fixtures run,
 /// and the child owner every start goes through.
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     spawn_owned,
 };

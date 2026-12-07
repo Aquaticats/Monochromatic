@@ -25,22 +25,22 @@ use super::tests::{
     write,
 };
 /// The mode a record carries.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
 /// The record a pushed tree lists.
-use crate::candidate_record::CandidateRecord;
+use crate::candidate::candidate_record::CandidateRecord;
 /// The record under test.
-use crate::candidate_tree::TreeRecord;
+use crate::candidate::candidate_tree::TreeRecord;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// Shared fixture directories and real Git.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// Unix permission bits,
 /// for the executable file.
 use std::os::unix::fs::PermissionsExt;
@@ -171,7 +171,7 @@ fn a_store_lists_a_commit_once_and_a_second_store_lists_it_again() {
         listed
     );
     let mut second: CandidateStore = store(repo.as_path());
-    let refused: crate::candidate_error::CandidateError = second
+    let refused: crate::candidate::candidate_error::CandidateError = second
         .head_tree_records()
         .expect_err("a second store lists again");
     assert!(refused.message.contains("ls-tree"), "{}", refused.message);

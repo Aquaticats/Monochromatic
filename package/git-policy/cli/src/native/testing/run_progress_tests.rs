@@ -14,20 +14,20 @@
 
 use super::one_look::look;
 use super::*;
-use crate::helper_process_test_support::{
+use crate::process::thread_quiet::current_thread_id;
+use crate::push::push_progress::SAMPLE_INTERVAL;
+use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper,
     verdict_in_a_helper,
 };
-use crate::push_progress::SAMPLE_INTERVAL;
-use crate::test_support::{
+use crate::testing::test_support::{
     arm_watchdog,
     fixture,
     forbid_core_dumps,
     remove,
     spawn_owned,
 };
-use crate::thread_quiet::current_thread_id;
 use std::io::Write as _;
 use std::os::unix::process::ExitStatusExt as _;
 use std::time::{
@@ -408,7 +408,7 @@ fn the_figures_did_not_move(
         return vec![format!(
             "{} task(s) of this process that are not this control's own moved between the two looks, so these \
              figures are another test's work: run the body in a helper process of its own \
-             (`crate::helper_process_test_support::in_a_helper`)",
+             (`crate::testing::helper_process_test_support::in_a_helper`)",
             moved_elsewhere.len()
         )];
     }
@@ -890,13 +890,15 @@ fn run_child_with_stderr_within(
 ) -> Option<std::process::Output> {
     let path: String = child_path(name);
     // The child is this test binary on its own watchdog body, and the deadline here is the control's own, short one.
-    return crate::child_test_process::finished(crate::child_test_process::ChildTest {
-        exact_test: path.as_str(),
-        ignored: true,
-        standard_error: stderr,
-        deadline,
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::finished(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: path.as_str(),
+            ignored: true,
+            standard_error: stderr,
+            deadline,
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// What:
@@ -1323,12 +1325,13 @@ fn child_that_waits_under_the_watchdog() {
     let _armed: std::thread::JoinHandle<()> =
         watch(Duration::from_secs(1)).expect("the watchdog thread starts");
     // The wait reads the run itself at every look, and those reads are not the run's work.
-    let _held: bool = crate::test_support::wait_until_for(crate::test_support::WaitingFor {
-        window: Duration::from_secs(600),
-        done: &|| {
-            return false;
-        },
-    });
+    let _held: bool =
+        crate::testing::test_support::wait_until_for(crate::testing::test_support::WaitingFor {
+            window: Duration::from_secs(600),
+            done: &|| {
+                return false;
+            },
+        });
 }
 
 /// How long the child of the control below leaves a process holding its output open.

@@ -4,25 +4,25 @@
 //! and resumption from the log.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_copy_install_entry::capture_installed_path;
-use crate::worktree_copy_install_log::{
+use crate::worktree_copying::worktree_copy_install_entry::capture_installed_path;
+use crate::worktree_copying::worktree_copy_install_log::{
     INSTALL_LOG_NAME,
     open_install_log,
 };
-use crate::worktree_copy_journal::create_journal;
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_journal::create_journal;
+use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     read_pending_journals,
 };
-use crate::worktree_copy_selection::CopySelection;
-use crate::worktree_copy_stage::{
+use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_stage::{
     new_stage_container,
     stage_ignored_snapshot,
 };
@@ -147,7 +147,7 @@ fn failed_installation_never_stays_pending() {
     let outcome: Outcome = complete_journal(
         pending,
         &SnapshotSource::Staged(&staged),
-        &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
     )
     .expect("journal fault-free");
@@ -221,7 +221,7 @@ fn interrupted_installation_resumes_from_its_log() {
     let outcome: Outcome = complete_journal(
         resumable,
         &SnapshotSource::FromJournal(&rebuilt_from),
-        &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
     )
     .expect("completed");
@@ -312,11 +312,11 @@ fn beginning_the_installation_persists_the_installing_phase() {
 #[cfg(unix)]
 #[test]
 fn a_destination_replaced_after_the_check_is_not_installed_into() {
-    use crate::worktree_add_binding::{
+    use crate::worktree::worktree_add_binding::{
         bind_registration,
         path_identity,
     };
-    use crate::worktree_copy_stage_binding::record_stage_binding;
+    use crate::worktree_copying::worktree_copy_stage_binding::record_stage_binding;
     let root: PathBuf = fixture("transaction-destination-replaced");
     let (source, destination) = ignored_source(root.as_path());
     git(
@@ -374,7 +374,7 @@ fn a_destination_replaced_after_the_check_is_not_installed_into() {
     let failure: WorktreeCopyError = complete_journal(
         pending.clone(),
         &SnapshotSource::FromJournal(&pending),
-        &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
     )
     .expect_err("the registration is gone");
