@@ -733,6 +733,22 @@ run = """
 runWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])
 """
 
+# `playwright.Dockerfile` is at the repository root, so a Docker build of it has no `COPY` step that could read
+# `toolchain.lock.json`, and it installs bun from the archive that lock records instead of from the installer script
+# `bun.sh` serves. Its `ARG BUN_VERSION`, `ARG BUN_SHA256_LINUX_X64` and `ARG BUN_SHA256_LINUX_ARM64` therefore restate
+# the lock's `bun` row, and `toolchain:update:daily` rewrites those three lines in the same commit as a lock move: the
+# owner chose this on 2026-12-07 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+# section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version is not the lock's and
+# this task writes nothing there. The control that fails when the file's values stop matching the lock is
+# `package/monorepo-task/core-exec/src/root-build-file-toolchain.unit.test.ts`.
+[tasks."toolchain:playwright-dockerfile-bun-pin"]
+description = "Write playwright.Dockerfile's bun version and its two archive digests from toolchain.lock.json's bun row"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])
+"""
+
 [tasks."toolchain:install:global"]
 description = "Converge the machine-global tools to the versions its toolchain.lock.json records (doc/planning/mpm-global-toolchain-migration.md)"
 shell = "node --input-type=module-typescript -e"

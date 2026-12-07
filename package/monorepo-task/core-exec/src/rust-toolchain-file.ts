@@ -7,8 +7,15 @@
  The library and the driver must be built by a compiler with `rustc-dev`, which the lock's `rust` row installs; naming the
  lock's own dated nightly here is what makes every run agree without a person exporting anything.
 
+ The lock is read through {@link toolchainLockRow}, which the Playwright image's bun pin reads it through too.
+
  @module
  */
+
+import {
+  type ToolchainLockRow,
+  toolchainLockRow,
+} from './toolchain-lock-tool-row.ts';
 
 /**
  Repo-relative path of the generated file: the Dylint library's directory, which Dylint and rustup both read.
@@ -32,29 +39,6 @@ export const COMPONENT_PLAN_NAME: Readonly<Record<string, string>> = {
 };
 
 /**
- One tool's row in `toolchain.lock.json`, with only the fields this module reads.
- */
-type LockRow = {
-  /**
-   The version `toolchain:update` resolved, which the lock's `packageId` and `env.RUSTUP_TOOLCHAIN` restate.
-   */
-  readonly version?: unknown;
-  /**
-   The installer's extra options; a `rustup-toolchain` row lists its components and targets here.
-   */
-  readonly options?: {
-    readonly rustComponents?: readonly unknown[];
-  };
-};
-
-/**
- The lock as far as this module reads it.
- */
-type Lock = {
-  readonly tools?: Readonly<Record<string, LockRow | undefined>>;
-};
-
-/**
  Reads the lock's `rust` row, throwing when the text is not the lock this module knows.
 
  @param lockText - the whole text of `toolchain.lock.json`
@@ -68,19 +52,12 @@ type Lock = {
  const row = rustRow(lockText);
  ```
  */
-function rustRow(lockText: string,): LockRow {
-  /**
-   The parsed lock.
-   */
-  const lock = JSON.parse(lockText,) as Lock;
-  /**
-   The row the Dylint library's compiler comes from.
-   */
-  const row = lock.tools?.rust;
-  if (row === undefined) {
-    throw new Error('toolchain.lock.json holds no tools.rust row, so nothing names the Dylint library\'s compiler',);
-  }
-  return row;
+function rustRow(lockText: string,): ToolchainLockRow {
+  return toolchainLockRow({
+    lockText,
+    tool: 'rust',
+    absent: 'toolchain.lock.json holds no tools.rust row, so nothing names the Dylint library\'s compiler',
+  },);
 }
 
 /**

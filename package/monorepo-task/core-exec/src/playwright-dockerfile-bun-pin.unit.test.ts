@@ -21,9 +21,8 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawnSync, } from 'node:child_process';
 import {
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -119,9 +118,9 @@ type FixtureFile = {
  */
 type ProgramOutcome = {
   /**
-   Status `node` ended with, or `null` when a signal ended it.
+   Whether the program ended by itself with the success status, which is the only ending the writing cases accept.
    */
-  readonly status: number | null;
+  readonly succeeded: boolean;
   /**
    Everything the program wrote to standard output.
    */
@@ -240,30 +239,25 @@ async function runProgramInFolder({
   readonly files: readonly FixtureFile[];
 },): Promise<ProgramOutcome> {
   /**
-   The folder this case owns.
+   The folder this case owns, removed when this returns however it returns.
    */
-  const folder = await mkdtemp(join(scratchRoot(), 'playwright-bun-pin-',),);
-  try {
-    for (const file of files) await writeFile(join(folder, file.name,), file.text, 'utf8',);
-    /**
-     The program's own run, bounded so a program that never ends fails this case instead of the suite.
-     */
-    const run = spawnSync(process.execPath, [cliPath,], {
-      cwd: folder,
-      encoding: 'utf8',
-      env: { ...process.env, MISE_MONOREPO_ROOT: folder, },
-      timeout: 60_000,
-    },);
-    return {
-      status: run.status,
-      stdout: run.stdout,
-      stderr: run.stderr,
-      dockerfileBytes: await readFile(join(folder, DOCKERFILE_NAME,),),
-    };
-  }
-  finally {
-    await rm(folder, { recursive: true, force: true, },);
-  }
+  await using folder = await mkdtempDisposable(join(scratchRoot(), 'playwright-bun-pin-',),);
+  for (const file of files) await writeFile(join(folder.path, file.name,), file.text, 'utf8',);
+  /**
+   The program's own run, bounded so a program that never ends fails this case instead of the suite.
+   */
+  const run = spawnSync(process.execPath, [cliPath,], {
+    cwd: folder.path,
+    encoding: 'utf8',
+    env: { ...process.env, MISE_MONOREPO_ROOT: folder.path, },
+    timeout: 60_000,
+  },);
+  return {
+    succeeded: run.status === 0,
+    stdout: run.stdout,
+    stderr: run.stderr,
+    dockerfileBytes: await readFile(join(folder.path, DOCKERFILE_NAME,),),
+  };
 }
 
 /**
@@ -322,7 +316,7 @@ await describe({
                 { name: DOCKERFILE_NAME, text: committedText, },
               ],
             },);
-            expect(outcome.status,).toBe(0,);
+            expect(outcome.succeeded,).toBe(true,);
             expect(outcome.stdout,).toContain(`wrote ${DOCKERFILE_NAME}`,);
             expect(outcome.stdout,).toContain(`bun ${MOVED_VERSION}`,);
             const after = outcome.dockerfileBytes.toString('utf8',);
@@ -349,7 +343,7 @@ await describe({
                 { name: DOCKERFILE_NAME, text: committedText, },
               ],
             },);
-            expect(outcome.status,).toBe(0,);
+            expect(outcome.succeeded,).toBe(true,);
             expect(outcome.stdout,).toContain(`unchanged ${DOCKERFILE_NAME}`,);
             expect(outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),).toBe(true,);
           },
@@ -365,7 +359,7 @@ await describe({
                 { name: DOCKERFILE_NAME, text: withoutVersion, },
               ],
             },);
-            expect(outcome.status,).not.toBe(0,);
+            expect(outcome.succeeded,).toBe(false,);
             expect(outcome.stderr,).toContain(DOCKERFILE_NAME,);
             expect(outcome.stderr,).toContain(`ARG ${VERSION_ARGUMENT}=`,);
             expect(outcome.stderr,).toContain('holds no',);
@@ -384,7 +378,7 @@ await describe({
                 { name: DOCKERFILE_NAME, text: doubled, },
               ],
             },);
-            expect(outcome.status,).not.toBe(0,);
+            expect(outcome.succeeded,).toBe(false,);
             expect(outcome.stderr,).toContain(DOCKERFILE_NAME,);
             expect(outcome.stderr,).toContain(`ARG ${arm64Argument}=`,);
             expect(outcome.stderr,).toContain('2',);
@@ -437,7 +431,7 @@ await describe({
                   { name: DOCKERFILE_NAME, text: committedText, },
                 ],
               },);
-              expect(outcome.status,).not.toBe(0,);
+              expect(outcome.succeeded,).toBe(false,);
               for (const name of refusal.names) expect(outcome.stderr,).toContain(name,);
               expect(outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),).toBe(true,);
             },
