@@ -49,21 +49,15 @@
  */
 import {
   mkdir,
-  readFile,
-  rm,
 } from 'node:fs/promises';
 import {
-  join,
   resolve,
 } from 'node:path';
 
 import {
   guestBackend,
 } from '../bin/mvm-guest-backend.ts';
-import { ensureTheGuestSharedFolder, } from '../bin/mvm-guest-shared-folder.ts';
-import { copyWrapperSnapshot, } from '../bin/native-wrapper-snapshot.ts';
 import {
-  host,
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
 import {
@@ -90,9 +84,11 @@ import {
 } from '../bin/mvm-guest-detached-script.ts';
 import {
   armScript,
-  buildScript,
   releaseArmScript,
 } from './forced-act-guest-arm-scripts.ts';
+import {
+  buildAndPushTheLibtestBinary,
+} from './forced-act-guest-libtest-binary.ts';
 import {
   measureTheStop,
 } from './forced-act-guest-measurement.ts';
@@ -105,14 +101,6 @@ import {
  */
 const backend = guestBackend();
 
-/**
- Milliseconds the guest's build of the library and its tests may take.
-
- The bound is a stop for a build that hangs and not a deadline the machine is expected to meet. Measured in the guest of
- this round while five or more other guests ran on this host: 34m55s on 2026-11-27T22:50, 29m54s twice after that, and
- one run cut at the 39 minutes a 40-minute bound leaves on 2026-11-28T01:38 without finishing.
- */
-const CRATE_BUILD_TIMEOUT_MS = 5_400_000;
 /**
  Milliseconds the guest arm may take: eight phases, two of them waiting the harness's termination wait and the locked
  holder's stop its own.
@@ -246,87 +234,18 @@ function recipeExtraArguments(): readonly string[] {
 }
 
 /**
- Push a repository-shaped snapshot of the wrapper, build it in the guest, and run the arm.
+ Build the library's test binary in a container on this host, push it, and run the arm from it.
+
+ The container's build is hidden behind the create and the preparation when `all` runs the steps in order, and the
+ machine's billed window carries the arm and no compile at all: the guest unpacks the binary the round built and starts
+ it (issue 6733).
 
  @param chosen - the run's options
 
  @throws Error naming the step that refused, or the marker the pulled log lacks
  */
 async function run(chosen: GuestDriverOptions,): Promise<void> {
-  /**
-   Where the snapshot of this worktree is unpacked before it is pushed.
-   */
-  const context = join(
-    chosen.logDir,
-    'snapshot',
-  );
-  await rm(
-    context,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
-  await mkdir(
-    context,
-    {
-      recursive: true,
-      mode: FOLDER_MODE,
-    },
-  );
-  await copyWrapperSnapshot({ context, },);
-  /**
-   The archive the guest unpacks, which nothing this run builds stays in.
-   */
-  const tarball = join(
-    chosen.logDir,
-    'subject.tar.gz',
-  );
-  await host({
-    chosen,
-    command: 'tar',
-    args: [
-      '--create',
-      '--gzip',
-      '--file',
-      tarball,
-      '--exclude=target',
-      '--directory',
-      context,
-      '.',
-    ],
-    log: 'host-package.log',
-  },);
-  // A backend that mounts no share has no folder for the archive to land in until this makes one.
-  await ensureTheGuestSharedFolder({ chosen, },);
-  await host({
-    chosen,
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'push',
-      chosen.name,
-      tarball,
-      backend.pushDestinationOf('subject.tar.gz'),
-    ],
-    log: 'guest-push.log',
-  },);
-  await removeTheOldSharedLog({
-    chosen,
-    log: 'guest-crate-build-shell.log',
-  },);
-  await startDetachedGuestScript({
-    chosen,
-    script: buildScript(),
-    log: 'guest-crate-build-shell.log',
-    timeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS,
-    nameCheck: 'none',
-  },);
-  await awaitDetachedGuestScript({
-    chosen,
-    log: 'guest-crate-build-shell.log',
-    finishTimeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS + FINISH_MARGIN_MS,
-  },);
+  await buildAndPushTheLibtestBinary({ chosen, },);
   await runTheArm(chosen,);
 }
 
@@ -346,7 +265,7 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
 
  @example
  ```ts
- await removeTheOldSharedLog({ chosen, log: 'guest-crate-build-shell.log' });
+ await removeTheOldSharedLog({ chosen, log: 'guest-forced-act-shell.log' });
  ```
  */
 async function removeTheOldSharedLog({
