@@ -79,7 +79,8 @@ const THE_EARLIER_PATH_UNIT: &str = "mpm-shadow-prune.path";
 const THE_EARLIER_SERVICE_UNIT: &str = "mpm-shadow-prune.service";
 
 /// What:
-/// The text an earlier release wrote at the earlier path unit's name, for the store whose marker is `marker`.
+/// The text an earlier release wrote at the earlier path unit's name,
+/// for the store whose marker is `marker`.
 /// Why:
 /// The control plants what that release wrote and not a copy of it,
 /// so the retirement's comparison and the control's expectation are the same writer's text;
@@ -97,7 +98,8 @@ fn the_earlier_path_unit_text(marker: &Path) -> String {
 }
 
 /// What:
-/// The text an earlier release wrote at the earlier service unit's name, for `scope`'s store.
+/// The text an earlier release wrote at the earlier service unit's name,
+/// for `scope`'s store.
 /// Why:
 /// The service's two values differ by scope,
 /// so the control builds the text from the scope whose pair it is planting.
@@ -580,7 +582,8 @@ impl Fixture {
     }
 
     /// What:
-    /// The environment every run of the binary is given, as the map a scope is built from.
+    /// The environment every run of the binary is given,
+    /// as the map a scope is built from.
     /// Why:
     /// A control that plants the text an earlier release wrote needs the same scope the command computes,
     /// and a scope is built from these three folders rather than from the process's own environment.
@@ -1190,7 +1193,7 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     }
     assert!(
         text(&output.stdout).contains(&format!(
-            "that pair watched {}, which this install's own pair watches from now on",
+            "it watched {}, which this install's own pair watches from now on",
             fixture.store().display()
         )),
         "the line for the retired path unit names the store it watched: {}",
@@ -1262,7 +1265,7 @@ fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_comman
     let said: String = text(&output.stdout);
     assert!(
         said.contains(&format!(
-            "that pair watched {}, the machine-wide store, and nothing starts its pass again until a person runs \
+            "it watched {}, the machine-wide store, and nothing starts its pass again until a person runs \
              `mpm-shadow service-install -g`",
             fixture.global_store().display()
         )),
@@ -1364,7 +1367,8 @@ fn a_unit_file_a_person_changed_keeps_its_pair_and_is_named() {
 /// Why:
 /// The retirement followed the name and unlinked whatever stood at it,
 /// and the second-pass read staged exactly this state:
-/// a path unit that was a link into a dotfiles folder, reported as retired
+/// a path unit that was a link into a dotfiles folder,
+/// reported as retired
 /// (L2).
 /// `fs::write` makes a plain file,
 /// so a link at that name was never an earlier release's writing,

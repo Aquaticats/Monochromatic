@@ -362,8 +362,9 @@ pub fn service_unit_text(
 /// The writer here and the reader of an earlier release's file need one text and not two,
 /// and both values are taken already written so that a text an older release made with a different escaping reads
 /// back byte for byte
-/// (`None` is the sibling of `Some(&str)` here and means the file carries no such line, which is the machine-wide
-/// pair's shape).
+/// (`None` is the sibling of `Some(&str)` here,
+/// and it means the file carries no such line,
+/// which is the machine-wide pair's shape).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

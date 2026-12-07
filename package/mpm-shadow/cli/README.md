@@ -1048,8 +1048,7 @@ naming the program and every argument it was started with:
   Nothing is removed that an earlier release did not write:
   a file at one of those names whose bytes are not the text that release's writer made,
   a name that holds a symbolic link or a folder rather than that file,
-  and a link that points anywhere but at the earlier path unit in its own folder
-  all stay where they are,
+  and a link that points anywhere but at the earlier path unit in its own folder all stay where they are,
   one line each saying so,
   because a person may have edited the pair and the edit is theirs.
   The three names go together or not at all:

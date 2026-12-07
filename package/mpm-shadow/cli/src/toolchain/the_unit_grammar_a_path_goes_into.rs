@@ -179,7 +179,8 @@ pub(super) fn as_a_single_value(a_path: &Path) -> Result<String, ToolchainError>
 /// where `%%` is its own way of spelling one percent sign.
 /// Why:
 /// A reader that has to name the folder an earlier release's unit watched would otherwise name a folder with a
-/// doubled sign in a line a person reads, and every percent sign the writer above met was doubled,
+/// doubled sign in a line a person reads.
+/// Every percent sign the writer above met was doubled,
 /// so replacing each `%%` with `%` is its exact inverse.
 ///
 /// In TS you'd write (pseudocode):
