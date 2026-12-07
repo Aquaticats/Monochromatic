@@ -309,8 +309,11 @@ because only the owner closes what the issue asked for.
 A step of the daily update that fails after one of its commands laid the dependency tree down
 now installs again from the lock it has just put back,
 before the night reports,
-so a failed night cannot leave the main checkout ahead of its `pnpm-lock.yaml`,
-with no run of its own to mend it.
+so a failed night no longer leaves the main checkout ahead of its `pnpm-lock.yaml` with no run of its own to mend it,
+unless that install fails too,
+which the night then says,
+or the group throws,
+which this paragraph comes to.
 The branch that carries the change and the controls that hold it is
 `fix/monorepo-task-core-exec-a-failed-pnpm-step-installs-from-the-lock-it-put-back`.
 
@@ -320,18 +323,22 @@ the plan declares which of its commands lay the tree down
 the group's steps remember that one of them ran,
 and the install that follows a restore is `mise exec -- pnpm install` over the files as they now stand,
 the command the 08:37 repair above ran by hand.
-Four controls stand in the two lock files,
+Three controls stand in the two lock files,
 in `package/monorepo-task/core-exec/src/daily-update.unit.test.ts`,
 and each is red on `main` by name before the change:
 the pnpm update failing after installing,
 the tail failing at its own install,
-the tail failing at the frozen install,
-and a re-install that fails too,
-which the night names rather than claiming the tree is back in step.
-Two guards stand beside them and are green on `main`:
+and the tail failing at the frozen install.
+Two more hold what a re-install that fails leaves and says:
+one where it laid the tree down before it failed,
+so the two lock files are in step and the night still says the tree is not known to be,
+and one where it refused before laying anything down,
+so the two differ and the night says the same.
+Three guards stand beside them and are green on `main`:
 a night whose every step goes through runs exactly the commands it ran before the change,
-and a group whose failed step laid nothing down pays no install,
-which is every toolchain night.
+a night that first fails in a group that installs none pays no install,
+which is every toolchain night,
+and a dependency night whose failed step laid nothing down pays one install and no other.
 
 The path where a group throws is not covered:
 `daily-update-run.ts:300-330` runs the same restore,
@@ -353,6 +360,8 @@ now the failed step installs again from the lock it put back,
 the tail's install reuses the version that lock names,
 and the group lands what the tail proves,
 still telling the owner that the family could not be held.
+That is a change of outcome on a failing night and not only a repair of the install,
+so it is the owner's to confirm or veto.
 The machine the failure left the state on is not mended by this:
 its next install is still the one `mise run prepare:pnpm:install` makes.
 

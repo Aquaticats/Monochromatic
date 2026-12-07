@@ -116,8 +116,8 @@ const INSTALL_BACK_IN_STEP = 'The dependencies were installed again from the loc
  longer holds: pnpm writes the lock it installed into `node_modules/.pnpm/lock.yaml`, and putting a tracked file back
  writes the tracked file alone (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`, "An install ahead of the
  lock after a failed daily update, 2026-11-30"). So the install runs from the restored lock before the step's problem is
- reported. An install that fails says the tree is not known to be in step, because a failure can come before pnpm lays
- anything down: the peer refusal of 2026-11-30 came before it installed.
+ reported. An install that fails says the tree is not known to be in step, because a pnpm failure can come before it lays
+ anything down, as a resolution refused over peers does.
 
  @param effects - the outside world
 
