@@ -2051,6 +2051,238 @@ fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_ha
     );
 }
 
+/// What:
+/// The text every include of a file starts with,
+/// written here in two pieces so this file's own text holds no copy of it.
+/// Why:
+/// The control below searches this file's text for that marker,
+/// and a marker written once cannot drift from the search that reads it;
+/// the two pieces keep the search from reading this constant itself as a call of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INCLUDE_CALL = 'include_str' + '!(';
+/// ```
+const INCLUDE_CALL: &str = concat!("include_str", "!(");
+
+/// What:
+/// `fn include_arguments(source: &str) -> Vec<String>` returns the quoted argument of every include call written in
+/// `source`, in the order the calls appear.
+/// Why:
+/// The control below judges where each call points,
+/// and reading the arguments is a step of its own, which a reader can check without the judging.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function includeArguments(source: string): string[] {
+///   const found: string[] = [];
+///   let rest = source;
+///   while (true) {
+///     const callAt = rest.indexOf(INCLUDE_CALL);
+///     if (callAt === -1) return found;
+///     const afterCall = rest.slice(callAt + INCLUDE_CALL.length);
+///     const openedAt = afterCall.indexOf('"');
+///     const closedAt = afterCall.indexOf('"', openedAt + 1);
+///     found.push(afterCall.slice(openedAt + 1, closedAt));
+///     rest = afterCall.slice(closedAt + 1);
+///   }
+/// }
+/// ```
+fn include_arguments(source: &str) -> Vec<String> {
+    // What: `Vec::new()` starts the list of arguments as an empty growable array of `String`, an owned text; its
+    // borrowed sibling `&str` cannot be kept here, because each argument is cut out of a different part of the file.
+    // Why: The control reports every call at once, so they are collected before any of them is judged.
+    let mut arguments: Vec<String> = Vec::new();
+    // What: `rest` is the part of `source` not read yet, borrowed from `source` itself, so no copy is made.
+    // Why: Each step moves it past one call, so the next search cannot read the same call twice.
+    let mut rest: &str = source;
+    // What: `while let Some(call_at) = rest.find(INCLUDE_CALL)` repeats while a call is still in `rest`, with
+    // `call_at` where its marker starts.
+    // Why: The end of the file is the only other way out, which the `while let` takes when `find` answers `None`.
+    // Gotcha: `Some(...)` is the present variant of `Option`, Rust's `T | undefined`, and `None` its absent one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while ((callAt = rest.indexOf(INCLUDE_CALL)) !== -1) {
+    // ```
+    while let Some(call_at) = rest.find(INCLUDE_CALL) {
+        // What: `after_call` is the text after that marker, the call's own opening parenthesis excluded.
+        // Why: The argument starts after it, and cutting once here keeps the arithmetic on the lines below short.
+        let after_call: &str = &rest[call_at + INCLUDE_CALL.len()..];
+        // What: `opened_at` is where the argument's opening quote is, counted from `after_call`.
+        // Why: Every include in this repository writes one plain quoted path, so the first quote after the marker is
+        // where the argument starts.
+        let opened_at: usize = after_call
+            .find('"')
+            .expect("an include call is written with a quoted argument");
+        // What: `closed_at` is where the quote closing the argument is; the search after that quote is given a start
+        // so it cannot answer the opening one, and the count is added back to it for the position in `after_call`.
+        // Why: The argument's text is what stands between the two quotes.
+        let closed_at: usize = after_call[opened_at + 1..]
+            .find('"')
+            .expect("an include call's argument is closed by a quote")
+            + opened_at
+            + 1;
+        // What: `after_call[opened_at + 1..closed_at]` is the argument's text, and `.to_string()` copies it into an
+        // owned `String`; the borrowed sibling `&str` would have to live as long as `after_call`, which the next turn
+        // of this loop replaces.
+        // Why: The control keeps every argument in one list and judges them after the whole file is read.
+        arguments.push(after_call[opened_at + 1..closed_at].to_string());
+        // What: `rest` moves past the closing quote, so the next search starts after this call.
+        // Why: Without the move the same call would be read again forever.
+        rest = &after_call[closed_at + 1..];
+    }
+    // What: `arguments` is the function's tail expression here, so it is the return value.
+    // Why: A file holding no include at all returns an empty list, which the control below fails on.
+    return arguments;
+}
+
+/// What:
+/// `fn resolved_against(folder: &str, argument: &str) -> String` returns the text of the file path `argument` names
+/// when it is read from `folder`, with every `..` taking the last piece back off and every `.` dropped.
+/// Why:
+/// A path written in a file is relative to that file's own folder, so the argument alone does not say which file it
+/// names, and the control below has to know whether that file is inside `src`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolvedAgainst(folder: string, argument: string): string {
+///   const parts = folder.split('/');
+///   for (const part of argument.split('/')) {
+///     if (part === '' || part === '.') continue;
+///     if (part === '..') { parts.pop(); continue; }
+///     parts.push(part);
+///   }
+///   return parts.join('/');
+/// }
+/// ```
+fn resolved_against(
+    folder: &str,
+    argument: &str,
+) -> String {
+    // What: `folder.split('/').collect()` turns the folder's text into a list of its pieces; `.collect()` is how Rust
+    // turns what `split` gives into a `Vec`, where TS's `split` already answers an array.
+    // Why: A `..` takes the last piece back off, so the folder has to be pieces and not one text.
+    let mut parts: Vec<&str> = folder.split('/').collect();
+    // What: `for part in argument.split('/')` walks the argument one piece of the path at a time.
+    // Why: Each piece is one step of the path, and the three kinds of step are the three branches below.
+    for part in argument.split('/') {
+        // What: an empty piece, which a leading, doubled or trailing `/` gives, and a `.` name no step at all.
+        // Why: `/a//b` and `/a/./b` name the same file as `/a/b` does.
+        if part.is_empty() || part == "." {
+            continue;
+        }
+        // What: a `..` takes the last piece back off the list.
+        // Why: That is the step that walks up out of the crate, which is the one this control exists to find.
+        if part == ".." {
+            parts.pop();
+            continue;
+        }
+        // What: any other piece is a name, pushed onto the end of the list.
+        // Why: This is the one kind of step that makes the result longer than the folder it started from.
+        parts.push(part);
+    }
+    // What: `parts.join("/")` writes the pieces back as one path's text, and it is the tail expression here.
+    // Why: The control compares that text with the text of the file's own folder.
+    return parts.join("/");
+}
+
+/// What:
+/// The rule that every file this test file reads at compile time is a file inside `src`,
+/// which is the one folder of this crate that a packaged copy carries.
+/// Why:
+/// A crate ships what its `Cargo.toml` `include` list names, and this crate's list is `src/**/*.rs`, `Cargo.toml`,
+/// `Cargo.lock`, `README.md` and `LICENSES/*.txt`.
+/// A path leaving `src` names a file of this checkout and no file of the packaged crate,
+/// so `cargo test` of a published crate meets a compile error in a control of the crate's own,
+/// and a version published to crates.io cannot be taken back.
+/// The check the crates ship, `cargo package`, compiles the library and the binaries of the unpacked tarball and no
+/// test.
+/// So this control reads the same file the compiler reads and holds every include of it inside `src`.
+/// Why `src` rather than the `include` list itself:
+/// the list holds five kinds of path,
+/// and `src` is the one place every one of the four shadow crates' copies carries,
+/// so the rule is readable here without a test parsing a `Cargo.toml`.
+/// What it cannot see:
+/// an argument built by a call rather than written as one quoted path,
+/// and a comment that spelled a call, which would be read as one too;
+/// this file holds neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thisFile = readFileSync(new URL('./shadow_identity_tests.rs', import.meta.url), 'utf8');
+/// const srcFolder = new URL('../', import.meta.url).pathname;
+/// for (const argument of includeArguments(thisFile)) {
+///   expect(resolvedAgainst(srcFolder, argument).startsWith(srcFolder)).toBe(true);
+/// }
+/// ```
+#[test]
+fn every_include_in_this_file_names_a_file_inside_the_src_folder_the_crate_ships() {
+    // What: the include of this file by its own name is this file's own text, read by the compiler and compiled
+    // into the test binary.
+    // Why: A control that read a copy of the file would say nothing about the file the crate ships; this one reads
+    // the source that was built.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thisFile = readFileSync(new URL('./shadow_identity_tests.rs', import.meta.url), 'utf8');
+    // ```
+    let this_file: &str = include_str!("shadow_identity_tests.rs");
+    // What: `env!("CARGO_MANIFEST_DIR")` is the folder of the crate being built, read while the program compiles; it
+    // is `package/<crate>/cli` in every one of the four crates.
+    // Why: This file's own folder is `src` in that crate, which is the folder every argument below is resolved from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const crateFolder = new URL('../', import.meta.url).pathname;
+    // ```
+    let crate_folder: &str = env!("CARGO_MANIFEST_DIR");
+    // What: the text of the crate's `src` folder, built by `format!` from the two texts above.
+    // Why: Each argument is resolved to a text and compared with a text, so the folder is held as one too.
+    let src_folder: String = format!("{crate_folder}/src");
+    // What: the marker a file inside `src` is named by: the folder's own text and one `/` after it.
+    // Why: Written once, so no path below is compared with a folder spelled a second, different way.
+    let src_prefix: String = format!("{src_folder}/");
+    // What: the argument of every include call written in this file.
+    // Why: These are the paths the packaged crate has to carry for this file to compile.
+    let arguments: Vec<String> = include_arguments(this_file);
+    // What: `assert!` stops the test with the message below when its condition is false.
+    // Why: A file that held no include at all would make the loop below pass without reading one, and this control
+    // would then be about nothing.
+    assert!(
+        !arguments.is_empty(),
+        "the control read no include call at all, which means it read a file that holds none"
+    );
+    // What: `Vec::new()` starts the list of arguments whose file is outside `src`.
+    // Why: One run reports every such call instead of stopping at the first.
+    let mut outside: Vec<String> = Vec::new();
+    // What: `for argument in &arguments` walks each argument by reference, so the list stays whole for the message.
+    // Why: Each one is judged against the same folder text.
+    for argument in &arguments {
+        // What: the text of the file the argument names, resolved from this file's own folder.
+        // Why: That text is what decides whether the packaged crate has the file.
+        let resolved: String = resolved_against(&src_folder, argument);
+        // What: `starts_with` asks whether the resolved text begins with the folder's own text and a `/`.
+        // Why: A path equal to `src` itself names no file, so the `/` is part of the rule.
+        let inside: bool = resolved.starts_with(&src_prefix);
+        // What: `if !inside` takes the arguments this control is about.
+        // Why: A call pointing out of `src` is one the packaged crate cannot compile.
+        if !inside {
+            // What: `format!` builds the line naming the argument as it is written and the file it really names.
+            // Why: A reader of the failure needs both: the path to change and where it lands.
+            outside.push(format!("`{argument}` resolves to `{resolved}`"));
+        }
+    }
+    // What: `assert!` with `outside.is_empty()` passes when every include names a file inside `src`, and fails with
+    // the joined lines otherwise.
+    // Why: The rule is one rule for the whole file, and the message lists every path that breaks it.
+    assert!(
+        outside.is_empty(),
+        "every file this test file reads at compile time is one the crate ships, and these are not: {}",
+        outside.join("; ")
+    );
+}
+
 #[test]
 fn a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool() {
     // A later release writes the two fields this release knows and then one more at the end, as this release appended
