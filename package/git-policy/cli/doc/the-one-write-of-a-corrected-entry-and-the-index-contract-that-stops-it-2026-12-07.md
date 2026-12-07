@@ -367,3 +367,30 @@ its result line is in the round's report.
 whose evidence folder this round did not touch.
 Its section 6 holds the split the shortfall comes from,
 and its lines 399 to 415 hold the sentence this round was built on.
+
+## 10. Run 2, 2026-12-07: the loose-object write measured, and route 1 closed
+
+The owner's session took route 1,
+the transient blobs written into the object database in process,
+and asked for its cost to be measured before anything was built.
+10,000 blobs of `corrections-10000`'s own bytes,
+39 bytes each,
+written the way a per-file staging would write them,
+cost 877 ms,
+then 1,147 ms,
+then 1,177 ms,
+at Git's own loose-object level,
+against the room of 283.2 to 500.5 ms which this page rests on,
+Git's own `git hash-object -w` writes the same 10,000 blobs in 1,235.0 ms,
+so the cost is the object store and not either program,
+and no implementation of those writes fits in the room.
+Route 1 buys the 2,993.0 ms of the `git add` start and pays 877 to 1,177 ms of it back,
+which leaves the shape 377 to 894 ms outside the rule.
+Route 2,
+the candidate listing read from the named worktree files,
+with no index entry written first,
+pays no object write at all,
+and is the only one of the two that can still reach the bound.
+
+The measurement was made with a temporary test that was reverted;
+the round's own report holds it and the machine's whole log.
