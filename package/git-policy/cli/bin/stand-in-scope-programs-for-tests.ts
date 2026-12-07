@@ -12,7 +12,6 @@ import {
   mkdtemp,
   readFile,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
@@ -22,6 +21,7 @@ import {
 
 import { environmentAFixtureChildMayInherit } from './fixture-git-environment-for-tests.ts';
 import { isMissingPathError } from './native-gate-paths.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -59,8 +59,7 @@ export const scopeStandInStopFailureVariable = 'CHECK_STAND_IN_STOP_FAIL';
  Refusing an active unit name is what the real manager does, and it is the whole reason two runs must never ask for the
  same name: `systemd-run --unit=X --scope` while `X.scope` is active answers `Unit X.scope already exists`.
  */
-const standInSystemdRunProgram = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInSystemdRunProgram = `const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const directory = process.env.${scopeStandInDirectoryVariable};
@@ -104,8 +103,7 @@ process.exit(done.status === null ? 1 : done.status);
 /**
  The stand-in `systemctl`: records the stop it was asked for and answers as a manager whose scope is over.
  */
-const standInSystemctlProgram = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInSystemctlProgram = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${scopeStandInDirectoryVariable};
 const args = process.argv.slice(2);
@@ -162,28 +160,13 @@ export async function createScopeStandIn(): Promise<ScopeStandIn> {
     directory,
     'path',
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  await Promise.all([
-    writeFile(
-      join(
-        programs,
-        'systemd-run',
-      ),
-      standInSystemdRunProgram,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        programs,
-        'systemctl',
-      ),
-      standInSystemctlProgram,
-      { mode: ownerOnlyMode, },
-    ),
-  ]);
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      'systemd-run': standInSystemdRunProgram,
+      systemctl: standInSystemctlProgram,
+    },
+  });
   return {
     directory,
     environment: {

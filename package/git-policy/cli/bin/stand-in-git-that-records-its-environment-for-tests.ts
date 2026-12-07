@@ -11,12 +11,12 @@ import {
   mkdtemp,
   readFile,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { isMissingPathError } from './native-gate-paths.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -40,8 +40,7 @@ const scratchParent = join(
  A variable that did not reach the stand-in is left out of the record rather than written as nothing, so a reader tells a
  name no child got from a name a child got empty.
  */
-const recordingGitProgram = `#!/usr/bin/env node
-const fs = require('node:fs');
+const recordingGitProgram = `const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const log = path.join(__dirname, '..', 'git.jsonl');
@@ -139,18 +138,10 @@ export async function createRecordingGit(): Promise<RecordingGit> {
     directory,
     'git.jsonl',
   );
-  await mkdir(
-    searchDirectory,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      searchDirectory,
-      'git',
-    ),
-    recordingGitProgram,
-    { mode: ownerOnlyMode, },
-  );
+  await writeStandInNodePrograms({
+    folder: searchDirectory,
+    programs: { git: recordingGitProgram },
+  });
   return {
     directory,
     searchDirectory,

@@ -11,7 +11,10 @@
  reads whether a call tried to make a machine without any recipe of this package running.
 
  Both programs are Node programs with the running Node's own path on their first line, because a stand-in reached through
- a `PATH` whose first directory holds a program named `node` cannot find a `node` on `PATH` to run itself with.
+ a `PATH` whose first directory holds a program named `node` cannot find a `node` on `PATH` to run itself with, and the
+ folder they are written in names its own module type: a stand-in written into a home a check names sits under this
+ package's `"type": "module"` package file, and Node then reads the extensionless program as a module, where `require`
+ is not defined (`bin/stand-in-node-program-files-for-tests.ts` says which machine measured it).
  */
 import {
   mkdir,
@@ -26,6 +29,7 @@ import { join, } from 'node:path';
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
 import { runGateCommand, } from './native-gate-run.ts';
 import { isMissingPathError, } from './native-gate-paths.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -261,31 +265,13 @@ export async function createMvmStandIn({
     directory,
     'path',
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  /**
-   The first line of each stand-in, which names the running Node by its own path: a `PATH` that holds a stand-in named
-   `node` first cannot find a `node` for a `#!/usr/bin/env node` line, so the stand-in would run itself.
-   */
-  const firstLine = `#!${process.execPath}\n`;
-  await writeFile(
-    join(
-      programs,
-      'mvm',
-    ),
-    firstLine + standInMvmProgram,
-    { mode: ownerOnlyMode, },
-  );
-  await writeFile(
-    join(
-      programs,
-      'node',
-    ),
-    firstLine + standInNodeProgram,
-    { mode: ownerOnlyMode, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      mvm: standInMvmProgram,
+      node: standInNodeProgram,
+    },
+  },);
   /**
    The file the stand-in `mvm` reads its answers from.
    */
