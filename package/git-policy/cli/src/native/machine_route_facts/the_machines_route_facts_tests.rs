@@ -27,8 +27,12 @@ use super::super::one_fixtures_places_and_readers::{
     a_table_naming_no_checkout_dataset,
     the_underlays_own,
 };
+/// The section `doctor` prints from one gather,
+/// which a control builds from the fixture's own gather.
+use super::super::the_route_section;
 /// The value the whole gather answers,
-/// and its refusal.
+/// its refusal,
+/// and the section a control reads it through.
 use super::{
     MachineFactsRefusal,
     MachineRouteFacts,
@@ -320,4 +324,73 @@ fn the_gather_leaves_the_clone_group_to_the_sibling_round() {
             .any(|report| return report.check == Check::CloneState),
         "no clone's line is answered"
     );
+}
+
+/// What:
+///  Taking the checkout record away changes exactly the record's own line of the section `doctor` prints.
+/// Why:
+///  the guest run of 2026-12-04 removed that record and the section did not change by a byte,
+///  so the report said nothing of the file the boot's nested-dataset unit reads,
+///  the unit that refuses with `no-recorded-checkout` where no record stands,
+///  which `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`,
+///  section `the-record-is-taken-away`,
+///  states as "did not change by a byte".
+///  Every other line must stay where it is,
+///  so a person reads a record's absence rather than a report that moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const present = theRouteSection(gathered(fixtureTheRecordStandsIn));
+/// const away = theRouteSection(gathered(fixtureWithoutItsRecord));
+/// expect(differingLines(present, away).length).toBe(1);
+/// ```
+#[test]
+fn taking_the_checkout_record_away_changes_exactly_its_own_line() {
+    let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-record-taken-away");
+    fixture.write_the_record();
+    let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    // What:     the section the report prints while the record stands.
+    // Why:      It is the arm a machine whose recording run ran shows, and this control needs both arms of the one file.
+    let present: String = the_route_section(
+        &gathered(&fixture, &pool, &mounts).expect("a machine whose record stands"),
+    );
+    std::fs::remove_file(fixture.places.checkout_record.as_path()).expect("the record goes");
+    // What:     the section the report prints once the record is gone.
+    // Why:      A boot with no record mounts no nested dataset, so this is the state the line exists to name.
+    let away: String = the_route_section(
+        &gathered(&fixture, &pool, &mounts).expect("a machine whose record was taken away"),
+    );
+    // What:     the two sections' rows, which a person reads one line at a time.
+    // Why:      Comparing them row by row names the one line that moved instead of the whole block.
+    let present_lines: Vec<&str> = present.lines().collect();
+    let away_lines: Vec<&str> = away.lines().collect();
+    assert_eq!(
+        present_lines.len(),
+        away_lines.len(),
+        "the two sections print the same number of lines:\n{present}\n---\n{away}"
+    );
+    // What:     the rows that differ, paired as the two sections print them.
+    // Why:      The control's whole claim is that exactly one such pair stands.
+    let differing: Vec<(&str, &str)> = present_lines
+        .iter()
+        .zip(away_lines.iter())
+        .filter(|(stands, gone)| return stands != gone)
+        .map(|(stands, gone)| return (*stands, *gone))
+        .collect();
+    assert_eq!(
+        differing.len(),
+        1,
+        "the two sections differ in exactly the record's line:\n{present}\n---\n{away}"
+    );
+    let (stands, gone): (&str, &str) = differing[0];
+    assert!(
+        stands.starts_with("zfs: checkout-record: pass: "),
+        "{stands}"
+    );
+    assert!(
+        gone.starts_with("zfs: checkout-record: finding: "),
+        "{gone}"
+    );
+    assert!(gone.contains("no record stands there"), "{gone}");
 }

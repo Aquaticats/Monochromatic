@@ -33,9 +33,11 @@ use super::route_checks::RouteFacts;
 /// The covered entry,
 /// the boot setup and the Sanoid comparison of a healthy machine.
 pub(crate) use super::route_test_facts_boot_and_sanoid::{
+    THE_RECORDED_GUID,
     healthy_boot_protection,
     healthy_boot_setup,
     healthy_cancel_command,
+    healthy_checkout_record,
     healthy_sanoid,
 };
 /// One managed clone at the design's healthy state.
@@ -168,6 +170,7 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
         clones: vec![healthy_clone()],
         boot_protection: healthy_boot_protection(),
         boot_setup: healthy_boot_setup(),
+        checkout_record: healthy_checkout_record(),
         cancel_command: healthy_cancel_command(),
         sanoid: healthy_sanoid(),
     };

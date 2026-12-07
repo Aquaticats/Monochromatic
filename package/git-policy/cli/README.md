@@ -3662,7 +3662,7 @@ so another crate can call it and,
 on a machine with `/dev/zfs`,
 have it open the device and answer this machine's own facts.
 
-Four of those lines answer from facts this release already carries,
+Five of those lines answer from facts this release already carries,
 and one still cannot.
 The boot setup plan step 19 installs is judged against the files the plan writes and against every dataset
 measured under the checkout:
@@ -3672,6 +3672,11 @@ the two bounds,
 the installed files' identity,
 and each dataset that is not `canmount=noauto`,
 with the `zfs set` that settles it.
+The checkout record's line names the record's root-owned path,
+whether a record stands there,
+the checkout that record names,
+and the command that records one where none stands,
+which is the file the boot's nested-dataset unit reads before it mounts under the checkout.
 The checkout's covered entry answers the underlay entry's own verdict,
 the cancel command's line answers from the command's own usage,
 and Sanoid's coverage answers from the comparison in `src/native/health/sanoid_coverage/`
