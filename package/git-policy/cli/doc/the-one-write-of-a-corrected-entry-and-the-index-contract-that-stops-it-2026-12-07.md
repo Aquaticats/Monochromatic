@@ -129,12 +129,15 @@ which also decides Git's "nothing to commit" at `:239` to `:258`,
 and `the_policies` (`:254`).
 
 Every line the brief cites stood where it said at this base.
+Run 3 re-read the `SPEC.md` lines after `main` moved to `96625da5c5`,
+which inserted five lines above `Preparation constructs candidate facts`,
+and the numbers below are the merged tip's.
 The brief's `SPEC.md` numbers had moved:
-the rule stands at `29612` to `29617` and not at `29688`;
+the rule stands at `29618` to `29623` and not at `29688`;
 "two Git starts" at `428` to `433`;
-"Preparation constructs candidate facts" at `24515` to `24517` and not at `24591`;
-step 3 of "Explicit-path commit" at `24616` and not at `24692`;
-step 4 at `24713` and not at `24789`;
+"Preparation constructs candidate facts" at `24520` to `24522` and not at `24591`;
+step 3 of "Explicit-path commit" at `24621` and not at `24692`;
+step 4 at `24718` and not at `24789`;
 and "Changing a settled product behavior" at line `14`.
 `binary_commit_shape_tree_tests.rs:485` is `a_repository_with_an_ignore_rule`;
 the corrections shape's control is at `:544`.
