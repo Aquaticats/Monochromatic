@@ -1,5 +1,6 @@
 //! What:
 //!  One removal's unmount turn:
+//!  the read-only preflight a forced removal makes over every holder namespace,
 //!  the checks,
 //!  the staging folder and its record,
 //!  the bind and its propagation change,
@@ -22,10 +23,20 @@
 //!  A refusal before the bind makes no mount call;
 //!  a refusal after it keeps the mount and names the step,
 //!  and the only move back is the checked reattach of the busy answer.
+//!  A forced removal's read comes first of all,
+//!  because the design puts a read-only preflight over every holder namespace
+//!  before the first structural act,
+//!  the first signal and the first unmount,
+//!  and this turn's unmount was the first change a two-force removal made
+//!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+//!  "The preflight").
+//!  A removal whose clone carries no force word asks no read and behaves as it
+//!  did before the read existed.
 //!  The turn keeps the order of a removal in one place;
 //!  the answers it builds,
 //!  the facts it is given and the pair's calls sit in
-//!  the three files beside it.
+//!  the three files beside it,
+//!  and the read itself is `unmount_turn_preflight.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -91,6 +102,20 @@ fn component_name(guid: DatasetGuid) -> String {
 /// const outcome = unmountTheClone(request);
 /// ```
 pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
+    // What: the forced removal's read-only preflight over every holder namespace, asked before this turn changes
+    //       anything, and the turn's own refusal where one namespace cannot be finished with.
+    // Why:  the first change a two-force removal made was this turn's unmount, so a holder in another mount namespace
+    //       was learned of after the clone had left its slot and a plan stood that no cancellation restores; the read
+    //       and its refusals therefore stand before the staging record and the bind, and an ordinary removal asks
+    //       nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = thePreflightBeforeTheFirstMountCall(request); if (refused) return refused;
+    // ```
+    if let Some(refusal) = super::unmount_turn_preflight::the_preflight_before_the_first_mount_call(request) {
+        return refusal;
+    }
     let checked: CheckedSlot = match verify_the_slot(
         request.slot,
         request.expected,

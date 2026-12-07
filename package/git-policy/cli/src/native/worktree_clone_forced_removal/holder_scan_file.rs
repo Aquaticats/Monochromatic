@@ -39,6 +39,12 @@ use crate::clone_holder_scan::holder_scan_parse::parse_holder_scan;
 use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
 use crate::clone_holder_scan::holder_scan_text::MAXIMUM_RESULT_BYTES;
 use crate::worktree_clone_forced_removal::forced_removal_words::SCAN_FILE_SUFFIX;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_calls::{
+    create_at,
+    rename_at,
+    sync_directory,
+    unlink_at,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::{
     DIRECTORY_MODE,
     RECEIPT_MODE,
@@ -46,15 +52,48 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_mount_protocol::root_owned_directory::make_and_prove;
+use std::io::Write;
 use std::io::Read;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
+    PermissionsExt,
 };
 use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
+
+/// The sibling one publish of a scan is staged under before its rename.
+/// Why:
+///  The design fixes the write as a staging name and then a rename (A5),
+///  so a reader meets the whole earlier answer or the whole new one and never a
+///  file the write stopped in.
+///  The name carries this process's id and a counter of this process's own
+///  attempts,
+///  so two publishes in one process never share a staging name,
+///  and a writer killed before its rename leaves a name no later attempt
+///  reuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staging = `${name}.staging.${process.pid}.${nextAttempt()}`;
+/// ```
+pub(super) fn the_staging_name(
+    name: &str,
+) -> String {
+    let attempt: u64 = STAGING_COUNTER.fetch_add(1, Ordering::Relaxed);
+    return format!("{name}.staging.{}.{attempt}", std::process::id());
+}
+
+/// Distinguishes the staging names of two publishes one process makes,
+/// so no publish ever shares another's sibling.
+static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
 ///  Why the scan file did not answer the request at hand.
@@ -137,6 +176,18 @@ pub enum ScanFileRefusal {
         path: PathBuf,
         /// The scan's own stale-answer refusal.
         stale: StaleResult,
+    },
+    /// The scan's own text is not one this route's reader reads back,
+    /// so it was never written.
+    NotWhatWasWritten,
+    /// The folder,
+    /// the staging write,
+    /// its sync or the rename answered an error.
+    Writing {
+        /// The file's path.
+        path: PathBuf,
+        /// What the call answered.
+        reason: String,
     },
 }
 
@@ -310,6 +361,69 @@ impl ScanFile {
             };
         })?;
         return Ok(scan);
+    }
+
+    /// What:
+    ///  Publish one scan's own text beside the receipt,
+    ///  under the dataset's own name,
+    ///  by a staging sibling and a rename.
+    /// Why:
+    ///  Root publishes the scan before the receipt,
+    ///  so a receipt that says a scan happened is never read beside an older
+    ///  scan,
+    ///  and the text is proved back through this route's own parser before a
+    ///  byte is written,
+    ///  so the file the wrapper reads is one its reader accepts.
+    ///  The folder is made and proved root-owned `0755` and the file is
+    ///  root-owned `0644`,
+    ///  which is the design's own carrier.
+    ///
+    /// # Errors
+    /// The text is not one this route's reader reads back as the same scan,
+    /// or the folder, the staging write, its sync or the rename answered an
+    /// error.
+    pub fn publish_the_scan_file(
+        &self,
+        scan: &HolderScan,
+    ) -> Result<PathBuf, ScanFileRefusal> {
+        let name: String = self.entry_name(scan.dataset);
+        let path: PathBuf = self.folder.join(name.as_str());
+        let text: String = scan.text();
+        match parse_holder_scan(text.as_str()) {
+            Ok(parsed) if parsed == *scan => {}
+            Ok(_other) => return Err(ScanFileRefusal::NotWhatWasWritten),
+            Err(refusal) => {
+                return Err(ScanFileRefusal::NotAResult {
+                    path,
+                    refusal,
+                });
+            }
+        }
+        let directory: std::fs::File = make_and_prove(self.folder.as_path(), self.owner, DIRECTORY_MODE)
+            .map_err(|refusal| {
+                return ScanFileRefusal::Folder {
+                    path: self.folder.clone(),
+                    reason: format!("{refusal:?}"),
+                };
+            })?;
+        let staging: String = the_staging_name(name.as_str());
+        let staged: Result<(), std::io::Error> = (|| {
+            let mut file: std::fs::File = create_at(&directory, staging.as_str(), RECEIPT_MODE)?;
+            file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))?;
+            file.write_all(text.as_bytes())?;
+            file.sync_all()?;
+            rename_at(&directory, staging.as_str(), name.as_str())?;
+            return sync_directory(&directory);
+        })();
+        if let Err(error) = staged {
+            // A rename may have completed before a failed directory sync, and then there is no sibling to remove.
+            let _removed: std::io::Result<()> = unlink_at(&directory, staging.as_str());
+            return Err(ScanFileRefusal::Writing {
+                path: self.folder.join(name),
+                reason: error.to_string(),
+            });
+        }
+        return Ok(path);
     }
 
     /// Open the folder with no link followed,

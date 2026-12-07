@@ -79,6 +79,10 @@
 //!   what one turn answered and the refusals it builds.
 //! - `unmount_turn_request.rs`:
 //!   the facts and seams one turn reads and acts on.
+//! - `unmount_turn_preflight.rs`:
+//!   the read a forced removal makes over every holder namespace before the
+//!   turn's first mount call,
+//!   and the seam it asks the forced arm through.
 //! - `unmount_record.rs`:
 //!   the pre-bind shape checks and the record's write.
 //! - `staged_unmount_held.rs`:
@@ -100,6 +104,7 @@
 //!   the topmost read,
 //!   the pair's two unmounts and the move back.
 //! - `unmount_turn.rs`:
+//!   the read,
 //!   the record,
 //!   bind,
 //!   move,
@@ -171,6 +176,11 @@ pub mod unmount_turn_answers;
 
 /// The facts and seams one unmount turn reads and acts on.
 pub mod unmount_turn_request;
+
+/// The read a forced removal makes over every holder namespace before the
+/// turn's first mount call,
+/// and the seam it asks the forced arm through.
+pub mod unmount_turn_preflight;
 
 /// The topmost read,
 /// the pair's two unmounts and the move back.

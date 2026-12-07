@@ -42,16 +42,30 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::forced_removal_words::FORCE_PROPERTY;
 use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
     FIELD_SEPARATOR,
     NONCE_HEX_DIGITS,
     VALUE_VERSION,
+};
+// What: the reading one clone's own property reply answers, which tells a local value from an inherited one.
+// Why:  the force word is the clone's own request and nothing an ancestor set, so the two decisions must be the one
+//       reader the mount intent already uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { readLocalProperty } from './localUserProperty.js';
+// ```
+use crate::worktree_clone_mount_protocol::local_user_property::{
+    PropertyReading,
+    read_local_property,
 };
 use crate::worktree_clone_mount_protocol::request_nonce::{
     NonceRefusal,
     RequestNonce,
 };
 use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// The longest caller value the grammar admits,
 /// in bytes:
@@ -321,6 +335,37 @@ pub fn parse_force_property(text: &str) -> Result<RequestNonce, ForceWordRefusal
         });
     }
     return RequestNonce::parse(fields[1]).map_err(ForceWordRefusal::Nonce);
+}
+
+/// What:
+///  The force word one clone's own property carries,
+///  or nothing where the property is absent,
+///  inherited or malformed.
+/// Why:
+///  A two-force removal is the count its holder read and its refusals are reached at,
+///  so the handler asks this before the unmount turn acts,
+///  and a value this grammar cannot read authorizes nothing:
+///  the removal then behaves as an ordinary one rather than acting on half a
+///  request.
+///  The text and the value come from the functions that build them,
+///  never from a spelling written again here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const force = theForceWordACloneCarries(reply, 'pool/clones/one');   // undefined unless the clone set it
+/// ```
+pub(crate) fn the_force_word_a_clone_carries(
+    properties: Option<&NvList>,
+    clone: &str,
+) -> Option<RequestNonce> {
+    let reading: PropertyReading<'_> = read_local_property(properties, clone, FORCE_PROPERTY);
+    let PropertyReading::Local {
+        value,
+    } = reading
+    else {
+        return None;
+    };
+    return parse_force_property(value).ok();
 }
 
 /// What:

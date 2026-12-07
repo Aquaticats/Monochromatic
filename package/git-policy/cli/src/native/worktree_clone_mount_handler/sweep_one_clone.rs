@@ -211,7 +211,7 @@ fn sweep_one_clone_once(
         IntentReading::Request(request) => request,
     };
     if request.operation == MountOperation::Unmount {
-        return answer_unmount(context, &verified, &request);
+        return answer_unmount(context, &verified, &request, &facts.properties);
     }
     return mount_the_clone(context, name, &verified, &request, may_read_again);
 }

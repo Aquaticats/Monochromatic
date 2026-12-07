@@ -5,7 +5,9 @@
 //!  the mount the removal expects,
 //!  the recorded slot identity,
 //!  the account's cache and the `user-cache` pin,
-//!  and the calls and walks the turn makes.
+//!  the calls and walks the turn makes,
+//!  the force word the clone carries,
+//!  and the preflight a forced removal asks before its first mount call.
 //! Why:
 //!  The facts and the seams travel together,
 //!  so the caller cannot pass the slot of one clone with the GUID of another,
@@ -13,13 +15,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type UnmountRequest = { checkout; slot; nonce; expected; slotIdentity; pin; cache; cachePath; boot; calls; walk; guids };
+//! type UnmountRequest = { checkout; slot; nonce; expected; slotIdentity; pin; cache; cachePath; boot; calls; walk; guids; force; preflight };
 //! ```
 
 use super::slot_walk_calls::{
     DatasetGuids,
     SlotWalk,
 };
+use super::unmount_turn_preflight::ThePreflightBeforeTheBind;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use super::staged_folder_identity::StagedFolderIdentity;
 use super::staging_calls::StagingCalls;
 use super::unmount_checks::ExpectedMount;
@@ -61,4 +65,15 @@ pub struct UnmountRequest<'a> {
     pub walk: &'a dyn SlotWalk,
     /// The dataset GUID read.
     pub guids: &'a dyn DatasetGuids,
+    /// The force word the clone's own force property carried,
+    /// or nothing when it carried none this removal may read.
+    /// Why:
+    ///  A two-force removal is the count a holder scan and its refusals are reached at,
+    ///  and the word is the request's only once its nonce is the intent's,
+    ///  so an ordinary removal carries nothing and asks no read.
+    pub force: Option<&'a RequestNonce>,
+    /// The read-only preflight a forced removal makes over every holder namespace
+    /// before this turn's first mount call,
+    /// or nothing where the build that wired the turn answers none.
+    pub preflight: Option<&'a dyn ThePreflightBeforeTheBind>,
 }

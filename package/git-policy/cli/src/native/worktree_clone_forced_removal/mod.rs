@@ -517,6 +517,12 @@ pub mod the_acts_shapes_and_endings;
 pub mod the_tasks_the_act_weighs;
 pub mod the_weighing_the_act_makes;
 
+/// The read a forced removal's unmount turn makes before its first mount call:
+/// root's holder scan,
+/// the scan file it publishes,
+/// and the read-only preflight over every holder namespace.
+pub(crate) mod the_holders_before_the_first_mount_call;
+
 /// The live answer to one holder namespace's tasks.
 pub mod the_live_process_table;
 
