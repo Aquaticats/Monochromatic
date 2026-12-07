@@ -757,10 +757,10 @@ fn a_run_that_asks_for_no_enable_asks_no_manager() {
     assert_eq!(
         entries_of(&units),
         vec![
-            String::from("mpm-shadow-prune.path"),
-            String::from("mpm-shadow-prune.service")
+            String::from("mpm-shadow-prune-repo.path"),
+            String::from("mpm-shadow-prune-repo.service")
         ],
-        "both files are there"
+        "both files of the checkout's pair are there"
     );
     assert!(
         !log.exists(),
@@ -943,32 +943,28 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
 }
 
 /// What:
-/// The control that a second run over the pair of one scope leaves that scope's pair again,
-/// and a run of the other scope leaves that other scope's pair and nothing else.
+/// The control that a second run of one store's install leaves that store's pair again and adds no third file.
 /// Why:
-/// The command writes the two files a user manager reads,
-/// and their names carry no scope,
-/// so a person who installed the pair for a checkout and later for the machine-wide scope has the second pair and
-/// not both:
-/// only one store is cleaned by the unit then,
-/// which the README says beside the command.
+/// The command writes the two files a user manager reads for the store the run named,
+/// so a person who runs it twice for the same store has one pair and not two.
 /// A run that appended a third file,
-/// or left the first scope's service text behind,
-/// would be the state this holds /// against.
+/// or left a pair whose text names another store,
+/// would be the state this holds against.
+/// The other store's pair is the subject of a control of its own,
+/// `each_store_gets_a_pair_and_a_second_install_replaces_only_its_own`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// runOnce('units'); const first = read(...); runOnce('units'); expect(read(...)).toEqual(first); runGlobal('units'); expect(service).toContain('prune --global --toolchain'); expect(entriesOf('units')).toEqual(['mpm-shadow-prune.path', 'mpm-shadow-prune.service'])
+/// runOnce('units'); const first = read(...); runOnce('units'); expect(read(...)).toEqual(first); expect(entriesOf('units')).toEqual(['mpm-shadow-prune-repo.path', 'mpm-shadow-prune-repo.service'])
 /// ```
 #[test]
-fn a_second_run_leaves_the_pair_of_the_scope_it_named() {
+fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
     let fixture = Fixture::new();
     fixture.plant_the_exposure_link();
-    fixture.plant_the_machine_wide_farm();
     let units = fixture.directory.path().join("units-again");
     let two = vec![
-        String::from("mpm-shadow-prune.path"),
-        String::from("mpm-shadow-prune.service"),
+        String::from("mpm-shadow-prune-repo.path"),
+        String::from("mpm-shadow-prune-repo.service"),
     ];
     for run in ["the first", "the second"] {
         let output = fixture.run_with_programs(&[
@@ -980,19 +976,19 @@ fn a_second_run_leaves_the_pair_of_the_scope_it_named() {
         assert_eq!(
             output.status.code(),
             Some(0),
-            "{run} run of the same scope ends 0: {}",
+            "{run} run of the same store ends 0: {}",
             text(&output.stderr)
         );
         assert_eq!(
             entries_of(&units),
             two,
-            "{run} run of the same scope leaves the two files and no third"
+            "{run} run of the same store leaves the two files and no third"
         );
     }
-    let path_unit =
-        fs::read_to_string(units.join("mpm-shadow-prune.path")).expect("read the path unit");
-    let service_unit =
-        fs::read_to_string(units.join("mpm-shadow-prune.service")).expect("read the service unit");
+    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
+        .expect("read the path unit");
+    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
+        .expect("read the service unit");
     assert!(
         path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
         "the pair still names the checkout's store: {path_unit}"
@@ -1001,43 +997,134 @@ fn a_second_run_leaves_the_pair_of_the_scope_it_named() {
         service_unit.contains("prune --toolchain\n") && !service_unit.contains("--global"),
         "the pair still runs the checkout's pass: {service_unit}"
     );
-    let global = fixture.run_with_programs(&[
+}
+
+/// What:
+/// The control that the install which writes a store's own pair removes what an earlier release left at names carrying
+/// no store word:
+/// its path unit,
+/// its service,
+/// and the enable link a manager made for that path unit.
+/// Why:
+/// Releases before this build wrote one pair per account at those two names,
+/// and an install that wrote the store's own pair beside them would leave two path units watching two stores'
+/// markers with only one of them named from now on.
+/// Each removed path is a line of its own in the report,
+/// so a person reading the install's output learns what it took away.
+/// The three files planted here stand for what an earlier release wrote;
+/// the removal never reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeEarlierPair(units); symlinkEarlierEnableLink(units); install('repo')
+/// expect(existsSync(join(units, 'mpm-shadow-prune.path'))).toBe(false); expect(stdout).toContain(earlierPathUnit)
+/// ```
+#[test]
+fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-retired");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let earlier_path_unit = units.join("mpm-shadow-prune.path");
+    let earlier_service_unit = units.join("mpm-shadow-prune.service");
+    fs::write(&earlier_path_unit, b"[Path]\nPathExists=<somewhere>/an-install-finished\n")
+        .expect("plant the path unit an earlier release wrote");
+    fs::write(&earlier_service_unit, b"[Service]\nType=oneshot\n")
+        .expect("plant the service an earlier release wrote");
+    let wants = units.join("default.target.wants");
+    fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
+    let earlier_enable_link = wants.join("mpm-shadow-prune.path");
+    symlink(&earlier_path_unit, &earlier_enable_link)
+        .expect("plant the enable link a manager made for the earlier path unit");
+    let output = fixture.run_with_programs(&[
         "service-install",
-        "--global",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
     ]);
     assert_eq!(
-        global.status.code(),
+        output.status.code(),
         Some(0),
-        "the machine-wide run over the same folder ends 0: {}",
-        text(&global.stderr)
+        "the install that retires the earlier pair ends 0: {}",
+        text(&output.stderr)
     );
-    let machine_wide_path_unit =
-        fs::read_to_string(units.join("mpm-shadow-prune.path")).expect("read the path unit");
-    let machine_wide_service_unit =
-        fs::read_to_string(units.join("mpm-shadow-prune.service")).expect("read the service unit");
-    assert_eq!(
-        entries_of(&units),
-        vec![
-            String::from("mpm-shadow-prune.path"),
-            String::from("mpm-shadow-prune.service")
-        ],
-        "the machine-wide run replaced the pair rather than adding to it"
+    for (what, path) in [
+        ("the earlier path unit", &earlier_path_unit),
+        ("the earlier service", &earlier_service_unit),
+        ("the enable link a manager made for it", &earlier_enable_link),
+    ] {
+        assert!(
+            !path.exists(),
+            "{what} is gone from {}: {}",
+            units.display(),
+            text(&stdout_and_stderr(&output))
+        );
+        assert!(
+            text(&output.stdout).contains(&path.display().to_string()),
+            "the report names {what} it removed: {}",
+            text(&output.stdout)
+        );
+    }
+    assert!(
+        units.join("mpm-shadow-prune-repo.path").is_file()
+            && units.join("mpm-shadow-prune-repo.service").is_file(),
+        "the store's own pair is written beside the removals: {}",
+        text(&stdout_and_stderr(&output))
+    );
+}
+
+/// What:
+/// The control that an earlier release's pair the install cannot remove makes it refuse in words,
+/// with the store's own pair already written.
+/// Why:
+/// The pair is written before the earlier one goes,
+/// so a removal that fails leaves two pairs rather than none,
+/// and a person learns which path stayed and the kernel's own words for it.
+/// A directory at the earlier path unit's own name is the one state that refuses the removal and nothing before it:
+/// the unit folder is there and writable,
+/// and only that name cannot be unlinked as a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdirSync(join(units, 'mpm-shadow-prune.path'))
+/// const output = install('repo')
+/// expect(output.status.code).not.toBe(0); expect(output.stderr).toContain('Is a directory'); expect(existsSync(join(units, 'mpm-shadow-prune-repo.path'))).toBe(true)
+/// ```
+#[test]
+fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-stuck-earlier-pair");
+    let stuck = units.join("mpm-shadow-prune.path");
+    fs::create_dir_all(&stuck).expect("plant a directory at the earlier path unit's name");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        output.status.code(),
+        Some(0),
+        "an earlier pair that cannot be removed refuses the install: {}",
+        text(&output.stdout)
+    );
+    let said = text(&output.stderr);
+    assert!(
+        said.contains(&stuck.display().to_string()),
+        "the sentence names the path that stayed: {said}"
     );
     assert!(
-        machine_wide_path_unit.contains(&format!(
-            "PathExists={}",
-            fixture.global_store().join("an-install-finished").display()
-        )),
-        "the pair now names the machine-wide store, so only that store is cleaned by the unit: \
-         {machine_wide_path_unit}"
+        said.contains("Is a directory"),
+        "the sentence carries the kernel's own words: {said}"
     );
     assert!(
-        machine_wide_service_unit.contains("prune --global --toolchain\n")
-            && !machine_wide_service_unit.contains("WorkingDirectory="),
-        "the pair now runs the machine-wide pass: {machine_wide_service_unit}"
+        units.join("mpm-shadow-prune-repo.path").is_file()
+            && units.join("mpm-shadow-prune-repo.service").is_file(),
+        "the store's own pair was written before the removal was tried: {}",
+        text(&stdout_and_stderr(&output))
     );
 }
 
@@ -1077,8 +1164,8 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
             text(&output.stderr)
         );
         let path_unit =
-            fs::read_to_string(units.join("mpm-shadow-prune.path")).expect("read the path unit");
-        let service_unit = fs::read_to_string(units.join("mpm-shadow-prune.service"))
+            fs::read_to_string(units.join("mpm-shadow-prune-repo.path")).expect("read the path unit");
+        let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
             .expect("read the service unit");
         let marker = as_a_single_value_carries_it(&fixture.marker().display().to_string());
         let checkout = as_a_single_value_carries_it(&fixture.work().display().to_string());
@@ -1145,8 +1232,8 @@ fn a_path_a_unit_file_cannot_carry_is_refused_before_a_file_is_written() {
         "the sentence names the path it cannot carry: {said}"
     );
     assert!(
-        !units.join("mpm-shadow-prune.path").exists()
-            && !units.join("mpm-shadow-prune.service").exists(),
+        !units.join("mpm-shadow-prune-repo.path").exists()
+            && !units.join("mpm-shadow-prune-repo.service").exists(),
         "no unit file is written for a path the grammar cannot carry: {said}"
     );
 }
@@ -1184,9 +1271,9 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
         "`service-install --no-enable` writes the two units: {}",
         text(&output.stderr)
     );
-    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune.path"))
+    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
         .expect("read the path unit the command wrote");
-    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune.service"))
+    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
         .expect("read the service unit the command wrote");
     assert!(
         path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
@@ -1260,9 +1347,9 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
         "`service-install --global --no-enable` writes the two units: {}",
         text(&output.stderr)
     );
-    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune.path"))
+    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-global.path"))
         .expect("read the machine-wide path unit");
-    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune.service"))
+    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-global.service"))
         .expect("read the machine-wide service unit");
     assert!(
         path_unit.contains(&format!(
@@ -1316,7 +1403,7 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(log).toBe('--user --no-ask-password enable --no-reload mpm-shadow-prune.path\n--user --no-ask-password start mpm-shadow-prune.path\n');
+/// expect(log).toBe('--user --no-ask-password enable --no-reload mpm-shadow-prune-repo.path\n--user --no-ask-password start mpm-shadow-prune-repo.path\n');
 /// ```
 #[test]
 fn the_command_enables_the_path_unit_and_starts_it_with_no_reload() {
@@ -1338,8 +1425,8 @@ fn the_command_enables_the_path_unit_and_starts_it_with_no_reload() {
     let asked = fs::read_to_string(&log).expect("read what the stand-in was asked");
     assert_eq!(
         asked,
-        "--user --no-ask-password enable --no-reload mpm-shadow-prune.path\n\
-         --user --no-ask-password start mpm-shadow-prune.path\n",
+        "--user --no-ask-password enable --no-reload mpm-shadow-prune-repo.path\n\
+         --user --no-ask-password start mpm-shadow-prune-repo.path\n",
         "the command asks for the path unit twice and never for a reload: {asked}"
     );
 }
