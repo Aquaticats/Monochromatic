@@ -191,6 +191,193 @@ fn a_removal_that_carries_the_copy_skip_keeps_git_work_and_names_it() {
 }
 
 /// What:
+///  A repository and the two worktrees of it this state needs through the built executable:
+///  an outer one,
+///  and one this repository registers inside it,
+///  whose only work is a plain edit of a tracked file.
+/// Why:
+///  The state a real run met on 2026-12-07 is this one,
+///  and every arm below runs the command a person types,
+///  so the words and the status they read are the program's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = { fixture, repo, outer, nested };
+/// ```
+struct AnOuterWorktreeHoldingARegisteredOne {
+    /// The fixture folder that holds the repository.
+    fixture: Fixture,
+    /// The repository the command is run in,
+    /// which is its main checkout.
+    repo: PathBuf,
+    /// The worktree the command names.
+    outer: PathBuf,
+    /// The worktree this repository registers inside `outer`.
+    nested: PathBuf,
+}
+
+/// What:
+///  The fixture the three arms below work on.
+/// Why:
+///  The nested folder is ignored by the repository,
+///  which is how this repository ignores `.claude/`,
+///  so real Git's own cleanliness proof reads the outer worktree as clean,
+///  and its removal takes the nested one without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = anOuterWorktreeHoldingARegisteredOne('binary-removal-inside');
+/// ```
+fn an_outer_worktree_holding_a_registered_one(name: &str) -> AnOuterWorktreeHoldingARegisteredOne {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+    std::fs::write(repo.join(".gitignore"), b"/.claude/\n").expect("the ignore rule of .claude");
+    git(&fixture, repo.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    let outer: PathBuf = fixture.root.join("outer");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../outer"],
+    );
+    std::fs::create_dir_all(outer.join(".claude/worktrees")).expect("the ignored folder");
+    // The nested worktree stands inside the outer one, and it is named absolutely because the command runs in the
+    // repository's own checkout.
+    let nested: PathBuf = outer.join(".claude/worktrees/nested");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            nested.to_str().expect("utf8"),
+        ],
+    );
+    std::fs::write(nested.join("tracked.txt"), b"one\na nested edit\n").expect("a tracked edit");
+    return AnOuterWorktreeHoldingARegisteredOne {
+        fixture,
+        repo,
+        outer,
+        nested,
+    };
+}
+
+/// What:
+///  An unforced typed removal of an outer worktree holding a registered one is refused,
+///  both worktrees are still listed,
+///  and the nested worktree's tracked edit still holds its bytes.
+/// Why:
+///  This is the spelling a real run met on 2026-12-07:
+///  `git worktree remove --no-force <outer>` answered 0 and took the nested worktree,
+///  whose tracked edit and registration then went with nothing to find them by.
+#[test]
+fn a_no_force_removal_of_an_outer_worktree_holding_a_registered_one_is_refused() {
+    let made: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-no-force");
+    let observed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "--no-force", "../outer"],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "the unforced removal is refused: {said}"
+    );
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "the refusal names the worktree inside: {said}"
+    );
+    let listed: String = String::from_utf8(
+        git(&made.fixture, made.repo.as_path(), &["worktree", "list"]).stdout,
+    )
+    .expect("the listing Git prints");
+    assert!(
+        listed.contains(made.outer.to_str().expect("utf8")),
+        "the worktree the command names is still listed: {listed}"
+    );
+    assert!(
+        listed.contains(made.nested.to_str().expect("utf8")),
+        "the worktree inside it is still listed: {listed}"
+    );
+    assert_eq!(
+        String::from_utf8(std::fs::read(made.nested.join("tracked.txt")).expect("the tracked edit"))
+            .expect("the bytes of the tracked edit"),
+        "one\na nested edit\n",
+        "the nested worktree's tracked edit still holds its bytes"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A removal that carries `--force` still goes through the executable and takes the worktree.
+/// Why:
+///  `--force` is the instruction real Git itself answers by deleting what it would keep,
+///  and the owner's amendment of 2026-12-07 says a nested worktree is that person's to delete.
+#[test]
+fn a_typed_forced_removal_of_an_outer_worktree_holding_a_registered_one_is_real_gits() {
+    let made: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-forced");
+    let observed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "--force", "../outer"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "real Git's own forced removal ends well: {}",
+        stderr_of(&observed)
+    );
+    assert!(
+        !made.outer.exists(),
+        "the forced removal took the worktree, as real Git does"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  The ordinary spelling `git worktree remove <outer>` answers as it did before this round:
+///  it is refused in the words the planned route prints,
+///  and both worktrees stay.
+/// Why:
+///  The planned route already asked the question,
+///  so this arm pins that the words and the status a person reads there did not move.
+#[test]
+fn the_ordinary_spelling_of_a_removal_of_an_outer_worktree_holding_a_registered_one_is_refused() {
+    let made: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-ordinary");
+    let observed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../outer"],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "the ordinary removal is refused: {said}"
+    );
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "the refusal names the worktree inside: {said}"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file() && made.nested.join("tracked.txt").is_file(),
+        "both worktrees are still there"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
 ///  Real Git's own forced removal,
 ///  typed through the executable,
 ///  goes through and takes the worktree.
