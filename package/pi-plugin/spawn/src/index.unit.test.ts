@@ -5,6 +5,10 @@ import {
 import { join, } from 'node:path';
 
 import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
   describe,
   expect,
   it,
@@ -26,14 +30,25 @@ import {
   createExtensionContext,
   createSessionShutdownEvent,
   createSessionStartEvent,
-  fakePiApi,
-  onlyHandler,
+  type AgentEndHandler,
+  type SessionShutdownHandler,
+  type SessionStartHandler,
 } from './test-fixtures.ts';
 import {
   CLEAR_ENV,
   envVar,
   tempDir,
 } from './test-support.ts';
+
+/**
+ What the shared fake host is told about points no shared behaviour decides.
+
+ This package's own fake answered the thinking level with `'off'`, and spawn-pi
+ reads no thinking level while it registers.
+ */
+const HOST_OPTIONS = {
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
 
 /**
  Fields tests may override on default extension spawn state fixture.
@@ -101,12 +116,12 @@ await describe({
     it({
       name: 'registers coordination event handlers',
       fn: async function testRegistrations() {
-        const harness = fakePiApi();
-        spawnPi(harness.api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
 
-        expect(harness.registrations,).toContain('event:session_start',);
-        expect(harness.registrations,).toContain('event:session_shutdown',);
-        expect(harness.registrations,).toContain('event:agent_end',);
+        expect(host.registrations(),).toContain('event:session_start',);
+        expect(host.registrations(),).toContain('event:session_shutdown',);
+        expect(host.registrations(),).toContain('event:agent_end',);
       },
     },),
     it({
@@ -127,10 +142,10 @@ await describe({
         },);
 
         await writeInitialSpawnState({ state: spawnStateFixture(), },);
-        const harness = fakePiApi();
-        spawnPi(harness.api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
 
-        await onlyHandler(harness.handlers.sessionStart)(
+        await host.handlerFor<SessionStartHandler>({ event: 'session_start', },)(
           createSessionStartEvent(),
           createExtensionContext({
             sessionId: 'child-session',
@@ -147,7 +162,7 @@ await describe({
         expect(readFileSync(spawnStatePath({ spawnId: 'spawn-1', },), 'utf8',),)
           .toContain('child-session',);
 
-        await onlyHandler(harness.handlers.sessionShutdown)(
+        await host.handlerFor<SessionShutdownHandler>({ event: 'session_shutdown', },)(
           createSessionShutdownEvent(),
           createExtensionContext({ sessionId: 'child-session', },),
         );
@@ -172,10 +187,10 @@ await describe({
             sessionFile: '/tmp/child.jsonl',
           },),
         },);
-        const harness = fakePiApi();
-        spawnPi(harness.api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
 
-        await onlyHandler(harness.handlers.agentEnd)(
+        await host.handlerFor<AgentEndHandler>({ event: 'agent_end', },)(
           createAgentEndEvent('child result',),
           createExtensionContext({ sessionId: 'child-session', },),
         );
@@ -191,15 +206,15 @@ await describe({
     it({
       name: 'session_shutdown stops completed-child monitor',
       fn: async function testSessionShutdown() {
-        const harness = fakePiApi();
-        spawnPi(harness.api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        spawnPi(host.api,);
 
-        await onlyHandler(harness.handlers.sessionShutdown)(
+        await host.handlerFor<SessionShutdownHandler>({ event: 'session_shutdown', },)(
           createSessionShutdownEvent(),
           createExtensionContext({ sessionId: 'parent-session', },),
         );
 
-        expect(harness.registrations,).toContain('event:session_shutdown',);
+        expect(host.registrations(),).toContain('event:session_shutdown',);
       },
     },),
     it({
@@ -223,17 +238,21 @@ await describe({
             lastMessage: 'child result',
           },),
         },);
-        const harness = fakePiApi();
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
         const delivered = await deliverCompletedChildren({
-          pi: harness.api,
+          pi: host.api,
           ctx: createExtensionContext({ sessionId: 'parent-session', },),
         },);
 
+        /**
+         Messages the extension sent to the parent session.
+         */
+        const sentMessages = host.sentMessages();
         expect(delivered,).toBe(true,);
-        expect(harness.sentMessages,).toHaveLength(1,);
-        expect(harness.sentMessages[0]?.message.customType,).toBe(SPAWN_PI_CUSTOM_TYPE,);
-        expect(String(harness.sentMessages[0]?.message.content,),).toContain('child result',);
-        expect(harness.sentMessages[0]?.message.display,).toBe(true,);
+        expect(sentMessages,).toHaveLength(1,);
+        expect(sentMessages[0]?.message.customType,).toBe(SPAWN_PI_CUSTOM_TYPE,);
+        expect(String(sentMessages[0]?.message.content,),).toContain('child result',);
+        expect(sentMessages[0]?.message.display,).toBe(true,);
         /**
          Reported marker path after delivery consumes state.
          */

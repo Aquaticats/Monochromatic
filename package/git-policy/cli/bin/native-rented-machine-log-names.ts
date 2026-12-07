@@ -40,6 +40,15 @@ const ACTION_LOG_PREFIX = 'rented-action';
 const PREPARE_LOG_PREFIX = 'rented-prepare';
 
 /**
+ The prefix of the log one rented gate's call streams inside the machine's shared folder.
+
+ A gate and a checks call of one machine write two scripts, and both would stream into one name: the everyday route's own
+ two calls met that shape as issue 6863, where each printed the other's lines. The two gate calls therefore carry a token
+ as the actions do ({@link gateStreamLogOf}).
+ */
+const GATE_STREAM_LOG_PREFIX = 'rented-gate-stream';
+
+/**
  The bytes of one call's token, which is the part of a log's name only that call has.
 
  Sixteen bytes is 128 random bits, so no two calls of a machine, of a worktree or of the whole project share a word; the
@@ -92,6 +101,26 @@ export function actionLogOf({
   readonly callToken: string;
 },): string {
   return `${ACTION_LOG_PREFIX}-${action}-${callToken}.log`;
+}
+
+/**
+ The log one rented gate's call streams, which holds the machine's own lines and the status the script ended with.
+
+ A `gate` call and a `checks` call of one machine write their own scripts, and each names its own log: a name two calls
+ could both be at would let each read the other's status line, which is the shape issue 6863 recorded for the everyday
+ actions.
+
+ @param callToken - the word this call alone has
+
+ @returns the log's name inside the machine's shared folder
+
+ @example
+ ```ts
+ gateStreamLogOf({ callToken: '9f2c' }); // 'rented-gate-stream-9f2c.log'
+ ```
+ */
+export function gateStreamLogOf({ callToken, }: { readonly callToken: string; },): string {
+  return `${GATE_STREAM_LOG_PREFIX}-${callToken}.log`;
 }
 
 /**

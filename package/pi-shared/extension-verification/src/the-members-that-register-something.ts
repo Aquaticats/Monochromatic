@@ -24,21 +24,17 @@ import {
 import type {
   RecordedHandler,
   RecordedTool,
+  SentMessage,
 } from './recorded-call.ts';
 import type { FakeExtensionHostOptions, } from './what-a-plugin-states-about-its-host.ts';
 
 //region What a registration carries
 
 /**
- A message an extension sends, as the host reads it: the custom type names it in
- the registration list, and the rest is kept as the extension passed it.
+ A message an extension sends, as Pi types it: the host keeps the whole message,
+ beside the custom type the registration list renders.
  */
-type MessageToSend = {
-  /**
-   Custom type the message is logged under.
-   */
-  readonly customType: string;
-};
+type MessageToSend = Parameters<ExtensionAPI['sendMessage']>[0];
 
 //endregion What a registration carries
 
@@ -280,12 +276,12 @@ export function registerSomething(
     ): void {
       /**
        One delivery, kept as the message named itself and as the extension queued
-       it: the whole message, as Pi types it, is in the call the recording keeps.
+       it: the message Pi was given, whole, and the options beside it.
        */
-      const sent = messageOptions === undefined
-        ? { message: { customType: message.customType, }, }
+      const sent: SentMessage = messageOptions === undefined
+        ? { message, }
         : {
-          message: { customType: message.customType, },
+          message,
           options: messageOptions,
         };
       recording.messages

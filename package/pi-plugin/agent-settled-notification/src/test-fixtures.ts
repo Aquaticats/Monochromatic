@@ -1,6 +1,12 @@
 /**
  Pi lifecycle fixtures shared by the settled-notification unit tests and verifiers.
 
+ The fake Pi host is the shared one,
+ `createFakeExtensionHost()` from
+ `@monochromatic-dev/pi-shared-extension-verification`, which the extension's
+ verification calls too. This package used to carry a member-by-member copy of
+ its own, and the two copies drifted from every other plugin's.
+
  Every event here carries the fields Pi's own `AgentSettledEvent` requires, and
  every handler invocation receives a handler context, so no suite can pass
  against an event shape Pi never delivers.
@@ -10,7 +16,6 @@
 
 import type {
   AgentSettledEvent,
-  ExtensionAPI,
   ExtensionContext,
   ExtensionHandler,
 } from '@earendil-works/pi-coding-agent';
@@ -21,22 +26,7 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 /**
  Lifecycle callback Pi registers for final agent settlement.
  */
-type AgentSettledHandler = ExtensionHandler<AgentSettledEvent>;
-
-/**
- Fake Pi API and captured lifecycle registrations.
- */
-type FakePiHarness = {
-  /**
-   API supplied to the extension under test.
-   */
-  readonly api: ExtensionAPI;
-
-  /**
-   Handlers grouped by lifecycle event name.
-   */
-  readonly handlersByEvent: ReadonlyMap<string, readonly AgentSettledHandler[]>;
-};
+export type AgentSettledHandler = ExtensionHandler<AgentSettledEvent>;
 
 /**
  Messages a recording logger captured, in call order.
@@ -75,97 +65,7 @@ type RecordingLoggerHarness = {
 
 //endregion Types
 
-//region Harness construction
-
-/**
- Creates a fake Pi extension API that records lifecycle subscriptions.
-
- @returns fake API and captured event handlers
-
- @example
- ```ts
- const harness = createFakePiHarness();
- ```
- */
-function createFakePiHarness(): FakePiHarness {
-  /**
-   Mutable registrations populated through the fake `on()` method.
-   */
-  const handlersByEvent = new Map<string, AgentSettledHandler[]>();
-
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- Fake API records lifecycle registrations; only `on()` is exercised here. */
-  /**
-   Fake Pi API implementing only the event-registration surface under test.
-   */
-  const api = {
-    on(
-      event: string,
-      handler: AgentSettledHandler,
-    ): void {
-      /**
-       Existing handlers registered for this lifecycle event.
-       */
-      const existingHandlers = handlersByEvent.get(event,)
-        ?? [];
-      handlersByEvent.set(
-        event,
-        [
-          ...existingHandlers,
-          handler,
-        ],
-      );
-    },
-  } as unknown as ExtensionAPI;
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-  return {
-    api,
-    handlersByEvent,
-  };
-}
-
-/**
- Retrieves the only handler registered for an event.
-
- @param handlersByEvent - captured Pi registrations
-
- @param event - lifecycle event whose callback is needed
-
- @returns registered lifecycle callback
-
- @throws when registration is absent or duplicated
-
- @example
- ```ts
- getOnlyHandler({ handlersByEvent: new Map(), event: 'agent_settled' });
- ```
- */
-function getOnlyHandler(
-  {
-    handlersByEvent,
-    event,
-  }: {
-    readonly handlersByEvent: ReadonlyMap<string, readonly AgentSettledHandler[]>;
-    readonly event: string;
-  },
-): AgentSettledHandler {
-  /**
-   Captured handlers for the requested event.
-   */
-  const handlers = handlersByEvent.get(event,);
-  if (handlers === undefined)
-    throw new Error(`Missing handler registration: ${event}`,);
-  if (handlers.length !== 1)
-    throw new Error(`Expected one handler for ${event}, received ${handlers.length}`,);
-
-  /**
-   Sole handler registered for the requested lifecycle event.
-   */
-  const [handler,] = handlers;
-  if (handler === undefined)
-    throw new Error(`Missing handler registration: ${event}`,);
-  return handler;
-}
+//region Fixtures
 
 /**
  Creates the settled-event value Pi delivers after a run finishes.
@@ -304,19 +204,15 @@ function createRecordingLogger(): RecordingLoggerHarness {
   };
 }
 
-//endregion Harness construction
+//endregion Fixtures
 
 export {
   createAgentSettledEvent,
   createExtensionContext,
-  createFakePiHarness,
   createRecordingLogger,
-  getOnlyHandler,
 };
 
 export type {
-  AgentSettledHandler,
-  FakePiHarness,
   RecordedLogCalls,
   RecordingLoggerHarness,
 };
