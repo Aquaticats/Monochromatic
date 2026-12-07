@@ -250,6 +250,10 @@ because three files the round touched reached the repository's code-line bound:
   the two sentences about who holds a slot's claim.
 - `the_head_destroy_stop_sentences.rs`:
   the two sentences a head destroy's own refusal prints.
+- `the_lineage_refusal_sentences.rs`:
+  the eight sentences of the refusals the proof makes before the first delete,
+  which the walk over every stop asks before its own arms
+  (the shape `removal_force_refusal_sentences.rs` already has).
 
 The source guard that reads every printed command keeps a ledger of the places that print a value
 with no end-of-options mark.
