@@ -39,9 +39,9 @@ and any other reason `the_saved_merge_made_again_awaiting` finds.
 
 The sentence now names the rule and the states it knows,
 in the wait's first line
-(`src/native/merge/merge_isolation_open_merge_words.rs:221` to `:228`),
+(`src/native/merge/merge_isolation_open_merge_words.rs:223` to `:230`),
 in the line printed when the merge is saved
-(`src/native/merge/merge_isolation_apply_findings.rs:254` to `:272`),
+(`src/native/merge/merge_isolation_apply_findings.rs:258` to `:276`),
 in `README.md:6073` to `:6082`
 and in `SPEC.md:12238` to `:12247`.
 
@@ -58,9 +58,9 @@ measured with Git 2.56.1 and written in `README.md:6062` to `:6064`).
 Both lines of that wait now give the reason and the remedy to Git's own words,
 so the first line says the command reaches Git where Git refuses it in its own words,
 and that a second run is the remedy where those words name the open merge
-(`src/native/merge/merge_isolation_open_merge_words.rs:275` to `:279`),
+(`src/native/merge/merge_isolation_open_merge_words.rs:277` to `:281`),
 and the line the bound writes says the same
-(`src/native/merge/merge_isolation_open_merge_words.rs:373` to `:376`).
+(`src/native/merge/merge_isolation_open_merge_words.rs:378` to `:381`).
 
 ## K3: the wait's last line promises the save where a save comes
 
@@ -74,27 +74,27 @@ so the line promised what the lines after it took back
 The line now says the merge stops waiting and is finished beside the checkout,
 saved on a side reference where a save comes,
 and that the lines after it say what stopped it otherwise
-(`src/native/merge/merge_isolation_open_merge_words.rs:338` to `:341`).
+(`src/native/merge/merge_isolation_open_merge_words.rs:342` to `:345`).
 
 ## K4: a "not saved" line names what actually stood in the checkout
 
 Two lines print when a merge could not be saved,
 which are `a_merge_that_could_not_be_kept` and `a_merge_whose_save_could_not_be_recorded`,
 and each of them stands on these lines of `src/native/merge/merge_isolation_apply_findings.rs`:
-`:293` to `:310`,
-and `:327` to `:348`.
+`:297` to `:314`,
+and `:331` to `:352`.
 Both said "another program holds this repository's index" whatever held the checkout,
 and both offered to remove that lock,
 while an open merge can be what held it:
 the wait's bound ends with a save attempt,
 and the record's identifier,
 the side reference or the record itself can fail there
-(`src/native/merge/merge_isolation_apply_save.rs:399` to `:445`).
+(`src/native/merge/merge_isolation_apply_save.rs:400` to `:447`).
 
 Three clauses now build what each line needs from the hold the caller already carries,
-so `what_stood_in_the_way` names that hold at `:177`,
-and `when_the_bytes_come_back` names its ending at `:207`,
-and `how_a_person_ends_it` names the person's own step at `:224`.
+so `what_stood_in_the_way` names that hold at `:179`,
+and `when_the_bytes_come_back` names its ending at `:211`,
+and `how_a_person_ends_it` names the person's own step at `:228`.
 A lock is named as a lock,
 with its removal;
 an open merge is named as the merge that is open,
@@ -104,7 +104,7 @@ The reason the line gives is the save's own,
 not the side reference's alone:
 a merge whose record could not be given an identifier never reached the side reference,
 so the line says that neither part of the save stands
-(`src/native/merge/merge_isolation_apply_findings.rs:300` to `:303`).
+(`src/native/merge/merge_isolation_apply_findings.rs:304` to `:307`).
 
 ## K6: a count, a state and a wire name
 
