@@ -1168,7 +1168,7 @@ fn a_service_at_an_abstract_name_is_told_that_no_note_names_it() {
     let mut service: Child = a_silent_service_at(&Bind::Abstract(name.clone()));
     let stopped: Action =
         stop_at_the_address(&Bind::Abstract(name.clone()), directory.as_path(), "3f9a");
-    let said: String = stderr_of(&stopped);
+    let said: &str = stderr_of(&stopped);
     assert_eq!(
         code_of(&stopped),
         1,
