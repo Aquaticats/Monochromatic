@@ -23,6 +23,9 @@ run = ["cargo-shadow lean records target/verification", "node bin/planted-contro
 description = "Check the fuzz helper library with denied Clippy warnings"
 run = ["cargo check --lib", "cargo clippy --lib -- -D warnings"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."format:rust"]
 description = "Format fuzz source and targets"
 run = "cargo fmt"

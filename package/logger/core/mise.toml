@@ -32,6 +32,9 @@ extends = "test:unit"
 extends = "lint:types"
 hide = true
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."watch:lint:types"]
 extends = "watch:lint:types"
 hide = true
