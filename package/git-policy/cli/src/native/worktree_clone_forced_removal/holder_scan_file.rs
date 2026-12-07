@@ -35,6 +35,7 @@ use crate::clone_holder_scan::holder_scan_acceptance::{
     ScanExpectation,
     StaleResult,
 };
+use crate::clone_holder_scan::holder_scan_parse::parse_holder_scan;
 use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
 use crate::clone_holder_scan::holder_scan_text::MAXIMUM_RESULT_BYTES;
 use crate::worktree_clone_forced_removal::forced_removal_words::SCAN_FILE_SUFFIX;
