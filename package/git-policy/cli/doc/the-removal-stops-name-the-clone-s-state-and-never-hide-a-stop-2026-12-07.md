@@ -262,6 +262,17 @@ because the settling grammar refuses the mark.
 The list only shrinks,
 so no entry was added.
 
+## The tree these sentences were checked on
+
+`main` took step 6 of the wrapper's source layout plan (`882ec1ab4a`),
+which gave every `use` and every qualified path the folder its module lives in
+and deleted the crate root's re-exports.
+This branch is merged onto it:
+the three places where the two changes met are in the round's report,
+and the thousands of paths this page does not quote are step 6's own.
+Nothing on this page changed meaning,
+and the branch's four checks were run again on the merged tree.
+
 ## What is open
 
 - No real run has met any of these stops.
