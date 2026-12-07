@@ -548,3 +548,113 @@ and nothing measured here says what a commit pays to find it:
 one directory read of `objects/pack` for each Git start that resolves an object.
 The deflate is 78 per cent of the total,
 so a slower machine or a different deflate takes the shape back outside the room.
+
+## 12. Run 4, 2026-12-07: the one-pack staging, measured in three arms
+
+The staging this page's sections 5 and 6 could not land is built and measured.
+Its evidence folder is `the-one-pack-staging-measured-in-three-arms-2026-12-07-evidence`,
+holding the harness,
+  its summariser,
+  the machine's script,
+  the kept samples and the machine's whole log.
+
+The arms are the measured page's own:
+  real Git,
+this branch (the `wrapped` arm the rule judges,
+  built from a clean tree of commit `1f41841804`),
+and `main`'s tip `61324350e2` (the `before` arm).
+Three paired rounds a shape,
+  taken in turn,
+  plus two spread rounds on one binary,
+  on one `c3-16-flex` machine,
+  after a smoke run at a thousandth of the size.
+
+### `corrections-10000`: inside the rule in all three rounds
+
+- round 0:
+  native 1,887.3 ms,
+  this branch 6,559.1,
+  delta **4,671.8** against a limit of 5,000.0
+(`inside: true`);
+- round 1:
+  native 1,804.5,
+  this branch 6,692.7,
+  delta **4,888.2** against 5,000.0
+(`inside: true`);
+- round 2:
+  native 1,837.7,
+  this branch 6,520.9,
+  delta **4,683.2** against 5,000.0
+(`inside: true`).
+
+So the shape the issue has measured outside its rule since 2026-12-04 is **inside it in three of three rounds**,
+  with 111.8 to 328.2 ms to spare at the floor.
+The ratio to real Git is 3.4754,
+  3.7089 and 3.5484,
+  and the ratio of this branch's time to `main`'s tip is 0.6931 to 0.7106,
+  so the staging is 29 to 31 per cent of that tree's time.
+The tree before this round,
+  measured in the same rounds,
+  was outside all three:
+its deltas were 7,538.8,
+  7,614.2 and 7,570.5 ms.
+
+What changed,
+  from round 2's own step record of the wrapped arm:
+`git hash-object` 1,227 ms,
+  `check-attr` 41 ms (the new question over 10,000 paths,
+  one start),
+  `update-index` 74 ms,
+  `write-tree` 105 ms,
+  and **no `git add` at all**,
+  where the `before` arm's record shows `git add` 3,025 ms and the measured page's own split shows 2,993.0 ms.
+
+### `corrections-20000`: outside, as the measured page said it would be
+
+Deltas 10,510.5,
+  10,275.7 and 10,576.4 ms against limits of 6,872.4,
+  6,850.4 and 6,989.6,
+`inside: false` in three of three.
+The branch is again faster than `main`'s tip,
+  at 0.7352 to 0.7546 of its time,
+  and the work `write-tree` and the registration after the landing do is what is left:
+this shape was never in reach of one write.
+
+### `edits-20000`: inside, and faster than real Git
+
+Deltas **-223.9,
+  -219.3 and -252.8 ms** against limits of 6,951.4,
+  6,766.8 and 6,929.2,
+`inside: true` in three of three,
+  and a ratio to real Git of 0.9270 to 0.9356.
+The branch's time is 0.3922 to 0.3952 of `main`'s tip,
+  because the one `git add` over 20,000
+paths (5,494 to 5,731 ms in the `before` arm) is gone and the staging writes the pack instead.
+
+### The spread of one arm against itself
+
+Two spread rounds of one binary,
+  taken in turn,
+  per shape:
+
+- `corrections-10000`:
+  pair ratios 1.0342 and 0.9813,
+  median 1.0077;
+- `corrections-20000`:
+  0.978 and 1.0074,
+  median 0.9927;
+- `edits-20000`:
+  1.0122 and 1.0114,
+  median 1.0118.
+
+Every paired round of every shape landed one tree in both wrappers' arms and in real Git's
+(`rounds_with_one_tree` equals `rounds_total` in each shape).
+
+### What the round did not measure
+
+`new-files-20000` and `commit-a-4096`,
+  which the measured page holds inside the rule;
+this round measured the shape it was built for,
+  the shape that could not come inside,
+  and the 20,000-file edits shape that the same `git add` removal changes.
+No renames shape exists in the harness.
