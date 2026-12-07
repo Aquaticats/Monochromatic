@@ -152,7 +152,7 @@ The settling command's slot is therefore quoted and nothing else.
 
 Real Git was measured for the mark this round adds,
 on this workstation at 2026-12-07T02:48:14-05:00 with `git version 2.56.1`:
-`git worktree unlock -rf` answered `error: unknown switch \`r'` and status 129,
+`git worktree unlock -rf` answered ``error: unknown switch `r'`` and status 129,
 and `git worktree unlock -- ../one2` answered status 0 and took the lock off.
 The first is the positive control:
 the same command with the mark answers something else.
