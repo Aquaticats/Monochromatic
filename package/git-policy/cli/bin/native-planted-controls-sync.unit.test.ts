@@ -21,6 +21,7 @@ import {
   NativeVerificationError,
   runCommand,
 } from './native-verification-process.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 
 /** Short deadline supplied to the real runner only for the stall test. */
@@ -107,7 +108,10 @@ await describe({
         await Promise.all([mkdir(evidence), mkdir(bin)]);
         const record = { prior: true };
         const target = await writePlantedControlsRecord({ evidence, record });
-        await writeFile(join(bin, 'sync'), `#!${process.execPath}\nsetTimeout(() => {}, ${String(standInDelayMilliseconds)});\n`, { mode: 0o700 });
+        await writeStandInNodePrograms({
+          folder: bin,
+          programs: { sync: `setTimeout(() => {}, ${String(standInDelayMilliseconds)});\n`, },
+        },);
         using path = usePath(bin);
         // Observe the production request before shortening the deadline passed to the real runner.
         const runSync = ctx.sinon.spy(async function runWithShortDeadline(options: Parameters<typeof runCommand>[0]) {
@@ -143,10 +147,14 @@ await describe({
         };
         process.chdir(root.path);
         await Promise.all([mkdir(evidence), mkdir(bin)]);
-        await writeFile(join(bin, 'sync'), `#!${process.execPath}
-import { writeFileSync } from 'node:fs';
+        await writeStandInNodePrograms({
+          folder: bin,
+          programs: {
+            sync: `const { writeFileSync } = require('node:fs');
 writeFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)));
-`, { mode: 0o700 });
+`,
+          },
+        },);
         using path = usePath(bin);
         const target = await writePlantedControlsRecord({ evidence, record: {} });
         const [mode, end, operand, ...extra] = JSON.parse(await readFile(log, 'utf8')) as readonly string[];

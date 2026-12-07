@@ -22,6 +22,7 @@ import {
 import { isMissingPathError } from './native-gate-paths.ts';
 import { NativeVerificationError } from './native-verification-process.ts';
 import { createGateScratchDirectory } from './stand-in-gate-programs-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  The toolchain the fixture's lock records, which this machine is not expected to have installed.
@@ -39,8 +40,7 @@ const environmentToolchain = 'nightly';
  `GATE_STAND_IN_RUSTUP_FAIL=1` makes it refuse the way rustup does for a toolchain it does not have, so the refusal is
  exercised without depending on what this machine has installed.
  */
-const standInRustupProgram = `#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+const standInRustupProgram = `const { appendFileSync } = require('node:fs');
 appendFileSync(process.env.GATE_STAND_IN_RUSTUP_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
 if (process.env.GATE_STAND_IN_RUSTUP_FAIL === '1') {
   process.stderr.write("error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed\\n");
@@ -185,14 +185,10 @@ async function createClippyFixture({ prefix }: { readonly prefix: string; }): Pr
     programs,
     { recursive: true, },
   );
-  await writeFile(
-    join(
-      programs,
-      'rustup',
-    ),
-    standInRustupProgram,
-    { mode: 0o700, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: { rustup: standInRustupProgram, },
+  },);
   /**
    The file the stand-in `rustup` appends its argument arrays to.
    */

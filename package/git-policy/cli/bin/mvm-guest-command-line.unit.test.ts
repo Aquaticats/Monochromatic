@@ -9,7 +9,6 @@
  */
 import { spawnSync, } from 'node:child_process';
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -26,6 +25,7 @@ import {
 import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
 import { GUEST_TIMEOUT_MARGIN_SECONDS, } from './mvm-guest-bounds.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 import {
   detachedScriptFiles,
   doneStatusOf,
@@ -94,21 +94,11 @@ function standInHostname({
 }: {
   readonly folder: string;
   readonly machineName: string;
-},): void {
-  writeFileSync(
-    join(
-      folder,
-      'hostname',
-    ),
-    `#!${process.execPath}\nconsole.log(${JSON.stringify(machineName,)});\n`,
-  );
-  chmodSync(
-    join(
-      folder,
-      'hostname',
-    ),
-    ownerOnlyMode,
-  );
+},): Promise<void> {
+  return writeStandInNodePrograms({
+    folder,
+    programs: { hostname: `console.log(${JSON.stringify(machineName,)});\n`, },
+  },);
 }
 
 /**
@@ -125,16 +115,16 @@ function standInHostname({
 
  @example
  ```ts
- runTheStepFile({ folder: '/scratch', machineName: 'another-machine' });
+ await runTheStepFile({ folder: '/scratch', machineName: 'another-machine' });
  ```
  */
-function runTheStepFile({
+async function runTheStepFile({
   folder,
   machineName,
 }: {
   readonly folder: string;
   readonly machineName: string;
-},): RunStepFile {
+},): Promise<RunStepFile> {
   /**
    The folder standing in for the guest's `/mnt/shared`.
    */
@@ -143,7 +133,7 @@ function runTheStepFile({
     'shared',
   );
   mkdirSync(sharedFolder, { recursive: true, mode: ownerOnlyMode, },);
-  standInHostname({
+  await standInHostname({
     folder,
     machineName,
   },);
@@ -529,7 +519,7 @@ await describe({
             /**
              What the step file left on a machine whose name is not the guest's.
              */
-            const run = runTheStepFile({
+            const run = await runTheStepFile({
               folder: scratch.path,
               machineName: 'another-machine',
             },);
@@ -544,7 +534,7 @@ await describe({
             /**
              What the step file left on the guest it names.
              */
-            const run = runTheStepFile({
+            const run = await runTheStepFile({
               folder: scratch.path,
               machineName: GUEST,
             },);

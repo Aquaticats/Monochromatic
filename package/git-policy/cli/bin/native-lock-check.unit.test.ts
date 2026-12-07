@@ -1,6 +1,5 @@
 import {
   mkdir,
-  writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -17,6 +16,7 @@ import {
 } from './native-lock-check.ts';
 import { runGateCommand } from './native-gate-run.ts';
 import { createGateScratchDirectory } from './stand-in-gate-programs-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Path of the command under test, which runs as TypeScript.
@@ -40,8 +40,7 @@ const failingDirectoryVariable = 'GATE_STAND_IN_CARGO_FAILS';
  The stand-in `cargo`: answers every resolution with an empty package list, and fails the one whose directory the fixture
  named, saying what cargo says for a floor the lock cannot meet.
  */
-const standInCargo = `#!/usr/bin/env node
-const path = require('node:path');
+const standInCargo = `const path = require('node:path');
 const args = process.argv.slice(2);
 const failing = process.env.${failingDirectoryVariable};
 if ((failing !== undefined) && (path.basename(process.cwd()) === failing) && args.includes('--locked')) {
@@ -79,15 +78,10 @@ async function createFixture({
     parent,
     'path',
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(programs, 'cargo'),
-    standInCargo,
-    { mode: 0o700, },
-  );
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: { cargo: standInCargo, },
+  },);
   await Promise.all(directories.map(async function make(directory) {
     await mkdir(
       join(checkout, directory),
