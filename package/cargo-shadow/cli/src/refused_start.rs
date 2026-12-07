@@ -53,6 +53,21 @@ use std::io::Error;
 /// ```
 use std::path::Path;
 
+/// Imports the exit code every refused start ends with,
+/// and the name of the tool this program stands in for.
+/// Why:
+/// The last part of the print says what that number means,
+/// and it names the tool whose exit status the command's own status is not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE, SHADOWED_NAME } from './constants';
+/// ```
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    SHADOWED_NAME,
+};
+
 /// What:
 /// `pub enum RefusedStart<'a>` is one start that did not happen,
 /// in the two shapes a start fails in:
@@ -148,9 +163,8 @@ impl RefusedStart<'_> {
     /// }
     /// ```
     pub fn printed(&self) -> String {
-        // What:     `the_cause(self)` is the line that says what happened. The line that says what the exit status
-        //           means is the change this round makes, and its control reads both lines, so this commit holds the
-        //           state before it.
+        // What:     `the_cause(self)` is the line that says what happened, and `the_status_part()` is the line that
+        //           says what this program's exit status means; `format!` puts the two on their own lines.
         // Why:      The cause differs by shape and the status part never does, so each is built by the call that owns
         //           its words.
         //
@@ -158,7 +172,7 @@ impl RefusedStart<'_> {
         // ```ts
         // return `${theCause(refused)}\n${theStatusPart()}`;
         // ```
-        return self.the_cause();
+        return format!("{}\n{}", self.the_cause(), the_status_part());
     }
 
     /// What:
@@ -215,6 +229,39 @@ impl RefusedStart<'_> {
             ),
         };
     }
+}
+
+/// What:
+/// `fn the_status_part() -> String` is the line that says what the exit status of a refused start means.
+/// Why:
+/// `126` is the shell's convention for a program that was found and could not be started,
+/// which says nothing about the cargo command a person typed:
+/// a script that read the number as cargo's own decided on a run that never happened.
+/// The words are `pnpm-shadow`'s for the same event
+/// (`package/pnpm-shadow/cli/src/refused_start.rs`,
+/// the format string of `the_message`),
+/// so a person meets the same sentence whichever shadow refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatusPart(): string {
+///   return `cargo-shadow: exit status: cargo-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of ${SHADOWED_NAME}'s own, and nothing of ${SHADOWED_NAME} ran`;
+/// }
+/// ```
+fn the_status_part() -> String {
+    // What:     `EXEC_FAILED_EXIT_CODE` is read twice and `SHADOWED_NAME` twice: once for the number this program's
+    //           status is, once for the number the command reports, once for whose status it is not, and once for whose
+    //           work did not happen.
+    // Why:      A reader who is told one number twice can see the two are the same, and the tool's own name is what
+    //           keeps this sentence true of `cargo` and not of this program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: exit status: cargo-shadow exits with ${EXEC_FAILED_EXIT_CODE}, ...`;
+    // ```
+    return format!(
+        "cargo-shadow: exit status: cargo-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of {SHADOWED_NAME}'s own, and nothing of {SHADOWED_NAME} ran"
+    );
 }
 
 /// What:
