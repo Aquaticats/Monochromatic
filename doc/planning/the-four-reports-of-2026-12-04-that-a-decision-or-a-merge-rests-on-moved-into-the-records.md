@@ -602,8 +602,15 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   CPU,
   task and runtime bound,
   and ended with its command.
-  `systemctl --user --no-ask-password list-units --slice=agent-work.slice` names no unit of this run,
-  and no `podman`,
+  `systemctl --user --no-ask-password list-units --all` names the launcher service
+  `pi-git-policy-cli-the-four-reports-of-2026-12-04-that-a-decision-or-a-merge-rests-on-move-into-the-records.service`,
+  which is the session's machinery that started this run and ends when it ends,
+  and it names no scope of this run:
+  each `run-p<pid>-i<invocation>.scope` the run's own commands started was checked against that listing,
+  and the kept file `scopes-of-this-run-gone.txt` holds the answer it took,
+  one line per scope,
+  `gone` for each and no line `listed`.
+  No `podman`,
   `mvm` or `virsh` call was made.
 - Nothing on this workstation was installed,
   enabled,
@@ -618,10 +625,12 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
 - The four sources in the scratch folder,
   and the briefs files beside them,
   are untouched:
-  `sha256sum` of each source is the value the table above gives before the replacements.
+  `sha256sum` of each source is the value the `sha256sum` and `diff` log gives before the replacements.
 - The run's `keep/` holds this report,
   the searches,
   the `sha256sum` and `diff` log,
+  the quotation check and its answer,
   each lint run's whole output,
   the linter probe,
-  and the three renders.
+  the listing of the scopes the run started and that none stands,
+  and the four renders.
