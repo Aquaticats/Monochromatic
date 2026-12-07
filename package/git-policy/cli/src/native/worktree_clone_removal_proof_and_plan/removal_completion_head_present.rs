@@ -74,9 +74,11 @@ use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
 /// Import the pass that settles the plan's names and sends its remaining snapshots,
 ///  and the plan write it makes,
 ///  which sit beside this file so this one keeps to the order a removal takes.
+use crate::worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head::the_plan_write_the_head_could_not_record;
 use crate::worktree_clone_removal_proof_and_plan::the_snapshot_requests_of_the_head_present_path::{
     publish_the_plan,
     send_the_remaining,
+    the_live_snapshots,
 };
 use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
@@ -273,12 +275,10 @@ fn the_path_while_the_clone_stands(
             };
             return RemovalStop::TheStopAndThePlanWriteThatFailed {
                 stop: Box::new(stop),
-                plan_write: Box::new(
-                    crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_plan_write_the_head_could_not_record(
-                        input.entry.slot,
-                        failed,
-                    ),
-                ),
+                plan_write: Box::new(the_plan_write_the_head_could_not_record(
+                    input.entry.slot,
+                    failed,
+                )),
             };
         };
         let left: Vec<String> = the_names_not_destroyed(&plan);
