@@ -169,9 +169,14 @@ Both logs are kept under `keep/` of the round's scratch folder with their own na
 
 ## 4. The real command, once passing and once refused
 
-The passing run printed its clock as `2026-12-07T12:15:59-0500`,
+The passing run ran on the branch tip and printed its clock as `2026-12-07T12:44:41-0500`,
 read the run folder's `summary.json` as `endReason "idle" over 1 turn(s)`,
-and ended with status 0 after `2.2 s`:
+and ended with status 0 after `2.2 s`.
+An earlier passing run,
+on the commit that carries the command,
+printed `2026-12-07T12:15:59-0500` and the same `2.2 s`.
+The lines below are the tip's,
+with the check's own folder written as `<check>`:
 
 ```text
 the-start-after-a-merge: the launcher ended with status 0 after 2.2 s
@@ -179,9 +184,10 @@ a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endRe
 the scratch folder <check> was removed
 ```
 
-The refusal against a stand-in Pi that never answers printed its clock as `2026-12-07T12:16:33-0500`,
-its launcher ended with status 1 after `11.3 s`,
-and its verdict was
+The refusal against a stand-in Pi that never answers ran on the branch tip and printed its clock as `2026-12-07T12:45:19-0500`,
+its launcher ended with status 1 after `10.3 s`,
+and an earlier refusal on the commit that carries the command printed `2026-12-07T12:16:33-0500` and `11.3 s`.
+The tip's verdict was
 (the paths are written as `<check>` here,
 and the start's own line is left out of the middle of the first sentence,
 which the log holds whole):
@@ -190,7 +196,6 @@ which the log holds whole):
 no round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endReason "prompt-rejected" over 0 turn(s), which names a start that never took the prompt, so no round started. The line the start left says: <the line the start left, quoted whole in the log>
 the scratch folder <check> is kept, with the run folder <check>/runs/the-start-after-a-merge-1 and the launcher's own output <check>/launcher.log
 ```
-
 
 The task exits non-zero there,
 which is what a merge owner reads as "do not go on".
