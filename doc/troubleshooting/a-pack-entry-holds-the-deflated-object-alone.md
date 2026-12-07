@@ -85,7 +85,8 @@ print(out,
 A body Git itself wrote for `one\n` prints `b'one\n'`;
   a body carrying the loose framing prints `b'blob 4\x00one\n'`.
   Comparing an entry with `git pack-objects --stdout` of the same objects settles it too:
-  Git's own entry for `one\n` is `34` then `789c cb cf 4b e5 02 00 03 de 01 4d`, one byte of header and twelve of stream.
+  Git's own entry for `one\n` is `34` then `789c cb cf 4b e5 02 00 03 de 01 4d`,
+  one byte of header and twelve of stream.
 
 ## The fix
 
