@@ -39,6 +39,19 @@ not by this record.
 The launcher mode printed the same refusal as one bare line
 (`mpm-shadow: could not start <path>: Text file busy (os error 26)`),
 with no cause and no remedy.
+Neither of those two states said what the exit status means,
+so a reader could take the `126` for the status of the tool's own failure.
+The launcher mode prints that part now,
+in the words the shadow mode prints for the same event
+(`mpm-shadow: exit status: mpm-shadow exits with 126, ...`),
+built once for both modes by `exit_status_sentence` in
+`package/mpm-shadow/cli/src/start_failure.rs`
+and printed by the two arms of
+`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs` that end `EXEC_FAILED_EXIT_CODE`.
+The change is the round of 2026-12-07T17:15:13-05:00,
+and it is unapproved and non-final like this record.
+The arms that end `127` keep the words they had,
+because a start that ends with another status needs a sentence of its own.
 
 ## Root cause
 
