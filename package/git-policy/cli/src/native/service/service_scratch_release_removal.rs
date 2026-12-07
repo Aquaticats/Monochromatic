@@ -121,18 +121,15 @@ async fn remove(path: PathBuf) {
             // const said = theLineOfARemovalThatDidNotFinish(named, ceiling);
             // ```
             let said: String = the_line_of_a_removal_that_did_not_finish(named.as_str(), ceiling);
-            // What: one warning line in the service's journal, at the priority `service_warn!` writes.
-            // Why:  a macro takes its format inline and this sentence is built first, so the write is asked for directly.
+            // What: one warning line in the service's journal, holding the sentence built above.
+            // Why:  the macro is this file's door to the log, and a format argument that names one value keeps the
+            //       write at the priority every other warning of the service takes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // logEntry('warning', said);
+            // serviceWarn(said);
             // ```
-            let _delivered = crate::service_timing::log_entry(
-                crate::journald_native::Priority::Warning,
-                said.as_str(),
-                &[],
-            );
+            crate::service_warn!("{said}");
         }
         Ok(Removal::Failed(error)) => {
             crate::service_warn!(
