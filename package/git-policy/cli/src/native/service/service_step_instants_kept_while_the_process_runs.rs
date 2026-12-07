@@ -6,7 +6,8 @@
 //!  which a release build must not pay for,
 //!  so the list itself stands in a file that no release build compiles
 //!  (`rust/tests-in-sidecars` in `monochromatic-lint.config.jsonc`).
-//!  The list is capped, because a module's run reaches thousands of steps
+//!  The list is capped,
+//!  because a module's run reaches thousands of steps
 //!  through hundreds of connections of hundreds of fixtures,
 //!  and a measurement never needs the oldest ones:
 //!  a control reads its own fixture's steps as soon as the step it waits for has been reached.
@@ -32,7 +33,8 @@ use std::time::Instant;
 /// Why:
 ///  The list is a test build's memory and nothing bounds a module's run but its tests,
 ///  so the oldest entries are dropped rather than the newest:
-///  a control reads the steps of the fixture it is waiting on, and those are the newest.
+///  a control reads the steps of the fixture it is waiting on,
+///  and those are the newest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,11 +56,14 @@ const THE_MOST_KEPT: usize = 16_384;
 /// type Entry = { at: number; scope: string; name: string };
 /// ```
 struct Entry {
-    /// The moment, on the monotonic clock this process reads.
+    /// The moment,
+    /// on the monotonic clock this process reads.
     at: Instant,
     /// The path of the fixture the step belongs to.
     scope: String,
-    /// The step, as `<who>/<what>`, with the detail the caller had when it had one.
+    /// The step,
+    /// as `<who>/<what>`,
+    /// with the detail the caller had when it had one.
     name: String,
 }
 
@@ -91,7 +96,8 @@ fn the_entries() -> &'static Mutex<Vec<Entry>> {
 }
 
 /// What:
-///  `record(scope, name, detail)` appends the step to the list, and drops the oldest entries past the cap.
+///  `record(scope, name, detail)` appends the step to the list,
+///  and drops the oldest entries past the cap.
 /// Why:
 ///  The instant is read at the step itself and before the lock,
 ///  so what a control measures is the step and not the wait for another thread's push.
@@ -169,8 +175,11 @@ pub(super) fn record(
 }
 
 /// What:
-///  `steps_of_the_scopes(scopes)` answers the entries of those scopes, oldest first, each as
-///  its moment, the scope it was recorded under, and the name of the step.
+///  `steps_of_the_scopes(scopes)` answers the entries of those scopes,
+///  oldest first,
+///  each as its moment,
+///  the scope it was recorded under,
+///  and the name of the step.
 /// Why:
 ///  A control names the scopes of its own fixture and nothing else,
 ///  so another control's steps of the same process never reach its answer.

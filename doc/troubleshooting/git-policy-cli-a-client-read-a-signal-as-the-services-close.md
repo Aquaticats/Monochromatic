@@ -27,26 +27,39 @@ and the mend.
 The service's own journal line is not a measurement a control can read:
 it carries the writer's wall clock and no name the fixture can look up.
 So each step of a request now records the instant it was reached in a process-wide
-ledger, under a scope that belongs to one fixture
+ledger,
+under a scope that belongs to one fixture
 (the socket its clients reach,
 the journal its service keeps,
 the board folder inside that journal,
 the repository its requests name):
 
 - `package/git-policy/cli/src/native/service/service_step_instants.rs`:
-  `step`, `step_of`, `mark`, `mark_of`, `scope_of_address`, `note_a_close`;
+  `step`,
+  `step_of`,
+  `mark`,
+  `mark_of`,
+  `scope_of_address`,
+  `note_a_close`;
 - `package/git-policy/cli/src/native/service/service_step_instants_kept_while_the_process_runs.rs`:
-  the list itself, capped at 16,384 entries, compiled into a test build alone.
+  the list itself,
+  capped at 16,384 entries,
+  compiled into a test build alone.
 
-A control of `hung_write_tests` prints the entries of its own scopes, oldest first,
-and the milliseconds since the first of them, in the message of every assertion it can fail at.
+A control of `hung_write_tests` prints the entries of its own scopes,
+oldest first,
+and the milliseconds since the first of them,
+in the message of every assertion it can fail at.
 A release build calls a function that records nothing and allocates nothing.
 
 ## The timeline of one red
 
-From `c3-16-flex`, one processor, eight test threads,
+From `c3-16-flex`,
+one processor,
+eight test threads,
 fixture `service-hung-write-inside`
-(the neighbour control, whose body is the same shape):
+(the neighbour control,
+whose body is the same shape):
 
 ```text
 +       0.0ms native-unit-137656-151-service-hung-write-inside fixture/service-started
@@ -91,13 +104,15 @@ and after the client's fifth break it gives up with `MayNotHaveLanded`.
 In the withdrawal's own log the same shape cost 1.3 ms:
 the service read the withdrawal line at `+5005.2ms`,
 and at `+5006.5ms` the withdrawing client had already ended the command
-`client/decided-by-the-wait`, because the signal had interrupted *its* read of the connection
+`client/decided-by-the-wait`,
+because the signal had interrupted *its* read of the connection
 and `service_client_withdraw_a_request.rs` answers `Heard::Closed` with
 "not known whether the commit was made".
 
 ## The other message that was late, and why
 
-After the mend above, the same control still failed in three of six runs of the same shape,
+After the mend above,
+the same control still failed in three of six runs of the same shape,
 always at `the client was told while it waited` for its second client,
 and the step ledger of one of them (`keep/rented-es-r1-attributed-threaded-run-3-2026-12-06T2142.log`)
 holds the whole of it:
@@ -114,31 +129,47 @@ holds the whole of it:
 ```
 
 The message that was late is the note that says the landing is inside a write that is not ending.
-Its beat asked for it at 3139.9 ms and waited `every` (`HEARTBEAT_EVERY`, one second) for the
-answer, as `write_until_answered_noting` does; the read that answers it is a job of the blocking
-pool, and its own line starts at 4158.4 ms, one thousand and eighteen milliseconds later, so the
-beat's second was spent eighteen milliseconds before the read began. The words then waited for the
-next beat (5143.1 ms), and the client's own two-second ceiling came first (5145.2 ms).
+Its beat asked for it at 3139.9 ms and waited `every` (`HEARTBEAT_EVERY`,
+one second) for the
+answer,
+as `write_until_answered_noting` does;
+the read that answers it is a job of the blocking
+pool,
+and its own line starts at 4158.4 ms,
+one thousand and eighteen milliseconds later,
+so the beat's second was spent eighteen milliseconds before the read began.
+The words then waited for the
+next beat (5143.1 ms),
+and the client's own two-second ceiling came first (5145.2 ms).
 
 Why the read waited a second for a place:
 `package/git-policy/cli/src/native/foundation/blocking_jobs_within_the_budget.rs`,
-`decide_the_budget`, bounds every blocking job of the process by
-`workers_for_this_process(host, limits)`, and `HostResources::read` takes the CPUs from
-`std::thread::available_parallelism()`, which follows the CPU affinity mask.
+`decide_the_budget`,
+bounds every blocking job of the process by
+`workers_for_this_process(host, limits)`,
+and `HostResources::read` takes the CPUs from
+`std::thread::available_parallelism()`,
+which follows the CPU affinity mask.
 The capped run pins the whole module to one processor (`taskset --cpu-list 0`),
-so the process has one worker and one place for blocking jobs, and the eight services of the
+so the process has one worker and one place for blocking jobs,
+and the eight services of the
 threaded run share it.
 
-That is measured here and **not mended**: the owner's ruling is a runtime "sized to budget" with
-one job limit for the process, and the beat's one-second wait for its note is the writer's stated
-rule ("the beat is written first because it is the proof of life"). The mend that follows from this
+That is measured here and **not mended**:
+the owner's ruling is a runtime "sized to budget" with
+one job limit for the process,
+and the beat's one-second wait for its note is the writer's stated
+rule ("the beat is written first because it is the proof of life").
+The mend that follows from this
 measurement is for the beat to write a note's answer when the answer arrives rather than requiring
-it inside the beat that asked, which changes the writer's order and deserves its own control.
+it inside the beat that asked,
+which changes the writer's order and deserves its own control.
 
 ## The cause, with its file and line
 
 `package/git-policy/cli/src/native/service/service_client_listen_and_ask_to_retire.rs`,
-`listen_within`, as `main` held it at `1b44f1dc32`:
+`listen_within`,
+as `main` held it at `1b44f1dc32`:
 
 ```rust
             Ok(bytes) if bytes.is_empty() => return Heard::Closed,
@@ -167,7 +198,8 @@ the disposition of a signal belongs to the whole process,
 and every thread a control leaves waiting in a read is a thread such a signal can reach.
 The write of a request already knew this:
 `write_within` in the same file looks at the clock again on `EINTR` in two places
-("A signal that came first is not the end of the write, so the loop looks at the clock again").
+("A signal that came first is not the end of the write,
+so the loop looks at the clock again").
 The reading side was the one that did not.
 
 ## The mend
@@ -185,7 +217,8 @@ when the kernel answers `EINTR`:
             }
 ```
 
-No bound was lengthened, no retry was added as the mend,
+No bound was lengthened,
+no retry was added as the mend,
 and no control was made serial.
 
 ## The control that holds it
@@ -199,7 +232,8 @@ and the control holds that the reader hears that line as its message.
 It runs in a child of its own (`run_the_body_in_a_child_of_its_own`),
 because a signal's disposition belongs to the whole process.
 
-Red by name before the mend, from a failed assertion and not from a build:
+Red by name before the mend,
+from a failed assertion and not from a build:
 
 ```text
 thread 'service::service_client_listen_and_ask_to_retire::tests::a_read_a_signal_interrupts_is_read_again_and_is_not_a_close' panicked at src/native/service/service_client_listen_and_ask_to_retire_tests.rs:403:13:
@@ -210,15 +244,24 @@ and it passes after it.
 
 ## What was measured, arm by arm
 
-The same capped threaded run, on `c3-16-flex`, one processor, eight test threads:
+The same capped threaded run,
+on `c3-16-flex`,
+one processor,
+eight test threads:
 
-- `main`'s tree at `babe33063e`, six runs: four failed (`Err(MayNotHaveLanded)` twice,
-  `Err(WithdrawalUnconfirmed { blocker: None })` twice), two passed;
-- this branch's tree, sixteen runs after the signal mend: four failed, twelve passed.
+- `main`'s tree at `babe33063e`,
+  six runs:
+  four failed (`Err(MayNotHaveLanded)` twice,
+  `Err(WithdrawalUnconfirmed { blocker: None })` twice),
+  two passed;
+- this branch's tree,
+  sixteen runs after the signal mend:
+  four failed,
+  twelve passed.
 
 The logs are `keep/rented-es-r1-main-tip-babe33063e-threaded-run-*.log` and
-`keep/rented-es-r1-mended-tip-threaded-run-*.log`, `keep/rented-es-r1-note-step-threaded-run-*.log`
-and `keep/rented-es-r1-attributed-threaded-run-*.log`.
+`keep/rented-es-r1-mended-tip-threaded-run-*.log`,
+`keep/rented-es-r1-note-step-threaded-run-*.log` and `keep/rented-es-r1-attributed-threaded-run-*.log`.
 Every failure of both the before and the after arm is the assertion this page measures;
 the failure is rarer after the mend and is not gone,
 because the second cause above is still there.

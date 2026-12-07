@@ -453,10 +453,12 @@ fn subjects_since(
 /// Why:
 ///   A control that fails in a run of many threads of one process has to say which step was late,
 ///   and the words of a failure alone cannot say it:
-///   the steps are read here, from the monotonic clock the steps themselves recorded,
+///   the steps are read here,
+///  from the monotonic clock the steps themselves recorded,
 ///   and never from a line of the service's log
 ///   (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
-///   The four scopes are the fixture's own: the socket its clients reach,
+///   The four scopes are the fixture's own:
+///  the socket its clients reach,
 ///   the journal its service keeps,
 ///   the board folder inside that journal,
 ///   and the repository its requests name.
