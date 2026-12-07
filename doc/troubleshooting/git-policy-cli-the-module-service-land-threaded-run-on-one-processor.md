@@ -112,6 +112,8 @@ The client's read of a signal,
 which this page's red met,
 is recorded in a page of its own:
 `doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`.
+The late stuck-write notice this page measured is mended and recorded in
+`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`.
 
 ## How to repeat it
 

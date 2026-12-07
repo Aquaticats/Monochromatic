@@ -2,17 +2,17 @@
 //!  The note a connection's beat sends about what the landing thread is stuck in:
 //!  the words of a write that is never ended,
 //!  said again only when they change,
-//!  with the read of the journal that outlives the beat which started it.
+//!  read from the journal by one job of the blocking pool.
 //! Why:
 //!  A client queued behind a write that never returns is told why it waits,
 //!  and the words become the blocker its error names;
 //!  a read of the journal can wait on storage,
-//!  so one read is kept and the beats behind it wait for that same read
-//!  instead of each holding a thread of the blocking pool.
+//!  so it is a job of the blocking pool,
+//!  and the beat holds that one read until it answers rather than starting a second one behind it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class StuckNotice { board; request; last; stillReading; async note() { ... } }
+//! class StuckNotice { board; request; last; async note() { ... } }
 //! ```
 
 use crate::blocking_job::run_blocking_job;
@@ -57,42 +57,39 @@ pub(crate) fn stuck_notice(
         board,
         request,
         last: None,
-        still_reading: None,
+        asked: false,
     };
 }
-/// The answer of one read of the journal for a beat's note:
+/// What:
+///  The answer of one read of the journal for a beat's note:
 /// what the connection has to say,
 /// and the key of the words said last.
-type NoteFromTheBoard =
-    Result<(Option<ServiceMessage>, Option<String>), crate::blocking_job::BlockingJobError>;
-
-/// What:
-///  The read of one note while it is still running.
 /// Why:
-///  A read of the journal can outlive the beat that started it,
-/// and a source that started another read every beat would queue one read a second behind a storage that is late,
-///  each of them holding a thread of the blocking pool that the commits of every other client need;
-///  one read is kept here and the next beat waits for that same read,
-/// which is also the only way the words of a read that took several beats are ever written.
+///  A read can fail to get a thread of the blocking pool,
+/// and a beat that read fails for still beats,
+///  so the failure is a value the beat reads rather than a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NoteRead = Promise<[ServiceMessage | undefined, string | undefined]>;
+/// type NoteFromTheBoard = { message?: ServiceMessage; saidLast?: string } | BlockingJobError;
 /// ```
-type NoteRead = std::pin::Pin<Box<dyn std::future::Future<Output = NoteFromTheBoard> + Send>>;
+type NoteFromTheBoard =
+    Result<(Option<ServiceMessage>, Option<String>), crate::blocking_job::BlockingJobError>;
 
 /// What:
 ///  The note source of a connection's beat:
 /// what the landing thread is stuck in,
 /// said again only when the words change,
-///  with the read that is still running kept for the beats behind it.
+///  and the key of the words said last.
 /// Why:
 ///   The note is read from the journal on every beat,
-/// and one read that storage holds must cost a read and never a beat.
+/// and its read is the one job a beat starts,
+///  so its words cost a beat a read and never the beat itself
+/// (`write_a_beat_and_its_note`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class StuckNotice { board; request; last; stillReading; async note() { ... } }
+/// class StuckNotice { board; request; last; async note() { ... } }
 /// ```
 pub(crate) struct StuckNotice {
     /// What the landing thread reports about itself.
@@ -102,9 +99,23 @@ pub(crate) struct StuckNotice {
     request: Option<String>,
     /// The key of the words said last.
     last: Option<String>,
-    /// The read of this connection's note that is still running,
-    /// and nothing when no read is.
-    still_reading: Option<NoteRead>,
+    /// What:
+    ///  whether this connection has been asked for a note yet.
+    /// Why:
+    ///   The first ask comes as the connection's wait opens,
+    ///  before the landing has had a beat to show which write this person waits on,
+    ///  so it asks only for the words of a write that has already gone on past the board's threshold:
+    ///  one read of the board's step file,
+    ///  and exactly the news a client queued behind another's write needs.
+    ///  Every later ask,
+    ///  at a beat,
+    ///  asks the whole question.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// asked: boolean; // whether this connection has been asked for a note yet
+    /// ```
+    asked: bool,
 }
 
 /// The note the board has for a connection and the key of the words said last after it,
@@ -116,6 +127,7 @@ fn note_from_the_board(
     board: &LandingBoard,
     request: Option<&str>,
     last: Option<String>,
+    only_a_write_that_does_not_end: bool,
 ) -> (Option<ServiceMessage>, Option<String>) {
     // What: The moment the pool thread this read runs on began it, and the moment it ended it.
     // Why:  The notice of a write that never ends reaches a waiting client only through this read,
@@ -138,9 +150,17 @@ fn note_from_the_board(
     }
     // A client whose own request is in the group being landed is told so when the write starts, because its commit may be on
     // the branch already; the key changes when the longer words of a minute's stuck write replace the first ones.
+    // What: the words that say this commit is inside a write, and nothing for the connection's first ask.
+    // Why:  that ask comes before the landing has had a beat to show which write the person waits on,
+    //       and the words of a write that has gone on for minutes are what a client queued behind it needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inside = onlyAWriteThatDoesNotEnd ? undefined : (request ? board.insideNotice(request) : undefined);
+    // ```
     let inside: Option<(String, String)> = match request {
-        Some(id) => board.inside_notice(id),
-        None => None,
+        Some(id) if !only_a_write_that_does_not_end => board.inside_notice(id),
+        _ => None,
     };
     if let Some((key, words)) = inside {
         if last.as_deref() == Some(key.as_str()) {
@@ -213,16 +233,28 @@ fn note_from_the_board(
 
 impl NoteSource for StuckNotice {
     async fn note(&mut self) -> Option<ServiceMessage> {
-        if self.still_reading.is_none() {
-            let board: Arc<LandingBoard> = Arc::clone(&self.board);
-            let request: Option<String> = self.request.clone();
-            // Cloned rather than taken: the words said last stay the words that were said until a read answers with the next
-            //  ones, and a read that outlives its beat answers only beats later.
-            let last: Option<String> = self.last.clone();
-            self.still_reading = Some(Box::pin(run_blocking_job(move || {
-                return note_from_the_board(&board, request.as_deref(), last);
-            })));
-        }
+        // What: the board this read asks, the request whose words it looks for, and the key of the words said last.
+        // Why:  the read runs on a thread of the blocking pool, so it owns what it reads and borrows nothing of the
+        //       connection.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const board = this.board, request = this.request, last = this.last;
+        // ```
+        // What: whether this is the connection's first ask, which asks only for a write that does not end.
+        // Why:  that ask opens the wait, before the landing has had a beat to show which write the person waits on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = !this.asked; this.asked = true;
+        // ```
+        let only_a_write_that_does_not_end: bool = !self.asked;
+        self.asked = true;
+        let board: Arc<LandingBoard> = Arc::clone(&self.board);
+        let request: Option<String> = self.request.clone();
+        // Cloned rather than taken: the words said last stay the words that were said until this read answers with the
+        //  next ones.
+        let last: Option<String> = self.last.clone();
         // What: The beat that asked for this connection's note.
         // Why:  A control reads whether the beat ran at all while a client waited, and when.
         //
@@ -235,15 +267,17 @@ impl NoteSource for StuckNotice {
             "service/note-asked",
             self.request.as_deref().unwrap_or_default(),
         );
-        let running: &mut NoteRead = self
-            .still_reading
-            .as_mut()
-            .expect("the read of this connection's note was just started");
-        // A wait that passes here leaves the read in `still_reading`, so the beat behind this one waits for the same read instead
-        //  of starting a second one behind a storage that is already late.
-        let answer: NoteFromTheBoard = running.await;
-        // This read is over, whatever it answered: the beat behind this one starts the next read.
-        self.still_reading = None;
+        // The one read this beat started, whose answer comes back to this beat and to no other: the writer holds this
+        //  future until it answers, so a second read is never queued behind a storage that is already late.
+        let answer: NoteFromTheBoard = run_blocking_job(move || {
+            return note_from_the_board(
+                &board,
+                request.as_deref(),
+                last,
+                only_a_write_that_does_not_end,
+            );
+        })
+        .await;
         return match answer {
             Ok((message, last_said)) => {
                 self.last = last_said;
