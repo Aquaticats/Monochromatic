@@ -38,6 +38,9 @@ and compares what it registered.
   and the one handler an event carries (`handlerFor()`),
   refused when the event carries none or more than one.
 - Every message an extension sends (`sentMessages()`),
+  keeping the message Pi was given (its custom type,
+  content,
+  display flag and details) and the options beside it,
   and every tool it registers (`tools()`).
 - One event bus,
   built by Pi's own `createEventBus()`.
@@ -187,6 +190,10 @@ the virtual models it registers,
 the renderers it registers,
 a provider object's own `id`,
 and an event's one handler.
+The message record has a case of its own,
+`keeps the content, the display flag and the details of a sent message, so a plugin test can assert what it delivered`:
+a plugin's unit test asserts what its extension sent,
+and the record kept only the custom type until 2026-12-06.
 
 ## Tests
 
@@ -260,6 +267,10 @@ or from this package,
 and the four clusters whose units are two plugins' fake-host members:
 [the report of 2026-12-06 still pairs two plugins' fake hosts](doc/the-slopo-report-of-2026-12-06-still-pairs-two-plugins-fake-hosts.md).
 
+The report of the round that moved those four fixtures onto this package,
+with the slopo re-run that shows no cluster pairing two plugins' fake-host members:
+[the four plugins' unit tests move onto the shared host](doc/the-four-plugins-unit-tests-move-onto-the-shared-host-2026-12-06.md).
+
 ## What is open
 
 - Two of the four defects issue 621 lists stay as each plugin's own answer,
@@ -294,23 +305,26 @@ and the four clusters whose units are two plugins' fake-host members:
   so that task failed with `MODULE_NOT_FOUND` on every run;
   its verification calls this package now,
   and the check walks it like every other one.
-- Issue 621's eighth criterion does not hold on `main` at `e79018cac0`:
-  the report of 2026-12-06T17:54:28 has four clusters whose units are,
-  in the issue's words,
-  two plugins' fake-host members,
-  and their hashes are `e9bc3353c26f`,
+- Issue 621's eighth criterion holds on this branch:
+  the four clusters the report of 2026-12-06 paired
+  (`e9bc3353c26f`,
   `25408171fbca`,
-  `55452bb92cf6` and `374751ad7603`.
-  All four pair members of the fakes that four plugin files still hand-write,
-  for their own unit tests:
+  `55452bb92cf6` and `374751ad7603`) are gone from the re-run of 2026-12-06T19:36:47,
+  and no cluster of that report has two plugins' fake-host members as its units.
+  The four plugin unit tests read this package's host now:
   `agent-settled-notification`'s `test-fixtures.ts`,
   `current-time-context`'s `test-support.ts`,
-  `spawn`'s `test-fixtures.ts` and `statusline`'s `test-fixtures.ts`.
-  A fifth file holds a fake too,
+  `spawn`'s `test-fixtures.ts` and `statusline`'s `test-fixtures.ts`
+  keep only the events and contexts their own cases need.
+  Two hand-written fakes are outside this round's question and stay:
   `bash-poke`'s `test-fixtures.ts`,
-  and it sits in no cluster of that report.
-  The page named here lists every cluster that holds such a unit,
-  and says why the rest are not pairs:
-  [the report of 2026-12-06](doc/the-slopo-report-of-2026-12-06-still-pairs-two-plugins-fake-hosts.md).
+  which sits in no cluster of either report,
+  and fourteen files whose names end `.test.ts` under `package/pi-plugin` and `package/search-fetch`,
+  which the report does not index at all.
+  The check that holds the verifications walks neither:
+  `pluginVerificationsThatFakePiByHand` reads `mise.verify-extension.ts` alone,
+  so nothing refuses a new hand-written fake in a fixture file yet.
+  The page named here states the re-run's numbers and answers what that report left open:
+  [the four plugins' unit tests move onto the shared host](doc/the-four-plugins-unit-tests-move-onto-the-shared-host-2026-12-06.md).
 - A scripted `exec` is not offered,
   because no verification of 2026-12-01 needed one.
