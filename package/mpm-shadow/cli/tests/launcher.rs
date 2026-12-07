@@ -36,6 +36,10 @@ use mpm_shadow::named_interpreter::{
     NamedInterpreter,
     named_interpreter,
 };
+/// Imports the one sentence that says what a refused start's status means,
+/// which the shadow mode and the launcher mode both print,
+/// because the controls below assert the launcher's part against it rather than repeating its words.
+use mpm_shadow::start_failure::exit_status_sentence;
 /// Imports the busy file's terms and budget,
 /// which a launcher's retry of a start refused for it is held to.
 use mpm_shadow::start_retry::{
@@ -204,6 +208,25 @@ fn run(
     return command.output().expect("run");
 }
 
+/// What:
+/// The part a launcher prints after the remedy,
+/// in the words the shadow mode prints for the same event,
+/// with the tool's name in front of it as the launcher puts it in front of every part.
+/// Why:
+/// The words are one sentence both modes print,
+/// so a control that typed them out would pin a second copy of the text and let the two drift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function the_status_part(): string {
+///   return `mpm-shadow: ${exitStatusSentence()}`;
+/// }
+/// ```
+fn the_status_part() -> String {
+    let sentence: String = exit_status_sentence();
+    return format!("mpm-shadow: {sentence}");
+}
+
 #[test]
 fn an_older_lock_prints_the_warning_on_standard_error_and_leaves_standard_output_byte_identical() {
     let tree = Tree::new("0.4.0", "0.4.4");
@@ -305,7 +328,7 @@ fn a_real_program_whose_file_is_being_written_is_explained_and_the_same_command_
         "the program itself, or the interpreter its first line names (`/bin/sh`)",
         "cannot tell which process holds that file",
         "run the same command again",
-        &format!("exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}"),
+        &the_status_part(),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -401,7 +424,7 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
         "cannot tell which process holds that file",
         "run the same command again",
         "what to do:",
-        &format!("exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}"),
+        &the_status_part(),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -529,7 +552,7 @@ fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_th
         "run the same command again",
         "the start succeeds as soon as the file is free and whole",
         "writes a whole new copy into place",
-        &format!("exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}"),
+        &the_status_part(),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -688,7 +711,7 @@ fn a_compiled_programs_linker_being_written_is_named_and_the_same_command_works_
         ),
         "cannot tell which process holds that file",
         "run the same command again",
-        &format!("exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}"),
+        &the_status_part(),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }

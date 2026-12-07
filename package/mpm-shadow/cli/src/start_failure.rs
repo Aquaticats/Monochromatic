@@ -254,6 +254,38 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 }
 
 /// What:
+/// The part that says what a start's status means when that start found its program and did not run it:
+/// the number the tool returns,
+/// the shell convention that number stands for,
+/// and what the command therefore reports.
+/// Why:
+/// This is the one sentence a person has to read that number with,
+/// because the number is this tool's own convention rather than the status of anything that ran;
+/// the shadow mode prints it as a part of its message,
+/// and a launcher mode that explained a refusal without it left its reader to take `126` for the status of
+/// the tool's own failure.
+/// One function holds the words, so the two modes cannot drift apart.
+/// It carries the `exit status:` label and no indent:
+/// the shadow mode indents every part it prints,
+/// and the launcher mode puts the tool's name in front of every part it prints.
+/// An arm that ends with another status prints none of it and keeps words of its own,
+/// which is the rule `pnpm-shadow` states for its own message
+/// (`package/pnpm-shadow/cli/src/refused_start.rs`,
+/// `the_message`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exitStatusSentence(): string {
+///   return `exit status: mpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of mpm's own`;
+/// }
+/// ```
+pub fn exit_status_sentence() -> String {
+    return format!(
+        "exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of mpm's own"
+    );
+}
+
+/// What:
 /// The message for a real `mpm` that could not be started:
 /// the command that was run,
 /// the program tried,
@@ -315,9 +347,17 @@ pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
         lines.extend(self::path_commands::commands_on_path(failure.lookup, true));
     }
     lines.push(format!("  what to do: {remedy}"));
-    lines.push(format!(
-        "  exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of mpm's own"
-    ));
+    // What:     The third part, built by the one function that holds its words and indented like every part
+    //           after the opening.
+    // Why:      The launcher mode prints the same sentence for the same status, so the words stand in one place
+    //           and neither mode can drift from the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.push(`  ${exitStatusSentence()}`);
+    // ```
+    let status_part: String = exit_status_sentence();
+    lines.push(format!("  {status_part}"));
     lines.push(format!(
         "  what completed: nothing of `{command}` ran, so nothing it would have installed or changed was; post-run cleanup did not run either, because no mpm command finished"
     ));
