@@ -278,7 +278,10 @@ async function aGreenGateCall(): Promise<{
   readonly stderr: string;
 }> {
   await using machine = await createMvmStandIn({ answers: machineAnswersOf(), },);
-  for (const [name, text,] of [
+  /**
+   The five files the machine holds, each with the name the call reads it by.
+   */
+  const files = [
     ['rented-gate-stream.log', 'DONE=0\n',],
     ['rented-gate.log', gateLogOf({
       gateStatus: 0,
@@ -291,7 +294,8 @@ async function aGreenGateCall(): Promise<{
     ], },),],
     ['rented-samples.txt', `${String(FIRST_STAMP_SECONDS + 1,)} 8166 \n`,],
     ['rented-timeline.log', `${String(FIRST_STAMP_SECONDS,)} gate-start\n${String(FIRST_STAMP_SECONDS + 4,)} gate-status\n`,],
-  ] as const)
+  ] as const;
+  await Promise.all(files.map(async function writeOne([name, text,]: readonly [string, string,],): Promise<void> {
     await writeFile(
       join(
         machine.machineFiles,
@@ -299,6 +303,7 @@ async function aGreenGateCall(): Promise<{
       ),
       text,
     );
+  },),);
   return await runAStandInDriver({
     program: gateCallDriverProgram,
     standIn: machine,
