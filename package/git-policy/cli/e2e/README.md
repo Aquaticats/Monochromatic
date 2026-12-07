@@ -1794,12 +1794,21 @@ and none of those may run on a person's machine
 It borrows the ZFS binding's guest recipe for the parts that are not the wrapper's
 (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`):
 `create` and `prepare` make an Ubuntu 24.04 guest with OpenZFS 2.4.4 and the Rust toolchain,
-`run` pushes a repository-shaped snapshot of the wrapper,
-builds this crate's library and its tests inside the guest,
-runs the arm,
+`build` compiles the library's test binary in a container on this host and packs it,
+`run` pushes that pack,
+starts the arm from the binary it holds,
 and pulls `forced-act-arm.log` back,
 and `destroy` takes the guest away.
-`all` runs the four in order.
+`all` starts the build before the guest exists,
+so the machine's billed window carries the arm and no compile,
+and then runs create, prepare, the stop measurement, `run` and destroy in order.
+
+Nothing compiles this crate in the guest.
+An arm started with `cargo nextest run` compiles whatever the round pushed before it runs it,
+so it can never be the binary the round built outside the guest (issue 6733).
+What each arm starts is the push `build` made,
+through `e2e/forced-act-guest-libtest-binary.ts`,
+which is the helper the round of 2026-11-29 named as what its outside route would have to keep.
 
 The arm's phases are one `FORCEDACT` line each,
 and the run passes only when the pulled log holds every line and no `SKIPPED` line:

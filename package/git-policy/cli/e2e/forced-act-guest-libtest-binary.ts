@@ -102,6 +102,12 @@ export const LIBTEST_ARCHIVE_IN_THE_GUEST: string = '/mnt/shared/forced-act-libt
 const CONTAINER_SOURCE_ROOT = '/opt/forced-act';
 
 /**
+ What every path `cargo` reports inside the container opens with, which this module translates to the folder the
+ container's own mount was taken from.
+ */
+const CONTAINER_SOURCE_ROOT_PREFIX = `${CONTAINER_SOURCE_ROOT}/`;
+
+/**
  The crate's own path below {@link CONTAINER_SOURCE_ROOT}, which is where `cargo` runs in the container.
  */
 const CONTAINER_CRATE_PATH = 'package/git-policy/cli';
@@ -306,9 +312,9 @@ async function refuseUnlessTheImageStands({ chosen, }: { readonly chosen: GuestF
   if (stands === 0)
     return;
   throw new GuestDriverError(
-    `the image ${LIBTEST_IMAGE} does not stand on this host, so no container can build the forced act's arm; build it once with 'podman build --tag ${LIBTEST_IMAGE} --file ${LIBTEST_IMAGE_CONTAINERFILE} ${basename(
+    `the image ${LIBTEST_IMAGE} does not stand on this host, so no container can build the forced act's arm; build it once as that tag from ${basename(
       LIBTEST_IMAGE_CONTAINERFILE,
-    )}' and run this step again (the log of the run that found it absent is in ${chosen.logDir})`,
+    )}, whose own first lines carry the command that does, and run this step again (the log of the run that found it absent is in ${chosen.logDir})`,
   );
 }
 
@@ -407,11 +413,28 @@ async function buildInTheContainer({
  */
 async function packTheBinary({
   chosen,
+  context,
   executable,
 }: {
   readonly chosen: GuestFacts;
+  readonly context: string;
   readonly executable: string;
 },): Promise<string> {
+  if (!executable
+    .startsWith(CONTAINER_SOURCE_ROOT_PREFIX,)) {
+    throw new GuestDriverError(
+      `cargo reported the library's test target at ${executable}, which is not under the folder the container mounted (${CONTAINER_SOURCE_ROOT}), so this reading cannot say which file on this host holds it`,
+    );
+  }
+  /**
+   The executable's own path on this host: the container's mount is this run's snapshot folder, so what stands below the
+   mount's path stands below that folder here.
+   */
+  const onThisHost = join(
+    context,
+    executable
+      .slice(CONTAINER_SOURCE_ROOT_PREFIX.length,),
+  );
   /**
    The folder the archive is made from, holding the binary under the name the guest starts it by.
    */
@@ -440,7 +463,7 @@ async function packTheBinary({
     LIBTEST_BINARY_IN_THE_GUEST,
   );
   await copyFile(
-    executable,
+    onThisHost,
     join(
       staging,
       nameInTheGuest,
@@ -548,6 +571,7 @@ export async function buildTheLibtestBinary({ chosen, }: { readonly chosen: Gues
    */
   const archive = await packTheBinary({
     chosen,
+    context,
     executable,
   },);
   await appendFile(
@@ -558,6 +582,11 @@ export async function buildTheLibtestBinary({ chosen, }: { readonly chosen: Gues
     [
       `libtest-image ${LIBTEST_IMAGE}`,
       `libtest-executable ${executable}`,
+      `libtest-executable-on-this-host ${join(
+        context,
+        executable
+          .slice(CONTAINER_SOURCE_ROOT_PREFIX.length,),
+      )}`,
       `libtest-archive-bytes ${String(
         (await stat(archive,)).size,
       )}`,
