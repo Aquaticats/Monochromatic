@@ -385,3 +385,10 @@ pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
         ),
     });
 }
+
+/// The control of the read this module asks a tag's first bytes with.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "what_a_build_tree_holds_tests.rs"]
+mod what_a_build_tree_holds_tests;
