@@ -19,6 +19,7 @@ import {
 } from 'node:process';
 import {
   appendToFile,
+  makeFolder,
   readTextFile,
   startLineOf,
   startTheReadingMinute,
@@ -118,6 +119,7 @@ else {
       run: runCommandWithChildProcess,
       readText: readTextFile,
       appendText: appendToFile,
+      makeFolder,
       wait: waitMilliseconds,
       now: theClock,
       print: printTheReading,

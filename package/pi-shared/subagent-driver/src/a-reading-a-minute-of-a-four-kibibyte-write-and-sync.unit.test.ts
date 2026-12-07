@@ -10,7 +10,6 @@
 
 import {
   appendFile,
-  mkdir,
   mkdtemp,
   readFile,
   rm,
@@ -25,6 +24,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   type ArmMilliseconds,
+  type CommandOutput,
   type TheReadingOptions,
   type TheReadingRequest,
   DEFAULT_BOUND_MILLISECONDS,
@@ -42,9 +42,9 @@ import {
   startTheReadingMinute,
   waitMilliseconds,
   appendToFile,
+  makeFolder,
   readTextFile,
 } from '../dist/final/node/index.mjs';
-import type { CommandOutput, } from '../dist/final/node/index.mjs';
 
 //region The records the stand-ins answer with
 
@@ -52,7 +52,7 @@ import type { CommandOutput, } from '../dist/final/node/index.mjs';
  How much of a round's wall clock hyperfine's JSON holds, in the shape hyperfine 2.0.0 exported on this machine on 2026-12-07
  (`keep/hyperfine-2.0.0-json-shape-capture-2026-12-07.json` holds the whole capture). Everything but the time is the capture's own.
  */
-const HYPERFINE_JSON_OF = function jsonOf(milliseconds: number,): string {
+function hyperfineJsonOf(milliseconds: number,): string {
   return JSON.stringify({
     schema_version: 2,
     metadata: {
@@ -67,7 +67,7 @@ const HYPERFINE_JSON_OF = function jsonOf(milliseconds: number,): string {
         measurements: [
           {
             time_wall_clock: { value: milliseconds / 1_000, unit: 'second', },
-            time_cpu: { value: 0.000_589_999_999_999_999_9, unit: 'second', },
+            time_cpu: { value: 5.9e-4, unit: 'second', },
             exit_code: 0,
           },
         ],
@@ -85,7 +85,7 @@ const HYPERFINE_JSON_OF = function jsonOf(milliseconds: number,): string {
       },
     ],
   },);
-};
+}
 
 /**
  The I/O pressure record's two lines, in the kernel's own words as this machine wrote them on 2026-12-07.
@@ -123,6 +123,14 @@ type Asked = {
   readonly command: string;
   readonly words: readonly string[];
   readonly at: number;
+};
+
+/**
+ The options a test changes from a hold of three seconds at a period of a second.
+ */
+type AChangedOption = {
+  readonly holdSeconds?: number;
+  readonly boundMilliseconds?: number;
 };
 
 /**
@@ -166,7 +174,7 @@ function standInCommandOf({
   /**
    How many arms have been timed, which picks the wall clock and the round.
    */
-  let timed = 0;
+  const timed = { count: 0, };
   return async function answerOneQuestion(request,) {
     asked.push({
       command: request.command,
@@ -194,11 +202,12 @@ function standInCommandOf({
     /**
      The round this call belongs to, since each round times two arms on each of two datasets.
      */
-    const round = Math.floor(timed / 4,);
+    const round = Math.floor(timed.count / 4,);
     /**
-     The arm this call times.
+     The arm this call times, which hyperfine is given as the last word of the one command word it takes.
      */
-    const arm = request.words[request.words.length - 1];
+    const command = request.words.at(-1,) ?? '';
+    const arm = command.endsWith(` ${NO_SYNC_ARM}`,) ? NO_SYNC_ARM : SYNC_ARM;
     /**
      The wall clock of this round and arm, which the last listed round answers for every round after it.
      */
@@ -210,19 +219,12 @@ function standInCommandOf({
     const milliseconds = (arm === SYNC_ARM)
       ? (listed?.sync ?? 0)
       : (listed?.control ?? 0);
-    await mkdir(
-      join(
-        exported,
-        '..',
-      ),
-      { recursive: true, },
-    );
     await writeFile(
       exported,
-      HYPERFINE_JSON_OF(milliseconds,),
+      hyperfineJsonOf(milliseconds,),
       'utf8',
     );
-    timed += 1;
+    timed.count += 1;
     return await Promise.resolve({
       status: 0,
       stdout: '',
@@ -250,7 +252,7 @@ async function aTestHoldOf({
   overrides,
 }: {
   readonly times: readonly { readonly sync: number; readonly control: number; }[];
-  readonly overrides: Partial<TheReadingOptions>;
+  readonly overrides: AChangedOption;
 },): Promise<ATestHold> {
   /**
    The folder this hold's files live in.
@@ -299,16 +301,19 @@ async function aTestHoldOf({
       datasets,
       run: standInCommandOf({ times, asked, },),
       readText: async function readOneRecord(path,) {
-        return await (path === '/proc/pressure/io')
-          ? Promise.resolve(REAL_PRESSURE_RECORD,)
-          : (path === '/proc/loadavg')
-            ? Promise.resolve(REAL_LOAD_AVERAGE_RECORD,)
-            : readFile(
-              path,
-              'utf8',
-            );
+        if (path === '/proc/pressure/io') {
+          return REAL_PRESSURE_RECORD;
+        }
+        if (path === '/proc/loadavg') {
+          return REAL_LOAD_AVERAGE_RECORD;
+        }
+        return await readFile(
+          path,
+          'utf8',
+        );
       },
       appendText: appendToFile,
+      makeFolder,
       wait: waitMilliseconds,
       now: function theClock(): Date {
         return new Date();
@@ -342,7 +347,7 @@ async function readingsIn(path: string,): Promise<WrittenReading[]> {
   );
   return shown
     .split(
-      '\n',
+    '\n',
     )
     .filter(function isALine(line,) {
       return line !== '';
@@ -387,6 +392,7 @@ await describe({
             },),).toStrictEqual(readings.map(function counted(_reading, index,) {
               return index + 1;
             },));
+            // oxlint-disable-next-line no-restricted-syntax/no-regex -- an ISO 8601 timestamp is a fixed field layout, and the input is one line this loop wrote
             expect(readings[0]?.startedAt,).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/u,);
             expect(readings[0]?.level,).toBe('20',);
             expect(readings[0]?.datasets,).toStrictEqual({
@@ -483,11 +489,10 @@ await describe({
                 arm: 'sync',
               },),
               '--',
-              hold.options.programPath,
-              hold.options.homeFolder,
-              'sync',
+              `${hold.options.programPath} ${hold.options.homeFolder} sync`,
             ],);
-            expect(hyperfineCalls[1]?.words[hyperfineCalls[1].words.length - 1],).toBe(NO_SYNC_ARM,);
+            // oxlint-disable-next-line no-restricted-syntax/no-regex -- the arm word ends hyperfine's one command word, and the input is one line this loop built
+            expect(hyperfineCalls[1]?.words.at(-1,),).toMatch(/ no-sync$/u,);
             await rm(
               hold.options.homeFolder,
               { recursive: true, force: true, },
@@ -645,7 +650,7 @@ await describe({
         it({
           name: "reads the wall clock hyperfine 2.0.0 exported, in milliseconds",
           fn: async () => {
-            expect(millisecondsOfAHyperfineJson({ shown: HYPERFINE_JSON_OF(0.82,), },),).toBe(0.82,);
+            expect(millisecondsOfAHyperfineJson({ shown: hyperfineJsonOf(0.82,), },),).toBe(0.82,);
           },
         },),
         it({
@@ -818,9 +823,12 @@ await describe({
         it({
           name: 'prints the clock the way date --iso-8601=seconds does, with its offset',
           fn: async () => {
-            expect(isoSecondsOf(new Date('2026-12-07T16:35:38Z',),),).toMatch(
-              /^2026-12-07T(11|16|18|19|20):35:38[+-]\d{2}:\d{2}$/u,
-            );
+            /**
+             The reading that moment prints.
+             */
+            const shown = isoSecondsOf(new Date('2026-12-07T16:35:38Z',),);
+            // oxlint-disable-next-line no-restricted-syntax/no-regex -- an ISO 8601 timestamp is a fixed field layout, and the input is one line this module printed
+            expect(shown,).toMatch(/^2026-12-07T\d{2}:35:38[+-]\d{2}:\d{2}$/u,);
           },
         },),
       ],

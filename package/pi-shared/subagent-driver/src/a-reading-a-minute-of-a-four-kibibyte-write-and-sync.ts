@@ -17,11 +17,13 @@
 
 import {
   appendFile,
+  mkdir,
   readFile,
 } from 'node:fs/promises';
 import {
   type ArmMilliseconds,
   armMillisecondsOfARound,
+  hyperfineJsonFolderOf,
   failedOn,
   readingLineOf,
   streaksAfter,
@@ -217,6 +219,11 @@ export type TheReadingRequest = {
   }) => Promise<void>;
 
   /**
+   How a folder is made, which the folder of each round's hyperfine JSON needs before the first round.
+   */
+  readonly makeFolder: (path: string) => Promise<void>;
+
+  /**
    How the hold waits between two rounds.
    */
   readonly wait: (milliseconds: number) => Promise<void>;
@@ -377,6 +384,12 @@ async function takeRounds({
  ```
  */
 export async function startTheReadingMinute(request: TheReadingRequest,): Promise<number> {
+  /**
+   The folder each round's hyperfine JSON is written into.
+   */
+  const jsonFolder = hyperfineJsonFolderOf({ readingsFile: request.options
+    .readingsFile, },);
+  await request.makeFolder(jsonFolder,);
   return await takeRounds({
     request,
     round: 1,
@@ -436,6 +449,23 @@ export async function appendToFile({
     path,
     text,
     'utf8',
+  );
+}
+
+/**
+ Makes a folder, which the folder of each round's hyperfine JSON is made with.
+
+ @param path - the folder
+
+ @example
+ ```ts
+ await makeFolder('/a/hyperfine-json-of-each-round');
+ ```
+ */
+export async function makeFolder(path: string,): Promise<void> {
+  await mkdir(
+    path,
+    { recursive: true, },
   );
 }
 

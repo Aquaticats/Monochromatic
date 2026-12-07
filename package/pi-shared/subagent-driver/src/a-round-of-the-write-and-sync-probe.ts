@@ -93,6 +93,25 @@ export class AReadingFailedError extends Error {
 //region Reading hyperfine's own answer
 
 /**
+ Names the folder that holds every round's hyperfine JSON, which sits beside the readings file.
+
+ @param readingsFile - the file one reading a minute is written to
+
+ @returns the folder a round's JSON goes in, which a hold makes before its first round
+
+ @example
+ ```ts
+ const folder = hyperfineJsonFolderOf({ readingsFile: '/a/b.jsonl', },);
+ ```
+ */
+export function hyperfineJsonFolderOf({ readingsFile, }: { readonly readingsFile: string },): string {
+  return join(
+    dirname(readingsFile,),
+    HYPERFINE_JSON_FOLDER,
+  );
+}
+
+/**
  Names one round's hyperfine JSON, which is kept beside the readings file.
 
  @param readingsFile - the file one reading a minute is written to
@@ -122,8 +141,7 @@ export function hyperfineJsonPathOf({
   readonly arm: Arm;
 },): string {
   return join(
-    dirname(readingsFile,),
-    HYPERFINE_JSON_FOLDER,
+    hyperfineJsonFolderOf({ readingsFile, },),
     `${basename(readingsFile,)}-round-${String(round,)}-${dataset}-${arm}.json`,
   );
 }
@@ -387,6 +405,10 @@ async function millisecondsOfOneArm({
 },): Promise<number> {
   /**
    What hyperfine printed.
+
+   hyperfine 2.0.0 takes its benchmarked command as ONE word: a second word is a second command to compare against the first, and
+   with no shell it splits that one word on whitespace. So the three words of the probe's own call are joined here, and neither the
+   program's path nor the dataset's folder may hold a space.
    */
   const timed = await run({
     command: 'hyperfine',
@@ -397,9 +419,7 @@ async function millisecondsOfOneArm({
       '--export-json',
       jsonPath,
       '--',
-      programPath,
-      dataset,
-      arm,
+      `${programPath} ${dataset} ${arm}`,
     ],
   },);
   if (timed.status !== 0) {

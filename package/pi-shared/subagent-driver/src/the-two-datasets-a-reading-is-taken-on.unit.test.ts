@@ -13,6 +13,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  type CommandOutput,
   type DatasetAsFound,
   DatasetUnreadableError,
   HOME_DATASET_NAME,
@@ -22,7 +23,6 @@ import {
   datasetsLineOf,
   datasetsOfTheReading,
 } from '../dist/final/node/index.mjs';
-import type { CommandOutput, } from '../dist/final/node/index.mjs';
 
 /**
  What `findmnt --json` printed for the snapshot-free dataset on this machine, captured on 2026-12-07
@@ -128,6 +128,7 @@ await describe({
              The two datasets, with the home folder the command runs under.
              */
             const datasets = datasetsOfTheReading({ homeFolder: '/a/probe', },);
+            // oxlint-disable-next-line no-restricted-syntax/no-regex -- the folder's tail is a fixed two-segment path, and the input is one path this module built
             expect(datasets[1]?.folder,).toMatch(/\/\.cargo\/build$/u,);
           },
         },),
