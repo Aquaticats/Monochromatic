@@ -133,17 +133,17 @@ pub const STALL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL";
 /// so a control that means to pass a bound says how far past it the step goes.
 pub const STALL_MILLISECONDS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL_MS";
 
-/// The instant in the service's removal of a handed-over worktree at which the record is claimed,
-/// the removal's own proofs are behind it,
-/// and Git has not been started for the worktree yet.
+/// The instant in the service's removal of a handed-over worktree at which the record is claimed
+/// and nothing of the worktree has been read yet.
 /// Why:
-///  A hand-over whose removal is slow spends its time here:
-/// the record stands in `claimed`,
-///  nothing has been deleted,
-/// and the worktree and its registration stand exactly as the merge left them,
-/// so a control that stalls here meets the step a slow removal really takes
+///  A hand-over whose removal is slow holds its record claimed,
+/// with nothing deleted,
+///  and the worktree and its registration standing exactly as the merge left them,
+/// so a control that stalls here meets the state a slow removal leaves
+///  without depending on any proof that removal makes
 ///  (`remove_the_worktree_of` in `worktree_remove_hand_over_service_removal.rs`).
-pub const WORKTREE_REMOVAL_BEFORE_GIT: &str = "worktree-removal-before-git";
+///  A point after those proofs would let a machine's own state decide whether a control ever reached the stall.
+pub const WORKTREE_REMOVAL_CLAIMED: &str = "worktree-removal-claimed";
 
 /// What:
 ///  Holds the calling step for the armed number of milliseconds if `point` is the armed one.
@@ -162,7 +162,7 @@ pub const WORKTREE_REMOVAL_BEFORE_GIT: &str = "worktree-removal-before-git";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stall('worktree-removal-before-git') // returns at once unless a control armed this point
+/// stall('worktree-removal-claimed') // returns at once unless a control armed this point
 /// ```
 pub fn stall(point: &str) {
     // What:     `let armed: Option<String> = ...text(STALL_VARIABLE)` asks the one reader every test-only switch of

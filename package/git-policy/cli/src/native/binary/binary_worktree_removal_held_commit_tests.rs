@@ -26,7 +26,7 @@ use super::support::{
     Observed,
     fixture,
     git,
-    observe,
+    observe_without_waiting_for_the_after_commit_work,
     remove,
     run_direct,
     run_wrapped,
@@ -521,7 +521,7 @@ impl HandoverSteps {
     ///  the worktree and its registration,
     ///  and print the state when it differs from the last look's.
     /// Why:
-    ///   The wait looks every `HANDOVER_STEP` for up to `HANDOVER_PATIENCE`,
+    ///   The wait looks every `HANDOVER_STEP` for up to the bound it is given,
     ///  and printing the same state six thousand times hides the one line that moved.
     fn look(
         &mut self,
@@ -632,21 +632,25 @@ fn millis_or_never(moment: Option<u128>) -> String {
 ///  and a record still in flight is waited for to the bound:
 ///  both end in the same failure,
 ///  and the end that names it says which one.
+///  The bound is a parameter because a control that stages a slow hand-over waits a short one,
+///  so the state the wait names is read in a second instead of a minute;
+///  every control of a real hand-over passes `HANDOVER_PATIENCE`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await waitForTheHandedOverRemoval(scene, sweepLine); // throws with the reason when the worktree stays
+/// await waitForTheHandedOverRemoval(scene, sweepLine, patience); // throws with the reason when the worktree stays
 /// ```
 fn the_handed_over_removal_finishes(
     scene: &HeldScene,
     said: &str,
     command_took: u128,
+    patience: std::time::Duration,
 ) -> Result<(), String> {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let work: PathBuf = work_directory(scene.common.as_path());
     let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said, command_took);
     let mut read_nothing: bool = false;
-    while steps.began.elapsed() < HANDOVER_PATIENCE {
+    while steps.began.elapsed() < patience {
         if !scene.linked.exists() && !registration.exists() {
             let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
             steps.look(&records, false, false);
@@ -684,18 +688,20 @@ fn the_handed_over_removal_finishes(
                 said,
                 &steps,
                 why.as_str(),
+                patience,
             ));
         }
         std::thread::sleep(HANDOVER_STEP);
     }
     let why: String = format!(
-        "the record of the removal was still in flight when the bound of {HANDOVER_PATIENCE:?} passed"
+        "the record of the removal was still in flight when the bound of {patience:?} passed"
     );
     return Err(the_handover_did_not_finish(
         scene,
         said,
         &steps,
         why.as_str(),
+        patience,
     ));
 }
 
@@ -721,6 +727,7 @@ fn the_handover_did_not_finish(
     said: &str,
     steps: &HandoverSteps,
     why: &str,
+    patience: std::time::Duration,
 ) -> String {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let notices: Vec<String> = match std::fs::read_dir(
@@ -747,7 +754,7 @@ fn the_handover_did_not_finish(
     // were written beside, so a failure carries them.
     let service_said: String = service_log(scene.fixture.root.as_path());
     return format!(
-        "the hand-over the merge made did not finish within {HANDOVER_PATIENCE:?}: {why}; the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
+        "the hand-over the merge made did not finish within {patience:?}: {why}; the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
         scene.linked.display(),
         match registration.exists() {
             true => "still stands",
@@ -1168,18 +1175,61 @@ fn a_forced_removal_stops_when_no_reference_can_hold_the_held_commit() {
 #[test]
 fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-landed-sweep");
-    // THIS ROUND'S RED ARM, and not part of the tree: the service's removal is held at the point before Git is started,
-    // far past both 60 s bounds, so a whole run of this control meets the slow step commonly (issue 6345).
-    super::support::give_service_environment(
-        &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_VARIABLE,
-        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_BEFORE_GIT,
+    the_landing_merge_control(&scene, HANDOVER_PATIENCE);
+    remove(&scene.fixture);
+}
+
+/// What:
+///  The merge that lands the linked worktree's branch,
+///  observed without the wait every other observed command makes for the after-commit work.
+/// Why:
+///   That wait reads the same queue for the same 60 s bound,
+/// and it is this round's fix that the hand-over's own wait reads the removal instead:
+///  a removal the service was held in made that general wait reach its own bound first,
+///  so it failed with its own sentence and the trace of the hand-over's steps was never printed (issue 6345).
+///  The after-commit work of this repository is read afterwards anyway,
+///  because every later command of the control waits for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ran = observeWithoutWaitingForTheAfterCommitWork(wrappedCommit(fixture, repo, ['merge', '--no-ff', BRANCH]), '');
+/// ```
+fn the_landing_merge(scene: &HeldScene) -> Observed {
+    return observe_without_waiting_for_the_after_commit_work(
+        &mut wrapped_commit(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &[
+                "merge",
+                "--no-edit",
+                "--no-ff",
+                "--message=land the feature",
+                BRANCH,
+            ],
+        ),
+        b"",
     );
-    super::support::give_service_environment(
-        &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
-        "65000",
-    );
+}
+
+/// What:
+///  The merge of the named control,
+///  every reading it takes of the repository before that merge,
+///  and every reading it takes after the hand-over finished.
+/// Why:
+///  A measure that holds the removal still needs the merge and the assertions to be the same ones,
+///  so the two controls that read a hand-over,
+///  the merge's own and the one that waits a short bound for a slow removal,
+///  both call this,
+///  and `the_landing_merge` is the one place the merge command is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLandingMergeControl(scene: HeldScene, patience: Duration): void // the merge, the wait, and five readings
+/// ```
+fn the_landing_merge_control(
+    scene: &HeldScene,
+    patience: std::time::Duration,
+) {
     let branch_tip: String = git_said(
         &scene.fixture,
         &scene.repo,
@@ -1213,20 +1263,7 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
         "the worktree's own reference is the only thing that names the commit the removal would take"
     );
     let began_at_the_command: std::time::Instant = std::time::Instant::now();
-    let ran: Observed = observe(
-        &mut wrapped_commit(
-            &scene.fixture,
-            scene.repo.as_path(),
-            &[
-                "merge",
-                "--no-edit",
-                "--no-ff",
-                "--message=land the feature",
-                BRANCH,
-            ],
-        ),
-        b"",
-    );
+    let ran: Observed = the_landing_merge(scene);
     let command_took: u128 = began_at_the_command.elapsed().as_millis();
     let said: String = stderr_of(&ran);
     assert_eq!(ran.code, Some(0), "the merge ran: {said}");
@@ -1237,7 +1274,7 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
     // The merge records the removal for the commit service and returns, so the worktree stands until that service has
     // run Git there: the control waits for the outcome the merge named instead of reading the state the merge may
     // leave (issue 6345), and a worktree that stays is the product's own answer, with its words below.
-    the_handed_over_removal_finishes(&scene, said.as_str(), command_took)
+    the_handed_over_removal_finishes(scene, said.as_str(), command_took, patience)
         .expect("the removal the merge handed over finished");
     assert!(
         !scene.linked.exists(),
@@ -1272,7 +1309,6 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
         "commit",
         "the commit is not lost with the worktree the merge removed"
     );
-    remove(&scene.fixture);
 }
 
 /// What:
@@ -1286,6 +1322,34 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
 ///  and the worktree standing beside it is the state the wait has to read
 ///  (`worktree_remove_hand_over_service_removal.rs`).
 fn a_removal_settled_without_removing_it(scene: &HeldScene) {
+    let pending: PathBuf = a_removal_record_waiting_for_the_service(scene);
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let settled: PathBuf = state_directory(work.as_path(), FAILED);
+    std::fs::create_dir_all(settled.as_path()).expect("the folder a record is settled in");
+    let item: WorkItem = worktree_removal_item(
+        scene.common.as_path(),
+        scene.linked.as_path(),
+        scene.common.join(LINKED_REGISTRATION).as_path(),
+    );
+    std::fs::rename(pending.join(item.id()), settled.join(item.id()))
+        .expect("the record the service settled without removing the worktree");
+}
+
+/// What:
+///  Write the product's own record of this worktree's removal into the folder a claim waits in,
+///  and answer the path it was written at.
+/// Why:
+///   A control that means to read what the wait says about a record the service holds writes that record the way the
+///  hand-over writes it (`worktree_removal_item`), so the queue's own naming and the service's own claim are the
+///  product's, and only the moment the record appeared is the control's.
+///  The service claims a record it finds in `pending` when the next command drains that repository's queue,
+///  which a commit does (cause N of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = aRemovalRecordWaitingForTheService(scene); // the file the record was written at
+/// ```
+fn a_removal_record_waiting_for_the_service(scene: &HeldScene) -> PathBuf {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let item: WorkItem = worktree_removal_item(
         scene.common.as_path(),
@@ -1295,11 +1359,9 @@ fn a_removal_settled_without_removing_it(scene: &HeldScene) {
     let work: PathBuf = work_directory(scene.common.as_path());
     let pending: PathBuf = state_directory(work.as_path(), PENDING);
     std::fs::create_dir_all(pending.as_path()).expect("the folder a record waits in");
-    std::fs::write(pending.join(item.id()), item.encode()).expect("the record of the removal");
-    let settled: PathBuf = state_directory(work.as_path(), FAILED);
-    std::fs::create_dir_all(settled.as_path()).expect("the folder a record is settled in");
-    std::fs::rename(pending.join(item.id()), settled.join(item.id()))
-        .expect("the record the service settled without removing the worktree");
+    let written: PathBuf = pending.join(item.id());
+    std::fs::write(written.as_path(), item.encode()).expect("the record of the removal");
+    return written;
 }
 
 /// What:
@@ -1323,9 +1385,10 @@ fn a_removal_that_settled_without_removing_the_worktree_fails_naming_the_record(
         super::support::service_runtime(&scene.fixture).expect("the fixture's service");
     a_removal_settled_without_removing_it(&scene);
     let said: &str = "stand-in for the merge's line: this control settled the record itself and left the worktree";
-    let failure: String = the_handed_over_removal_finishes(&scene, said, 0).expect_err(
-        "a hand-over whose record settled without removing the worktree fails the wait",
-    );
+    let failure: String = the_handed_over_removal_finishes(&scene, said, 0, HANDOVER_PATIENCE)
+        .expect_err(
+            "a hand-over whose record settled without removing the worktree fails the wait",
+        );
     assert!(
         failure.contains("settled in `failed`, so the service kept the worktree"),
         "the failure names what the record came to: {failure}"
@@ -1349,6 +1412,96 @@ fn a_removal_that_settled_without_removing_the_worktree_fails_naming_the_record(
     assert!(
         scene.linked.exists(),
         "a control of a failure removes nothing: the worktree the product kept stands"
+    );
+    remove(&scene.fixture);
+}
+
+/// How long the service's removal is held when a control arms the stall point,
+/// in milliseconds.
+/// Why:
+///  The hold is longer than the bound the one control that arms it gives the wait,
+///  so the record is still claimed when that wait gives up,
+///  and it is short enough that the whole binary target pays a few seconds for it once.
+const STALLED_REMOVAL_MILLISECONDS: &str = "5000";
+
+/// The bound a control gives the wait when it means to read a slow hand-over,
+/// which is longer than a claim takes and far shorter than the hold.
+const SLOW_HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_millis(3000);
+
+/// What:
+///  The record of this worktree's removal is written where a claim waits for it,
+///  the service claims it,
+///  and the wait that reads the record names the step the removal is held in.
+/// Why:
+///   The named control failed three whole gates and no log named the step,
+/// because the wait that would have named it never ran:
+///  every observed command waits for the after-commit work under a bound of the same sixty seconds,
+///  so a removal that is slow made that wait reach its bound first,
+///  and its own sentence, which names no record and prints no step, is what a gate read (issue 6345).
+///  What this control stages is the state a slow removal leaves:
+/// the record claimed, every proof behind it,
+///  and nothing of the worktree deleted.
+///  The service's removal is held at the instant it is claimed,
+///  by the two switches a build without the test-only feature answers nothing for,
+///  and the record is the product's own (`worktree_removal_item`),
+///  written where the hand-over writes it.
+///  What the wait must say is where the record stands,
+///  how long each step of the hand-over took,
+///  and what the service logged,
+///  and the service's log is where the stall names its own point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failure = theHandedOverRemovalFinishes(scene, said, took, SLOW_HANDOVER_PATIENCE); // must name `claimed` and the stall
+/// ```
+#[test]
+fn a_slow_hand_over_is_named_by_the_wait_that_reads_the_record() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-slow-hand-over");
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_VARIABLE,
+        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_CLAIMED,
+    );
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
+        STALLED_REMOVAL_MILLISECONDS,
+    );
+    let pending: PathBuf = a_removal_record_waiting_for_the_service(&scene);
+    assert!(
+        pending.exists(),
+        "the record of this worktree's removal waits for a claim"
+    );
+    let said: &str = "stand-in for the merge's line: this control wrote the record and a commit woke the service";
+    let began_at_the_command: std::time::Instant = std::time::Instant::now();
+    let ran: Observed = observe_without_waiting_for_the_after_commit_work(
+        &mut wrapped_commit(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &["commit", "--allow-empty", "--message=wake the service"],
+        ),
+        b"",
+    );
+    let command_took: u128 = began_at_the_command.elapsed().as_millis();
+    assert_eq!(ran.code, Some(0), "the commit ran: {}", stderr_of(&ran));
+    let failure: String =
+        the_handed_over_removal_finishes(&scene, said, command_took, SLOW_HANDOVER_PATIENCE)
+            .expect_err("a hand-over the service was held in fails the wait that reads the record");
+    assert!(
+        failure.contains("was still in flight when the bound"),
+        "the failure names the bound the record outlasted: {failure}"
+    );
+    assert!(
+        failure.contains("claimed=[\"subvolume-delete-"),
+        "the failure names the folder the record was claimed into: {failure}"
+    );
+    assert!(
+        failure.contains("test stall at worktree-removal-claimed for"),
+        "the failure carries the service's own line naming the step it was held in: {failure}"
+    );
+    assert!(
+        failure.contains("[handed-over-removal] the hand-over did not finish"),
+        "the failure carries the steps the hand-over took: {failure}"
     );
     remove(&scene.fixture);
 }
