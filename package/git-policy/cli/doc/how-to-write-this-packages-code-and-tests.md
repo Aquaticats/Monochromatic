@@ -82,6 +82,15 @@ async-signal-safe functions).
 Issue 6454 removed the current-directory changes;
 keep them out.
 
+A file that appears in the package folder after a run is a shell line's slip,
+not a control's write:
+no source of this crate writes a path relative to the process's directory,
+and `src/native/source_guard/no_test_changes_the_process_directory_tests.rs` fails on `set_current_dir(`,
+the only call that would make one
+(issue 6649,
+a file of 17 bytes named `add_route` that a round of 2026-11-28 met and could not trace;
+read against `main` on 2026-12-07).
+
 A signal's disposition is one of those facts,
 and the standard library hands the test process its first one:
 it sets `SIGPIPE` to its ignore at the start of every Rust program
