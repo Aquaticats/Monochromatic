@@ -60,10 +60,14 @@ The note's read is a job of the blocking pool
 and the pool is exactly as wide as the runtime's workers:
 
 ```rust
-// src/native/foundation/the_build_of_the_process_runtime.rs
+// src/native/foundation/the_build_of_the_process_runtime.rs, in multi_thread
 return tokio::runtime::Builder::new_multi_thread()
     .worker_threads(workers)
     .max_blocking_threads(blocking)
+    .thread_stack_size(crate::runtime_plan::THREAD_STACK_BYTES)
+    .thread_name("git-policy-worker")
+    .enable_all()
+    .build();
 ```
 
 On one processor that width is one
@@ -82,8 +86,13 @@ The writer,
 before the mend,
 gave that read exactly one beat and then dropped the answer:
 
+`src/native/service/service_reply.rs` at `936d42cf95`,
+inside the `Err(_every_passed)` arm:
+
 ```rust
-// src/native/service/service_reply.rs, before this round
+if !write_line(stream, &ServiceMessage::Heartbeat).await {
+    return;
+}
 // A note still unanswered one beat later is left for the next beat, which waits for that same read rather than
 //  starting another behind a storage that is already late.
 if let Ok(Some(notice)) = tokio::time::timeout(every, note.note()).await
@@ -115,7 +124,7 @@ let met: WhatTheWaitMet = tokio::select! {
     // A queued message comes first, so an answer is never written behind a notice queued after it.
     biased;
     heard = messages.recv() => WhatTheWaitMet::Message(heard),
-    words = &mut reading => WhatTheWaitMet::Note(words),
+    words = &mut reading, if !answered => WhatTheWaitMet::Note(words),
     () = tokio::time::sleep_until(ends_at) => WhatTheWaitMet::BeatDue,
 };
 ```
