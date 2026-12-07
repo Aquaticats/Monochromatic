@@ -24,7 +24,7 @@ import {
   glob,
   readFile,
 } from 'node:fs/promises';
-import { fileURLToPath, } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import {
   BUILD_TASK_NAME,
@@ -49,7 +49,7 @@ type TaskSection = {
 };
 
 /**
- One package task file: its repository-relative path and its contents.
+ One package task file: its repository-relative path, its contents and its task tables.
  */
 type PackageTaskFile = {
   /**
@@ -57,21 +57,75 @@ type PackageTaskFile = {
    */
   readonly path: string;
   /**
-   The file's contents.
-   */
-  readonly text: string;
-  /**
    Every task table the file declares.
    */
   readonly sections: readonly TaskSection[];
 };
 
 /**
+ Characters that end a task reference a task body writes after `mise run `.
+ */
+const REFERENCE_ENDINGS = new Set([' ', '\t', '"', "'", ',', ']', '[',]);
+
+/**
+ Whether a line is the header of a table of this kind with no subtable under it.
+
+ `[tasks."x".env]` is a subtable of `x`, not a table of its own, and its name carries a quote.
+
+ @param options - the line and the table prefix its header must carry
+
+ @returns true when the line opens a table of this kind
+
+ @example
+ ```ts
+ isSectionHeader({ line: '[tasks.build]', table: 'tasks', }); // true
+ ```
+ */
+function isSectionHeader({
+  line,
+  table,
+}: {
+  readonly line: string;
+  readonly table: string;
+},): boolean {
+  const prefix = `[${table}.`;
+  if ((line.length <= prefix.length) || (!line.startsWith(prefix,)) || (!line.endsWith(']',))) return false;
+  const inner = line.slice(prefix.length, (-1),);
+  if (inner === '') return false;
+  const quoted = inner.startsWith('"',) && inner.endsWith('"',);
+  if (quoted) return !inner.slice(1, (-1),).includes('"',);
+  return (!inner.includes('"',)) && (!inner.includes(' ',)) && (!inner.includes('\t',));
+}
+
+/**
+ The name a section header carries, without the table's prefix and without its quotes.
+
+ @param options - the line and the table prefix its header carries, already known to be a header
+
+ @returns the task or template name
+
+ @example
+ ```ts
+ sectionNameOf({ line: '[tasks."lint:types"]', table: 'tasks', }); // 'lint:types'
+ ```
+ */
+function sectionNameOf({
+  line,
+  table,
+}: {
+  readonly line: string;
+  readonly table: string;
+},): string {
+  const inner = line.slice(`[${table}.`.length, (-1),);
+  return inner.startsWith('"',) ? inner.slice(1, (-1),) : inner;
+}
+
+/**
  Every table of one kind in a task file.
 
  @param options - the file's contents and the table prefix whose sections are wanted
 
- @returns each section in file order
+ @returns each section in file order, its body running to the next header of any table
 
  @example
  ```ts
@@ -85,64 +139,47 @@ function sectionsOf({
   readonly table: string;
   readonly text: string;
 },): readonly TaskSection[] {
-  /**
-   A table header of this kind, in either the quoted or the bare form mise accepts.
-   */
-  const header = new RegExp(`^\\[${table}\\.(?:"([^"]+)"|([A-Za-z0-9_-]+))\\]$`, 'u',);
-  const sections: TaskSection[] = [];
-  let name: string | undefined;
-  let body: string[] = [];
-  /**
-   Any other table ends the body being read, which also ends the `[tasks."x".env]` subtables mise allows.
-   */
-  const close = (): void => {
-    if (name === undefined) return;
-    sections.push({ body: body.join('\n',), name, },);
-    name = undefined;
-    body = [];
-  };
-  for (const line of text.split('\n',)) {
-    const match = header.exec(line,);
-    if (match !== null) {
-      close();
-      name = match[1] ?? match[2] ?? '';
-      continue;
-    }
-    if (line.startsWith('[',)) {
-      close();
-      continue;
-    }
-    if (name !== undefined) body.push(line,);
+  const lines = text.split('\n',);
+  const headers: { readonly index: number; readonly name: string }[] = [];
+  for (const [index, line,] of lines.entries()) {
+    if (!isSectionHeader({ line, table, },)) continue;
+    headers.push({ index, name: sectionNameOf({ line, table, },), },);
   }
-  close();
-  return sections;
+  return headers.map((header, position,) => ({
+    name: header.name,
+    body: lines.slice(header.index + 1, headers[position + 1]?.index ?? lines.length,)
+      .join('\n',),
+  }),);
 }
 
 /**
- The body of one task table, or nothing when the file declares no such task.
+ The bodies of the sections carrying one name, empty when the file declares no such table.
 
- @param options - the file's sections and the task name wanted
+ @param options - the file's sections and the name wanted
 
- @returns the body's text, or an empty text when the task is absent
+ @returns each body under that name, in file order
 
  @example
  ```ts
- bodyOf({ sections, name: 'lint:types', });
+ bodiesOf({ name: 'lint:types', sections, });
  ```
  */
-function bodyOf({
+function bodiesOf({
   name,
   sections,
 }: {
   readonly name: string;
   readonly sections: readonly TaskSection[];
-},): string | undefined {
-  return sections.find((section,) => section.name === name,)
-    ?.body;
+},): readonly string[] {
+  return sections.filter((section,) => section.name === name,)
+    .map((section,) => section.body,);
 }
 
 /**
  Every task a body runs through `mise run`, as written.
+
+ An index scan rather than a pattern: the text is one task body, the marker is fixed, and a reference ends at the first
+ character mise's own quoting cannot carry.
 
  @param body - one task body
 
@@ -155,10 +192,17 @@ function bodyOf({
  ```
  */
 function miseRunReferences(body: string,): readonly string[] {
-  return [...body.matchAll(/mise run ([^\s"',\]]+)/gu),].flatMap(function capture(match,): string[] {
-    const reference = match[1];
-    return reference === undefined ? [] : [reference,];
-  },);
+  const marker = 'mise run ';
+  const references: string[] = [];
+  let at = body.indexOf(marker,);
+  while (at !== (-1)) {
+    let end = at + marker.length;
+    while ((end < body.length) && (!REFERENCE_ENDINGS.has(body.charAt(end,),))) end += 1;
+    const reference = body.slice(at + marker.length, end,);
+    if (reference !== '') references.push(reference,);
+    at = body.indexOf(marker, end,);
+  }
+  return references;
 }
 
 /**
@@ -183,20 +227,44 @@ function taskNameOf(reference: string,): string {
 }
 
 /**
- The package a reference names, or nothing when it names a task of the file's own package.
+ The package a reference names: the one its own qualifier names, or the package the file belongs to.
 
- @param reference - a reference as a body writes it
+ @param options - a reference as a body writes it, and the repository-relative package of the file carrying it
 
  @returns the package's repository-relative path
 
  @example
  ```ts
- packageOf('//package/a/b:build'); // 'package/a/b'
+ packageOf({ reference: '//package/a/b:build', ownPackage: 'package/c/d', }); // 'package/a/b'
+ packageOf({ reference: 'build', ownPackage: 'package/c/d', }); // 'package/c/d'
  ```
  */
-function packageOf(reference: string,): string | undefined {
-  if (!reference.startsWith('//',)) return undefined;
+function packageOf({
+  ownPackage,
+  reference,
+}: {
+  readonly ownPackage: string;
+  readonly reference: string;
+},): string {
+  if (!reference.startsWith('//',)) return ownPackage;
   return reference.slice(2, reference.indexOf(':', 2,),);
+}
+
+/**
+ The repository-relative package a task file belongs to.
+
+ @param path - the task file's path from the repository root
+
+ @returns the package directory holding it
+
+ @example
+ ```ts
+ packageOfPath('package/a/b/mise.toml'); // 'package/a/b'
+ ```
+ */
+function packageOfPath(path: string,): string {
+  const suffix = '/mise.toml';
+  return path.endsWith(suffix,) ? path.slice(0, (-suffix.length),) : path;
 }
 
 /**
@@ -231,33 +299,60 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
 const rootTaskFile = await readFile(new URL('../../../../mise.toml', import.meta.url,), 'utf8',);
 
 /**
- Every package task file, in path order, so each is read once.
+ The paths of every package task file, in path order.
  */
-const packageTaskFiles: PackageTaskFile[] = [];
+const packageTaskPaths: string[] = [];
 for await (const path of glob('package/*/*/mise.toml', { cwd: repositoryRoot, },)) {
-  const text = await readFile(`${repositoryRoot}${path}`, 'utf8',);
-  packageTaskFiles.push({ path, sections: sectionsOf({ table: 'tasks', text, },), text, },);
+  packageTaskPaths.push(path,);
 }
-packageTaskFiles.sort((left, right,) => (left.path < right.path ? (-1) : 1));
+packageTaskPaths.sort();
+
+/**
+ Every package task file, read once.
+ */
+const packageTaskFiles: readonly PackageTaskFile[] = await Promise.all(
+  packageTaskPaths.map(async function readPackageTaskFile(path,) {
+    const text = await readFile(`${repositoryRoot}${path}`, 'utf8',);
+    return { path, sections: sectionsOf({ table: 'tasks', text, },), };
+  },),
+);
+
+/**
+ The packages that declare a task, by repository-relative package path and task name.
+
+ A reference may name another package's task, so the check of what a combined task runs needs every file's names.
+ */
+const declaredTasks = new Map<string, ReadonlySet<string>>(
+  packageTaskFiles.map((file,) => [
+    packageOfPath(file.path,),
+    new Set(file.sections.map((section,) => section.name,),),
+  ],),
+);
 
 /**
  The package task files that declare both a build and a type check, which are the ones the rule covers.
  */
-const packagesWithBoth = packageTaskFiles.filter((file,) => (bodyOf({ name: BUILD_TASK_NAME, sections: file.sections, },) !== undefined)
-  && (bodyOf({ name: TYPE_CHECK_TASK_NAME, sections: file.sections, },) !== undefined),);
+const packagesWithBoth = packageTaskFiles.filter(
+  (file,) => (bodiesOf({ name: BUILD_TASK_NAME, sections: file.sections, },).length > 0)
+    && (bodiesOf({ name: TYPE_CHECK_TASK_NAME, sections: file.sections, },).length > 0),
+);
 
 /**
  The package task files that declare the combined task.
  */
-const packagesWithCombined = packageTaskFiles.filter((file,) => bodyOf({ name: COMBINED_TASK_NAME, sections: file.sections, },) !== undefined,);
+const packagesWithCombined = packageTaskFiles.filter(
+  (file,) => bodiesOf({ name: COMBINED_TASK_NAME, sections: file.sections, },).length > 0,
+);
 
 /**
- The package task files whose combined task runs anything of its own, which are the packages that needed more than the
- default build.
+ The package task files whose combined task runs steps of its own, which are the packages that needed more than the
+ default build before their type check.
  */
-const combinedOverrides = packagesWithCombined.filter((file,) => miseRunReferences(
-  bodyOf({ name: COMBINED_TASK_NAME, sections: file.sections, },) ?? '',
-).length > 0,);
+const combinedOverrides = packagesWithCombined.filter(
+  (file,) => miseRunReferences(
+    bodiesOf({ name: COMBINED_TASK_NAME, sections: file.sections, },)[0] ?? '',
+  ).length > 0,
+);
 
 //endregion
 
@@ -267,10 +362,13 @@ await describe({
     it({
       name: 'finds the task files and the declarations it counts, so the checks below are not vacuous',
       fn: async (): Promise<void> => {
-        expect(packageTaskFiles.length,).toBeGreaterThan(0,);
-        expect(packagesWithBoth.length,).toBeGreaterThan(0,);
-        expect(packagesWithCombined.length,).toBeGreaterThan(0,);
-        expect(packageTaskFiles.filter((file,) => (file.sections.length > 0) && (file.text !== ''),).length,)
+        expect(packageTaskFiles.length,)
+          .toBeGreaterThan(0,);
+        expect(packagesWithBoth.length,)
+          .toBeGreaterThan(0,);
+        expect(packagesWithCombined.length,)
+          .toBeGreaterThan(0,);
+        expect(packageTaskFiles.filter((file,) => file.sections.length > 0,).length,)
           .toBe(packageTaskFiles.length,);
       },
     },),
@@ -279,26 +377,29 @@ await describe({
       fn: async (): Promise<void> => {
         /** A type check that builds is the shape the owner's answer rules out. */
         const violations = packageTaskFiles.flatMap(function buildsFromTypeCheck(file,): string[] {
-          const body = bodyOf({ name: TYPE_CHECK_TASK_NAME, sections: file.sections, },) ?? '';
+          const body = bodiesOf({ name: TYPE_CHECK_TASK_NAME, sections: file.sections, },)[0] ?? '';
           return miseRunReferences(body,)
             .filter((reference,) => isBuildTask(taskNameOf(reference,),))
             .map((reference,) => `${file.path}: ${reference}`,);
         },);
-        expect(violations,).toEqual([],);
+        expect(violations,)
+          .toEqual([],);
       },
     },),
     it({
       name: 'keeps the root type check template free of a build',
       fn: async (): Promise<void> => {
         /** The template a package inherits is where a build-first type check would be written once, for every package. */
-        const template = bodyOf({
+        const [template,] = bodiesOf({
           name: TYPE_CHECK_TASK_NAME,
           sections: sectionsOf({ table: 'task_templates', text: rootTaskFile, },),
         },);
-        expect(template,).toBeDefined();
+        expect(template,)
+          .toBeDefined();
         const builds = miseRunReferences(template ?? '',)
           .filter((reference,) => isBuildTask(taskNameOf(reference,),));
-        expect(builds,).toEqual([],);
+        expect(builds,)
+          .toEqual([],);
       },
     },),
     it({
@@ -306,50 +407,55 @@ await describe({
       fn: async (): Promise<void> => {
         /** The declaration is what reaches the root template: mise inherits no template by itself. */
         const missing = packagesWithBoth.flatMap(function declares(file,): string[] {
-          const body = bodyOf({ name: COMBINED_TASK_NAME, sections: file.sections, },);
+          const [body,] = bodiesOf({ name: COMBINED_TASK_NAME, sections: file.sections, },);
           if (body === undefined) return [`${file.path}: no ${COMBINED_TASK_NAME} task`,];
-          const extendsLine = body.split('\n',)
-            .find((line,) => line.startsWith('extends = ',),);
-          return extendsLine === `extends = "${COMBINED_TASK_NAME}"` ? [] : [`${file.path}: ${extendsLine ?? 'no extends'}`,];
+          return body.split('\n',)
+            .includes(`extends = "${COMBINED_TASK_NAME}"`,)
+            ? []
+            : [`${file.path}: no extends = "${COMBINED_TASK_NAME}"`,];
         },);
-        expect(missing,).toEqual([],);
+        expect(missing,)
+          .toEqual([],);
       },
     },),
     it({
       name: 'declares the combined task in no package that lacks a build or a type check',
       fn: async (): Promise<void> => {
         /** A declaration without both tasks would name a build or a type check the package does not have. */
-        const extra = packagesWithCombined.filter((file,) => !packagesWithBoth.includes(file),)
+        const extra = packagesWithCombined.filter((file,) => !packagesWithBoth.includes(file,),)
           .map((file,) => file.path,);
-        expect(extra,).toEqual([],);
+        expect(extra,)
+          .toEqual([],);
       },
     },),
     it({
-      name: 'runs a declared build first and the type check last from every combined task that runs its own steps',
+      name: 'runs a declared build first and the type check last from every combined task that runs steps of its own',
       fn: async (): Promise<void> => {
         /** A package whose type check reads a build other than `build` says which one here. */
-        expect(combinedOverrides.length,).toBeGreaterThan(0,);
+        expect(combinedOverrides.length,)
+          .toBeGreaterThan(0,);
         const problems = combinedOverrides.flatMap(function runs(file,): string[] {
           const references = miseRunReferences(
-            bodyOf({ name: COMBINED_TASK_NAME, sections: file.sections, },) ?? '',
+            bodiesOf({ name: COMBINED_TASK_NAME, sections: file.sections, },)[0] ?? '',
           );
           const found: string[] = [];
           const [first,] = references;
-          if ((first === undefined) || !isBuildTask(taskNameOf(first,),))
+          if ((first === undefined) || (!isBuildTask(taskNameOf(first,),)))
             found.push(`${file.path}: first step is ${first ?? 'nothing'}`,);
-          if (taskNameOf(references.at((-1),) ?? '',) !== TYPE_CHECK_TASK_NAME)
-            found.push(`${file.path}: last step is ${references.at((-1),) ?? 'nothing'}`,);
+          const last = references.at((-1),);
+          if ((last === undefined) || (taskNameOf(last,) !== TYPE_CHECK_TASK_NAME))
+            found.push(`${file.path}: last step is ${last ?? 'nothing'}`,);
           for (const reference of references) {
-            const owner = packageOf(reference,);
-            const declared = owner === undefined
-              ? bodyOf({ name: taskNameOf(reference,), sections: file.sections, },) !== undefined
-              : packageTaskFiles.find((candidate,) => candidate.path === `${owner}/mise.toml`,)
-                ?.sections.some((section,) => section.name === taskNameOf(reference,),) === true;
-            if (!declared) found.push(`${file.path}: ${reference} names no declared task`,);
+            const owner = packageOf({ ownPackage: packageOfPath(file.path,), reference, },);
+            const declared = declaredTasks.get(owner,)
+              ?.has(taskNameOf(reference,),) === true;
+            if (!declared)
+              found.push(`${file.path}: ${reference} names no task of ${owner}`,);
           }
           return found;
         },);
-        expect(problems,).toEqual([],);
+        expect(problems,)
+          .toEqual([],);
       },
     },),
   ],

@@ -5,10 +5,10 @@
  writing the shape again, so the control reads the file the packages inherit from: a template that stops running the
  build first, or that lets a failed build reach the type check, fails the control rather than passing a copy of it.
 
- mise's job count is left at its default here. `fixtureEnvironment` pins `MISE_JOBS=1`, which runs one task at a time
- and would let a template that starts both tasks at once record the build's steps first: measured on mise 2026.11.14,
- `run = [{ tasks = ["build", "lint:types"] }]` runs both at once with mise's default job count and one after the other
- under `MISE_JOBS=1`.
+ mise's job count is left at its default here. `fixtureEnvironment` pins `MISE_JOBS=1`, which runs one task at a time and
+ would let a template that starts both tasks at once record the build's steps first: measured on mise 2026.11.14,
+ `run = [{ tasks = ["build", "lint:types"] }]` records both tasks' starts within a millisecond with mise's default job
+ count, and records them one after the other under `MISE_JOBS=1`.
  @module
  */
 
@@ -32,7 +32,7 @@ import {
 } from './build-and-test-fixture.ts';
 
 /**
- Name of the root task template a package reaches to build and then type-check itself.
+ Name of the root task template a package reaches to build and then type check itself.
  */
 export const COMBINED_TASK_NAME = 'buildAndLint:types';
 
@@ -45,6 +45,14 @@ export const TYPE_CHECK_TASK_NAME = 'lint:types';
  Name of the task the combined one runs first.
  */
 export const BUILD_TASK_NAME = 'build';
+
+/**
+ The exit status the fixture build ends with when a case asks for a failing build.
+
+ A status no successful mise run shares, so a template that swallows the build's failure cannot look like a build that
+ succeeded.
+ */
+export const BUILD_FAILURE_STATUS = 3;
 
 /**
  Repository-relative path of the fixture's only package.
@@ -61,14 +69,6 @@ const CHILD_TIMEOUT_MS = 60_000;
  before the build's end.
  */
 const BUILD_WORK_MS = 400;
-
-/**
- The exit status the fixture build ends with when the case asks for a failing build.
-
- A status that no mise exit path shares with a successful run, so a template that swallows the failure cannot look like
- a build that succeeded.
- */
-export const BUILD_FAILURE_STATUS = 3;
 
 /**
  The fixture package's step program: it records its own two instants and nothing else.
@@ -91,7 +91,7 @@ if ((step === 'build') && (process.env.FIXTURE_BUILD_STATUS !== undefined))
 `;
 
 /**
- What one task run recorded: its steps in order, its exit status, and both streams.
+ What one task run recorded: its steps in order, its exit status, and what mise printed.
  */
 export type TaskRun = {
   /**
@@ -99,7 +99,7 @@ export type TaskRun = {
    */
   readonly events: readonly string[];
   /**
-   mise's own exit status, absent when a signal ended it.
+   mise's own exit status, absent only when a signal ended it, which the fixture refuses.
    */
   readonly exitCode: number;
   /**
@@ -107,7 +107,7 @@ export type TaskRun = {
    */
   readonly output: string;
   /**
-   The stream mise wrote its own answer to, which is what a listing is read from.
+   The stream mise writes its own answer to, which is what a task listing is read from.
    */
   readonly stdout: string;
 };
@@ -188,12 +188,83 @@ extends = "${COMBINED_TASK_NAME}"
 }
 
 /**
+ The name a task listing entry carries, empty when it carries none.
+
+ @param entry - one entry of mise's `tasks ls --all --json` answer, already parsed and of unknown shape
+
+ @returns the entry's task name, or an empty text when the entry is not an object or names nothing
+
+ @example
+ ```ts
+ nameOfListingEntry({ name: '//package/a/b:build', }); // '//package/a/b:build'
+ ```
+ */
+function nameOfListingEntry(entry: unknown,): string {
+  if (((typeof entry) !== 'object') || (entry === null)) return '';
+  if (!('name' in entry)) return '';
+  /**
+   The entry's own name, of unknown type because another program wrote it.
+   */
+  const name: unknown = entry.name;
+  return (typeof name) === 'string' ? name : '';
+}
+
+/**
+ Whether a listing entry named a task.
+
+ @param name - the name one entry carried, empty when it carried none
+
+ @returns true when the entry named a task
+
+ @example
+ ```ts
+ isNamed('//package/a/b:build'); // true
+ ```
+ */
+function isNamed(name: string,): boolean {
+  return name !== '';
+}
+
+/**
+ The steps a run's programs appended, read after the run ended.
+
+ @param eventsPath - file the step programs append to
+
+ @returns the lines it holds, in order
+
+ @example
+ ```ts
+ await readEvents('/scratch/events'); // ['build start', 'build end']
+ ```
+ */
+async function readEvents(eventsPath: string,): Promise<readonly string[]> {
+  /**
+   The file's whole text, written by the step programs this run started.
+   */
+  const recorded = await readFile(
+    eventsPath,
+    'utf8',
+  );
+  return recorded === '' ? [] : recorded.trimEnd()
+    .split('\n',);
+}
+
+/**
  Run one mise command in the fixture repository and read back the steps it recorded.
 
- @param options - the repository, its executable, its environment, the directory to start in, the arguments, and the
- path of the file the step programs append to
+ @param args - mise's own arguments, the task name included
 
- @returns the steps in the order they were written, mise's exit status, and both streams
+ @param environment - the fixture's home, state and trust
+
+ @param eventsPath - file the step programs append to, emptied before this run starts
+
+ @param mise - the executable running the command
+
+ @param root - the disposable repository's own directory
+
+ @returns the steps in the order they were written, mise's exit status, and what it printed
+
+ @throws Error when a signal ended mise rather than an exit status
 
  @example
  ```ts
@@ -216,55 +287,65 @@ async function runMise({
   /**
    Each run starts from an empty record, so one run's steps cannot be read as another's.
    */
-  await writeFile(eventsPath, '',);
-  const child = spawn(mise, [...args,], {
-    cwd: root,
-    timeout: CHILD_TIMEOUT_MS,
-    env: environment,
-    stdio: ['ignore', 'pipe', 'pipe',],
-  },);
+  await writeFile(
+    eventsPath,
+    '',
+  );
+  /**
+   The child runs in the fixture's own home and state, so no outer configuration is read.
+   */
+  const child = spawn(
+    mise,
+    [...args,],
+    {
+      cwd: root,
+      timeout: CHILD_TIMEOUT_MS,
+      env: environment,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
   /**
    Both streams are drained while the child runs, so a failing run cannot block on a full pipe.
    */
   const [stdout, stderr,] = await Promise.all([
     text(child.stdout,),
     text(child.stderr,),
-    once(child, 'close',),
+    once(
+      child,
+      'close',
+    ),
   ],);
+  /**
+   A signal death would read as a status the fixture did not ask for, so it is refused here.
+   */
   const { exitCode, } = child;
   if (exitCode === null)
     throw new Error(`mise did not exit normally (${String(child.signalCode,)}): ${stderr}`,);
+  /**
+   The steps are read once the child closed, so every one of them is already written.
+   */
   const events = await readEvents(eventsPath,);
-  return { events, exitCode, output: `${stdout}\n${stderr}`, stdout, };
-}
-
-/**
- The steps a run's programs appended, read after the run ended.
-
- @param eventsPath - file the step programs append to
-
- @returns the lines it holds, in order
-
- @example
- ```ts
- await readEvents('/scratch/events'); // ['build start', 'build end']
- ```
- */
-async function readEvents(eventsPath: string,): Promise<readonly string[]> {
-  const recorded = await readFile(eventsPath, 'utf8',);
-  return recorded === '' ? [] : recorded.trimEnd()
-    .split('\n',);
+  return {
+    events,
+    exitCode,
+    output: `${stdout}\n${stderr}`,
+    stdout,
+  };
 }
 
 /**
  Build a throwaway repository holding the root template, run the combined task, then run the package's type check alone.
 
- @param options - whether the fixture build fails
+ @param buildFails - whether the fixture build ends with {@link BUILD_FAILURE_STATUS}
 
  @returns the task names the repository lists and both runs
 
- @throws Error when mise is unavailable, when the fixture build does not exit normally, or when the root task file holds
- no build-then-type-check template
+ @throws Error when mise is unavailable, when a fixture run does not exit normally, or when the root task file holds no
+ build-then-type-check template
 
  @example
  ```ts
@@ -279,63 +360,134 @@ export async function runBuildAndLintTypesFixture({
   /**
    The disposable directory removes the fixture repository and its state when the call returns.
    */
-  await using directory = await mkdtempDisposable(join(scratchRoot(), 'mise-build-and-lint-types-',),);
+  await using directory = await mkdtempDisposable(join(
+    scratchRoot(),
+    'mise-build-and-lint-types-',
+  ),);
   /**
    Canonical paths keep mise's own directory ceiling effective on a home folder reached through a link.
    */
   const root = await realpath(directory.path,);
+  /**
+   The mise executable both the listing and the runs use, resolved once.
+   */
   const mise = await resolveMise();
-  const packageRoot = join(root, 'package', 'fixture', 'demo',);
-  const eventsPath = join(root, 'events',);
-  await mkdir(packageRoot, { recursive: true, },);
-  await writeFile(eventsPath, '',);
+  /**
+   The one package the fixture declares its tasks in.
+   */
+  const packageRoot = join(
+    root,
+    'package',
+    'fixture',
+    'demo',
+  );
+  /**
+   The file both step programs append to.
+   */
+  const eventsPath = join(
+    root,
+    'events',
+  );
+  await mkdir(
+    packageRoot,
+    { recursive: true, },
+  );
+  await writeFile(
+    eventsPath,
+    '',
+  );
   await Promise.all([
-    writeFile(join(root, 'mise.toml',), rootConfiguration(),),
-    writeFile(join(packageRoot, 'mise.toml',), packageConfiguration(),),
-    writeFile(join(packageRoot, 'step.ts',), STEP_PROGRAM,),
+    writeFile(
+      join(
+        root,
+        'mise.toml',
+      ),
+      rootConfiguration(),
+    ),
+    writeFile(
+      join(
+        packageRoot,
+        'mise.toml',
+      ),
+      packageConfiguration(),
+    ),
+    writeFile(
+      join(
+        packageRoot,
+        'step.ts',
+      ),
+      STEP_PROGRAM,
+    ),
   ],);
   /**
    The environment keeps mise's state, home and trust inside the fixture, so no outer configuration is read.
    */
-  const environment = fixtureEnvironment({ root, mise, },);
+  const environment = fixtureEnvironment({
+    root,
+    mise,
+  },);
   /**
-   mise's default job count is what a caller gets; one job serializes the runs and would hide a template that starts
-   both tasks at once.
+   mise's default job count is what a caller gets; one job runs the runs one after the other and would hide a template
+   that starts both tasks at once.
    */
   delete environment.MISE_JOBS;
   environment.FIXTURE_BUILD_WORK_MS = String(BUILD_WORK_MS,);
   if (buildFails) environment.FIXTURE_BUILD_STATUS = String(BUILD_FAILURE_STATUS,);
+  /**
+   The task listing, which is mise's own answer for what the package declares.
+   */
   const listing = await runMise({
-    args: ['tasks', 'ls', '--all', '--json',],
+    args: [
+      'tasks',
+      'ls',
+      '--all',
+      '--json',
+    ],
     environment,
     eventsPath,
     mise,
     root,
   },);
+  /**
+   mise's JSON answer, read as an unknown shape because a listing entry is another program's output.
+   */
   const listingValue: unknown = JSON.parse(listing.stdout,);
   /**
    Task names only, so the assertion reads mise's own answer rather than this fixture's copy of one.
    */
   const taskNames = Array.isArray(listingValue)
-    ? listingValue.flatMap(function nameOf(entry,): string[] {
-      if ((entry === null) || (typeof entry !== 'object') || !('name' in entry)) return [];
-      const { name, } = entry;
-      return typeof name === 'string' ? [name,] : [];
-    },)
+    ? listingValue.map(nameOfListingEntry,)
+      .filter(isNamed,)
     : [];
+  /**
+   The combined task's own run, whose steps say which task started first.
+   */
   const combined = await runMise({
-    args: ['run', `//${FIXTURE_PACKAGE}:${COMBINED_TASK_NAME}`,],
+    args: [
+      'run',
+      `//${FIXTURE_PACKAGE}:${COMBINED_TASK_NAME}`,
+    ],
     environment,
     eventsPath,
     mise,
     root,
   },);
+  /**
+   The package's type check run on its own, which must record no build step.
+   */
   const typeCheck = await runMise({
-    args: ['run', `//${FIXTURE_PACKAGE}:${TYPE_CHECK_TASK_NAME}`,],
+    args: [
+      'run',
+      `//${FIXTURE_PACKAGE}:${TYPE_CHECK_TASK_NAME}`,
+    ],
     environment,
     eventsPath,
     mise,
     root,
   },);
-  return { combined, taskNames, typeCheck, };
+  return {
+    combined,
+    taskNames,
+    typeCheck,
+  };
 }
