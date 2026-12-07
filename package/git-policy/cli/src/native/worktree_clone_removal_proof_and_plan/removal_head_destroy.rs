@@ -35,7 +35,19 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     SnapshotOutcome,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::push_a_line;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+};
+/// Import the plan writes this step makes and the value a refused one answers,
+///  which sit beside this file so the head destroy keeps to its own subject.
+use crate::worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head::{
+    ThePlanWriteThatFailed,
+    publish,
+    the_plan_write,
+    the_plan_write_stop,
+    the_stop_and_the_write,
+};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     NvList,
@@ -304,10 +316,12 @@ pub fn wait_out_the_pause(pause: std::time::Duration) {
 /// Why:
 ///  The head's word travels in the plan's header and nowhere else,
 ///  so the plan and its file are the step's own inputs.
+///  The slot travels with them because a plan write that refuses here stands after the clone left that slot,
+///  and the sentence a person reads names it with the way back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeadRequest = { plan; folder; probe; device; wait; pause; sleep };
+/// type HeadRequest = { plan; folder; slot; probe; device; wait; pause; sleep };
 /// ```
 pub struct HeadDestroyRequest<'a> {
     /// The plan,
@@ -315,6 +329,9 @@ pub struct HeadDestroyRequest<'a> {
     pub plan: &'a mut DestructionPlan,
     /// The folder each write publishes into.
     pub folder: &'a PlanFolder,
+    /// The slot this removal is removing,
+    /// which a refused write's sentence quotes.
+    pub slot: &'a str,
     /// The pool reads the absence proof makes.
     pub probe: &'a dyn DatasetReader,
     /// The device the one destroy goes to.
@@ -340,7 +357,7 @@ pub struct HeadDestroyRequest<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeadDestroyed = { head; settled: string[]; errno?; asks; waited; said };
+/// type HeadDestroyed = { head; settled: string[]; errno?; asks; waited; said; theWriteThatFailed? };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HeadDestroyed {
@@ -359,6 +376,18 @@ pub struct HeadDestroyed {
     /// The pool's own words for its last refusal,
     /// empty when it took the destroy.
     pub said: String,
+    /// What:
+    ///  The plan write that refused after the proof,
+    ///  when one did.
+    /// Why:
+    ///  A head the pool refused is the caller's stop,
+    ///  so the failure of the line that records the word travels to that stop instead of replacing it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theWriteThatFailed?: ThePlanWriteThatFailed;
+    /// ```
+    pub the_write_that_failed: Option<ThePlanWriteThatFailed>,
 }
 
 /// What:
@@ -388,7 +417,12 @@ pub fn destroy_the_head(
     let clone: String = request.plan.facts.clone_dataset.clone();
     let clone_guid: DatasetGuid = request.plan.facts.clone_guid;
     request.plan.head = HeadWord::Requested;
-    publish(request)?;
+    publish(
+        request.folder,
+        request.plan,
+        request.slot,
+        WhatBecameOfTheClone::Standing,
+    )?;
     // What: the destroy is asked at the instant this step reaches it, and again after every refusal that still
     //  answers a holder, until the pool takes it or the act's own bound passes.
     // Why:  a mount's last reference can be released after the task that held it has gone, so one ask can be refused
@@ -417,12 +451,17 @@ pub fn destroy_the_head(
     // ```
     if let Some(held) = asked.the_name_now_holds {
         request.plan.head = HeadWord::Unknown;
-        publish(request)?;
-        return Err(RemovalStop::TheCloneNameWasReused {
-            name: clone,
-            recorded_guid: clone_guid.file_name(),
-            live_guid: held.file_name(),
-        });
+        return Err(the_stop_and_the_write(
+            RemovalStop::TheCloneNameWasReused {
+                name: clone,
+                recorded_guid: clone_guid.file_name(),
+                live_guid: held.file_name(),
+            },
+            request.folder,
+            request.plan,
+            request.slot,
+            WhatBecameOfTheClone::Unproved,
+        ));
     }
     let errno: Option<u32> = asked.errno_word();
     return match the_clone_absence(request.probe, clone.as_str(), clone_guid) {
@@ -442,17 +481,27 @@ pub fn destroy_the_head(
             guid,
         }) => {
             request.plan.head = HeadWord::Unknown;
-            publish(request)?;
-            Err(RemovalStop::TheCloneNameWasReused {
-                name: clone,
-                recorded_guid: clone_guid.file_name(),
-                live_guid: guid.file_name(),
-            })
+            Err(the_stop_and_the_write(
+                RemovalStop::TheCloneNameWasReused {
+                    name: clone,
+                    recorded_guid: clone_guid.file_name(),
+                    live_guid: guid.file_name(),
+                },
+                request.folder,
+                request.plan,
+                request.slot,
+                WhatBecameOfTheClone::Unproved,
+            ))
         }
         Err(stop) => {
             request.plan.head = HeadWord::Unknown;
-            publish(request)?;
-            Err(stop)
+            Err(the_stop_and_the_write(
+                stop,
+                request.folder,
+                request.plan,
+                request.slot,
+                WhatBecameOfTheClone::Unproved,
+            ))
         }
     };
 }
@@ -477,11 +526,48 @@ fn settle_the_head(
             {
                 continue;
             }
-            push_a_line(request.plan, &snapshot, SnapshotOutcome::Destroyed, None)?;
+            push_a_line(
+                request.plan,
+                &snapshot,
+                SnapshotOutcome::Destroyed,
+                None,
+                WhatBecameOfTheClone::Destroyed,
+            )?;
             settled.push(snapshot.name);
         }
     }
-    publish(request)?;
+    // What: the one write that ends the head's step, whose refusal means a different thing for each word.
+    // Why:  a head the pool took leaves a destroy this run made and no other stop to return, so a plan that could
+    //  not record it is the removal's own stop; a head the pool refused leaves the caller a stop of its own, and
+    //  the failed write travels to that stop rather than taking its place
+    //  (finding L1 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failed = thePlanWrite(request);
+    // if (head === 'gone' && failed.error) return thePlanWriteStop(request.slot, failed.error, 'destroyed');
+    // return { head, settled, errno, asks, waited, said, theWriteThatFailed: failed.error };
+    // ```
+    let the_write: Option<ThePlanWriteThatFailed> =
+        the_plan_write(request.folder, request.plan).err();
+    if head == HeadWord::Gone {
+        let Some(refused) = the_write.as_ref() else {
+            return Ok(HeadDestroyed {
+                head,
+                settled,
+                errno,
+                asks: asked.asks,
+                waited: asked.waited,
+                said: asked.said.clone(),
+                the_write_that_failed: None,
+            });
+        };
+        return Err(the_plan_write_stop(
+            request.slot,
+            refused,
+            WhatBecameOfTheClone::Destroyed,
+        ));
+    }
     return Ok(HeadDestroyed {
         head,
         settled,
@@ -489,21 +575,8 @@ fn settle_the_head(
         asks: asked.asks,
         waited: asked.waited,
         said: asked.said.clone(),
+        the_write_that_failed: the_write,
     });
-}
-
-/// One plan write through the folder that publishes it whole.
-fn publish(request: &HeadDestroyRequest<'_>) -> Result<(), RemovalStop> {
-    return match request.folder.publish(request.plan) {
-        Ok(_path) => Ok(()),
-        Err(refusal) => Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
-            path: request
-                .folder
-                .path()
-                .join(request.plan.facts.clone_guid.file_name()),
-            said: refusal.message(request.folder.path()),
-        }),
-    };
 }
 
 /// Controls stay out of the release executable.

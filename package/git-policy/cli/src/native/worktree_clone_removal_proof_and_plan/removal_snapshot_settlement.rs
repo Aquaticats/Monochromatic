@@ -30,7 +30,10 @@ use crate::worktree_clone_removal_proof_and_plan::plan_record::{
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatBecameOfTheClone,
+};
 use std::path::Path;
 
 /// What:
@@ -51,11 +54,12 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const settled = settleTheRecordedNames(plan, live);
+/// const settled = settleTheRecordedNames(plan, live, 'standing');
 /// ```
 pub fn settle_the_recorded_names(
     plan: &mut DestructionPlan,
     live: &[LiveObject],
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<Vec<String>, RemovalStop> {
     let named: Vec<PlanSnapshot> = plan.named_snapshots();
     let mut settled: Vec<String> = Vec::new();
@@ -71,7 +75,13 @@ pub fn settle_the_recorded_names(
             .iter()
             .find(|object| return object.guid == snapshot.guid)
         else {
-            push_a_line(plan, &snapshot, SnapshotOutcome::Destroyed, None)?;
+            push_a_line(
+                plan,
+                &snapshot,
+                SnapshotOutcome::Destroyed,
+                None,
+                what_became_of_the_clone,
+            )?;
             settled.push(snapshot.name.clone());
             continue;
         };
@@ -88,7 +98,13 @@ pub fn settle_the_recorded_names(
                 live_name: format!("{}@{}", found.owning_dataset, found.name),
             });
         }
-        push_a_line(plan, &snapshot, SnapshotOutcome::Intact, None)?;
+        push_a_line(
+            plan,
+            &snapshot,
+            SnapshotOutcome::Intact,
+            None,
+            what_became_of_the_clone,
+        )?;
     }
     return Ok(settled);
 }
@@ -164,6 +180,7 @@ pub fn the_new_own_snapshots(
 pub fn amend_the_plan(
     plan: &mut DestructionPlan,
     added: &[PlanSnapshot],
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
     for snapshot in added {
         let Some(existing) = plan
@@ -179,8 +196,10 @@ pub fn amend_the_plan(
             };
             plan.record_line(line).map_err(|refusal| {
                 return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                    slot: None,
                     path: std::path::PathBuf::new(),
                     said: refusal.message(Path::new("the plan")),
+                    what_became_of_the_clone,
                 };
             })?;
             continue;
@@ -216,6 +235,7 @@ pub fn push_a_line(
     snapshot: &PlanSnapshot,
     outcome: SnapshotOutcome,
     errno: Option<u32>,
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
     let attempt: u64 = plan
         .current_state(snapshot.name.as_str())
@@ -228,8 +248,10 @@ pub fn push_a_line(
     };
     return plan.record_line(line).map_err(|refusal| {
         return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            slot: None,
             path: std::path::PathBuf::new(),
             said: refusal.message(Path::new("the plan")),
+            what_became_of_the_clone,
         };
     });
 }
