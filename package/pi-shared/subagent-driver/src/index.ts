@@ -430,3 +430,10 @@ export * from './index-of-the-round-tools.ts';
  The library surface of the commands that steer a run and read what it answered, kept in a file of its own for the same reason.
  */
 export * from './index-of-launcher-tools.ts';
+
+/**
+ The library surface of the check a merge owner runs after a merge to this package's source: the verdict one run folder answers, the
+ sentences it refuses with, and the stand-in Pi it starts the driver against. Kept in a file of its own because this list had come to the
+ line budget a file is allowed.
+ */
+export * from './index-of-the-check-after-a-merge.ts';
