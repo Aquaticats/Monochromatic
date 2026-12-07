@@ -684,8 +684,11 @@ in a throwaway repository and a runs folder of its own.
 The stand-in `systemd-run` runs the unit's own command in the check's process tree,
 so the driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
-Nothing the check starts asks this machine's service manager for a unit,
-and nothing reads or writes this machine's real runs folder:
+Nothing the check starts asks this machine's service manager for a unit:
+its `PATH` holds stand-ins for both manager tools,
+and `DBUS_SESSION_BUS_ADDRESS` is deleted from the check's own process before anything is started,
+so no program it starts inherits this machine's session bus.
+Nothing reads or writes this machine's real runs folder either:
 every path a start is given lies under `${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
 which holds the repository,
 the runs folder,

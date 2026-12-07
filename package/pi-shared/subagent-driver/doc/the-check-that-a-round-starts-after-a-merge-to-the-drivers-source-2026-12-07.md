@@ -92,9 +92,14 @@ The launcher is started as this package's task starts it,
 `node src/start-pi-run-in-a-worktree.ts` through the same node,
 with `--branch=none` so no worktree is made and the throwaway repository itself is the run's working folder,
 with `--provider=opencode-go --model=deepseek-v4.1-flash` so the pool gate keeps a pair that takes runs and reads no flex lane,
-and with an environment of `PATH` and `HOME` alone:
-no session bus is named,
-so nothing of the check can reach this machine's manager through one.
+and with an environment the launcher builds from this command's own,
+with `DBUS_SESSION_BUS_ADDRESS` deleted from the check's process before anything starts.
+Every command of this package merges its own environment over this process's,
+so the deletion reaches the launcher,
+the driver the stand-in `systemd-run` runs,
+and the stand-in Pi:
+no program of the check is handed this machine's session bus,
+which is what a program reaches a user manager through.
 
 The stand-in `systemd-run` runs the last words of the unit's command in the check's own process tree,
 so the driver really runs,
@@ -169,12 +174,15 @@ Both logs are kept under `keep/` of the round's scratch folder with their own na
 
 ## 4. The real command, once passing and once refused
 
-The passing run ran on the branch tip and printed its clock as `2026-12-07T12:44:41-0500`,
+The passing run on the branch tip printed its clock as `2026-12-07T12:58:40-0500`,
 read the run folder's `summary.json` as `endReason "idle" over 1 turn(s)`,
 and ended with status 0 after `2.2 s`.
 An earlier passing run,
-on the commit that carries the command,
-printed `2026-12-07T12:15:59-0500` and the same `2.2 s`.
+before the session bus was deleted from the check's own process,
+printed `2026-12-07T12:44:41-0500` and the same `2.2 s`;
+the first passing run,
+on the commit that carried the command,
+printed `2026-12-07T12:15:59-0500`.
 The lines below are the tip's,
 with the check's own folder written as `<check>`:
 
@@ -184,9 +192,12 @@ a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endRe
 the scratch folder <check> was removed
 ```
 
-The refusal against a stand-in Pi that never answers ran on the branch tip and printed its clock as `2026-12-07T12:45:19-0500`,
-its launcher ended with status 1 after `10.3 s`,
-and an earlier refusal on the commit that carries the command printed `2026-12-07T12:16:33-0500` and `11.3 s`.
+The refusal against a stand-in Pi that never answers ran on the branch tip and printed its clock as `2026-12-07T12:58:46-0500`,
+its launcher ended with status 1 after `10.3 s`.
+An earlier refusal printed `2026-12-07T12:45:19-0500` and `10.3 s`,
+and the first one,
+on the commit that carried the command,
+`2026-12-07T12:16:33-0500` and `11.3 s`.
 The tip's verdict was
 (the paths are written as `<check>` here,
 and the start's own line is left out of the middle of the first sentence,
@@ -237,9 +248,12 @@ with its own bound.
 - `mise run //package/pi-shared/subagent-driver:test:unit` exited 0 over the package's whole unit suite:
   `486` lines carry `[PASS]`,
   no line carries `[FAIL]`,
-  and it ends `Finished in 485.49s`.
-  It ran after the control's last change,
-  which reads both file names from the package's exports.
+  and it ends `Finished in 488.49s`.
+  It ran last,
+  after the session bus was deleted from the check's own process;
+  the run before it,
+  after the control's last change,
+  ended `Finished in 485.49s` with the same counts.
   The control's own suite is the line `[a run folder a check of a start reads] [PASS] ...`,
   quoted in section 3.
 - The control's red and green runs are section 3's.

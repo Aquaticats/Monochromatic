@@ -144,6 +144,17 @@ if (usageWasAsked({
   process.exit(0,);
 }
 
+//region No session bus, for anything this command starts
+
+// Every command this package runs gets the environment it names merged over this process's own (`runCommandWithChildProcess`), so a
+// variable deleted here is deleted from every program the check starts: the launcher, the driver the stand-in `systemd-run` runs, and
+// the stand-in Pi. It is deleted rather than never set, because the launcher keeps the rest of this command's environment, and a
+// session-bus address in it is the one thing a check of a start must not hand on: an address is what a program reaches this machine's
+// user manager through, and this check reaches no manager at all.
+delete env.DBUS_SESSION_BUS_ADDRESS;
+
+//endregion No session bus, for anything this command starts
+
 //region What this run of the check was asked for
 
 /**
