@@ -289,3 +289,8 @@ pub(super) fn remove_by_subvolume(
         }
     }
 }
+
+/// Controls of the two answers a removal asks stay out of the release executable.
+#[cfg(all(test, unix, target_os = "linux"))]
+#[path = "worktree_copy_forward_the_removal_a_command_serves_tests.rs"]
+mod tests;
