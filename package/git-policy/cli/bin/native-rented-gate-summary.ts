@@ -244,7 +244,7 @@ export function gateStatusLineOf({
 }
 
 /**
- The lines that say what one gate's two files show.
+ The lines that say what one gate's own files show.
 
  @param gateText - the gate's own log, as the machine wrote it
 
