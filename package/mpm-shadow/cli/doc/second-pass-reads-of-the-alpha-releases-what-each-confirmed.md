@@ -5430,3 +5430,61 @@ The second `service-install --global` wrote and enabled `mpm-shadow-prune-global
 and its pass deleted exactly the four entries its listing named
 (`Result=success`).
 No earlier pair with no store in its name stood on this machine to retire.
+
+## The rounds `0.2.7-alpha.40` carries: the machine-wide refusal names `install -g`, and the retirement keeps an edited unit file (written 2026-12-07T08:51:19-05:00)
+
+First shipped:
+`0.2.7-alpha.40`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.39` is the release before it,
+whose release commit is `5c3a8a93fd`,
+read in `doc/second-pass-read-of-0.2.7-alpha.39-of-2026-12-07.md`.
+
+Status:
+**unapproved and non-final**.
+The round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### The refusal names the scope's own install, and the retirement keeps what it did not write
+
+Merged as `6bd59310c5` at 2026-12-07T08:48:51-05:00
+(eleven files,
+1460 lines added and 177 removed outside the test files).
+It answers M1,
+L1,
+L2,
+L3,
+L4,
+L5 and L8 of the read of `0.2.7-alpha.39`.
+`service-install --global` refusing for a missing farm link now names `mpm-shadow install -g`,
+and a checkout's refusal names `mpm-shadow install`.
+The retirement of an earlier release's unit pair keeps,
+and names,
+any file that is not that release's own text,
+and its report line names the store the retired path unit watched and the other store's command;
+the source comment no longer says the owner decided the retirement.
+The README says the install ends before it enables anything when a removal fails,
+that the hidden-process comparison may place a start one second early,
+and that the number order rule deletes a name two kept names outrank even when it cannot tell that name from a third;
+three older pages carry `0b1280d8f6` and its time.
+The whole suite passed 1516,
+with 8 skipped,
+and the seven new controls pass by name;
+the refusal's control and five of the six retirement controls failed by name before the change.
+Named and not held:
+the sixth retirement control has no red;
+a kept earlier pair stays enabled beside the new pair on one marker,
+so one marker may start two passes,
+a state nobody has met.
+
+### Commits on `main` that this section names
+
+`6a372fdb37` (three stray `///` markers removed from `src/shadow_identity/start_name_directory.rs`)
+and `1944639193` (three README lines on the one window in which the sweep still waits at a pipe)
+shipped in `0.2.7-alpha.39` with no section,
+as that release's read found (its L7).
+`5147d94a3f`,
+`00ff17de6c` and `1c8f86686a` changed only this folder's pages after `0.2.7-alpha.39`.
