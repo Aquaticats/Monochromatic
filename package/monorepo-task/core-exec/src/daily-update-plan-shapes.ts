@@ -75,6 +75,12 @@ export type UpdateCommand = {
    */
   readonly timeoutMs: number;
   /**
+   Whether this command lays the dependency tree down from the lock on disk, so a step that fails after it ran leaves an
+   install the files a restore writes back no longer name. `pnpm install` in its plain and frozen forms does,
+   `pnpm install --lockfile-only` writes the lock alone, and no toolchain install of this repository's tools does.
+   */
+  readonly installsDependencies?: boolean;
+  /**
    Whether this command can hold a tool whose lookup failed and end with its own held status instead of a failure, so
    the step lands the lock it wrote and names the tools it held. Only a plain `mpm-shadow update` does this
    (`THE_UPDATE_HELD_TOOLS_EXIT_CODE` in `daily-update-update-report.ts`).
@@ -273,3 +279,23 @@ export function miseExec({
     timeoutMs,
   };
 }
+
+/**
+ The command that puts the machine's install back in step with the lock a failed step's files were put back from.
+
+ Built through {@link miseExec} like every other install the plan runs, so it runs inside the repository's mise
+ environment: `mise.toml:1530-1541` records that an install outside it leaves `link:` overrides that dangle, because the
+ environment is what supplies `PNPM_CONFIG_STORE_DIR` with the canonical spelling of this machine's home.
+
+ @example
+ ```ts
+ await effects.runCommand(INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,);
+ ```
+ */
+export const INSTALL_AGAIN_FROM_THE_RESTORED_LOCK: UpdateCommand = miseExec({
+  words: [
+    'pnpm',
+    'install',
+  ],
+  timeoutMs: INSTALL_TIMEOUT_MS,
+},);

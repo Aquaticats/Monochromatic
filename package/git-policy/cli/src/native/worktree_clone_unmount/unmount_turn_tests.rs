@@ -213,6 +213,8 @@ fn run(
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: None,
+        preflight: None,
     };
     let outcome: UnmountOutcome = unmount_the_clone(&request);
     assert!(
@@ -357,6 +359,8 @@ fn a_changed_canonical_lookup_refuses() {
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: None,
+        preflight: None,
     };
     let outcome = unmount_the_clone(&request);
     assert!(
@@ -468,6 +472,8 @@ fn through_the_turn(
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: None,
+        preflight: None,
     });
     drop(slot);
     return (outcome, calls);
@@ -648,6 +654,8 @@ fn a_row_of_another_filesystem_refuses() {
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: None,
+        preflight: None,
     });
     assert!(
         matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "filesystem"),
@@ -690,12 +698,185 @@ fn a_row_of_another_root_refuses() {
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: None,
+        preflight: None,
     });
     assert!(
         matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "root"),
         "{outcome:?}"
     );
     assert!(!calls.ran(StagingCall::Bind));
+}
+
+//endregion
+
+//region The read a forced removal makes before the turn's first mount call
+
+/// What:
+///  A preflight a control states:
+///  whether it was asked at all,
+///  and the answer it gives.
+/// Why:
+///  The order and the trigger are the turn's own,
+///  so a control needs a read that counts its own calls and answers what the
+///  control says rather than a machine's holders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedPreflight { asked = 0; constructor(readonly answer?: UnmountOutcome) {} beforeTheFirstMountCall() { this.asked += 1; return this.answer; } }
+/// ```
+struct AStatedPreflight {
+    /// How often the turn asked it.
+    asked: std::cell::Cell<usize>,
+    /// The answer it gives,
+    /// where a control states one.
+    answer: Option<UnmountOutcome>,
+}
+
+impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind
+    for AStatedPreflight
+{
+    fn before_the_first_mount_call(
+        &self,
+        _at: &crate::worktree_clone_unmount::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
+    ) -> Option<UnmountOutcome> {
+        self.asked.set(self.asked.get() + 1);
+        return self.answer.clone();
+    }
+}
+
+/// One arm of the turn with a force word and a preflight of the control's own.
+/// It answers what an artifact of this fixture would reach when the read lets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = unmountTheClone({ ...fixture.request, force, preflight });
+/// ```
+fn run_with_a_preflight(
+    fixture: &Fixture,
+    force: Option<&crate::worktree_clone_mount_protocol::RequestNonce>,
+    preflight: &dyn crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind,
+) -> (UnmountOutcome, RecordingCalls) {
+    let expected: ExpectedMount = fixture.expected.clone();
+    let calls = RecordingCalls {
+        observed: fixture.expected.canonical_slot.clone(),
+        mount_id: fixture.mount,
+        table: std::cell::RefCell::new(Vec::new()),
+        ..RecordingCalls::default()
+    };
+    *calls.facts.borrow_mut() = Some(row(&fixture.expected));
+    *calls.table.borrow_mut() = vec![row(&fixture.expected)];
+    let walk = FakeWalk {
+        slot: fixture.expected.canonical_slot.clone(),
+        again: fixture.expected.mount_id,
+    };
+    let guids = FakeGuids {
+        guid: guid(),
+    };
+    let request = UnmountRequest {
+        checkout: fixture.checkout.as_path(),
+        slot: "one",
+        nonce: "0123456789abcdef0123456789abcdef",
+        expected: &expected,
+        slot_identity: &fixture.slot_identity,
+        pin: &fixture.pin,
+        cache: &fixture.cache,
+        cache_path: fixture.cache_path.as_path(),
+        boot: "this-boot",
+        calls: &calls,
+        walk: &walk,
+        guids: &guids,
+        force,
+        preflight: Some(preflight),
+    };
+    let outcome: UnmountOutcome = unmount_the_clone(&request);
+    return (outcome, calls);
+}
+
+/// The force word every forced arm of these controls carries,
+/// which is the nonce the request answers under.
+fn the_force_word() -> crate::worktree_clone_mount_protocol::RequestNonce {
+    return crate::worktree_clone_mount_protocol::RequestNonce::parse(
+        "0123456789abcdef0123456789abcdef",
+    )
+    .expect("the fixture nonce parses");
+}
+
+/// What:
+///  A preflight that refuses stops the turn before the bind,
+///  with the step word and the sentence the read answered.
+/// Why:
+///  A person's two forces buy the clone staying at its slot when a holder namespace cannot be finished with,
+///  and a turn that took the bind before asking would have moved the clone first,
+///  which is the departure this read closes.
+#[test]
+fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
+    let fixture = fixture("turn-preflight-refuses");
+    let refused = UnmountOutcome::Refused {
+        step: String::from("holder-unendable"),
+        errno: 0,
+        said: String::from("the removal of the slot was asked to end the holders and could not."),
+        mount: None,
+    };
+    let preflight = AStatedPreflight {
+        asked: std::cell::Cell::new(0),
+        answer: Some(refused),
+    };
+    let force = the_force_word();
+    let (outcome, calls) = run_with_a_preflight(&fixture, Some(&force), &preflight);
+    assert_eq!(
+        preflight.asked.get(),
+        1,
+        "the turn asked the preflight once"
+    );
+    assert!(
+        matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "holder-unendable"),
+        "{outcome:?}"
+    );
+    assert!(
+        !calls.ran(StagingCall::Bind),
+        "a turn the preflight refused makes no bind call"
+    );
+    assert!(
+        !calls.ran(StagingCall::Move),
+        "a turn the preflight refused makes no move call"
+    );
+}
+
+/// What:
+///  A removal whose clone carries no force word asks no preflight,
+///  and one whose force word is another request's asks none either.
+/// Why:
+///  The trigger is the clone's own force property under the intent's nonce.
+///  A stale property leaves the turn exactly as it was.
+#[test]
+fn a_removal_without_this_requests_force_word_asks_no_preflight() {
+    let fixture = fixture("turn-preflight-trigger");
+    let preflight = AStatedPreflight {
+        asked: std::cell::Cell::new(0),
+        answer: None,
+    };
+    let (outcome, calls) = run_with_a_preflight(&fixture, None, &preflight);
+    assert_eq!(preflight.asked.get(), 0, "no force word asks nothing");
+    assert!(
+        matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {outcome:?}"
+    );
+    assert!(!calls.ran(StagingCall::Bind));
+    let another = crate::worktree_clone_mount_protocol::RequestNonce::parse(
+        "ffeeddccbbaa99887766554433221100",
+    )
+    .expect("the other fixture nonce parses");
+    let (foreign, _calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
+    assert_eq!(
+        preflight.asked.get(),
+        0,
+        "a force word another request wrote asks nothing"
+    );
+    assert!(
+        matches!(foreign, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {foreign:?}"
+    );
 }
 
 //endregion

@@ -98,6 +98,11 @@
 //!   the second root-owned file beside the receipt,
 //!   read under the request's own GUID and nonce,
 //!   and the refusal a missing file is.
+//! - `holder_scan_file_publish.rs`:
+//!   the write of one scan's own text beside the receipt:
+//!   the staging name,
+//!   the bytes,
+//!   and the rename over the dataset's own name.
 //! - `receiver_closure.rs`:
 //!   the mounts that receive an unmount's propagation,
 //!   the kept receivers that have a mount at the slot,
@@ -244,6 +249,19 @@
 //!   the half that needs the plan:
 //!   which half of the never-end set spares each task,
 //!   and which of them the command may not end in place.
+//! - `the_reads_inside_a_holder_namespace.rs`:
+//!   the read of one holder namespace's mount table from inside it,
+//!   which is one forked child per namespace,
+//!   and the row that namespace shows at the slot.
+//! - `the_sentence_of_a_refusal_of_the_read.rs`:
+//!   the design's own sentence for each refusal of that read,
+//!   the word it carries,
+//!   and the one line that keeps the scan's own unfinished reads out of it.
+//! - `the_holders_before_the_first_mount_call.rs`:
+//!   the read an unmount turn makes before its first mount call:
+//!   root's scan of the clone's dataset,
+//!   the scan file published beside the receipt,
+//!   and the read-only preflight over every holder namespace.
 //! - `the_reads_of_one_process_of_the_commands_namespace.rs`:
 //!   the reads one process of that namespace answers:
 //!   the links its working directory,
@@ -516,6 +534,19 @@ pub mod the_acts_shapes_and_endings;
 /// The weighing of the holders one fresh scan named.
 pub mod the_tasks_the_act_weighs;
 pub mod the_weighing_the_act_makes;
+
+/// The read of one holder namespace's mount table from inside that namespace,
+/// which is one forked child per namespace.
+pub(crate) mod the_reads_inside_a_holder_namespace;
+
+/// The design's own sentence for each refusal that read makes.
+pub(crate) mod the_sentence_of_a_refusal_of_the_read;
+
+/// The read a forced removal's unmount turn makes before its first mount call:
+/// root's holder scan,
+/// the scan file it publishes,
+/// and the read-only preflight over every holder namespace.
+pub(crate) mod the_holders_before_the_first_mount_call;
 
 /// The live answer to one holder namespace's tasks.
 pub mod the_live_process_table;

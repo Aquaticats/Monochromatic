@@ -31,6 +31,7 @@ import {
   errorCodeOf,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  SLICE_WORD_OF_A_RUNS_UNIT,
   STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   type AProgramTheGuardStandsInFor,
@@ -388,7 +389,7 @@ await describe({
         //region A call that runs
 
         it({
-          name: 'becomes the real tool for a --user call, with the words untouched and the tool\'s own status',
+          name: 'becomes the real tool for a --user call, with the slice word in front of the call\'s own words and the tool\'s own status',
           fn: async () => {
             await using arms = await makeTestArms('runs-a-user-call',);
             /**
@@ -396,7 +397,7 @@ await describe({
              */
             const run = runThroughTheLink({ arms, program: 'systemd-run', words: ['--user', '--scope', '--', 'mise', 'run', 'build',], },);
             expect(run.status,).toBe(3,);
-            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual(['--user --scope -- mise run build',],);
+            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual([`${SLICE_WORD_OF_A_RUNS_UNIT} --user --scope -- mise run build`,],);
           },
         },),
         it({

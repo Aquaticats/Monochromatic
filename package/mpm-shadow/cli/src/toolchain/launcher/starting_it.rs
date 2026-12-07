@@ -79,8 +79,12 @@ use crate::named_interpreter::{
     MissingInterpreter,
     missing_interpreter,
 };
-/// Imports the shared words for a start refused because the program's file is being written.
-use crate::start_failure::being_written_cause_and_remedy;
+/// Imports the shared words for a start refused because the program's file is being written,
+/// and the shared sentence of the status such a start ends with.
+use crate::start_failure::{
+    being_written_cause_and_remedy,
+    exit_status_sentence,
+};
 /// Imports the retry of a start the kernel refused as busy,
 /// and the report it answers,
 /// which the words for a start that never worked state.
@@ -373,6 +377,13 @@ pub fn run_launcher(
             shown_in_a_sentence(&launch.program)
         ));
         crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
+        // What:     The third part, in the words the shadow mode prints for the same event, naming the program this
+        //           launcher could not start.
+        // Why:      These two lines are the only text a person sees for a start that did not happen, and without
+        //           this part nothing says that 126 is this tool's own convention for a program that was found
+        //           and not started, rather than the status of something that ran and failed.
+        let status_part: String = exit_status_sentence(&launch.program);
+        crate::notices::say(&format!("mpm-shadow: {status_part}"));
         return EXEC_FAILED_EXIT_CODE;
     }
     if error.kind() == std::io::ErrorKind::NotFound {
@@ -389,10 +400,15 @@ pub fn run_launcher(
         crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
         return NOT_FOUND_EXIT_CODE;
     }
+    // What:     The cause of a refusal no arm above knew, followed by the part that says what its status means.
+    // Why:      This arm ends with the same status as the one above, and a person who reads only the system's own
+    //           words there has nothing that says the number is this tool's own convention.
     crate::notices::say(&format!(
         "mpm-shadow: could not start {}: {error}",
         shown_in_a_sentence(&launch.program)
     ));
+    let status_part: String = exit_status_sentence(&launch.program);
+    crate::notices::say(&format!("mpm-shadow: {status_part}"));
     return EXEC_FAILED_EXIT_CODE;
 }
 
