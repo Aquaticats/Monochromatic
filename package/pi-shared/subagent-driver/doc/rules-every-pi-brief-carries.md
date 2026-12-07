@@ -244,7 +244,8 @@ Each rule is the project's own requirement.
   and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.
-  The listing the scan reads is the provider's own, answered at that moment.
+  The listing the scan reads is the provider's own,
+  answered at that moment.
   A file the round writes itself is not that listing:
   it holds what the round put there,
   and the class needs the provider's answer.
