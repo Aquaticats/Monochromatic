@@ -1434,7 +1434,8 @@ describe the distribution before that move.
 match the re-measurement of 2026-12-07T16:51:07-05:00.
  `amazon.aquati.cat` answered A and AAAA records and no CNAME,
  which fits the ANAME but cannot tell it from a plain address record;
- the validation CNAMEs match too, read at 2026-12-07T17:06:18-05:00.
+ the validation CNAMEs match too,
+ read at 2026-12-07T17:06:18-05:00.
 The deployed function overrides origin HTTP Host and TLS SNI to `aquati.cat`.
 Both original policies remain associated,
 and all other distribution fields match the original snapshot.
