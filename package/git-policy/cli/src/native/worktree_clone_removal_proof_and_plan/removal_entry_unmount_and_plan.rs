@@ -63,6 +63,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::Remova
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 /// Import the unmount intent,
 /// the seam that takes the clone down,
@@ -222,6 +223,15 @@ fn the_steps_of_the_unmount(
             ),
             refusal,
             what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+            // What: this run unmounted the clone, and no destruction plan stands, because this entry refuses one.
+            // Why:  the sentence a person reads names the mount or one force, which is the way on this state allows.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-no-plan-stands'
+            // ```
+            what_this_run_did_to_the_clone:
+                WhatThisRunDidToTheClone::TheCloneIsUnmountedAndNoPlanStands,
         };
     })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
@@ -230,6 +240,15 @@ fn the_steps_of_the_unmount(
             path: folder.path().join(clone_guid.file_name()),
             refusal,
             what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
+            // What: nothing was published at the plan's name, and no earlier plan stands here either.
+            // Why:  this run unmounted the clone, so the sentence names the mount or one force.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-no-plan-stands'
+            // ```
+            what_this_run_did_to_the_clone:
+                WhatThisRunDidToTheClone::TheCloneIsUnmountedAndNoPlanStands,
         };
     })?;
     return Ok((plan, plan_path));
@@ -319,6 +338,15 @@ fn the_steps_of_a_resumed_plan(
             ),
             refusal,
             what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+            // What: this run unmounted the clone, and the plan an earlier run left stands, which this run adopted.
+            // Why:  the slot is a pending removal, so the sentence names the cancellation command rather than a mount.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-its-plan-stands'
+            // ```
+            what_this_run_did_to_the_clone:
+                WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
         };
     })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {

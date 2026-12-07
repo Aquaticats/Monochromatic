@@ -61,6 +61,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::Remova
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
@@ -207,6 +208,16 @@ pub fn destroy_the_removal(
                 ),
                 refusal,
                 what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+                // What: the entry above unmounted the clone and published this run's plan at its own name.
+                // Why:  the slot is a pending removal, and the sentence a person reads names the cancellation
+                //  command rather than a mount.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // whatThisRunDidToTheClone: 'the-clone-is-unmounted-and-its-plan-stands'
+                // ```
+                what_this_run_did_to_the_clone:
+                    WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
             };
         })?;
     let mut plan: DestructionPlan = entered.plan;

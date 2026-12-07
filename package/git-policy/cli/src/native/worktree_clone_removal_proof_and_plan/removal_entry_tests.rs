@@ -1406,8 +1406,8 @@ fn a_stop_of_a_plan_the_removal_could_not_write_names_the_clone_it_unmounted_and
         "the sentence says this removal unmounted the clone: {said}"
     );
     assert!(
-        said.contains("the clone stands unmounted at its slot"),
-        "the sentence names the clone out of its slot: {said}"
+        said.contains("no destruction plan stands"),
+        "the sentence names the state this entry leaves, a clone out of its slot with no plan: {said}"
     );
     assert!(
         said.contains("mount the clone at its slot again"),
