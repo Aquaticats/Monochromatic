@@ -221,7 +221,7 @@ impl ProcessRecord {
 ///  A letter answers both questions,
 ///  so a reader that compared two letters whole read a letter the scheduler
 ///  moves as a signal it never sent
-///  (`package/git-policy/cli/doc/a-live-processes-state-letter-is-no-change-between-a-tables-two-reads-2026-12-06.md`).
+///  (`package/git-policy/cli/doc/a-tables-two-reads-hold-two-facts-a-suite-beside-them-can-move-2026-12-06.md`).
 ///  Nothing outside this crate asks it,
 ///  so it is `pub(crate)` and publishes no name inside the library target.
 ///
