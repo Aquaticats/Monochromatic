@@ -2,7 +2,9 @@
 
 Status:
 cause found,
-nothing on the machine changed,
+and the workaround "Add `x-gvfs-show` to the unit's mount line" applied at the owner's choice on 2026-12-08T11:11:23-05:00;
+GIO now lists the drive's volume and mount,
+and nobody has yet looked at Strata's row;
 unapproved and non-final.
 Investigated on 2026-12-08 by a Claude Code session;
 nobody else has checked this.
@@ -370,10 +372,43 @@ it belongs in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.
 
 How far it is verified:
 arm C and the remount check prove the GIO side on a `tmpfs`,
-and Strata 1.2.2 keeps any mounted volume (step four of the root cause);
-the drive itself has not been mounted with the option,
-so its row in Strata is predicted,
-not seen.
+and Strata 1.2.2 keeps any mounted volume (step four of the root cause).
+
+#### Applied on 2026-12-08T11:11:23-05:00
+
+The owner chose this workaround.
+The unit's line was changed with `sed`,
+`systemctl daemon-reload` exited 0,
+the local AppArmor file was written new
+(it did not exist) with the rule and a comment naming the refusal,
+`apparmor_parser --replace /etc/apparmor.d/gvfs-udisks2-volume-monitor` exited 0,
+`apparmor_parser --preprocess` of the profile shows `/var/mnt/*/ r,`,
+and `mount --options remount,x-gvfs-show /var/mnt/encrypted` exited 0 with the kernel's mount options unchanged.
+`gio mount --list --detail` then listed,
+with the icon lines cut:
+
+```text
+Drive(2): Samsung SSD 860 EVO 4TB
+  start_stop_type=shutdown
+  Volume(0): encrypted_storage
+    ids:
+     class: 'device'
+     unix-device: '/dev/dm-2'
+    can_mount=0
+    can_eject=0
+    Mount(0): encrypted_storage -> file:///var/mnt/encrypted
+      can_unmount=1
+      can_eject=0
+```
+
+The audit log holds no line for the monitor's profile after the change;
+its newest such line is the remount check's at 2026-12-08T10:39:05-05:00.
+The row in Strata's Devices section is predicted from root cause step four and has not been looked at.
+To undo:
+remove `,x-gvfs-show` from the unit's line,
+run `sudo systemctl daemon-reload`,
+delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile;
+the live mount keeps the option until the drive is next mounted.
 
 Tradeoffs:
 
