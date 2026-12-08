@@ -210,8 +210,9 @@ pub enum LockBaseRead {
 /// What:
 /// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile at a commit,
 /// and answers which of the three states it found (see `LockBaseRead`).
-/// Both Git calls it makes resolve the lockfile's path from the folder they run in, the catalog root,
-/// so a catalog root below the top of the worktree still reads a lockfile the base holds.
+/// Both Git calls it makes read the lockfile's path from the folder they run in:
+/// the catalog root.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds.
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
@@ -332,8 +333,9 @@ pub fn git_lock_reader_at(
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
 /// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
-/// which Git reads from the folder the call runs in, the catalog root,
-/// and `git ls-tree <commit> -- <path>` reads the path from that same folder,
+/// which Git reads from the folder the call runs in:
+/// the catalog root.
+/// `git ls-tree <commit> -- <path>` reads the path from that same folder,
 /// so both calls name one lockfile.
 /// `git show <commit>:<path>` ends with status 128 both for a path the commit does not hold and for a commit it cannot read,
 /// so its own ending cannot say which of the two happened (measured on this host with git 2.56.1,
