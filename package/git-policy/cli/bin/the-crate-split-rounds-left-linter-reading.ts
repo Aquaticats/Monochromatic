@@ -48,6 +48,11 @@ const LINTER_DEADLINE_MINUTES = 30;
 const MILLISECONDS_PER_MINUTE = 60_000;
 
 /**
+ How many bytes of the linter's standard error a refusal prints, which is enough to name the file it could not read.
+ */
+const REFUSAL_BYTES = 160;
+
+/**
  One finding of the repository linter, as its JSONL output spells it.
  */
 type LinterFinding = {
@@ -230,19 +235,53 @@ export async function roundTwo({
           .includes(MAX_LINES_RULE,);
     },);
   /**
+   The failures that say one of the linter's rules could not run at all, of which one on stdout is the linter's own answer.
+   */
+  const processingFailures = read.findings
+    .filter(function isProcessingFailure(finding) {
+      return finding.code === PROCESSING_FAILURE;
+    },);
+  /**
+   The status the linter ended with, which a reading of its answer needs beside it.
+   */
+  const {status} = outcome;
+  /**
+   Whether the linter answered: it did with 0 or 1, and with 2 only when its own output says a rule could not run.
+
+   A linter that ends 2 and writes nothing on its standard output has answered nothing, which is a configuration it could
+   not read: reading that as "no file is over the budget" would let the command release work on a tool that never ran.
+   */
+  const answered = (status === 0)
+    || (status === 1)
+    || ((status === 2) && (processingFailures.length > 0));
+  /**
+   The first bytes of what the linter wrote on standard error, which a refusal prints beside its status.
+   */
+  const refusedText = outcome.stderr
+    .trim()
+    .split('\n',)
+    .at(0,)
+    ?? '';
+  /**
    What went wrong with the tool itself, or an empty string when it answered.
    */
-  const toolFailure = (outcome.status === undefined) && (outcome.signal !== undefined)
+  const toolFailure = (status === undefined) && (outcome.signal !== undefined)
     ? `${lintProgram} was ended by ${outcome.signal}`
-    : read.refused !== ''
-      ? `${lintProgram} wrote a line that is not a finding: ${read.refused}`
-      : thisRuleFailed
-        ? `${lintProgram} could not run ${MAX_LINES_RULE}, so the count is unknown`
-        : sources.sources
-          .length
-          === 0
-          ? 'no Rust source stands under the package, so nothing was read'
-          : '';
+    : !answered
+      ? `${lintProgram} ended with status ${String(status,)} and no processing failure on its output, so it `
+        + `answered nothing: ${refusedText === '' ? 'it wrote nothing on standard error' : refusedText.slice(
+          0,
+          REFUSAL_BYTES,
+        )}`
+      : read.refused !== ''
+        ? `${lintProgram} wrote a line that is not a finding: ${read.refused}`
+        : thisRuleFailed
+          ? `${lintProgram} could not run ${MAX_LINES_RULE}, so the count is unknown`
+          : sources.sources
+            .length
+            === 0
+            ? 'no Rust source stands under the package, so nothing was read'
+            : '';
   return {
     number: 2,
     round: 'split-oversized-files',
@@ -253,10 +292,14 @@ export async function roundTwo({
       noun: 'source files',
     },
     reason: overBudget.length === 0
-      ? `${lintProgram} reports no file over the budget; it exited ${String(outcome.status,)} with `
+      ? `${lintProgram} reports no file over the budget, and it exited ${String(status,)} with `
         + `${String(read.findings
-          .length,)} findings of every rule`
-      : `${String(overBudget.length,)} files are over the code-line budget: ${
+          .length,)} ${read.findings.length === 1 ? 'finding' : 'findings'} of every rule`
+      : `${String(overBudget.length,)} files are over the code-line budget, and the linter exited ${String(
+        status,
+      )} with ${String(processingFailures.length,)} ${
+        processingFailures.length === 1 ? 'processing failure' : 'processing failures'
+      }: ${
         firstFew(overBudget.map(function name(finding) {
           return finding.filename;
         },),)

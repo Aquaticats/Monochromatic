@@ -1,152 +1,53 @@
 /**
- Round 5 of the crate split, read out of the two facts the plan's placement data gives: which crate each source file goes
- to, and which crate each module it names at the crate root goes to.
+ Round 5 of the crate split, read out of the plan's placement data: which files go into which crate, and which of them
+ name each other through `crate::`.
 
- The reading is the plan's own relation: a source file the plan places in a library names a module the plan places in the
- program crate, through `crate::`, which is how this crate names its own modules at the root. A lifted library names
- another crate instead, so the count falls to zero as the uses close.
+ Step 5's subject is that a library stands alone. The plan's own criterion is that a library file uses no program file and
+ that the libraries' uses make no loop
+ (`doc/planning/cli-git-source-layout-target-tree.md`,
+ "with no use of a program file by a library file and no loop"),
+ so this reading counts, in a file the plan places in a library:
 
- The record's own number (51 uses in 23 files on 2026-12-07) was taken by a script of that round which is not kept, so
- this reading counts the relation itself rather than agreeing with a count no file holds. It prints how many sources the
- data places in a library and how many paths name a module it places in no one crate, so a reader can see how much of the
- relation it measured.
+ - each `crate::` path that names a file the plan places in the program;
+ - each `crate::` path that names a file the plan places in a library the plan's dependency order puts below the file's own
+   library, which is the direction that order forbids and the one a loop is made of.
+
+ A path this reading cannot place is counted apart, and the line reads not done while any of them stands: a use nothing can
+ place is a use nothing can prove safe. The line also prints the uses that run the other way, into a library the order puts
+ above the file's own, because the plan lets a library use those.
+
+ The plan's dependency order is the one its section "Next" states for the lifts: the test-folders library first, then
+ `text-time-and-log-line-formats`, `dependent-version-bump-check` and `talking-to-the-systemd-user-manager`, then
+ `parallel-work-within-a-budget`, then `safe-file-saving`, then `starting-and-watching-programs`, then
+ `linux-file-and-disk-calls`, then `fix-packages-after-copying-a-folder`, and the program last.
  */
-import { basename, } from 'node:path';
-
 import {
-  type CratePlacement,
-  cratePlacementOf,
-} from './the-crate-split-rounds-left-placement-readings.ts';
+  firstFew,
+  nameInTree,
+} from './the-crate-split-rounds-left-lines.ts';
+import {
+  DEPENDENCY_ORDER,
+  cratePath,
+  cratePathsIn,
+  isAbove,
+  moduleNamedBy,
+} from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  type Placements,
+  placementsIn,
+} from './the-crate-split-rounds-left-placements.ts';
+import {
+  isPlacedByItsOwnRow,
+  moduleOf,
+} from './the-crate-split-rounds-left-source-paths.ts';
+import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import {
   type CrateSources,
   PROGRAM_CRATE,
+  type ReadingContext,
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
-import {
-  firstFew,
-  isNameCharacter,
-  nameInTree,
-} from './the-crate-split-rounds-left-lines.ts';
 import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
-
-/**
- The spelling of a path from the crate root, which this crate's own modules are named through.
- */
-const AT_THE_CRATE_ROOT = 'crate::';
-
-/**
- The crate one source file goes to, as the plan's own data places it.
-
- A module the data does not know takes the crate its source folder shares, and a file neither rule places is read as the
- program's own, so an unknown file is never counted as a library's.
-
- @param placement - the plan's placement maps
-
- @param source - absolute path of the source
-
- @param sourceRoot - absolute path of the crate's `src` folder
-
- @returns the crate name
-
- @example
- ```ts
- const crate = crateOfSource({ placement, source: '/repo/package/git-policy/cli/src/native/lock/mod.rs', sourceRoot: '/repo/package/git-policy/cli/src' });
- ```
- */
-function crateOfSource({
-  placement,
-  source,
-  sourceRoot,
-}: {
-  readonly placement: CratePlacement;
-  readonly source: string;
-  readonly sourceRoot: string;
-},): string {
-  /**
-   The source's path under `src`, which is how the plan's folder map is keyed.
-   */
-  const under = nameInTree({
-    root: sourceRoot,
-    path: source,
-  },);
-  /**
-   Where the file's own name begins.
-   */
-  const cut = under.lastIndexOf('/',);
-  /**
-   The folder the file sits in, keyed the way the plan's folder map is.
-   */
-  const folder = cut === (-1) ? '' : under.slice(
-    0,
-    cut,
-  );
-  return placement.byModule
-    .get(basename(source,)
-      .replace(
-      '.rs',
-      '',
-      ),)
-    ?? placement.byFolder
-      .get(folder,)
-    ?? PROGRAM_CRATE;
-}
-
-/**
- The names of the crate-root modules one text names, in the order they stand.
-
- @param text - one source file's text
-
- @returns the first path segment of every `crate::` path the text writes
-
- @example
- ```ts
- const names = crateRootNamesIn({ text: 'use crate::one_module::thing;' });
- ```
- */
-function crateRootNamesIn({ text, }: {
-  readonly text: string;
-},): readonly string[] {
-  /**
-   The names found so far.
-   */
-  const names: string[] = [];
-  /**
-   Where the next `crate::` stands, and `-1` once none stands further on.
-   */
-  const found = { at: text.indexOf(AT_THE_CRATE_ROOT,), };
-  while (found.at !== (-1)) {
-    /**
-     Where the name after `crate::` begins.
-     */
-    const from = found.at + AT_THE_CRATE_ROOT.length;
-    /**
-     How far the name runs, and whether the text holds a character at that place.
-     */
-    const run = { end: from, };
-    while (run.end < text.length) {
-      /**
-       Whether the character at that place may stand in a name.
-       */
-      const inName = isNameCharacter({
-        line: text,
-        index: run.end,
-      },);
-      if (!inName)
-        break;
-      run.end += 1;
-    }
-    if (run.end > from)
-      names.push(text.slice(
-        from,
-        run.end,
-      ),);
-    found.at = text.indexOf(
-      AT_THE_CRATE_ROOT,
-      run.end,
-    );
-  }
-  return names;
-}
 
 /**
  Round 5, `refactor/git-policy-cli-split-libraries-stand-alone`: step 5's changes, which remove the uses that keep a
@@ -156,7 +57,7 @@ function crateRootNamesIn({ text, }: {
 
  @param sources - the crate's sources, read once for every predicate
 
- @returns the reading, done when no library-placed file names a program-placed module
+ @returns the reading, done when no library file names the program or a library below it, and every path can be placed
 
  @example
  ```ts
@@ -166,86 +67,166 @@ function crateRootNamesIn({ text, }: {
 export async function roundFive({
   root,
   sources,
-}: {
-  readonly root: string;
+}: ReadingContext & {
   readonly sources: CrateSources;
 },): Promise<RoundReading> {
   /**
-   The plan's placement maps.
+   The plan's placement data.
    */
-  const placement = await cratePlacementOf({ root, },);
+  const data = await placementDataOf({ root, },);
   /**
-   The crate's `src` folder, which is where the plan's paths start.
+   The placing of one file, in the order the placement README gives.
+   */
+  const placements: Placements = placementsIn(data,);
+  /**
+   The folder the crate's sources sit in, which is where every path starts.
    */
   const sourceRoot = sourceRootOf({ root, },);
   /**
-   What the reading found: the uses, the files that make them, the paths the data cannot place, and how many sources it
-   does place in a library.
+   Each file of the crate, by the crate the plan places it in, and each module the plan places, by its crate.
+   */
+  const known = {
+    files: [] as {
+      readonly under: string;
+      readonly absolute: string;
+      readonly crate: string
+    }[],
+    moduleCrates: new Map<string, string>(),
+  };
+  for (const file of sources.sources) {
+    /**
+     This file's path under the crate's `src` folder.
+     */
+    const under = nameInTree({
+      root: sourceRoot,
+      path: file,
+    },);
+    /**
+     Where the plan puts this file.
+     */
+    const { row, } = placements.rowOf(under,);
+    if (row === undefined)
+      continue;
+    known.files
+      .push({
+        under,
+        absolute: file,
+        crate: row.crate,
+      },);
+    if (isPlacedByItsOwnRow({ pathUnderSource: under, },) && (!known.moduleCrates
+      .has(moduleOf({ pathUnderSource: under, },),)))
+      known.moduleCrates
+        .set(
+        moduleOf({ pathUnderSource: under, },),
+        row.crate,
+        );
+  }
+  /**
+   What the reading found: the uses it counts, the uses the plan lets stand, and the paths it cannot place.
    */
   const found = {
-    uses: 0,
-    files: 0,
-    examples: [] as string[],
-    placed: 0,
-    unplaceable: 0,
+    program: [] as string[],
+    below: [] as string[],
+    above: { count: 0, },
+    unplaced: [] as string[],
+    libraryFiles: [] as string[],
   };
-  for (const source of sources.sources) {
-    if (crateOfSource({
-      placement,
-      source,
-      sourceRoot,
-    },) === PROGRAM_CRATE)
+  for (const file of known.files) {
+    if (file.crate === PROGRAM_CRATE)
       continue;
-    found.placed += 1;
+    found.libraryFiles
+      .push(file.under,);
     /**
-     How many program-placed modules this file names.
+     This file's text.
      */
-    const here = crateRootNamesIn({ text: sources.texts
-      .get(source,)
-      ?? '', },)
-      .filter(function namesTheProgram(name) {
-        /**
-         The crate the plan places that module in, and nothing when it places the module in no one crate.
-         */
-        const crate = placement.byModule
-          .get(name,)
-          ?? placement.byFolder
-            .get(`native/${name}`,);
-        if (crate === undefined) {
-          found.unplaceable += 1;
-          return false;
-        }
-        return crate === PROGRAM_CRATE;
-      },)
-      .length;
-    if (here === 0)
-      continue;
-    found.uses += here;
-    found.files += 1;
-    found.examples
-      .push(
-      nameInTree({
-        root,
-        path: source,
-      },),
-      );
+    const text = sources.texts
+      .get(file.absolute,)
+      ?? '';
+    for (const segments of cratePathsIn({ text, },)) {
+      /**
+       The module this path names.
+       */
+      const { module, } = moduleNamedBy({
+        segments,
+        moduleCrates: known.moduleCrates,
+      },);
+      /**
+       The crate that module's file is placed in.
+       */
+      const crate = module === undefined ? undefined : known.moduleCrates
+        .get(module,);
+      if (crate === undefined) {
+        found.unplaced
+          .push(`${file.under}: ${cratePath({ segments, },)}`,);
+        continue;
+      }
+      if (crate === file.crate)
+        continue;
+      if (crate === PROGRAM_CRATE) {
+        found.program
+          .push(`${file.under}: ${cratePath({ segments, },)}`,);
+        continue;
+      }
+      if (isAbove({
+        order: DEPENDENCY_ORDER,
+        user: file.crate,
+        named: crate,
+      },)) {
+        found.above
+          .count += 1;
+        continue;
+      }
+      found.below
+        .push(`${file.under}: ${cratePath({ segments, },)}`,);
+    }
   }
   return {
     number: 5,
     round: 'split-libraries-stand-alone',
-    done: found.uses === 0,
+    done: (found.libraryFiles
+      .length
+      > 0)
+      && (found.program
+        .length
+        === 0)
+      && (found.below
+        .length
+        === 0)
+      && (found.unplaced
+        .length
+        === 0),
     read: {
-      count: sources.sources
+      count: found.libraryFiles
         .length,
-      noun: 'source files',
+      noun: 'library files',
     },
-    reason: found.uses === 0
-      ? 'no file the plan places in a library names a module the plan places in the program'
-      : `${String(found.uses,)} uses in ${String(found.files,)} files keep a library from standing alone: ${
-        firstFew(found.examples,)
-      }; the plan places ${String(found.placed,)} of these ${String(sources.sources
-        .length,)} sources in a library, `
-        + `and ${String(found.unplaceable,)} paths name a module it places in no one crate, which this reading cannot `
-        + 'count',
+    reason: found.libraryFiles
+      .length
+      === 0
+      ? 'no file of the crate is placed in a library, so no use of a library file was counted'
+      : `${String(found.program
+        .length,)} paths in library files name the program, ${
+        String(found.below
+          .length,)
+      } name a library the order puts below their own, and ${String(found.unplaced
+        .length,)} cannot be placed; ${
+        String(found.above
+          .count,)
+      } name a library the order puts above their own, which the plan lets a library use${
+        (found.program
+          .length
+          + found.below
+            .length
+          + found.unplaced
+            .length) === 0
+          ? ''
+          : `; first: ${
+            firstFew([
+              ...found.program,
+              ...found.below,
+              ...found.unplaced,
+            ],)
+          }`
+      }`,
   };
 }

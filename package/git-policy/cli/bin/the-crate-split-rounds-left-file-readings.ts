@@ -29,9 +29,13 @@ import {
  files from exactly that: the list holds no `file-uses` entry. The `index-item` entries of the same file are a different
  finding of the same rule, which no step of the plan names.
 
+ The list is read, not inspected: a list that holds no entry at all reads done with its count of 0, because the round's
+ work is the removal of the last `file-uses` entry and the round that removes it deletes the line it stood on. A list that
+ cannot be read is a different answer, and the command reads it as this predicate's own refusal.
+
  @param root - repository root the allow list is read from
 
- @returns the reading, done when the allow list holds no file-loop entry and holds some other entry
+ @returns the reading, done when the allow list was read and holds no file-loop entry
 
  @example
  ```ts
@@ -57,17 +61,16 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
   return {
     number: 3,
     round: 'split-loop-breaks',
-    done: (loops.length === 0) && (entries.length > 0),
+    done: loops.length === 0,
     read: {
       count: 1,
       noun: 'file',
     },
     reason: loops.length > 0
-      ? `${String(loops.length,)} file loops are still tolerated in ${FILE_RULE_ALLOW_LIST}`
-      : entries.length === 0
-        ? `${FILE_RULE_ALLOW_LIST} holds no entry at all, so nothing proves the file loops are gone`
-        : `no file loop is tolerated in ${FILE_RULE_ALLOW_LIST}; its ${String(entries.length,)} entries are other `
-          + 'findings of the same rule',
+      ? `${String(loops.length,)} file loops are still tolerated in ${FILE_RULE_ALLOW_LIST}, of its ${
+        String(entries.length,)
+      } entries`
+      : `${FILE_RULE_ALLOW_LIST} was read and holds ${String(entries.length,)} entries, none of them a file loop`,
   };
 }
 

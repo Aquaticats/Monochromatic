@@ -74,6 +74,16 @@ const LIBRARIES: readonly string[] = [
 ];
 
 /**
+ The folder the fixture places its library file in, which the file stands in so round 7 reads it placed.
+ */
+const PLACED_LIBRARY_FOLDER = 'running_jobs_side_by_side';
+
+/**
+ The folder the fixture places its program file in, which the file stands in so round 7 reads it placed.
+ */
+const PLACED_PROGRAM_FOLDER = 'reading_the_command';
+
+/**
  The library of test helpers step 9 lifts, which the plan names `disposable-test-folders`.
  */
 const TEST_FOLDERS_LIBRARY = 'disposable-test-folders';
@@ -108,8 +118,8 @@ const FIXTURE_PLACEMENTS = `${JSON.stringify(
   {
     after_the_reformat: {
       placements: {
-        shared: [FIXTURE_LIBRARY, 'running_jobs_side_by_side', 'shared',],
-        one_module: ['cli', 'what_every_command_accepts', 'one_module',],
+        shared: [FIXTURE_LIBRARY, PLACED_LIBRARY_FOLDER, 'shared',],
+        one_module: ['cli', PLACED_PROGRAM_FOLDER, 'one_module',],
         every_test_wait_is_bounded_tests: ['cli', 'guarding_the_tree', 'every_test_wait_is_bounded_tests',],
         text_of_a_line: ['text-time-and-log-line-formats', 'formatting_a_line', 'text_of_a_line',],
         version_of_a_dependency: ['dependent-version-bump-check', 'reading_a_version', 'version_of_a_dependency',],
@@ -316,19 +326,19 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_FOLDER_RULE,
     },
     {
-      path: 'package/git-policy/cli/src/native/foundation/shared.rs',
+      path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
       text: FIXTURE_SHARED_SOURCE,
     },
     {
-      path: 'package/git-policy/cli/src/native/one_module.rs',
+      path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
       text: FIXTURE_PROGRAM_SOURCE,
     },
     {
-      path: 'package/git-policy/cli/src/native/source_guard/every_test_wait_is_bounded_tests.rs',
+      path: 'package/git-policy/cli/src/source_guard/every_test_wait_is_bounded_tests.rs',
       text: FIXTURE_WAIT_GUARD,
     },
     {
-      path: 'package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt',
+      path: 'package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt',
       text: FIXTURE_WAIT_LEDGER,
     },
     {
@@ -380,10 +390,12 @@ async function writeFixtureFile({
   root,
   path,
   text,
+  mode,
 }: {
   readonly root: string;
   readonly path: string;
   readonly text: string;
+  readonly mode?: number;
 },): Promise<void> {
   /**
    The file's absolute path.
@@ -396,7 +408,10 @@ async function writeFixtureFile({
   await writeFile(
     file,
     text,
-    'utf8',
+    mode === undefined ? 'utf8' : {
+      encoding: 'utf8',
+      mode,
+    },
   );
 }
 
@@ -504,7 +519,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/foundation/shared.rs',
+        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: FIXTURE_SHARED_SOURCE.replace('copy_file_exclusive', 'copy_a_file_that_never_overwrites',),
       },);
     },
@@ -516,7 +531,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/over_the_budget.rs',
+        path: 'package/git-policy/cli/src/over_the_budget_tests.rs',
         text: overTheBudget(),
       },);
     },
@@ -540,7 +555,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/foundation/shared.rs',
+        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: FIXTURE_SHARED_SOURCE.replace('pub struct NextCommand {', 'pub struct WhatRunsNextAhread {',),
       },);
     },
@@ -552,8 +567,20 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/foundation/shared.rs',
+        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
         text: `${FIXTURE_SHARED_SOURCE}\npub fn reaches_the_program() -> u8 {\n    return crate::one_module::ONE;\n}\n`,
+      },);
+    },
+  },
+  {
+    round: 5,
+    breaks: 'a library file writes a crate path no source of the placement data can place',
+    red: [5,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${FIXTURE_LIBRARY}/${PLACED_LIBRARY_FOLDER}/shared.rs`,
+        text: `${FIXTURE_SHARED_SOURCE}\npub fn reaches_nothing() -> u8 {\n    return crate::nowhere_at_all::STRAY;\n}\n`,
       },);
     },
   },
@@ -564,20 +591,20 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/one_module.rs',
+        path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
         text: `${FIXTURE_PROGRAM_SOURCE}\npub use crate::one_module::thing;\n`,
       },);
     },
   },
   {
     round: 7,
-    breaks: 'a source folder the plan places still stands under src/native',
+    breaks: 'a release file stands in a folder no source of the placement data knows',
     red: [7,],
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/already_moved/left_behind.rs',
-        text: '//! A module of a source folder the move has not emptied.\n\npub const LEFT: u8 = 1;\n',
+        path: 'package/git-policy/cli/src/nowhere_a_folder/stray.rs',
+        text: '//! A module of a folder none of the four sources of a placement places.\n\npub const STRAY: u8 = 1;\n',
       },);
     },
   },
@@ -588,7 +615,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/one_module.rs',
+        path: `package/git-policy/cli/src/${PLACED_PROGRAM_FOLDER}/one_module.rs`,
         text: `${FIXTURE_PROGRAM_SOURCE}\npub fn is_space(byte: &u8) -> bool {\n    return *byte == b' ';\n}\n`,
       },);
     },
@@ -636,7 +663,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: 'package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt',
+        path: 'package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt',
         text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
       },);
     },
@@ -654,6 +681,31 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     },
   },
 ];
+
+/**
+ A stand-in for the repository linter that answered: it writes the one processing failure the real linter writes on this
+ repository and exits 2, which is the shape a reading of round 2 has to take as an answer.
+ */
+const STAND_IN_LINTER_THAT_ANSWERS = `#!/bin/sh
+# The stand-in the fixture runs instead of the repository linter: it answers with one processing failure and exits 2.
+printf '%s\\n' '{"code":"core/processing-failure","message":"rust/avoidable-closure could not run this package","filename":"Cargo.toml"}'
+exit 2
+`;
+
+/**
+ A stand-in for the repository linter that could read nothing: it writes nothing on standard output, one line on standard
+ error, and exits 2, which is a tool that answered nothing rather than a tree with no file over the budget.
+ */
+const STAND_IN_LINTER_THAT_ANSWERS_NOTHING = `#!/bin/sh
+# The stand-in the fixture runs instead of the repository linter: it says the configuration could not be read and exits 2.
+printf '%s\\n' 'stand-in linter: the configuration could not be read' >&2
+exit 2
+`;
+
+/**
+ The path the fixture's stand-in linter is written to, relative to the fixture's root.
+ */
+const STAND_IN_LINTER = 'stand-in-linter.sh';
 
 /**
  The command's own program, which a case starts as a person would.
@@ -803,6 +855,72 @@ await describe({
         expect(notDone(readings,),).toEqual([],);
         for (const reading of readings)
           expect(reading.read.count,).toBeGreaterThan(0,);
+      },
+    },),
+
+    it({
+      name: 'round 2 reads the linter answering with a processing failure, which is the shape this repository has',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The thirteen readings of a fixture whose linter exits 2 with one processing failure on its output.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-linter-answers-',
+          plant: async function standIn(root) {
+            await writeFixtureFile({
+              root,
+              path: STAND_IN_LINTER,
+              text: STAND_IN_LINTER_THAT_ANSWERS,
+              mode: 0o755,
+            },);
+          },
+          read: async function rounds(root) {
+            return await readEveryRound({
+              root,
+              lintProgram: join(
+                root,
+                STAND_IN_LINTER,
+              ),
+            },);
+          },
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[1]?.reason,).toContain('it exited 2 with 1 finding of every rule',);
+      },
+    },),
+
+    it({
+      name: 'round 2 does not read done when the linter exits 2 with nothing on its output',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The thirteen readings of a fixture whose linter could read nothing.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-linter-silent-',
+          plant: async function standIn(root) {
+            await writeFixtureFile({
+              root,
+              path: STAND_IN_LINTER,
+              text: STAND_IN_LINTER_THAT_ANSWERS_NOTHING,
+              mode: 0o755,
+            },);
+          },
+          read: async function rounds(root) {
+            return await readEveryRound({
+              root,
+              lintProgram: join(
+                root,
+                STAND_IN_LINTER,
+              ),
+            },);
+          },
+        },);
+        expect(notDone(readings,),).toEqual([2,],);
+        expect(readings[1]?.done,).toBe(false,);
+        expect(readings[1]?.toolFailure,).toContain('ended with status 2 and no processing failure',);
+        expect(readings[1]?.toolFailure,).toContain('the configuration could not be read',);
       },
     },),
 

@@ -2,9 +2,14 @@
  What a reading of the crate split's thirteen rounds is, and the paths where the plan's goals are written down.
 
  The predicates are in the sibling files this one is read by, one group for each way a reading is taken:
- `the-crate-split-rounds-left-source-readings.ts` (the code, the manifests and the allow lists),
- `the-crate-split-rounds-left-placement-readings.ts` (the plan's placement data and the library folders) and
- `the-crate-split-rounds-left-linter-reading.ts` (the one count the repository linter owns).
+ `the-crate-split-rounds-left-code-readings.ts` and `the-crate-split-rounds-left-call-and-byte-readings.ts` (the code),
+ `the-crate-split-rounds-left-file-readings.ts` and `the-crate-split-rounds-left-round-twelve.ts` (one file of the tree
+ each), `the-crate-split-rounds-left-round-five.ts`, `the-crate-split-rounds-left-round-seven.ts`,
+ `the-crate-split-rounds-left-round-thirteen.ts` and `the-crate-split-rounds-left-library-and-folder-readings.ts` (the
+ plan's placement data and the manifests), and `the-crate-split-rounds-left-linter-reading.ts` (the one count the
+ repository linter owns). The placement of one file is read in
+ `the-crate-split-rounds-left-placements.ts`, which rounds 5 and 7 both ask, from the data
+ `the-crate-split-rounds-left-placement-data.ts` reads.
  */
 
 //region What one round's reading is

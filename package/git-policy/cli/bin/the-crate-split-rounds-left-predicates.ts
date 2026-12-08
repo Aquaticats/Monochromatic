@@ -25,11 +25,9 @@ import {
   roundTen,
   roundThree,
 } from './the-crate-split-rounds-left-file-readings.ts';
-import {
-  roundEleven,
-  roundSeven,
-} from './the-crate-split-rounds-left-library-and-folder-readings.ts';
+import { roundEleven, } from './the-crate-split-rounds-left-library-and-folder-readings.ts';
 import { roundFive, } from './the-crate-split-rounds-left-round-five.ts';
+import { roundSeven, } from './the-crate-split-rounds-left-round-seven.ts';
 import { roundThirteen, } from './the-crate-split-rounds-left-round-thirteen.ts';
 import { roundTwelve, } from './the-crate-split-rounds-left-round-twelve.ts';
 
@@ -158,7 +156,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 7,
       round: 'split-group-into-folders',
       read: async function seven() {
-        return await roundSeven(context,);
+        return await roundSeven({
+          root: context.root,
+          sources,
+        },);
       },
     },),
     guarded({

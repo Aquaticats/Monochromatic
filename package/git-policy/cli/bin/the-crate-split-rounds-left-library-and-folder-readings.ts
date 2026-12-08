@@ -1,9 +1,9 @@
 /**
- Rounds 7 and 11 of the crate split, read out of the plan's placement data and the package folders it names: the source
- folders the move empties, and the libraries the lifts create.
+ Round 11 of the crate split, read out of the plan's placement data and out of the package folders it names: the libraries
+ the lifts create.
 
- The data is a goal and never a status. It names the folders and the crates a finished split has, and no row of it says
- whether a file has moved, so a reading compares the tree with it and never reads an answer out of it.
+ The data is a goal and never a status. It names the crates a finished split has, and no row of it says whether a crate
+ stands, so the reading compares the tree with it and never reads an answer out of it.
  */
 import { join, } from 'node:path';
 
@@ -12,87 +12,12 @@ import {
   type ReadingContext,
   type RoundReading,
   PLACEMENT_DATA,
+  PROGRAM_CRATE,
 } from './the-crate-split-rounds-left-reading.ts';
-import {
-  firstFew,
-  nameInTree,
-} from './the-crate-split-rounds-left-lines.ts';
-import {
-  isDirectory,
-  manifestStands,
-} from './the-crate-split-rounds-left-sources.ts';
-import {
-  cratePlacementOf,
-  libraryCratesOf,
-} from './the-crate-split-rounds-left-placement-readings.ts';
-
-/**
- Round 7, `refactor/git-policy-cli-split-group-into-folders`: step 7's move into the target folders.
-
- Done is no source folder of the plan's table standing under `src/native`: the move takes every file of every placed
- source folder into a target folder, so a source folder still there is a folder still to move.
-
- @param context - repository root the data and the folders are read from
-
- @returns the reading
-
- @throws Error when the data holds no folder placement
-
- @example
- ```ts
- const reading = await roundSeven({ root: '/repo' });
- ```
- */
-export async function roundSeven(context: ReadingContext,): Promise<RoundReading> {
-  /**
-   The source folders the plan places, by the path each carries under `src`.
-   */
-  const folders = (await cratePlacementOf(context,)).folders
-    .filter(function isNative(folder) {
-      return folder.startsWith('native/',);
-    },)
-    .map(function underNative(folder) {
-      return folder.slice('native/'.length,);
-    },);
-  /**
-   Which of them still stand under `src/native`, asked together.
-   */
-  const answered = await Promise.all(folders.map(async function stands(folder) {
-    return {
-      folder,
-      stands: await isDirectory({ path: join(
-        context.root,
-        'package/git-policy/cli/src/native',
-        folder,
-      ), },),
-    };
-  },),);
-  /**
-   The folders that still stand.
-   */
-  const standing = answered
-    .filter(function stillThere(one: { readonly stands: boolean }) {
-      return one.stands;
-    },)
-    .map(function named(one: { readonly folder: string }) {
-      return one.folder;
-    },);
-  return {
-    number: 7,
-    round: 'split-group-into-folders',
-    done: (standing.length === 0) && (folders.length > 0),
-    read: {
-      count: folders.length,
-      noun: 'entries',
-    },
-    reason: folders.length === 0
-      ? `${PLACEMENT_DATA} names no source folder, so nothing proves the move`
-      : standing.length === 0
-        ? `none of the ${String(folders.length,)} source folders the plan places stands under src/native`
-        : `${String(standing.length,)} of ${String(folders.length,)} placed source folders still stand under `
-          + `src/native: ${firstFew(standing,)}`,
-  };
-}
+import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
+import { placementsIn, } from './the-crate-split-rounds-left-placements.ts';
+import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import { manifestStands, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
  Round 11, `refactor/git-policy-cli-split-lift-<library>`: step 10's lifts.
@@ -111,9 +36,17 @@ export async function roundSeven(context: ReadingContext,): Promise<RoundReading
  */
 export async function roundEleven(context: ReadingContext,): Promise<RoundReading> {
   /**
+   Every crate the plan names, of which the program's own is the one that is not a library.
+   */
+  const crates = placementsIn(await placementDataOf(context,),)
+    .crates
+    .filter(function isALibrary(crate) {
+      return crate !== PROGRAM_CRATE;
+    },);
+  /**
    The libraries the plan names.
    */
-  const libraries = await libraryCratesOf(context,);
+  const libraries = crates;
   /**
    Which libraries hold a manifest of their own, asked together.
    */
