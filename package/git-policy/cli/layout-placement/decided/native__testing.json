@@ -285,19 +285,19 @@
     "crate": "starting-and-watching-programs",
     "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_one_look",
-    "why": "It is test-only support that reads this library's progress of a push, and the test-folders library stands below every library and may use none of them."
+    "why": "One look at the run, moved here from round 10 on 2026-12-08: the module tree the rows cut is one tree. `run_progress.rs` declares this file, `run_progress_readers.rs` and `run_progress_watchdog.rs`, and `disposable_test_folders.rs` and the test-folders library's wait bounds reach the run's judgment through them, so a library that may use no crate of ours cannot hold half of this tree."
   },
   "native/testing/run_progress_readers.rs": {
     "crate": "starting-and-watching-programs",
     "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_readers",
-    "why": "It is test-only support that reads this library's quiet thread, and the test-folders library stands below every library and may use none of them."
+    "why": "The threads that read this run, moved here from round 10 on 2026-12-08: `run_progress.rs` declares it beside `one_look` and `watchdog`, and the test-folders library's own `arm_watchdog` and wait bounds reach the run's judgment through that tree, so the tree moves as one."
   },
   "native/testing/run_progress_watchdog.rs": {
     "crate": "starting-and-watching-programs",
     "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_watchdog",
-    "why": "It is test-only support that reads this library's progress of a push and its quiet thread, and the test-folders library stands below every library and may use none of them."
+    "why": "The watchdog thread a stuck run ends itself with, moved here from round 10 on 2026-12-08: it is declared by `run_progress.rs` beside `one_look` and `readers`, and the test-folders library's `arm_watchdog` reaches it, so the tree moves as one rather than being cut in half."
   },
   "native/testing/runtime_directory_folders.rs": {
     "crate": "cli",
@@ -388,5 +388,17 @@
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "umask_child_test_support",
     "why": "Runs a control's body in a child started under a chosen umask: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/the_words_a_printed_command_holds_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "the_words_a_printed_command_holds_tests",
+    "why": "The controls of the parser a printed command is read with, named as no sidecar because their subject moved into the test-folders library and they may not follow it: they read every awkward value back through a real shell with the quoting of the program's repair folder, which that library may not name (round 10 of the crate split, 2026-12-08)."
+  },
+  "native/testing/copying_a_fixture_repository_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "copying_a_fixture_repository_tests",
+    "why": "The controls of the one way a control copies a fixture repository, named as no sidecar because their subject moved into the test-folders library and they may not follow it: they build a repository through the program's own Git fixture, which that library may not name (round 10 of the crate split, 2026-12-08)."
   }
 }
