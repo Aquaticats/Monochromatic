@@ -292,7 +292,7 @@ Two merges of `origin/main` came after the first runs of the round:
 `9ebb35ed72` (main as of `5cc8c4b5e1`) and `4f3796c714` (main as of `99c6d34038`,
 which holds the tracing layer `a04a59f34c`).
 The six runs were made once each on `4f3796c714`,
-whose only difference from `main` is this round's six files.
+whose only difference from `main` is the seven source files this round changed and this page.
 The repository's own `markdown/semantic-line-breaks` rule then asked for other line breaks
 in the two new Rust files and in this page,
 and those breaks change no word and no code line.
