@@ -265,8 +265,8 @@ const CHARACTERS_AFTER_A_QUOTED_REGION: readonly string[] = [
   '|',
   '*',
   '_',
-  '\u001b',
-  '\u00a0',
+  '\u001B',
+  '\u00A0',
   '!',
   '?',
   '>',
@@ -457,6 +457,65 @@ async function printedListing({
     },),
     machines,
   };
+}
+
+/**
+ Every cut of one printed row inside its size clause: the line ends after the
+ parenthesis, after a number, after `, `, inside a unit, or after the memory's
+ number, and never after the parenthesis that closes the clause.
+
+ @param row - one line a printer printed, carrying a size clause
+
+ @returns the row cut at each position inside the clause, and none when it carries none
+
+ @example
+ ```ts
+ cutsOfASize('zz-lv-01                 running  (2 vCPUs, 8 GiB)'); // ['zz-lv-01 ... (', ...]
+ ```
+ */
+function cutsOfASize(row: string,): readonly string[] {
+  /**
+   The cuts of this row.
+   */
+  const cuts: string[] = [];
+  /**
+   Offset of the parenthesis that opens the size clause, and -1 when none opens one.
+   */
+  const open = row.indexOf('(',);
+  /**
+   Offset of the parenthesis that closes the clause, and -1 when it is not closed.
+   */
+  const close = row.lastIndexOf(')',);
+  if ((open === (-1)) || (close === (-1))) return cuts;
+  for (let end = open + 1; end <= close; end += 1) cuts.push(row.slice(0, end,),);
+  return cuts;
+}
+
+/**
+ Every cut of one printed row inside its place clause: the line ends after `i`,
+ after `in`, after `in `, or inside the region's name.
+
+ @param row - one line a printer printed, carrying a place clause
+
+ @returns the row cut at each position inside the clause, and none when it carries none
+
+ @example
+ ```ts
+ cutsOfAPlace('zz-ov-01                 active  in bhs5'); // ['zz-ov-01 ...  i', ...]
+ ```
+ */
+function cutsOfAPlace(row: string,): readonly string[] {
+  /**
+   The cuts of this row.
+   */
+  const cuts: string[] = [];
+  /**
+   Offset of the space before the word `in`, and -1 when the row carries no place.
+   */
+  const clause = row.lastIndexOf(' in ',);
+  if (clause === (-1)) return cuts;
+  for (let end = (clause + 2); end < row.length; end += 1) cuts.push(row.slice(0, end,),);
+  return cuts;
 }
 
 /**
@@ -758,44 +817,6 @@ await describe({
         // The shape (b) of the hold of 2026-12-08: `cut -c1-N` or a log's truncation
         // leaves a row ending inside a clause, and the row still carries its label.
         /**
-         Every cut of one row inside its size clause: from the character after the
-         parenthesis to the one before the parenthesis that closes it.
-         */
-        const cutsOfASize = function cutsOfASize(row: string,): readonly string[] {
-          /**
-           The cuts of this row.
-           */
-          const cuts: string[] = [];
-          /**
-           Offset of the parenthesis that opens the size clause.
-           */
-          const open = row.indexOf('(',);
-          /**
-           Offset of the parenthesis that closes it.
-           */
-          const close = row.lastIndexOf(')',);
-          if ((open === -1) || (close === -1)) return cuts;
-          for (let end = open + 1; end <= close; end += 1) cuts.push(row.slice(0, end,),);
-          return cuts;
-        };
-        /**
-         Every cut of one row inside its place clause: from the first character of the
-         word `in` to the character before the region's last.
-         */
-        const cutsOfAPlace = function cutsOfAPlace(row: string,): readonly string[] {
-          /**
-           The cuts of this row.
-           */
-          const cuts: string[] = [];
-          /**
-           Offset of the space before the word `in`, and -1 when the row carries no place.
-           */
-          const clause = row.lastIndexOf(' in ',);
-          if (clause === -1) return cuts;
-          for (let end = (clause + 2); end < row.length; end += 1) cuts.push(row.slice(0, end,),);
-          return cuts;
-        };
-        /**
          Every row the three printers wrote, with the clause each one carries.
          */
         const sheets: { readonly cuts: (row: string) => readonly string[]; readonly rows: readonly string[]; }[] = [];
@@ -896,23 +917,24 @@ function quotedRuns({
      */
     const runs: string[] = [];
     /**
-     Read cursor over the text.
+     Read cursor over the text, and -1 once no run follows.
      */
     let at = 0;
-    while (true) {
+    while (at !== (-1)) {
       /**
        Offset of the run's opening quote, and -1 when no run follows.
        */
       const open = text.indexOf(quote, at,);
-      if (open === -1) return runs;
+      if (open === (-1)) return runs;
       /**
        Offset of the run's closing quote, and -1 when the text ends inside a run.
        */
       const close = text.indexOf(quote, open + 1,);
-      if (close === -1) return runs;
+      if (close === (-1)) return runs;
       runs.push(text.slice(open + 1, close,),);
       at = close + 1;
     }
+    return runs;
   })();
 }
 
@@ -937,12 +959,12 @@ function virshStatesInTheQuotedEnum({ page, }: { readonly page: string; },): rea
    Offset of the block's first line, and -1 when the page holds no such block.
    */
   const start = page.indexOf('VIR_ENUM_IMPL(virshDomainState,',);
-  if (start === -1) return [];
+  if (start === (-1)) return [];
   /**
    Offset of the block's closing line, and -1 when it is not closed.
    */
   const end = page.indexOf(');', start,);
-  if (end === -1) return [];
+  if (end === (-1)) return [];
   return quotedRuns({
     quote: '"',
     text: page.slice(start, end,),
@@ -967,12 +989,12 @@ function instanceStatusesInTheUnion({ types, }: { readonly types: string; },): r
    Offset of the union's declaration, and -1 when the file holds none.
    */
   const start = types.indexOf('export type OvhInstanceState',);
-  if (start === -1) return [];
+  if (start === (-1)) return [];
   /**
    Offset of the union's closing semicolon, and -1 when it is not closed.
    */
   const end = types.indexOf(';', start,);
-  if (end === -1) return [];
+  if (end === (-1)) return [];
   return quotedRuns({
     quote: '\'',
     text: types.slice(start, end,),

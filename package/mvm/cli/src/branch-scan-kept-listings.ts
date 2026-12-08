@@ -619,7 +619,7 @@ function isAProperPlacePrefix(text: string,): boolean {
    The region's first character, which must be a letter for a name to follow.
    */
   const first = place.charAt(0,);
-  if (!isALowerLetter(first,) && !isAUpperLetter(first,)) return false;
+  if ((!isALowerLetter(first,)) && (!isAUpperLetter(first,))) return false;
   /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
      function's root is what `no-function-root-let` refuses. */
   return (function readsOnlyPlaceCharacters(): boolean {
