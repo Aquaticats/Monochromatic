@@ -908,7 +908,7 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // ```ts
     // const [held, denied] = aFileThisAccountMayNotSearch();
     // ```
-    let (_held, denied): (tempfile::TempDir, PathBuf) = a_file_this_account_may_not_search();
+    let (held, denied): (tempfile::TempDir, PathBuf) = a_file_this_account_may_not_search();
     let unopenable: CheckRefusal = crate::real_binary::vet(&denied, std::ffi::OsStr::new("cargo"))
         .err()
         .expect("a file behind a folder that denies the search is refused");
@@ -921,6 +921,17 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
         the_what_to_do_part_of_a_file_this_account_may_not_open(),
         "the check's arm for a file this account may not open names both denials: {may_not_open}"
     );
+    // What:     `fs::set_permissions(held.path().join("denied"), ..)` gives the folder back the search this control
+    //           took from it, so the scratch folder can be swept when it goes.
+    // Why:      A folder of mode `0o000` is one this test could not remove afterwards, and a build directory that keeps
+    //           one is a leak the next run inherits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(join(held.path, 'denied'), 0o700);
+    // ```
+    fs::set_permissions(held.path().join("denied"), fs::Permissions::from_mode(0o700))
+        .expect("give the folder back its search");
 
     // What:     A file the shadow may run and may not read, holding a first line that names no interpreter.
     // Why:      The kernel answers `ENOENT` and the print cannot read the line that would say which file is
