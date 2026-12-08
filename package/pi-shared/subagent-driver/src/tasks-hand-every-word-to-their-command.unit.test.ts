@@ -45,6 +45,7 @@ const TASKS_RUNNING_A_COMMAND: readonly string[] = [
   'send-a-note-to-each-run-named',
   'list-the-notes-a-run-was-sent-and-whether-pi-took-each',
   'resume-every-round-a-provider-error-ended',
+  'resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes',
 ];
 
 /**

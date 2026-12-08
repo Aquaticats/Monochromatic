@@ -39,6 +39,10 @@ use super::zfs_sweep_guest::{
     write_configuration,
     write_passing_probe_record,
 };
+use git_policy_cli::service::service_instance::{
+    instance_of,
+    socket_path,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -99,6 +103,10 @@ impl Fixture {
         };
         fixture.make_the_repository();
         fixture.make_the_worktrees_folder();
+        // Every arm of this run but the queued half of the pair times a tool's own run, and an add hands that work to a
+        // commit service wherever one can answer, so the fixture's session is where no service can be bound. The arm that
+        // starts its own service opens the address for the rounds it measures.
+        fixture.close_the_service_address();
         fixture.publish_the_readiness();
         write_passing_probe_record();
         prepare_the_store(fixture.root.as_path());
@@ -223,6 +231,47 @@ impl Fixture {
                 String::from("fixture@example.invalid"),
             ),
         ];
+    }
+
+    /// The address a commit service of this repository would listen on,
+    /// from the session folder and the instance its common directory names.
+    /// Why:
+    ///  An add hands the relinking of the copied package state to a service,
+    ///  and this is where that service would sit,
+    ///  so an arm that needs the work done in the add names this address.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const address = socketPath(runtimeFolder, instanceOf(commonDir));
+    /// ```
+    pub(super) fn service_address(&self) -> PathBuf {
+        let instance: String = instance_of(self.common().as_path());
+        return socket_path(self.runtime_folder().as_path(), instance.as_str());
+    }
+
+    /// What:
+    ///  Make no commit service able to answer this repository,
+    ///  by putting a folder where the service's address would sit.
+    /// Why:
+    ///  The add hands the relinking over wherever a service can be started,
+    ///  and the arm that times pnpm's own run needs the inline case,
+    ///  which is what a service that cannot bind its address leaves the add.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rmSync(address, { force: true }); mkdirSync(address, { recursive: true });
+    /// ```
+    pub(super) fn close_the_service_address(&self) {
+        let address: PathBuf = self.service_address();
+        let _stale: std::io::Result<()> = std::fs::remove_file(address.as_path());
+        std::fs::create_dir_all(address.as_path()).expect("the folder where the address would sit");
+    }
+
+    /// The address back and no folder where it sits,
+    /// so a service an arm starts itself can bind it.
+    pub(super) fn open_the_service_address(&self) {
+        let address: PathBuf = self.service_address();
+        let _gone: std::io::Result<()> = std::fs::remove_dir_all(address.as_path());
     }
 
     /// One command in the fixture's environment,
