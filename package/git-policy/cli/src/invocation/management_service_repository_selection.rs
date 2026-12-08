@@ -16,7 +16,7 @@
 
 /// One pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::commit::git_report_answers::{
+use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };

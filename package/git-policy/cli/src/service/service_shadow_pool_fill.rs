@@ -24,8 +24,6 @@
 //! startPoolFill({ context, request }); // returns at once
 //! ```
 
-/// One answer without the line feed that ends it.
-use crate::commit::git_report_answers::without_the_terminator;
 /// Answers of one `git rev-parse` report,
 /// read as the bytes Git wrote.
 use crate::commit::git_report_answers::{
@@ -39,6 +37,8 @@ use crate::foundation::scoped_start::{
     refused_thread_sentence,
     spawn_named,
 };
+/// One answer without the line feed that ends it.
+use crate::health::hooks_path_values::without_the_terminator;
 /// What a commit request names,
 /// and the facts a shadow is made from.
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;

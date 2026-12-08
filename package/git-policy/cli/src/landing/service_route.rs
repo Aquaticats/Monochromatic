@@ -30,15 +30,15 @@
 //! const route = chooseRoute({ runtimeDir, busAddress, configHome, homeDir, ownExecutable, realGit }); // undefined: no route
 //! ```
 
-/// A pathname from the bytes Git printed for it,
-///  and one answer without its terminating line feed.
-use crate::commit::git_report_answers::{
-    path_answer,
-    without_the_terminator,
-};
 use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
+};
+/// A pathname from the bytes Git printed for it,
+///  and one answer without its terminating line feed.
+use crate::health::hooks_path_values::{
+    path_answer,
+    without_the_terminator,
 };
 use crate::repo_read::repo_read_layout::{
     RepoLayout,

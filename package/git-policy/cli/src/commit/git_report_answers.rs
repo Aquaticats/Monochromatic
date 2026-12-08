@@ -17,6 +17,12 @@
 //! const answers = splitReport(await git(['rev-parse', ...])); answers.length === 7 ? reportOf(answers) : askedFor()
 //! ```
 
+/// A pathname from the bytes Git printed for it,
+///  and one answer without its terminating line feed.
+use crate::health::hooks_path_values::{
+    path_answer,
+    without_the_terminator,
+};
 /// Failure text of one Git start the layout reports as unusable.
 use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -24,58 +30,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  One answer without the single line feed Git ends it with.
-/// Why:
-///   Exactly one line feed is the terminator;
-/// a pathname that ends with a line feed of its own keeps it,
-///  which trimming every trailing line feed threw away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// bytes.endsWith('\n') ? bytes.slice(0, -1) : bytes
-/// ```
-pub(crate) fn without_the_terminator(answer: &[u8]) -> &[u8] {
-    return match answer.strip_suffix(b"\n".as_slice()) {
-        Some(body) => body,
-        None => answer,
-    };
-}
-
-/// What:
-///  A pathname from the bytes Git printed for it.
-/// Why:
-///   A pathname is a byte string here,
-/// so a directory whose name is not UTF-8 is scanned like any other,
-///  as Git runs the hooks in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Buffer.from(bytes); // Node pathnames are byte strings
-/// ```
-#[cfg(unix)]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
-    use std::os::unix::ffi::OsStrExt;
-    return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
-}
-
-/// What:
-///  A pathname from the bytes Git printed for it,
-/// for a platform that spells pathnames in text.
-/// Why:
-///   Refusing a pathname Git named would hide a directory it runs hooks in,
-/// and naming it approximately is
-///  better than not looking at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new TextDecoder().decode(bytes);
-/// ```
-#[cfg(not(unix))]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
-    return PathBuf::from(String::from_utf8_lossy(bytes).into_owned());
-}
 
 /// What:
 ///  One answer of the layout report without the single line feed Git ends it with,
