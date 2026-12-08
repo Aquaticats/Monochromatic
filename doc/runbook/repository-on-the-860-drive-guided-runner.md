@@ -215,11 +215,26 @@ in order:
     Since 2026-12-08 the unit also carries `x-gvfs-show` and names `/mnt/encrypted`
     (the section "Moved to `/mnt` on 2026-12-08" of
     [`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)):
-    a `.before` copy made earlier undoes both,
-    and the stage's expected unit text (`package/repository-move/cli/src/guided-unit-edit.ts`)
-    and its drive default (`MOVE_DRIVE` in `package/repository-move/cli/src/guided-config.ts`)
-    still name `/var/mnt/encrypted`,
-    which is now a link to `/mnt/encrypted`.
+    a `.before` copy made earlier undoes both.
+    The stage itself skips the edit on the unit as it is:
+    `prepareUnitEdit` run against it at 2026-12-08T12:35-05:00 answered
+    `already holds user_subvol_rm_allowed and the stop block that names the holders; the edit is not needed`
+    and wrote nothing.
+    `MOVE_DRIVE` (`package/repository-move/cli/src/guided-config.ts`) defaults to `/mnt/encrypted` since that day,
+    because the holder scan matches resolved paths against it.
+    The cutover stage `c18-guard` bound `/var` until 2026-12-08,
+    which found the folder hidden under the 860 only on Bazzite;
+    it now resolves the drive path,
+    binds the filesystem that holds its parent folder
+    and compares filesystems by device number,
+    since a ZFS dataset reports no UUID.
+    Its read-only half,
+    run as root in a private namespace on 2026-12-08T12:43-05:00,
+    found `/mnt/encrypted` under `/` empty,
+    root-owned and mode 755,
+    for the real path and for the link;
+    its `chown`,
+    `chmod` and `chattr` steps have not been run here.
     No unprivileged route exists for a remount or a file under `/etc/systemd/system`.
 10. `p4b-print`:
     the copy tool prints every step of the first pass to `first-pass-print.txt`.

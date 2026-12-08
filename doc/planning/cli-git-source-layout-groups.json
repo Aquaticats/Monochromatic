@@ -5601,8 +5601,18 @@
       ],
       "commit_timing": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "the_commit_command",
         "commit_timing"
+      ],
+      "commit_timing_record_line": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_line"
+      ],
+      "commit_timing_record_writing": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_writing"
       ],
       "commit_transaction": [
         "cli",
@@ -9446,7 +9456,7 @@
       ],
       "service_claim_watch": [
         "cli",
-        "after_commit_work_of_the_service",
+        "work_left_for_the_service_to_finish_later",
         "service_claim_watch"
       ],
       "service_claim_watch_note_format": [

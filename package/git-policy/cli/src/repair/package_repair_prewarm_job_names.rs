@@ -20,11 +20,9 @@
 
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
-/// Import the staging suffix the add and this job share and the record's entry.
-use crate::repair::package_repair_prewarm::{
-    PrewarmEntry,
-    STAGING_SUFFIX,
-};
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
+/// Import the staging suffix the add and this job share.
+use crate::repair::package_repair_prewarm::STAGING_SUFFIX;
 /// Import the owned file-name buffer a suffixed name is built in.
 use std::ffi::OsString;
 /// Import native paths.

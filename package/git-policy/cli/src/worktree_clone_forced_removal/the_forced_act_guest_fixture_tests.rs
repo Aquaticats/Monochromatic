@@ -24,6 +24,7 @@
 //! const phase = inAPrivateNamespace(() => { fixture.mountTheClone(); … });
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::worktree_clone_forced_removal::receiver_closure::{
     MountRow,
     NamespaceTable,
@@ -46,6 +47,7 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
 
 /// The variable naming the guest this arm may run in.
 pub(crate) const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_GUEST";
@@ -69,6 +71,13 @@ pub(crate) const SLOT: &str = "one";
 const MAXIMUM_PHASE_LINE_BYTES: usize = 8192;
 /// The most characters a panicking phase's own sentence adds to its line.
 const A_PANICS_SAYING_LIMIT: usize = 600;
+
+/// The wait one command this fixture runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `hostname`,
+/// `zfs` and `zpool` answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 /// What:
 ///  The guest's name,
 ///  its pool and the paths its commands come from.
@@ -98,8 +107,16 @@ impl Fixture {
     pub(crate) fn from_environment(test: &str) -> Option<Fixture> {
         let named: std::ffi::OsString = std::env::var_os(GUEST_VARIABLE)?;
         let guest: String = named.to_string_lossy().into_owned();
-        let host: Output = Command::new("hostname")
-            .output()
+        // What: the command that reads the guest's own host name, run under the fixture's own bound.
+        // Why:  a command the guest's `hostname` never answers would hold the arm, and a control waits for its child
+        //       with a bound of its own (`every_test_wait_is_bounded_tests.rs`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('hostname');
+        // ```
+        let mut command: Command = Command::new("hostname");
+        let host: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .expect("the guest has `hostname`");
         let here: String = String::from_utf8_lossy(host.stdout.as_slice())
             .trim()
@@ -140,10 +157,18 @@ impl Fixture {
         program: &str,
         arguments: &[&str],
     ) -> (bool, String) {
-        let output: Result<Output, std::io::Error> = Command::new(program)
-            .args(arguments)
-            .env("PATH", self.search_path())
-            .output();
+        // What: the command this fixture asks, with the guest's OpenZFS `PATH`, and the bound every command here takes.
+        // Why:  the answer is the arm's evidence whichever way it goes, and a command that never answers holds the
+        //       arm instead of failing it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(program, arguments); command.env.PATH = searchPath();
+        // ```
+        let mut command: Command = Command::new(program);
+        command.args(arguments).env("PATH", self.search_path());
+        let output: Result<Output, std::io::Error> =
+            output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
         return match output {
             Ok(answer) => (
                 answer.status.success(),

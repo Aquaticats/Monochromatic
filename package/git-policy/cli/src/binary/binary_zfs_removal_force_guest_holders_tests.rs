@@ -57,7 +57,6 @@ use std::path::{
 use std::process::{
     Child,
     Command,
-    ExitStatus,
     Stdio,
 };
 use std::time::{
@@ -170,6 +169,26 @@ const A_HOLDERS_OWN_END: &str = "600";
 /// const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
 /// ```
 const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
+
+/// What:
+///  How long the reap of one child of this run may take once the arm has ended it.
+/// Why:
+///  `what_became_of` asks for a child's status after killing it,
+///  and a child the kernel had already finished answers at the first look;
+///  this is the arm's own backstop,
+///  the same shape as the arm states for a holder's own mount namespace:
+///  a process the kernel will not let go must fail the arm by name rather than hold the run.
+///  It is far below `A_HOLDERS_OWN_END`,
+///  which is the holder's own ten-minute end and no bound for a reap,
+///  and it is the deadline the arm already states for a start that never stood,
+///  `THE_NAMESPACES_OWN_DEADLINE`,
+///  rather than a second number a reader has to compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_REAPS_OWN_DEADLINE: Duration = THE_NAMESPACES_OWN_DEADLINE;
+/// ```
+const THE_REAPS_OWN_DEADLINE: Duration = THE_NAMESPACES_OWN_DEADLINE;
 
 /// What:
 ///  How long a wait for the session the arm's shell leads may take,
@@ -690,7 +709,23 @@ fn what_became_of(child: &mut Child) -> (String, bool) {
     if !already_gone {
         let _asked: std::io::Result<()> = child.kill();
     }
-    let _waited: std::io::Result<ExitStatus> = child.wait();
+    // What: the child is reaped by looking at it, under the arm's own deadline, so a child that will not go fails here.
+    // Why:  `Child::wait` waits with no end, and an arm that could not reap a child it ended would hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = Date.now();
+    // while (child.tryWait() === undefined) { if (Date.now() - began >= THE_REAPS_OWN_DEADLINE) throw new Error(); sleep(10); }
+    // ```
+    let began: Instant = Instant::now();
+    while child.try_wait().expect("the child's state").is_none() {
+        assert!(
+            began.elapsed() < THE_REAPS_OWN_DEADLINE,
+            "the child this arm ended was not reaped within {} seconds",
+            THE_REAPS_OWN_DEADLINE.as_secs()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
     return (word, already_gone);
 }
 
