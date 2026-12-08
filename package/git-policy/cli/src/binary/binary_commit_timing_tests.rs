@@ -45,8 +45,8 @@ use super::support::{
     spawn_owned,
     wrapper_first_path,
 };
-/// A pipe read to its end on a thread of its own, and the one reading of a command's own line that gives the bound its
-/// wait keeps.
+/// A pipe read to its end on a thread of its own,
+/// and the one reading of a command's own line that gives the bound its wait keeps.
 use super::support_observation_bound::{
     draining,
     line_bound_of,

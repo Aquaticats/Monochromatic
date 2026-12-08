@@ -49,7 +49,8 @@ use git_policy_cli::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
-/// A command run to its end under a ceiling of its own, and a child waited for within one.
+/// A command run to its end under a ceiling of its own,
+/// and a child waited for within one.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::wait_ceilings::MERGE_LOCK_CEILING;
@@ -71,8 +72,10 @@ use std::time::{
 };
 
 /// The longest a wait of this file may run before it is ended:
-/// the crate's own ceiling for the foreign `index.lock` a merge waits on (`MERGE_LOCK_CEILING`,
-/// five times the landing's measured 8,000 ms holder wait, one minute),
+/// the crate's own ceiling for the foreign `index.lock` a merge waits on
+/// (`MERGE_LOCK_CEILING`,
+/// five times the landing's measured holder wait of 8,000 ms,
+/// one minute),
 /// which is what every command of this file's controls does.
 const WAIT_CEILING: Duration = MERGE_LOCK_CEILING;
 

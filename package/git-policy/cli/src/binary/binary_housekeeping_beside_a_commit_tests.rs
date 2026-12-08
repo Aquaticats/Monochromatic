@@ -39,7 +39,8 @@ use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_di
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
-/// A command run to its end under a ceiling of its own, which is how every wait of this file is bounded.
+/// A command run to its end under a ceiling of its own,
+/// which is how every wait of this file is bounded.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;

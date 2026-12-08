@@ -72,7 +72,8 @@ use std::process::{
     Command,
     Output,
 };
-/// A length of time, which each wait below keeps as the bound its command's own line states.
+/// A length of time,
+/// which each wait below keeps as the bound its command's own line states.
 use std::time::Duration;
 
 /// What a refusal must leave as it was:
