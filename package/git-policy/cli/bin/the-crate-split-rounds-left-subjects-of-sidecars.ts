@@ -1,21 +1,23 @@
 /**
- The subject each sidecar of the crate follows, read from the lines that name it.
+ The file each module of the crate is declared in, read from the lines that name it.
 
  The plan's sentence is (`doc/planning/cli-git-source-layout-target-tree.md`, section "The crate split"):
- "The `#[path = "..."]` line in the subject is the only place that names it." So a sidecar's subject is the file that
- names it, read in two places:
+ "The `#[path = "..."]` line in the subject is the only place that names it." A `#[path = "..."]` line makes the file it
+ names a module of the file that holds the line, so the reading answers every file such a line names, and not only the
+ sidecars among them:
 
- - any file of the sidecar's own folder whose `#[path = "..."]` line names the sidecar's file name, which is how a module
-   names its controls;
- - the folder's own index file, whose `mod` line names it, which is how a folder's controls follow the index file the move
-   writes there.
+ - any file whose `#[path = "..."]` line names another file's name, which is how a module declares its controls and how a
+   file declares the modules it was split into;
+ - the folder's own index file, whose `mod` line names a sidecar of its own folder, which is how a folder's controls
+   follow the index file the move writes there. A `mod` line of an index file names a module of the folder and no module
+   of the index file, so only a sidecar's entry is read from it.
 
- A file that names a sidecar nothing in its folder declares is no subject, so a sidecar whose subject this reading cannot
- find has no entry in the map, and round 7 counts it apart.
+ A file that names a file nothing in its folder declares is no declaring file, so a file whose declaring file this reading
+ cannot find has no entry in the map, and the rounds count it where it stands.
 
  A test target root is the file whose name ends in `_tests.rs` that the program's own manifest names with a `[[test]]`
- path. Its subject is the manifest, which names where it stands, so it is read where it stands and the sidecars its own
- `#[path]` lines declare follow it as they follow any subject.
+ path. Its declaring file is the manifest, which names where it stands, so it is read where it stands and the sidecars its
+ own `#[path]` lines declare follow it as they follow any declaring file.
  */
 import {
   basename,
@@ -32,8 +34,31 @@ import {
   PROGRAM_MANIFEST,
   type CrateSources,
 } from './the-crate-split-rounds-left-reading.ts';
-import { isSidecar, } from './the-crate-split-rounds-left-source-paths.ts';
+import {
+  type Declaration,
+  isSidecar,
+} from './the-crate-split-rounds-left-source-paths.ts';
 import { readText, } from './the-crate-split-rounds-left-sources.ts';
+
+/**
+ One module a file declares in another file: the file name its `#[path]` line names, and the module name its `mod` line
+ gives when one follows it.
+
+ The two are not the same word: `#[path = "run_progress_readers.rs"]` with `mod readers;` below it declares the module
+ `readers`, so a `super::readers::OWN_READINGS` written in a sibling declares module names `readers` and not
+ `run_progress_readers`. A `#[path]` line a `mod` line does not follow still declares the file, which is the shape the
+ fixtures of this reading's own controls write, and the module then carries the file's own name.
+ */
+type DeclaredModule = {
+  /**
+   The file name the `#[path]` line names, which is the name a folder is searched for.
+   */
+  readonly name: string;
+  /**
+   The module's own name, which its `mod` line spells, and no name when no `mod` line follows the attribute.
+   */
+  readonly module?: string;
+};
 
 /**
  The attribute a subject names its sidecar with.
@@ -129,24 +154,104 @@ function pathNamesIn({
  @returns the last path segment each `#[path = "..."]` line names
 
  @example
+/**
+ The modules one text declares in other files: each `#[path]` line's file name, and the name the `mod` line below it
+ gives when one does.
+
+ A line that is a comment is skipped, because the plan and this package's docs quote the attribute in prose. The `mod`
+ line that names the module stands below the attribute, and the lines between them are the attributes and the comments
+ that belong to the declaration; an item that is no `mod` declaration still declares the file the attribute named, and
+ the module then carries the file's own name.
+
+ @param text - the source's whole text
+
+ @returns each declared module's file name and, when a `mod` line gives one, its own name, in the order the text
+ declares them
+
+ @example
  ```ts
- const names = pathNamesInText({ text: '#[path = "../testing/a_fixture.rs"]\nmod a_fixture;\n' });
+ const declared = declaredModulesInText({ text: '#[path = "../testing/a_fixture.rs"]\nmod a_fixture;\n' });
  ```
  */
-function pathNamesInText({ text, }: {
+function declaredModulesInText({ text, }: {
   readonly text: string;
-},): readonly string[] {
+},): readonly DeclaredModule[] {
   /**
-   The names found so far.
+   The modules found so far.
    */
-  const names: string[] = [];
+  const declared: DeclaredModule[] = [];
+  /**
+   The file name the last `#[path]` line named, which the item below it gives a module name, and an empty text between
+   two declarations.
+   */
+  const pending = { name: '', };
   for (const line of linesOf({ text, },)) {
-    pathNamesIn({
+    /**
+     The names this line's `#[path]` attributes declare, of which the last is the one the item below it belongs to.
+     */
+    const names = pathNamesIn({
       line,
-      names,
+      names: [],
     },);
+    if (names.length > 0) {
+      pending.name = names.at(-1,)
+        ?? '';
+      continue;
+    }
+    if (pending.name === '')
+      continue;
+    /**
+     The line without its indentation, which is how a declaration is read here.
+     */
+    const trimmed = line.trim();
+    if (trimmed === '')
+      continue;
+    if (trimmed.startsWith('//',) || trimmed.startsWith('#[',))
+      continue;
+    /**
+     The module's name, which this line gives the file the attribute above it named, and nothing when the line is no
+     `mod` declaration.
+     */
+    const { name: module, } = moduleNameIn({ line: trimmed, },);
+    declared.push(module === undefined
+      ? { name: pending.name, }
+      : {
+        name: pending.name,
+        module,
+      },);
+    pending.name = '';
   }
-  return names;
+  return declared;
+}
+
+/**
+ The module name one line declares, when the line is a `mod` declaration.
+
+ @param line - one line of a source's text, without its indentation
+
+ @returns the name the line's `mod` word declares, and no name when the line declares no module
+
+ @example
+ ```ts
+ const { name } = moduleNameIn({ line: 'pub(crate) mod readers;' });
+ ```
+ */
+function moduleNameIn({ line, }: {
+  readonly line: string;
+},): { readonly name?: string } {
+  if (!line.endsWith(';',))
+    return {};
+  /**
+   The words the line spells, of which `mod` stands second to last in a declaration.
+   */
+  const words = wordsOf({ line, },);
+  if (words.at(-2,) !== 'mod')
+    return {};
+  /**
+   The module's own name, when the line spells one.
+   */
+  const name = words.at(-1,);
+  return name === undefined ? {} : { name, };
 }
 
 /**
@@ -176,30 +281,31 @@ function modulesDeclaredIn({ text, }: {
      The line without its indentation, which is how a declaration is read here.
      */
     const trimmed = line.trim();
-    if ((!trimmed.endsWith(';',)) || trimmed.startsWith('//',))
+    if (trimmed.startsWith('//',))
       continue;
-    /**
-     The words the line spells, of which `mod` stands second to last in a declaration.
-     */
-    const words = wordsOf({ line: trimmed, },);
     /**
      The module's name, which is the last word the line spells.
      */
-    const name = words.at(-1,);
-    if ((name !== undefined) && (words.at(-2,) === 'mod'))
+    const { name, } = moduleNameIn({ line: trimmed, },);
+    if (name !== undefined)
       names.push(name,);
   }
   return names;
 }
 
 /**
- Every sidecar of the crate, by the subject that names it.
+ Every module of the crate another file declares, by the file that declares it.
+
+ A `#[path = "..."]` line makes the file it names a module of the file that holds the line, so the reading answers every
+ such file, sidecars included: round 7 follows a sidecar's entry, and round 5 reads a declared file's `super::` path from
+ the module the entry names.
 
  @param sources - the crate's sources, read once for every predicate
 
  @param underOf - each source's path under the crate's `src` folder
 
- @returns the subject's absolute path for each sidecar's absolute path, and no entry for a sidecar nothing names
+ @returns the declaring file and the module's own name for each declared file's absolute path, and no entry for a file
+ nothing declares
 
  @example
  ```ts
@@ -212,7 +318,7 @@ export function subjectsOfSidecars({
 }: {
   readonly sources: CrateSources;
   readonly underOf: ReadonlyMap<string, string>;
-},): ReadonlyMap<string, string> {
+},): ReadonlyMap<string, Declaration> {
   /**
    Each folder's sources, by their own names, so a declared name is found in the folder that declares it.
    */
@@ -237,9 +343,9 @@ export function subjectsOfSidecars({
     );
   }
   /**
-   The subject found for each sidecar so far.
+   The declaration found for each module so far.
    */
-  const subjects = new Map<string, string>();
+  const subjects = new Map<string, Declaration>();
   /**
    Record one declaration, keeping the first one found so a `#[path]` line wins over a `mod` line.
 
@@ -248,15 +354,23 @@ export function subjectsOfSidecars({
    @param name - the file name the declaration spells
 
    @param subject - the absolute path of the file that declares it
+
+   @param module - the module's own name, which the declaration gives it, and an empty text when no `mod` line follows it
+
+   @param sidecarsOnly - whether only a sidecar's entry is recorded, which an index file's `mod` line asks for
    */
   function declare({
     folder,
     name,
     subject,
+    module,
+    sidecarsOnly,
   }: {
     readonly folder: string;
     readonly name: string;
     readonly subject: string;
+    readonly module: string;
+    readonly sidecarsOnly: boolean;
   },): void {
     /**
      The file the name finds in that folder, when the folder holds one.
@@ -265,12 +379,17 @@ export function subjectsOfSidecars({
       ?.get(name,);
     if ((found === undefined) || subjects.has(found,))
       return;
-    if (!isSidecar({ pathUnderSource: underOf.get(found,)
-      ?? '', },))
+    if (sidecarsOnly && (!isSidecar({ pathUnderSource: underOf.get(found,)
+      ?? '', },)))
       return;
     subjects.set(
       found,
-      subject,
+      module === ''
+        ? { declaringFile: subject, }
+        : {
+          declaringFile: subject,
+          module,
+        },
     );
   }
   for (const file of sources.sources) {
@@ -278,13 +397,16 @@ export function subjectsOfSidecars({
      The folder this source stands in, which a name it declares is read in.
      */
     const folder = dirname(file,);
-    for (const name of pathNamesInText({ text: sources.texts
+    for (const declared of declaredModulesInText({ text: sources.texts
       .get(file,)
       ?? '', },)) {
       declare({
         folder,
-        name,
+        name: declared.name,
         subject: file,
+        module: declared.module
+          ?? '',
+        sidecarsOnly: false,
       },);
     }
   }
@@ -302,6 +424,8 @@ export function subjectsOfSidecars({
         folder,
         name: `${name}.rs`,
         subject: file,
+        module: name,
+        sidecarsOnly: true,
       },);
     }
   }

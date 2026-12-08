@@ -5,6 +5,11 @@ the owner declares completion.
 Written on the round `git-policy-cli-the-split-s-command-counts-a-use-of-the-program-however-the-path-is-written`,
 from the tree at `79d5088fdb`,
 whose `main` side is `391d0c0772`.
+A list a comment opens is a rule the round of 2026-12-08 wrote for a line comment,
+in `3d65004880` at 2026-12-08T02:16:19-05:00,
+and the round `fix/git-policy-cli-the-split-s-command-reads-a-list-a-block-comment-opens-inside-that-comment`
+held it for a block comment too,
+with the cases of `bin/the-crate-split-rounds-left-round-five-lists-inside-block-comments.unit.test.ts`.
 
 The round-5 line of `mise run //package/git-policy/cli:split:left` says whether a library file of the crate uses a
 program file.
@@ -16,6 +21,14 @@ section "Every piece of work that got no brief,
 and why").
 A line that cannot see those uses reads done while they stand,
 and the held work it releases is released early.
+
+The round `git-policy-cli-the-split-command-reads-a-path-declared-child-module-as-standing-inside-the-file-that-declares-it`
+amends one account below,
+from the tree at `de32eb42ac`:
+a file another file's `#[path]` line declares is a module of the file that declares it,
+so a `super::` path the declared file writes is read from that declaring file's module.
+The section "What it cannot place,
+and why" is where the amended account stands.
 
 ## What a path is, now
 
@@ -41,10 +54,24 @@ so `use super::{bravo::{ONE, TWO}, THREE}` writes three paths and no path of the
 An entry written `Alpha as Beta` is one path,
 counted with the module its first name reaches,
 and the name after `as` is no path of its own.
-A list written inside a comment is read inside that comment and no further:
-the `//` at the start of a continuing line is no name,
+A list written inside a comment is read inside that comment and no further,
+and where the comment ends is what the reading keeps to:
+the `//` at the start of a continuing line of a line comment is no name,
+and the `*` a block comment's continuing line begins with is that comment's margin and no entry either;
 a list the comment does not close takes nothing from the code after it,
-and the real `use` after such a comment reads as itself.
+so the real `use` after such a comment reads as itself;
+a list a line comment opens ends with that comment's own lines,
+and a list a block comment opens ends at the characters that close it.
+A comment marker a literal writes opens no comment,
+of either kind:
+a `/*` inside a text literal,
+a raw text literal,
+a byte text literal or a character literal opens no block comment,
+and a `//` inside one of them opens no line comment.
+Rust lets a block comment hold another,
+and the reading follows that nesting:
+`/* a /* b */ c */` ends at the second pair of characters,
+not the first.
 A glob entry,
 `use super::{*}`,
 names every item of the module its own names spell,
@@ -54,11 +81,14 @@ which is also how `use super::*;` is read.
 The modules a file stands inside are what `moduleChainOf` answers:
 the folders it sits in,
 then its own module,
-with an old folder `mod.rs` read as its folder's module and a sidecar read as a module of the subject the tree says
-declares it.
-The subject comes from the placement tree's own `subjects`,
-which `subjectsOfSidecars` filled from the `#[path]` and `mod` lines that `main`'s round of 2026-12-07 added and that the
-round of 2026-12-08 hands every placement reading,
+with an old folder `mod.rs` read as its folder's module,
+a sidecar read as a module of the subject the tree says declares it,
+and a file another file's `#[path]` line declares read as a module of the file that holds the line,
+so its chain is that file's chain and then the module's own name.
+The declaring file comes from the placement tree's own `subjects`,
+which `subjectsOfSidecars` filled from every `#[path]` line of the crate,
+and from the `mod` lines of a folder's index file,
+which name the sidecars beside it,
 so a sidecar whose own name says nothing about its subject is read through the file that declares it.
 The reading of one text stands in three files beside each other:
 `the-crate-split-rounds-left-path-characters.ts` for the characters a path is written with,
@@ -134,23 +164,58 @@ They are the shape the survey of 2026-12-07 named.
 
 The line reads not done while any path it cannot place stands,
 because a use nothing can place is a use nothing can prove safe.
-The 56 on this tree are:
 
-- 7 `crate::` paths that name an item and not a module:
+The account this page first gave of those paths read the tree at `79d5088fdb` and counted 56 of them,
+49 of them `super::` paths whose parent module it called the folder's own `mod.rs`.
+Neither holds on the tree the round of 2026-12-08 read,
+`de32eb42ac`,
+where the line counts 55:
+
+- 6 `crate::` paths that name an item and not a module:
   `crate::service_error`,
-  the macro a library file calls twice,
-  four `crate::source_guard::source_scan_tests::...` names a test target reaches,
-  and one `crate::running_every_check_in_order::...::points_at_which_policies_run::Trigger`.
+  the macro `native/repair/package_repair_toolchain_copy_removal.rs` calls twice,
+  and the four `crate::source_guard::source_scan_tests::...` names
+  `native/process/captured_child_run_to_its_end_callers_tests.rs` reaches.
   The `crate::` rule names the first of a path's names that is a module,
   and none of these names a module the plan places;
-- 49 `super::` paths whose parent module no row places,
-  33 of them in files under `native/repair/` and 16 under `native/testing/`,
-  three of which are a `use super::*`.
-  The parent of those files is the folder's own `mod.rs`,
-  a file the plan replaces with a new index file rather than moving,
-  so the placement data gives it no row and no crate.
-  Where that index file goes is a decision the plan has not taken,
-  so neither can this reading.
+- 49 `super::` paths,
+  in two shapes:
+  - 3 that a comment line writes:
+    `native/repair/package_repair_cargo_lock.rs:260` and `native/repair/package_repair_command.rs:445`,
+    each reading "The names this module's controls reach through `super::`,",
+    and `native/repair/package_repair_toolchain.rs:87`,
+    reading "The slots this module's controls reach through `super::`,".
+    The reading counts a path a comment writes,
+    as the section "What it does not read" states,
+    so a comment that quotes the word is a path it cannot place;
+    no repair release file holds a `use super::*;`,
+    which is what `rg --line-number 'super::\*' package/git-policy/cli/src/native/repair/` answers,
+    its twelve hits all in files whose names end `_tests.rs`;
+  - 46 that a file writes which another file's `#[path = "..."]` line declares:
+    30 stand in the children of `native/repair/package_repair_toolchain.rs`,
+    14 in the children of `native/testing/run_progress.rs`,
+    and 2 in `native/testing/fixture_executable.rs`,
+    a child of `native/testing/test_support.rs`.
+    All three declaring files have a row of their own:
+    a planning row of `fix-packages-after-copying-a-folder / repairing_installed_packages / package_repair_toolchain`,
+    a decided row of `disposable-test-folders / folders_child_processes_and_sinks_a_test_throws_away / run_progress`,
+    and a decided row of `cli / the_real_git_and_the_stand_ins_a_control_starts / git_fixtures_shared_by_the_controls`.
+    A `#[path]` line inside a file makes the file it names a module of **that** file,
+    so `super::names_and_bounds::TAG` written in `package_repair_toolchain_copy_removal.rs` names a module of
+    `package_repair_toolchain.rs`,
+    and `super::spawn_owned` written in `fixture_executable.rs` names an item of `test_support.rs`.
+    The round of 2026-12-08 reads such a file as a module of the file that declares it,
+    which `the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts` holds,
+    and the line then counts those 46 by the crate of the module they name:
+    38 name the file's own crate,
+    2 name the program,
+    and 6 name a library the order puts above their own.
+    Two paths the line could place before this round name another crate now:
+    `super::one_look::look` written in `native/testing/run_progress_tests.rs` names a library the order puts below its
+    own,
+    and `self::hand_over::hand_the_filling_over` written in `native/repair/package_repair_cargo.rs` names the program,
+    because `hand_over` is a `#[path]` child whose row puts it in the program crate.
+    What still cannot be placed on that tree is the 6 `crate::` paths and the 3 comment lines.
 
 One other shape is counted apart,
 and none of it stands in a library file today:
@@ -160,7 +225,7 @@ That is no item of the module the path started from but a module nothing places,
 so it reads as a path the reading cannot place rather than as a use of the file's own crate.
 
 Four sidecars that stood unplaceable for a while are placed now,
-which is why the count fell from 53 to 49 when the subject of a sidecar came from the tree:
+which is why that tree's count fell from 53 to 49 when the subject of a sidecar came from the tree:
 `child_awaited_through_a_pidfd_descriptor_limit_tests.rs`,
 `process_tree_other_tests.rs`,
 `child_watch_drop_time_measurement_tests.rs` and
@@ -172,6 +237,9 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   a comment that names `crate::thing` is counted,
   because a reading that skipped comments would count the same use in one file and nothing of it in another.
   Nineteen `crate::` and five `super::` mentions of the library files stand on a comment line.
+  A path a literal writes is read as any other path,
+  which is what the reading has always done:
+  the walk of literals decides which text is a comment and nothing about which text holds a path.
 - A path whose names a line break separates:
   `super::` and the name after it are read on one line,
   which is how rustfmt writes them;
@@ -183,6 +251,10 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   is a struct literal whose brace opens no list.
   rustfmt writes `use super::{ONE}`,
   and the package's `format:rust -- --check` is what keeps a file from carrying the other form.
+- A glob entry written at the start of a line of a block comment:
+  a `*` that begins a line of a block comment is read as that comment's margin and no entry,
+  so `use crate::a::{*, B}` quoted at the start of such a line names no module of its own.
+  rustfmt writes a glob entry beside the names it stands with rather than at the start of a line.
 - A path of another crate's name:
   `git_policy_cli::thing` is not a path this reading counts.
 - A path naming the crate root itself:
@@ -198,38 +270,82 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
 
 ## How it was proved able to fail
 
-`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds twenty-four cases,
-each reading a fixture tree of its own:
-a path that stays in its own crate,
-one that reaches the program through `super::`,
-one through a `super::` brace list,
-one through a glob entry of a `super::` brace list,
-one through a `crate::` brace list,
-one whose list inside a list writes its entries and no path of its heads,
-one whose brace follows a name and no separator,
-which is no list of a use,
-one through `self::`,
-one from a sidecar whose subject the file above it declares,
-one inside a macro call,
-one into a library the order puts below its own,
-one into a library above it,
-one whose module the plan places nowhere,
-and one whose first name is a module the tree holds and no row places,
-two of a list inside a list,
-one of them three deep under a folder module no row places and one of them laid out over lines
-with an inner list that ends in a trailing comma,
-one of an entry written `self` inside a list,
-one of a glob entry of a list,
-one of a list written in two comment lines,
-whose real use after the comment reads as itself,
-and one of a list a comment never closes,
-which takes nothing from the code after it.
+`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds the twenty-four cases below,
+each reading a fixture tree of its own,
+in the order the file holds them:
+
+- a path that stays in its own crate,
+  `round 5 reads a fixture done when the only path a library file writes is a super:: path of its own crate`;
+- one that reaches the program through `super::`,
+  `round 5 does not read done when a library file reaches the program through a super:: path`;
+- one through a `super::` brace list,
+  `round 5 counts each entry of a super:: brace list as a path of its own`;
+- one through a `crate::` brace list,
+  `round 5 counts each entry of a crate:: brace list as a path of its own`;
+- one through a glob entry of a brace list,
+  `round 5 counts a glob entry of a brace list as the module it names`;
+- one through `self::`,
+  `round 5 does not read done when a library file reaches the program through a self:: path`;
+- one from a sidecar whose subject the file above it declares,
+  `round 5 reads from a sidecar the module of the subject the file above it declares`;
+- one inside a macro call,
+  `round 5 counts a path written inside a macro call`;
+- one into a library the order puts below its own,
+  `round 5 does not read done when a library file reaches a library the order puts below its own`;
+- one into a library above it,
+  `round 5 reads a fixture done when a library file reaches a library the order puts above its own`;
+- one whose module the plan places nowhere,
+  `round 5 does not read done when a super:: path names a module the plan places nowhere`;
+- one whose first name is a module the tree holds and no row places,
+  `round 5 cannot place a super:: path whose first name is a module the plan places nowhere`;
+- one whose list inside a list writes its entries and no path of its heads,
+  `round 5 counts the entries a nested brace list writes, and no path of its heads`;
+- one whose brace follows a name and no separator,
+  which is no list of a use,
+  `round 5 reads a brace that follows a name and no separator as no list of a use`;
+- one of a list inside a list three deep under a folder module no row places,
+  `round 5 counts the three paths of a list inside a list inside a list, and no path of its heads`;
+- one of an inner list that ends in a trailing comma before the outer close,
+  `round 5 counts the one path of an inner list that ends in a trailing comma before the outer close`;
+- one of an inner list that ends in a trailing comma on lines of its own,
+  `round 5 counts three entries where the inner list ends in a trailing comma and the head is no path`;
+- one of a `super::` list two deep,
+  `round 5 counts the five entries of a super:: list two deep, and no path of its heads`;
+- one of a `self::` list inside a list laid out over lines,
+  `round 5 counts two entries of a self:: list inside a list laid out over lines, with no path of its head`;
+- one of two lists inside a list,
+  `round 5 counts the five entries of two lists inside a list, and no path of its heads`;
+- one of an entry written `self` inside a list,
+  `round 5 counts an entry written self inside a list as the module the list names`;
+- one of a glob entry of a list,
+  `round 5 counts a glob entry of a list as the module the entry names`;
+- one of a list written in two comment lines,
+  whose real use after the comment reads as itself,
+  `round 5 reads a list written in two comment lines as that list, and the code after as its own`;
+- and one of a list a comment never closes,
+  which takes nothing from the code after it,
+  `round 5 reads a list a comment never closes as no list, and the code after as its own`.
 
 The eleven cases this page first listed read red by name against the three files `main` holds,
 each from a failed assertion;
 the two the run after that added read red by name against the reading this branch held before their mend;
-the ten of a list inside a list and of a list a comment opens read red by name against the reading this branch held before
-their mend;
+and the eight of a list inside a list and of a list a comment opens read red by name against the reading this branch held
+before their mend,
+while the two guards of that family,
+the entry written `self` inside a list and the glob entry of a list,
+were green against that reading and stay green.
+The count is the one the file holds,
+and the eight and the two were measured together:
+against `18bf2f519f`,
+which is the reading before the mend of `3d65004880`,
+the file's cases read sixteen PASS and eight FAIL,
 and all twenty-four read PASS on this branch.
+
+The cases of a list a comment opens were read a second time on 2026-12-08,
+by `bin/the-crate-split-rounds-left-round-five-lists-inside-block-comments.unit.test.ts`:
+its three cases of a block comment read red by name against the reading `main` held,
+and the two guards that stay green are a real glob entry in code and a list a line comment opens,
+which read as they do on `main`.
+
 The case that read a list of lifted libraries the reading cannot read is `main`'s own case,
 in the merged round's file.
