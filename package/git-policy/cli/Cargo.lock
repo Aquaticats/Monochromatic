@@ -1357,6 +1357,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-dependent-version-bump-check"
+version = "0.1.0"
+dependencies = [
+ "monochromatic-jsonc-edit",
+]
+
+[[package]]
 name = "monochromatic-disposable-test-folders"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -1380,6 +1387,7 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-catalog-specifier",
+ "monochromatic-dependent-version-bump-check",
  "monochromatic-disposable-test-folders",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
