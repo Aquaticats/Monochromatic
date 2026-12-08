@@ -354,6 +354,9 @@ fn a_tool_that_holds_a_connection_open_is_stopped_at_the_window_the_limits_state
                 window: GENEROUS,
                 connected_window: CONNECTED,
                 ceiling: ROOMY,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         );
     });

@@ -709,8 +709,8 @@ fn the_environment_this_process_hands_a_repair_carries_the_four_values_the_progr
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const environment = { quietWindow: 1s, ceiling: 2s, noticeAfter: 3s, startCeiling: 4s, noticeWriteCeiling: 5s };
-/// expect(environment.limits()).toEqual({ window: 1s, ceiling: 2s, noticeAfter: 3s, start: 4s, noticeWriteCeiling: 5s });
+/// const environment = { quietWindow: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, startCeiling: 4s, noticeWriteCeiling: 5s };
+/// expect(environment.limits()).toEqual({ window: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, start: 4s, noticeWriteCeiling: 5s });
 /// ```
 #[test]
 fn every_field_of_a_repair_environment_reaches_its_own_bound() {
@@ -718,6 +718,7 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
     let environment: RepairEnvironment = RepairEnvironment {
         search_path: None,
         quiet_window: std::time::Duration::from_secs(11),
+        connected_window: std::time::Duration::from_secs(66),
         ceiling: std::time::Duration::from_secs(22),
         notice_after: std::time::Duration::from_secs(33),
         start_ceiling: std::time::Duration::from_secs(44),
@@ -727,6 +728,10 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
     };
     let limits: ToolLimits = environment.limits();
     assert_eq!(limits.window, environment.quiet_window, "the quiet window");
+    assert_eq!(
+        limits.connected_window, environment.connected_window,
+        "the window a silent open connection is stopped at"
+    );
     assert_eq!(limits.ceiling, environment.ceiling, "the ceiling");
     assert_eq!(
         limits.notice_after, environment.notice_after,
