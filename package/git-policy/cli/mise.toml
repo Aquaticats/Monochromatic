@@ -354,7 +354,7 @@ description = "Build the base image of the concurrent-commit e2e suite: the newe
 run = "node bin/e2e-native-container.ts base"
 
 [tasks."test:e2e:concurrent:native:image"]
-description = "Build the native end-to-end image: the release native executable linked as /opt/bin/git into the concurrent-commit e2e base image (built first when it does not exist); `-- --memory <size> --cpus <count>` override the 2g and 2 CPU defaults of the build"
+description = "Build the native end-to-end image: the release native executable linked as /opt/native/bin/git into the concurrent-commit e2e base image (built first when it does not exist); `-- --memory <size> --cpus <count>` override the 2g and 2 CPU defaults of the build"
 # Mount-free build in the gate's base image (CachyOS with Rust, the e2e image's own CachyOS image); GIT_POLICY_NATIVE_IMAGE_TAG names the image tag.
 run = "node bin/e2e-native-container.ts image"
 

@@ -51,7 +51,7 @@ await describe({
     it({
       name: 'maps the native kind to its directory',
       fn: async () => {
-        expect(WRAPPER_BINS.native,).toBe('/opt/bin',);
+        expect(WRAPPER_BINS.native,).toBe('/opt/native/bin',);
       },
     },),
   ],

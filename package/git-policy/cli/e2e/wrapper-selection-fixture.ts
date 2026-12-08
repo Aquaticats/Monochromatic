@@ -20,7 +20,7 @@ export type WrapperKind = 'native';
  as `git` there (the Cargo artifact itself is named `monochromatic-git-policy-cli` so it never shadows Git by accident).
  */
 export const WRAPPER_BINS: Readonly<Record<WrapperKind, string>> = {
-  native: '/opt/bin',
+  native: '/opt/native/bin',
 };
 
 /**
@@ -104,7 +104,7 @@ const ELF_MAGIC: Buffer = Buffer.from(
 
  @example
  ```ts
- await readLeadingBytes({ path: '/opt/bin/git', length: 4, }); // => <Buffer 7f 45 4c 46>
+ await readLeadingBytes({ path: '/opt/native/bin/git', length: 4, }); // => <Buffer 7f 45 4c 46>
  ```
  */
 async function readLeadingBytes({
@@ -161,7 +161,7 @@ async function readLeadingBytes({
 
  @example
  ```ts
- await verifyWrapperExecutable({ kind: 'native', bin: '/opt/bin', }); // => 'wrapper=native /opt/bin/git (ELF executable)'
+ await verifyWrapperExecutable({ kind: 'native', bin: '/opt/native/bin', }); // => 'wrapper=native /opt/native/bin/git (ELF executable)'
  ```
  */
 export async function verifyWrapperExecutable({

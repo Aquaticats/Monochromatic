@@ -52,7 +52,7 @@ The TypeScript wrapper that this suite first verified is retired;
 - `test:e2e:concurrent:native:image` compiles the release `monochromatic-git-policy-cli` in the gate's base image
   (CachyOS with Rust,
   `native-test-base.Containerfile`)
-  and links it as `/opt/bin/git` in a copy of the `cli-git-concurrent-e2e` base image,
+  and links it as `/opt/native/bin/git` in a copy of the `cli-git-concurrent-e2e` base image,
   which starts from the same CachyOS image.
   `GIT_POLICY_NATIVE_IMAGE_TAG` names the native image's tag,
   so concurrent worktrees never share one.
@@ -76,7 +76,7 @@ mise run //package/git-policy/cli:e2e:concurrent:trace
 ## Commit service
 
 Every commit the scenarios make lands through the resident commit service,
-the wrapper's own `/opt/monochromatic-git-policy-cli`
+the wrapper's own `/opt/native/monochromatic-git-policy-cli`
 started with the words `monochromatic-git-policy-cli service run` (`SERVICE_MODE_WORDS` in `service-launch-fixture.ts`).
 Each scenario starts its own service (`service-fixture.ts`) with its own runtime directory (`XDG_RUNTIME_DIR`)
 and journal under `<scenario root>/service/`,
@@ -208,7 +208,7 @@ so the wrapper finds the packaged Git behind
 itself.
 Pacman checks package signatures (`SigLevel = Required DatabaseOptional`).
 
-The native image adds `/opt/bin/git`,
+The native image adds `/opt/native/bin/git`,
  a link to the release executable,
  on top of this image.
 

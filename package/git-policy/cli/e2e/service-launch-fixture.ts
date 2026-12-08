@@ -16,7 +16,7 @@ import { realpath, } from 'node:fs/promises';
  The service program: the wrapper's own executable, installed by the image build. The service is its mode, selected by the
  words of `SERVICE_MODE_WORDS` first in the arguments (`src/service/service_main.rs`).
  */
-const SERVICE_PROGRAM = '/opt/monochromatic-git-policy-cli';
+const SERVICE_PROGRAM = '/opt/native/monochromatic-git-policy-cli';
 
 /**
  The words, first in the arguments, that select the service mode of the executable. A control
