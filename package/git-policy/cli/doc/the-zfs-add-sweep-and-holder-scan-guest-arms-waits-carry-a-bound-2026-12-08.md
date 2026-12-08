@@ -784,8 +784,10 @@ This section reports the second run,
 which the coordinating session asked for once `main` held the cut of the ledger
 (`b965895670`,
 2026-12-08T08:51:15-05:00).
-Its tip is `15cc3c822e`,
-and every run it quotes stands there.
+The section below is the report of that run,
+and the tip it quotes at its own end is the one the page's status block names,
+because `main` moved four times while it ran and the last merge was made
+before the last runs.
 
 ### The one conflict the cut makes, and how it is resolved
 
@@ -816,9 +818,11 @@ The folder's `README.md` says a round deletes the file it empties,
 so that file is deleted,
 and no other file of the folder is touched:
 `grep -l` over the folder for this round's six test files names that one file and no other.
-The folder now holds 43 ledger files and `README.md`,
-and its entries are 697,
+At the merge that resolved this conflict the folder held 43 ledger files and `README.md`,
+and its entries were 697,
 which is `main`'s 771 less these 74.
+The other rounds of the folder have since paid their own,
+so the folder is smaller now and this round's file is still absent.
 
 ### The one path the re-export removal broke, and the mend
 
