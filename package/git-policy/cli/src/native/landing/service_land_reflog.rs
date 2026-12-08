@@ -201,7 +201,7 @@ pub fn message(
     text.extend_from_slice(action.as_bytes());
     text.extend_from_slice(b": ");
     text.extend_from_slice(subject);
-    return crate::policy::path_bytes::os_from_path_bytes(text.as_slice());
+    return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(text.as_slice());
 }
 
 /// Controls for this module stay out of the release executable.

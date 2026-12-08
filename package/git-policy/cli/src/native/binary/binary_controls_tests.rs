@@ -32,7 +32,7 @@ use super::support::{
     silent_success,
     stderr_of,
 };
-use git_policy_cli::policy::policy_registry::PolicyId;
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
 
 use git_policy_cli::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,

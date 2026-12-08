@@ -14,7 +14,7 @@
 //! const message = noChangeMessage(conflicted);
 //! ```
 
-use crate::policy::path_bytes::path_message_text;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 
 /// The core of the no-change finding.
 pub const NO_CHANGE_CORE_ID: &str = "commit-normalization";

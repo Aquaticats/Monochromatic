@@ -104,7 +104,7 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
                 shown.push(crate::worktree::shell_quote::shell_quote(
-                    crate::policy::path_bytes::argument_bytes(argument.as_ref()),
+                    crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
                 ));
             }
             Err(GitFailure(format!(

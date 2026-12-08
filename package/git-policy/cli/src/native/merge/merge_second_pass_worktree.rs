@@ -92,7 +92,7 @@ use crate::merge::merge_second_pass_worktree_words::{
     ending_command,
     unfinished_words,
 };
-use crate::policy::path_bytes::path_message_text;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::transaction::transaction_git::GitContext;
 use std::collections::{

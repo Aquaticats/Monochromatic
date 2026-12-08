@@ -29,14 +29,14 @@ use crate::config::config_schema::CliGitConfig;
 /// whose hint names the doctor.
 use crate::health::traditional_hook_warning::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
 /// The engine-failure codes and the names a hint is looked up by.
-use crate::policy::diagnostics::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     LEGACY_CONFIG_IGNORED_CODE,
     engine_failure_code_name,
 };
 /// The warn-unsafe hint the escaping control names.
-use crate::policy::event_hints::WARN_UNSAFE_HINT;
-use crate::policy::policy_registry::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::WARN_UNSAFE_HINT;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
