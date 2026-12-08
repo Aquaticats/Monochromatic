@@ -597,7 +597,7 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let child: Child = spawn_owned(&mut slow).expect("the slow commit starts");
+    let mut slow_commit: Child = spawn_owned(&mut slow).expect("the slow commit starts");
     let reached: PathBuf = scene.markers.join("service-prepared-1.reached");
     wait_for("the slow commit prepared", || {
         return reached.exists();
@@ -638,11 +638,10 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
     // ```ts
     // const status = waitWithin(child, PATIENCE); const ended = { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
     // ```
-    let mut child: Child = child;
-    let out: Option<std::process::ChildStdout> = child.stdout.take();
-    let err: Option<std::process::ChildStderr> = child.stderr.take();
+    let out: Option<std::process::ChildStdout> = slow_commit.stdout.take();
+    let err: Option<std::process::ChildStderr> = slow_commit.stderr.take();
     let status: std::process::ExitStatus =
-        wait_within(child, PATIENCE).expect("the slow commit ends");
+        wait_within(slow_commit, PATIENCE).expect("the slow commit ends");
     let ended: std::process::Output = std::process::Output {
         status,
         stdout: crate::child_test_process::what_the_pipe_holds(out),
