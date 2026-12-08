@@ -1019,7 +1019,7 @@ await describe({
                 library: FIRST_LIBRARY,
                 module: 'reading_library',
               },),
-              text: '//! A file of the first library that writes five entries under a super:: head.\n\nuse super::{Alpha, bravo::{Charlie, delta::{Echo, Foxtrot}}, Golf};\n',
+              text: '//! A file of the first library that writes five entries under the module above it.\n\nuse super::{Alpha, bravo::{Charlie, delta::{Echo, Foxtrot}}, Golf};\n',
             },
           ],
         },);
