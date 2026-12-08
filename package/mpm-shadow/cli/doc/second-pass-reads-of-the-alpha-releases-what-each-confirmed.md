@@ -5626,9 +5626,22 @@ Under the rule `0.2.7-alpha.41` shipped,
 the lock step after this release leaves `linux-arm64-musl` and `linux-x64-musl` out of this tool's row,
 as it did for `cargo:monochromatic-cargo-shadow` and `cargo:monochromatic-search-shadow`.
 A person on a `musl` machine is then refused with the sentence this release mends.
-No container file,
-workflow or task file of the repository installs the toolchain on a `musl` platform
-(searched on 2026-12-07 for `toolchain:install` and an `mpm` install in every container file and workflow:
-none),
+No container file or workflow of the repository installs the toolchain on a `musl` platform,
 so no recorded run meets the refusal.
+Corrected at 2026-12-07T22:01:40-05:00:
+the search this sentence first cited skipped the hidden folder `.github`,
+so it had read no workflow and proved nothing about them.
+Searched again with hidden folders read,
+and with a search that must find something as its control
+(`toolchain:install` under `.github`:
+one workflow,
+`music-player-release.yml`):
+that workflow names `toolchain:install` in its Android job only;
+its Alpine jobs build with Alpine's own Rust inside `package/music-player/desktop-app/Containerfile.alpine`,
+which installs nothing from the lock,
+and the workflow reads `toolchain.lock.json` for the Rust version and for the `linux-x64` row of one tool.
+The two `musl` keys this release's lock step took out pointed at the `gnu` archives
+(read from the lock at `8f1d8dfd68`),
+so a `musl` machine was handed a build made for glibc before,
+and is refused now.
 The way to give those platforms a row is a `musl` target in the release workflow's build of this tool.
