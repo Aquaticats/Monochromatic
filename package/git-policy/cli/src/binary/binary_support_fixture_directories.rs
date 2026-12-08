@@ -273,8 +273,9 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms)
 ///  (`service/wait_ceilings.rs`),
 ///  and a data copy of the wrapper's bytes is one such plumbing step.
-///  It is far above the copy this control makes on any host and far below the five minutes the test runner
-///  takes to end a test, so a `cp` that never returns fails this control by name first.
+///  It is far above the copy this control makes on any host,
+///  and far below the five minutes the test runner takes to end a test,
+///  so a `cp` that never returns fails this control by name first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,7 +309,8 @@ const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
 ///  where the only bound over it is the crate's ceiling for one plumbing step and not the 5-second test hang guard.
 ///  `cp` waits through `output_of_within_bound` at `A_FIXTURE_COPY_IS_GIVEN_UP_AT`,
 ///  so a copy that never returns ends there and this control fails on the status it answered;
-///  the answer is the one `.status()` used to give, and the assertion on it is unchanged.
+///  the answer is the one `.status()` used to give,
+///  and the assertion on it is unchanged.
 ///  What the bound gives up:
 ///  `cp`'s own standard error is captured into an anonymous file and no longer reaches this test's output,
 ///  so a refused copy is reported by the assertion's two paths alone.

@@ -1157,7 +1157,8 @@ const A_BARRIER_IS_MET_WITHIN: std::time::Duration = std::time::Duration::from_s
 /// Why:
 ///   a barrier's wait has no ending of its own,
 ///  and this is where that ending is written as one argument list the source guard reads.
-///   The library holds the same helper (`testing/test_support_wait_bounds.rs`), and this target cannot link it,
+///   The library holds the same helper (`testing/test_support_wait_bounds.rs`'s `finished_within_at`),
+///  and this target cannot link it,
 ///  because the library is built without `cfg(test)`.
 ///  A panic inside the work is the work's own failure and is raised here as itself,
 ///  so this deadline cannot be blamed for it.
@@ -1309,11 +1310,13 @@ fn a_wait_that_gives_up_leaves_the_copy_it_did_not_see_end_to_be_waited_for() {
 ///  so each caller waits for it through `finished_within_at` at `A_BARRIER_IS_MET_WITHIN`:
 ///  no caller passes before both have counted themselves in,
 ///  which is the same release the bare barrier gave,
-///  and a caller that never arrives now fails this control at that window, naming the barrier it did not reach,
+///  and a caller that never arrives now fails this control at that window,
+///  naming the barrier it did not reach,
 ///  instead of holding the whole module until the test runner ends it.
 ///  What this gives up:
-///  a rendezvous that is met but takes longer than the window, which a host that starves the second thread past
-///  thirty seconds would make, now fails where the bare barrier waited for it.
+///  a rendezvous that is met but takes longer than the window,
+///  which a host that starves the second thread past thirty seconds would make,
+///  now fails where the bare barrier waited for it.
 #[test]
 fn two_waits_on_one_fixture_never_answer_that_a_running_copy_ended() {
     let fixture: Fixture = fixture("log-copies-two-waits");

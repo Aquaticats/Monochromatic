@@ -136,7 +136,8 @@ const ARRIVAL_DEADLINE: Duration = Duration::from_secs(2);
 /// Why:
 ///   a barrier's wait has no ending of its own,
 ///  and this is where that ending is written as one argument list the source guard reads.
-///   The library holds the same helper (`testing/test_support_wait_bounds.rs`), and this target cannot link it,
+///   The library holds the same helper (`testing/test_support_wait_bounds.rs`'s `finished_within_at`),
+///  and this target cannot link it,
 ///  because the library is built without `cfg(test)`.
 ///  A panic inside the work is the work's own failure and is raised here as itself,
 ///  so this deadline cannot be blamed for it.
@@ -222,11 +223,13 @@ fn finished_within_at<T: Send + 'static>(
 ///  the window the read below is given:
 ///  no caller passes before all `NAME_CALLERS` have counted themselves in,
 ///  which is the same release the bare barrier gave,
-///  and a caller that never arrives fails this control at that one window, naming the barrier it did not reach,
+///  and a caller that never arrives fails this control at that one window,
+///  naming the barrier it did not reach,
 ///  instead of holding the whole module until the test runner ends it.
 ///  What this gives up:
-///  a rendezvous that is met but takes longer than the window, which a host that starves a caller past two seconds
-///  would make, now fails where the bare barrier waited for it.
+///  a rendezvous that is met but takes longer than the window,
+///  which a host that starves a caller past two seconds would make,
+///  now fails where the bare barrier waited for it.
 #[test]
 fn callers_that_ask_together_for_the_name_of_a_build_read_it_once() {
     let cell: OnceLock<BuildName> = OnceLock::new();
