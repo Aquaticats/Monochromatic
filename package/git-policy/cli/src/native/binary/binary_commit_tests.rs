@@ -398,7 +398,8 @@ fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
 ///  and `git count-objects -v` counts that name as garbage.
 ///  A name of this shape is not enough to decide anything:
 ///  this wrapper's own commit writer writes exactly the same two names
-///  (`commit_objects_pack.rs`'s `pack-<pack_sum>.pack`, then `pack-<pack_sum>.idx`),
+///  (`commit_objects_pack.rs`'s `pack-<pack_sum>.pack`,
+///  then `pack-<pack_sum>.idx`),
 ///  so whether such a file is Git's own unfinished install or a new pack of this wrapper's
 ///  is decided by the pack directory as it stood before the fault,
 ///  in `class_of_a_counted_file`.
@@ -445,7 +446,8 @@ fn finished_pack_root(name: &str) -> Option<String> {
 }
 
 /// What:
-///  The stems of the packs a pack directory holds complete: one `pack-<checksum>` for each pack
+///  The stems of the packs a pack directory holds complete:
+///  one `pack-<checksum>` for each pack
 ///  whose `.pack` and `.idx` both stand there.
 /// Why:
 ///  A control reads this before it starts the command its fault hits,
@@ -673,7 +675,8 @@ pub(super) fn assert_nothing_left(
 
 /// What:
 ///  `assert_nothing_left` with the packs the pack directory held complete before the faulted command
-///  started: a finished pack name standing there alone is Git's own cut removal,
+///  started:
+///  a finished pack name standing there alone is Git's own cut removal,
 ///  and one that does not is a new pack the read reports.
 /// Why:
 ///  This wrapper's own commit writer installs `pack-<checksum>.pack` before its index,
@@ -999,7 +1002,8 @@ fn the_read_reports(
 
 /// What:
 ///  `the_read_reports` with the packs the pack directory held complete before the fault:
-///  a finished pack name the listing holds is not a leftover, and one it does not hold is.
+///  a finished pack name the listing holds is not a leftover,
+///  and one it does not hold is.
 /// Why:
 ///  A control that plants a lone pack has to say whether the pack was there before the fault,
 ///  because that is the whole difference between Git's own cut removal and this wrapper's writer's
@@ -1113,12 +1117,14 @@ fn a_leftover_the_wrapper_owns_is_still_reported() {
 }
 
 /// What:
-///  A pack a fault had left whole, whose index is gone after it,
+///  A pack a fault had left whole,
+///  whose index is gone after it,
 ///  is not a leftover when the pack directory held that pack complete before the fault:
 ///  Git's own removal of a pack it no longer needs was cut in the middle.
 /// Why:
 ///  The one red of this shape a whole run met was a pack the listing held complete whose index a kill removed
-///  (`fault_trace::a_service_killed_at_each_rename`, case 1 of 12),
+///  (`fault_trace::a_service_killed_at_each_rename`,
+///  case 1 of 12),
 ///  and this read must not report Git's own cut removal as the wrapper's.
 ///
 /// In TS you'd write (pseudocode):

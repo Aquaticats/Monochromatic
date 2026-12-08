@@ -379,8 +379,8 @@ pub(super) fn fsck_after_a_fault(
 ///  `said` is what the first run printed,
 /// for the failure message.
 ///  `packs_before` is what the pack directory held complete before the faulted command
-///  started: a finished pack that lost its index after the listing is one Git's own removal
-///  or rename cut,
+///  started:
+///  a finished pack that lost its index after the listing is one Git's own removal or rename cut,
 ///  and an empty listing sets nothing of that shape aside.
 ///  A caller that took no listing passes an empty slice,
 ///  which reports every lone finished pack as a leftover.
