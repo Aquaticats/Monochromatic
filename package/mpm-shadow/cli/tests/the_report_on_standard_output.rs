@@ -711,8 +711,6 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
             .expect("plant a version directory no lock names");
     }
     fixture.git_init();
-    // PLANTED DELAY, a measurement instrument of this round and never committed.
-    std::thread::sleep(std::time::Duration::from_millis(400));
     let output = fixture
         .command(&["prune", "--toolchain", "--dry-run"])
         .output()
