@@ -82,38 +82,63 @@ const AN_ITEM_ENDS_HERE: char = ';';
 const THE_FIXTURE_PRIVATE_USE: &str = "use std::path::Path;";
 
 /// What:
-/// A fixture index that holds only what an index may hold.
+/// A fixture index's text,
+/// its lines given one to a line and joined.
+/// Why:
+///  the crate's shared scans read every line of every source file,
+/// string fixtures included,
+///  so a fixture's `mod` line and its attributes are written as quoted lines here
+///  and never as a declaration the scan would look for a file for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anIndex = (lines: string[]): string => lines.join('\n') + '\n';
+/// ```
+fn an_index_of(lines: &[&str]) -> String {
+    // What: `text` is the fixture's whole text, every line joined and one `\n` closing the last.
+    // Why:  a control compares line numbers, so the fixture must be the text an index would be.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = lines.join('\n') + '\n';
+    // ```
+    let text: String = format!("{}\n", lines.join("\n"));
+    return text;
+}
+
+/// What:
+/// The lines of a fixture index that holds only what an index may hold.
 /// Why:
 ///  its own control shows the guard answers nothing for a legal index,
 /// so a green run of the two real indexes says the reading reached them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const AN_INDEX_THAT_IS_ONLY_ITS_DOOR = `//! A folder's index.\n\n#[cfg(test)]\npub(crate) mod a_file;\npub mod b_file;\npub use b_file::{\n    One,\n    Two,\n};\npub(crate) use b_file::Three;\n`;
+/// const A_DOOR_ONLY_INDEX = ["//! A folder's index.", "", "pub mod a_file;"];
 /// ```
-const AN_INDEX_THAT_IS_ONLY_ITS_DOOR: &str = "\
-//! A folder's index.
-//!
-//! Files in this folder,
-//! each using only files listed before it:
-//!
-//! - `a_file.rs`:
-//!   one file.
-#[cfg(test)]
-#[cfg(unix)]
-pub(crate) mod a_file;
-/// The second file.
-pub mod b_file;
-// The names the folder's door publishes.
-pub use b_file::{
-    One,
-    Two,
-};
-pub(crate) use b_file::Three;
-";
+const A_DOOR_ONLY_INDEX: &[&str] = &[
+    "//! A folder's index.",
+    "//!",
+    "//! Files in this folder,",
+    "//! each using only files listed before it:",
+    "//!",
+    "//! - `a_file.rs`:",
+    "//!   one file.",
+    "#[cfg(test)]",
+    "#[cfg(unix)]",
+    "pub(crate) mod a_file;",
+    "/// The second file.",
+    "pub mod b_file;",
+    "// The names the folder's door publishes.",
+    "pub use b_file::{",
+    "    One,",
+    "    Two,",
+    "};",
+    "pub(crate) use b_file::Three;",
+];
 
 /// What:
-/// A fixture index that holds a private `use` line,
+/// The lines of a fixture index that holds a private `use` line,
 /// which an index may not hold.
 /// Why:
 ///  the tool refuses such a line with its number,
@@ -121,23 +146,23 @@ pub(crate) use b_file::Three;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const AN_INDEX_HOLDING_A_PRIVATE_USE = `//! A folder's index.\n\npub mod a_file;\n\nuse std::path::Path;\n`;
+/// const A_DOOR_HOLDING_A_PRIVATE_USE = ["//! A folder's index.", "", "pub mod a_file;", "", "use std::path::Path;"];
 /// ```
-const AN_INDEX_HOLDING_A_PRIVATE_USE: &str = "\
-//! A folder's index.
-//!
-//! Files in this folder,
-//! each using only files listed before it:
-//!
-//! - `a_file.rs`:
-//!   one file.
-pub mod a_file;
-
-use std::path::Path;
-";
+const A_DOOR_HOLDING_A_PRIVATE_USE: &[&str] = &[
+    "//! A folder's index.",
+    "//!",
+    "//! Files in this folder,",
+    "//! each using only files listed before it:",
+    "//!",
+    "//! - `a_file.rs`:",
+    "//!   one file.",
+    "pub mod a_file;",
+    "",
+    "use std::path::Path;",
+];
 
 /// What:
-/// A fixture index that holds an inline module body,
+/// The lines of a fixture index that holds an inline module body,
 /// which an index may not hold.
 /// Why:
 ///  the tool refuses such a line by its number and its text,
@@ -145,16 +170,16 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const AN_INDEX_HOLDING_AN_INLINE_MODULE = `pub mod a_file;\n\npub(crate) mod the_destruction_plans_writer {\n    pub(crate) use crate::a::b::One;\n}\n`;
+/// const A_DOOR_HOLDING_AN_INLINE_MODULE = ["//! A folder's index.", "pub mod a_file;", "", "pub(crate) mod the_destruction_plans_writer {", "    pub(crate) use crate::a::b::One;", "}"];
 /// ```
-const AN_INDEX_HOLDING_AN_INLINE_MODULE: &str = "\
-//! A folder's index.
-pub mod a_file;
-
-pub(crate) mod the_destruction_plans_writer {
-    pub(crate) use crate::a::b::One;
-}
-";
+const A_DOOR_HOLDING_AN_INLINE_MODULE: &[&str] = &[
+    "//! A folder's index.",
+    "pub mod a_file;",
+    "",
+    "pub(crate) mod the_destruction_plans_writer {",
+    "    pub(crate) use crate::a::b::One;",
+    "}",
+];
 
 /// What:
 ///  One finding for every line of an index that is not its top doc,
@@ -320,7 +345,7 @@ fn the_one_finding_of(text: &str) -> String {
 #[test]
 fn an_index_that_is_only_its_door_holds_no_item_the_guard_names() {
     assert!(
-        items_an_index_may_not_hold(AN_INDEX_THAT_IS_ONLY_ITS_DOOR).is_empty(),
+        items_an_index_may_not_hold(an_index_of(A_DOOR_ONLY_INDEX).as_str()).is_empty(),
         "a legal index must answer nothing"
     );
 }
@@ -329,8 +354,11 @@ fn an_index_that_is_only_its_door_holds_no_item_the_guard_names() {
 #[test]
 fn a_fixture_index_holding_a_private_use_is_refused_with_its_number() {
     // What: `expected` is the number the fixture's own `use` line stands on.
-    let expected: usize = line_number_of(AN_INDEX_HOLDING_A_PRIVATE_USE, THE_FIXTURE_PRIVATE_USE);
-    let finding: String = the_one_finding_of(AN_INDEX_HOLDING_A_PRIVATE_USE);
+    let expected: usize = line_number_of(
+        an_index_of(A_DOOR_HOLDING_A_PRIVATE_USE).as_str(),
+        THE_FIXTURE_PRIVATE_USE,
+    );
+    let finding: String = the_one_finding_of(an_index_of(A_DOOR_HOLDING_A_PRIVATE_USE).as_str());
     assert!(
         finding.contains(format!("line {expected} ").as_str()),
         "the finding must name line {expected}, and it reads: {finding}"
@@ -344,7 +372,7 @@ fn a_fixture_index_holding_a_private_use_is_refused_with_its_number() {
 /// An inline module body is refused with the module's own name.
 #[test]
 fn a_fixture_index_holding_an_inline_module_is_refused_with_its_name() {
-    let finding: String = the_one_finding_of(AN_INDEX_HOLDING_AN_INLINE_MODULE);
+    let finding: String = the_one_finding_of(an_index_of(A_DOOR_HOLDING_AN_INLINE_MODULE).as_str());
     assert!(
         finding.contains("the_destruction_plans_writer"),
         "the finding must name the module, and it reads: {finding}"
