@@ -117,8 +117,8 @@ fn git_said(
 ///  for a queue that never filled (issue 6345).
 const LEFT_IN_PLACE: &str = "left the worktree";
 
-/// The words every line this program prints begins with, which tells the merge's own line from a stand-in a control
-/// writes.
+/// The words every line this program prints begins with,
+/// which tells the merge's own line from a stand-in a control writes.
 /// Why:
 ///   A control that stages a hand-over writes a sentence of its own where the merge's words stand,
 ///  and one of them says it "left the worktree" without being a sweep's line at all,
@@ -168,7 +168,8 @@ const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
 ///   That decision is the product's own and the state a whole run of 2026-12-08 met with an `sshd` another control
 ///  started,
 ///  so a control that read it as its own failure was red for a state nobody in that run caused (issue 6345).
-///  Any other line that keeps a worktree is still a failure: an ignored file,
+///  Any other line that keeps a worktree is still a failure:
+///  an ignored file,
 ///  a process really working there,
 ///  and a removal Git refused are the repository's own answers and this control's subject.
 ///
@@ -721,7 +722,9 @@ impl HandoverSteps {
     }
 
     /// What:
-    ///  The merge's own line about the worktree, or the words that it printed none, for the trace's last line.
+    ///  The merge's own line about the worktree,
+    ///  or the words that it printed none,
+    ///  for the trace's last line.
     /// Why:
     ///   A reader of a failing whole run needs the line the merge printed in the failure itself,
     ///  and not only in the error stream around it,
