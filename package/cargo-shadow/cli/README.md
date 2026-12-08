@@ -127,6 +127,9 @@ the one place the shadow adds an option to your command is the `--locked` descri
 Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
+A crate whose folder is the catalog root itself is not checked by the step,
+which prints one line saying so before your command runs;
+`cargo update` is the route that checks that crate.
 
 The install step:
 
