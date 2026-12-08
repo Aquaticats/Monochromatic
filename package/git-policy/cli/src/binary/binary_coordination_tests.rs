@@ -74,7 +74,7 @@ fn the_command_bound() -> Duration {
     // ```ts
     // const seconds = Number(TIME_BOUND_SECONDS);
     // ```
-    let seconds: u64 = super::support::TIME_BOUND_SECONDS
+    let seconds: u64 = super::support_program_names_and_time_bound::TIME_BOUND_SECONDS
         .parse()
         .expect("the shared bound is a count of seconds");
     // What: the span those seconds name.

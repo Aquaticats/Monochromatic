@@ -31,6 +31,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
@@ -42,7 +43,6 @@ use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
-    settle_service_work,
 };
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
