@@ -32,7 +32,14 @@ use super::support::{
     spawn_owned,
     wrapper_first_path,
 };
+/// The harness's own reading of the bound one command's line states,
+/// and the bound it keeps for a command whose line states none.
+use super::support_observation_bound::{
+    UNSTATED_BOUND,
+    line_bound_of,
+};
 use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;
 use std::io::Read;
 use std::path::{
@@ -44,6 +51,7 @@ use std::process::{
     Command,
     Stdio,
 };
+use std::time::Duration;
 
 /// How long a command at the terminal may run before the bound ends it;
 ///  a question that is asked waits for ever,
@@ -220,9 +228,10 @@ fn run_at(
     // This helper asks `setsid` for a session of its own, which a child in a group `spawn_owned` made could not have,
     //  so its own group is handed to this thread's fixtures here instead.
     own_group(&child);
-    let bound: u64 = TERMINAL_BOUND_SECONDS.parse().unwrap_or(30);
-    let deadline: std::time::Instant =
-        std::time::Instant::now() + std::time::Duration::from_secs(bound);
+    // The bound this control's own loop keeps, and the one the wait after it keeps: the bound the command's own line
+    //  states (`TERMINAL_BOUND_SECONDS`, through `bounded_for`), read by the harness's own reader of that line.
+    let within: Duration = line_bound_of(&command).kept;
+    let deadline: std::time::Instant = std::time::Instant::now() + within;
     let mut collected: Vec<u8> = Vec::new();
     let mut ended: Option<std::process::ExitStatus> = None;
     while std::time::Instant::now() < deadline {
@@ -232,13 +241,11 @@ fn run_at(
             return carried.contains(marker);
         }) {
             // The control saw what it came for; the rest of its run is a wait for an answer nobody gives.
+            // The group ends here and the status is read once after the loop: one bounded wait serves both endings.
             // SAFETY: `child` is this call's own child, and the group is the one `setsid` made in it.
             unsafe {
                 libc::killpg(child.id() as libc::pid_t, libc::SIGKILL);
             }
-            let _collected = child
-                .wait()
-                .expect("the control at the terminal is collected");
             break;
         }
         if let Some(status) = child.try_wait().expect("the command's state is read") {
@@ -251,13 +258,16 @@ fn run_at(
     let status: std::process::ExitStatus = match ended {
         Some(status) => status,
         None => {
-            // A command past its bound is the red case: the question was asked and waited for. The bound process leads the
-            //  session's group, so its whole group ends together.
+            // A command past its bound, or one this control ended at the marker, is the red case or the control's own
+            //  ending: the question was asked and waited for. The bound process leads the session's group, so its whole
+            //  group ends together, and `wait_within` keeps the same bound for the reap that follows, so a process the
+            //  kernel holds cannot hold the suite.
             // SAFETY: `child` is this call's own child, and the group is the one `setsid` made in it.
             unsafe {
                 libc::killpg(child.id() as libc::pid_t, libc::SIGKILL);
             }
-            child.wait().expect("the command is collected")
+            git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(child, within)
+                .expect("the command is collected")
         }
     };
     let mut written: String = String::new();
@@ -351,7 +361,9 @@ fn free_port() -> u16 {
 /// A throwaway `sshd` on `127.0.0.1`,
 /// stopped with the fixture.
 struct Sshd {
-    child: Child,
+    /// The server itself,
+    /// taken by the drop that ends it so the bounded wait can bind it.
+    child: Option<Child>,
 }
 
 /// What:
@@ -394,7 +406,7 @@ fn start_sshd(
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let started: Sshd = Sshd {
-        child: spawn_owned(&mut command).expect("the throwaway sshd starts"),
+        child: Some(spawn_owned(&mut command).expect("the throwaway sshd starts")),
     };
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -413,8 +425,18 @@ fn start_sshd(
 
 impl Drop for Sshd {
     fn drop(&mut self) {
-        let _stopped = self.child.kill();
-        let _collected = self.child.wait();
+        let Some(mut child): Option<Child> = self.child.take() else {
+            return;
+        };
+        let _stopped: std::io::Result<()> = child.kill();
+        // The server is this fixture's own child, and the drop reads only that it ended, so `wait_within` serves it.
+        // Its command line states no `timeout` of the harness's form, so the bound is the one every such command of this
+        // harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop).
+        let _collected: std::io::Result<std::process::ExitStatus> =
+            git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                UNSTATED_BOUND,
+            );
     }
 }
 
@@ -440,18 +462,22 @@ fn make_ssh_keys(
 ) {
     for (name, protection) in [("client_key", phrase), ("host_key", "")] {
         let key: PathBuf = ssh_directory.join(name);
-        let made: std::process::Output = Command::new(keygen)
-            .args([
-                "-q",
-                "-t",
-                "ed25519",
-                "-N",
-                protection,
-                "-f",
-                key.to_str().expect("a UTF-8 path"),
-            ])
-            .output()
-            .expect("ssh-keygen starts");
+        let mut making: Command = Command::new(keygen);
+        making.args([
+            "-q",
+            "-t",
+            "ed25519",
+            "-N",
+            protection,
+            "-f",
+            key.to_str().expect("a UTF-8 path"),
+        ]);
+        // `ssh-keygen`'s line states no `timeout` of the harness's form, so the wait keeps the bound every such command of
+        //  this harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop), read by the harness's own reader
+        //  of the line.
+        let keygen_within: Duration = line_bound_of(&making).kept;
+        let made: std::process::Output =
+            output_of_within_bound(&mut making, keygen_within).expect("ssh-keygen starts");
         assert!(
             made.status.success(),
             "ssh-keygen failed: {}",
@@ -526,16 +552,20 @@ fn git_through_wrapper(
     fixture: &Fixture,
     arguments: &[&str],
 ) -> std::process::Output {
-    return Command::new(fixture.root.join("bin/git"))
+    let mut command: Command = Command::new(fixture.root.join("bin/git"));
+    command
         .args(arguments)
         .env_clear()
         .env("PATH", wrapper_first_path(fixture))
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .stdin(Stdio::null())
-        .current_dir(fixture.root.as_path())
-        .output()
-        .expect("git starts");
+        .current_dir(fixture.root.as_path());
+    // This line is the wrapper itself with no `timeout` of the harness's form in front of it, so the wait keeps the bound
+    //  every such command of this harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop), read by the
+    //  harness's own reader of the line.
+    let within: Duration = line_bound_of(&command).kept;
+    return output_of_within_bound(&mut command, within).expect("git starts");
 }
 
 /// What:
@@ -782,9 +812,12 @@ fn a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent() {
         }),
         "the child starts with no agent socket at all"
     );
-    let without_terminal: std::process::Output = command
-        .output()
-        .expect("the command without a terminal starts");
+    // The bound is the one the command's own line states (`TERMINAL_BOUND_SECONDS`, through `bounded_for`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let without_terminal_within: Duration = line_bound_of(&command).kept;
+    let without_terminal: std::process::Output =
+        output_of_within_bound(&mut command, without_terminal_within)
+            .expect("the command without a terminal starts");
     assert_eq!(
         without_terminal.status.code(),
         Some(0),
@@ -1002,7 +1035,11 @@ fn run_git(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let run: std::process::Output = command.output().expect("the command starts");
+    // The bound is the one the command's own line states (`TERMINAL_BOUND_SECONDS`, through `bounded_for`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let run: std::process::Output =
+        output_of_within_bound(&mut command, within).expect("the command starts");
     return (
         run.status.code(),
         String::from_utf8_lossy(run.stderr.as_slice()).into_owned(),
@@ -1064,18 +1101,22 @@ fn a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command(
     // The key OpenSSH meets first is protected by a passphrase nobody can give; the one after it is protected by nothing.
     make_ssh_keys(keygen.as_path(), ssh_directory.as_path(), KEY_PASSPHRASE);
     let second: PathBuf = ssh_directory.join("second_key");
-    let made_second: std::process::Output = Command::new(keygen.as_path())
-        .args([
-            "-q",
-            "-t",
-            "ed25519",
-            "-N",
-            "",
-            "-f",
-            second.to_str().expect("a UTF-8 path"),
-        ])
-        .output()
-        .expect("ssh-keygen starts");
+    let mut making: Command = Command::new(keygen.as_path());
+    making.args([
+        "-q",
+        "-t",
+        "ed25519",
+        "-N",
+        "",
+        "-f",
+        second.to_str().expect("a UTF-8 path"),
+    ]);
+    // `ssh-keygen`'s line states no `timeout` of the harness's form, so the wait keeps the bound every such command of
+    //  this harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop), read by the harness's own reader of
+    //  the line.
+    let second_within: Duration = line_bound_of(&making).kept;
+    let made_second: std::process::Output =
+        output_of_within_bound(&mut making, second_within).expect("ssh-keygen starts");
     assert!(
         made_second.status.success(),
         "ssh-keygen failed: {}",

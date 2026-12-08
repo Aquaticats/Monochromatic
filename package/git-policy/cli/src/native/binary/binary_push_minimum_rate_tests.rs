@@ -54,6 +54,9 @@ use super::support::{
     repository,
     spawn_owned,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use git_policy_cli::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use std::collections::HashMap;
@@ -630,7 +633,14 @@ fn serve_connection(
         }
         None => end_backend(&child),
     }
-    let _reaped: Option<std::process::ExitStatus> = child.wait().ok();
+    // The backend is this fixture's own child, and this line reads only that it ended: `wait_within` keeps the bound
+    //  `CONNECTION_CEILING`, the longest one connection of this fixture is served, so a backend the relay could not end
+    //  fails the control here instead of holding the suite. The ending is not asserted, so its error is let go.
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            CONNECTION_CEILING,
+        );
     let _closed = stream.shutdown(std::net::Shutdown::Both);
 }
 
@@ -772,7 +782,11 @@ fn commit_and_push(
     tripwire.arm(&mut command);
     // The command's own end is read here, without waiting for the service's whole queue: a push the control stops leaves the
     //  after-commit maintenance of its commit behind the push's retry pause, which is a wait no control of this rule needs.
-    let landed: std::process::Output = command.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let landed_within: Duration = line_bound_of(&command).kept;
+    let landed: std::process::Output =
+        output_of_within_bound(&mut command, landed_within).expect("the wrapped commit runs");
     let commit: String = git_text(fixture, repo, &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
@@ -983,7 +997,11 @@ fn assert_stopped_and_contained(
         repo,
         &["commit", "--quiet", "--message=second", "--", "second.txt"],
     );
-    let again: std::process::Output = next.output().expect("the next commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let again_within: Duration = line_bound_of(&next).kept;
+    let again: std::process::Output =
+        output_of_within_bound(&mut next, again_within).expect("the next commit runs");
     assert!(
         again.status.success(),
         "the next commit lands: {}",

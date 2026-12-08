@@ -22,11 +22,15 @@ use super::support::{
     observe,
     stderr_of,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
 
 /// The finding the policy gives for a file without a final newline.
 const FINDING: &str = "noncanonical-final-newline";
@@ -102,15 +106,16 @@ fn the_ways_to_set_an_upstream_publish_and_set_it() {
         &["config", "push.autoSetupRemote", "false"],
     );
     let upstream_of = |repo: &Path, branch: &str| -> String {
-        let output = super::support::direct(&fixture)
-            .current_dir(repo)
-            .args([
-                "rev-parse",
-                "--abbrev-ref",
-                &format!("{branch}@{{upstream}}"),
-            ])
-            .output()
-            .expect("rev-parse starts");
+        let mut command: std::process::Command = super::support::direct(&fixture);
+        command.current_dir(repo).args([
+            "rev-parse",
+            "--abbrev-ref",
+            &format!("{branch}@{{upstream}}"),
+        ]);
+        // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+        //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+        let within: Duration = line_bound_of(&command).kept;
+        let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_owned();
