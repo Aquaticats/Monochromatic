@@ -259,7 +259,8 @@ What it holds:
   and keeps `discardSharedLog` on one that mounts it.
   It is needed because a script appends its status line to its log,
   so a log a previous attempt left still ends with one,
-  and because the host-side removal met no file inside an `ovh` guest.`detachedStep` calls `readers.discard(...)` where the host-side removal always ran,
+  and because the host-side removal met no file inside an `ovh` guest.`detachedStep` calls `readers.discard(...)`
+  where the host-side removal always ran,
   and `awaitDetachedGuestScript` names no discard at all.
   Commit `8c2d435bdb` is that correction:
   the change's first shape passed the discard to the waiter as well,
@@ -304,8 +305,7 @@ One limit is stated in the file:
 the stand-in `mvm` records the removal and keeps its own file,
 so that arm's claim is the call it made and not the file's absence,
 while the mounted arm's claim is the file's absence,
-because its folder is real.
-The word each backend is selected by is read from `GUEST_BACKENDS`,
+because its folder is real.The word each backend is selected by is read from `GUEST_BACKENDS`,
 because `bin/mvm-guest-backend.unit.test.ts` refuses a file under `e2e/` that spells one itself,
 and commit `b906bfcf4b` is that mend.
 
@@ -434,17 +434,24 @@ on the tree at the tip of this branch:
   Its first run reported four stylistic findings on lines this round wrote,
   which the round restructured away.
 
-- `mise run //package/git-policy/cli:test:unit` is the task that runs the unit files of this package's folders.
-  Its whole run on this branch ran 1,762 PASS lines and ended red on one file of `main`'s,
+- `mise run //package/git-policy/cli:test:unit` is the task that runs the unit files of this package's folders,
+  and it ran twice.
+  Its first whole run,
+  before the round's last merge of `main`,
+  ran 1,762 PASS lines and ended red on one file of `main`'s,
   `bin/native-planted-controls.unit.test.ts`,
-  whose control `plantedControls` fails with `only in actual: "safe-integer bound on process start ticks: its text occurs 0 times in src/native/process/process_start.rs"`.
-  That is `main`'s state and not this round's:
+  whose control `plantedControls` failed with `only in actual: "safe-integer bound on process start ticks: its text occurs 0 times in src/native/process/process_start.rs"`.
+  That was `main`'s state and not this round's:
   commit `59812307aa` (`2026-12-07T08:25:41-05:00`,
   "every use names the folder its module lives in") rewrote the text that control plants,
-  and an arm-of-`main` worktree at `6223d628f3` fails it in the same words (`main-arm-planted-controls-red-6223d628f3.txt`).
-  This round's own modules pass in that whole run:
-  6 PASS lines under the two backends' suites,
-  and 3 under `mvm-guest-detached-script`'s.
+  and an arm-of-`main` worktree at `6223d628f3` failed it in the same words (`main-arm-planted-controls-red-6223d628f3.txt`).
+  Its second whole run,
+  after the last merge of `main`,
+  exited 0 with 1,807 PASS lines and 0 `[FAIL]` lines (`test-unit-package-whole-final-after-the-last-merge.txt`).
+  The control `plantedControls` passes there by name,
+  so that merge brought its mend,
+  and this round's own modules pass in both runs:
+  6 PASS lines under the two backends' suites and 3 under `mvm-guest-detached-script`'s.
 
 - The changed test file alone,
   `mise run //package/git-policy/cli:test:unit -- e2e/step-22-arms/detached-step.unit.test.ts`,
@@ -459,8 +466,14 @@ on the tree at the tip of this branch:
   `native:rented:check` exited 0 in 359 s (`rented-check-fs-r1.txt`),
   `native:rented:clippy` exited 0 in 159 s (`rented-clippy-fs-r1.txt`),
   and `native:rented:test -- fs-r1 source_guard` exited 0 with `Summary [ 22.266s] 272 tests run: 272 passed, 12331 skipped` (`rented-test-source-guard-fs-r1.txt`).
-  The round rents a second machine for its last merge's source guards,
-  and section 8 quotes that run.
+  After the last merge of `main` the same three ran on a second machine:
+  `native:rented:check` exited 0 in 351 s (`rented-check-fs-r2-after-the-last-merge.txt`),
+  `native:rented:clippy` exited 0 (`rented-clippy-fs-r2-final.txt`),
+  and `native:rented:test -- fs-r2 source_guard` exited 0 with `Summary [  21.303s] 272 tests run: 272 passed, 12346 skipped` (`rented-test-source-guard-fs-r2-final.txt`).
+  Both machines were destroyed,
+  and `mise exec -- mvm --backend ovh list --prefix fs-` answers `no VM begins this round's prefix` at the round's end (`rented-destroy-fs-r1.txt`,
+  `rented-destroy-fs-r2.txt`,
+  `step-6-driver-destroy.txt`).
 
 - The repository's linter read every file this round changed and exited 0 on each,
   with no finding on a line the round wrote (`repository-linter-changed-files-step-8.txt`).
@@ -472,14 +485,19 @@ on the tree at the tip of this branch:
 Against `origin/main`,
 by `git diff --numstat origin/main...HEAD` at the tip:
 
-- outside test files,
-  253 added and 101 removed over six files of `package/git-policy/cli`:
-  `bin/mvm-guest-detached-script.ts` 108 and 8,
-  `e2e/step-22-arms/detached-step.ts` 82 and 15,
+- the TypeScript outside test files,
+  212 added and 88 removed over six files of `package/git-policy/cli`:
+  `bin/mvm-guest-detached-script.ts` 93 and 8,
+  `e2e/step-22-arms/detached-step.ts` 81 and 15,
   `e2e/step-22-arms/holder-scan-arm.ts` 16 and 7,
   `e2e/step-22-arms/host-shared-log.ts` 6 and 42,
   `e2e/step-22-arms/measurement-arm.ts` 16 and 7,
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
+
+- the two Markdown files,
+  555 added and 13 removed:
+  this page 539 and 0,
+  and `e2e/README.md` 16 and 13;
 
 - the one test file,
   `e2e/step-22-arms/detached-step.unit.test.ts`,
