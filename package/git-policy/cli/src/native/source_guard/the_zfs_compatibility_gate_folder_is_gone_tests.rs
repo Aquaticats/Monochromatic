@@ -6,8 +6,8 @@
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  "Where each folder goes"),
 //!  and the round that renamed `zfs_compatibility_gate` to `the_zfs_kernel_gate`
-//!  deleted the five `missing-link` lines that tolerated the five folders
-//!  using it without a `uses/` link.
+//!  deleted five `missing-link` lines,
+//!  each of them tolerating one folder that used the gate without a `uses/` link.
 //!  The allow list may only shrink
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`),
 //!  so the old name may not stand in either place again:
@@ -28,8 +28,7 @@
 //!  or of any other list of the package.
 //!  A symbolic link that points at a folder is read as a link and not as a folder,
 //!  which is what `std::fs::DirEntry::file_type` answers.
-//!  The one test that reads the real tree starts by failing when the rename it
-//!  looks for is not there,
+//!  The one test that reads the real tree starts by failing when the rename it looks for is not there,
 //!  so a reading that reached no folder at all passes nothing.
 //!
 //! Excuses:
