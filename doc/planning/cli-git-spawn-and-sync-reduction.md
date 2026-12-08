@@ -2330,3 +2330,35 @@ replacing `stat --file-system --format=%i`;
 a permanent per-commit spawn budget test (no such
 test exists in this tree yet;
 the lowered count is 3 for the `findmnt` row).
+
+### The named-path staging's own one start, and the `git add` it removes, 2026-12-07
+
+A commit that names one plain tracked file stages that file in process now,
+  before the
+policies read it,
+  so the `git add` that used to stage it does not run at all:
+
+- `add` falls from 1 to 0 in the five scenarios that stage `a.txt` that way,
+which is the one hundredth of the shape this round exists to make cheaper:
+  the measured
+10,000-file correction pays one `git add` of 2,993.0 ms and this removes it;
+- `check-attr` rises from 0 to 1 in those five,
+  and `CORRECTS` reads 2 where it read 1,
+because a correcting commit also asks the candidate layer's own `text` question.
+
+The one `git check-attr -z --stdin filter text eol` start answers,
+  for the whole selection,
+which paths Git itself would store as other bytes than the worktree holds:
+  a named clean
+filter,
+  or a `text`/`eol` attribute over bytes that hold a carriage return.
+  Each such path is
+left to `git add`,
+  which keeps today's bytes and today's refusals.
+
+The rise buys correctness:
+  without the question the staging would store unfiltered bytes
+where native Git filters them,
+  which is a byte a person never asked for.
+  One process of a few
+milliseconds buys back a start of 2,993.0 ms.

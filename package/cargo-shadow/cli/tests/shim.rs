@@ -310,6 +310,155 @@ fn the_users_own_locked_or_frozen_option_is_not_added_twice_and_the_failure_is_c
     }
 }
 
+/// What:
+/// `const RELATIVE_PATH_ENTRY: &str = "bin"` is the `PATH` entry the control below searches the real cargo on,
+/// spelled relative to the folder the shadow is run in.
+/// Why:
+/// `find_real_cargo` keeps the entry's own spelling (`src/real_binary.rs`),
+/// so the program it answers is a relative path,
+/// and the install step then starts that path from the folder the command named with `-C`
+/// (`src/bounded_run_start.rs`:
+/// `program_resolves`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RELATIVE_PATH_ENTRY = 'bin';
+/// ```
+const RELATIVE_PATH_ENTRY: &str = "bin";
+
+/// What:
+/// `const ANOTHER_CRATE_DIR: &str = "package/z/w"` is a second crate root of the control's repository,
+/// below the same `rust-catalog.toml`,
+/// and it is the folder the control's command moves to with `-C`.
+/// Why:
+/// The state the control builds needs one folder the shadow looks the real cargo up in
+/// and a different folder the install step starts it from,
+/// and `-C` is the one thing a cargo command line does that moves that second folder (`README.md`).
+/// It is no copy of any program's output:
+/// it names a folder this test makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_CRATE_DIR = 'package/z/w';
+/// ```
+const ANOTHER_CRATE_DIR: &str = "package/z/w";
+
+#[test]
+fn a_build_whose_install_step_cannot_start_cargo_warns_and_runs_the_command_with_locked() {
+    // What: The stand-in real cargo sits in the crate root the shadow is run in, named by the relative
+    // `PATH` entry `bin`, and the command moves the step to another crate root with `-C`.
+    // Why: That is the state Medium 2 of the alpha.37 and alpha.38 read found the texts of
+    // (package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md):
+    // the install step's own start fails, and the decided answer is pnpm's, recorded in
+    // doc/planning/cargo-shadow-update.md ("warns and runs the command anyway, with `--locked` added once"):
+    // the shadow prints the step's text, warns, and runs the person's command with `--locked`,
+    // so the run ends with a status of that command's own and never with the step's `1`.
+    let world = make_world();
+    write_lock(&world, SATISFIED);
+    // What: `std::fs::create_dir_all(&entry)` makes the folder the relative entry names, inside the crate root
+    // the shadow is run in, and `entry.join("cargo")` is the stand-in the step cannot find from the other one.
+    // Why: `FAKE_CARGO` is the stand-in the other controls of this file use, so the command's own run is read the
+    // same way here; it prints `FAKE_MARKER` and ends with `FAKE_CARGO_EXIT`.
+    let entry: PathBuf = world.repository.join(CRATE_DIR).join(RELATIVE_PATH_ENTRY);
+    std::fs::create_dir_all(&entry).expect("make the folder the entry names");
+    let standin: PathBuf = entry.join("cargo");
+    std::fs::write(&standin, FAKE_CARGO).expect("write the stand-in");
+    std::fs::set_permissions(&standin, std::fs::Permissions::from_mode(0o755))
+        .expect("make it executable");
+    // What: `another` is the second crate root, with its own manifest and its own up-to-date lockfile.
+    // Why: The install step only calls cargo for a crate that has a lockfile, so this folder needs one for the
+    // step to be reached at all; nothing reads this lock, because the stand-in never starts from here.
+    let another: PathBuf = world.repository.join(ANOTHER_CRATE_DIR);
+    std::fs::create_dir_all(&another).expect("make the second crate root");
+    std::fs::write(
+        another.join("Cargo.toml"),
+        "[package]\nname = \"w\"\nversion = \"0.1.0\"\n\n[workspace]\n",
+    )
+    .expect("manifest of the second crate");
+    std::fs::write(another.join("Cargo.lock"), SATISFIED).expect("lock of the second crate");
+    // What: `another_text` is that folder spelled as the command line carries it, and `-C` takes an absolute path
+    // here because a relative one would be read from the folder the shadow stands in, which is the first crate root.
+    // Why: The step has to work in the second crate root and the stand-in's own `Cargo.lock` check runs in the first,
+    // so both folders are named without a walk between them.
+    let another_text: String = another.to_string_lossy().to_string();
+    // What: The list the shadow searches holds the shadow's own folder, then the relative entry, then the
+    // folders a shell would still find.
+    // Why: The program the step chose has to be found in the folder the shadow runs in and not from the folder
+    // the step starts it in, and that is what a relative entry spells.
+    let path: String = format!(
+        "{}:{RELATIVE_PATH_ENTRY}:/usr/bin:/bin",
+        world.shadow_directory.display()
+    );
+
+    // What: The command is `cargo -C package/z/w build`, run from `package/x/y`, with the stand-in ending at
+    // `DISTINCT_EXIT_CODE` so a status of the step's own is told apart from the command's.
+    // Why: `build` is the command the brief names, and it is one of `INSTALL_STEP_VERBS` (`src/verb.rs`).
+    let output: Output = shadow_command(&world)
+        .args(["-C", &another_text, "build"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env("PATH", path)
+        .env("CI", "")
+        .env("FAKE_CARGO_LOG", &world.log)
+        .env("FAKE_CARGO_EXIT", DISTINCT_EXIT_CODE.to_string())
+        .output()
+        .expect("start the shadow");
+
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    // What: `could not start bin/cargo` is the runner's own first words for a program it could not start
+    // (`src/cargo_run.rs`: `"could not start {}: {error}"`), around the sentence `program_resolves` answers
+    // (`src/bounded_run_start.rs`: `was not found (os error 2)`).
+    // Why: The control has to show the state it builds is the step's own start failure, not another failure of
+    // the step.
+    assert!(
+        stderr.contains(&format!("could not start {RELATIVE_PATH_ENTRY}/cargo")),
+        "the step's own start failure did not print the program it could not start: {stderr}"
+    );
+    // What: `the install step did not complete` is the warning's own words (`src/shim.rs`), and the warning is
+    // printed only where the command is then run.
+    // Why: A step whose failure stopped the command prints `cargo-shadow: the command was not run` instead
+    // (`src/shim.rs`), which the assertion below reads as the state this control rejects.
+    assert!(
+        stderr.contains("the install step did not complete"),
+        "the shadow did not warn that the step failed and the command runs anyway: {stderr}"
+    );
+    assert!(
+        !stderr.contains("the command was not run"),
+        "the failed step stopped the command, where the decided answer runs it: {stderr}"
+    );
+    // What: The stand-in's log holds the arguments of every run, so one line is one run of the person's command.
+    // Why: The line proves both halves of the decided answer: the command ran, and `--locked` was added to it
+    // once, at the end of the line (`src/shadow_step.rs`: `with_locked`).
+    assert_eq!(
+        log_lines(&world),
+        vec![format!("-C {another_text} build --locked")],
+        "the person's command did not run exactly once with --locked added"
+    );
+    // What: `INSTALL_FAILED_EXIT_CODE` is the `1` the README and the module doc gave this state, and
+    // `DISTINCT_EXIT_CODE` is the status the stand-in answered.
+    // Why: The decided answer leaves the run's status to the command, so the `1` would be the stop the texts
+    // claim and nothing else.
+    assert_ne!(
+        output.status.code(),
+        Some(cargo_shadow::constants::INSTALL_FAILED_EXIT_CODE),
+        "the run ended with the install step's own failure status: {stderr}"
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(DISTINCT_EXIT_CODE),
+        "the run did not end with the status of the command it ran: {stderr}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        format!("{FAKE_MARKER} -C {another_text} build --locked"),
+        "the command the shadow ran is not the one the person typed plus --locked: {stderr}"
+    );
+    assert_eq!(
+        read_lock(&world),
+        SATISFIED,
+        "a step that could not start cargo wrote the lockfile it was checking"
+    );
+}
+
 #[test]
 fn locked_goes_before_a_double_dash_so_it_stays_cargos_option_and_not_the_programs() {
     let world = make_world();
