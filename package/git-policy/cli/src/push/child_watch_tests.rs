@@ -88,7 +88,79 @@ fn terms(
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
+}
+
+/// What:
+///  A notice begins with the word the caller stated for the program,
+///  and not with this program's own.
+/// Why:
+///  The prefix is the program's, so it arrives in `WatchTerms` since this round,
+///  and a control that states another word is what shows the field is read:
+///  a library line that wrote the program's name itself would fail here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watch = ChildWatch.start('the sleeper', child.pid, { ...terms(450), messagePrefix: 'another-program' });
+/// expect(sink.text().lines().every((line) => line.startsWith('another-program: still waiting for the sleeper'))).toBe(true)
+/// ```
+#[test]
+fn a_notice_begins_with_the_word_the_caller_stated() {
+    let sink: SharedSink = SharedSink::default();
+    let child: Child =
+        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
+    let mut stated: WatchTerms = terms(Duration::from_millis(450), &sink);
+    statement::set_message_prefix(&mut stated, "another-program");
+    let watch: ChildWatch = ChildWatch::start("the sleeper", child.id(), stated);
+    watch.begin();
+    // What: the child's own end, waited for under this control's bound.
+    // Why:  a wait without a bound is what the guard over this crate's tests refuses, and the watch stops the child anyway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, A_BOUND_OF_THIS_CONTROL);
+    // ```
+    let _status: std::process::ExitStatus =
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            A_BOUND_OF_THIS_CONTROL,
+        )
+        .expect("the stopped child is collected");
+    watch.end();
+    let text: String = sink.text();
+    assert!(!text.is_empty(), "{text}");
+    for line in text.lines() {
+        assert!(
+            line.starts_with("another-program: still waiting for the sleeper (process "),
+            "{text}"
+        );
+    }
+}
+
+/// The bound this control gives the child it stops, which only keeps a hang from holding the run.
+const A_BOUND_OF_THIS_CONTROL: Duration = Duration::from_secs(30);
+
+/// What a control changes of another's terms: the word the notices begin with.
+/// Why:
+///  `WatchTerms` is a value with a sink in it, which a control cannot clone,
+///  so the one field this control states is written where the value is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setMessagePrefix = (terms, prefix) => { terms.messagePrefix = prefix; };
+/// ```
+mod statement {
+    use super::*;
+
+    /// States the word the notices of this control's wait begin with.
+    pub(super) fn set_message_prefix(
+        terms: &mut WatchTerms,
+        prefix: &'static str,
+    ) {
+        terms.message_prefix = prefix;
+    }
 }
 
 /// What:
@@ -302,6 +374,7 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
     );
     std::thread::sleep(Duration::from_millis(50));
@@ -346,6 +419,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
     );
     watch.begin();
@@ -413,6 +487,7 @@ fn each_wait_is_announced_from_its_own_start() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
     );
     for _wait in 0..2 {
@@ -466,6 +541,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         StepBound::EndAt(OBJECT_STEP_CEILING),
     )
@@ -1236,6 +1312,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         StepBound::EndAt(OBJECT_STEP_CEILING),
     )
@@ -1495,6 +1572,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
     let (answer, the_end) = std::sync::mpsc::channel::<std::io::Result<Output>>();
     let step = std::thread::Builder::new()
@@ -1788,7 +1866,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
         .stderr(err)
         .status()
         .expect("the child");
-    let output: Output = output_of(status, Some(&capture));
+    let output: Output = output_of(status, Some(&capture), "monochromatic-git-policy-cli");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("kept-for-the-reader"));
     let again: crate::process::output_capture::Captured = capture.snapshot(1024);
     assert!(
@@ -2329,6 +2407,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 on_a_landing: false,
                 connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
                 window_variable: CHILD_WAIT_VARIABLE,
+                message_prefix: "monochromatic-git-policy-cli",
             };
             let (marks, incoming) = unbounded_channel::<Mark>();
             let task: tokio::task::JoinHandle<()> = tokio::spawn(watch_loop(

@@ -32,12 +32,14 @@ use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::push::push_limit_held_for_an_ordering::{
+use crate::push::push_progress::Patience;
+/// The hold a control puts on a run's limit until the ordering it needs has happened,
+///  which the clock's own file now holds.
+use crate::push::push_progress::{
     LimitHeldForAnOrdering,
     LimitHoldGuard,
     hold_limit_for_an_ordering,
 };
-use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use crate::testing::disposable_test_folders::{
@@ -75,6 +77,20 @@ use std::time::{
 /// so it says how long the run goes on after the lock is held,
 /// never when the lock must be held.
 const HOLD_DEADLINE: Duration = Duration::from_millis(2500);
+
+/// The longest the fetch that follows a stop is waited for.
+/// Why:
+///  The fetch is one fixture Git command in a disposable repository.
+///  The crate's own bound for one such query is `FIXTURE_GIT_BOUND`:
+///  sixty seconds,
+///  more than ten times the longest disk stall one `fsync` of a trivial command showed on this host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLLOWING_FETCH_BOUND = FIXTURE_GIT_BOUND;
+/// ```
+const FOLLOWING_FETCH_BOUND: Duration =
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The grace after the polite stop request:
 /// the unresponsive holder never answers it,
@@ -794,15 +810,35 @@ fn assert_after_stop(
         "{how} {kind:?}: a stopped Git child left lock files: {}",
         describe_left(left.as_slice())
     );
-    let fetched = std::process::Command::new("/usr/bin/git")
+    // What: a `Command` is the description of a program to start: the program, its directory, its environment and its
+    //       arguments, all put in before it runs.
+    // Why: the bounded helper below starts a command it is handed, so the fetch is built first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('/usr/bin/git', { cwd: stage.repo, args: ['fetch', '--quiet', 'origin', 'main'] });
+    // ```
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
         .current_dir(stage.repo.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["fetch", "--quiet", "origin", "main"])
-        .output()
-        .expect("start git fetch");
+        .args(["fetch", "--quiet", "origin", "main"]);
+    // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
+    //       the child and names the program and the bound it waited for.
+    // Why: `Command::output` waits with no end, and a fixture Git that hung would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fetched = outputOfWithinBound(command, FOLLOWING_FETCH_BOUND);
+    // ```
+    let fetched = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        FOLLOWING_FETCH_BOUND,
+    )
+    .expect("start git fetch");
     assert!(
         fetched.status.success(),
         "{how} {kind:?}: the following fetch failed: {}",
@@ -937,6 +973,7 @@ fn watched_step(
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(
         &mut command,
@@ -961,6 +998,7 @@ fn a_stall_stop_of_an_unresponsive_holder_leaves_the_lock_it_cannot_prove() {
     let stage: Stage = stage("stop-lock-push-stall");
     let patience: Patience = Patience::Progress {
         stall: HOLD_DEADLINE,
+        connected: Duration::ZERO,
     };
     let attempt = run_bounded_push(
         holder(&stage, Holder::Unresponsive),
@@ -1185,6 +1223,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(
         &mut command,

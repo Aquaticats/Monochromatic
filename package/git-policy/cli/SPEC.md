@@ -9130,7 +9130,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   That comparison is a moment of its own,
   so the write that puts the checked-out bytes back is one step that hands back the file it replaced
   (`renameat2(RENAME_EXCHANGE)`,
-  `rename_that_never_replaces.rs`):
+  `rustix::fs::renameat_with` in `package_repair_cargo_lock_never_replacing.rs`):
   a write that lands after the comparison is put back where the person wrote it,
   and the checked-out bytes stay in the displaced directory where the line names them.
   A lock the clean created where the checkout has none is taken away by a move and put back if it was written since,

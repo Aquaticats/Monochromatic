@@ -18,6 +18,10 @@
 //! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 //! ```
 
+/// The one exclusive,
+/// synced write the program makes for a record this repair keeps,
+/// which the lock repair's two copies are written with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// The two bounds one tool runs under.
 use crate::repair::package_repair_command_answers::ToolLimits;
 /// Operating-system text,
@@ -245,6 +249,10 @@ pub struct RepairEnvironment {
     pub search_path: Option<OsString>,
     /// How long one tool may show no sign of work before it is stopped.
     pub quiet_window: Duration,
+    /// How long one tool whose connection to a remote is open may show no sign of work before it is stopped,
+    ///  which is the program's figure and arrives from it:
+    ///  a library that read the program's own ceiling could not stand beside another program.
+    pub connected_window: Duration,
     /// The longest one tool runs,
     /// whatever it shows (`wait_ceilings.rs`,
     /// `REPAIR_TOOL_CEILING`).
@@ -269,12 +277,13 @@ impl RepairEnvironment {
     /// ```ts
     /// RepairEnvironment.fromProcess();
     /// ```
-    pub fn from_process() -> RepairEnvironment {
+    pub fn from_process(connected_window: Duration) -> RepairEnvironment {
         let available: usize =
             std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
         return RepairEnvironment {
             search_path: std::env::var_os("PATH"),
             quiet_window: TOOL_QUIET_WINDOW,
+            connected_window,
             ceiling: REPAIR_TOOL_CEILING,
             workers: workers_for(available),
             start_directory:
@@ -282,10 +291,11 @@ impl RepairEnvironment {
         };
     }
 
-    /// The two bounds one tool runs under.
+    /// The three bounds one tool runs under.
     pub fn limits(&self) -> ToolLimits {
         return ToolLimits {
             window: self.quiet_window,
+            connected_window: self.connected_window,
             ceiling: self.ceiling,
         };
     }
@@ -362,6 +372,17 @@ pub struct RepairRequest<'a> {
     pub switch: RepairSwitch,
     /// What the repairs read from the process.
     pub environment: &'a RepairEnvironment,
+    /// The one exclusive,
+    /// synced write of a private file every record this repair keeps is written with:
+    /// the path and the bytes go in,
+    /// and the operating system's own error comes back.
+    /// The program hands its own `write_exclusive_synced`,
+    /// which holds a name in process while it publishes,
+    /// falls back to a checked rename on a disk that has neither a rename that refuses to replace nor hard links,
+    /// and syncs the bytes;
+    /// the repair may name no file of the program,
+    /// so the write travels in on the request.
+    pub exclusive_write: ExclusiveWrite,
 }
 
 /// What:
