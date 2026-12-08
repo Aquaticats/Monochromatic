@@ -21,6 +21,23 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+/// What:
+///  `real_git_within` owns the start,
+///  the input,
+///  the two pipes and the wait of one query of real Git,
+///  and ends that query at the ceiling it is given instead of waiting on it for ever.
+/// Why:
+///  This file's `without_cache_tree` fed Git on standard input and read nothing but its status with `wait`,
+///  a wait with no ceiling of its own,
+///  and a Git that never answered held the whole suite (issue 6436).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = realGitWithin(git, dir, [], ['update-index', '-z', '--index-info'], bytes, FIXTURE_GIT_BOUND);
+/// ```
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -163,23 +180,35 @@ fn cached_shapes(
 /// a fresh index has none until something writes a tree.
 fn without_cache_tree(repo: &Path) {
     let listing = git_output(repo, &["ls-files", "--stage", "-z"]);
-    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
-    command
-        .current_dir(repo)
-        .env("GIT_INDEX_FILE", repo.join(".git/fresh-index"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["update-index", "-z", "--index-info"])
-        .stdin(std::process::Stdio::piped());
-    // Owned, so a control that fails while it writes the entries leaves no Git holding the fresh index.
-    let mut update =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("update-index starts");
-    std::io::Write::write_all(
-        &mut update.stdin.take().expect("stdin"),
-        listing.stdout.as_slice(),
-    )
-    .expect("entries");
-    assert!(update.wait().expect("update-index ends").success());
+    // What: the fresh index is written by one query of real Git under `FIXTURE_GIT_BOUND`, whose status this control
+    //       reads; the helper owns the pipes and the wait, so nothing here waits without a ceiling.
+    let arguments: Vec<std::ffi::OsString> = ["update-index", "-z", "--index-info"]
+        .iter()
+        .map(|each| return std::ffi::OsString::from(each))
+        .collect();
+    let environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = vec![
+        (
+            std::ffi::OsString::from("GIT_INDEX_FILE"),
+            repo.join(".git/fresh-index").into_os_string(),
+        ),
+        (
+            std::ffi::OsString::from("GIT_CONFIG_NOSYSTEM"),
+            std::ffi::OsString::from("1"),
+        ),
+        (
+            std::ffi::OsString::from("GIT_CONFIG_GLOBAL"),
+            std::ffi::OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    let written: QueryAnswer = real_git_within(
+        std::path::Path::new(crate::testing::test_support::REAL_GIT),
+        Some(repo),
+        environment.as_slice(),
+        arguments.as_slice(),
+        Some(listing.stdout.as_slice()),
+        FIXTURE_GIT_BOUND,
+    );
+    assert!(written.output.status.success(), "update-index ends");
     std::fs::rename(repo.join(".git/fresh-index"), repo.join(".git/index")).expect("installed");
 }
 

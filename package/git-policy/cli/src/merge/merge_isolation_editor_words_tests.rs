@@ -12,11 +12,26 @@
 //! ```
 
 use super::*;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran a shell with no ceiling held the whole suite when that shell never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::{
     Path,
     PathBuf,
@@ -26,6 +41,23 @@ use std::process::Command;
 /// The path the message file is given as,
 /// which both sides append the way `launch_editor` does.
 const MESSAGE: &str = "MESSAGE";
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  a shell that prints a few words answers in milliseconds,
+///  and a shell that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// A script that prints each argument it receives on its own line.
 fn printing_script(parent: &Path) -> PathBuf {
@@ -37,12 +69,14 @@ fn printing_script(parent: &Path) -> PathBuf {
 /// The arguments a shell gives the editor named by `line`,
 /// in the form `launch_editor` runs it.
 fn a_shell_s_word(line: &str) -> String {
-    let finished = Command::new("/bin/sh")
+    let mut command: Command = Command::new("/bin/sh");
+    command
         .arg("-c")
         .arg(format!("{line} \"$@\""))
         .arg(line)
-        .arg(MESSAGE)
-        .output()
+        .arg(MESSAGE);
+    // What: the shell runs under this control's own ceiling, so one that never answers fails here instead of holding the run.
+    let finished = output_of_within_bound(&mut command, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
         .expect("the shell starts");
     assert!(
         finished.status.success(),
@@ -54,10 +88,10 @@ fn a_shell_s_word(line: &str) -> String {
 
 /// The arguments this command gives the editor named by `words`.
 fn these_words(words: &[OsString]) -> String {
-    let finished = Command::new(&words[0])
-        .args(&words[1..])
-        .arg(MESSAGE)
-        .output()
+    let mut command: Command = Command::new(&words[0]);
+    command.args(&words[1..]).arg(MESSAGE);
+    // What: the stand-in editor runs under the same ceiling as the shell above.
+    let finished = output_of_within_bound(&mut command, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
         .expect("the editor starts");
     assert!(
         finished.status.success(),

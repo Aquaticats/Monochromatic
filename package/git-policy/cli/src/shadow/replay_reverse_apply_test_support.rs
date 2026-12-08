@@ -16,20 +16,20 @@
 use crate::shadow::replay_patch::split_keeping_newlines;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use std::io::Write;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::{
-    Command,
-    Output,
-    Stdio,
-};
+use std::process::Output;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -56,41 +56,49 @@ pub(super) struct ReverseCase {
 
 /// Run real Git in a fixture with `input` on its standard input,
 /// and require success.
+///
+/// Why `real_git_within` and not `child.wait_with_output`:
+///  this site's wait read the query's pipes with no end,
+///  and `real_git_within` writes the input on a thread of its own under `FIXTURE_GIT_BOUND`,
+///  drains both pipes beside it,
+///  and says whether a descendant of the query still holds one.
 fn git_with_input(
     directory: &Path,
     arguments: &[&str],
     input: &[u8],
 ) -> Output {
-    let mut command: Command = Command::new(REAL_GIT);
-    command
-        .current_dir(directory)
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .envs(isolated_overlay())
-        .args(arguments)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    // Owned, so a case that fails while the input is written leaves no Git waiting for it.
-    let mut child: std::process::Child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
-            .expect("native Git fixture command");
-    let mut stdin: std::process::ChildStdin = child.stdin.take().expect("piped standard input");
-    // A writer thread keeps a large input from blocking on a full pipe while Git writes its output.
-    let (output, written): (Output, std::io::Result<()>) = std::thread::scope(|scope| {
-        let writer = scope.spawn(move || {
-            return stdin.write_all(input);
-        });
-        let output: Output = child.wait_with_output().expect("Git output");
-        return (output, writer.join().expect("input writer"));
-    });
-    assert!(
-        output.status.success(),
-        "git {arguments:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
+    // The environment every fixture Git run gets: the search path and none of the account's configuration.
+    let mut environment: Vec<(OsString, OsString)> =
+        vec![(OsString::from("PATH"), OsString::from("/usr/bin:/bin"))];
+    environment.extend(isolated_overlay());
+    // The arguments as the words a command line is given.
+    let words: Vec<OsString> = arguments
+        .iter()
+        .map(|argument| return OsString::from(*argument))
+        .collect();
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(directory),
+        environment.as_slice(),
+        words.as_slice(),
+        Some(input),
+        FIXTURE_GIT_BOUND,
     );
-    written.expect("input written to Git");
-    return output;
+    assert_eq!(
+        answer.ending,
+        QueryEnding::Itself,
+        "git {arguments:?} did not answer within {FIXTURE_GIT_BOUND:?}: the bound ended it"
+    );
+    assert!(
+        !answer.held_open,
+        "git {arguments:?} ended, and a descendant of it still holds its output"
+    );
+    assert!(
+        answer.output.status.success(),
+        "git {arguments:?} failed: {}",
+        String::from_utf8_lossy(&answer.output.stderr)
+    );
+    return answer.output;
 }
 
 /// The `git fast-import` stream that commits every pair as a base commit and a landed commit on its own branch,

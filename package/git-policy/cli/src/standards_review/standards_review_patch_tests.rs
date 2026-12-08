@@ -4,6 +4,14 @@
 //! name.
 
 use super::*;
+// What:
+//  Whether one byte is the line feed that ends a line of a patch.
+// Why:
+//  The differential below splits real Git's patch on it, so the spans are read from the same lines
+//  the patch parser reads, and a line of a patch ends at the line feed alone.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,

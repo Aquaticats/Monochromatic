@@ -7,12 +7,12 @@
 
 use super::*;
 use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// Threads that deliver at the same time,
 /// each through its own descriptor,
@@ -25,6 +25,25 @@ const ENTRIES_PER_APPENDER: usize = 5;
 /// Lines in one concurrent entry;
 /// long enough that a writer splitting an entry into several writes is overtaken.
 const LINES_PER_ENTRY: usize = 200;
+
+/// How long the appenders are given to meet at their barrier.
+/// Why thirty seconds:
+///  every side is a thread this control has already started,
+///  so the wait ends on the last one's arrival and only a thread that died spends this window;
+///  it is far above the microseconds a barrier wait takes,
+/// and it is the control's own window and never the code's.
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
+
+/// Wait for this control's other appenders at `barrier`,
+/// within the window they are given.
+/// Why a helper:
+///  a barrier's wait has no ending of its own,
+///  and `finished_within_at` is where that ending is written as one argument list the source guard reads.
+fn met_at_the_barrier(
+    barrier: std::sync::Arc<std::sync::Barrier>
+) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
+}
 
 /// A commit name whose first characters are `tag`.
 fn sha(tag: &str) -> String {
@@ -245,12 +264,16 @@ fn concurrent_entry(
 fn concurrent_appends_land_whole() {
     let root: PathBuf = fixture("append-concurrent");
     let log: PathBuf = absent_log(root.as_path());
-    let start: std::sync::Barrier = std::sync::Barrier::new(APPENDERS);
+    let start: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(APPENDERS));
     std::thread::scope(|scope| {
         for thread in 0..APPENDERS {
-            let (shared, barrier) = (log.as_path(), &start);
+            let (shared, barrier) = (log.as_path(), std::sync::Arc::clone(&start));
             scope.spawn(move || {
-                barrier.wait();
+                assert!(
+                    met_at_the_barrier(barrier).is_some(),
+                    "the appenders met at the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+                );
                 for index in 0..ENTRIES_PER_APPENDER {
                     let (tag, text) = concurrent_entry(thread, index);
                     let delivered: Result<Delivery, String> =

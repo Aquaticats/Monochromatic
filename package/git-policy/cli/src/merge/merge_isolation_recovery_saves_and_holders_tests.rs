@@ -28,7 +28,22 @@ use super::fixtures::{
 use super::readings::the_bytes_of_a_commit;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran `mkfifo` with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
@@ -37,6 +52,23 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  `mkfifo` writes one directory entry and answers in milliseconds,
+///  and a program that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
@@ -601,10 +633,12 @@ fn a_pipe_beside_a_path_does_not_hold_the_command() {
     let aside: PathBuf = an_earlier_releases_name(location.as_path());
     std::fs::write(aside.as_path(), b"same bytes\n").expect("the copy");
     std::fs::remove_file(location.as_path()).expect("the path the take emptied");
-    let made: std::process::Output = std::process::Command::new("mkfifo")
-        .arg(&location)
-        .output()
-        .expect("mkfifo starts");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(&location);
+    // What: the pipe is made under this control's own ceiling, so an `mkfifo` that never answers fails here.
+    let made: std::process::Output =
+        output_of_within_bound(&mut mkfifo, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+            .expect("mkfifo starts");
     assert!(
         made.status.success(),
         "the pipe is made: {}",

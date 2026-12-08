@@ -28,6 +28,27 @@
 //! // await assertAddablePath({ ..., path, oid, lifecycle: 'direct-fix' }); // throws AddedPathPreconditionError
 //! ```
 
+// What:
+//  Whether one byte is the NUL byte that ends each record of a `-z` listing.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//  `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// What:
+//  Whether one byte is the space that separates an entry's mode,
+//  object and stage.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//  `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// The modes and object names the precondition compares.
 use crate::candidate::candidate_object::{
     CandidateMode,
@@ -336,21 +357,6 @@ fn git_failure_message(failure: GitFailure) -> String {
 }
 
 /// What:
-///  Whether one byte is the NUL byte that ends each record of a `-z` listing.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///  `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// What:
 ///  Whether one byte is the tab that separates an entry's metadata from its path.
 ///  `&u8` borrows the byte,
 /// as `position` hands it over.
@@ -363,22 +369,6 @@ fn is_nul_byte(byte: &u8) -> bool {
 /// ```
 fn is_tab_byte(byte: &u8) -> bool {
     return *byte == b'\t';
-}
-
-/// What:
-///  Whether one byte is the space that separates an entry's mode,
-///  object and stage.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///  `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpaceByte = (byte: number) => byte === 0x20;
-/// ```
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// What:

@@ -9,11 +9,26 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
@@ -107,10 +122,10 @@ fn git_runs_external_with_globals(
     for (name, value) in pairs {
         command.env(name, value);
     }
-    let output: std::process::Output = command
-        .args(globals)
-        .arg(word)
-        .output()
+    command.args(globals).arg(word);
+    // What: the query runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control instead of holding
+    //       the run.
+    let output: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
         .expect("native Git fixture command");
     return String::from_utf8_lossy(&output.stdout).contains("ran");
 }

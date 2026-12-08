@@ -41,6 +41,9 @@ use super::support::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+/// A child waited for under the bound the whole harness keeps,
+/// with its two pipes read on threads.
+use crate::support_observation::supervised_wait;
 use crate::support_observation::{
     Observed,
     observe,
@@ -58,6 +61,7 @@ use std::path::{
 };
 use std::process::{
     Command,
+    Output,
     Stdio,
 };
 
@@ -334,7 +338,19 @@ fn a_save_that_fills_a_kept_path_leaves_one_line_about_it() {
     let saved: &[u8] = b"a version saved while the carry was writing\n";
     std::fs::write(repo.join("a.txt"), saved).expect("the save");
     std::fs::write(markers.join("merge-carry-index.release"), b"").expect("release the merge");
-    let output = child.wait_with_output().expect("the merge ends");
+    // What: `supervised_wait` waits for the child under the bound the whole harness keeps (`SHARED.backstop`, 600 s)
+    //       and reads both of the child's pipes on threads of its own.
+    // Why:  `wait_with_output` waits for the child with no end, so a merge that never answers would hold the whole suite
+    //       instead of failing this control by name. Of the three shapes the round names, the command cannot be rebuilt and
+    //       given to `output_of_within_bound` (the child is already started and this control's marker protocol drives it),
+    //       and `wait_within` answers the status alone while the assertions below read the child's standard error;
+    //       `supervised_wait` is the crate's own bounded wait that keeps the pipes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = supervisedWait(child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
+    // ```
+    let output: Output = supervised_wait(child, &[], || {});
     let words: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(output.status.code(), Some(0), "{words}");
     assert_eq!(

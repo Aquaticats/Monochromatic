@@ -44,6 +44,9 @@ use super::merge_isolation::{
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
+/// A child waited for under the bound the whole harness keeps,
+/// with its two pipes read on threads.
+use crate::support_observation::supervised_wait;
 use crate::support_observation::{
     Observed,
     observe,
@@ -285,7 +288,18 @@ fn a_merge_whose_branch_moved_underneath_it_lands_on_the_new_head() {
             .trim()
             .to_owned();
         std::fs::write(markers.join("merge-intent.release"), b"").expect("release the merge");
-        let output = child.wait_with_output().expect("the merge ends");
+        // What: `supervised_wait` waits for the merge under the bound the whole harness keeps (`SHARED.backstop`,
+        //       600 s) and reads both of its pipes on threads of its own.
+        // Why:  `wait_with_output` waits for the child with no end, and a merge whose release never arrived would hold the
+        //       whole suite. The command cannot be rebuilt for `output_of_within_bound` because this control started the
+        //       merge and drives it through markers, and `wait_within` answers the status alone while the asserts read the
+        //       bytes the merge wrote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = supervisedWait(child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
+        // ```
+        let output = supervised_wait(child, &[], || {});
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(output.status.code(), Some(0), "staged={staged}: {stderr}");
         let parents: Vec<String> = parents(&fixture, repo.as_path());
@@ -1313,7 +1327,16 @@ fn a_merge_that_meets_a_holder_proven_alive_saves_itself_at_once() {
     );
     std::fs::remove_file(lock.as_path()).expect("the name of the lock goes");
     let _ended = holder.kill();
-    let _collected = holder.wait();
+    // What: `wait_within` waits for the holder under `PATIENCE` and ends it at that bound, answering its status.
+    // Why:  `Child::wait` waits with no end, and a holder the kernel holds would hold this control and the whole suite;
+    //       nothing reads the status here, so the error of a held child is let go as `wait_within`'s own sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(holder, PATIENCE);
+    // ```
+    let _collected =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE);
     let finished =
         super::commit::run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(

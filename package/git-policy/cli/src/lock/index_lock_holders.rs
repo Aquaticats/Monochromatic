@@ -247,7 +247,7 @@ fn scan_restart_manager_holders(
                 // RESTART_MANAGER_SCRIPT.replaceAll(THE_TARGET_PLACEHOLDER, targetVariable)
                 // ```
                 RESTART_MANAGER_SCRIPT
-                    .replaceAll(THE_TARGET_PLACEHOLDER, target_variable)
+                    .replace(THE_TARGET_PLACEHOLDER, target_variable)
                     .as_str(),
             ])
             .env(target_variable, lock_path)

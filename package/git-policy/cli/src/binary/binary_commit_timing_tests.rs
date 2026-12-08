@@ -35,6 +35,12 @@ use super::support::{
     bounded_for,
     wrapper_first_path,
 };
+/// A pipe read to its end on a thread of its own,
+/// and the one reading of a command's own line that gives the bound its wait keeps.
+use super::support_observation_bound::{
+    draining,
+    line_bound_of,
+};
 use super::wait_notice::{
     Watched,
     watch_notices,
@@ -59,6 +65,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
+/// A command run to its end under a ceiling of its own.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire;
 use git_policy_cli::service::service_instance::{
@@ -121,7 +129,27 @@ struct Held(Child);
 impl Drop for Held {
     fn drop(&mut self) {
         let _killed = self.0.kill();
-        let _waited = self.0.wait();
+        // What: a bounded look for the service's end, under the `PATIENCE` the controls of this file wait with.
+        // Why:  `Child::wait` waits with no end, and a service the kernel holds in a stop would hold the whole suite at
+        //       the end of whichever control held it. This looks with `try_wait` until the child has ended and stops
+        //       looking when the bound passes, so the end of this control always arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const until = Date.now() + PATIENCE; while (Date.now() < until) { if (child.poll() !== undefined) return; sleep(10); }
+        // ```
+        let began: Instant = Instant::now();
+        while began.elapsed() < PATIENCE {
+            if self
+                .0
+                .try_wait()
+                .expect("the held process can be looked at")
+                .is_some()
+            {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 }
 
@@ -1644,7 +1672,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
         SAFETY_IDLE_SECONDS,
         &["--instance", instance.as_str()],
     );
-    let (holder, release): (Child, PathBuf) =
+    let (mut holder, release): (Child, PathBuf) =
         foreign_commit_until_released(&fixture, &repo, HOLD_SECONDS);
     std::thread::sleep(stall);
     // The service's first notice that the commit waits for a holder it proved alive names the holder's process; the foreign
@@ -1658,11 +1686,34 @@ fn attributes_the_wait_for_a_foreign_index_holder(
             std::fs::write(&release, b"").expect("the foreign commit is told to let go");
         },
     );
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    // What: the foreign commit's standard error is read to its end on a thread of its own.
+    // Why:  a commit that writes more than a pipe holds would be blocked by this thread's own wait, and the pipe must be
+    //       read while the holder runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = drain(holder.stderr);
+    // ```
+    let (said, _ended) = draining(holder.stderr.take().expect("piped standard error"));
+    // What: `wait_within` waits for the foreign commit under `PATIENCE` and ends it at that bound, answering its status.
+    // Why:  `wait_with_output` waits for the child with no end, and this control reads the status and the text alone;
+    //       `PATIENCE` is the deadline the controls of this file give the holder they start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(holder, PATIENCE);
+    // ```
+    let status: std::process::ExitStatus =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+            .expect("the foreign commit ends within the patience of this file");
     assert!(
-        held.status.success(),
+        status.success(),
         "{}",
-        String::from_utf8_lossy(&held.stderr)
+        String::from_utf8_lossy(
+            said.lock()
+                .expect("the bytes of the holder's standard error")
+                .as_slice()
+        )
     );
     assert_eq!(served.code, Some(0), "{}", served.stderr);
     let answered: Vec<String> = lines_of(&places.log, "answered");
@@ -2076,9 +2127,24 @@ fn a_client_that_updates_the_service_never_takes_the_real_index_lock_and_the_new
         .arg("-c")
         .arg("echo held > \"$0/.git/index.lock\" && rm \"$0/.git/index.lock\"")
         .arg(&repo);
-    let control = traced_for_files(&taker, control_trace.as_path())
-        .output()
-        .expect("the control runs");
+    // What: the traced shell as this control built it, kept in a name so its own line can be read for the wait's bound.
+    // Why:  neither the shell nor the `strace` in front of it states a `timeout`, so the bound this wait keeps is the
+    //       shared backstop (`SHARED.backstop`, 600 s), and reading the line is how that figure is derived.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const traced = tracedForFiles(taker, controlTrace);
+    // ```
+    let mut traced: Command = traced_for_files(&taker, control_trace.as_path());
+    let bound: Duration = line_bound_of(&traced).kept;
+    // What: `output_of_within_bound` runs the traced shell on this thread and ends it at `bound`.
+    // Why:  `Command::output` waits for the child with no end, so a shell the kernel holds would hold this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const control = outputOfWithinBound(traced, bound);
+    // ```
+    let control = output_of_within_bound(&mut traced, bound).expect("the control runs");
     assert!(
         control.status.success(),
         "{}",
@@ -4972,7 +5038,7 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
         "the change is staged before the commit"
     );
     // A foreign commit holds the repository's index, so this commit waits in the service's landing.
-    let (holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
+    let (mut holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
     let mut command: Command =
         super::fault_run::unbounded_wrapper(&fixture, repo.as_path(), &["commit", "-m", MESSAGE]);
     command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()).as_path());
@@ -4989,11 +5055,33 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
     );
     let _finished = running.finish();
     std::fs::write(&release, b"").expect("the foreign commit is told to let go");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    // What: the foreign commit's standard error is read to its end on a thread of its own.
+    // Why:  a commit that writes more than a pipe holds would be blocked by this thread's own wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = drain(holder.stderr);
+    // ```
+    let (said, _ended) = draining(holder.stderr.take().expect("piped standard error"));
+    // What: `wait_within` waits for the foreign commit under `PATIENCE` and ends it at that bound, answering its status.
+    // Why:  `wait_with_output` waits for the child with no end, and this control reads the status and the text alone;
+    //       `PATIENCE` is the deadline the controls of this file give the holder they start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(holder, PATIENCE);
+    // ```
+    let status: std::process::ExitStatus =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+            .expect("the foreign commit ends within the patience of this file");
     assert!(
-        held.status.success(),
+        status.success(),
         "{}",
-        String::from_utf8_lossy(&held.stderr)
+        String::from_utf8_lossy(
+            said.lock()
+                .expect("the bytes of the holder's standard error")
+                .as_slice()
+        )
     );
     // The service gets time to land anything it is going to land before the branch is read.
     std::thread::sleep(Duration::from_secs(5));

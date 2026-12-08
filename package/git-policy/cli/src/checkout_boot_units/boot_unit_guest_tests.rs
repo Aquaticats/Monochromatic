@@ -65,9 +65,11 @@ use crate::checkout_boot_units::boot_unit_names::{
 };
 use crate::checkout_boot_units::unit_text_sections::unit_files_of;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::path::PathBuf;
 use std::process::{
     Command,
+    Output,
     Stdio,
 };
 use std::time::{
@@ -124,6 +126,13 @@ pub(crate) struct Answer {
 ///  a hung `systemd-analyze` or manager call would hold the whole test run,
 /// so
 ///  the wait ends and the child is ended with it.
+/// Why the output read is bounded too:
+///  `try_wait` has already reaped the child,
+///  so `wait_with_output` waits for no child,
+///  but it reads the two pipes to their end,
+///  and a descendant of the manager that keeps one of them open holds that read;
+///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
+///  so neither the ending nor the bytes after it can hold the arm.
 pub(crate) fn run_bounded(
     program: &str,
     arguments: &[&str],
@@ -143,8 +152,7 @@ pub(crate) fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(status) => {
-                let output = child
-                    .wait_with_output()
+                let output: Output = output_of_a_child_that_ended(child)
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
                 let mut said: String =
                     String::from_utf8_lossy(output.stdout.as_slice()).to_string();
@@ -164,6 +172,19 @@ pub(crate) fn run_bounded(
             None => std::thread::sleep(Duration::from_millis(10)),
         }
     }
+}
+
+/// The two pipes of a child that has already ended,
+/// read within `COMMAND_DEADLINE`.
+/// Why a helper:
+///  `try_wait` has reaped the child,
+/// so this waits for no child,
+///  but it reads the pipes to their end,
+///  and a descendant of the manager that keeps one of them open holds that read;
+///  the deadline is one argument list a reader and the source guard can both see.
+fn output_of_a_child_that_ended(child: std::process::Child) -> std::io::Result<Output> {
+    return finished_within_at(COMMAND_DEADLINE, move || return child.wait_with_output())
+        .unwrap_or_else(|| panic!("the child's pipes are read within {COMMAND_DEADLINE:?}"));
 }
 
 /// The facts the guest's plan is built from.

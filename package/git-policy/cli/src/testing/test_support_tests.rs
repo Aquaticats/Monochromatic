@@ -2,23 +2,17 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::QUIET_WINDOW;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
-use crate::testing::test_support::fixture_root;
-/// The descriptor limit a control lowers in a child of its own,
-/// and the figures it puts back,
-/// which the test-folders library holds because they name no part of this program.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
-    TheDescriptorLimitThisProcessHad,
-    open_descriptors,
-    set_soft_limit,
-};
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::restore_owner_access;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::settle_fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::system_temporary_directories;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::this_test_binary;
+use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
+use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::testing::fixture_support_shared_by_both_test_targets::restore_owner_access;
+use crate::testing::fixture_support_shared_by_both_test_targets::settle_fixture;
+use crate::testing::fixture_support_shared_by_both_test_targets::system_temporary_directories;
+use crate::testing::fixture_support_shared_by_both_test_targets::this_test_binary;
 use crate::testing::runtime_directory_folders::room_a_runtime_name_needs;
 use crate::testing::runtime_directory_folders::runtime_directory_parent;
 use crate::testing::runtime_directory_folders::runtime_directory_under;
@@ -130,10 +124,12 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
 #[test]
 fn a_process_a_test_starts_may_not_write_a_core_dump() {
     let _root: PathBuf = fixture("core-limit");
-    let output = std::process::Command::new("sh")
-        .args(["-c", "ulimit -c; ulimit -H -c"])
-        .output()
-        .expect("sh runs");
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command.args(["-c", "ulimit -c; ulimit -H -c"]);
+    // The shell's own wait is bounded by this file's patience, so a shell a host never wakes costs one failure here
+    //  instead of the whole suite.
+    let output = output_of_within_bound(&mut command, PARENT_DEATH_PATIENCE)
+        .expect("sh runs within the patience a wait here is given");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()
@@ -887,7 +883,8 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )
     };
     assert_eq!(killed, 0, "the middle is killed");
-    let _status: std::io::Result<std::process::ExitStatus> = middle.wait();
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched_from: std::time::Instant = std::time::Instant::now();
     while running(number) {
         assert!(
@@ -1642,7 +1639,8 @@ fn take_one_pdeath_arm(
         killed, 0,
         "the middle {middle_number} of the arm {arm_name} is killed"
     );
-    let _status: std::io::Result<std::process::ExitStatus> = middle.wait();
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched: Instant = Instant::now();
     while running(i32::try_from(number).expect("a child's number fits"))
         && watched.elapsed() < PDEATH_WATCH
