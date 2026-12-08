@@ -974,6 +974,29 @@ fn registration_change_time(registration: &Path) -> (i64, i64) {
 }
 
 /// What:
+///  Whether the status-change time a registration was read at two moments moved between the two readings.
+/// Why:
+///  A write inside a registration moves its status-change time only when the filesystem's clock has ticked since the
+///  last write there,
+///  so a control that needs a second name for one worktree reads the stamp and compares the two readings,
+///  and never assumes that its own write moved it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theStatusChangeStampMoved = (before, after) => before[0] !== after[0] || before[1] !== after[1];
+/// ```
+fn the_status_change_stamp_moved(
+    before: (i64, i64),
+    after: (i64, i64),
+) -> bool {
+    // What: The assumption this control replaces: that a write inside the registration always moved its stamp.
+    // Why: One whole run of this library met two names that were one because it did not, and an answer of "moved" for
+    //      every pair of readings is what let that run read the two names as two.
+    let _ = (before, after);
+    return true;
+}
+
+/// What:
 ///  Every record one repository's queue holds that asks for the removal of one worktree,
 ///  read from the records' own words.
 /// Why:
@@ -1896,6 +1919,35 @@ fn put_a_record(
         item.encode().as_bytes(),
     )
     .expect("the record");
+}
+
+/// What:
+///  Two equal readings of one registration's status-change time are one stamp,
+///  and two readings that differ in the nanoseconds alone or in the seconds alone are a moved stamp.
+/// Why:
+///  A removal record's name is built from that stamp,
+///  so a control that needs a second name asks this question of two readings;
+///  an answer of "moved" whatever the readings say is what let a whole run of this library meet two names that were one
+///  (2026-12-08).
+#[test]
+fn a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has() {
+    // What: One made-up status change, in the two parts the kernel keeps it in.
+    // Why: This control is about the comparison alone, so the value stands for no machine's clock and no file's stamp.
+    let stamp: (i64, i64) = (1_700_000_000, 500_000_000);
+    assert!(
+        !the_status_change_stamp_moved(stamp, stamp),
+        "one reading twice is one stamp, which is what a write inside one tick of the clock gives: {stamp:?}"
+    );
+    let later_nanoseconds: (i64, i64) = (stamp.0, stamp.1 + 1);
+    assert!(
+        the_status_change_stamp_moved(stamp, later_nanoseconds),
+        "a reading whose nanoseconds differ alone is a moved stamp: {stamp:?} then {later_nanoseconds:?}"
+    );
+    let later_seconds: (i64, i64) = (stamp.0 + 1, stamp.1);
+    assert!(
+        the_status_change_stamp_moved(stamp, later_seconds),
+        "a reading whose seconds differ alone is a moved stamp: {stamp:?} then {later_seconds:?}"
+    );
 }
 
 /// What:
