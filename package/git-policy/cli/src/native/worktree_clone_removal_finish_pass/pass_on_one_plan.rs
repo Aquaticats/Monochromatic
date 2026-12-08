@@ -26,6 +26,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
+use crate::the_zfs_kernel_gate::Verdict;
 use crate::worktree_clone_binding_record::registration_home::slot_of;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::pass_done_lines::{
@@ -70,7 +71,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     the_clone_absence,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::zfs_compatibility_gate::Verdict;
 use std::path::Path;
 
 /// Tag used for diagnostics from this module.
