@@ -2135,7 +2135,11 @@ function rowTargetsOf({ data, files, }: {
  standing one level up is the row the key with the level in front of its path names. A row naming the crate's own root
  rather than a folder is written as the crate alone, as `rowTargetsOf` writes it.
 
- @param options - the data, every decided row and the folder's own files
+ @param data - the data, whose path keys give the level a decided row is looked up by
+
+ @param decided - every decided row, keyed by the path its round wrote
+
+ @param files - the folder's own files
 
  @returns each target folder once, in code unit order
 
@@ -2163,6 +2167,9 @@ function decidedTargetsOf({ data, decided, files, }: {
    */
   const targets: Set<string> = new Set();
   for (const file of files) {
+    /**
+     The row that places this file, read at the path it stands with and at that path with the level in front of it.
+     */
     const row: PlacementRow | undefined = decided.get(file.path,)
       ?? decided.get(keyOfStandingPath({
         pathUnderSource: file.path,
@@ -2275,7 +2282,11 @@ function folderTargetsOf({ data, folder, }: {
  folder's file, and a file at the source root's own level stands in the folder the walk was given, which `dirname` answers
  `.` for.
 
- @param options - the data, the file and the folder the walk was handed
+ @param data - the placement data, whose `folder_placement` table gives each folder its targets
+
+ @param file - the file, whose own path names the folder it stands in
+
+ @param folder - the folder the walk was handed, which a file at the source root's own level stands in
 
  @returns the folder the file stands in and the targets the data gives that folder, empty when it gives it none
 
