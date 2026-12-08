@@ -68,6 +68,7 @@ use crate::testing::test_support::spawn_owned;
 use std::path::PathBuf;
 use std::process::{
     Command,
+    Output,
     Stdio,
 };
 use std::time::{
