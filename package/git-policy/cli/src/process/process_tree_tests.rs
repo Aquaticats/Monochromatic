@@ -11,7 +11,7 @@ use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thr
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support_wait_bounds::finished_within_at;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
