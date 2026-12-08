@@ -28,6 +28,12 @@ use super::names_and_bounds::{
     LOCK_FILE,
     LONGEST_RECORD,
 };
+/// Import the one bounded read both readers of the launcher directory take,
+/// and the same read refused when its bytes are not text.
+use super::object_identity::{
+    read_at_most,
+    read_text_at_most,
+};
 
 /// The launcher directory of a worktree,
 /// relative to its root.
@@ -301,6 +307,97 @@ fn make_pipe(path: &Path) {
     // SAFETY: `name` is a NUL-terminated string that outlives the call.
     let result: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
     assert_eq!(result, 0, "mkfifo {}", path.display());
+}
+
+/// What:
+///  The one bounded read both readers of the launcher directory take,
+///  on the four arms it owns:
+///  a link it may not follow is refused,
+///  the same link followed is read,
+///  a file of exactly the bound is read and one byte more is refused,
+///  and bytes that are not text are refused where they are read.
+/// Why:
+///   The repair names no file of the program's reader any more,
+///  so the arms that reader held are this file's own now,
+///  and every one of them decides whether a record or a lock is read at all:
+///  a link at a record's name must not stand for the record,
+///  the lock of the person's own may be a link,
+///  a file past the bound must not decide how much memory a command reads,
+///  and a record is JSON that is parsed from text.
+///  A fixture root of this host answers none of these by itself,
+///  so each arm is made here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(readAtMost(throughALink, LONGEST_RECORD, false)).toReject('ELOOP');
+/// expect(readAtMost(throughALink, LONGEST_RECORD, true)).toEqual(bytes);
+/// expect(readAtMost(exactlyTheBound, LONGEST_RECORD, false)).toEqual(bytes);
+/// expect(readAtMost(onePastTheBound, LONGEST_RECORD, false)).toReject('too large');
+/// expect(readTextAtMost(notText, LONGEST_RECORD)).toReject('it is not text');
+/// ```
+#[test]
+fn the_bounded_read_refuses_a_link_it_may_not_follow_and_reads_the_bound_exactly() {
+    let root: PathBuf = fixture("toolchain-the-bounded-read");
+    let held: PathBuf = root.join("held.launch");
+    let through_a_link: PathBuf = root.join("linked.launch");
+    let bytes: &[u8] = b"{\"lockFile\":\"/work/toolchain.lock.json\"}";
+    std::fs::write(held.as_path(), bytes).expect("the file a link names");
+    std::os::unix::fs::symlink(held.as_path(), through_a_link.as_path()).expect("a link");
+    // What: the read that refuses a link, which is how a launcher record is read.
+    // Why: a name swapped for a link must not stand for the record beside the launcher.
+    // In TS: `readAtMost(linked, LONGEST_RECORD, false)` inside a try
+    let refused: std::io::Result<Vec<u8>> =
+        read_at_most(through_a_link.as_path(), LONGEST_RECORD, false);
+    assert!(
+        refused.is_err(),
+        "a link is refused where a record must be a plain file: {refused:?}"
+    );
+    // What: the same read with the link followed, which is how the worktree's own lock is read.
+    // Why: a lock behind a link of the person's own is the lock the worktree means.
+    // In TS: `readAtMost(linked, LONGEST_RECORD, true)`
+    let followed: Vec<u8> = read_at_most(through_a_link.as_path(), LONGEST_RECORD, true)
+        .expect("a link of the person's own is followed for the lock");
+    assert_eq!(followed, bytes, "the link reads the bytes it names");
+    // What: a file of exactly the bound, and the same reader given one byte less of a bound.
+    // Why: the bound is taken as a count of bytes a file may hold, so the file that holds exactly that many is readable
+    //  and the one that holds one more is not.
+    // In TS: `readAtMost(exactly, bytes.length, false)` and `readAtMost(exactly, bytes.length - 1, false)`
+    let exact: usize = bytes.len();
+    let at_the_bound: Vec<u8> = read_at_most(
+        held.as_path(),
+        u64::try_from(exact).expect("a bound"),
+        false,
+    )
+    .expect("a file of exactly the bound is read");
+    assert_eq!(
+        at_the_bound, bytes,
+        "the file of exactly the bound is read whole"
+    );
+    let past_the_bound: std::io::Result<Vec<u8>> = read_at_most(
+        held.as_path(),
+        u64::try_from(exact - 1).expect("a bound"),
+        false,
+    );
+    assert!(
+        past_the_bound.is_err(),
+        "one byte past the bound is refused: {past_the_bound:?}"
+    );
+    // What: bytes that are not text, read by the text reader.
+    // Why: a record is JSON, so bytes that are not text are refused where they are read and not where they are parsed.
+    // In TS: `readTextAtMost(notText, LONGEST_RECORD)` inside a try
+    let not_text: PathBuf = root.join("not-text.launch");
+    std::fs::write(not_text.as_path(), [0x7b, 0xff, 0xfe, 0x7d]).expect("bytes that are not text");
+    let refused_text: std::io::Result<String> =
+        read_text_at_most(not_text.as_path(), LONGEST_RECORD);
+    let words: String = match refused_text {
+        Ok(text) => panic!("bytes that are not text were read as {text:?}"),
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        words.contains("it is not text"),
+        "the refusal says the bytes are not text: {words}"
+    );
+    remove(root.as_path());
 }
 
 /// What:

@@ -6,7 +6,8 @@
 //!  and the two comparisons the repair makes with it:
 //!  whether a launcher record names another checkout's lock,
 //!  however that lock is spelled,
-//!  and whether the object at a name is still the one a pass judged.
+//!  and whether the object at a name is still the one a pass judged,
+//!  and the one bounded read both readers of the launcher directory take.
 //! Why:
 //!  `package_repair_toolchain.rs` would otherwise pass the file-size limit,
 //!  and one file has many spellings:
@@ -14,6 +15,8 @@
 //!  a path that walks into a directory and back out of it,
 //!  and a bind mount of the same folder all resolve to one object,
 //!  so the comparison is the object's and it lives in a file of its own.
+//!  The read is here because the record whose lock this file's comparison reads is the first of those readers,
+//!  and the lock beside it is read by the second through the same body.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,9 +39,6 @@ use super::names_and_bounds::{
 };
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
-/// Import the bounded,
-/// non-blocking read of a plain file.
-use crate::foundation::plain_file::read_plain_text_at;
 /// Import native paths.
 use std::path::{
     Path,
@@ -223,6 +223,134 @@ fn a_control_may_replace_the_record_now() {
 }
 
 /// What:
+///  The words that refuse everything but a plain file:
+///  a named pipe,
+///  a device or a directory.
+/// Why:
+///   A record or a lock that is one of those is left alone,
+///  and the diagnostic log names what the path holds instead.
+const NOT_A_PLAIN_FILE: &str = "it is not a plain file (a named pipe, a device or a directory)";
+
+/// What:
+///  The refusal of a file larger than the bound the caller reads at.
+/// Why:
+///   The bound is what keeps a file at a record's name from deciding how much memory a command reads,
+///  and the refusal says which of the reader's two limits was met.
+const TOO_LARGE: &str = "it is larger than this command reads";
+
+/// What:
+///  The refusal of bytes that are not text.
+/// Why:
+///   A launcher record is JSON and is parsed from text,
+///  so bytes that are not text are refused where they are read.
+const NOT_TEXT: &str = "it is not text";
+
+/// What:
+///  At most `limit` bytes of the plain file at `path`,
+///  read without blocking,
+///  and refused when the open handle is anything else.
+///  `follow` says whether a link of the person's own is followed.
+/// Why:
+///   A copy of a worktree can leave anything at a name in its launcher directory,
+///  and opening a named pipe for reading waits for a writer that may never come,
+///  so the flags are asked for at the open and the type is taken from the open handle;
+///  `rustix`'s `open` is the published crate's call that asks for them.
+///  The launcher records and the lock beside them share this one read,
+///  so a file here cannot be read in a way the other reader does not.
+///  The process library has a reader of its own for the kernel's own text files,
+///  and this file may name no file of it and the two libraries share no file-reading call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAtMost(path: string, limit: number, follow: boolean): Buffer;
+/// ```
+pub(super) fn read_at_most(
+    path: &Path,
+    limit: u64,
+    follow: bool,
+) -> std::io::Result<Vec<u8>> {
+    // What: `OFlags` is the flag list `open(2)` takes, `Mode` is a creation mode this read uses nothing of, and
+    //  `RDONLY` asks for nothing but reading.
+    // Why: `NONBLOCK` answers at once instead of waiting for a writer of a pipe, `CLOEXEC` keeps the handle from a
+    //  child, and `NOFOLLOW` is left off only where the lock's own link is the file the worktree means.
+    // In TS: `const flags = O_RDONLY | O_NONBLOCK | O_CLOEXEC | (follow ? 0 : O_NOFOLLOW)`
+    let mut flags: rustix::fs::OFlags =
+        rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::CLOEXEC;
+    if !follow {
+        flags |= rustix::fs::OFlags::NOFOLLOW;
+    }
+    // What: `rustix::fs::open` is the published crate's `open(2)`, and it answers the descriptor it opened.
+    // Why: an open that cannot wait is the only thing that keeps a pipe at a record's name from holding the command.
+    // In TS: `const opened = openSync(path, 'r', 0o666, flags)`
+    let opened: std::os::fd::OwnedFd = rustix::fs::open(path, flags, rustix::fs::Mode::empty())?;
+    // What: `File::from` takes the open descriptor over, so the standard library reads it and close(2) runs when this
+    //  value drops.
+    // Why: the type is taken from the open handle, so a name swapped for a pipe after a look is refused here.
+    // In TS: `const file = new FileHandle(opened)`
+    let file: std::fs::File = std::fs::File::from(opened);
+    // What: `metadata()` is `stat(2)` of the open handle, and `is_file()` says it is a regular file.
+    // Why: a directory or a device at a record's name is refused rather than read.
+    // In TS: `if (!statSync(file).isFile()) throw new Error(NOT_A_PLAIN_FILE)`
+    if !file.metadata()?.file_type().is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            NOT_A_PLAIN_FILE,
+        ));
+    }
+    // What: `Read::take(limit + 1)` puts one byte more than the bound in front of the reader, and `read_to_end` reads
+    //  every byte into `Vec<u8>`.
+    // Why: a byte past the bound is what tells a file that fits from one that does not.
+    // In TS: `const bytes = readAllSync(file, limit + 1)`
+    let mut bytes: Vec<u8> = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(&file, limit + 1), &mut bytes)?;
+    // What: `len()` is the count of bytes read, and `as u64` widens it to compare with the bound.
+    // Why: a file past the bound is refused rather than read into memory.
+    // In TS: `if (bytes.length > limit) throw new Error(TOO_LARGE)`
+    if bytes.len() as u64 > limit {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            TOO_LARGE,
+        ));
+    }
+    // What: the function's tail expression answers the bytes it read.
+    // Why: the lock beside a record is read as bytes, so this reader cannot convert to text on its way out.
+    // In TS: `return bytes;`
+    return Ok(bytes);
+}
+
+/// What:
+///  The text of the plain file at `path`,
+///  read like `read_at_most` without following a link,
+///  and refused when its bytes are not text.
+/// Why:
+///   A launcher record is JSON that is parsed from text,
+///  and bytes that are not text are refused where they are read rather than where they are parsed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTextAtMost(path: string, limit: number): string;
+/// ```
+pub(super) fn read_text_at_most(
+    path: &Path,
+    limit: u64,
+) -> std::io::Result<String> {
+    // What: the bytes of the record, read through the one bounded read above.
+    // Why: one body decides the flags and the bound for both readers of the launcher directory.
+    // In TS: `const bytes = readAtMost(path, limit, false);`
+    let bytes: Vec<u8> = read_at_most(path, limit, false)?;
+    // What: `String::from_utf8` answers the text or the bytes that are not one, and `match` returns the pair's answer.
+    // Why: the record is parsed as JSON, so text is the only answer the caller can use.
+    // In TS: `return new TextDecoder().decode(bytes)`
+    return match String::from_utf8(bytes) {
+        Ok(text) => Ok(text),
+        Err(_not_text) => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            NOT_TEXT,
+        )),
+    };
+}
+
+/// What:
 ///  The lock file a launcher record names,
 /// when the record can be read and holds the key.
 ///  `Option<PathBuf>` is "the path,
@@ -231,8 +359,7 @@ fn a_control_may_replace_the_record_now() {
 ///   A record that cannot be read,
 /// is not JSON or names no lock is left alone,
 /// and each step of reading it may fail the same way.
-///  The record is read the way the lock beside it and a registration's `gitdir` are read
-///  (`read_plain_text_at`):
+///  The record is read the way the lock beside it is read (`read_at_most`):
 ///  opened without blocking and without following a link,
 ///  refused unless the open handle is a plain file,
 ///  and never read past `LONGEST_RECORD`.
@@ -253,7 +380,7 @@ fn a_control_may_replace_the_record_now() {
 pub(super) fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
     #[cfg(test)]
     a_control_may_replace_the_record_now();
-    let text: String = match read_plain_text_at(path, LONGEST_RECORD) {
+    let text: String = match read_text_at_most(path, LONGEST_RECORD) {
         Ok(text) => text,
         Err(error) => {
             debug(
