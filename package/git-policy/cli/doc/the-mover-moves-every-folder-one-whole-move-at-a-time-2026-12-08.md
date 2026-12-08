@@ -445,7 +445,8 @@ and what a round running the sweep will meet:
 ## The folders the order does not name
 
 The order names 50 folders and the crate holds 70 that hold a Rust file of their own,
-so 23 stood that no walk visits:
+so 21 stood that no walk visits,
+once the data's own target folders and its rows' folders are taken out:
 the tests' own folders (`binary`,
 `source_guard`,
 `testing`),
@@ -459,9 +460,9 @@ seven folders the rescan never listed (`checkout_propagation`,
 and the target and group folders other rounds had already made (`safe_file_saving/…`,
 `understanding_the_git_command_you_typed/…`,
 `reading_what_a_commit_would_save/…`,
-`running_every_check_in_order/…`,
-`the_dataset_the_checkout_sits_on`,
-`the_zfs_kernel_gate`).
+`running_every_check_in_order/…`).
+`the_dataset_the_checkout_sits_on` and `the_zfs_kernel_gate` are named by the data's own rows,
+so a walk reads them as folders it may put files in and does not count them.
 The walk now prints each as `UNNAMED <path>` and ends with a status that is not 0 while one stands,
 so no sweep can end "nothing left" with folders it never looked at.
 Its control is "lists every folder standing that the order does not name,
