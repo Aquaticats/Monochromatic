@@ -131,7 +131,7 @@ fn settle(
 
 /// What:
 ///  An idle tree moves nothing between looks,
-///  and a write of the root shows at the next look.
+///  and a write of the root shows at the first look that reads its bytes.
 /// Why the child says it has started before the tree is settled:
 ///   A tree is idle only once the child is:
 /// settling before the shell was scheduled makes the shell's own start the next
@@ -148,6 +148,9 @@ fn settle(
 /// ```ts
 /// const child = shell('echo > started; sleep 0.6; echo a >> log; sleep 60', root);
 /// await exists(join(root, 'started')); settle(meter, child.pid); expect(meter.sample(pid)).toBe(false);
+/// // then look again until a look both reports work and counts a byte above the idle reading
+/// let seen = false;
+/// while (!seen) { await sleep(LOOK); seen = meter.sample(pid); if (seen && meter.moved() === idle) seen = false; }
 /// ```
 #[test]
 fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
@@ -174,11 +177,30 @@ fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
         "nothing moved between two looks of an idle tree"
     );
     assert_eq!(meter.moved(), idle);
+    // What:
+    //  Wait for a look that reports the write,
+    //  and let a look that reports the shell's processor time alone ask for another look.
+    // Why:
+    //  A look counts work on the bytes a tree moved or on the processor time of a process that holds no
+    //  connection, so the first look that names the shell's wake-up can name no byte of its write yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (!seen && began.elapsed() < PATIENCE) {
+    //   await sleep(LOOK);
+    //   seen = meter.sample(pid);
+    //   if (seen && meter.moved() === idle) seen = false;
+    // }
+    // ```
     let began: Instant = Instant::now();
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
         seen = meter.sample(pid);
+        // A look that names processor time and no byte is no evidence of the write yet.
+        if seen && meter.moved() == idle {
+            seen = false;
+        }
     }
     assert!(seen, "the write of the root was seen");
     assert!(meter.moved() > idle);
