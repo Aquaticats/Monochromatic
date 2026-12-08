@@ -353,7 +353,7 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     assert!(
@@ -483,7 +483,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());
@@ -707,7 +707,7 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
         common.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     let work: PathBuf = work_directory(common.as_path());

@@ -253,6 +253,28 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     limits: ToolLimits,
     reap: &Reap,
 ) -> ToolRun {
+    return run_tool_reaping_started_within(program, command, limits, limits.start, reap).await;
+}
+
+/// What:
+///  `run_tool_reaping` with the bound on the start given,
+/// which a control reaches in milliseconds.
+/// Why:
+///   The bound is one a person chooses through no setting and a control cannot wait for,
+/// so the run that ships gives it the value its request carries
+///  and a control names its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runToolReapingStartedWithin(program, command, limits, startMs, reap): Promise<ToolRun>;
+/// ```
+pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> bool>(
+    program: &Path,
+    command: &ToolCommand,
+    limits: ToolLimits,
+    start: Duration,
+    reap: &Reap,
+) -> ToolRun {
     use std::os::unix::process::CommandExt;
     let started: Instant = Instant::now();
     let mut starting: Command = Command::new(program);
@@ -276,7 +298,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     for (name, value) in &command.set {
         starting.env(name, value);
     }
-    let mut child: OwnedChild = match start_within(limits.start, starting).await {
+    let mut child: OwnedChild = match start_within(start, starting).await {
         ToolStart::Running(not_yet_taken) => adopt(not_yet_taken.taken()),
         ToolStart::Refused(error) => {
             return ToolRun {

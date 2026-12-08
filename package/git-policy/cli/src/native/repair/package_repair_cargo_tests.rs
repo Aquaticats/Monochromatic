@@ -392,6 +392,9 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         limits: ToolLimits {
             window: std::time::Duration::from_secs(60),
             ceiling: std::time::Duration::from_secs(60),
+            notice_after: std::time::Duration::from_secs(3600),
+            start: std::time::Duration::from_secs(60),
+            notice_write_ceiling: std::time::Duration::from_millis(250),
         },
     };
     let workspace: Workspace = Workspace {
@@ -474,6 +477,9 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         limits: ToolLimits {
             window: std::time::Duration::from_secs(60),
             ceiling: std::time::Duration::from_secs(60),
+            notice_after: std::time::Duration::from_secs(3600),
+            start: std::time::Duration::from_secs(60),
+            notice_write_ceiling: std::time::Duration::from_millis(250),
         },
     };
     let workspace: Workspace = Workspace {
@@ -619,6 +625,9 @@ fn metadata_that_was_cut_is_not_parsed() {
     let limits: ToolLimits = ToolLimits {
         window: std::time::Duration::from_secs(60),
         ceiling: std::time::Duration::from_secs(60),
+        notice_after: std::time::Duration::from_secs(3600),
+        start: std::time::Duration::from_secs(60),
+        notice_write_ceiling: std::time::Duration::from_millis(250),
     };
     let refused: String =
         read_workspace(cargo.as_path(), root.as_path(), limits).expect_err("cut output is refused");

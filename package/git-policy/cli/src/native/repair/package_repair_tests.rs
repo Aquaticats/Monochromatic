@@ -427,6 +427,11 @@ fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
 /// so only that ceiling ends it.
 const SLOW_SECONDS: u64 = 30;
 
+/// The program the fixture `pnpm` of the ceiling controls sleeps through,
+/// named by its whole path because the repair hands the tool the person's search path
+/// and this scene's holds the fixture's own `bin` alone.
+const THE_SLEEP_PROGRAM: &str = "/bin/sleep";
+
 /// What:
 ///  A search path entry relative to the add's own directory still starts the program that entry names,
 ///  even when that directory's absolute name holds a colon.
@@ -535,10 +540,12 @@ fn the_repairs_directory_is_the_one_its_request_carries() {
 fn the_repairs_ceiling_is_the_one_its_request_carries() {
     let mut scene: Scene = scene("repair-the-ceiling-the-request-names");
     a_repository_at(&scene);
-    // A `pnpm` that never ends by itself, so only the ceiling ends it, and a quiet window no control reaches.
+    // What: a `pnpm` that never ends by itself, so only the ceiling ends it.
+    // Why:  the tool's own children read the person's path, which this scene gives the fixture's own `bin`, so the one
+    //       program it starts is named by its whole path rather than looked up on a path that holds nothing else.
     executable(
         scene.bin.join("pnpm").as_path(),
-        format!("#!/bin/sh\nsleep {SLOW_SECONDS}\n").as_bytes(),
+        format!("#!/bin/sh\nexec {THE_SLEEP_PROGRAM} {SLOW_SECONDS}\n").as_bytes(),
     );
     scene.environment.quiet_window = Duration::from_secs(SLOW_SECONDS);
     scene.environment.ceiling = Duration::from_secs(1);

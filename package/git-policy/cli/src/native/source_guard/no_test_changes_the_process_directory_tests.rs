@@ -279,6 +279,10 @@ struct ThePlan {
     /// The crate the data's row for one module names,
     /// keyed by the module's own name.
     placements: BTreeMap<String, String>,
+    /// The crate of the row whose file stands at a place,
+    /// keyed by the folder's own name and the file name a row sends a file to,
+    /// as in `the_list_of_checks_every_commit_runs/the_list_of_shipped_checks`.
+    placements_at_their_destination: BTreeMap<String, String>,
     /// The crates the targets of one source folder name,
     /// keyed by the folder's path under `src`,
     /// as in `native/repair`.
@@ -287,8 +291,32 @@ struct ThePlan {
     /// keyed by its path under `src`,
     /// as in `native/repair/x.rs`.
     decided: BTreeMap<String, String>,
+    /// The crate of the decided row whose file stands at a place,
+    /// keyed the same way as `placements_at_their_destination`.
+    decided_at_their_destination: BTreeMap<String, String>,
     /// The crates the split lifts.
     lifted: BTreeSet<String>,
+}
+
+/// What:
+///  `fn place_of(destination) -> String` is the key a row's destination is found by:
+///  the target folder's own name and the file name,
+///  as in `repairing_installed_packages/package_repair_request`.
+/// Why:
+///   A row names a target folder with its crate in front of it,
+///  and a file of the tree stands at that folder under that file name,
+///  so the folder's own name is what both sides share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeKey = (folder, file) => `${folder.split('/').at(-1)}/${file}`;
+/// ```
+fn place_key(
+    folder: &str,
+    file: &str,
+) -> String {
+    let folder_name: &str = folder.rsplit('/').next().unwrap_or(folder);
+    return format!("{folder_name}/{file}");
 }
 
 /// What:
@@ -397,18 +425,26 @@ fn text_at(value: &serde_json::Value) -> Option<&str> {
 }
 
 /// What:
-///  `fn crate_of_a_row(value) -> Option<String>` is the crate a placement row names.
+///  `fn crate_and_destination_of_a_row(value) -> Option<(String, String)>` is the crate a placement row names
+///  and the place its file goes to,
+///  as `folder's own name/file name`.
 /// Why:
 ///   A row of the data is `[crate, folder, file]`,
-///  and the crate is the one member this ban asks of it.
+///  and a file that already stands where its row sends it is placed by that row as surely as one whose own name is the
+///  row's key (`layout-placement/README.md`,
+///  "Where a file's placement comes from"),
+///  which is what the twenty-eight release files the 2026-12-07 move renamed are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const crateOfARow = (row) => Array.isArray(row) ? row[0] : undefined;
+/// const crateAndDestinationOfARow = (row) => Array.isArray(row) && row.length > 2 ? [row[0], `${row[1].split('/').at(-1)}/${row[2]}`] : undefined;
 /// ```
-fn crate_of_a_row(value: &serde_json::Value) -> Option<String> {
+fn crate_and_destination_of_a_row(value: &serde_json::Value) -> Option<(String, String)> {
     let row: &Vec<serde_json::Value> = value.as_array()?;
-    return text_at(row.first()?).map(String::from);
+    let crate_name: String = text_at(row.first()?)?.to_owned();
+    let folder: &str = text_at(row.get(1)?)?;
+    let file: &str = text_at(row.get(2)?)?;
+    return Some((crate_name, place_key(folder, file)));
 }
 
 /// What:
@@ -446,15 +482,20 @@ fn the_plan() -> Result<ThePlan, String> {
         object_at(member_at(whole, AFTER_THE_REFORMAT)?, AFTER_THE_REFORMAT)?;
     let mut plan: ThePlan = ThePlan {
         placements: BTreeMap::new(),
+        placements_at_their_destination: BTreeMap::new(),
         folder_crates: BTreeMap::new(),
         decided: BTreeMap::new(),
+        decided_at_their_destination: BTreeMap::new(),
         lifted: BTreeSet::new(),
     };
     for (module, row) in object_at(member_at(after, "placements")?, "placements")? {
         // A row this reading cannot read is left out, and the file it would have placed is then placed nowhere.
-        if let Some(crate_name) = crate_of_a_row(row) {
-            plan.placements.insert(module.clone(), crate_name);
-        }
+        let Some((crate_name, at_its_destination)) = crate_and_destination_of_a_row(row) else {
+            continue;
+        };
+        plan.placements.insert(module.clone(), crate_name.clone());
+        plan.placements_at_their_destination
+            .insert(at_its_destination, crate_name);
     }
     for (folder, rows) in object_at(member_at(after, "folder_placement")?, "folder_placement")? {
         let Some(targets) = rows.as_array() else {
@@ -536,10 +577,20 @@ fn read_the_decided_rows(
         for (file, row) in object_at(&data, "a decided row file")? {
             // What: `row.get("crate")` asks the row for the crate it names; a row without one places nothing.
             // Why:  the ban asks one member of each row here, and a row it cannot read is left out rather than guessed.
-            let crate_name: Option<String> = row.get("crate").and_then(text_at).map(String::from);
-            if let Some(found) = crate_name {
-                plan.decided.insert(file.clone(), found);
-            }
+            let Some(crate_name) = row.get("crate").and_then(text_at) else {
+                continue;
+            };
+            plan.decided.insert(file.clone(), String::from(crate_name));
+            // What: the place a decided row sends its file to, which the file may already stand at.
+            // Why:  a move renames a file and leaves its row keyed by the path it came from, so the destination places it.
+            let (Some(folder), Some(name)) = (
+                row.get("folder").and_then(text_at),
+                row.get("file").and_then(text_at),
+            ) else {
+                continue;
+            };
+            plan.decided_at_their_destination
+                .insert(place_key(folder, name), String::from(crate_name));
         }
     }
     return Ok(());
@@ -666,6 +717,16 @@ fn crate_of_a_file(
     if let Some(placed) = plan.placements.get(module) {
         return Some(placed.clone());
     }
+    // What: the data's row whose file stands where this one stands, which is the row a move has already carried out.
+    // Why:  a move renames a file and keeps its row keyed by the module the file came from, so reading only that key
+    //       leaves every renamed file unplaced (`layout-placement/README.md`, "Where a file's placement comes from").
+    let at_its_destination: String = place_key(folder, module);
+    if let Some(placed) = plan
+        .placements_at_their_destination
+        .get(at_its_destination.as_str())
+    {
+        return Some(placed.clone());
+    }
     let mut split: Option<&str> = None;
     for other_module in tree.modules_of.get(folder).into_iter().flatten() {
         // What: `starts_with(…)` plus a byte that must be `_` says this module's name begins the other at a boundary.
@@ -695,12 +756,21 @@ fn crate_of_a_file(
     {
         return crates.first().cloned();
     }
-    // What: the row the coordinating session decided for this file, which is where a placement comes from last.
-    // Why:  a file no module of its folder places is placed by its own row, and one with none is placed nowhere.
-    return plan
+    // What: the row the coordinating session decided for this file's path, and the decided row whose file stands here.
+    // Why:  a decided row is the last place a placement comes from, and it is keyed by the path a file came from, so a
+    //       file that already stands where its row sends it is read through its destination.
+    if let Some(placed) = plan
         .decided
         .get(format!("native/{identity}").as_str())
-        .cloned();
+        .or_else(|| {
+            return plan
+                .decided_at_their_destination
+                .get(at_its_destination.as_str());
+        })
+    {
+        return Some(placed.clone());
+    }
+    return None;
 }
 
 /// What:
@@ -872,8 +942,10 @@ fn no_repair_library_file_names_the_program_directory_reader_or_its_ceilings() {
 fn the_reading_finds_a_planted_use_in_a_library_file() {
     let mut plan: ThePlan = ThePlan {
         placements: BTreeMap::new(),
+        placements_at_their_destination: BTreeMap::new(),
         folder_crates: BTreeMap::new(),
         decided: BTreeMap::new(),
+        decided_at_their_destination: BTreeMap::new(),
         lifted: BTreeSet::new(),
     };
     plan.placements.insert(
