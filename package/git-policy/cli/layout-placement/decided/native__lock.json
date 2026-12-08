@@ -1,10 +1,4 @@
 {
-  "native/lock/holder_scan_evidence.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "which_programs_are_running_and_since_when",
-    "file": "holder_scan_evidence",
-    "why": "What one scan of a file's holders reports is a process fact about the programs holding a file open, which is that library folder's job."
-  },
   "native/lock/index_lock_looks.rs": {
     "crate": "cli",
     "folder": "waiting_for_the_index_lock_of_git",

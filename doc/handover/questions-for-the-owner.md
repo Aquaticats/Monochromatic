@@ -352,6 +352,58 @@ under the section named.
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;
   a commit message on a pushed branch cannot be changed.
+- Until the commit that takes the `native` level out of the tree has merged,
+  no round that changes the crate's Rust or its two layout allow lists is merged
+  (section "Until the level has left:
+  which merges wait,
+  what the landing is not held for,
+  and what the gate's rounds are held to",
+  added 2026-12-08T04:08:04-05:00).
+  Data,
+  the TypeScript of the split's commands,
+  documents and other packages merge as before.
+  A Rust round that ends meanwhile gets a first read with no merge.
+  The landing is not held for the linter's findings in the moving tool's TypeScript files.
+- Three briefs of round 5 were started ahead of the brief they waited for,
+  after the session measured the files each pair shares
+  (the same section).
+- A round of the split's command is sent back when its own rule lets a real defect go uncounted,
+  even where no file of the tree holds the shape
+  (the same section).
+  Two rounds were sent back for that,
+  and one brief was written for a third shape that stood on `main` already.
+- The wording of round 5's line changed with the merge `5bb2503b2f`,
+  and no number in it;
+  the session accepted it
+  (the same section).
+- Two unit test files of the package were red on `main`,
+  and a brief mends each
+  (the same section).
+- The round of placement rows merged as `ccc389d108`
+  (2026-12-08T04:25:56-05:00).
+  The pairs of folders that use each other fell from 121 to 105,
+  and no pair is new.
+  Every file whose row names another folder now,
+  and every file the round left where it was,
+  is listed with its reason in
+  `package/git-policy/cli/doc/the-files-a-round-of-placement-rows-gave-another-target-folder-and-the-files-it-left-2026-12-08.md`.
+  A veto of one move is that file's row put back.
+- Round 8 of the split's command reads done at the end state the plan decided for the byte tests
+  (section "Round 8,
+  the byte tests:
+  three decisions taken ahead of its brief",
+  its fifth decision,
+  added 2026-12-08T04:34:11-05:00):
+  one shared file,
+  a published name's one line,
+  and a lifted library's own copy.
+  A third published name,
+  `is_nul_byte`,
+  stays published like the two the plan named.
+- Three files that the two readers of the placement data place in different folders get one row each,
+  by the tests the placement rounds use;
+  one of the three has a decided row for a library the plan lifts.
+  The brief is `git-policy-cli-three-files-the-two-readers-of-the-placement-data-place-differently-get-one-row-each`.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
