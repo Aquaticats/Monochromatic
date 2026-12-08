@@ -14,6 +14,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -665,9 +666,12 @@ function readingOf({
 }
 
 /**
- Plant one library's placed file one folder over from the folder its row names.
+ Plant one library's placed file one folder over from the folder its row names, which is the file the lift wrote and not a
+ second copy beside it.
 
  @param library - the library whose file is written elsewhere
+
+ @param folder - the folder the row names, which the file is moved out of
 
  @param module - the file's name without the Rust ending
 
@@ -675,17 +679,27 @@ function readingOf({
 
  @example
  ```ts
- await makeFixture({ where, plant: misplacedFileOf({ library: 'disposable-test-folders', module: 'a_module' }) });
+ await makeFixture({ where, lifted: LIFTED, plant: misplacedFileOf({ library: 'disposable-test-folders', folder: 'running_a_child', module: 'a_module' }) });
  ```
  */
 function misplacedFileOf({
   library,
+  folder,
   module,
 }: {
   readonly library: string;
+  readonly folder: string;
   readonly module: string;
 },): (root: string,) => Promise<void> {
   return async function plant(root) {
+    await rm(join(
+      root,
+      placedFilePathOf({
+        library,
+        folder,
+        module,
+      },),
+    ),);
     await writeFixtureFile({
       root,
       path: placedFilePathOf({
@@ -804,6 +818,7 @@ await describe({
           lifted: LIFTED,
           plant: misplacedFileOf({
             library: TEST_FOLDERS_LIBRARY,
+            folder: TEST_FOLDERS_TARGET_FOLDER,
             module: TEST_FOLDERS_MODULE,
           },),
         },), LIFTED,);
@@ -872,6 +887,7 @@ await describe({
               },)(root,),
               misplacedFileOf({
                 library: TEST_FOLDERS_LIBRARY,
+                folder: TEST_FOLDERS_TARGET_FOLDER,
                 module: TEST_FOLDERS_MODULE,
               },)(root,),
             ],);
@@ -975,6 +991,7 @@ await describe({
           lifted: LIFTED,
           plant: misplacedFileOf({
             library: PLANNING_KEY_LIBRARY,
+            folder: PLANNING_KEY_TARGET_FOLDER,
             module: PLANNING_KEY_MODULE,
           },),
         },), LIFTED,);
