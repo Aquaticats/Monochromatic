@@ -934,6 +934,8 @@ await describe({
         }
         expect(Math.min(after.firstToSecond, after.secondToFirst,),).toBe(0,);
         expect(pair.moved.length,).toBeLessThan(THE_FIRST_FOLDER_FILE_COUNT,);
+        expect(pair.afterTheMove.firstToSecond,).toBe(after.firstToSecond,);
+        expect(pair.afterTheMove.secondToFirst,).toBe(after.secondToFirst,);
       },
     },),
 
@@ -956,7 +958,10 @@ await describe({
         const outcome = await runTheCommand({ root: fixture.root, },);
         expect(outcome.status,).toBe(1,);
         expect(outcome.stdout,).toContain('loops between files: 1 of two or more',);
-        expect(outcome.stdout,).toContain('pairs of target folders that use each other: 2; CODE ends 1, ROW ends 1',);
+        expect(outcome.stdout,).toContain(
+          'pairs of target folders that use each other: 2; CODE ends 1 (1 by a loop between files and 0 because no set '
+            + 'of files ends it without moving every file of one folder), ROW ends 1',
+        );
         expect(outcome.stdout,).toContain('read ');
         expect(outcome.stdout,).toContain('followed ');
       },

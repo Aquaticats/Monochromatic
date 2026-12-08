@@ -56,6 +56,11 @@ export type FolderPair = {
    */
   readonly ends: 'ROW' | 'CODE';
   /**
+   Why a change of code ends the pair: a loop between files holds two of its files, or no set of files ends it without
+   moving every file of one folder. A row ends a pair for neither reason, and its `why` is the empty text.
+   */
+  readonly why: 'a loop between files' | 'every file of one folder' | '';
+  /**
    The files whose move to the other folder of the pair ends it, when a row ends it.
    */
   readonly moved: readonly string[];
@@ -63,6 +68,20 @@ export type FolderPair = {
    The loop between files that holds two of the pair's files, when a change of code ends it.
    */
   readonly fileLoop: readonly string[];
+  /**
+   The uses of each direction once the named files have moved, which is what says a row ends the pair: one of the two
+   counts is zero.
+   */
+  readonly afterTheMove: {
+    /**
+     The uses running from the first folder into the second once the named files have moved.
+     */
+    readonly firstToSecond: number;
+    /**
+     The uses running from the second folder into the first once the named files have moved.
+     */
+    readonly secondToFirst: number;
+  };
   /**
    The uses running from the first folder into the second.
    */

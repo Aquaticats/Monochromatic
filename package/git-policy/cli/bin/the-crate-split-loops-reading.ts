@@ -35,9 +35,9 @@ import {
   folderGraphOf,
   folderLoopsOf,
   groupLoopsOf,
-  pairsOf,
   readFolders,
 } from './the-crate-split-loops-reading-steps.ts';
+import { pairsOf, } from './the-crate-split-loops-folder-pairs.ts';
 import {
   crateRootsOf,
   libraryNameOf,

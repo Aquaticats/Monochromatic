@@ -1,10 +1,17 @@
 /**
  The fewest files whose move to the other folder of a pair ends that pair of folders that use each other.
 
+ What "ends the pair" means here, in one sentence: after the named files have moved to the other folder of the pair, no
+ use runs from one folder of the pair into the other in one of the two directions, so the two folders no longer use each
+ other and can be ordered one after the other.
+
+ A file that moves keeps its uses of the files it leaves behind, and those become uses of the direction it moved into, so
+ the cut is given every use among the pair's files: the two directions between the folders, and the uses among the files
+ of each folder's own. A use the cut may not keep costs more than every file of the pair together, and a file of either
+ folder costs one when its label changes, so the cut that pays least is the smallest set of moves that ends the pair.
+
  A pair of folders that use each other is ended either by moving files or by changing code, and this reading answers the
- first: the smallest set of files whose move leaves no use running both ways. That is a cut of the pair's own file graph,
- because a file of one folder pays one when its label changes and a use that would still run from the other folder's new
- side into this one's costs more than every file together, so the cut never keeps it.
+ first; the reading that asks it reads a pair whose only ending move is a whole folder's as a change of code instead.
 
  @module
  */
@@ -33,21 +40,30 @@ function unusableWeight({ files, }: {
  The fewest files whose move to the other folder of a pair ends that pair.
 
  The pair's own file graph decides it: a file of the first folder that stays costs nothing while a file of the second
- folder that stays costs nothing either, and a use that would run from the second folder's own side into the first
- folder's own side after the move costs more than every file of the pair together. The cut that pays least is therefore
- the smallest set of moves that leaves no use running both ways.
+ folder that stays costs nothing either, and a use that would still run from the second folder's side of the move into the
+ first folder's side costs more than every file of the pair together. The cut that pays least is therefore the smallest
+ set of moves after which no use runs from the second folder's side into the first's.
+
+ The side a file stands on is its folder's, unless it moves: a file of the first folder that moves to the second stands on
+ the second folder's side, and a file of the second that moves to the first stands on the first's. So the uses the cut
+ weighs include a moved file's uses of the files it leaves behind, which is why the caller gives every use among the
+ pair's files and not only the two directions between the folders.
 
  @param first - the files of the pair's first folder
 
  @param second - the files of the pair's second folder
 
- @param uses - every use between two files of the pair, both folders and each folder's own files included
+ @param uses - every use whose two ends are files of the pair, the two directions and each folder's own files included
 
- @returns the files to move, one to the other folder of the pair, and whether a cut of that size was found
+ @returns the files to move, each to the other folder of the pair, and whether a cut of that size was found
 
  @example
  ```ts
- const cut = fewestFilesToMove({ first: ['a/one.rs'], second: ['b/two.rs'], uses: [{ from: 'a/one.rs', to: 'b/two.rs' }] });
+ const cut = fewestFilesToMove({
+   first: ['a/one.rs'],
+   second: ['b/two.rs'],
+   uses: [{ from: 'a/one.rs', to: 'b/two.rs' }],
+ });
  ```
  */
 export function fewestFilesToMove({

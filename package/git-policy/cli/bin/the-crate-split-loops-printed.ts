@@ -271,10 +271,19 @@ function pairLines({
 },): readonly string[] {
   /**
    What ends the pair, and what a person does about it.
+
+   A row's line ends with the uses of each direction once the named files have moved, because a row ends the pair only
+   when one of those two counts is zero.
    */
   const ending = pair.ends === 'CODE'
-    ? `CODE ends it: ${String(pair.fileLoop
-      .length,)} files stand in one loop between files, ${firstFew(pair.fileLoop,)}`
+    ? (pair.why === 'a loop between files'
+      ? `CODE ends it: ${String(pair.fileLoop
+        .length,)} files stand in one loop between files, ${
+        firstFew(pair.fileLoop,)
+      }`
+      : `CODE ends it: no set of files ends it without moving every file of one folder, which is no placement row`
+        + ` (${String(pair.firstToSecond
+          .length,)} uses run each way)`)
     : `ROW ends it: ${String(pair.moved
       .length,)} file${pair.moved
         .length
@@ -284,7 +293,12 @@ function pairLines({
         === 1 ? 's' : ''
     } to the other folder of the pair, ${pair.moved
       .length
-      === 0 ? 'none named' : firstFew(pair.moved,)}`;
+      === 0 ? 'none named' : firstFew(pair.moved,)}, and after the`
+      + ` move ${String(pair.afterTheMove
+        .firstToSecond,)} uses run ${pair.first} -> ${pair.second} and ${
+        String(pair.afterTheMove
+          .secondToFirst,)
+      } run ${pair.second} -> ${pair.first}`;
   return [
     `folder pair ${String(at + 1,)} of ${String(of,)}: ${pair.first} and ${pair.second}: ${ending}`,
     `  ${pair.first} -> ${pair.second}: ${String(pair.firstToSecond
@@ -333,12 +347,21 @@ function pairSectionLines({ reading, }: {
       return pair.ends === 'CODE';
     },)
     .length;
+  /**
+   How many of the pairs a change of code ends end that way because a loop between files holds them.
+   */
+  const byALoop = reading.pairs
+    .filter(function loop(pair) {
+      return (pair.ends === 'CODE') && (pair.why === 'a loop between files');
+    },)
+    .length;
   return [
     `pairs of target folders that use each other: ${String(reading.pairs
-      .length,)}; CODE ends ${String(byCode,)}, ROW`
-      + ` ends ${String(reading.pairs
-        .length
-        - byCode,)}`,
+      .length,)}; CODE ends ${String(byCode,)} (${String(byALoop,)} by a loop between files and ${
+      String(byCode - byALoop,)
+    } because no set of files ends it without moving every file of one folder), ROW ends ${String(reading.pairs
+      .length
+      - byCode,)}`,
     ...reading.pairs
       .flatMap(function listed(
         pair,

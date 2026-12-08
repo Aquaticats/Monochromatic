@@ -1,7 +1,8 @@
 /**
- The steps one reading of the crate's loops takes: where each release file stands after the move, which uses count, the
- loops between files and between folders, the loops between groups, and the pairs of folders that use each other with the
- word that ends each.
+ The steps one reading of the crate's loops takes: where each release file stands after the move, which uses count, and the
+ loops between files, between folders and between groups.
+
+ What ends a pair of folders is its own step, in `the-crate-split-loops-folder-pairs.ts`.
 
  Each step is a function of its own so the reading that calls them reads as the sentence a reader needs, and so a control
  of the unit test can hold one step without the whole walk.
@@ -9,25 +10,19 @@
  @module
  */
 
-import { fewestFilesToMove, } from './the-crate-split-loops-folders-cut.ts';
 import {
   crateOfFolder,
   folderIdOf,
   groupOf,
-  usesBetween,
 } from './the-crate-split-loops-folders.ts';
 import {
   type Graph,
   graphOf,
 } from './the-crate-split-loops-graph-sets.ts';
-import {
-  loopsOf,
-  mutualPairsOf,
-} from './the-crate-split-loops-graphs.ts';
+import { loopsOf, } from './the-crate-split-loops-graphs.ts';
 import type {
   FileLoop,
   FolderLoop,
-  FolderPair,
   GroupLoop,
 } from './the-crate-split-loops-reading-shapes.ts';
 import type { Use, } from './the-crate-split-loops-uses.ts';
@@ -342,148 +337,5 @@ export function groupLoopsOf({
         size: names.length,
         groups: names,
       };
-    },);
-}
-
-/**
- The pairs of target folders that use each other, each with the uses of both directions and the word that ends it.
-
- A pair whose files share a loop between files reads `CODE`, because no move of a file of that loop ends it; every other
- pair reads `ROW`, with the fewest files whose move to the other folder leaves no use running both ways.
-
- @param graph - the folder graph
-
- @param uses - the uses that count
-
- @param releaseFiles - the files the release build compiles
-
- @param folderOfFile - the folder each placed file stands in
-
- @param loopOfFile - the loop between files each file stands in
-
- @returns the pairs, the ones a change of code ends first
-
- @example
- ```ts
- const pairs = pairsOf({ graph, uses, releaseFiles, folderOfFile, loopOfFile });
- ```
- */
-export function pairsOf({
-  graph,
-  uses,
-  releaseFiles,
-  folderOfFile,
-  loopOfFile,
-}: {
-  readonly graph: Graph;
-  readonly uses: readonly Use[];
-  readonly releaseFiles: readonly string[];
-  readonly folderOfFile: ReadonlyMap<string, string>;
-  readonly loopOfFile: ReadonlyMap<string, readonly string[]>;
-},): readonly FolderPair[] {
-  return mutualPairsOf({ graph, },)
-    .map(function ended(pair) {
-      /**
-       The uses of each direction.
-       */
-      const both = usesBetween({
-        uses,
-        folderOfFile,
-        pair,
-      },);
-      /**
-       The files of the pair, each folder's own.
-       */
-      const first = releaseFiles.filter(function inFirst(file) {
-        return folderOfFile.get(file,) === pair[0];
-      },);
-      /**
-       The files of the pair's second folder.
-       */
-      const second = releaseFiles.filter(function inSecond(file) {
-        return folderOfFile.get(file,) === pair[1];
-      },);
-      /**
-       The loop between files that holds two of the pair's files, when one does.
-       */
-      const shared = [...new Set([
-        ...first,
-        ...second,
-      ].map(function loopName(file) {
-        return (loopOfFile.get(file,)
-          ?? []).join('\u0000',);
-      },)),]
-        .filter(function named(name) {
-          return name !== '';
-        },)
-        .map(function members(name) {
-          return name.split('\u0000',);
-        },)
-        .find(function twoOfThem(loop: readonly string[],) {
-          return [
-            ...first,
-            ...second,
-          ].filter(function member(file) {
-            return loop.includes(file,);
-          },)
-            .length
-            > 1;
-        },);
-      if (shared !== undefined) {
-        return {
-          first: pair[0],
-          second: pair[1],
-          ends: 'CODE' as const,
-          moved: [],
-          fileLoop: shared,
-          ...both,
-        };
-      }
-      /**
-       The fewest files whose move ends the pair.
-       */
-      const cut = fewestFilesToMove({
-        first,
-        second,
-        uses: [
-          ...both.firstToSecond,
-          ...both.secondToFirst,
-        ],
-      },);
-      return {
-        first: pair[0],
-        second: pair[1],
-        ends: 'ROW' as const,
-        moved: cut.moved,
-        fileLoop: [],
-        ...both,
-      };
-    },)
-    .toSorted(function codeFirst(
-      one: FolderPair,
-      other: FolderPair,
-    ) {
-      if (one.ends !== other.ends)
-        return one.ends === 'CODE' ? -1 : 1;
-      if ((one.ends === 'ROW') && (one.moved
-        .length
-        !== other.moved
-          .length))
-        return one.moved
-          .length
-          - other.moved
-            .length;
-      if ((one.ends === 'CODE') && (one.fileLoop
-        .length
-        !== other.fileLoop
-          .length))
-        return other.fileLoop
-          .length
-          - one.fileLoop
-            .length;
-      /**
-       The two folders, which break a tie of two equal pairs.
-       */
-      return `${one.first}\u0000${one.second}`.localeCompare(`${other.first}\u0000${other.second}`,);
     },);
 }
