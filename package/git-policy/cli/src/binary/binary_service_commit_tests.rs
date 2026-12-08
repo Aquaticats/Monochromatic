@@ -171,11 +171,50 @@ impl Running {
     }
 }
 
+/// What:
+///  The services of this control are ended and reaped as it goes,
+///  each under `PATIENCE`,
+///  and the runtime directory is removed after them.
+/// Why:
+///  A control that ended here,
+///  whether it passed or a failed assertion unwound it,
+///  leaves no service running and no child to the fixture.
+///  A service the bound could not reap is said on the error stream,
+///  because nothing else of the control is left to name it;
+///  this is no panic,
+///  since a panic in a `Drop` during an unwind aborts the whole test binary.
 impl Drop for Running {
     fn drop(&mut self) {
         for mut child in self.children.drain(..) {
+            // What: the service's process number, read before the reap, so a bound that ran out can name it.
+            // Why:  a service that outlived `PATIENCE` is the one fact a reader of the run has to have.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pid = child.id;
+            // ```
+            let pid: u32 = child.id();
             let _killed = child.kill();
-            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+            let waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+            // What: the answer of the bounded reap, said on the error stream when the bound ran out.
+            // Why:  a `Drop` that lets a service which outlived its bound go in silence is the state issue 6436 was: a
+            //       reader of the run never learns which program held it. A panic here would abort the test binary, so a
+            //       line is the most this place can do.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (waited.timedOut) console.error(`the commit service (process ${pid}) ...`);
+            // ```
+            if let Err(error) = &waited
+                && error.kind() == std::io::ErrorKind::TimedOut
+            {
+                eprintln!(
+                    "the commit service of this test (process {pid}) was still running {} seconds after it was told to \
+                     end, so this test gave up on it: the commit it was making may not have finished, and the operating \
+                     system ends the process once the call it is held in returns.",
+                    PATIENCE.as_secs()
+                );
+            }
         }
         let _removed = std::fs::remove_dir_all(&self.runtime);
     }
