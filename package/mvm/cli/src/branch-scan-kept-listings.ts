@@ -399,12 +399,273 @@ function placeWordLengthAtStartOf(text: string,): number {
 }
 
 /**
+ What one literal of a clause reads as, when a line's text is read against it.
+ */
+type LiteralRead = 'cut' | 'matched' | 'mismatched';
+
+/**
+ How one literal of a clause reads at one offset of a line's text.
+
+ `matched` means every character of the literal stands there, `cut` means the text
+ ended inside the literal, which is where a row a terminal or a log truncated ends,
+ and `mismatched` means a character of the text is not the literal's next one.
+
+ @param text - one line's text
+
+ @param from - offset the literal is read from
+
+ @param literal - the literal a printer writes there
+
+ @returns how the literal reads
+
+ @example
+ ```ts
+ readLiteralOf({ from: 1, literal: ' vCPUs', text: '(8 GiB)' }); // 'mismatched'
+ ```
+ */
+function readLiteralOf({
+  from,
+  literal,
+  text,
+}: {
+  readonly from: number;
+  readonly literal: string;
+  readonly text: string;
+},): LiteralRead {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readLiteral(): LiteralRead {
+    /**
+     Read cursor over the literal and over the text beside it.
+     */
+    let index = 0;
+    while (index < literal.length) {
+      if ((from + index) >= text.length) return 'cut';
+      if (text.charAt(from + index,) !== literal.charAt(index,)) return 'mismatched';
+      index += 1;
+    }
+    return 'matched';
+  })();
+}
+
+/**
+ Where the number a printer writes ends, read from one offset of a line's text.
+
+ A printer writes each number through `String`, so `4` is a number and `4.5` is one;
+ a text that ends inside a number ends after some of its characters and before the
+ next, which is where a truncated row ends.
+
+ @param text - one line's text
+
+ @param from - offset the number is read from
+
+ @returns the offset after the number's characters, which is `from` when no digit
+ stands there
+
+ @example
+ ```ts
+ digitsEndAtStartOf({ from: 1, text: '(16 GiB)' }); // 3
+ digitsEndAtStartOf({ from: 1, text: '(16.5 GiB)' }); // 5
+ ```
+ */
+function digitsEndAtStartOf({
+  from,
+  text,
+}: {
+  readonly from: number;
+  readonly text: string;
+},): number {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readDigits(): number {
+    /**
+     Read cursor over the number's whole part.
+     */
+    let index = from;
+    while (isADigit(text.charAt(index,),)) index += 1;
+    if (index === from) return from;
+    if (text.charAt(index,) !== '.') return index;
+    /**
+     Read cursor over the number's fractional part, which a truncated row may end
+     inside.
+     */
+    let afterPoint = index + 1;
+    while (isADigit(text.charAt(afterPoint,),)) afterPoint += 1;
+    return afterPoint;
+  })();
+}
+
+/**
+ Whether a line's text is a cut of the size clause `mvm list` prints: the text ends
+ inside that clause, after some of the characters the printer would have written.
+
+ A terminal's wrap, a `cut -c1-N` and a log's truncation leave a row ending at any
+ character of the clause, and the row still carries its label: `… running  (`,
+ `… running  (2 vCPUs`, `… running  (2 vCPUs, ` and `… running  (2 vCPUs, 8 GiB`
+ are one row's cuts. A whole clause is no cut, and a number or a parenthesis that is
+ not the printer's own is none either.
+
+ @param text - what stands after a label and a state, from its first non-space
+ character
+
+ @returns whether the line ends inside the printer's size clause
+
+ @example
+ ```ts
+ isAProperSizePrefix('(2 vCPUs, 8 GiB'); // true
+ isAProperSizePrefix('(2 vCPUs, 8 GiB)'); // false
+ ```
+ */
+function isAProperSizePrefix(text: string,): boolean {
+  if (!text.startsWith('(',)) return false;
+  /**
+   Offset after the first number, which is the virtual CPUs' or, on a line that
+   carries no virtual CPUs, the memory's.
+   */
+  const numberEnd = digitsEndAtStartOf({
+    from: 1,
+    text,
+  },);
+  if (numberEnd === text.length) return true;
+  if (numberEnd === 1) return false;
+  /**
+   How the virtual CPUs' unit reads from the number's end.
+   */
+  const vcpus = readLiteralOf({
+    from: numberEnd,
+    literal: VCPUS_CLAUSE,
+    text,
+  },);
+  if (vcpus === 'cut') return true;
+  if (vcpus === 'matched') {
+    /**
+     Offset after the virtual CPUs' clause.
+     */
+    const afterVcpus = numberEnd + VCPUS_CLAUSE.length;
+    if (afterVcpus === text.length) return true;
+    if (text.charAt(afterVcpus,) === ')') return false;
+    /**
+     How the separator between the two sizes reads.
+     */
+    const separator = readLiteralOf({
+      from: afterVcpus,
+      literal: SIZE_SEPARATOR,
+      text,
+    },);
+    if (separator === 'cut') return true;
+    if (separator === 'mismatched') return false;
+    /**
+     Offset after the memory's number.
+     */
+    const memoryEnd = digitsEndAtStartOf({
+      from: afterVcpus + SIZE_SEPARATOR.length,
+      text,
+    },);
+    if (memoryEnd === text.length) return true;
+    /**
+     How the memory's unit reads from its number's end.
+     */
+    const memory = readLiteralOf({
+      from: memoryEnd,
+      literal: MEMORY_CLAUSE,
+      text,
+    },);
+    if (memory === 'cut') return true;
+    if (memory === 'mismatched') return false;
+    return (memoryEnd + MEMORY_CLAUSE.length) === text.length;
+  }
+  /**
+   How the memory's unit reads, on a line that carries no virtual CPUs.
+   */
+  const memoryOnly = readLiteralOf({
+    from: numberEnd,
+    literal: MEMORY_CLAUSE,
+    text,
+  },);
+  if (memoryOnly === 'cut') return true;
+  if (memoryOnly === 'mismatched') return false;
+  return (numberEnd + MEMORY_CLAUSE.length) === text.length;
+}
+
+/**
+ Whether a line's text is a cut of the place clause `mvm list` prints: the text ends
+ after the word `in` and some of the region's characters, or after `in` alone.
+
+ A truncation can stop after `i`, after `in`, after `in `, or inside a region's name,
+ as `in B`, `in EU-` and `in EU-WEST-` do. A whole region's name is no cut, and the
+ printer writes no `in` that a letter, a digit or a hyphen does not follow.
+
+ @param text - what stands after a label and a state, from its first non-space
+ character
+
+ @returns whether the line ends inside the printer's place clause
+
+ @example
+ ```ts
+ isAProperPlacePrefix('in EU-'); // true
+ isAProperPlacePrefix('in BHS5'); // false
+ ```
+ */
+function isAProperPlacePrefix(text: string,): boolean {
+  if (text.length === 0) return false;
+  if (text.length < (PLACE_WORD.length + 1)) return `${PLACE_WORD} `.startsWith(text,);
+  if (!text.startsWith(`${PLACE_WORD} `,)) return false;
+  /**
+   The region's characters and whatever follows them, from the region's first.
+   */
+  const place = text.slice(PLACE_WORD.length + 1,);
+  if (place.length === 0) return true;
+  /**
+   The region's first character, which must be a letter for a name to follow.
+   */
+  const first = place.charAt(0,);
+  if (!isALowerLetter(first,) && !isAUpperLetter(first,)) return false;
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readsOnlyPlaceCharacters(): boolean {
+    for (const character of place) {
+      if (!isAPlaceWordCharacter(character,)) return false;
+    }
+    // A whole name is no cut, and one that ends at a hyphen is a cut still.
+    return placeWordLengthAtStartOf(place,) !== place.length;
+  })();
+}
+
+/**
+ Whether a line's text is a cut of a clause `mvm list` prints, whose end the line
+ no longer holds.
+
+ A row a terminal wrapped, a command cut and a log truncated ends inside the clause
+ the printer would have written there, and the row still names its machine: a cut
+ row is a listing's line, and no other line is read by this rule.
+
+ @param text - what stands after a label and a state, from its first non-space
+ character
+
+ @returns whether the line ends inside a size clause or a place clause
+
+ @example
+ ```ts
+ isAClauseTheLineEndsInside('(2 vCPUs, 8 GiB'); // true
+ isAClauseTheLineEndsInside('in EU-');          // true
+ isAClauseTheLineEndsInside('in the plan');     // false
+ ```
+ */
+function isAClauseTheLineEndsInside(text: string,): boolean {
+  return isAProperSizePrefix(text,)
+    || isAProperPlacePrefix(text,);
+}
+
+/**
  Whether a line's text opens with the place clause `mvm list` prints, which is the
  word `in` and the region a cloud machine stands in.
 
  The printer writes the clause only for a backend whose machines stand in more than
  one place (`./cli.ts:292`), and the region's own name after it. A sentence's `in`
- followed by an article, a pronoun or any other lowercase word is no place clause.
+ followed by an article, a pronoun or any other lowercase word is no place clause,
+ and whatever character a person puts after the region of a quoted row stands where a
+ region's name cannot continue: a period, a bracket, a quote, a backtick or an
+ escape is read as the clause's end, so a row quoted in a sentence is still a row.
 
  @param text - what stands after a label and a state, from its first non-space character
 
@@ -413,6 +674,7 @@ function placeWordLengthAtStartOf(text: string,): number {
  @example
  ```ts
  isAPlaceClauseAtStart('in BHS5');           // true
+ isAPlaceClauseAtStart('in BHS5.');          // true
  isAPlaceClauseAtStart('in the root of it'); // false
  ```
  */
@@ -423,17 +685,11 @@ function isAPlaceClauseAtStart(text: string,): boolean {
    */
   const place = text.slice(PLACE_WORD.length + 1,);
   /**
-   Length of the region's name, and 0 when no name of that shape stands there.
+   Length of the region's name, and 0 when no name of that shape stands there. The
+   name's own characters are the only ones this reads: whatever stands after them
+   cannot continue the name, so the clause is the same clause wherever the row ends.
    */
-  const nameLength = placeWordLengthAtStartOf(place,);
-  if (nameLength === 0) return false;
-  /**
-   Everything after the region's name, which is the end of the row or a separation
-   and whatever the printer wrote next.
-   */
-  const afterName = place.slice(nameLength,);
-  return (afterName.length === 0)
-    || (isAWhitespaceCharacter(afterName.charAt(0,),));
+  return placeWordLengthAtStartOf(place,) !== 0;
 }
 
 /**
@@ -479,7 +735,8 @@ export function isAListingLine(line: string,): boolean {
   const afterState = afterLabel.slice(stateLength,)
     .trimStart();
   return isASizeClauseAtStart(afterState,)
-    || isAPlaceClauseAtStart(afterState,);
+    || isAPlaceClauseAtStart(afterState,)
+    || isAClauseTheLineEndsInside(afterState,);
 }
 
 //endregion The shape one line of a listing has
