@@ -23,7 +23,7 @@ The packages that are here are the ones the crate's build and its controls use: 
  question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
 
  A **shell** is installed for the control that asks every kind of printed word of a real shell
- (`src/native/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
+ (`src/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
  `zsh`, `ksh` and `fish` are the shells the wrapper's printed commands are for, and `dash` is measured beside them and
  required by nothing, because whether printed commands are also for it is the owner's to decide
  (`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
@@ -40,7 +40,7 @@ The packages that are here are the ones the crate's build and its controls use: 
  A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
  one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
  --ref-format=reftable` arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's
- fixtures start that absolute path (`src/native/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough;
+ fixtures start that absolute path (`src/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough;
  the container gate runs the tests against pacman's current Git for the same reason, and a machine that kept the
  distribution's Git would fail controls that have nothing to do with the work a round brought.
 
@@ -70,7 +70,7 @@ export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
 /**
  The btrfs filesystem the crate's controls write their fixtures on, which a stock image's root is not.
 
- The controls under `src/native/subvolume/`, `src/native/process/process_use*` and the worktree snapshot arms make real
+ The controls under `src/subvolume/`, `src/process/process_use*` and the worktree snapshot arms make real
  subvolumes and snapshots, so they ask for a fixture root on btrfs and refuse to run on anything else. The container
  gate's image has one; a stock Ubuntu 24.04 image keeps its root on ext4, so a rented machine makes its own: a sparse
  file, formatted once, mounted here.
@@ -453,7 +453,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '  rm --force /root/git.tar.xz',
     `  rm --recursive --force /root/git-${RENTED_GIT_RELEASE}`,
     'fi',
-    // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/native/testing/test_support.rs`,
+    // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/testing/test_support.rs`,
     // `REAL_GIT`) and compare the executable a process runs with that path, read from `/proc/<pid>/exe`. A symbolic link
     // leaves that read naming the release under `/opt`, so the path holds the release as one file: a hard link, which
     // the kernel reports by the name it was started through. A link of either kind satisfies `-ef`, which follows it, so
