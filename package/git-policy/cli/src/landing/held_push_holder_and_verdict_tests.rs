@@ -24,11 +24,11 @@ use super::{
     this_command,
     with_holding,
 };
-use crate::landing::claim_time::current_boot_id;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 use crate::process::process_identity::current_birth_identity;
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use std::path::PathBuf;
 
 /// One held push record's text,

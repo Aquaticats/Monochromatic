@@ -16,12 +16,14 @@
 //! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_what_a_flush_of_one_record_costs`.
 #![cfg(unix)]
 
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     run_direct,
     run_wrapped,
     stderr_of,
@@ -131,7 +133,10 @@ fn measure_what_a_flush_of_one_record_costs() {
     // The add the records serve, on the same filesystem and in the same fixture: the ignored files of a checkout with
     // the shape this repository's worktrees have, and the time the add takes with nobody's records flushed.
     let fixture: Fixture = fixture("record-flush-add-measurement");
-    let repo: PathBuf = super::support::repository(&fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        std::ffi::OsStr::new("repo"),
+    );
     std::fs::write(repo.join(".gitignore"), b"ignored/\n").expect("ignore file");
     std::fs::create_dir_all(repo.join("ignored").as_path()).expect("ignored folder");
     for index in 0..500 {

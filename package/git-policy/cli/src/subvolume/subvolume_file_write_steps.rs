@@ -228,10 +228,4 @@ mod tests;
 /// The control's own count of the syncs the steps made and skipped.
 #[cfg(test)]
 #[path = "subvolume_file_write_steps_sync_counts_test_support.rs"]
-mod sync_counts;
-
-#[cfg(test)]
-pub(crate) use sync_counts::{
-    SyncCounts,
-    take_sync_counts,
-};
+pub(crate) mod sync_counts;

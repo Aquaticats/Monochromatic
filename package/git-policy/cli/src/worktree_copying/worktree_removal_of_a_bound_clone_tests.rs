@@ -14,6 +14,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     PRIVATE_FILE_MODE,
     protect_path,
 };
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
@@ -24,10 +25,7 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
@@ -1512,7 +1510,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
         crate::worktree_copying::worktree_copy_forward::run_forwarded_git(
             Path::new(crate::testing::test_support::REAL_GIT),
             words.as_slice(),
-            crate::testing::test_support::isolated_overlay().as_slice(),
+            crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
             Some(&facts),
             &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         );

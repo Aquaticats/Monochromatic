@@ -30,11 +30,11 @@ use super::commit::{
     remove_settled,
     run_commit,
 };
-use super::support::{
-    Fixture,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::native_git;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
-    native_git,
     porcelain,
     repository,
     stderr_of,

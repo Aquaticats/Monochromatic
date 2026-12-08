@@ -25,11 +25,11 @@ use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 
 /// The command word the notes name.
 const NAMED_COMMAND: &str =

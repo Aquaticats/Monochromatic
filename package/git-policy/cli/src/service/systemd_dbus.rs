@@ -79,22 +79,6 @@ use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_NAME;
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_PATH;
 use crate::service::systemd_dbus_manager_calls_and_error_names::NO_SUCH_UNIT;
 use crate::service::systemd_dbus_manager_calls_and_error_names::STOP_ALONE_MODE;
-
-/// What:
-///  The socket-telling the tests of this bus read beside the path:
-///  whether one socket is the machine's
-///  system manager's.
-/// Why:
-///  A test build only,
-///  because no release caller of this module asks it:
-///  the stop of a unit asks the module that owns the answer directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { isTheSystemBus } from './systemdDbusSessionAddress.js';   // tests only
-/// ```
-#[cfg(test)]
-pub(crate) use super::systemd_dbus_session_address::is_the_system_bus;
 use crate::service::systemd_dbus_wire_format::CallError;
 use std::path::Path;
 use std::time::{

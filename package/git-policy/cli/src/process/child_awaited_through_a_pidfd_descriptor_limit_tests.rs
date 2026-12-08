@@ -84,7 +84,7 @@ fn quick_child(code: i32) -> std::io::Result<std::process::Child> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::testing::test_support::spawn_owned(&mut command);
+    return crate::testing::test_process_owner::spawn_owned(&mut command);
 }
 
 /// When the limit leaves no descriptor for `pidfd_open`,

@@ -28,6 +28,10 @@ use crate::process::process_tree::{
     still_running,
 };
 use crate::process::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there;
 use crate::push::push_progress::{
     Clock,
     Patience,
@@ -48,19 +52,6 @@ use std::time::{
     Instant,
 };
 use tokio::sync::mpsc::UnboundedReceiver;
-
-/// The pin of a step's root,
-/// taken when the child started,
-/// and the signals and the process tree read through it,
-/// which the stop below ends a child through.
-pub(crate) use crate::push::child_watch_signalling_only_the_child_that_was_started::{
-    RootPin,
-    descendants_of_a_root_that_still_runs,
-    pin_at_start,
-    send_to_the_root,
-    the_root_is_proven,
-    the_root_is_still_there,
-};
 
 /// How long a stopped child gets to end after the polite stop signal before it is killed,
 /// and how long a stop waits after the kill for a member the kernel holds.

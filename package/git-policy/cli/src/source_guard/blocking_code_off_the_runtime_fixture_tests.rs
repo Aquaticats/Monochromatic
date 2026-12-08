@@ -15,7 +15,7 @@ use crate::source_guard::source_scan_tests::{
     release_root,
     write_tree,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 
 /// A line the `thread-start` rule matches.
 const THREAD_START: &str = "    let started = std::thread::Builder::new().spawn(move || work());\n";

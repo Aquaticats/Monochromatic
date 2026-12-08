@@ -22,13 +22,8 @@ use super::{
     keep_nested_repositories_out_of_an_interactive_menu,
 };
 use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
-use crate::command::command_test_support::{
-    fixture,
-    git,
-    git_output,
-    os_arguments,
-    remove,
-};
+use crate::command::command_test_support::{fixture, git, git_output, os_arguments};
+use crate::testing::disposable_test_folders::remove;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     linked_worktree,

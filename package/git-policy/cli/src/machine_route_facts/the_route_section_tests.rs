@@ -44,18 +44,18 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// The checks over the healthy facts,
 /// so a control knows the lines the section should hold without spelling them.
 use crate::health::doctor_zfs_route::route_checks::route_checks;
-/// The checkout's path,
-/// which the rebuilt dataset names as its mount point.
-use crate::health::doctor_zfs_route::route_test_facts::CHECKOUT;
+use crate::health::doctor_zfs_route::route_test_facts::healthy_route_facts;
+use crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone;
 /// One healthy dataset of each role,
 /// one managed clone,
 /// and the whole fact set every control starts from.
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
     dataset,
-    healthy_clone,
-    healthy_route_facts,
 };
+/// The checkout's path,
+/// which the rebuilt dataset names as its mount point.
+use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT;
 /// A dataset's role and the snapshot directory's own words,
 /// which the command a finding carries is built from.
 use crate::health::doctor_zfs_route::{

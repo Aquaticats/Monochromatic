@@ -13,12 +13,12 @@ use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
-    git,
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;
@@ -28,6 +28,8 @@ use crate::worktree::worktree_clone_entry::{
     Work,
     clone_entry,
 };
+#[cfg(any(test, feature = "measurement-routes"))]
+use crate::worktree::worktree_clone_index::install_the_index;
 use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,
@@ -73,7 +75,7 @@ fn clone_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     .expect("executable");
     tracked(repo.as_path(), "empty.txt", b"");
     std::os::unix::fs::symlink("plain.txt", repo.join("link")).expect("link");
-    crate::testing::test_support::age(repo.join("link").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("link").as_path());
     commit_all(repo.as_path(), "files");
     git(
         repo.as_path(),
@@ -172,7 +174,7 @@ fn btrfs_a_changed_source_is_refused_and_the_partial_destination_is_left_for_the
     let (repo, destination, admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     std::fs::write(repo.join("plain.txt"), b"PLAIN\n").expect("edit after the check");
-    crate::testing::test_support::age(repo.join("plain.txt").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("plain.txt").as_path());
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");
     assert!(
@@ -325,7 +327,7 @@ fn sliced_handles(
 /// ```
 #[test]
 fn the_slices_clone_every_empty_entry_without_a_reflink() {
-    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-empty");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-slices-empty");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -399,7 +401,7 @@ fn the_slices_clone_every_empty_entry_without_a_reflink() {
 /// ```
 #[test]
 fn the_slices_answer_beside_a_job_that_runs_with_the_copies() {
-    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-beside");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-slices-beside");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -457,7 +459,7 @@ fn double_it(state: usize) -> usize {
 /// ```
 #[test]
 fn the_wait_for_the_slices_is_a_step_of_the_record() {
-    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-step");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-slices-step");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
@@ -501,7 +503,7 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
 /// ```
 #[test]
 fn the_record_names_the_slices_the_run_was_split_into() {
-    let root: PathBuf = crate::testing::test_support::fixture("clone-slices-note");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-slices-note");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
@@ -622,7 +624,7 @@ fn btrfs_a_changed_entry_ends_a_sliced_run_and_keeps_what_the_slices_made() {
     let held: File = open_root(destination.as_path()).expect("destination");
     let changed: String = many_path(MANY_FILES / 2);
     std::fs::write(repo.join(changed.as_str()), b"CHANGED\n").expect("edit after the check");
-    crate::testing::test_support::age(repo.join(changed.as_str()).as_path());
+    crate::testing::disposable_test_folders::age(repo.join(changed.as_str()).as_path());
     let mut created: Vec<Created> = Vec::new();
     let refused: Result<(HashMap<Vec<u8>, StatFields>, Option<()>), String> =
         clone_in_slices::<(), ()>(
@@ -895,7 +897,7 @@ fn btrfs_a_failed_run_removes_nothing_and_counts_what_stays() {
     std::fs::create_dir(destination.join("bin")).expect("a directory that was there");
     std::fs::write(destination.join("bin/mine"), b"mine").expect("its content");
     std::fs::write(repo.join("plain.txt"), b"PLAIN\n").expect("edit after the check");
-    crate::testing::test_support::age(repo.join("plain.txt").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("plain.txt").as_path());
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");
     assert!(
@@ -1224,7 +1226,7 @@ fn btrfs_a_destination_link_replaced_before_the_index_is_not_certified() {
 /// ```
 #[test]
 fn a_file_with_bytes_is_offered_to_the_clone_wherever_the_run_is() {
-    let root: PathBuf = crate::testing::test_support::fixture("clone-non-empty-file");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-non-empty-file");
     let (repo, destination, _admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, source_root, destination_root) =

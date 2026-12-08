@@ -22,10 +22,8 @@
 use super::TheReadBeforeTheUnmount;
 use super::the_refusals_of_one_read;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
-use crate::testing::test_support::{
-    fixture,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,

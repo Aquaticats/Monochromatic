@@ -2,11 +2,11 @@
 
 use super::*;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::Path;
 
 /// Argument list from string literals.

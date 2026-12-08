@@ -38,8 +38,6 @@ use crate::command::command_test_support::{
     git_output,
     os_arguments,
     output_text,
-    remove,
-    repository,
     repository_with_tracked_file,
 };
 /// The argument lists the policy's own queries carry.
@@ -47,6 +45,8 @@ use crate::command::rule_add_explicit::{
     selection_query_arguments,
     whole_worktree_query_arguments,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,
