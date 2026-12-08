@@ -79,8 +79,7 @@ const CONDITION_PATIENCE: Duration = Duration::from_secs(30);
 ///  read as a span from the text the line states.
 /// Why:
 ///  `bounded_for` gives every command it builds the crate's own `timeout`,
-///  and this file's commands take
-///  `HELD_BOUND_SECONDS`,
+///  and this file's commands take `HELD_BOUND_SECONDS`,
 ///  which a control keeps running on purpose while others finish;
 ///  a wait on such a command must name the same bound the line carries,
 ///  and the line is text.
@@ -264,12 +263,10 @@ impl Held {
     ///  so it cannot be rebuilt for `output_of_within_bound`;
     ///  its two pipes are taken before the wait,
     ///  the wait carries the bound the command's own line states,
-    ///  and the pipes
-    ///  are read once the child has ended,
+    ///  and the pipes are read once the child has ended,
     ///  which is when nothing of its own can still arrive.
     ///  That is the middle shape the package's guide names for a `.wait_with_output()` site,
-    ///  and the pair
-    ///  `child_test_process::finished` makes of the same two steps.
+    ///  and the pair `child_test_process::finished` makes of the same two steps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

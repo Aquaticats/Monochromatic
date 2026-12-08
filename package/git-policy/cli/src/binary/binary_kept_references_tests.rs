@@ -49,8 +49,8 @@ use std::time::{
 /// How long the pass this file starts may run before the control ends it.
 /// Why this value:
 ///  the pass is one command through the wrapper,
-/// whose own step ceiling is the crate's
-///  `PLUMBING_STEP_CEILING` (`git_policy_cli::service::wait_ceilings`,
+///  whose own step ceiling is the crate's `PLUMBING_STEP_CEILING`
+///  (`git_policy_cli::service::wait_ceilings`,
 /// twelve times the slowest read step measured),
 ///  so the control waits the bound the command itself already carries.
 ///

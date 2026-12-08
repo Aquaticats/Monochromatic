@@ -102,8 +102,7 @@ fn commit_file(
 ///  its status and the bytes its two pipes held.
 /// Why:
 ///  `Child::wait_with_output` waits with no end,
-///  and this control starts a `git rebase` whose exec
-///  step starts the wrapper again,
+///  and this control starts a `git rebase` whose exec step starts the wrapper again,
 ///  so a nested wrapper that never answers would hold the whole suite instead of failing here.
 ///  The child is looked at under the file's bound and killed at it,
 ///  and its two pipes are read once it has ended,

@@ -81,8 +81,7 @@ const A_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBI
 
 /// What:
 ///  The bound one command this file starts through the wrapper runs under,
-///  read as a span from the text the command
-///  line states.
+///  read as a span from the text the command line states.
 /// Why:
 ///  `bounded_for` gives every command it builds the crate's own `timeout`,
 ///  `TIME_BOUND_SECONDS`,
@@ -1373,13 +1372,11 @@ fn wrapper_paused_at_real_git(
 ///  its status and the bytes its two pipes held.
 /// Why:
 ///  `Child::wait_with_output` waits with no end,
-///  and the two controls of the pause release a command that a stand-in
-///  Git and the wrapper both hold,
+///  and the two controls of the pause release a command that a stand-in Git and the wrapper both hold,
 ///  so a release that never reaches it would hold the whole suite;
 ///  the bound ends the child and fails the control with what it said.
-///  The child is looked at under the bound and its pipes are read once it has ended,
-///  which is when nothing of its own
-///  can still arrive.
+///  The child is looked at under the bound,
+///  and its pipes are read once it has ended, which is when nothing of its own can still arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

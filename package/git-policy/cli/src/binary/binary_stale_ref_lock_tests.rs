@@ -64,13 +64,11 @@ const PATIENCE: Duration = Duration::from_secs(60);
 ///  within this file's own patience.
 /// Why:
 ///  `Child::wait` waits with no end,
-///  and a Git that does not die would hold the whole suite instead of failing the one
-///  control that started it;
+///  and a Git that does not die would hold the whole suite instead of failing the one control that started it;
 ///  `try_wait` reaps the child as soon as it answers a status,
 ///  so the zombie is collected here and nothing is abandoned.
 ///  The patience is this file's own bound for a Git it started (`PATIENCE`),
-///  which the controls that wait for a lock
-///  already carry.
+///  which the controls that wait for a lock already carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

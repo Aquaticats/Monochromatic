@@ -68,7 +68,8 @@ use std::process::{
 use std::time::Duration;
 
 /// What:
-///  The bound one commit this file starts runs under, read as a span from the text its own command line states.
+///  The bound one commit this file starts runs under,
+///  read as a span from the text its own command line states.
 /// Why:
 ///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
 ///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
@@ -105,9 +106,8 @@ fn a_commit_ceiling() -> Duration {
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `git show HEAD:big.txt` is one such command.
 ///  The two controls that start Git directly take no `timeout`,
-/// because they compare Git's own ending signal with the
-///  wrapper's,
-/// so the bound on that wait is this control's own.
+///  because they compare Git's own ending signal with the wrapper's,
+///  so the bound on that wait is this control's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
