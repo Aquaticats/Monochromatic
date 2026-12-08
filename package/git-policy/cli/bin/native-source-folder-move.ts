@@ -1336,7 +1336,16 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       path,
     );
     if (pathUnderCrate.startsWith('src/',)) oldSourceText.set(pathUnderCrate, text,);
-    if (!levelTake && !text.includes(oldFolder,)) {
+    /**
+     Whether this move can change the file's text at all: a level take changes every path, a file naming the moved folder
+     has its paths rewritten, and a file holding a `#[path]` attribute or a `super::` path can change without naming the
+     folder, because its sibling lands in another target folder.
+     */
+    const mayChange: boolean = levelTake
+      || text.includes(oldFolder,)
+      || text.includes('#[path =',)
+      || text.includes('super::',);
+    if (!mayChange) {
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
     }

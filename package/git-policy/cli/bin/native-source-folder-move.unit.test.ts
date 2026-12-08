@@ -2428,6 +2428,80 @@ await describe({
     },),
 
     it({
+      name: 'writes the `#[path]` of a sibling that lands in another target folder through the move itself',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A row that sends one file of the split folder to the other target folder than its own folder's files, so the
+         `#[path]` line of the file that declares it names a sibling that is no longer beside it.
+         */
+        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, unknown>; new_target_folders: Record<string, unknown>; rows_whose_file_is_gone: readonly unknown[]; }; } = JSON.parse(await readFile(
+          fixture.dataPath,
+          'utf8',
+        ),);
+        data.after_the_reformat.placements.an_arm = ['cli', 'target_one', 'an_arm',];
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'an_arm.rs',
+          ),
+          '//! The arm the fixture beta module declares by a path of its own, which lands in the other target.\npub fn the_arm() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '#[cfg(test)]',
+            '#[path = "an_arm.rs"]',
+            'pub(crate) mod an_arm;',
+            '',
+          ].join('\n',),
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves with an arm of its own',
+        },),);
+        expect(report.placements.filter(function isTheArm(placement): boolean {
+          return placement.module === 'an_arm';
+        },).map(function target(placement): string {
+          return placement.target;
+        },),).toEqual(['native/target_one/an_arm.rs',],);
+        /**
+         The moved file's own text, whose `#[path]` names the arm by its path from the folder the attribute's file now
+         stands in.
+         */
+        const moved: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(moved,).toContain('#[path = "../target_one/an_arm.rs"]',);
+        expect(moved,).not.toContain('#[path = "an_arm.rs"]',);
+      },
+    },),
+
+    it({
       name: 'carries a `use` item with an alias, renames the module it names and keeps the alias',
       fn: async () => {
         const fixture = await makeFixture();
