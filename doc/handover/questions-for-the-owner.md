@@ -1720,6 +1720,51 @@ under the section named.
 - The session's records tool left a refused edit in the file once,
   because the wrapper refuses `git checkout` with paths in the main checkout.
   The tool now puts the file back from the text it read before its edit.
+- Recorded at 2026-12-08T18:07:05-05:00:
+  eight placement rows merged as `70fa20a2b0`.
+  The command prints 57 pairs on `main` where it printed 70,
+  and the loop of target folders holds 108 of 125 folders where it held 109.
+  That is the first folder out of the loop on 2026-12-08.
+- One of the eight rows is kept though it costs round 5 one path.
+  It sent `foundation/standard_error_descriptor.rs` from a library the split lifts
+  to a library the split folds into the program,
+  and that row alone took a folder out of the loop.
+  One file of the lifted library uses it,
+  so round 5 reads 145 paths that name the program where it read 144.
+  The use is handed to the held round that reshapes that library.
+  A veto puts the one planning row back:
+  the loop reads 109 again and round 5 reads 144.
+- From that row a constraint was sent to the round that computes the placement:
+  no placement raises round 5's count,
+  and each wave states that count beside the count of folders in the loop.
+- The test-folders lift got a fourth run and no reader.
+  Its third run stood on a `main` fifteen commits old,
+  and a merge owner builds nothing,
+  so the tree that would merge was built by nobody.
+  The fourth run merges `main`,
+  writes one guard's file in the shape the guard's own code reads,
+  finds the cause of one red control before it changes anything,
+  and makes the six runs on the merged tip.
+- The round on the commit that met the start wait was read and held,
+  and its mend does not merge.
+  It named host load as the cause and let the control pass on a second attempt.
+  In all five kept reds the service was ready for the whole wait
+  while the client said nothing answered.
+  Ruling:
+  the control accepts no second attempt while the cause is not measured.
+  The round runs again to find which side holds the client.
+  If it is the program's client,
+  the round changes no release file and the session briefs that fix as a round of its own.
+- The second tool round of the move merged as `f52bdf3421`.
+  Its merge owner first held it,
+  because its own closing replay failed,
+  and merged it on the trial's measurement;
+  the failure is named in the merge message.
+- The sentences of the two conversion folders were briefed as a round of their own,
+  because rows are judged against them.
+- Two rounds that ended on top of the unmerged lift got no reader:
+  the lift of the parallel-work library and the last round of test waits.
+  Each runs once more after the lift merges.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
