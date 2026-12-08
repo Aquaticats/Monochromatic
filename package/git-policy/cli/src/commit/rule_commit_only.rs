@@ -32,14 +32,14 @@
 /// import { parseCommitRegion } from '../parser/commit.ts';
 /// import { parseGlobalOptions } from '../parse-global-options.ts';
 /// ```
-use crate::command::command_commit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::{
     CommitRegion,
     FixupKind,
     parse_commit_region,
 };
-use crate::command::command_options_query::without_tokens;
-use crate::command::command_options_types::OptionError;
-use crate::command::rule_argument_rewrite::insert_tokens;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::without_tokens;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::adding_words_to_a_command_line::insert_tokens;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_only_message::{
     ALL_FLAG_MESSAGE,

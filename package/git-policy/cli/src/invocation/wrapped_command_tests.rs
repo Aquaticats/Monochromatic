@@ -23,8 +23,8 @@ use super::{
     WrappedOutcome,
     run_wrapped_command,
 };
-use crate::command::command_test_support::os_arguments;
-use crate::command::rule_add_explicit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::{
     StagedSelection,
     add_explicit_question,
     decide_add_explicit,

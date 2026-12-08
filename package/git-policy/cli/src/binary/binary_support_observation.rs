@@ -290,7 +290,7 @@ pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
         git_policy_cli::invocation::wrapper_invocation::command_region(&stripped);
     let word: &[u8] = git_policy_cli::invocation::wrapper_invocation::command_word(&stripped);
     if word == b"commit"
-        && git_policy_cli::command::command_commit::parse_commit_region(region, &[]).is_ok_and(
+        && git_policy_cli::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region(region, &[]).is_ok_and(
             |facts| {
                 return !facts.dry_run;
             },

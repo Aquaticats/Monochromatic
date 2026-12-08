@@ -25,12 +25,12 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     PreparedCandidates,
     prepare_candidates,
 };
-use crate::command::rule_add_explicit::StagedSelection;
-use crate::command::rule_worktree_dirty::DirtyScope;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
 /// Which index marks one form writes over.
-use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The discarding-command forms.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
 use crate::repo_read::repository_location::RepositoryLocation;

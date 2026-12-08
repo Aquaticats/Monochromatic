@@ -21,20 +21,20 @@
 
 /// The guarded rule core,
 ///  which names the form in the sentence.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The two sentences of this refusal.
-use crate::command::rule_linked_worktree_marks_messages::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_marks_messages::{
     changes_behind_a_mark_message,
     submodule_work_message,
 };
 /// Whether a form moves each submodule's worktree,
 ///  and where that answer came from.
-use crate::command::rule_submodules_a_form_recurses_into::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
 /// Which index marks a form writes over.
-use crate::command::rule_worktree_the_marks_the_index_hides::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::{
     MarksTheFormWritesOver,
     marks_the_form_writes_over,
 };

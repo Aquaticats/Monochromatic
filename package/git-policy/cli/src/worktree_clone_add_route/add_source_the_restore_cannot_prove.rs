@@ -35,7 +35,7 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::command::command_clean_nested_repositories::repositories_beneath;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean_nested_repositories::repositories_beneath;
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
 use crate::subvolume::fs_beneath_entries::entry_metadata_at;
 use crate::subvolume::fs_beneath_names::plain_components;

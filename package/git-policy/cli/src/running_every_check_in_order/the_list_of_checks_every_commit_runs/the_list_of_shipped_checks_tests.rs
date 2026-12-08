@@ -21,26 +21,26 @@ use super::{
     shipped_checks,
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
-use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
-use crate::command::command_test_support::os_arguments;
-use crate::command::rule_add_explicit::StagedSelection;
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree_messages::{exemption_notice, main_worktree_message, outside_worktree_message, repository_stash_message};
-use crate::command::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean::UNREADABLE_CLEAN_DELETION;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::{exemption_notice, main_worktree_message, outside_worktree_message, repository_stash_message};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
 /// Whether a command writes the remote settings every worktree shares,
 ///  and the text its refusal prints.
-use crate::command::rule_shared_remote::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote::{
     SHARED_REMOTE_SETTINGS_CODE,
     SharedRemoteWrite,
 };
 /// The two rules that say which forms ask the work no status names:
 ///  the marks a form writes over,
 ///  and the recursion into submodules.
-use crate::command::rule_submodules_a_form_recurses_into::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
-use crate::command::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
 use crate::invocation::effective_target::{
     ToolCacheDirectory,
     default_allowed_worktree_dirs,
@@ -83,7 +83,7 @@ fn dirty_refusal_at(
         dirty_worktree(command, location).expect("a scripted worktree names both of its places"),
     );
 }
-use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote_messages::shared_remote_settings_message;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

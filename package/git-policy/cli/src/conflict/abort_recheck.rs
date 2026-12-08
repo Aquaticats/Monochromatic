@@ -21,7 +21,7 @@
 //! const refusal = recheckBeforeTheCommand(); // a line for stderr, or nothing
 //! ```
 
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::record_audit;
 use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::repo_read::repository_facts_git_provider::git_facts;

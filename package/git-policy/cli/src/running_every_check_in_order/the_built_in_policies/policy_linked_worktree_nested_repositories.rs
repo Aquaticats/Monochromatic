@@ -20,19 +20,19 @@
 
 /// The builder of the clean's own dry run,
 ///  and the parsed facts that decide whether the question applies.
-use crate::command::command_clean::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean::{
     UNREADABLE_CLEAN_DELETION,
     clean_dry_run_arguments,
     parse_clean_region,
 };
 /// Which nested Git repositories that answer says the clean would delete.
-use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The notice that names where a saved nested repository went,
 ///  and the rejection when it could not be moved there.
-use crate::command::rule_linked_worktree_nested_repository_messages::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_nested_repository_messages::{
     NotSaved,
     nested_repository_not_saved_message,
     saved_nested_repository_notice,

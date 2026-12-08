@@ -242,14 +242,14 @@ struct Harness {
 ///  and two of the other three hold one more site beside the one the survey counted.
 const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     Harness {
-        file: "command/command_test_support.rs",
+        file: "understanding_the_git_command_you_typed/what_each_git_command_accepts/command_test_support.rs",
         item: "git_output",
         call: ".output(",
         why: "the command folder's fixture Git run, which item 35's survey named at line 190 and left to the harness's five \
               minutes because a hang ends the run with the test named",
     },
     Harness {
-        file: "command/command_test_support.rs",
+        file: "understanding_the_git_command_you_typed/what_each_git_command_accepts/command_test_support.rs",
         item: "git_with_input",
         call: ".wait_with_output(",
         why: "the same folder's fixture Git fed on standard input, left to the harness by the reason item 35 gives for the \

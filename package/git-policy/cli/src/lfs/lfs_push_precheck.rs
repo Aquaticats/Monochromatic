@@ -22,8 +22,6 @@
 //! const refusal = hookIsActive(prefix, region) && !programOnPath(env.PATH) ? missingProgramMessage() : undefined;
 //! ```
 
-/// The table-driven read of a push's options.
-use crate::command::command_push::parse_push_region;
 /// The invocation's environment values.
 use crate::invocation::child_environment::environment_value;
 /// The hook switch,
@@ -38,6 +36,8 @@ use crate::lfs::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };
+/// The table-driven read of a push's options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 

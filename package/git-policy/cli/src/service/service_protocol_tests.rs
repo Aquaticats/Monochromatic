@@ -2,7 +2,7 @@
 //! messages survive a round trip,
 //! and every refusal the decoder promises is real.
 
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use crate::service::service_protocol_decode_lines_to_messages::decode_client;
 use crate::service::service_protocol_decode_service_answers::decode_service;
 use crate::service::service_protocol_encode_client_messages::encode_client;

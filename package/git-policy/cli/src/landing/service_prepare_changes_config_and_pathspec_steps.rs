@@ -15,7 +15,7 @@
 //! await changesOf(...); configNeedsNative(snapshot); await pathspecFileFor(...); await normalized(...)
 //! ```
 
-use crate::command::command_commit::CommitRegion;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_conclusion::events_with_summary;
 use crate::commit::commit_no_change::{
@@ -245,9 +245,9 @@ pub(crate) fn pathspec_file_for(
 /// ```
 fn names_a_file(
     arguments: &[OsString],
-    value: crate::command::command_options_types::OptionValue,
+    value: crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionValue,
 ) -> PathBuf {
-    let bytes: &[u8] = crate::command::command_options_query::value_bytes(arguments, value);
+    let bytes: &[u8] = crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::value_bytes(arguments, value);
     return PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(bytes));
 }
 

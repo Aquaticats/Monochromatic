@@ -24,13 +24,13 @@
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::command::rule_abort_operation::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
     OPERATION_STATE_NAMES,
     OperationState,
     RESTORED_REVISION_NAMES,
     SEQUENCER_DIRECTORY,
 };
-use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::collections::BTreeSet;
 use std::ffi::OsString;

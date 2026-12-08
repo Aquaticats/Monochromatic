@@ -26,7 +26,7 @@
 //! ```
 
 /// The split of a `-z` answer.
-use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 /// The top of the worktree,
 ///  which is where each submodule's path is read from.
 use crate::repo_read::repository_facts_abort_discard_worktree_entries::worktree_top;

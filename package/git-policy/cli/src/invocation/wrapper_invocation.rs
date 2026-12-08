@@ -33,24 +33,24 @@
 /// import { parseAddRegion } from './command_add.ts';
 /// import { withoutTokens } from './command_options_query.ts';
 /// ```
-use crate::command::command_add::parse_add_region;
-use crate::command::command_branch_create::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_add::parse_add_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_create::{
     branch_creation_command,
     parse_branch_creation_region,
 };
-use crate::command::command_clean::parse_clean_region;
-use crate::command::command_commit::parse_commit_region;
-use crate::command::command_config::parse_config_region;
-use crate::command::command_options_types::{OptionError, WrapperOccurrence};
-use crate::command::command_options_query::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_clean::parse_clean_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_config::parse_config_region;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::{OptionError, WrapperOccurrence};
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::{
     WrapperFlags,
     without_tokens,
 };
-use crate::command::command_push::parse_push_region;
-use crate::command::command_reset::parse_reset_region;
-use crate::command::command_stash::parse_stash_region;
-use crate::command::command_status::parse_status_region;
-use crate::command::command_worktree::changes_worktree_registrations;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_reset::parse_reset_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_stash::parse_stash_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_status::parse_status_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_worktree::changes_worktree_registrations;
 /// Both spellings of the namespace word:
 /// `current` is `monochromatic-git-policy-cli`,
 /// `earlier` the retired `cli-git`.

@@ -529,7 +529,7 @@ fn a_member_of_a_type_a_facade_publishes_is_read_at_the_facade_path() {
 }
 
 /// A facade may name its module through the glob the crate root re-exports,
-/// which is how `crate::command::the_guarded_commands` names `command::the_guarded_commands`.
+/// which is how `crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands` names `rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands`.
 #[test]
 fn a_member_of_a_type_a_facade_reaches_through_the_roots_glob_is_read() {
     let root = fixture("surface-facade-through-the-roots-glob");

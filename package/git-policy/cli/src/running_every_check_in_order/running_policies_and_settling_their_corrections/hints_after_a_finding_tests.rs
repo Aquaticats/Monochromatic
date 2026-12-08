@@ -17,7 +17,7 @@ use super::{
     finding_hint,
     manual_push_failure_hint,
 };
-use crate::command::rule_add_explicit::BULK_ADD_CODE;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::BULK_ADD_CODE;
 /// The hint of one engine-failure code,
 /// which the missing-content cause answers with.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint;

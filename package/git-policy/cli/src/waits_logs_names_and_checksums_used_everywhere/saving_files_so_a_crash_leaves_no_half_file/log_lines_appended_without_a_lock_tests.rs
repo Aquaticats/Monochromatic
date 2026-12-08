@@ -27,7 +27,7 @@ use super::{
     move_aside_between,
     move_aside_if_still_named,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{

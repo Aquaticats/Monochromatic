@@ -4863,9 +4863,9 @@ The rule is:
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
-  `src/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
+  `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/does_this_worktree_hold_uncommitted_state.rs`) and the walk of a directory a clean would delete
   (`read_dir` and `symlink_metadata` in
-  `src/command/command_clean_nested_repositories.rs`).
+  `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_clean_nested_repositories.rs`).
   A mount whose server stopped answering holds the command there until the mount answers or the
   person ends it.
 - A `git checkout` or `git switch` that changes any file is forwarded with `--no-overwrite-ignore`,
@@ -5601,11 +5601,11 @@ and `git -c 'alias.su=!git remote set-url' su origin <url>` is refused like `git
 every allowed form,
 the hatch and the main checkout through the built executable,
 and compares the shared configuration byte for byte after each rejection.
-The decision is `src/command/rule_shared_remote.rs`,
-the options `git remote` reads before a subcommand are `src/command/command_remote.rs`,
+The decision is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote.rs`,
+the options `git remote` reads before a subcommand are `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_remote.rs`,
 and the `git config` form,
-file scope and write are `src/command/command_config.rs`.
-The rejection text is `src/command/rule_shared_remote_messages.rs`.
+file scope and write are `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_config.rs`.
+The rejection text is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote_messages.rs`.
 
 ### Merging
 
@@ -11326,7 +11326,7 @@ each with its sidecar test file.
   It declares each folder (`pub mod command;`) and re-exports nothing.
 - Each folder's `mod.rs` declares the modules inside it with one documented line each.
 - A path names the folder and then the module,
-  as `crate::command::command_options` does,
+  as `crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option` does,
   and a name inside that module is reached through the module that defines it:
   no file outside a folder's `mod.rs` and the root re-exports a name of another file,
   or every name of a module,
@@ -11337,13 +11337,13 @@ each with its sidecar test file.
   which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
-- From another crate the same module is `git_policy_cli::command::command_options`.
+- From another crate the same module is `git_policy_cli::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option`.
   The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
   not the crate root.
   Write `use crate::folder::module_name` to reach a module of another folder.
 - Library test names now start with the folder:
-  `command::command_options::tests::name`.
+  `understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::tests::name`.
   The integration test roots (`native_binary`,
   `native_candidates`) keep their names.
 
@@ -11531,8 +11531,8 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   A run filtered to the touched modules once passed while a new folder's links failed 13 of these scans,
   which the whole gate would have shown.
 - Paths in tooling name the folder,
-  for example `src/command/command_add.rs`.
-  A mutation scope may name subfolders (`--file src/command/command_add.rs`);
+  for example `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_add.rs`.
+  A mutation scope may name subfolders (`--file src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_add.rs`);
   pass 1 of a two-pass campaign
   selects tests by top-level folder,
   so its first pass covers more tests than it did when every module was a top-level

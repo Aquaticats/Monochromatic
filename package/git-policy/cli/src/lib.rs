@@ -37,11 +37,8 @@ pub mod invocation;
 /// Reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration one invocation is judged by.
 pub mod config;
 
-/// Per-command handling:
-///  the option grammar of each Git command the wrapper understands,
-///  and the rules that rewrite,
-///  refuse or hint at a command.
-pub mod command;
+/// The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now.
+pub mod rules_about_what_a_command_may_do;
 
 /// The engine that runs the shipped policies,
 ///  the built-in checks it runs,

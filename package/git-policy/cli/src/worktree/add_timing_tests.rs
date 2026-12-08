@@ -20,7 +20,7 @@ use super::{
     end_work,
     finish,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::worktree::add_timing_record::Recorder;

@@ -12,8 +12,8 @@ use super::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
-use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LinkedWorktreeDecision;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::invocation::forwarded_command::MAX_ALIAS_EXPANSIONS;

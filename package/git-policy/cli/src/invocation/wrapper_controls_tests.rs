@@ -28,8 +28,8 @@ use super::{
     record_control,
     strip_global_controls,
 };
-use crate::command::command_add::ADD_ESCAPE_HATCH;
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_add::ADD_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::invocation::escape_hatch::{
     BRANCH_WORKTREE_ESCAPE_HATCH,
     WORKTREE_COPY_ESCAPE_HATCH,

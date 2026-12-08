@@ -187,7 +187,7 @@ async function withStandInMise({
  directory is not the checkout's root is refused.
 
  The rule and the words it refuses with are the wrapper's (`resolve_require_root`,
- `src/native/command/rule_require_root.rs`), and the line it writes is the finding the wrapper serializes (`event_head` and
+ `src/native/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_require_root.rs`), and the line it writes is the finding the wrapper serializes (`event_head` and
  `push_finding`, `src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs`). The wrapper's own answer to `git -C <package folder> rev-parse
  --short=10 HEAD` is that finding, which issue 6617 records. The standing Git is `/usr/bin/git`, which the wrapper shadows
  on `PATH`, because no test reads the wrapper's own behaviour from a stand-in.

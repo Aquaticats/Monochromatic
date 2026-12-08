@@ -10,66 +10,64 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `direct_fix_install_attributes.rs`:
+//!   the extended attributes a replacement carries with it.
 //! - `direct_fix_install_attributes_reading.rs`:
 //!   the calls that read what a file carries outside its bytes:
 //!   the list of names,
 //!   one value,
 //!   and the retry that reads them until the length the kernel reports fits.
-//! - `direct_fix_install_attributes.rs`:
-//!   the extended attributes a replacement carries with it.
-//! - `direct_fix_install_writes.rs`:
-//!   the swap and the replacement write an install uses.
 //! - `direct_fix_install_journal.rs`:
 //!   the journal an install is recorded in,
 //!   and the sweep that finishes what a kill interrupted.
-//! - `direct_fix_install_judging.rs`:
-//!   what a name holds,
-//!   and whether it is exactly what an install put there.
 //! - `direct_fix_install_journal_sweep.rs`:
 //!   the sweep of the journals an interrupted fix left,
 //!   and its sentences.
+//! - `direct_fix_install_judging.rs`:
+//!   what a name holds,
+//!   and whether it is exactly what an install put there.
 //! - `direct_fix_install_messages.rs`:
 //!   the sentences an install reports.
+//! - `direct_fix_install_writes.rs`:
+//!   the swap and the replacement write an install uses.
 //! - `name_description_characters.rs`:
 //!   one character of a name,
 //!   and where a word begins in a run of them.
+//! - `name_description_markers.rs`:
+//!   the structural marks that make a name specific,
+//!   and the two shape questions.
+//! - `name_description_namespace.rs`:
+//!   the namespace prefix of a name and the words after it.
+//! - `name_description_refusal.rs`:
+//!   the sentence a refused name is reported with.
 //! - `name_description_thresholds.rs`:
 //!   the name policy's thresholds,
 //!   one constant each,
 //!   named after the lint rule's constants.
-//! - `name_description_markers.rs`:
-//!   the structural marks that make a name specific,
-//!   and the two shape questions.
-//! - `name_description_words.rs`:
-//!   splitting a name into its words,
-//!   and their lowercase copies.
-//! - `name_description_namespace.rs`:
-//!   the namespace prefix of a name and the words after it.
 //! - `name_description_verdict.rs`:
 //!   one name's verdict,
 //!   and the two names the owner's answer exempts.
-//! - `name_description_refusal.rs`:
-//!   the sentence a refused name is reported with.
+//! - `name_description_words.rs`:
+//!   splitting a name into its words,
+//!   and their lowercase copies.
 //! - `policy_audited.rs`:
 //!   the two commands the wrapper records and never refuses.
-//! - `the_answers_a_policy_gives.rs`:
-//!   nothing found,
-//!   one finding about the command,
-//!   and the answer of a repository fact that could not be read,
-//!   which every check of this folder ends with.
 //! - `policy_branch_worktree.rs`:
 //!   the branch-worktree-only check.
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
-//! - `policy_final_newline_canonical_objects.rs`:
-//!   the object names a final-newline pass has already judged canonical,
-//!   so the gate over a landed commit reads none of those bytes again.
 //! - `policy_final_newline.rs`:
 //!   the built-in final-newline policy:
 //!   canonical final LF,
 //!   preserved paths,
 //!   findings.
+//! - `policy_final_newline_canonical_objects.rs`:
+//!   the object names a final-newline pass has already judged canonical,
+//!   so the gate over a landed commit reads none of those bytes again.
+//! - `policy_forbidden_strings.rs`:
+//!   the optional forbidden-strings policy over the linked scanner,
+//!   with redacted findings.
 //! - `policy_forbidden_strings_scan_outcomes.rs`:
 //!   what one candidate's scan becomes:
 //!   the outcome of a scan that could not complete,
@@ -80,9 +78,9 @@
 //!   where its rules come from,
 //!   the one attempt to load them,
 //!   and who writes the compiled rules into the shared cache.
-//! - `policy_forbidden_strings.rs`:
-//!   the optional forbidden-strings policy over the linked scanner,
-//!   with redacted findings.
+//! - `policy_linked_worktree.rs`:
+//!   the linked-worktree check,
+//!   in its own file so the registry of shipped policies stays readable.
 //! - `policy_linked_worktree_abort_carve_out.rs`:
 //!   the abort and skip forms,
 //!   decided by the work they would discard before any status is read.
@@ -104,14 +102,28 @@
 //! - `policy_linked_worktree_work_the_status_cannot_name.rs`:
 //!   the refusal of a form that would write over an entry an index mark hides,
 //!   or over a submodule's own tracked changes.
-//! - `policy_linked_worktree.rs`:
-//!   the linked-worktree check,
-//!   in its own file so the registry of shipped policies stays readable.
-//! - `policy_name_description.rs`:
-//!   the name-description check.
 //! - `policy_root_context.rs`:
 //!   the optional root-context policy:
 //!   no top-level `CONTEXT.md` enters the index.
+//! - `rule_name_description.rs`:
+//!   which branch and worktree names one command creates.
+//! - `policy_name_description.rs`:
+//!   the name-description check.
+//! - `rule_name_description_branch.rs`:
+//!   the branch names `git branch`,
+//!   `git checkout` and `git switch` create explicitly.
+//! - `rule_name_description_text.rs`:
+//!   a name's bytes as text,
+//!   and the last name in a worktree's path.
+//! - `rule_name_description_worktree_add.rs`:
+//!   the names one `git worktree add` creates.
+//! - `rule_name_description_worktree_add_options.rs`:
+//!   one `git worktree add` region read into its new branch and its operands.
+//! - `the_answers_a_policy_gives.rs`:
+//!   nothing found,
+//!   one finding about the command,
+//!   and the answer of a repository fact that could not be read,
+//!   which every check of this folder ends with.
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts
@@ -253,3 +265,20 @@ pub mod policy_name_description;
 /// The optional root-context policy:
 ///  no top-level `CONTEXT.md` enters the index.
 pub mod policy_root_context;
+
+/// A name's bytes as text,
+/// and the last name in a worktree's path.
+pub mod rule_name_description_text;
+
+/// The branch names `git branch`,
+/// `git checkout` and `git switch` create explicitly.
+pub mod rule_name_description_branch;
+
+/// One `git worktree add` region read into its new branch and its operands.
+pub mod rule_name_description_worktree_add_options;
+
+/// The names one `git worktree add` creates.
+pub mod rule_name_description_worktree_add;
+
+/// Which branch and worktree names one command creates.
+pub mod rule_name_description;

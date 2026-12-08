@@ -1,7 +1,7 @@
 //! Controls for the commit transaction's pure decisions and conversions.
 
 use super::*;
-use crate::command::command_commit::parse_commit_region;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region;
 /// `PathBuf` is an owned filesystem path of raw bytes.
 use std::path::PathBuf;
 

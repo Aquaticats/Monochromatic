@@ -24,11 +24,11 @@
 /// The guarded rule core,
 /// its two texts,
 /// and the tree a form writes.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
-use crate::command::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
-use crate::command::rule_linked_worktree_target_tree::TargetTree;
-use crate::command::rule_linked_worktree_messages::ignored_file_message;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
 /// The record of every decision,
 /// and the facts a record may carry.
 use crate::conflict::discard_audit_record::AuditOutcome;

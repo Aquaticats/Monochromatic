@@ -2,7 +2,7 @@
 //! the one accepted shape and every declined one.
 
 use super::*;
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

@@ -19,7 +19,7 @@ use super::{
     NAME_DESCRIPTION_CODE,
     check_name_description,
 };
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 
 /// The one finding of a refused command,
