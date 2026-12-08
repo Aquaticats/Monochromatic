@@ -17,7 +17,7 @@
 /// The one quote every name in a record is written with.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 /// The landing figures a service of this release answers with.
-use crate::service::service_protocol_messages_and_name_checks::LandingFigures;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandingFigures;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

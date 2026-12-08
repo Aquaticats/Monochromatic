@@ -36,8 +36,8 @@ use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit::AUDIT_FILE;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
-use crate::service::service_instance::instance_of;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
     RELEASE,
@@ -628,7 +628,7 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 fn the_holder_kind_follows_what_the_notice_says() {
     use crate::commit::commit_reach_trace::holder_kind_of;
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
-    use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
@@ -785,7 +785,7 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
     use crate::commit::commit_reach_trace::holder_kind_after;
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
-    use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,

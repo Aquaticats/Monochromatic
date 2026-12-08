@@ -20,7 +20,7 @@ use crate::lock::index_lock_evidence_words::{
     proven_holder_line,
     unproven_wait_line,
 };
-use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -613,7 +613,7 @@ fn many_unreadable_processes_are_summarized_in_the_wait_line() {
     };
     let evidence: Evidence = evidence_with(PidFile::Absent, Some(scan));
     let end: WaitEnd<'_> = WaitEnd {
-        within: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        within: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
         ending: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
     };
     let line: String = unproven_wait_line(Path::new("/repo/index.lock"), Some(&evidence), end);

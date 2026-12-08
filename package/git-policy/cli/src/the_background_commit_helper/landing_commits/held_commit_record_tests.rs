@@ -20,8 +20,8 @@ use super::{
     path_of,
     write,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::testing::disposable_test_folders::remove;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use std::path::{
     Path,
     PathBuf,

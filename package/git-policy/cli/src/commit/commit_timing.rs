@@ -50,7 +50,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_direc
 /// What the command paid outside its phases.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 use crate::transaction::transaction_step_durations::StepFigure;
 /// `Path` is a borrowed filesystem path;
 /// `Duration` is an elapsed stretch and `Instant` a monotonic reading.

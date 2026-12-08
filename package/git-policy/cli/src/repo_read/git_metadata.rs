@@ -40,7 +40,7 @@ use crate::push::start_retry::RetryStart;
 use crate::repo_read::repo_read_hook::try_metadata;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
-use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -78,7 +78,7 @@ use std::time::Duration;
 ///  so the person is told what blocked the check
 ///       before the commit service's own bound would speak.
 ///  Measured figures:
-///  `src/service/wait_ceilings.rs`.
+///  `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`.
 ///  Owner,
 ///  2026-11-03:
 ///  "nothing should ever wait forever or indefinitely".

@@ -53,7 +53,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::wo
     PENDING,
     state_directory,
 };
-use git_policy_cli::service::service_fault::AFTER_PROMOTE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -165,8 +165,8 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     );
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
-    let instance: String = git_policy_cli::service::service_instance::instance_of(real.as_path());
-    git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
+    let instance: String = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(real.as_path());
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),
         real.as_path(),
@@ -270,7 +270,7 @@ fn commit_and_die_after_promote(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::FAULT_VARIABLE,
         AFTER_PROMOTE,
     );
     let output: Output = command.output().expect("the wrapped commit runs");

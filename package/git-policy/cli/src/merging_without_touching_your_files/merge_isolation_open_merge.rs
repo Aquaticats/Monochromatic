@@ -60,7 +60,7 @@ use crate::push::wait_progress::{
 };
 /// The longest a merge's wait lasts,
 /// whose measurement and reason are `wait_ceilings.rs`.
-use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -338,7 +338,7 @@ pub(crate) fn the_paths_the_open_merge_holds_refusal(
 /// Why:
 ///  A control of the save that a held merge takes must reach the bound,
 ///  and the shipping minute for each of them is a minute of every run;
-///  production reads the constant whose measurement and reason are `service/wait_ceilings.rs`.
+///  production reads the constant whose measurement and reason are `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1215,7 +1215,7 @@ Read-only commands,
      then the ignored-state copy.
   The `git read-tree` of a rung and the fallback `git reset --hard` are Git steps the wrapper starts itself,
      and each has a ceiling of its class (`LADDER_READ_TREE_CEILING`,
-     `LADDER_CHECKOUT_CEILING` in `src/service/wait_ceilings.rs`):
+     `LADDER_CHECKOUT_CEILING` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`):
      a smudge filter,
      a Git LFS process or a filesystem that never answers must not hold the add.
      The person's own command has no ceiling.
@@ -2594,7 +2594,7 @@ before it removes the journal that service writes,
 because a stop answers when the job is queued:
 a service that is still going keeps its journal and the files that name the instance,
 and the next sweep finishes when it is gone.
-The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `service/wait_ceilings.rs`);
+The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
 a service that outlasts it costs the removal no more than the kept journal.
 
 `git monochromatic-git-policy-cli doctor` takes no options.
@@ -6923,7 +6923,7 @@ none is waited out or retried on the moved head yet:
   and a later interval's words are written when that read answers,
   before that interval's beat
   (`HEARTBEAT_EVERY`,
-   `service/service_protocol.rs`),
+   `what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_protocol.rs`),
    and the removals of a trash leave one thread of the service's blocking pool free,
    which is where the work that answers you runs.
    One round of upkeep,
@@ -6944,7 +6944,7 @@ none is waited out or retried on the moved head yet:
   request),
   the greeting at the start wait the command was given,
   and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`
-  (`service/wait_ceilings.rs` has the measurement beside each).
+  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
   A request is a JSON object and a framing newline,
   and the service takes it only when the whole line arrived:
   a line that ends with the connection instead of its newline is refused and never queued.
@@ -6985,7 +6985,7 @@ none is waited out or retried on the moved head yet:
    `BranchKeepsChanging`,
   and a commit built on a moved branch is built again for as long as the time since its first build is under
   `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-  `service/wait_ceilings.rs`).
+  `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`).
 - A commit that concludes a merge,
   an amend or a revert cannot replay onto a branch that moved (`concurrent-commit/head-moved`).
 - `index.lock` is held by a program that does not let go within `LANDING_LOCK_CEILING` (1 minute;
@@ -7546,7 +7546,7 @@ saying so once and again while that wait lasts
 (owner,
 2026-11-10,
 "Keep waiting and say so").
-Every bound is in `src/service/wait_ceilings.rs` with its measurement,
+Every bound is in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` with its measurement,
 and the list of
 every wait is `doc/planning/cli-git-no-unbounded-waits.md`.
 A process that works is waited for until its ceiling;
@@ -7715,7 +7715,7 @@ fractional or non-numeric value is ignored.
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
-   (`src/service/wait_ceilings.rs` has the figures and the method).
+   (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the figures and the method).
   The ceilings are not variables you can set.
 - `CLI_GIT_WAIT_NOTICE_SECONDS`,
    default `10`.
@@ -8111,7 +8111,7 @@ Each line names what the command waits for,
    and a line the writer could not take is said again as soon as it can be.
    A commit that opens the person's editor prints nothing and has no ceiling.
 - A commit whose answer takes longer than `WAITING_NOTICE_AFTER` (10 seconds,
-  `service/wait_ceilings.rs`;
+  `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`;
   twice the owner's bound of 5 s on what a commit may add to native Git,
   and reached by 26 of the 909 answer waits in this host's commit timing log of 2026-11-09):
   one line says where the commit stands,
@@ -8167,7 +8167,7 @@ Each line names what the command waits for,
    or one with a template or clean-up mode) is built again on the new tip,
    and a captured change is merged onto it again,
    for as long as the time since the first build is under `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-   `service/wait_ceilings.rs`);
+   `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
    there is no count of builds,
    because a count ended a commit on 2026-11-08 that conflicted with nothing,
    with the change left uncommitted.
@@ -10795,7 +10795,7 @@ because a release waits on that gate and its suite is what the CPUs shorten
   so the fixture root's tmpfs held nothing at the peak.
   Of that anonymous memory,
   892.2 MiB was one control,
-  `service::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`,
+  `the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`,
   holding it for 25.4 s beside three `source_guard::` controls of 28.2 to 29.1 MiB each
   and nextest's own 82.2 MiB,
   which is why the peak is not nextest's concurrency.
@@ -11498,7 +11498,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `main.rs` (`monochromatic-git-policy-cli`,
   installed as `git`;
   with the words `monochromatic-git-policy-cli service run` first it is the commit service,
-  `service/service_main.rs`).
+  `the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`).
 
 #### Where new files go
 
@@ -11749,7 +11749,7 @@ and a commit that ends there names the journal command.
 - The first command that needs the service starts it,
   and every later one finds the same service or starts a fresh one:
   a command that finds nothing answering at the worktree's address binds it and starts the server
-  (`src/service/service_server_start_by_the_wrapper.rs`),
+  (`src/the_background_commit_helper/the_service_program/service_server_start_by_the_wrapper.rs`),
   which writes the note that names its process and its birth identity.
   Two commands of one worktree never both start one:
   the address admits one binder,

@@ -10,7 +10,7 @@
 //!  and a crate's tests run as threads of one process,
 //!  so a control that installs one or leaves one set reaches every other control of a threaded run
 //!  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child_tests.rs`,
-//!  `service/service_client_interrupted_tests.rs`,
+//!  `asking_the_commit_service_to_save_a_commit/service_client_interrupted_tests.rs`,
 //!  issue 6463).
 //!  Written once here,
 //!  every such control answers the same way:

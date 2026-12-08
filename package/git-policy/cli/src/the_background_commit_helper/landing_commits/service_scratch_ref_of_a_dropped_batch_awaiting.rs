@@ -44,12 +44,12 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_of
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::service::wait_ceilings::LANDING_STATE_CEILING;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_STATE_CEILING;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
 use std::path::{
@@ -161,7 +161,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
             crate::service_log!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
         }
     }
@@ -185,7 +185,7 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
         crate::service_log!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
-            crate::service::service_timing_life_lines::in_the_repository_at(repository)
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
         );
         return ScratchRefRemoval::Removed;
     }

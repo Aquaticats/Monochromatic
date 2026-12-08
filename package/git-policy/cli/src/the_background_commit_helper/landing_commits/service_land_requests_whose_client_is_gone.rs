@@ -18,7 +18,7 @@
 
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 
 /// What became of the places of a batch whose client went away.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

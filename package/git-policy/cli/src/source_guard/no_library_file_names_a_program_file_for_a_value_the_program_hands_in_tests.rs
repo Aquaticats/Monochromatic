@@ -33,7 +33,7 @@
 //!  `push/push_deadline_and_patience_settings.rs` (`positive_seconds` waits for the mover's sweep of `push/`),
 //!  `invocation/child_environment.rs` (`environment_value` waits for its own round after the mover),
 //!  and `push/stop_of_a_push_and_sweep_of_its_locks.rs`, `lock/stopped_git_locks.rs`,
-//!  `service/wait_ceilings.rs` and `waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/message_when_a_step_on_a_path_fails.rs`,
+//!  `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` and `waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/message_when_a_step_on_a_path_fails.rs`,
 //!  which no change of the plan closes yet.
 //!
 //! In TS you'd write (pseudocode):
@@ -401,12 +401,12 @@ fn findings_in(file: &str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs', 'waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
+/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs', 'waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs', 'waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
 /// ```
 const THE_NINE_PROGRAM_FILE_PATHS: &[&str] = &[
     "waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs",
     "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs",
-    "service/wait_ceilings.rs",
+    "waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs",
     "push/push_deadline_and_patience_settings.rs",
 ];
 

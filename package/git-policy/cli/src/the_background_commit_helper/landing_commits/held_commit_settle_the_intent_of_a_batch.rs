@@ -21,16 +21,16 @@
 //! const intent = intentOf(held); // { intent } | { absent: true } | { damaged: true }
 //! ```
 
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::held_commit_record::Held;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::{
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::{
     Intent,
     parse_intent,
 };
-use crate::the_background_commit_helper::landing_commits::held_commit_record::Held;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

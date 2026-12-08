@@ -66,7 +66,7 @@ use std::time::{
 /// const forgetTheProgramsOf = (due) => forget(due.gitDir, due.item.id());
 /// ```
 fn forget_the_programs_of(due: &Due) {
-    crate::service::service_push_programs_held_in_memory::forget(
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget(
         due.git_dir.as_path(),
         due.item.id().as_str(),
     );
@@ -105,7 +105,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
         if !is_acceptable(&due.item, git_dir) {
             crate::service_warn!(
                 "the push of {branch} {} is not tried again: its repository or branch record is no longer acceptable",
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     due.item.repository.as_path()
                 )
             );
@@ -127,7 +127,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
                 crate::service_log!(
                     "the push of {branch:?} {} landed on try {} push_ms={}",
-                    crate::service::service_timing_life_lines::in_the_repository_at(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         due.item.repository.as_path()
                     ),
                     due.attempt + 1,
@@ -154,7 +154,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
                 crate::service_log!(
                     "the push of {branch:?} {} landed on try {} push_ms={}",
-                    crate::service::service_timing_life_lines::in_the_repository_at(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         due.item.repository.as_path()
                     ),
                     due.attempt + 1,
@@ -257,7 +257,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the failed push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service::service_timing_life_lines::in_the_repository_at(
+                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             due.item.repository.as_path()
                         )
                     );
@@ -311,7 +311,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
             Verdict::Failed(text) => {
                 crate::service_warn!(
                     "the push of {branch:?} {} failed on try {} and needs you: {}",
-                    crate::service::service_timing_life_lines::in_the_repository_at(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         due.item.repository.as_path()
                     ),
                     due.attempt + 1,
@@ -331,7 +331,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the failed push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service::service_timing_life_lines::in_the_repository_at(
+                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             due.item.repository.as_path()
                         )
                     );
@@ -348,7 +348,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 {
                     crate::service_error!(
                         "the skipped push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::service::service_timing_life_lines::in_the_repository_at(
+                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             due.item.repository.as_path()
                         )
                     );

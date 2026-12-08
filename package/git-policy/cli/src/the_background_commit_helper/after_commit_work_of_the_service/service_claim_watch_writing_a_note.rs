@@ -83,7 +83,7 @@ pub fn note_for_the_next_service(
     #[cfg(test)]
     {
         let held_point: String = next_service_note_point(git_dir);
-        crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::run_on_any_thread(held_point.as_str());
     }
     if of_another_instance(instance, git_dir) {
         return;

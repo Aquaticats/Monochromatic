@@ -47,15 +47,15 @@ use crate::asking_the_commit_service_to_save_a_commit::service_route::{
     remembered_own_executable,
     worktree_git_dir,
 };
-use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
-use crate::service::service_server_socket_binding::Bind;
-use crate::service::service_server_start_what_a_start_needs::ServerToStart;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
+use crate::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::ServerToStart;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::ffi::OsString;
@@ -351,7 +351,7 @@ pub(crate) fn route_for_this_worktree(
     // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
     //       of its own under its home (`runtime_directory`), so a commit lands there as it does on a machine with a session.
     // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
-    let runtime: Option<PathBuf> = crate::service::service_host_of_a_worktree::runtime_directory(
+    let runtime: Option<PathBuf> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::runtime_directory(
         named.as_deref(),
         home.as_deref(),
     );
@@ -430,11 +430,11 @@ pub(crate) fn managed_client_config(address: Bind) -> ClientConfig {
         heartbeat_silence: HEARTBEAT_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: crate::service::wait_ceilings::START_CEILING,
-        waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after(),
+        answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
+        waiting_notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after(),
     };
 }
 

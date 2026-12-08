@@ -30,7 +30,7 @@ use super::service_work_planned_retry::{
     planned_retry,
 };
 use crate::push::push_retry_waiting_branches::Retrying;
-use crate::service::service_instance::GitDirUnreachable;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::GitDirUnreachable;
 use crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::Gone;
 use std::path::Path;
 
@@ -94,7 +94,7 @@ pub(crate) async fn end_the_plans_of_a_gone_repository_awaiting(
     // What: Every value held against a push record of that repository is given up with its plans.
     // Why:  A repository the filesystem proves gone has no push that can run, and a value of a record nothing will run keeps a
     //  command line that can hold a password (`service_push_programs_held_in_memory`).
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir);
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget_every(git_dir);
     return Drained {
         wait: None,
         changes: replanning.changes,

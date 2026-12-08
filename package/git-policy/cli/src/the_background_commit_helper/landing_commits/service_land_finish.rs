@@ -37,18 +37,18 @@ use crate::the_background_commit_helper::landing_commits::service_land_finish_re
 use crate::the_background_commit_helper::landing_commits::service_land_finish_replay_gate::settle;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_marker_of_a_batch::clear_recorded_scratch_refs;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
-use crate::service::service_instance::instance_of;
-use crate::service::service_journal::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     Recovery,
     mark_done,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     INDEXED_EXTENSION,
     OPEN_EXTENSION,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     list_intents,
     list_intents_read_only,
     remove_start,
@@ -317,7 +317,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 "batch {} stays open: Git gave no answer about {} {}, so its intent is kept",
                 intent.seq,
                 intent.reference,
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     intent.repository.as_path()
                 )
             );
@@ -335,7 +335,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 // The batch will never land, so the scratch reference its killed landing left is removed here; the commit it
                 //  holds is kept first, on the batch's side reference (`service_scratch_ref_of_a_dropped_batch.rs`).
                 clear_after_dropped_batch(&git, intent.repository.as_path(), intent.seq);
-                crate::service::service_server_land_group_owed_pushes::forget_the_pushes_of(
+                crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_the_pushes_of(
                     &intent,
                 );
                 // A batch that will never land owes no index update, so any record of one is forgotten with it, and so is the copy
@@ -350,7 +350,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 );
                 let _removed = std::fs::remove_file(&path);
                 let _record_removed =
-                    std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
+                    std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
                         context.journal.as_path(),
                         intent.seq,
                         INDEXED_EXTENSION,
@@ -360,7 +360,7 @@ settled from the worktree's own record of it, and the file may be removed once t
             }
             (Recovery::Finish, _) => {
                 // The batch landed, so its pushes are owed: a service killed before it held them leaves recovery to do it.
-                crate::service::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
+                crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
                 remove_stale(intent.index.as_path(), intent.seq);
                 if matches!(
                     settle(&git, &intent, context.journal.as_path()),
@@ -436,7 +436,8 @@ pub fn settle_a_recorded_hold(
     return Some(RecoveryReport {
         seq,
         repository: held.repository.clone(),
-        decision: crate::service::service_journal::Recovery::Hold,
+        decision:
+            crate::the_background_commit_helper::landing_commits::service_journal::Recovery::Hold,
         handled: Handled::Held,
     });
 }
@@ -465,7 +466,7 @@ pub fn say_settled_batch_record_cannot_be_read(
         "batch {} {}: its open record {} cannot be read after the batch was settled, so it is kept and nothing of it is \
 settled; its owed index update is settled from the worktree's own record of it",
         intent.seq,
-        crate::service::service_timing_life_lines::in_the_repository_at(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
             intent.repository.as_path()
         ),
         path.display()

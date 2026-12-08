@@ -166,7 +166,7 @@ fn stop_deferring(
 /// and names each as waited for.
 fn force(batch: Vec<Pending>) {
     for pending in &batch {
-        crate::service::service_fault::note(format!("sync-waited:{}", pending.what).as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note(format!("sync-waited:{}", pending.what).as_str());
     }
     let figures: Vec<(&'static str, Duration)> = sync_all_at_once(batch.as_slice(), false);
     for (what, took) in figures {
@@ -295,7 +295,7 @@ fn defer_file_with(
         waited: false,
         took: Duration::ZERO,
     });
-    crate::service::service_fault::note(format!("sync-queued:{what}").as_str());
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note(format!("sync-queued:{what}").as_str());
     if hand(vec![Pending {
         handle,
         what,
@@ -323,7 +323,7 @@ pub fn flush_file(
     what: &'static str,
 ) -> std::io::Result<()> {
     if on_the_landing_state((), is_deferring) {
-        crate::service::service_fault::note(format!("sync-queued:{what}").as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note(format!("sync-queued:{what}").as_str());
         note_a_sync(SyncFigure {
             what,
             waited: false,
@@ -346,7 +346,7 @@ pub fn flush_file(
         waited: true,
         took: began.elapsed(),
     });
-    crate::service::service_fault::note(format!("sync-waited:{what}").as_str());
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note(format!("sync-waited:{what}").as_str());
     return synced;
 }
 
@@ -390,7 +390,7 @@ pub fn flush_index(
             waited: true,
             took: began.elapsed(),
         });
-        crate::service::service_fault::note(format!("sync-waited:{what}").as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note(format!("sync-waited:{what}").as_str());
         return synced;
     }
     return Ok(());

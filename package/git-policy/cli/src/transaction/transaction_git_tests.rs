@@ -5,7 +5,7 @@ use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::push::child_class::ChildClass;
 use crate::push::wait_progress::Cadence;
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
@@ -526,7 +526,7 @@ fn quick_terms(
         },
         notices,
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
@@ -1111,7 +1111,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             step_bound(&git_context(), &merge),
             StepBound::LeaveRunning {
                 after: OBJECT_STEP_CEILING,
-                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         let reference: GitRequest = GitRequest::new(Path::new("/repo"), &["update-ref", "--stdin"]);
@@ -1119,7 +1119,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             step_bound(&git_context(), &reference),
             StepBound::LeaveRunning {
                 after: PLUMBING_STEP_CEILING,
-                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         let shortened: Duration = Duration::from_secs(3);
@@ -1139,12 +1139,12 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             leaves,
             StepBound::LeaveRunning {
                 after: shortened,
-                extra: crate::service::wait_ceilings::SHORT_EXTRA_WAIT
+                extra: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT
             }
         );
         // The landing thread is the one whose run says so, and its record names the folder its step file is written in.
-        let board: std::sync::Arc<crate::service::service_busy::LandingBoard> =
-            crate::service::service_busy::LandingBoard::new(
+        let board: std::sync::Arc<crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard> =
+            crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard::new(
                 fixture("transaction-git-landing-thread").join("journal"),
                 Duration::from_secs(60),
             );
@@ -1768,8 +1768,8 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
             // const board = LandingBoard.new(journal, 60_000);
             // const landing = { ...gitContext(), stepRecord: CurrentStepRecord.inTheLandingAt(board.directory) };
             // ```
-            let board: std::sync::Arc<crate::service::service_busy::LandingBoard> =
-                crate::service::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
+            let board: std::sync::Arc<crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard> =
+                crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
             let landing: GitContext = GitContext {
                 step_record:
                     crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(

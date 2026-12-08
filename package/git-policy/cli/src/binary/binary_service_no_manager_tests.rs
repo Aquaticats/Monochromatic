@@ -43,12 +43,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_address_of_a_worktree::{
+use git_policy_cli::the_background_commit_helper::the_service_program::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use git_policy_cli::service::service_instance::instance_of;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
@@ -176,7 +176,7 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
         "no lock is left behind"
     );
     // The service this command started is the control's to end, and it ends the way the product ends one.
-    git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
     let began = std::time::Instant::now();
     while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
         std::thread::sleep(std::time::Duration::from_millis(20));

@@ -49,13 +49,13 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::me
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_client_send_and_wait::submit;
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::submit;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-use git_policy_cli::service::service_fault::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::{
     FAULT_POINTS,
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
@@ -63,23 +63,23 @@ use git_policy_cli::service::service_fault::{
     PRESTAGE_STAGED,
     PRESTAGE_START,
 };
-use git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     socket_path,
 };
-use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
-use git_policy_cli::service::service_journal_records_read_from_the_journal::{
+use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
+use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
     landed_commits,
 };
-use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
-use git_policy_cli::service::service_protocol_encode_client_messages::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_decode_service_answers::decode_service;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_client_messages::{
     encode_client,
     encode_retire,
 };
-use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -87,7 +87,7 @@ use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,
@@ -306,7 +306,7 @@ fn ended_at_fault(
 /// which is how it is judged by its modification time.
 fn age_past_a_client_s_life(path: &Path) {
     let past: Duration =
-        git_policy_cli::service::wait_ceilings::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
     let when: std::time::SystemTime = std::time::SystemTime::now()
         .checked_sub(past)
         .expect("a fixture time after the epoch");
@@ -324,10 +324,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }
@@ -874,7 +874,7 @@ fn leave_a_batch_open(
         .collect();
     assert_eq!(finished.len(), 1, "one landed batch");
     let open: PathBuf = finished[0]
-        .with_extension(git_policy_cli::service::service_journal_file_names::OPEN_EXTENSION);
+        .with_extension(git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION);
     std::fs::rename(&finished[0], &open).expect("reopen the batch");
     return (open, finished[0].clone());
 }
@@ -1029,14 +1029,17 @@ fn the_settle_command_names_a_batch_it_could_not_examine_and_exits_nonzero() {
         earlier.as_path(),
         "unanswered",
     );
-    let mut intent = git_policy_cli::service::service_journal_intent_text_and_parse::parse_intent(
+    let mut intent = git_policy_cli::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent(
         std::fs::read_to_string(&open).expect("read").as_str(),
     )
     .expect("parse");
     intent.seq += 1;
     intent.repository = fixture.root.join("repository-that-is-not-there");
-    git_policy_cli::service::service_journal::write_intent(earlier.as_path(), &intent)
-        .expect("an intent whose repository is gone");
+    git_policy_cli::the_background_commit_helper::landing_commits::service_journal::write_intent(
+        earlier.as_path(),
+        &intent,
+    )
+    .expect("an intent whose repository is gone");
     let unavailable: PathBuf = earlier.join(format!("{}.intent", intent.seq));
     let settled = run_settle_past_a_refusal(&fixture, &repo);
     let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
@@ -1768,7 +1771,7 @@ fn hostile_input_is_refused_and_the_service_keeps_serving() {
     let hostile_lines: Vec<String> = vec![
         String::from("not json at all"),
         "x".repeat(
-            git_policy_cli::service::service_protocol_messages_and_name_checks::MAX_LINE_BYTES + 10,
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::MAX_LINE_BYTES + 10,
         ),
         encode_client(&ClientMessage::Commit(Box::new({
             let mut escaping: CommitRequest = request(&fixture, &repo, "evil-1", "e.txt", "e\n");
@@ -2052,7 +2055,7 @@ fn a_service_that_ignores_changed_path_bytes_is_retired_and_never_given_a_commit
                 let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                     version: PROTOCOL_BEFORE_CHANGED_PATH_BYTES,
                     release: Some(String::from(
-                        git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
+                        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE,
                     )),
                 });
                 greeting.push('\n');
@@ -2124,7 +2127,7 @@ fn a_newer_service_leaves_the_user_a_plain_instruction() {
             let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                 version: PROTOCOL_VERSION + 1,
                 release: Some(String::from(
-                    git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
+                    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE,
                 )),
             });
             greeting.push('\n');
@@ -2283,7 +2286,7 @@ fn a_landing_waits_for_the_index_lock_before_the_branch_moves() {
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
                     return extension
-                        == git_policy_cli::service::service_journal_file_names::OPEN_EXTENSION;
+                        == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
                 });
             })
             .count();

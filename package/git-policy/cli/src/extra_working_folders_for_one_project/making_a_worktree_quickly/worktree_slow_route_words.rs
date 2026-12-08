@@ -21,8 +21,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::service::client_journal::record_entry;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::record_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::io::Write;

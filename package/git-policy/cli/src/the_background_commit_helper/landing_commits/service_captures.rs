@@ -34,7 +34,7 @@
 //! const known = memory.remembered(commonDir, worktree); // what a commit sent back is told
 //! ```
 
-use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandedCapture;
 use std::collections::{
     HashMap,
     VecDeque,

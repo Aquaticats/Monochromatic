@@ -159,7 +159,7 @@ pub struct BuildInput<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service::service_server_socket_binding::Bind,
+    pub service: &'a crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind,
     /// Where the drawn shadow this commit was handed is put,
     /// so the value that renews and releases it outlives the build:
     /// a commit in an editor holds it for as long as the person leaves the editor open.

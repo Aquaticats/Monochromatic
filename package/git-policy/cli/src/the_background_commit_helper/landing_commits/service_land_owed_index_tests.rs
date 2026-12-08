@@ -11,10 +11,6 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service::service_journal_file_names::{
-    OPEN_EXTENSION,
-    batch_path,
-};
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -22,6 +18,10 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_finish::Handled;
 use crate::the_background_commit_helper::landing_commits::service_land_finish::RecoveryReport;
@@ -170,8 +170,8 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
     std::fs::write(&intent, "seq=1\nrepos")
         .expect("the record is replaced by text this build cannot read");
     let mut reports: Vec<RecoveryReport> = Vec::new();
-    let entries: Vec<crate::service::service_timing_log_entry::capture::Captured> =
-        crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries: Vec<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured> =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
             reports = recover(&world.context);
         });
     assert_eq!(
@@ -183,11 +183,11 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
         intent.exists(),
         "a record that cannot be read is not destroyed"
     );
-    let said: Vec<&crate::service::service_timing_log_entry::capture::Captured> = entries
+    let said: Vec<&crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured> = entries
         .iter()
         .filter(|entry| {
             return entry.priority
-                == crate::service::journald_native_the_words_of_one_entry::Priority::Error;
+                == crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Error;
         })
         .collect();
     assert_eq!(said.len(), 1, "{entries:?}");
@@ -225,14 +225,14 @@ fn a_landing_killed_at_its_branch_move_leaves_what_it_owes() {
     let world: World = world("service-land-owed-killed-at-ref");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "after-ref",
         std::rc::Rc::new(|| panic!("the service was killed at its branch move")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&landed));
     }));
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -905,7 +905,7 @@ fn recovery_settles_the_record_of_an_installation_it_finds_recorded() {
         batch_path(
             world.context.journal.as_path(),
             1,
-            crate::service::service_journal_file_names::INDEXED_EXTENSION,
+            crate::the_background_commit_helper::landing_commits::service_journal_file_names::INDEXED_EXTENSION,
         ),
         format!("{installed}\n"),
     )
@@ -1753,7 +1753,7 @@ fn a_landed_mode_change_is_left_out() {
     .expect("mode");
     let mut landed: CommitRequest = request(&world, "landed", "f", "X\n");
     landed.changes = vec![
-        crate::service::service_protocol_messages_and_name_checks::Change {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("f"),
             mode: 0o100755,
             blob: Some(git_text(
@@ -1929,7 +1929,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     let target: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--stdin"]);
     let _ = target;
     landed.changes.push(
-        crate::service::service_protocol_messages_and_name_checks::Change {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(
@@ -1965,7 +1965,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
             .to_string()
     };
     landed.changes = vec![
-        crate::service::service_protocol_messages_and_name_checks::Change {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(blob),

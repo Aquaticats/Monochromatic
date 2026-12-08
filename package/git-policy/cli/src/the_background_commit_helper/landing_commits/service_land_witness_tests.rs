@@ -11,8 +11,8 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service::service_fault::hooks;
-use crate::service::service_journal_file_names::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
@@ -320,7 +320,7 @@ fn a_changed_index_resets_no_path_of_the_batch() {
 /// Returns the record of the commit's cleanup.
 fn conflicted_autostash(
     world: &World
-) -> crate::service::service_protocol_messages_and_name_checks::Cleanup {
+) -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Cleanup{
     use std::io::Write as _;
     let scratch: PathBuf = world.root.join("scratch");
     let shadow: PathBuf = scratch.join("shadow");
@@ -376,7 +376,7 @@ fn conflicted_autostash(
         .write_all(lines.as_bytes())
         .expect("stages");
     assert!(child.wait().expect("update-index ends").success());
-    return crate::service::service_protocol_messages_and_name_checks::Cleanup {
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
         reftable: false,

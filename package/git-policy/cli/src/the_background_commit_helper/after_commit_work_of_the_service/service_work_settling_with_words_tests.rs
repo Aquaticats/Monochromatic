@@ -578,16 +578,16 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_claim_taking::claim_next(work.as_path(), &ClaimTime::read())
             .expect("a claim")
             .expect("the record");
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]),
     );
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         )
@@ -612,14 +612,14 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         "the recovery gave the record up"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
             last_try.git_dir.as_path(),
             last_try.id().as_str()
         ),
         None,
         "a record nothing will run again keeps no value of the command that asked for its push"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(common.as_path());
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget_every(common.as_path());
     remove(root.as_path());
 }
 

@@ -23,8 +23,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
     PENDING,
     state_directory,
 };
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -68,7 +68,7 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+    _host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure>{
     return Ok(());
 }

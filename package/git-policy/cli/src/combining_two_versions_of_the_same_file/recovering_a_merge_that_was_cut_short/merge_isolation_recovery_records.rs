@@ -247,7 +247,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     }
     // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
     //  has to read the records again for.
-    crate::service::service_fault::reach("recovery-owners-planned");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("recovery-owners-planned");
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     for (record, intent, liveness) in planned {
         let action: MergeRecoveryAction = if liveness == OwnerLiveness::Alive {

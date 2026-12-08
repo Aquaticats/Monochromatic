@@ -8,7 +8,7 @@
 //!  synchronous faces cannot start Git at all.
 
 use super::*;
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -49,7 +49,7 @@ fn a_request(
         reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: base.to_string(),
         changes: vec![
-            crate::service::service_protocol_messages_and_name_checks::Change {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change {
                 path: PathBuf::from(path),
                 blob: None,
                 mode: 0o100644,

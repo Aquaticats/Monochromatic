@@ -86,7 +86,7 @@ fn finished_batches(fixture: &Fixture) -> usize {
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();
@@ -447,7 +447,7 @@ fn service_with_git_and_variables_and_stderr(
 ) -> Held {
     let runtime: PathBuf = runtime_for(name);
     let socket: PathBuf =
-        git_policy_cli::service::service_instance::socket_for(runtime.as_path(), git_dir);
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::socket_for(runtime.as_path(), git_dir);
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("socket directory");
     let mut command: Command = crate::support_fixture_service_start::service_command();
     command
@@ -456,7 +456,7 @@ fn service_with_git_and_variables_and_stderr(
         .arg("--path")
         .arg(&socket)
         .arg("--instance")
-        .arg(git_policy_cli::service::service_instance::instance_of(
+        .arg(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(
             git_dir,
         ))
         .arg("--git")

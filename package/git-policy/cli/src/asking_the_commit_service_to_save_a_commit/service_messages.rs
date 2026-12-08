@@ -5,7 +5,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::LOG_COMMAND;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
-use crate::service::service_instance::PROGRAM_LINK;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::PROGRAM_LINK;
 
 /// The clause that says what stands of a commit Git built,
 /// which two refusals of a commit print.

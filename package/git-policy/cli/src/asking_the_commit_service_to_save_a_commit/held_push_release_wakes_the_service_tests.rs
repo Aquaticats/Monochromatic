@@ -135,9 +135,9 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
 #[test]
 fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
     use crate::asking_the_commit_service_to_save_a_commit::service_route::Route;
-    use crate::service::service_address_of_a_worktree::socket_address_of;
-    use crate::service::service_host_of_a_worktree::ServiceHost;
-    use crate::service::service_instance::longest_runtime_directory;
+    use crate::the_background_commit_helper::the_service_program::service_address_of_a_worktree::socket_address_of;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::longest_runtime_directory;
     use crate::testing::disposable_test_folders::{
         fixture,
         remove,
@@ -229,20 +229,20 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         BUS_ADDRESS_SWITCH,
         RUNTIME_DIRECTORY_SWITCH,
     };
-    use crate::service::service_address_of_a_worktree::socket_address_of;
-    use crate::service::service_instance::{
+    use crate::the_background_commit_helper::the_service_program::service_address_of_a_worktree::socket_address_of;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
         longest_runtime_directory,
         try_instance_of,
     };
-    use crate::service::service_protocol_decode_lines_to_messages::decode_client;
-    use crate::service::service_protocol_encode_service_messages::encode_service;
-    use crate::service::service_protocol_messages_and_name_checks::{
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_decode_lines_to_messages::decode_client;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
         ClientMessage,
         PROTOCOL_VERSION,
         RELEASE,
         ServiceMessage,
     };
-    use crate::service::service_server_socket_binding::bind;
+    use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::bind;
     use crate::testing::disposable_test_folders::{
         fixture,
         remove,
@@ -344,9 +344,9 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const address = socketAddressOf(given, instance); mkdirSync(dirname(address.path), { recursive: true }); const service = bind(address);
             // ```
-            let address: crate::service::service_server_socket_binding::Bind =
+            let address: crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind =
                 socket_address_of(given.as_path(), instance.as_str());
-            if let crate::service::service_server_socket_binding::Bind::Path(socket) = &address {
+            if let crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind::Path(socket) = &address {
                 std::fs::create_dir_all(socket.parent().expect("a socket file inside a folder"))
                     .expect("the folder the socket stands in");
             }

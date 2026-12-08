@@ -150,13 +150,13 @@ const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 /// Why the wrapper's own answer ceiling:
 ///  the removal files one `unmount` request and waits for the handler's receipt,
 ///  so the command's own promise is the longest a client waits for an answer,
-///  `service::wait_ceilings::ANSWER_CEILING`
-///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
+///  `waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING`
+///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs:34`),
 ///  which is twenty minutes and 3.9 times the longest answer wait measured.
 ///  A control that waits less than the program's own promise would fail a removal the program still allows,
 ///  and one that waits for ever holds the whole guest run,
 ///  so the window is the crate's figure and not a number this arm picks.
-const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
+const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
 
 /// How long a sweeper this arm killed may take to be reaped.
 /// Why the crate's stop grace:

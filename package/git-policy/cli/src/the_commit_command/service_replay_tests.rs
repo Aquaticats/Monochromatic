@@ -21,7 +21,7 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::DENYLIST;
 use crate::the_commit_command::service_replay_the_word_pass::toplevel_of;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::{git_context, git_text};

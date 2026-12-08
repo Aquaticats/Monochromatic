@@ -25,7 +25,7 @@ use crate::push::child_watch_step_bounds_and_errors::{
     output_of,
 };
 use crate::push::wait_progress::Cadence;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 use crate::testing::test_support::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
@@ -86,7 +86,7 @@ fn terms(
         cadence: QUICK,
         notices: Box::new(sink.clone()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
@@ -372,7 +372,7 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
@@ -417,7 +417,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
@@ -485,7 +485,7 @@ fn each_wait_is_announced_from_its_own_start() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
@@ -539,7 +539,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             cadence: QUICK,
             notices: Box::new(counted),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
@@ -1310,7 +1310,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             window_variable: CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
@@ -1570,7 +1570,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
             pid_file: pid_file.clone(),
         }),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
@@ -2405,7 +2405,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
-                connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
                 window_variable: CHILD_WAIT_VARIABLE,
                 message_prefix: "monochromatic-git-policy-cli",
             };

@@ -54,12 +54,12 @@ use crate::asking_the_commit_service_to_save_a_commit::service_handoff::{
     promote_the_push,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_what_a_request_came_to::Submitted;
-use crate::service::service_fault::hooks::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
-use crate::service::service_server_serve_settings::ServeSettings;
+use crate::the_background_commit_helper::the_service_program::service_server_serve_settings::ServeSettings;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::time::{

@@ -21,17 +21,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// The bound this program gives one warning line to reach a reader,
 ///  which the stream of a command's notices waits for its last line.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 // What: The one submission this file makes, taken whole from the module that names it.
 // Why:  The ban on a submission that writes its own notices reads a path's last segment, so the name of the
 //       call is never the last segment of an import here.
-use crate::service::service_client_send_and_wait::*;
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::*;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     ClientConfig,
     FreshScratch,
 };
-use crate::service::service_client_what_a_request_came_to::Submitted;
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::path::Path;
 
 /// What:

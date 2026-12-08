@@ -297,7 +297,7 @@ impl IndexLock {
         //  installs nothing, as a rename that fails does.
         if built.exists() && !same_index(built, &self.index) {
             if !flushed {
-                let synced: std::io::Result<()> = if crate::service::service_fault::fails(
+                let synced: std::io::Result<()> = if crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::fails(
                     "sync-built-index",
                 ) {
                     Err(std::io::Error::other(

@@ -409,7 +409,7 @@ pub fn take_claim(
             Ok(()) => true,
             Err(_) => {
                 // A control reaches here to make the claim unreadable at this moment.
-                crate::service::service_fault::reach("reclaim-claim-unread");
+                crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("reclaim-claim-unread");
                 match text_of(path.as_path()) {
                     Ok(found) => matches!(found, Some(text) if text == marker),
                     Err(error) => {
@@ -428,7 +428,7 @@ pub fn take_claim(
         };
         if ours {
             // A control reaches here to act as another reclaimer would between the placement and the look below.
-            crate::service::service_fault::reach("reclaim-claim-placed");
+            crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("reclaim-claim-placed");
             let hold = ClaimHold {
                 lock: lock.to_path_buf(),
                 key: key.clone(),

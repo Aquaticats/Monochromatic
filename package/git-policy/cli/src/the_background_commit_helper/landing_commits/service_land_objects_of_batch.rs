@@ -36,8 +36,8 @@ use crate::the_background_commit_helper::landing_commits::side_reference_written
 use crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::remember_the_tip_a_side_reference_does_not_hold;
 use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_on_the_scratch_reference;
 use crate::the_background_commit_helper::landing_commits::the_write_of_a_side_reference::ASideRefWrite;
-use crate::service::service_fault::reach;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,

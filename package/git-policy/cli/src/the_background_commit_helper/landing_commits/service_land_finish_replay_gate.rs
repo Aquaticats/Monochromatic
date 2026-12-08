@@ -20,8 +20,8 @@ use crate::the_background_commit_helper::landing_commits::service_head::still_ch
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
 use crate::the_background_commit_helper::landing_commits::service_land_finish_after_the_move::follow_up;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     Indexed,
     Started,
     indexed_state,
@@ -143,7 +143,7 @@ pub(crate) fn settle(
                 crate::service_error!(
                     "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                     intent.seq,
-                    crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
                 );
                 return Settled::Open;
             }
@@ -167,17 +167,17 @@ pub(crate) fn settle(
             crate::service_error!(
                 "batch {} {} stays open: its completion record cannot be read, so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
             return Settled::Open;
         }
         Indexed::Absent => {}
     }
-    crate::service::service_fault::reach("restart-unlocked");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("restart-unlocked");
     let Some(held) = try_acquire(intent.index.as_path(), intent.seq) else {
         return Settled::Open;
     };
-    crate::service::service_fault::reach("restart-locked");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("restart-locked");
     // Everything the replay depends on is judged again under the lock this restart holds: the head, then the index file.
     if own_index {
         match still_checked_out(
@@ -199,7 +199,7 @@ pub(crate) fn settle(
                 crate::service_error!(
                     "batch {} {} stays open: the head of the worktree cannot be read under the lock ({code:?}), so the index is left as it is",
                     intent.seq,
-                    crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
                 );
                 return Settled::Open;
             }
@@ -212,7 +212,7 @@ pub(crate) fn settle(
             crate::service_error!(
                 "batch {} {} stays open: the record of the index file its landing saw cannot be read now",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
             Settled::Open
         }
@@ -223,7 +223,7 @@ pub(crate) fn settle(
 it owes is kept at {}, and the next commit in the worktree sets those entries to the commit before it makes anything of this index, \
 so `git status` shows the commit's paths against the index until then",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
                 crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
                     intent.git_dir.as_path(),
                     intent.seq

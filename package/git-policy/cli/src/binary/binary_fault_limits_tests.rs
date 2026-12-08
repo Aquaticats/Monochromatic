@@ -1584,7 +1584,7 @@ fn a_service_that_ends_before_it_listens_leaves_a_recoverable_repository() {
     match case.service_end {
         Some(ServiceEnd::Ended(status)) => assert_eq!(
             status.code(),
-            Some(git_policy_cli::service::service_runtime_build_report::EXIT_NO_WORKER),
+            Some(git_policy_cli::the_background_commit_helper::the_service_program::service_runtime_build_report::EXIT_NO_WORKER),
             "the service at {below} MiB must end by itself with the status the program gives a service that cannot run a task it cannot serve without, and it ended with {status}; what it wrote explains it: {}",
             case.limited_log
         ),
@@ -1832,4 +1832,4 @@ fn a_service_whose_work_thread_is_refused_says_which_limit_refused_it() {
 //  a program that loads for the command and not for its service.
 //  Nothing is lost by the control's going, because
 //  `a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log`
-//  (`service/service_commit_starts_the_server_tests.rs`) holds both facts the sentence gives.
+//  (`the_commit_command/service_commit_starts_the_server_tests.rs`) holds both facts the sentence gives.

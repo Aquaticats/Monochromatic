@@ -22,7 +22,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_an
     PUSH_TRIGGER_LOG,
     WORKTREE_COPY_RECORD_FOLDER,
 };
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
@@ -319,7 +319,7 @@ fn an_earlier_program_whose_journal_word_a_removed_link_no_longer_resolves_holds
     // The folder an earlier release kept one journal per worktree in, under that state folder.
     let shared: PathBuf = state
         .join(DATA_FOLDER.earlier)
-        .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER);
+        .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER);
     let per_instance: PathBuf = shared.join(instance.as_str());
     std::fs::create_dir_all(per_instance.as_path()).expect("the earlier journal");
     world.surroundings.earlier_journals_folder = Some(shared.clone());

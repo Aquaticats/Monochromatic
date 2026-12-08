@@ -189,7 +189,7 @@ impl CachePublisher<'_> {
         }
         return cache_access(
             false,
-            crate::service::service_warm_request::ask_running_service_to_warm(git_dir, repository),
+            crate::the_background_commit_helper::the_service_program::service_warm_request::ask_running_service_to_warm(git_dir, repository),
         );
     }
 }

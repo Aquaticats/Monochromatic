@@ -22,14 +22,14 @@
 //! const replayed = carry(git, held, intent, current); // { intent, commit } | settled
 //! ```
 
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::the_background_commit_helper::landing_commits::held_commit_record::Held;
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::{
     Replay,
     onto,
 };
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
@@ -53,7 +53,7 @@ pub(crate) fn carry(
     intent: &Intent,
     current: &str,
 ) -> Result<(Intent, String), Settled> {
-    if crate::service::service_protocol_messages_and_name_checks::is_zero_object(
+    if crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::is_zero_object(
         intent.old.as_str(),
     ) {
         return Err(Settled::Cannot {

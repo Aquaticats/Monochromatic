@@ -34,7 +34,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     socket_for,
 };
@@ -289,7 +289,7 @@ fn serve_into(
             // The road of the service's own entries to the journal's native socket, which this environment clears
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -404,7 +404,7 @@ fn a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway() {
     ) {
         return;
     }
-    use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
         MAX_CHANGES,
         P99_CHANGED_PATH_CHARACTERS,
     };
@@ -463,7 +463,7 @@ fn a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway() {
         .filter(|path| {
             return path.extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .collect();
@@ -691,7 +691,7 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();
@@ -793,7 +793,7 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();
@@ -1256,7 +1256,7 @@ fn a_commit_from_a_pid_namespace_lands() {
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();

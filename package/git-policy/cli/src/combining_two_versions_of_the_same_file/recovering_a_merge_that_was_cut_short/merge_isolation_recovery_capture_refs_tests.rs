@@ -69,7 +69,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     let git_directory = world.git_dir.clone();
     let old_oid = world.old_oid.clone();
     let new_oid = world.new_oid.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "recovery-owners-planned",
         std::rc::Rc::new(move || {
             let owner =
@@ -100,7 +100,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     );
     let attempted =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new());
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     attempted.expect("recovery");
     assert!(
         !world.repo.join("f.txt").exists(),

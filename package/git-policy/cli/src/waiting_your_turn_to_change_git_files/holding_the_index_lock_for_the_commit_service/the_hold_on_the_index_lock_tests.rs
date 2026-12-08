@@ -2727,9 +2727,9 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
     assert_eq!(refused.raw_os_error(), Some(libc::EINVAL));
     let before: u64 = crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(Ordering::SeqCst);
-    crate::service::service_fault::hooks::take_events();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::take_events();
     sync_file(&writer).expect("a pipe's flush is handed over like any other file's, so the step that asked for it goes on");
-    let events: Vec<String> = crate::service::service_fault::hooks::take_events();
+    let events: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::take_events();
     assert_eq!(
         events,
         vec![format!("sync-queued:{LOCK_MARKER_SYNC}")],
@@ -3141,7 +3141,7 @@ fn a_new_lock_is_waited_for_after_the_one_that_outlasted_a_wait_is_gone() {
 ///  other ceiling of `wait_ceilings.rs` is derived.
 #[test]
 fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
-    use crate::service::wait_ceilings::{
+    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
         LANDING_LOCK_CEILING,
         LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
     };

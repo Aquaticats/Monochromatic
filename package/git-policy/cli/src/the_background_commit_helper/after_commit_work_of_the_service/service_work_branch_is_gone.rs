@@ -68,7 +68,7 @@ async fn refs_holding_awaiting(
             crate::service_warn!(
                 "the refs that hold {} {} could not be read ({error}), so the notice does not say where the commit lives",
                 item.oid,
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
             );
@@ -98,7 +98,7 @@ fn refs_of(
         crate::service_warn!(
             "the refs that hold {} {} could not be read (git for-each-ref exited {}), so the notice does not say where the commit lives",
             item.oid,
-            crate::service::service_timing_life_lines::in_the_repository_at(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 item.repository.as_path()
             ),
             match answer.code {

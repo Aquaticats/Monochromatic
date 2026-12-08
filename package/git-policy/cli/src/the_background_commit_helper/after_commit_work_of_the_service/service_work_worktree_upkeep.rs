@@ -93,7 +93,7 @@ pub(super) fn prewarm_awaiting<'a>(
         // ```
         let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
             crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
-                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             );
         return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::prewarm_awaiting_with(
             item,
@@ -130,7 +130,7 @@ pub(super) fn relink_awaiting<'a>(
         // ```
         let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
             crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
-                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
             );
         return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::relink_with(item, &environment).await;
     });
@@ -201,7 +201,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             ));
         }
         return match tokio::time::timeout(
-            crate::service::wait_ceilings::OBJECT_STEP_CEILING,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
             receiver,
         )
         .await
@@ -215,7 +215,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             Err(_expired) => Verdict::Retry(format!(
                 "the removal of {} gave no answer within {:?}",
                 item.repository.display(),
-                crate::service::wait_ceilings::OBJECT_STEP_CEILING
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
             )),
         };
     });

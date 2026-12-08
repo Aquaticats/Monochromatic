@@ -34,7 +34,7 @@ use crate::testing::test_support::scratch_environment;
 // The floor a connected stop is judged on, and the window a connected run is stopped by, which the wait line names.
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use crate::push::stop_cause_and_words::PushStopWords;
-use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW;
 
 /// An environment holding the given pairs.
 fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {

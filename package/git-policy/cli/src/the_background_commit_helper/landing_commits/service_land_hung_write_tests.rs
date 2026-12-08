@@ -20,15 +20,15 @@ use super::tests::{
 use super::*;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_send_and_wait::submit;
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::submit;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use crate::service::service_client_what_a_request_came_to::Submitted;
-use crate::service::service_server::serve;
-use crate::service::service_server_serve_settings::ServeSettings;
-use crate::service::service_server_socket_binding::Bind;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
+use crate::the_background_commit_helper::the_service_program::service_server::serve;
+use crate::the_background_commit_helper::the_service_program::service_server_serve_settings::ServeSettings;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_alive::while_test_lives;
 use crate::testing::test_support::git_text;
@@ -154,7 +154,7 @@ fn socket_folder(name: &str) -> PathBuf {
     // Why: a folder longer than this leaves the socket's name nowhere to end,
     //  and the kernel refuses that path when the control binds it.
     let longest: usize =
-        crate::service::service_instance::LONGEST_SOCKET_PATH - (1 + SOCKET_NAME.len());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::LONGEST_SOCKET_PATH - (1 + SOCKET_NAME.len());
     // What: the folder's own name carries the control's name,
     //  so a person who finds one knows which control made it;
     //  `runtime_directory_parent` adds six random digits of its own,
@@ -229,7 +229,7 @@ pub(super) fn client(
         serving,
         answer_ceiling,
         withdraw_ceiling,
-        crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
     );
 }
 
@@ -398,9 +398,9 @@ pub(super) fn wait_until_settled(world: &World) {
     let began: Instant = Instant::now();
     loop {
         let open: usize =
-            crate::service::service_journal_records_read_from_the_journal::list_intents(
+            crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents(
                 world.context.journal.as_path(),
-                crate::service::service_journal_file_names::OPEN_EXTENSION,
+                crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
             )
             .len();
         // The landing thread removes the markers of its group after it has answered.
@@ -512,7 +512,7 @@ fn steps_of(
     // const steps = stepsOfTheScopes(scopes);
     // ```
     let steps: Vec<(Instant, String, String)> =
-        crate::service::service_step_instants::kept::steps_of_the_scopes(&scopes[..]);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::kept::steps_of_the_scopes(&scopes[..]);
     // What: The first step of the fixture, or nothing when no step of it was recorded at all.
     // Why:  A control that recorded no step says so rather than printing an empty timeline that reads like a fixture that
     //       did nothing.
@@ -578,7 +578,7 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     // What: The steps this control's own fixture takes, recorded so a red reads what the test did beside what its request did.
@@ -589,30 +589,30 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
     // ```ts
     // step(world.root, 'fixture/service-started');
     // ```
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/service-started");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/service-started");
     let serving: Serving = serve_on_a_thread(context, "queued");
     let first = submit_on_a_thread(
         client(&serving, PATIENCE, PATIENCE),
         request(&world, "first", "first.txt", "first\n"),
     );
-    crate::service::service_step_instants::step(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(
         world.root.as_path(),
         "fixture/first-client-started",
     );
     wait_for(entered.as_path());
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     std::thread::sleep(STUCK_AFTER + Duration::from_secs(1));
     let began: Instant = Instant::now();
     let second = submit_on_a_thread(
         client(&serving, SECOND_CEILING, SECOND_WITHDRAWAL),
         request(&world, "second", "second.txt", "second\n"),
     );
-    crate::service::service_step_instants::step(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(
         world.root.as_path(),
         "fixture/second-client-started",
     );
     let (second_answer, second_notices) = second.join().expect("second client");
-    crate::service::service_step_instants::step(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(
         world.root.as_path(),
         "fixture/second-client-joined",
     );
@@ -647,9 +647,9 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
         "the held write has not landed anything\n{steps_so_far}"
     );
     std::fs::write(&release, b"").expect("let the write go");
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-released");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (first_answer, first_notices) = first.join().expect("first client");
-    crate::service::service_step_instants::step(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(
         world.root.as_path(),
         "fixture/first-client-joined",
     );
@@ -708,7 +708,7 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let serving: Serving = serve_on_a_thread(context, "record-folder");
     // What: the control waits until the service has made its folder, so the removal below is the removal of a live
@@ -784,7 +784,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: Some(hold),
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let serving: Serving = serve_on_a_thread_with_settings(context, "place", settings);
     let config: ClientConfig = ClientConfig {
@@ -853,10 +853,10 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/service-started");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/service-started");
     let serving: Serving = serve_on_a_thread(context, "inside");
     // The withdrawal ceiling is far past the control: a client that was told its request is inside the write does not wait for it.
     let extra_wait: Duration = Duration::from_secs(2);
@@ -864,12 +864,12 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
         client_with_extra_wait(&serving, INSIDE_CEILING, SECOND_WITHDRAWAL, extra_wait),
         request(&world, "only", "only.txt", "only\n"),
     );
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     let began: Instant = Instant::now();
     let (answer, notices) = only.join().expect("client");
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     let waited: Duration = began.elapsed();
     assert!(
         waited < SECOND_WITHDRAWAL / 3,
@@ -948,8 +948,8 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
         let world: World = world("service-hung-write-open-batch");
         let landed: CommitRequest = request(&world, "landed", "landed.txt", "landed\n");
         land_with_failed_index(&world, 1, &[landed]);
-        let board: std::sync::Arc<crate::service::service_busy::LandingBoard> =
-            crate::service::service_busy::LandingBoard::new(
+        let board: std::sync::Arc<crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard> =
+            crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard::new(
                 world.context.journal.clone(),
                 Duration::ZERO,
             );
@@ -966,19 +966,19 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
             );
         assert_eq!(
             board.begin_group(&[String::from("stuck")]),
-            crate::service::service_busy_answers_and_name_checks::GroupAdmission::default()
+            crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::GroupAdmission::default()
         );
         let _step = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(Duration::from_millis(20));
         assert_eq!(
             board.withdraw_early("landed"),
-            crate::service::service_busy_answers_and_name_checks::EarlyAnswer::Queued,
+            crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::EarlyAnswer::Queued,
             "its commit is on the branch"
         );
         assert!(
             matches!(
                 board.withdraw_early("never-seen"),
-                crate::service::service_busy_answers_and_name_checks::EarlyAnswer::Withdrawn(_)
+                crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::EarlyAnswer::Withdrawn(_)
             ),
             "a request no batch names is withdrawn"
         );
@@ -1006,7 +1006,7 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     let serving: Serving =
@@ -1023,18 +1023,18 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
         told_once_the_wait_matters,
         request(&world, "told-at-start", "only.txt", "only\n"),
     );
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     // The notice while the wait is still on: said at the ceiling instead, this fails and prints what the client did
     // say.
     wait_until_told(&only.told, INSIDE_THE_WRITE, NOTICE_DUE_BY);
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/notice-seen");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/notice-seen");
     // The write returns, so the commit whose request was told lands and its client ends without its ceiling.
     std::fs::write(&release, b"").expect("let the write go");
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-released");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (answer, notices) = only.join().expect("client");
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     assert_eq!(
         notices.matches(INSIDE_THE_WRITE).count(),
         1,
@@ -1069,7 +1069,7 @@ fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
         git: crate::testing::test_support::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     let serving: Serving = serve_on_a_thread(context, "says-nothing");
@@ -1080,11 +1080,11 @@ fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
         client_with_extra_wait(&serving, SECOND_CEILING, SECOND_WITHDRAWAL, extra_wait),
         request(&world, "only", "only.txt", "only\n"),
     );
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     let (answer, notices) = only.join().expect("client");
-    crate::service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     let Err(ClientFailure::WithdrawalUnconfirmed {
         blocker,
     }) = &answer

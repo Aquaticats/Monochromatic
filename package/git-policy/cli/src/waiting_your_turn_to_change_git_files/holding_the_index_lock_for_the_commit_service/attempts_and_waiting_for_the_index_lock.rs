@@ -87,7 +87,7 @@ use crate::lock::index_lock_evidence_words::{
     ceiling_line,
     unproven_removal_advice,
 };
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::Path;
 use std::time::{
     Duration,

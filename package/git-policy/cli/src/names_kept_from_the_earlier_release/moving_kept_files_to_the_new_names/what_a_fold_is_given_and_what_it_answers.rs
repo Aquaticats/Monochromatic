@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_an
 /// which a report carries when it did.
 use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Hold;
 /// The folder under a state folder that holds the service journals of every worktree.
-use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 /// The OS string an environment variable holds.
 use std::ffi::OsString;
 /// The owned paths a fold reads:

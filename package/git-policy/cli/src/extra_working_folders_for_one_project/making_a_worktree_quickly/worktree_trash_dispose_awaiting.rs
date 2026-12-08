@@ -78,7 +78,7 @@ pub async fn empty_trash_awaiting(item: &WorkItem) -> Verdict {
     // A control holds the service here, which is where this kind's slow step begins and before any path of the record is used,
     //  so a control can say what the round did while the trash ran. The release executable keeps nothing of it.
     #[cfg(test)]
-    crate::service::service_fault::hooks::await_on_any_thread(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::await_on_any_thread(
         inside_a_slow_step_point(item).as_str(),
     )
     .await;

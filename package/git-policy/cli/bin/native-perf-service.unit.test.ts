@@ -39,7 +39,7 @@ const scratchParent = join(
 
 /**
  The bytes a socket address carries in its path name: `sun_path` holds 108 bytes, with the zero that ends the name
- (`src/native/service/service_instance.rs`, `SOCKET_ADDRESS_BYTES`, whose control binds both sides of the boundary).
+ (`src/native/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/service_instance.rs`, `SOCKET_ADDRESS_BYTES`, whose control binds both sides of the boundary).
  */
 const SOCKET_ADDRESS_BYTES = 108;
 

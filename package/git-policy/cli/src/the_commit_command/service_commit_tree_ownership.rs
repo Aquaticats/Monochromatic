@@ -17,7 +17,7 @@
 /// Why a submission failed.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// What a submission came to.
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
 
 /// What:
 ///  Whether a submission result is a definite answer that the service never took the request,

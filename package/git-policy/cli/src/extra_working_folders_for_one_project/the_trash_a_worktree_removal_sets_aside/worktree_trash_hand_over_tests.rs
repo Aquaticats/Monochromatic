@@ -19,16 +19,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
     PENDING,
     state_directory,
 };
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol_encode_client_messages::encode_client;
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_client_messages::encode_client;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
 };
-use crate::service::service_server_socket_binding::Bind;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
@@ -139,7 +139,7 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+    _host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure>{
     return Ok(());
 }
@@ -544,7 +544,7 @@ fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
         host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
-    let refusing = |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
+    let refusing = |_host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost| {
         return Err(
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure::CouldNotStart(String::from(
                 "the service did not come up",
@@ -652,8 +652,8 @@ fn the_handler_is_done_with_a_record_whose_worktree_was_removed() {
 /// A host of a service that nothing listens at,
 /// so a start it is asked for fails:
 /// a control's starter is a closure.
-fn unreachable_host() -> crate::service::service_host_of_a_worktree::ServiceHost {
-    return crate::service::service_host_of_a_worktree::ServiceHost {
+fn unreachable_host() -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost{
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
         state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),

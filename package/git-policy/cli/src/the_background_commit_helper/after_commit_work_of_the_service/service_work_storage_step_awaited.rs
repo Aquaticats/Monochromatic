@@ -21,7 +21,7 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
     TheAnswerOfAJobAwaited,
     run_a_job_once_awaited_no_longer_than,
 };
-use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use std::time::Duration;
 
 /// What:

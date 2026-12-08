@@ -50,7 +50,7 @@ use crate::fault_run_a_sweep_of_fault_cases::in_batches;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_resource_limits::ServiceLaunch;
-use git_policy_cli::service::service_fault::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::{
     FAULT_POINTS,
     FAULT_VARIABLE,
     LOCK_CREATED_UNMARKED,

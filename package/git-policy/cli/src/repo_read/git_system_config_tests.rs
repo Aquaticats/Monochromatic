@@ -17,7 +17,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::read_layout_with;
-use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

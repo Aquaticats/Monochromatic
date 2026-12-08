@@ -15,8 +15,8 @@
 
 use super::*;
 use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
@@ -92,7 +92,7 @@ fn folder(name: &str) -> PathBuf {
     // const longest = LONGEST_SOCKET_PATH - (1 + '.sock'.length);
     // ```
     let longest: usize =
-        crate::service::service_instance::LONGEST_SOCKET_PATH - (1 + ".sock".len());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::LONGEST_SOCKET_PATH - (1 + ".sock".len());
     // `runtime_directory_parent` is the shared chooser of a short folder a thread owns.
     return crate::testing::runtime_directory_folders::runtime_directory_parent(
         format!("ss-{name}").as_str(),
@@ -1107,7 +1107,7 @@ fn a_silent_service_at(address: &Bind) -> Child {
     // ```ts
     // const listener = bind(address);
     // ```
-    let listener: UnixListener = crate::service::service_server_socket_binding::bind(address)
+    let listener: UnixListener = crate::the_background_commit_helper::the_service_program::service_server_socket_binding::bind(address)
         .expect("the service's address");
     // What: a copy of the listening descriptor, so the child owns one and this control closes its own.
     // Why:  `Stdio::from_raw_fd` takes ownership of the number it is given, so the child must be handed a copy.
@@ -1250,7 +1250,7 @@ fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
     // const note = pidNote(directory, '3f9a'); writeFileSync(note, textOf(pid).value);
     // ```
     let note: PathBuf = pid_note(directory.as_path(), "3f9a");
-    let written: String = crate::service::service_server_pid_note_of_an_instance::text(pid)
+    let written: String = crate::the_background_commit_helper::the_service_program::service_server_pid_note_of_an_instance::text(pid)
         .expect("this host reads the process's own identity");
     std::fs::write(note.as_path(), written).expect("the note of this host's boot");
     // What: the next descriptor the kernel would make is refused instead, which is the state a descriptor limit leaves.

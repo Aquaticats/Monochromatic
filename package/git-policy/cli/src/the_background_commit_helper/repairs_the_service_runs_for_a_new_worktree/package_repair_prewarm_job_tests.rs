@@ -648,7 +648,7 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
     let environment: RepairEnvironment =
-        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+        RepairEnvironment::from_process(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW);
     return super::cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }

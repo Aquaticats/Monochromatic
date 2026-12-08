@@ -45,7 +45,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::push::start_retry::RetryStart;
 use crate::push::wait_progress::Cadence;
-use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
 use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use std::ffi::OsString;
 use std::io::{

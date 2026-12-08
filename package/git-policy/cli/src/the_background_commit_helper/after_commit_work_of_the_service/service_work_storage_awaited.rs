@@ -60,7 +60,7 @@ use crate::push::push_failure_notice::{
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
 use crate::push::push_failure_notice_reports::record_push_report;
 use crate::push::push_failure_notice_words::PushOutcome;
-use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,
@@ -427,14 +427,14 @@ pub(crate) async fn requeue_expired_awaiting(
 /// ```
 pub(crate) async fn instance_of_awaiting(
     git_dir: &Path
-) -> Result<String, crate::service::service_instance::GitDirUnreachable> {
+) -> Result<String, crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::GitDirUnreachable>{
     let directory: PathBuf = git_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the look for this directory's instance record",
         "it is not read",
         move || {
-            return crate::service::service_instance::try_instance_of(directory.as_path());
+            return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::try_instance_of(directory.as_path());
         },
     )
     .await
@@ -442,7 +442,7 @@ pub(crate) async fn instance_of_awaiting(
         Ok(answer) => answer,
         Err(said) => {
             refused(said.as_str());
-            Err(crate::service::service_instance::GitDirUnreachable {
+            Err(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::GitDirUnreachable {
                 path: git_dir.to_path_buf(),
                 reason: said,
             })

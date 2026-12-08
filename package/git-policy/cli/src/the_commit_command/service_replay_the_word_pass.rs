@@ -26,7 +26,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{AttributeProbe, attribute_tree_variables_on_the_runtime};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree::{announce, resolve_tree_on_the_runtime};
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::transaction::transaction_git::run_git_checked;
 use std::ffi::OsString;

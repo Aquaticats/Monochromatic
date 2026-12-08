@@ -14,16 +14,16 @@ use crate::the_background_commit_helper::landing_commits::held_commit_record::{
 };
 use crate::the_background_commit_helper::landing_commits::owed_index_update;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_instance::instance_of;
-use crate::service::service_journal::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
     write_start,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -946,7 +946,7 @@ fn a_condition_that_cannot_be_delivered_stops_the_command_before_it_acts() {
     for fail_flush_only in [false, true] {
         let world: Setup = setup("settle-command-writer");
         world.leave_open_batches(1);
-        let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+        let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
             let action: Action = settle_earlier_batches_action(
                 &world.request(),
                 &mut FailingWriter {

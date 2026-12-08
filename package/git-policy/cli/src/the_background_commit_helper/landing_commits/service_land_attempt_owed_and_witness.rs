@@ -18,7 +18,7 @@
 //! takeWhatTheBatchOwes(the, built);
 //! ```
 
-use crate::service::service_journal::write_start;
+use crate::the_background_commit_helper::landing_commits::service_journal::write_start;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
@@ -42,14 +42,14 @@ pub(crate) fn take_what_the_batch_owes(
     let owed_began: Instant = Instant::now();
     // The programs each request's shell finds its programs through, and whether it chose the transport they reach the
     //  remote through, are held against the push record its commit becomes; nothing of them is written.
-    let programs: Vec<Option<crate::service::service_push_programs_held_in_memory::PushPrograms>> =
+    let programs: Vec<Option<crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms>> =
         the.batch
             .iter()
             .map(|request| {
                 return request.programs.clone();
             })
             .collect();
-    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(
+    crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::what_a_batch_owes(
         &built.intent,
         programs.as_slice(),
     );
@@ -66,13 +66,13 @@ pub(crate) fn take_what_the_batch_owes(
             if let Err(error) = write_start(the.context.journal.as_path(), seq, &witness) {
                 crate::service_error!(
                     "batch {seq} {}: the index file the landing saw could not be recorded ({error}); a restart will not replay the index update",
-                    crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
                 );
             }
         }
         Err(error) => crate::service_error!(
             "batch {seq} {}: the index file cannot be looked at ({error}); a restart will not replay the index update",
-            crate::service::service_timing_life_lines::in_the_repository_at(repository)
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
         ),
     }
     the.timing.reads_split.witness += witness_began.elapsed();

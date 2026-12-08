@@ -352,7 +352,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     }];
     // The program that kept its descriptor writes at the instant the scan has just finished.
     let written: PathBuf = aside.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "aside-scanned",
         std::rc::Rc::new(move || {
             let mut file: std::fs::File = std::fs::File::options()
@@ -365,7 +365,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     );
     let mut said: Vec<u8> = Vec::new();
     let outcome = finish_asides(&place(&world), world.repo.as_path(), &entries, &mut said);
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     outcome.expect("the asides are finished");
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
     assert!(aside.exists(), "a file written after the scan is kept");
@@ -634,7 +634,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     git(world.repo.as_path(), &["branch", "--quiet", "other"]);
     let repository: PathBuf = world.repo.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -645,7 +645,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     let refused = attempted.expect_err("a switched worktree stops the command");
     assert!(
         refused.0.contains("refs/heads/other"),

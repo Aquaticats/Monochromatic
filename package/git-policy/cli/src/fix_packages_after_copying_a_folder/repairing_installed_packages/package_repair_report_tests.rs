@@ -186,7 +186,7 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
 fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
     let environment: crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
         crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment::from_process(
-            crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         );
     assert!(environment.ceiling > environment.quiet_window);
     assert_eq!(

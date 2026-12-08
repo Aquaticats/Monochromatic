@@ -13,7 +13,7 @@
 //!  A service is one mode of the same executable,
 //!  started here with the address the wrapper's own route would find,
 //!  so the hand-over is the shipped one and not a stand-in
-//!  (`src/service/service_main.rs`,
+//!  (`src/the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`,
 //!  `--path` and `--instance`).
 //!  The queued add returns before either tool runs and the inline add waits for
 //!  pnpm,

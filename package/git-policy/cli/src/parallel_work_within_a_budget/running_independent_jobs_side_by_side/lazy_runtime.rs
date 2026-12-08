@@ -86,7 +86,7 @@ static WORKER_CAP: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsi
 ///  Holds the runtime this process builds to at most `cap` workers and `cap` blocking-pool threads.
 /// Why:
 ///  The commit service lives for hours and one runs per worktree,
-/// so its idle threads are a cost of the budget-sized default (`service/service_main.rs`,
+/// so its idle threads are a cost of the budget-sized default (`the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`,
 /// `SERVICE_WORKER_CAP`);
 /// it asks before it needs the runtime.
 /// A runtime that is already built is not resized (tokio cannot),

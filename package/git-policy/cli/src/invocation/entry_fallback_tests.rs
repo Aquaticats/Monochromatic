@@ -78,8 +78,8 @@ fn with_record(
     // ```
     std::fs::create_dir_all(root.join(".git")).expect("a worktree's Git directory");
     let instance: String =
-        crate::service::service_instance::instance_of(root.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path())
         .expect("the folder this worktree's service files sit in");
     let record: PathBuf =

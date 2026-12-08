@@ -21,7 +21,7 @@ use crate::push::child_class::{
     class_of,
 };
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
@@ -94,9 +94,9 @@ fn leave_running_bound(class_ceiling: Duration) -> StepBound {
     #[cfg(test)]
     let extra: Duration = EXTRA_WAIT_FOR_THIS_THREAD
         .with(std::cell::Cell::get)
-        .unwrap_or(crate::service::wait_ceilings::SHORT_EXTRA_WAIT);
+        .unwrap_or(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
     #[cfg(not(test))]
-    let extra: Duration = crate::service::wait_ceilings::SHORT_EXTRA_WAIT;
+    let extra: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT;
     return StepBound::LeaveRunning {
         after: class_ceiling,
         extra,

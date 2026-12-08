@@ -271,7 +271,7 @@ impl Ceilings {
     pub fn of(ceiling: Duration) -> Self {
         return Self {
             usually: ceiling,
-            while_the_kernel_holds_it: crate::service::wait_ceilings::stall_ceiling_of(ceiling),
+            while_the_kernel_holds_it: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::stall_ceiling_of(ceiling),
         };
     }
 }

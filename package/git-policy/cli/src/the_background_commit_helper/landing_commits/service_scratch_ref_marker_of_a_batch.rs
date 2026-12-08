@@ -41,13 +41,13 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_of
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::service::service_instance::instance_of;
-use crate::service::service_journal_file_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     SCRATCH_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
@@ -168,7 +168,7 @@ pub(crate) fn record_scratch_ref(
         Err(error) => crate::service_warn!(
             "batch {seq} {}: the record of its scratch reference could not be written to {} ({error}), so a kill before its intent would leave \
 that reference with nothing to find it by",
-            crate::service::service_timing_life_lines::in_the_repository_at(repository),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             path.display()
         ),
     }

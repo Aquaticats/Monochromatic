@@ -143,7 +143,7 @@ pub(crate) fn status_git_dir(
     );
     let asked = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut asking,
-        crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     );
     let output = match asked {
         Ok(found) => found,

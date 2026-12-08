@@ -48,7 +48,7 @@ use crate::the_background_commit_helper::landing_commits::the_write_of_a_side_re
     the_batch_reference_names,
     the_reference_itself_names_awaiting,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -225,7 +225,7 @@ pub(crate) fn keep_an_unlanded_commit(
     }
     crate::service_warn!(
         "batch {seq} {}: the commit {tip} is kept, and its scratch reference {held} was left as it is: it does not name that commit any more, or it could not be removed",
-        crate::service::service_timing_life_lines::in_the_repository_at(repository)
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
     );
     return kept;
 }

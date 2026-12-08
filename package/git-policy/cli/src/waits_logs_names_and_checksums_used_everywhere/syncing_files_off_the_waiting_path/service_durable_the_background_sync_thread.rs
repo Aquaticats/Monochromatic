@@ -222,7 +222,7 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                 // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
                 // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
                 #[cfg(test)]
-                crate::service::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
+                crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
                     .await;
                 if let Err(error) = run_blocking_job(move || {
                     sync_batch(batch);

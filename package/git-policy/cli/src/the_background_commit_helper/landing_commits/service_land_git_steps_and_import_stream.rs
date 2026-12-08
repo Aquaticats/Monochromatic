@@ -36,7 +36,7 @@ use crate::the_background_commit_helper::landing_commits::the_answer_of_one_git_
     take_ceiling_step,
 };
 use crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::keep_an_unlanded_commit;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

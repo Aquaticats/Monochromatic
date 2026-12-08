@@ -35,7 +35,7 @@ use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::the_commit_command::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::the_commit_command::service_prepare_ready_shapes::{
     NativeInputs,

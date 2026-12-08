@@ -44,17 +44,17 @@ use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_in,
 };
-use crate::service::service_address_of_a_worktree::{
+use crate::the_background_commit_helper::the_service_program::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use crate::service::service_host_of_a_worktree::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::{
     ServiceHost,
     state_dir_of,
 };
-use crate::service::service_instance::try_instance_of;
-use crate::service::service_server_socket_binding::Bind;
-use crate::service::wait_ceilings::ROUTE_STATE_CEILING;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::try_instance_of;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ROUTE_STATE_CEILING;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -637,7 +637,7 @@ pub fn route_from_environment(
     // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
     //       of its own under its home, so a commit lands there as real Git's does.
     // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
-    let runtime: Option<PathBuf> = crate::service::service_host_of_a_worktree::runtime_directory(
+    let runtime: Option<PathBuf> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::runtime_directory(
         named.as_deref(),
         home.as_deref(),
     );

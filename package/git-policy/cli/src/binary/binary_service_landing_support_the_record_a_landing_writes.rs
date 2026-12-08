@@ -21,7 +21,7 @@
 
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use git_policy_cli::service::service_journal_file_names::{
+use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
 };

@@ -32,7 +32,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_requests_
     take,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_take_index_lock::take_index_lock;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use std::time::Instant;
 
 /// The index lock of one attempt,
@@ -109,12 +109,12 @@ pub(crate) fn hold_the_index_lock(
     );
     if !matches!(still, Ok(true)) {
         let _intent_removed =
-            std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
+            std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
                 the.context.journal.as_path(),
                 the.seq,
-                crate::service::service_journal_file_names::OPEN_EXTENSION,
+                crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
             ));
-        crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
+        crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
             &built.intent,
         );
         let _let_go =

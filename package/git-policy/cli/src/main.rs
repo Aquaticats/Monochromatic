@@ -12,7 +12,7 @@
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.
-use git_policy_cli::service::service_log_lines_off_the_calling_thread::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::{
     WAIT_BEFORE_AN_EXIT,
     write_what_waits,
 };
@@ -106,15 +106,15 @@ fn main() {
     // The service mode is chosen by the leading words (`monochromatic-git-policy-cli service run`), never by the name
     // this program was started as, and before anything else of the wrapper runs: the service's process setup is its
     // own, and the wrapper's start never takes it (doc/planning/cli-git-resident-service.md, "One executable").
-    if git_policy_cli::service::service_main::is_service_start(handed) {
-        let code: i32 = match git_policy_cli::service::service_main::service_options(handed) {
-            Ok(options) => git_policy_cli::service::service_main::run(options.as_slice()),
+    if git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::is_service_start(handed) {
+        let code: i32 = match git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::service_options(handed) {
+            Ok(options) => git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::run(options.as_slice()),
             Err(word) => {
                 git_policy_cli::service_error!(
                     "an argument of the service is not text: {}",
                     word.to_string_lossy()
                 );
-                git_policy_cli::service::service_main::EXIT_REFUSED
+                git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::EXIT_REFUSED
             }
         };
         end_after_the_log(code);

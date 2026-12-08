@@ -46,8 +46,8 @@ use crate::push::push_retry_waiting_branches::{
     Due,
     RetryChange,
 };
-use crate::service::service_server_work_loop::work_loop;
-use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::the_background_commit_helper::the_service_program::service_server_work_loop::work_loop;
+use crate::the_background_commit_helper::the_service_program::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -2430,7 +2430,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _wake = round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
     });
     let record: String = notice_text(&stage);
@@ -2495,7 +2495,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so the line names that commit and the branch it goes to.
 #[test]
 fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal() {
-    use crate::service::journald_native_the_words_of_one_entry::Priority;
+    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let stage: Stage = stage("push-retry-unknown-rejection");
     // The stage's hook stalls the first push; this control is about the answer of the server, so the hook goes.
     std::fs::remove_file(stage.remote.join("hooks").join("pre-receive"))
@@ -2518,7 +2518,7 @@ fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut verdict: Option<Verdict> = None;
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         verdict = Some(handlers.push(std::slice::from_ref(&item)));
     });
     assert!(matches!(verdict, Some(Verdict::Retry(_))), "{verdict:?}");
@@ -4018,15 +4018,15 @@ fn a_due_push_ending_with(
         tries: 0,
         transport: true,
     };
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("GIT_SSH_COMMAND"),
             std::ffi::OsString::from("ssh -i /nowhere/control-fake"),
         )]),
     );
-    let held_before: bool = crate::service::service_push_programs_held_in_memory::held(
+    let held_before: bool = crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
         git_dir.as_path(),
         item.id().as_str(),
     )
@@ -4049,12 +4049,12 @@ fn a_due_push_ending_with(
         Renewal::Timed,
         &round,
     );
-    let still_held: bool = crate::service::service_push_programs_held_in_memory::held(
+    let still_held: bool = crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
         git_dir.as_path(),
         item.id().as_str(),
     )
     .is_some();
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
     remove(root.as_path());
     return (held_before, still_held);
 }
@@ -4172,10 +4172,10 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         tries: 0,
         transport: false,
     };
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_push_programs_held_in_memory::of(&[(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/gone/bin:/usr/bin"),
         )]),
@@ -4204,14 +4204,14 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         "a push of a repository that is gone is not started"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
             git_dir.as_path(),
             item.id().as_str()
         ),
         None,
         "the record can never run again, so it keeps no value of the command that asked for it"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
     remove(root.as_path());
 }
 

@@ -16,8 +16,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
     PENDING,
     state_directory,
 };
-use crate::service::service_client_settings_and_watches::Activation;
-use crate::service::service_server_socket_binding::Bind;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::Activation;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -40,10 +40,10 @@ fn handoff(
             heartbeat_silence: Duration::from_secs(1),
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
-            withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
-            extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
-            start_ceiling: crate::service::wait_ceilings::START_CEILING,
+            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+            start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
             waiting_notice_after: Duration::from_secs(60),
         },
         repository: root.join("worktree"),
@@ -255,7 +255,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
     );
     config.config.address = Bind::Abstract(name.clone());
     let listener: std::os::unix::net::UnixListener =
-        crate::service::service_server_socket_binding::bind(&Bind::Abstract(name))
+        crate::the_background_commit_helper::the_service_program::service_server_socket_binding::bind(&Bind::Abstract(name))
             .expect("fake service socket");
     let received: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -269,10 +269,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
             };
-            let welcome: String = crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service::service_protocol_messages_and_name_checks::RELEASE)),
+            let welcome: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service(
+                &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             let _written = writeln!(stream, "{welcome}");
@@ -293,10 +293,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert_eq!(lines.len(), 2);
-    match crate::service::service_protocol_decode_lines_to_messages::decode_client(
+    match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_decode_lines_to_messages::decode_client(
         lines[0].trim_end(),
     ) {
-        Ok(crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+        Ok(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ClientMessage::Work {
             review_key,
             git_dir,
             push_programs,
@@ -313,11 +313,11 @@ fn the_wake_message_carries_the_key_to_the_service() {
         other => panic!("not a work message: {other:?}"),
     }
     assert!(matches!(
-        crate::service::service_protocol_decode_lines_to_messages::decode_client(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_decode_lines_to_messages::decode_client(
             lines[1].trim_end()
         ),
         Ok(
-            crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ClientMessage::Work {
                 review_key: None,
                 ..
             }

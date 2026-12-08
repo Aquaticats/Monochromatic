@@ -32,26 +32,26 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::me
     silent_notice,
 };
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::service::service_client_send_and_wait::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::{
     submit,
     submit_traced,
 };
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
     FreshScratch,
     ManagerAnswer,
     ManagerWatch,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
 
 /// The words a commit the service named no place for is told,
 /// as the person reads them,
 /// without the seconds it waited.
 const UNPLACED_SAID: &str = "has not said where this commit stands";
-use git_policy_cli::service::service_protocol_decode_lines_to_messages::decode_client;
-use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_decode_lines_to_messages::decode_client;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -60,7 +60,7 @@ use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     RELEASE,
     ServiceMessage,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use std::io::{
     BufRead,
     BufReader,
@@ -189,10 +189,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: QUICK_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: QUICK_NOTICE,
     };
 }
@@ -401,7 +401,7 @@ fn a_commit_whose_notice_stream_stopped_taking_lines_still_lands() {
     let mut stream: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
             Box::new(stalled),
-            git_policy_cli::service::wait_ceilings::WARNING_WRITE_CEILING,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
         );
     let (answered_sender, answered) = mpsc::channel::<Result<Submitted, ClientFailure>>();
     let client_config: ClientConfig = config(name.as_str());
@@ -1468,7 +1468,7 @@ fn trace_after(
 fn proven_notice() -> ServiceMessage {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
+            within: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     return ServiceMessage::Waiting {
@@ -1786,7 +1786,7 @@ fn a_holder_proven_alive_stays_proven_when_a_later_notice_names_no_proof() {
 fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
+            within: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {

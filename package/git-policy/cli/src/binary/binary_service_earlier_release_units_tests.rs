@@ -40,7 +40,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
     instance_of,
@@ -139,7 +139,7 @@ fn the_earlier_releases_running_service(
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -243,7 +243,7 @@ fn batches_this_release_landed(
     instance: &str,
 ) -> usize {
     let journal: PathBuf =
-        git_policy_cli::service::service_journal_folder_of_an_instance::journal_of(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
             state
                 .join(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current)
                 .as_path(),
@@ -255,7 +255,7 @@ fn batches_this_release_landed(
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
                     return extension
-                        == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                        == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
                 });
             })
             .count();

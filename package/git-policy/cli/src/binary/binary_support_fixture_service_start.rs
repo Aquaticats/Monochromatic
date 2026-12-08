@@ -65,12 +65,12 @@ pub const SERVICE_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-c
 pub fn service_command() -> Command {
     let mut command: Command = Command::new(SERVICE_PROGRAM);
     command
-        .args(git_policy_cli::service::service_main::SERVICE_WORDS)
+        .args(git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::SERVICE_WORDS)
         .env_remove("XDG_RUNTIME_DIR")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
-        .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
         .stdin(Stdio::null())
@@ -170,9 +170,9 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
     let name: String = format!("rt-{number}");
     // The runtime directory is one socket path less its name and the socket's own suffix, and every instance of this
     //  package is `INSTANCE_LENGTH` hexadecimal digits, so the suffix is the same whatever the worktree is.
-    let instance: String = "0".repeat(git_policy_cli::service::service_instance::INSTANCE_LENGTH);
+    let instance: String = "0".repeat(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::INSTANCE_LENGTH);
     let longest_folder: usize =
-        git_policy_cli::service::service_instance::longest_runtime_directory(instance.as_str())
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::longest_runtime_directory(instance.as_str())
             .saturating_sub(1 + name.len());
     let folder: PathBuf = fixture
         .socket_folders

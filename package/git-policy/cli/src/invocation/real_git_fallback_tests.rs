@@ -77,7 +77,7 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         // ```ts
         // serviceUnit: undefined
         // ```
-        record_folder: Some(root.join(crate::service::service_instance::SOCKET_DIRECTORY)),
+        record_folder: Some(root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY)),
     };
 }
 
@@ -134,8 +134,8 @@ fn write_the_record(
 /// ```
 fn the_record_of(root: &Path) -> PathBuf {
     let instance: String =
-        crate::service::service_instance::instance_of(root.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     return crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());
 }
 
@@ -190,8 +190,8 @@ fn the_record_beside_the_worktrees_socket_is_the_git_the_fallback_is_given() {
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
     let instance: String =
-        crate::service::service_instance::instance_of(worktree.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(worktree.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
     let record: PathBuf =
         crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());

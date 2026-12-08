@@ -63,7 +63,7 @@
 //!    so it counts as "may be
 //!    running".
 //!
-//!  The look is bounded in time (`crate::service::wait_ceilings::PROCESS_LOOK_CEILING`),
+//!  The look is bounded in time (`crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING`),
 //!  because reading another process's command line
 //!  takes that process's address-space lock,
 //!  which a process stuck in the kernel can hold for good
@@ -116,7 +116,7 @@ use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commi
     program_of,
 };
 use crate::the_background_commit_helper::landing_commits::scan_awaited_under_a_ceiling::scan_under_ceiling_to_its_end;
-use crate::service::earlier_unix_sockets_that_listen::{
+use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     earlier_socket_ending,
     listening_sockets_ending_with,

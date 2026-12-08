@@ -38,18 +38,18 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Announce,
     Announcer,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_records_read_from_the_journal::remove_start;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes;
-use crate::service::service_timing_records::LandTiming;
+use crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_what_a_batch_owes;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
@@ -143,7 +143,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
                 "batch {} {} is held: the commit {} is kept, and {} has not moved yet because a reference lock stands in the way of its write. \
 The branch moves as soon as the lock is gone. {}",
                 refused.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(refused.repository),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(refused.repository),
                 refused.new,
                 refused.first.reference,
                 refused.words
@@ -178,7 +178,7 @@ The branch moves as soon as the lock is gone. {}",
                 "batch {} {} could not be held: the record that keeps its commit cannot be written ({error}), so the branch did not move and \
 its commit is not kept; {} Run the commit again once the journal at {} can be written",
                 refused.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(refused.repository),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(refused.repository),
                 refused.words,
                 refused.context.journal.display()
             );
@@ -236,9 +236,9 @@ pub(crate) fn say_it_waits(
 stands in the way. The commit is kept, and this landing keeps trying for {} seconds from its first try: if the lock goes before that, \
 this command moves the branch before it answers, and otherwise the next command in that worktree moves it. Nothing is needed from you \
 unless no Git process is using that repository, and then removing the lock lets the commit land.",
-        crate::service::service_timing_life_lines::in_the_repository_at(repository),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
         reference.spoken(),
-        crate::service::wait_ceilings::REFERENCE_LOCK_WAIT.as_secs()
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT.as_secs()
     );
 }
 
@@ -327,7 +327,7 @@ pub(crate) fn give_up(given: &GivenUp<'_>) -> FailureCode {
     crate::service_error!(
         "batch {} {} could not move {}: {said}",
         given.seq,
-        crate::service::service_timing_life_lines::in_the_repository_at(given.repository),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(given.repository),
         given.reference
     );
     given.announce.announce(Announce::Holder(format!(

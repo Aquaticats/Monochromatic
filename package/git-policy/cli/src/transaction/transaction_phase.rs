@@ -41,7 +41,7 @@ use std::time::Duration;
 pub const PHASE_SIGNAL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_PHASE_SIGNAL";
 
 /// Poll interval while paused.
-use crate::service::wait_ceilings::PHASE_PATIENCE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PHASE_PATIENCE;
 
 const RELEASE_POLL: Duration = Duration::from_millis(20);
 

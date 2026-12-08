@@ -102,13 +102,8 @@ pub mod the_commit_command;
 /// Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs, and finds who holds one.
 pub mod waiting_your_turn_to_change_git_files;
 
-/// The resident commit service:
-///  protocol,
-///  server,
-///  client,
-///  journal,
-///  provisioning and logging.
-pub mod service;
+/// Reviews landed commits against the written standards with one HTTPS call and keeps the log of the answers.
+pub mod reviewing_landed_commits_against_standards;
 
 /// The references the wrapper keeps commits on,
 ///  and the pruning that bounds them by age and by size.

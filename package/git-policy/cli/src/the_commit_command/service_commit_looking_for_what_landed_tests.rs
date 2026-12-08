@@ -4,13 +4,13 @@
 //! and a look that finds nothing waits no longer than a look that has nothing to wait for.
 
 use super::*;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
-use crate::service::service_journal_intent_text_and_parse::intent_text;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::intent_text;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -273,7 +273,7 @@ fn the_journal_of_a_request_is_the_folder_the_unit_gives_it() {
     request.git_dir = repo.join(".git");
     let journal: Option<PathBuf> = journal_of_request(&request);
     let instance: String =
-        crate::service::service_instance::instance_of(repo.join(".git").as_path());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(repo.join(".git").as_path());
     remove(root.as_path());
     let found: PathBuf = journal.expect("this process's environment names a state folder");
     assert_eq!(

@@ -117,7 +117,7 @@ pub(crate) const SOCKET_TABLE_LIMIT: u64 = 1 << 20;
 ///  The kernel prints `Num RefCount Protocol Flags Type St Inode Path` for a
 ///  socket with an address,
 ///  and that layout is the one
-///  `service/earlier_unix_sockets_that_listen.rs` reads the flags column from.
+///  `the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open/earlier_unix_sockets_that_listen.rs` reads the flags column from.
 pub(crate) const SOCKET_TABLE_COLUMNS: usize = 8;
 
 /// The column of a socket table line that holds the socket's inode.

@@ -95,7 +95,7 @@ pub fn may_go(
     let age: Option<Duration> = age_before(metadata, now);
     let tree: bool = names_a_trees_file(path) && metadata.is_dir();
     // A tree one of this service's requests still lands on is nobody's but that request's, however long its queue.
-    if tree && crate::service::service_scratch_trees_of_queued_requests::is_held(path) {
+    if tree && crate::the_background_commit_helper::the_service_program::service_scratch_trees_of_queued_requests::is_held(path) {
         return false;
     }
     let allowed: Duration = if tree {

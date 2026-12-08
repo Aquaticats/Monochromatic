@@ -46,7 +46,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::service::service_protocol_messages_and_name_checks::{Change, CommitRequest};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{Change, CommitRequest};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_phase::{
     Phase,

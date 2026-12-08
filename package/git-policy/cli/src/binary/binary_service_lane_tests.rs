@@ -24,22 +24,22 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_client_send_and_wait::submit;
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::submit;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     socket_for,
 };
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{
@@ -201,10 +201,10 @@ fn config(
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }

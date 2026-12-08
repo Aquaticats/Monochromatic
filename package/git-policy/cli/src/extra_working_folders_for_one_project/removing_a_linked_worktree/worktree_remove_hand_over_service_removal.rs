@@ -217,7 +217,7 @@ pub(crate) fn remove_the_worktree_of(
     // The instant this removal's record is claimed and nothing of the worktree has been read yet: a control that holds
     // this point measures the wait for a hand-over, never a proof of this removal's.
     // A release build reads neither stall variable (`service_fault.rs`).
-    crate::service::service_fault::stall(crate::service::service_fault::WORKTREE_REMOVAL_CLAIMED);
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::stall(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::WORKTREE_REMOVAL_CLAIMED);
     let registration: Registration =
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {
             Ok(found) => found,

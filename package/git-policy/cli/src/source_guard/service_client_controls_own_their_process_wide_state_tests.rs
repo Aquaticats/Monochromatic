@@ -4,8 +4,8 @@
 //!  and the stop flag the client tests note.
 //!  A control that writes either one starts a child of its own first.
 //! Why:
-//!  `service/service_client_reach_service_tests.rs` answers every control from one `static` stand-in,
-//!  and `service/service_client_tests.rs` notes a stop in one `static` flag,
+//!  `asking_the_commit_service_to_save_a_commit/service_client_reach_service_tests.rs` answers every control from one `static` stand-in,
+//!  and `asking_the_commit_service_to_save_a_commit/service_client_tests.rs` notes a stop in one `static` flag,
 //!  which every wait resets when its own watch starts and ends.
 //!  `cargo test` runs a crate's tests as threads of one process,
 //!  so two controls of one threaded run wrote each other's unit state,
@@ -19,7 +19,7 @@
 //!  owns the state it changes.
 //!  The interrupted module's own controls answer the stop note with their lock instead,
 //!  so the stop ban names the note by the path the client tests reach it by
-//!  (`crate::service::service_client_interrupted::stop_requested_for_test(`),
+//!  (`crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(`),
 //!  and never the bare call those controls make through their own import.
 //!  The scan that splits a source into its controls is
 //!  `source_guard/process_wide_fact_readers_tests.rs`,
@@ -27,7 +27,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // every control that names MANAGER or crate::service::service_client_interrupted::stop_requested_for_test(
+//! // every control that names MANAGER or crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(
 //! // must also name run_the_body_in_a_child_of_its_own(.
 //! ```
 
@@ -55,7 +55,7 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_STAND_IN = { what: "the manager stand-in of the reach-service controls", named: [['MANAGER', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['service/service_client_reach_service_tests.rs', '...']] };
+/// const THE_STAND_IN = { what: "the manager stand-in of the reach-service controls", named: [['MANAGER', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['asking_the_commit_service_to_save_a_commit/service_client_reach_service_tests.rs', '...']] };
 /// ```
 const THE_STAND_IN: Requirement = Requirement {
     what: "the manager stand-in of the reach-service controls",
@@ -67,7 +67,7 @@ const THE_STAND_IN: Requirement = Requirement {
     required: "start the control's body in a child of its own first (`run_the_body_in_a_child_of_its_own`, \
                `testing/process_wide_state_child_test_support.rs`, issue 6522)",
     files: &[(
-        "service/service_client_reach_service_tests.rs",
+        "asking_the_commit_service_to_save_a_commit/service_client_reach_service_tests.rs",
         "each control reads and writes the one stand-in, so each must own its process",
     )],
 };
@@ -81,19 +81,19 @@ const THE_STAND_IN: Requirement = Requirement {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_STOP_FLAG = { what: "the stop flag the client controls note", named: [['crate::service::service_client_interrupted::stop_requested_for_test(', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['service/service_client_tests.rs', '...']] };
+/// const THE_STOP_FLAG = { what: "the stop flag the client controls note", named: [['crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(', '...']], excusedBy: [IN_A_CHILD_OF_ITS_OWN], required: '...', files: [['asking_the_commit_service_to_save_a_commit/service_client_tests.rs', '...']] };
 /// ```
 const THE_STOP_FLAG: Requirement = Requirement {
     what: "the stop flag the client controls note",
     named: &[(
-        "crate::service::service_client_interrupted::stop_requested_for_test(",
+        "crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(",
         "writes the one stop word of the process, which every wait resets",
     )],
     excused_by: &[IN_A_CHILD_OF_ITS_OWN],
     required: "start the control's body in a child of its own first (`run_the_body_in_a_child_of_its_own`, \
                `testing/process_wide_state_child_test_support.rs`, issue 6522)",
     files: &[(
-        "service/service_client_tests.rs",
+        "asking_the_commit_service_to_save_a_commit/service_client_tests.rs",
         "the two controls that note a stop while their client waits own a child each",
     )],
 };
@@ -174,13 +174,13 @@ let _state = MANAGER.lock();\n\
 \n\
 #[test]\n\
 fn notes_a_stop_in_the_run_s_own_process() {\n\
-crate::service::service_client_interrupted::stop_requested_for_test(2, None);\n\
+crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(2, None);\n\
 }\n\
 \n\
 #[test]\n\
 fn notes_a_stop_in_a_child_of_its_own() {\n\
 run_the_body_in_a_child_of_its_own(module_path!(), \"notes_a_stop_in_a_child_of_its_own\", || {\n\
-crate::service::service_client_interrupted::stop_requested_for_test(2, None);\n\
+crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop_requested_for_test(2, None);\n\
 });\n\
 }\n";
     assert_eq!(

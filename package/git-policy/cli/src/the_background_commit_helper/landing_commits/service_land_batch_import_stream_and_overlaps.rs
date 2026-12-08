@@ -21,7 +21,7 @@
 //! const stream = importStream(scratch, old, batch, amendedParents); const commits = commitsFromMarks(text, count)
 //! ```
 
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::collections::{
     BTreeSet,
     HashMap,

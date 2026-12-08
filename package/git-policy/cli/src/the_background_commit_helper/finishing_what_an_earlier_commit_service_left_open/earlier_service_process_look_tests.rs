@@ -9,7 +9,7 @@ use super::*;
 use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Holding;
 use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::ServiceLook;
 use crate::the_background_commit_helper::landing_commits::scan_awaited_under_a_ceiling::scan_under_ceiling;
-use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

@@ -39,7 +39,7 @@ use super::zfs_sweep_guest::{
     write_configuration,
     write_passing_probe_record,
 };
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     socket_path,
 };

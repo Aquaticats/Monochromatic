@@ -36,8 +36,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 use crate::the_commit_command::service_prepare_ready_shapes::{NativeInputs, Ready};
 use crate::asking_the_commit_service_to_save_a_commit::service_pruned::the_objects_it_names_are_gone;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::path::{
     Path,
     PathBuf,

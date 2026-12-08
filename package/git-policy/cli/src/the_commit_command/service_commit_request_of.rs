@@ -26,7 +26,7 @@ use crate::commit::commit_transaction::{
     TransactionStop,
 };
 /// The commit's request shape.
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The commit the service builds from captured changes,
 /// and the one Git built.
 use crate::the_commit_command::service_amend_replayed::request_for_git_built;
@@ -91,7 +91,7 @@ pub(crate) struct RequestOf<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service::service_server_socket_binding::Bind,
+    pub service: &'a crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind,
     /// Where the drawn shadow this attempt was handed is kept:
     /// the arm that answers the service releases it,
     /// or leaves its removal to the service.

@@ -305,7 +305,7 @@ pub(crate) fn journal_line(
     return format!(
         "monochromatic-git-policy-cli: the retry plan of {branch_ref} for {commit} {} ended: the push of this clone \
          goes to `{address}`, and {proof}: no try is planned, and the person is told once. cause: {cause}",
-        crate::service::service_timing_life_lines::in_the_repository_at(repository),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
         proof = PROOF_WORDS,
         cause = cause_or_silence(said)
     );

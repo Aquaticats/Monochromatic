@@ -236,7 +236,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     );
     let place: RecoveryPlace = place_with_git(&world, shim);
     let repository: PathBuf = world.repo.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -247,7 +247,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place, world.git_dir.as_path(), &mut said);
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     let refused = attempted.expect_err("a branch that could not be put back stops the command");
     assert!(
         !refused.0.contains("The branch was put back where it was"),
@@ -387,7 +387,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     let removed: PathBuf = record.clone();
     let old_oid: String = world.old_oid.clone();
     let new_oid: String = world.new_oid.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -404,7 +404,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     let outcomes =
         attempted.expect("a merge that landed must not fail the command that finds it landed");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);

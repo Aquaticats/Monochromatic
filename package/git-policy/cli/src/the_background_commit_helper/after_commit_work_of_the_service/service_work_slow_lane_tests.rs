@@ -49,7 +49,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
 use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::push::push_retry_waiting_branches::Retrying;
-use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::the_background_commit_helper::the_service_program::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -586,8 +586,8 @@ struct HeldTrash {
 fn hold_inside_a_trash(trash: &WorkItem) -> HeldTrash {
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
-    crate::service::service_fault::hooks::hold_awaiting_on_any_thread(
-        crate::service::service_fault::hooks::HoldAwaitingOnAnyThread {
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::hold_awaiting_on_any_thread(
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::HoldAwaitingOnAnyThread {
             point: inside_a_slow_step_point(trash),
             reached,
             let_go: held,

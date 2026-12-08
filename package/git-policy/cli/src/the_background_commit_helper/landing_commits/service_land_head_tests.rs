@@ -14,13 +14,13 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service::service_fault::hooks;
-use crate::service::service_journal_file_names::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -190,7 +190,7 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     .expect("a torn record");
     let mut mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     mine.cleanup = Some(
-        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Cleanup {
             git_dir: world.root.join("no-such-git-dir"),
             scratch,
             reftable: false,

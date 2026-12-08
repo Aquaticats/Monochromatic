@@ -65,11 +65,11 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
-use crate::service::service_client_wake::wake;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_wake::wake;
 /// Import the address a wake is sent to.
-use crate::service::service_server_socket_binding::Bind;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 /// Import the bound a hand-over waits for a greeting.
-use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// Import what a hand-over may reach:
 /// the route finder,
 /// the starter,
@@ -129,7 +129,7 @@ pub fn hand_over_to_the_service(
         entry,
         &Reach {
             router: &route_from_environment,
-            starter: &crate::service::service_server_start_by_the_wrapper::start_the_server_of,
+            starter: &crate::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
         start,
@@ -374,7 +374,7 @@ fn render_failure(failure: ClientFailure) -> String {
 
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
-type ClientConfig = crate::service::service_client_settings_and_watches::ClientConfig;
+type ClientConfig = crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
 
 /// What:
 ///  The hand-over of a relink record as a job of the process's blocking pool.
