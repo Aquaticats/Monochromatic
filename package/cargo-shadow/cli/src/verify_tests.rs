@@ -13,6 +13,7 @@ use monochromatic_dependency_catalog::{
 };
 
 use crate::crates::LockSnapshot;
+use crate::git_base::LockBaseRead;
 use crate::http::RegistryError;
 use crate::policy::VersionRecord;
 use crate::registry::Registry;
@@ -192,7 +193,7 @@ fn since_the_base_only_versions_no_lockfile_held_there_are_checked() {
     let held = verify_added_since_base(
         std::slice::from_ref(&current),
         &|_dir| {
-            return base_with_it.clone();
+            return LockBaseRead::Text(base_with_it.clone());
         },
         &settings(),
         &registry,
@@ -203,7 +204,7 @@ fn since_the_base_only_versions_no_lockfile_held_there_are_checked() {
     let new = verify_added_since_base(
         std::slice::from_ref(&current),
         &|_dir| {
-            return base_without_it.clone();
+            return LockBaseRead::Text(base_without_it.clone());
         },
         &settings(),
         &registry,
@@ -229,7 +230,8 @@ fn since_the_base_a_lockfile_absent_there_counts_as_new_in_full() {
     let problems = verify_added_since_base(
         &[snapshot("1.0.1")],
         &|_dir| {
-            return String::new();
+            // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
+            return LockBaseRead::Absent;
         },
         &settings(),
         &registry,
@@ -238,6 +240,37 @@ fn since_the_base_a_lockfile_absent_there_counts_as_new_in_full() {
     .expect("verifies");
 
     assert_eq!(problems.len(), 1);
+}
+
+/// Issue 6555:
+/// a base's lockfile nobody could read is not checked as a lockfile the base does not hold.
+/// The absent case above judges every version in the lockfile;
+/// this one refuses before any version is judged,
+/// because a finding invented against a base nobody read is what refused a build whose own package had not changed.
+#[test]
+fn since_the_base_a_lockfile_that_could_not_be_read_refuses_instead_of_being_checked_as_absent() {
+    let registry: CountingRegistry = CountingRegistry {
+        lookups: Cell::new(0),
+    };
+
+    let refused: String = verify_added_since_base(
+        &[snapshot("1.0.1")],
+        &|_dir| {
+            // `LockBaseRead::Unreadable`: the read of the base's lockfile did not answer, and a line beside it said why.
+            return LockBaseRead::Unreadable;
+        },
+        &settings(),
+        &registry,
+        0,
+    )
+    .expect_err("a base whose lockfile nobody read refuses");
+
+    assert!(refused.contains("could not be read"), "{refused}");
+    assert_eq!(
+        registry.lookups.get(),
+        0,
+        "no version of a lockfile nobody read at the base was looked up"
+    );
 }
 
 /// A registry whose one release was published three hours before the fixed clock.
@@ -395,7 +428,8 @@ fn since_the_base_the_release_age_is_checked_as_well_as_the_trust() {
     let problems = verify_added_since_base(
         &[snapshot("1.0.0")],
         &|_dir| {
-            return String::new();
+            // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
+            return LockBaseRead::Absent;
         },
         &one_day,
         &YoungRegistry,

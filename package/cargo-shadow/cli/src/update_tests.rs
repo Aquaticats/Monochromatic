@@ -2144,7 +2144,7 @@ fn base_holding(text: &str) -> impl Fn() -> Result<crate::install::LockBaseReade
         return Ok(Box::new({
             let held = owned.clone();
             move |_crate_dir: &str| {
-                return held.clone();
+                return crate::git_base::LockBaseRead::Text(held.clone());
             }
         }) as crate::install::LockBaseReader);
     };
