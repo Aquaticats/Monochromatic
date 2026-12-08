@@ -735,3 +735,62 @@ with a spread of 0.9939 to 1.0044 (about 45 ms) so the shortfall of that round i
 `corrections-20000` moved from outside three of three in run 5 to inside two of three here,
 which the batch packing of the pass's corrected bytes explains:
   its own `hash-object` start was 2,400 ms of that shape.
+
+## 15. Run 7, 2026-12-07: every shape inside, on the committed tip
+
+The build is the worktree at commit `41a1d5333c`,
+  pushed with nothing uncommitted:
+`the-one-pack-staging-measured-in-three-arms-2026-12-07-evidence` holds
+`the-tree-the-measurement-was-pushed-from-2026-12-07.txt`,
+which records that commit and an empty `git status --short` at the moment of the push.
+Five shapes,
+  three arms,
+  three paired rounds and two spread rounds a shape.
+
+- `corrections-10000`:
+  added 2,871.6,
+  2,650.9 and 2,727.5 ms against the 5,000.0 floor,
+ratio to real Git 2.5220,
+  2.4640 and 2.4411,
+  **inside 3 of 3**;
+- `corrections-20000`:
+  added 6,518.9,
+  6,629.7 and 6,361.8 against limits of 6,806.6,
+  6,797.2
+and 6,808.2,
+  ratio 2.9155,
+  2.9507 and 2.8689,
+  **inside 3 of 3**;
+- `edits-20000`:
+  added -461.1,
+  -436.6 and -430.0,
+  ratio 0.8658,
+  0.8717 and 0.8732,
+**inside 3 of 3**,
+  faster than real Git;
+- `new-files-20000`:
+  added -1,336.7,
+  -1,394.1 and -1,328.2,
+  ratio 0.6737,
+  0.6623 and 0.6716,
+**inside 3 of 3**;
+- `commit-a-4096`:
+  added 298.5,
+  472.8 and 454.1 against the floor,
+  ratio 1.3352,
+  1.7399 and 1.6993,
+  **inside 3 of 3**.
+
+The spread of one arm against itself,
+  per shape,
+  is 0.9972,
+  0.9884,
+  0.9802,
+  1.0045 and 1.0356 of each median,
+  ranging 0.9535 to 1.0455.
+  Every paired round of every shape landed one tree in both wrappers' arms and in real Git's.
+  
+
+This is the first round in which the 20,000-correction shape is inside the rule in every round measured:
+  its added time fell from run 6's 6,758.6 to 7,006.2 ms to 6,361.8 to 6,629.7 ms,
+  because a correcting pass's bytes join the commit's own pack and no `git hash-object` start runs for them.
