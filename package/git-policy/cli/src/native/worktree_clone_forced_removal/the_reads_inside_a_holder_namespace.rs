@@ -21,11 +21,7 @@
 //! const read = new TheChildThatEntersAHolderNamespace().theTableIn(holder, slot);
 //! ```
 
-use super::mount_namespace_child::{
-    ActOutcome,
-    ActReport,
-    run_in,
-};
+use super::mount_namespace_child::run_in;
 use super::namespace_owner::open_a_namespace;
 use super::receiver_closure::MountRow;
 use super::the_mount_table_the_act_reads::{
@@ -45,6 +41,10 @@ use crate::foundation::plain_file::{
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
+};
+use crate::worktree_clone_forced_removal::the_childs_report::{
+    ActOutcome,
+    ActReport,
 };
 use std::path::{
     Path,

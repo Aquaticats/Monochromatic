@@ -484,7 +484,8 @@ fn commit_through_the_fixture_service(
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
+                return extension
+                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();

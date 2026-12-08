@@ -32,7 +32,7 @@ use super::support::{
     run_wrapped,
     spawn_owned,
 };
-use git_policy_cli::lock::stale_ref_lock_judge::MARGIN;
+use git_policy_cli::lock::stale_ref_lock_judge_limits::MARGIN;
 /// The name the PID file of a lock is written under.
 use git_policy_cli::lock::stale_ref_lock_names::pid_file_beside;
 use std::io::{

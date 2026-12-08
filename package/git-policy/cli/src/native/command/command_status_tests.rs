@@ -21,7 +21,7 @@ use super::{
     has_status_hints_override,
     parse_status_region,
 };
-use crate::command::command_options::OptionErrorKind;
+use crate::command::command_options_types::OptionErrorKind;
 use crate::command::command_test_completion::{
     git_completion,
     render_completion,

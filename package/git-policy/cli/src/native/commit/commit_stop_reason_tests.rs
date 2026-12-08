@@ -13,7 +13,7 @@ use super::*;
 use crate::commit::git_step_failure::FailedStep;
 /// The failures a command decides its own stop from,
 /// and the platform one of them names.
-use crate::landing::service_messages::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
     WhatTheBranchShows,
@@ -21,7 +21,7 @@ use crate::landing::service_messages::{
 /// The engine failure the wrapper reports.
 use crate::policy::diagnostics::EngineFailureCode;
 /// The finding a policy reports.
-use crate::policy::policy_events::FindingEvent;
+use crate::policy::policy_events_kinds::FindingEvent;
 /// The registry entry and the severity a finding carries.
 use crate::policy::policy_registry::{
     PolicyId,
@@ -89,7 +89,7 @@ fn core_finding() -> PolicyEvent {
 fn engine_failure() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the policy could not finish"),
         trigger: Some(Trigger::PreForward),
         policy: None,
@@ -333,7 +333,8 @@ fn every_failure_a_command_decides_names_itself() {
             None,
         );
         assert_eq!(reason.kind, KIND_CLIENT_FAILURE, "{failure:?}");
-        let word: &'static str = crate::landing::service_messages::failure_code(failure);
+        let word: &'static str =
+            crate::landing::service_messages_of_a_failure::failure_code(failure);
         assert!(
             !word.is_empty()
                 && word.chars().all(|character| {
@@ -353,7 +354,7 @@ fn every_failure_a_command_decides_names_itself() {
     let named: String = failures
         .iter()
         .map(|failure| {
-            return crate::landing::service_messages::failure_code(failure);
+            return crate::landing::service_messages_of_a_failure::failure_code(failure);
         })
         .collect::<Vec<&str>>()
         .join(" ");

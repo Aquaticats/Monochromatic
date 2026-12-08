@@ -122,7 +122,7 @@ fn blocked_hint(report: &ProbeReport) -> String {
             continue;
         };
         if *reason == "missing-source" {
-            let dataset: String = format!("<pool>/{}", crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::DESIGN_PROBE_DATASET_UNDER_THE_POOL);
+            let dataset: String = format!("<pool>/{}", crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_PROBE_DATASET_UNDER_THE_POOL);
             hint.push_str(&format!(
                 " The source that step asked for does not exist in this pool: this release carries no setup that creates it, so create it with `zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false {dataset}` and its empty snapshot with `zfs snapshot {dataset}@ready`, naming the pool that holds the checkout."
             ));

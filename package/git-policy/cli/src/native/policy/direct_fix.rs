@@ -27,15 +27,15 @@
 
 /// Import the engine-failure codes.
 use crate::policy::diagnostics::EngineFailureCode;
-/// Import the change list a converged fix installs,
-///  and the installer.
-use crate::policy::direct_fix_install::{
-    InstallChange,
-    InstallOutcome,
-    install_corrections,
-};
+use crate::policy::direct_fix_install::install_corrections;
 /// The sweep of the journals a killed fix left.
 use crate::policy::direct_fix_install_journal_sweep::reap_interrupted_installs;
+/// Import the change list a converged fix installs,
+///  and the installer.
+use crate::policy::direct_fix_install_records::{
+    InstallChange,
+    InstallOutcome,
+};
 /// Import the event form of a pathname.
 use crate::policy::event_path::EventPath;
 /// Import the shipped checks,
@@ -59,7 +59,7 @@ use crate::policy::policy_engine::{
     pass_exit_code,
 };
 /// Import the events a fix reports.
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 /// Import one policy pass and its result.
 use crate::policy::policy_pass::{
     PassResult,
@@ -68,7 +68,7 @@ use crate::policy::policy_pass::{
 /// Import the lifecycle point of a fix.
 use crate::policy::policy_trigger::Trigger;
 /// Import the facts interface.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -291,7 +291,7 @@ pub fn fix_failure(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::DirectFix),
             // `None`: the fix itself failed, not one policy, and no file is named.
@@ -437,7 +437,7 @@ fn with_notices(
     for notice in notices {
         events.push(PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: notice,
             trigger: Some(Trigger::DirectFix),
             policy: None,

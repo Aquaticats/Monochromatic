@@ -19,7 +19,7 @@ use super::support::{
     start_fixture_service,
     system_temporary_directories,
 };
-use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -496,8 +496,8 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
         .expect("the service greets");
     assert!(
         matches!(
-            git_policy_cli::service::service_protocol::decode_service(greeting.trim_end()),
-            Ok(git_policy_cli::service::service_protocol::ServiceMessage::Welcome { .. })
+            git_policy_cli::service::service_protocol_decode_service_answers::decode_service(greeting.trim_end()),
+            Ok(git_policy_cli::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. })
         ),
         "the new service must greet, said {greeting:?}"
     );
@@ -735,14 +735,14 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     assert!(
         matches!(address, Bind::Path(_)),
         "this control gives its stand-in a socket file to bind, and the fixture's runtime directory answered {} instead",
-        git_policy_cli::service::service_server::address_text(&address)
+        git_policy_cli::service::service_server_socket_binding::address_text(&address)
     );
     let greeted_token: PathBuf = held.root.join("greeted-after-listening");
-    let greeting: String = git_policy_cli::service::service_protocol::encode_service(
-        &git_policy_cli::service::service_protocol::ServiceMessage::Welcome {
-            version: git_policy_cli::service::service_protocol::PROTOCOL_VERSION,
+    let greeting: String = git_policy_cli::service::service_protocol_encode_service_messages::encode_service(
+        &git_policy_cli::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+            version: git_policy_cli::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
             release: Some(String::from(
-                git_policy_cli::service::service_protocol::RELEASE,
+                git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
             )),
         },
     );

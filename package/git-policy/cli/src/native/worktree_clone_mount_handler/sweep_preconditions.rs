@@ -39,26 +39,14 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
 };
 use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusalReason;
 use crate::worktree_clone_mount::hold_the_worktrees_parent;
+use crate::worktree_clone_mount_handler::sweep_probe_record::ProbeStanding;
+use crate::worktree_clone_mount_handler::sweep_probe_record::boot_identifier;
+use crate::worktree_clone_mount_handler::sweep_probe_record::read_probe_standing;
+use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use crate::worktree_clone_mount_protocol::ReadyState;
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// This boot's identifier,
-/// the start probe's record for it and the words its verdict answers with,
-/// which a caller of these checks names by this file.
-pub use super::sweep_probe_record::{
-    ProbeStanding,
-    boot_identifier,
-    probe_fingerprint_standing,
-    probe_record_path,
-    probe_standing,
-    read_probe_standing,
-};
-pub use super::sweep_probe_refusals::{
-    BOOT_ID_PATH,
-    ProbeRefusal,
 };
 
 /// What:

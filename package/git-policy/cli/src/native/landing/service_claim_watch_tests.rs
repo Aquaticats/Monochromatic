@@ -1,8 +1,13 @@
 //! Controls for the Git directories a restarted service looks at by itself.
 
 use super::*;
+use crate::landing::service_claim_watch_note_format::ReadFile;
+use crate::landing::service_claim_watch_watched_repositories::WatchedRepositories;
+use crate::landing::service_claim_watch_watched_repositories::named_repositories;
+use crate::landing::service_claim_watch_watched_repositories::watched_repositories;
+use crate::landing::service_claim_watch_writing_a_note::note_for_the_next_service;
 use crate::service::service_instance::instance_of;
-use crate::service::service_timing::capture::Captured;
+use crate::service::service_timing_log_entry::capture::Captured;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -60,9 +65,10 @@ fn restored_within(store: &Path) -> Option<(ClaimWatch, Vec<Captured>)> {
     let asked: PathBuf = store.to_path_buf();
     return answered_within(PATIENCE, move || {
         let mut held: Option<ClaimWatch> = None;
-        let entries: Vec<Captured> = crate::service::service_timing::capture::entries_of(|| {
-            held = Some(ClaimWatch::restored(asked.as_path(), None));
-        });
+        let entries: Vec<Captured> =
+            crate::service::service_timing_log_entry::capture::entries_of(|| {
+                held = Some(ClaimWatch::restored(asked.as_path(), None));
+            });
         return (held.expect("the read answered"), entries);
     });
 }
@@ -76,7 +82,8 @@ fn warnings_about(
     return entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::service::journald_native::Priority::Warning
+            return entry.priority
+                == crate::service::journald_native_the_words_of_one_entry::Priority::Warning
                 && entry.message.contains(named.as_str());
         })
         .map(|entry| {
@@ -519,7 +526,7 @@ fn a_note_that_is_a_named_pipe_is_answered_at_once_and_left_where_it_is() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let stalled: PathBuf = store.join(format!("stalled.{WATCH_EXTENSION}"));
-    crate::subvolume::subvolume_sync_attrs::make_fifo(stalled.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(stalled.as_path(), 0o600)
         .expect("a named pipe at a note's name");
     let Some((watch, entries)): Option<(ClaimWatch, Vec<Captured>)> =
         restored_within(store.as_path())
@@ -686,7 +693,7 @@ fn a_note_written_where_a_named_pipe_holds_the_first_name_answers_at_once() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let taken: PathBuf = store.join(watch_name(git_dir.as_path(), 0));
-    crate::subvolume::subvolume_sync_attrs::make_fifo(taken.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(taken.as_path(), 0o600)
         .expect("a named pipe at the note's first name");
     let (asked_store, asked_git_dir): (PathBuf, PathBuf) = (store.clone(), git_dir.clone());
     let answered: Option<()> = answered_within(PATIENCE, move || {
@@ -809,7 +816,7 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
         {
             let done: PathBuf = state_directory(
                 work_directory(git_dir.as_path()).as_path(),
-                crate::landing::work_item::DONE,
+                crate::landing::work_item_state_directories_and_claim_names::DONE,
             );
             std::fs::create_dir_all(done.as_path()).expect("the finished directory");
             done.join("push-a-record")
@@ -818,13 +825,13 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
     .expect("the record is settled");
     std::fs::create_dir_all(state_directory(
         work_directory(other.as_path()).as_path(),
-        crate::landing::work_item::DONE,
+        crate::landing::work_item_state_directories_and_claim_names::DONE,
     ))
     .expect("the finished directory");
     std::fs::write(
         state_directory(
             work_directory(other.as_path()).as_path(),
-            crate::landing::work_item::DONE,
+            crate::landing::work_item_state_directories_and_claim_names::DONE,
         )
         .join("push-a-record"),
         b"{}",

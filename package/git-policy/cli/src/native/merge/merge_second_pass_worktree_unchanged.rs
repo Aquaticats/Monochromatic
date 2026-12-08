@@ -22,10 +22,8 @@
 //! ```
 
 use super::merge_second_pass_worktree_watch::conflicts_of_index;
-use crate::merge::merge_second_pass::{
-    Conflict,
-    Merged,
-};
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_verdicts::Merged;
 use crate::policy::path_bytes::os_from_path_bytes;
 use crate::repo_read::repo_read_index::IndexEntry;
 use std::collections::{
@@ -44,7 +42,7 @@ use std::path::{
 /// so three of them bound it,
 /// with room for the markers.
 pub(super) const LARGEST_RECORDED_BYTES: u64 =
-    3 * crate::merge::merge_second_pass::LARGEST_STAGE_BYTES + 64 * 1024;
+    3 * crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES + 64 * 1024;
 
 /// What a worktree path held when the conflicts were read:
 /// its bytes,

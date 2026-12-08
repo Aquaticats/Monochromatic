@@ -30,16 +30,20 @@ use super::add_exchange_trash::{
     read_small_file,
     write_the_manifest_atomically,
 };
-use crate::subvolume::fs_beneath::{
-    ObjectId,
+use crate::subvolume::fs_beneath_entries::{
     create_file_at,
     entry_metadata_at,
+};
+use crate::subvolume::fs_beneath_identity::{
+    ObjectId,
     identity_at,
+};
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::worktree::worktree_trash::{
-    TRASH_PARENT,
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };
@@ -277,7 +281,7 @@ fn write_the_pointer_entry(
         file.sync_all().map_err(|error| {
             return format!("the trash entry {entry} cannot be flushed ({error})");
         })?;
-        crate::subvolume::fs_beneath::identity_of(&file).map_err(|error| {
+        crate::subvolume::fs_beneath_identity::identity_of(&file).map_err(|error| {
             return format!("the trash entry {entry} cannot be identified ({error})");
         })?
     };

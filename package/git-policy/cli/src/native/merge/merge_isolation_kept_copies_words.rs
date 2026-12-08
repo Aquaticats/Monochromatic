@@ -16,11 +16,11 @@
 //! sayTheCopyStays({ out, copy, named }); sayTheCopyStaysBecause({ out, copy, why }); sayTheCopyStaysHeldOpen({ out, copy, whatHoldsTheCopy });
 //! ```
 
+/// One process a scan found holding a file open.
+use crate::lock::holder_scan_evidence::Holder;
 /// `PID <n> (<command>)`,
 /// the one shape a process is named in.
 use crate::lock::index_lock_evidence_words::holder_name;
-/// One process a scan found holding a file open.
-use crate::lock::index_lock_holders::Holder;
 /// One copy a merge kept,
 /// with the worktree path it belongs to.
 use crate::merge::merge_isolation_kept_copies::KeptCopy;

@@ -59,10 +59,10 @@ use crate::policy::policy_engine::{
     PolicyNote,
     PolicyOutcome,
 };
-/// The facts interface the real index is listed through.
-use crate::repo_read::repository_facts::RepositoryFacts;
 /// The repository location the listing names.
 use crate::repo_read::repository_location::RepositoryLocation;
+/// The facts interface the real index is listed through.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// Borrowed filesystem paths.
@@ -89,7 +89,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
         notes: vec![note_of(
             message,
             None,
-            Some(crate::policy::policy_events::LEFT_ALONE_HINT),
+            Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT),
         )],
     };
 }
@@ -189,9 +189,9 @@ pub fn left_behind(
         ),
     };
     let hint: Option<&'static str> = match left {
-        LeftBehind::Unlisted(_) => Some(crate::policy::policy_events::UNPROVEN_RIPPLE_HINT),
+        LeftBehind::Unlisted(_) => Some(crate::policy::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
         LeftBehind::Holds(_) | LeftBehind::Unreadable(_) => {
-            Some(crate::policy::policy_events::LEFT_ALONE_HINT)
+            Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT)
         }
     };
     return note_of(message.as_str(), Some(bump.path.as_slice()), hint);

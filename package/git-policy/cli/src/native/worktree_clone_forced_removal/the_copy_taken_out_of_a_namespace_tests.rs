@@ -21,14 +21,16 @@ use super::{
     DESTINATION_MODE,
     NamespaceCopy,
     Ready,
-    row_of,
-    rows_of,
-    take_the_copy_out,
-    topmost_at,
 };
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_preflight::Route;
 use crate::worktree_clone_forced_removal::recorded_handle::RecordedHandle;
+use crate::worktree_clone_forced_removal::the_mount_table_the_act_reads::{
+    row_of,
+    rows_of,
+    topmost_at,
+};
+use crate::worktree_clone_forced_removal::the_unmount_stage::take_the_copy_out;
 use std::path::{
     Path,
     PathBuf,

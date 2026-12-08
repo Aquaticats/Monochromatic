@@ -10,6 +10,14 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::worktree_copying::worktree_copy_repository_path::assert_safe_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
+use crate::worktree_copying::worktree_copy_repository_path::join_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::js_order;
+use crate::worktree_copying::worktree_copy_repository_path::parent_of_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::repository_path_order;
+use crate::worktree_copying::worktree_copy_repository_path::repository_path_within;
+use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
 use std::cmp::Ordering;
 
 /// A named FIFO created with the platform's `mkfifo` utility.
@@ -303,7 +311,8 @@ fn named_ignored_file_is_selected_alone() {
 fn a_named_ignored_file_is_selected_under_the_callers_conflicting_glob_modes() {
     let root: PathBuf = fixture("selection-named-glob-modes");
     let source: PathBuf = source_with_named_file(root.as_path(), "source");
-    let mut inherited: crate::transaction::transaction_git::GitContext = git_context();
+    let mut inherited: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     inherited.overlay.push((
         std::ffi::OsString::from("GIT_GLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
@@ -446,7 +455,8 @@ fn unsafe_named_path_is_refused() {
 
 /// The context of a caller whose environment turns pathspec magic off,
 /// as `GIT_LITERAL_PATHSPECS=1` in a person's shell does for every Git the copy starts.
-fn literal_pathspec_context() -> crate::transaction::transaction_git::GitContext {
+fn literal_pathspec_context()
+-> crate::transaction::transaction_git_request_and_reply_types::GitContext {
     let mut context = git_context();
     context.overlay.push((
         std::ffi::OsString::from("GIT_LITERAL_PATHSPECS"),

@@ -62,26 +62,16 @@
 //! what one journal entry means is `service_files_of_a_stopped_instance_journal_entries.rs`,
 //! and the removal of the files that named a gone instance's service is `service_files_a_gone_instance_left.rs`;
 //! this file decides what a stopped instance's journal comes to.
-
-pub use super::service_files_of_a_stopped_instance_journal_entries::{
-    JournalAfterStop,
-    KeptJournal,
-};
 pub(crate) use super::service_files_of_a_stopped_instance_journal_entries::{
     Kept,
     kept_entry_of,
 };
 pub(crate) use super::service_files_of_a_stopped_instance_note_beside_socket::TAG;
-pub use super::service_files_of_a_stopped_instance_note_beside_socket::{
-    NOTE_ENDING,
-    NOTES_FOLDER,
-    note_path,
-    note_worktree,
-    record_worktree,
-};
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::claim_time::ClaimTime;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::KeptJournal;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
 use std::path::{
     Path,

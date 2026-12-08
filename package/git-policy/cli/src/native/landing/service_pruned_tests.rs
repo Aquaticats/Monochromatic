@@ -1,7 +1,7 @@
 //! Controls for recognizing content that was removed before a commit landed.
 
 use super::*;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
@@ -24,7 +24,7 @@ fn failure(
 ) -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: message.to_string(),
         trigger: None,
         policy: None,

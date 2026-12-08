@@ -14,16 +14,7 @@
 //! expect(step.attach(request)).toEqual({ kind: 'attached', mount });
 //! ```
 
-use super::{
-    AttachRequest,
-    AttachStepOutcome,
-    CloneAttachStep,
-    CloneMountCall,
-    RealAttachStep,
-    RealRollbackCalls,
-    RollbackCalls,
-    roll_back_a_mount,
-};
+use super::RealAttachStep;
 use crate::testing::standing_slot_mounts::the_slots_mount_reads;
 use crate::worktree_clone_mount::{
     CloneFolderIdentity,
@@ -34,6 +25,17 @@ use crate::worktree_clone_mount::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
+use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
+    AttachRequest,
+    AttachStepOutcome,
+};
+use crate::worktree_clone_mount_handler::sweep_attach_step_calls::{
+    CloneAttachStep,
+    CloneMountCall,
+    RealRollbackCalls,
+    RollbackCalls,
+};
+use crate::worktree_clone_mount_handler::sweep_attach_step_rollback::roll_back_a_mount;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
@@ -493,7 +495,7 @@ fn a_placed_mount_that_could_not_be_taken_down_is_retained() {
         detail: String::from("no such file or directory"),
         placement: Placement::PlacedAndRetained,
     };
-    let outcome: AttachStepOutcome = super::the_outcome_of_a_refused_attach(&retained);
+    let outcome: AttachStepOutcome = crate::worktree_clone_mount_handler::sweep_attach_step_answers::the_outcome_of_a_refused_attach(&retained);
     assert!(
         matches!(outcome, AttachStepOutcome::Retained { .. }),
         "a mount that stands is retained: {outcome:?}"
@@ -508,7 +510,7 @@ fn a_placed_mount_that_could_not_be_taken_down_is_retained() {
         placement: Placement::PlacedThenTakenDown,
         ..retained.clone()
     };
-    let refused: AttachStepOutcome = super::the_outcome_of_a_refused_attach(&taken_down);
+    let refused: AttachStepOutcome = crate::worktree_clone_mount_handler::sweep_attach_step_answers::the_outcome_of_a_refused_attach(&taken_down);
     assert!(
         matches!(refused, AttachStepOutcome::Refused { ref step, .. } if step == "mount-id"),
         "a mount taken down again is a refusal: {refused:?}"
@@ -519,7 +521,7 @@ fn a_placed_mount_that_could_not_be_taken_down_is_retained() {
         placement: Placement::NothingPlaced,
         ..retained
     };
-    let before_the_move: AttachStepOutcome = super::the_outcome_of_a_refused_attach(&nothing);
+    let before_the_move: AttachStepOutcome = crate::worktree_clone_mount_handler::sweep_attach_step_answers::the_outcome_of_a_refused_attach(&nothing);
     assert!(
         matches!(before_the_move, AttachStepOutcome::Refused { ref step, .. } if step == "fsmount"),
         "{before_the_move:?}"

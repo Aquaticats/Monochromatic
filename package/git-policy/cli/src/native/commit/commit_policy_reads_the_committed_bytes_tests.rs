@@ -21,11 +21,9 @@ use crate::candidate::candidate_object::parse_object_id;
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::command::command_test_support::os_arguments;
 use crate::commit::commit_facts::PrivateIndexFacts;
-use crate::commit::commit_index::{
-    IndexSelection,
-    initialize_commit_index,
-    list_changed_index_paths,
-};
+use crate::commit::commit_index::initialize_commit_index;
+use crate::commit::commit_index_listings::list_changed_index_paths;
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_transaction::staged_at_base;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::foundation::start_directory::StartDirectory;
@@ -40,10 +38,8 @@ use crate::policy::policy_engine::{
 use crate::policy::policy_final_newline::normalized_final_newline;
 use crate::policy::policy_registry::PolicyId;
 use crate::policy::policy_trigger::Trigger;
-use crate::repo_read::repository_facts::{
-    RepositoryFacts,
-    git_facts,
-};
+use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,
@@ -52,10 +48,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::{
-    GitRequest,
-    run_git,
-};
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{

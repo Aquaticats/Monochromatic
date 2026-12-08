@@ -72,7 +72,7 @@ use crate::subvolume::fs_mount_options::read_mount_facts;
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::worktree::worktree_clean_a_removals_proof::{TheWorktreeToProve,
 //           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.

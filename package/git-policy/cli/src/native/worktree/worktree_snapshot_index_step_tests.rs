@@ -31,7 +31,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean::CleanSource;
+use crate::worktree::worktree_clean_state::CleanSource;
 use crate::worktree::worktree_ladder_test_support::hide_an_edit;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;

@@ -23,7 +23,7 @@ use super::owners::Cursor;
 /// the current release's first.
 use git_policy_cli::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder under test and the record it returns.
-use git_policy_cli::lock::single_owner_claim::{
+use git_policy_cli::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };

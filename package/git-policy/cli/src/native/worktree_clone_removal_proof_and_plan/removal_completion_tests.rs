@@ -979,8 +979,8 @@ fn a_persons_lock_refuses_the_removal_before_any_request() {
     );
     let claim: String = std::fs::read_to_string(claims[0].as_path()).expect("the claim file reads");
     assert_eq!(
-        crate::lock::single_owner_claim::decode(claim.as_str()),
-        Some(crate::lock::single_owner_claim::ClaimRecord::Released),
+        crate::lock::single_owner_claim_record::decode(claim.as_str()),
+        Some(crate::lock::single_owner_claim_record::ClaimRecord::Released),
         "stopping gave the slot back, so the claim file records a released claim"
     );
     assert!(

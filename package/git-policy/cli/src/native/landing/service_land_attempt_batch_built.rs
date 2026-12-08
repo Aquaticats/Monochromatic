@@ -23,8 +23,8 @@ use crate::landing::service_land_record_the_batch::{
     of,
 };
 use crate::service::service_fault::reach;
-use crate::service::service_journal::Intent;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use std::time::Instant;
 
 /// What one attempt's batch came to,

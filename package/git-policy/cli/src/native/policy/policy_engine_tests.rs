@@ -59,7 +59,7 @@ fn a_skipped_check_is_reported_and_does_not_block_the_command() {
         result.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from("it declares more bytes than a check reads"),
             trigger: Some(Trigger::PreForward),
             policy: Some(PolicyId::FinalNewline),
@@ -104,7 +104,7 @@ fn a_note_is_reported_and_does_not_block_the_command() {
                 notes: vec![PolicyNote {
                     message: String::from("it was left as it is"),
                     path: Some(path.clone()),
-                    hint: Some(crate::policy::policy_events::LEFT_ALONE_HINT),
+                    hint: Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT),
                 }],
             },
         )],
@@ -114,8 +114,8 @@ fn a_note_is_reported_and_does_not_block_the_command() {
         result.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy::policy_events::EngineFailureHint::Chosen(Some(
-                crate::policy::policy_events::LEFT_ALONE_HINT
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::Chosen(Some(
+                crate::policy::policy_events_kinds::LEFT_ALONE_HINT
             )),
             message: String::from("it was left as it is"),
             trigger: Some(Trigger::PreForward),
@@ -160,7 +160,7 @@ fn a_note_beside_an_error_finding_still_blocks() {
                 notes: vec![PolicyNote {
                     message: String::from("it was left as it is"),
                     path: None,
-                    hint: Some(crate::policy::policy_events::LEFT_ALONE_HINT),
+                    hint: Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT),
                 }],
             },
         )],
@@ -206,8 +206,8 @@ fn a_read_that_was_ended_carries_its_own_hint() {
         result.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::ContentUnavailable,
-            hint: crate::policy::policy_events::EngineFailureHint::Chosen(Some(
-                crate::policy::policy_events::STOPPED_READ_HINT
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::Chosen(Some(
+                crate::policy::policy_events_kinds::STOPPED_READ_HINT
             )),
             message: String::from("git ls-files showed no sign of work"),
             trigger: Some(Trigger::PreForward),
@@ -221,9 +221,9 @@ fn a_read_that_was_ended_carries_its_own_hint() {
             .expect("a hint for content-unavailable");
     assert!(generic.contains("shallow history"), "{generic}");
     assert!(
-        !crate::policy::policy_events::STOPPED_READ_HINT.contains("fetch"),
+        !crate::policy::policy_events_kinds::STOPPED_READ_HINT.contains("fetch"),
         "{}",
-        crate::policy::policy_events::STOPPED_READ_HINT
+        crate::policy::policy_events_kinds::STOPPED_READ_HINT
     );
 }
 
@@ -251,7 +251,7 @@ use crate::invocation::wrapper_controls::{
 use crate::policy::diagnostics::EngineFailureCode;
 /// The event form of a pathname.
 use crate::policy::event_path::EventPath;
-use crate::policy::policy_events::{
+use crate::policy::policy_events_kinds::{
     FindingEvent,
     FindingLocation,
     PolicyEvent,
@@ -760,7 +760,7 @@ fn failed_check_ends_the_pass_with_an_engine_failure() {
                 ),
                 PolicyEvent::EngineFailure {
                     code,
-                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
                     message: String::from("git could not be asked"),
                     trigger: Some(Trigger::PreForward),
                     policy: Some(PolicyId::LinkedWorktreeOnly),

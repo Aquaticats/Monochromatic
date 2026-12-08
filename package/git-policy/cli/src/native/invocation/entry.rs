@@ -83,14 +83,14 @@ use crate::invocation::management::{
     host_filesystem_section,
     plan_management_with_sections,
 };
+use crate::invocation::real_git::ResolutionInputs;
 /// The facts a planner needs about this process.
 use crate::invocation::real_git::process_resolution_inputs;
-use crate::invocation::real_git::{
-    ResolutionInputs,
+use crate::invocation::real_git_candidate::same_file;
+use crate::invocation::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };
-use crate::invocation::real_git_candidate::same_file;
 /// The locks a killed command of this repository left,
 /// which are met before this command reaches Git.
 use crate::lock::abandoned_locks::meet_the_locks_of_the_working_directory;
@@ -114,7 +114,7 @@ use crate::policy::policy_checks::{
 /// A forwarded command starts with no candidate content.
 use crate::policy::policy_content::LifecycleContent;
 use crate::push::push_stacking::STACKED_PUSH_MARKER;
-use crate::repo_read::repository_facts::{
+use crate::repo_read::repository_facts_git_provider::{
     GitFacts,
     git_facts,
 };
@@ -152,11 +152,9 @@ use crate::push::the_stacking_of_a_failed_push::{
     StackingStep,
     stacking_step,
 };
+use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// The end of a settled or plain run of the forwarded command.
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_forwarded_git,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

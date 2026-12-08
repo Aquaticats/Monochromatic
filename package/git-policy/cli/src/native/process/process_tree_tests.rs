@@ -7,6 +7,7 @@ use crate::process::member_signalled_through_its_pidfd::{
     signal_members,
     terminate_members,
 };
+use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 use std::io::{
     BufRead,
     BufReader,

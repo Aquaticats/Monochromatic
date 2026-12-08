@@ -39,6 +39,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::CloneAbsence;
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::the_clone_absence;
 /// Import the plan writes this step makes and the value a refused one answers,
 ///  which sit beside this file so the head destroy keeps to its own subject.
 use crate::worktree_clone_removal_proof_and_plan::the_plan_writes_of_the_head::{
@@ -52,24 +54,6 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     NvList,
     ZfsDevice,
-};
-
-/// What:
-///  The absence proof a head destroy's word rests on,
-///  re-exported where every caller already writes it.
-/// Why:
-///   The proof is one subject (`the_clones_absence.rs`),
-///  and this file reached the repository's length limit with it in,
-///  so the subject moved and the names did not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { CloneAbsence, theCloneAbsence, thePinnedParent } from './the_clones_absence';
-/// ```
-pub use super::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-    the_pinned_parent,
 };
 
 /// What:

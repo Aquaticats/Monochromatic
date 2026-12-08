@@ -23,17 +23,19 @@ use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
 use crate::shadow::shadow_init_attempts::note_init_attempt;
+use crate::transaction::transaction_git::{
+    checked_from,
+    refused_by_the_system,
+    run_git,
+};
 /// Process context,
 /// the required Git start,
 /// and the failure text of a step that did run.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    checked_from,
-    refused_by_the_system,
-    run_git,
 };
 /// Where Git's words go now that the `init` carries no `--quiet`.
 use crate::worktree::inner_git_words::record_words;
@@ -105,7 +107,7 @@ pub(crate) fn init_with_git(
                 shadow.display()
             );
             crate::service::client_journal::record_entry(
-                crate::service::journald_native::Priority::Warning,
+                crate::service::journald_native_the_words_of_one_entry::Priority::Warning,
                 note.as_str(),
                 &[],
             );

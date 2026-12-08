@@ -79,10 +79,10 @@ use crate::policy::policy_engine::{
 use crate::policy::policy_trigger::Trigger;
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::repo_read::git_metadata::path_from_git_bytes;
-/// Import the facts interface for the repository's top level.
-use crate::repo_read::repository_facts::RepositoryFacts;
 /// Import the repository location answer.
 use crate::repo_read::repository_location::RepositoryLocation;
+/// Import the facts interface for the repository's top level.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the worktree's top level from Git's answer.
 use crate::worktree::worktree_identity::worktree_root;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

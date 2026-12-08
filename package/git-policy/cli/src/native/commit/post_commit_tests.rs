@@ -22,7 +22,7 @@ use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -324,7 +324,7 @@ fn an_engine_failure_retains_the_commit_and_reports_the_failure() {
 fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     let without_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the repository's top level cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: None,
@@ -336,7 +336,7 @@ fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     );
     let with_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the rules file cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: Some(PolicyId::ForbiddenStrings),

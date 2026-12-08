@@ -57,7 +57,7 @@ use crate::policy::policy_registry::{
 use crate::policy::policy_trigger::Trigger;
 /// The facts provider of a real invocation,
 ///  which is what `forward_action` is written against.
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 /// The fixture helpers every control of this crate shares.
 use crate::testing::test_support::{

@@ -38,10 +38,10 @@ use crate::policy::the_answers_a_policy_gives::{
     fact_unavailable,
     rejected,
 };
-/// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
 /// Where a command runs.
 use crate::repo_read::repository_location::RepositoryLocation;
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The path with every link resolved as far as it exists,
 ///  for comparing two spellings of one file,
 ///  and the directory a command runs in,

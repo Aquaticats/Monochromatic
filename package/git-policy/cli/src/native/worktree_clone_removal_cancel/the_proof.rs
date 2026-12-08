@@ -45,13 +45,6 @@ pub mod the_proof_inputs;
 /// read and refused.
 #[path = "the_proof_reads.rs"]
 mod the_proof_reads;
-
-/// What the proof reads and everything it establishes.
-pub use self::the_proof_inputs::{
-    TheRecordsProof,
-    WORKTREES_FOLDER,
-    WhatTheRecordsProve,
-};
 /// The reads the proof makes,
 /// each with the refusal it owes.
 use self::the_proof_reads::{
@@ -64,6 +57,9 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_cancel::the_destroy_outcomes::settle_the_destroy_outcomes;
+use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::TheRecordsProof;
+use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::WORKTREES_FOLDER;
+use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::WhatTheRecordsProve;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use std::path::PathBuf;

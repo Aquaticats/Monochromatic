@@ -29,10 +29,14 @@ use super::fixtures::{
 };
 use super::readings::judged_changes;
 use crate::merge::merge_isolation_changes::file_identity;
-use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes.
-use crate::merge::merge_isolation_recovery_steps::install_entries;
+use crate::merge::merge_isolation_recovery_install::install_entries;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
+use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::testing::test_support::{
     git,
     git_context,
@@ -577,7 +581,8 @@ fn a_ref_lookup_that_cannot_start_reports_the_install_already_found() {
         .as_bytes(),
     );
     // Named options make the in-process readers decline, so every step here is a child and the last one can be missing.
-    let mut context: crate::transaction::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     context.real_git = shim.clone();
     context.global_prefix = vec![
         std::ffi::OsString::from("--git-dir"),

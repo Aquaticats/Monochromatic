@@ -42,7 +42,7 @@ use crate::merge::merge_second_pass_worktree_watch_index::{
     index_holds_conflict_stages,
 };
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,

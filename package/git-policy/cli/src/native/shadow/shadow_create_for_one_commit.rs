@@ -31,7 +31,7 @@ use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_ref_write::write_shadow_refs;
 use crate::shadow::shadow_refs::SnapshotSources;
 /// Process context and the failure of a step.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

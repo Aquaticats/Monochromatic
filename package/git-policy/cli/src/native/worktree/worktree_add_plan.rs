@@ -32,13 +32,6 @@ use crate::worktree::worktree_add_plan_copy_destination::{
     copy_add_operands,
     creating_destination,
 };
-/// Import the copy's destination reading,
-/// and hand it on under this module's name,
-/// which is the name every caller already writes.
-pub use crate::worktree::worktree_add_plan_copy_destination::{
-    copy_start_directory,
-    parse_copy_destination,
-};
 /// Import the questions about a path that the plan's own destination asks.
 use crate::worktree::worktree_add_plan_path_questions::{
     is_slash,

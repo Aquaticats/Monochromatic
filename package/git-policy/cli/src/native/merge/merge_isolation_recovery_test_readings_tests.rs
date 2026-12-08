@@ -26,9 +26,13 @@ use crate::merge::merge_isolation_changes::{
     worktree_path,
     worktree_state,
 };
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
+use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 /// The judgement of one path,
 /// for the controls that build a changed path of their own.
-use crate::merge::merge_isolation_recovery_steps::standing;
+use crate::merge::merge_isolation_the_merges_paths_judged::standing;
 use crate::testing::test_support::{
     git,
     git_text,

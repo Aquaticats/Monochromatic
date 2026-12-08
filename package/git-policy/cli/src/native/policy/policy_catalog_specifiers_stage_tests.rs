@@ -38,7 +38,7 @@ use crate::policy::policy_engine::{
     pass_exit_code,
     run_policy_stage,
 };
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::policy::policy_registry::{
     PolicyId,
     Severity,

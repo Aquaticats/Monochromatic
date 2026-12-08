@@ -32,12 +32,12 @@ use super::support::{
     run_wrapped,
     start_fixture_service,
 };
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     DONE,
     HELD,
-    WorkItem,
-    WorkKind,
     state_directory,
 };
 use git_policy_cli::service::service_fault::FAULT_VARIABLE;

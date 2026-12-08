@@ -50,11 +50,11 @@ use git_policy_cli::policy::event_path::{
     EventPath,
     base64_standard,
 };
+use git_policy_cli::policy::policy_events::render_policy_event;
 /// Import the finding event and its renderer.
-use git_policy_cli::policy::policy_events::{
+use git_policy_cli::policy::policy_events_kinds::{
     FindingEvent,
     PolicyEvent,
-    render_policy_event,
 };
 /// Import the policy and lifecycle names a finding event carries.
 use git_policy_cli::policy::policy_registry::{

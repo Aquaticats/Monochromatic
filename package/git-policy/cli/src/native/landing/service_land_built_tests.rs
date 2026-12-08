@@ -11,6 +11,8 @@ use super::tests::{
     world,
 };
 use super::*;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
 use crate::testing::test_support::{
     git,
     git_text,
@@ -79,7 +81,7 @@ fn an_ordinary_commit_git_built_is_checked_without_starting_rev_list() {
         0,
         "the object store answered both questions"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -105,7 +107,7 @@ fn a_repository_with_grafts_is_left_to_rev_list() {
         2,
         "the parents and the objects were asked of Git"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -228,7 +230,7 @@ fn objects_held_only_by_a_pack_count_as_present() {
         0,
         "the packs answered"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -267,7 +269,7 @@ fn an_empty_change_and_a_merge_land_as_before() {
         1,
         "the parents were read from the store and the objects of a merge went to Git"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -317,7 +319,7 @@ fn the_proof_of_a_wide_directory_is_linear_in_its_width() {
             steps <= allowed,
             "{steps} name steps for a directory of {width} files; a linear proof needs at most a few per entry ({allowed})"
         );
-        crate::landing::service_durable::drain();
+        crate::landing::service_durable_the_background_sync_thread::drain();
         remove(world.root.as_path());
     });
 }
@@ -364,7 +366,7 @@ fn every_setting_that_changes_the_history_git_shows_sends_the_checks_to_rev_list
             2,
             "{name}: the checks went to rev-list"
         );
-        crate::landing::service_durable::drain();
+        crate::landing::service_durable_the_background_sync_thread::drain();
         remove(world.root.as_path());
     }
 }
@@ -385,7 +387,7 @@ fn a_use_replace_refs_setting_sends_the_checks_to_rev_list() {
         2,
         "core.useReplaceRefs: the checks went to rev-list"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -406,7 +408,7 @@ fn the_no_replace_objects_option_sends_the_checks_to_rev_list() {
         2,
         "--no-replace-objects: the checks went to rev-list"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -428,7 +430,7 @@ fn a_shallow_file_sends_the_checks_to_rev_list() {
         2,
         "shallow: the checks went to rev-list"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -480,7 +482,7 @@ fn a_replacement_object_sends_the_parents_to_cat_file_and_the_objects_to_rev_lis
         2,
         "replacement: Git answers the parents and the row"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 
@@ -563,7 +565,7 @@ fn the_checks_of_a_commit_git_built_hold_in_a_sha256_repository() {
             0,
             "packed: {packed}: the object store answered"
         );
-        crate::landing::service_durable::drain();
+        crate::landing::service_durable_the_background_sync_thread::drain();
         remove(world.root.as_path());
     }
     let (world, _trace) = sha256_world("service-built-sha256-missing");
@@ -666,6 +668,6 @@ fn an_amend_git_built_lands_with_the_parents_of_the_commit_it_replaces() {
         1,
         "the replaced commit's parents came from the store; the objects went to Git"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }

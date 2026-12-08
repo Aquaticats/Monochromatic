@@ -14,7 +14,7 @@
 //! ```
 
 use crate::index::index_byte_search::first_index_of_byte;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use miniz_oxide::inflate::TINFLStatus;
 use miniz_oxide::inflate::core::{
     DecompressorOxide,

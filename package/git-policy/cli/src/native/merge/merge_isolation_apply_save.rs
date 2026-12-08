@@ -66,11 +66,9 @@ use crate::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
-use crate::merge::merge_isolation_recovery::{
-    MergeRecoveryAction,
-    RecoveryPlace,
-    settle_failed_merge,
-};
+use crate::merge::merge_isolation_recovery::settle_failed_merge;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 /// The command's own ending.
 use crate::merge::merge_isolation_run_types::{
     BRANCH_MOVED_EXIT_CODE,
@@ -89,7 +87,7 @@ use crate::policy::diagnostics::{
     render_engine_failure_with_hint,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` an owned one.
 use std::path::{

@@ -49,33 +49,28 @@ use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::random_id::random_uuid;
 use crate::foundation::scratch_location::prepare_repository_scratch;
-use crate::merge::merge_second_pass::{
-    AttributeSource,
-    Conflict,
-    GitRunner,
-    INPUTS_HINT,
-    Left,
-    Merged,
-    Verdict,
-    journal_merged,
-    report_lines,
-    second_pass,
+use crate::merge::merge_second_pass::second_pass;
+use crate::merge::merge_second_pass_conflicts::Conflict;
+use crate::merge::merge_second_pass_git_runner::GitRunner;
+use crate::merge::merge_second_pass_objects::{
     tree_with_files,
     write_blob,
 };
+use crate::merge::merge_second_pass_report::{
+    INPUTS_HINT,
+    journal_merged,
+    report_lines,
+};
+use crate::merge::merge_second_pass_tree_attributes::AttributeProbe;
+use crate::merge::merge_second_pass_tree_attributes::merge_attribute_source;
+use crate::merge::merge_second_pass_verdicts::{
+    AttributeSource,
+    Left,
+    Merged,
+    Verdict,
+};
 use crate::policy::path_bytes::path_message_text;
 use std::path::Path;
-
-/// The tree a merge from objects reads its `merge` attribute from,
-/// and the attribute source that merge names,
-/// reachable at this module's path as they were before the split.
-pub use crate::merge::merge_second_pass_tree_attributes::{
-    ATTRIBUTE_SOURCE_VARIABLE,
-    AttributeProbe,
-    attribute_tree_variables,
-    attribute_tree_variables_on_the_runtime,
-    merge_attribute_source,
-};
 
 /// Import the tag this module's diagnostics carry.
 use crate::merge::merge_second_pass_tree_attributes::TAG;

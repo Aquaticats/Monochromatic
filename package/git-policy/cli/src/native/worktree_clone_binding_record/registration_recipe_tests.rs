@@ -7,13 +7,15 @@
 use crate::worktree_clone_binding_record::lock_words::lock_file_bytes;
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
-    RecipeRefusal,
     RecipeSeams,
-    ToClear,
     clear_registration,
     clear_registration_with,
 };
 use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
+use crate::worktree_clone_binding_record::registration_removals::{
+    RecipeRefusal,
+    ToClear,
+};
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::ffi::OsStr;
 use std::path::{

@@ -29,7 +29,7 @@ use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::push::child_watch::WatchTerms;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::wait_progress::Cadence;
 use crate::testing::test_support::{
     SharedSink,

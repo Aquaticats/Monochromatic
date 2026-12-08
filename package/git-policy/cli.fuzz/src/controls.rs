@@ -53,9 +53,13 @@ use git_policy_cli::command::rule_abort_operation::{
 };
 /// The answer one `git add` selection question gives.
 use git_policy_cli::command::rule_add_explicit::StagedSelection;
-/// The guarded form whose abort or skip the lifecycle judges.
-use git_policy_cli::command::rule_linked_worktree::GuardedCommand;
 use git_policy_cli::command::rule_worktree_dirty::DirtyScope;
+/// Which index marks a form writes over,
+///  which the question about the work no status names is asked with,
+///  re-exported by the module that publishes that question so a provider outside the crate can name it.
+use git_policy_cli::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// The guarded form whose abort or skip the lifecycle judges.
+use git_policy_cli::command::the_guarded_commands::GuardedCommand;
 use git_policy_cli::commit::rule_commit_index::IndexVsHead;
 use git_policy_cli::commit::rule_commit_sequencer::SequencerState;
 /// The record of the step a run is inside,
@@ -99,23 +103,19 @@ use git_policy_cli::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
 };
-/// Which index marks a form writes over,
-///  which the question about the work no status names is asked with,
-///  re-exported by the module that publishes that question so a provider outside the crate can name it.
-use git_policy_cli::repo_read::repository_facts::MarksTheFormWritesOver;
-use git_policy_cli::repo_read::repository_facts::RepositoryFacts;
+use git_policy_cli::repo_read::repository_location::RepositoryLocation;
+use git_policy_cli::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// What one abort form would discard besides the operation's own state.
-use git_policy_cli::repo_read::repository_facts_abort_discard::{
+use git_policy_cli::repo_read::the_facts_a_repository_reads::{
     AbortDiscard,
     DiscardBaseline,
 };
-use git_policy_cli::repo_read::repository_location::RepositoryLocation;
 /// The two shapes the questions about the work no status names answer with.
 use git_policy_cli::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree::worktree_identity::{
     WorktreeIdentity,
     common_directory,

@@ -7,18 +7,25 @@
 //! and the restart decisions for batches left open.
 
 use super::*;
-use crate::landing::service_index_lock::Announce;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::Handled;
+use crate::landing::service_land_finish::RecoveryReport;
+use crate::landing::service_land_finish::recover;
+use crate::landing::service_land_finish::recover_instance;
 use crate::landing::service_land_git_steps_and_import_stream::{
     commits_from_marks,
     overlaps,
 };
-use crate::service::service_journal::{
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::service_land_settings::LANDING_ATTEMPTS;
+use crate::landing::the_names_of_the_index_lock::Announce;
+use crate::service::service_journal::Recovery;
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
-    Recovery,
     batch_path,
-    parse_intent,
 };
-use crate::service::service_protocol::{
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
@@ -107,7 +114,7 @@ fn land_with_failed_index_in_a_landing(
         batch_path(
             world.context.journal.as_path(),
             seq,
-            crate::service::service_journal::OPEN_EXTENSION
+            crate::service::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "the batch stays open"
@@ -500,7 +507,7 @@ fn a_branch_that_moves_under_the_batch_is_built_again() {
     let mut outcomes: Vec<Outcome> = Vec::new();
     // The batch is built again under the number it already holds, so the record its first attempt wrote is the one that stays, and
     //  a second write of it is no failure to report.
-    let entries = crate::service::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
         outcomes = land_batch(&world.context, 1, &[first]).expect("landed after a second attempt");
     });
     assert!(matches!(outcomes[0], Outcome::Landed { .. }));
@@ -1233,7 +1240,7 @@ fn a_restart_keeps_the_commit_of_a_batch_whose_intent_was_never_written_and_remo
         !batch_path(
             world.context.journal.as_path(),
             1,
-            crate::service::service_journal::OPEN_EXTENSION
+            crate::service::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "no intent names the batch"
@@ -1678,7 +1685,7 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
         context
             .git
             .overlay
-            .extend(crate::repo_read::repo_read_hook::switch_off());
+            .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
         crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(SHORT_STEP_CEILING));
         });
@@ -1792,8 +1799,8 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
     )
     .expect("torn");
     let mut reports: Vec<RecoveryReport> = Vec::new();
-    let entries: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing_log_entry::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::entries_of(|| {
             reports = recover(&world.context);
         });
     let by_seq: Vec<(u64, Recovery)> = reports
@@ -1806,10 +1813,11 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
     assert!(by_seq.contains(&(2, Recovery::Drop)), "{by_seq:?}");
     // The second batch names a commit that is no object, so its kept ref cannot be written, and Git's own words say why; the
     //  third is a record this build cannot read, which is kept and named rather than destroyed.
-    let failures: Vec<&crate::service::service_timing::capture::Captured> = entries
+    let failures: Vec<&crate::service::service_timing_log_entry::capture::Captured> = entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::service::journald_native::Priority::Error;
+            return entry.priority
+                == crate::service::journald_native_the_words_of_one_entry::Priority::Error;
         })
         .collect();
     assert_eq!(failures.len(), 2, "{entries:?}");
@@ -1834,8 +1842,10 @@ fn a_restart_finishes_drops_and_removes_what_a_kill_left() {
         "the index shows the landing again"
     );
     assert!(
-        crate::service::service_journal::landed_commits(world.context.journal.as_path())
-            .contains_key("landed")
+        crate::service::service_journal_records_read_from_the_journal::landed_commits(
+            world.context.journal.as_path()
+        )
+        .contains_key("landed")
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
@@ -2969,7 +2979,7 @@ fn a_restart_finishes_the_index_of_a_path_that_is_not_text() {
 /// and the in-process update runs under it.
 #[test]
 fn a_restart_finishes_the_index_without_a_git_reset() {
-    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
@@ -3013,7 +3023,7 @@ fn a_restart_finishes_the_index_without_a_git_reset() {
 /// starts no Git `reset`.
 #[test]
 fn a_landing_keeps_an_earlier_stage_of_another_path() {
-    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
@@ -3146,8 +3156,8 @@ fn a_restart_does_not_replay_an_index_update_that_was_installed_and_unlocked() {
 /// removal does not replay the index update over what another session staged after the lock was given up.
 #[test]
 fn a_cleanup_that_fails_does_not_make_the_index_update_replayable() {
-    use crate::service::service_journal::{
-        INDEXED_EXTENSION,
+    use crate::service::service_journal_file_names::INDEXED_EXTENSION;
+    use crate::service::service_journal_records_read_from_the_journal::{
         Indexed,
         indexed_state,
     };
@@ -3176,11 +3186,13 @@ fn a_cleanup_that_fails_does_not_make_the_index_update_replayable() {
         b"{",
     )
     .expect("a torn record");
-    intent.cleanup = Some(crate::service::service_protocol::Cleanup {
-        git_dir: world.root.join("no-such-git-dir"),
-        scratch,
-        reftable: false,
-    });
+    intent.cleanup = Some(
+        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+            git_dir: world.root.join("no-such-git-dir"),
+            scratch,
+            reftable: false,
+        },
+    );
     crate::service::service_journal::write_intent(world.context.journal.as_path(), &intent)
         .expect("intent with a cleanup");
     let landing_git: GitContext = world.context.git.clone();
@@ -3508,8 +3520,9 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-syncs");
         crate::service::service_fault::hooks::take_events();
-        let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
-            .load(std::sync::atomic::Ordering::SeqCst);
+        let before: u64 =
+            crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+                .load(std::sync::atomic::Ordering::SeqCst);
         let landed: CommitRequest = request(&world, "landed", "landed.txt", "landed\n");
         let outcome = land_batch(&world.context, 1, &[landed]).expect("landed");
         assert!(
@@ -3541,10 +3554,11 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
             queued, expected,
             "the records one landing queues: {events:?}"
         );
-        crate::landing::service_durable::drain();
-        let made: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
-            .load(std::sync::atomic::Ordering::SeqCst)
-            - before;
+        crate::landing::service_durable_the_background_sync_thread::drain();
+        let made: u64 =
+            crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+                .load(std::sync::atomic::Ordering::SeqCst)
+                - before;
         assert!(
             made >= queued.len() as u64,
             "the background thread made the {} queued syncs, made {made}",
@@ -3577,7 +3591,7 @@ fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does()
             "only the index flush that core.fsync asks for is waited for: {events:?}"
         );
         assert!(queued.contains(&String::from("intent-file")), "{events:?}");
-        crate::landing::service_durable::drain();
+        crate::landing::service_durable_the_background_sync_thread::drain();
         remove(world.root.as_path());
     });
 }
@@ -3610,7 +3624,7 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         lock_ceiling: SHORT_CEILING,
     };
     crate::service::service_fault::hooks::take_events();
-    let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
+    let before: u64 = crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(std::sync::atomic::Ordering::SeqCst);
     let answered = crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         return land_batch(&context, 1, &[request]);
@@ -3642,8 +3656,8 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         forced, asked,
         "every record the landing queued was made before it returned: {events:?}"
     );
-    crate::landing::service_durable::drain();
-    let made: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
+    crate::landing::service_durable_the_background_sync_thread::drain();
+    let made: u64 = crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(std::sync::atomic::Ordering::SeqCst)
         - before;
     assert!(
@@ -3674,7 +3688,7 @@ fn a_restart_that_cannot_read_the_completion_record_leaves_the_index_alone() {
     std::fs::create_dir(batch_path(
         world.context.journal.as_path(),
         1,
-        crate::service::service_journal::INDEXED_EXTENSION,
+        crate::service::service_journal_file_names::INDEXED_EXTENSION,
     ))
     .expect("an unreadable record");
     let before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("index");
@@ -3785,11 +3799,13 @@ fn a_restart_after_a_switch_keeps_the_batch_open_while_its_cleanup_is_pending() 
         b"{",
     )
     .expect("a torn record");
-    intent.cleanup = Some(crate::service::service_protocol::Cleanup {
-        git_dir: world.root.join("no-such-git-dir"),
-        scratch,
-        reftable: false,
-    });
+    intent.cleanup = Some(
+        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+            git_dir: world.root.join("no-such-git-dir"),
+            scratch,
+            reftable: false,
+        },
+    );
     crate::service::service_journal::write_intent(world.context.journal.as_path(), &intent)
         .expect("intent with a cleanup");
     recover(&world.context);
@@ -3836,7 +3852,7 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
             .context
             .git
             .overlay
-            .extend(crate::repo_read::repo_read_hook::switch_off());
+            .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
         crate::service::service_fault::hooks::take_events();
         let by_git: CommitRequest = request(&world, "by-git", "by-git.txt", "x\n");
         land_batch(&world.context, 1, &[by_git]).expect("landed");
@@ -3848,7 +3864,8 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
             "Git's file is flushed once, by the release: {events:?}"
         );
         world.context.git.overlay.retain(|(name, _)| {
-            return name != crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+            return name
+                != crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
         });
         let in_process: CommitRequest = request(&world, "in-process", "in-process.txt", "x\n");
         land_batch(&world.context, 2, &[in_process]).expect("landed");

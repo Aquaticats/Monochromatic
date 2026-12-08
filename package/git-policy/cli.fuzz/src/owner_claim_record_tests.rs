@@ -20,7 +20,7 @@ use crate::owners::tests::inputs;
 /// The folder names a claim file's first line is spelled with.
 use git_policy_cli::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder and the record it returns.
-use git_policy_cli::lock::single_owner_claim::{
+use git_policy_cli::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };

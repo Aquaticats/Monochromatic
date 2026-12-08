@@ -14,13 +14,15 @@ use super::tests::{
     world,
 };
 use super::*;
+use crate::landing::service_land_finish::recover;
+use crate::landing::service_land_outcomes::Outcome;
 use crate::service::service_fault::hooks;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
-    parse_intent,
 };
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -185,11 +187,13 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     )
     .expect("a torn record");
     let mut mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
-    mine.cleanup = Some(crate::service::service_protocol::Cleanup {
-        git_dir: world.root.join("no-such-git-dir"),
-        scratch,
-        reftable: false,
-    });
+    mine.cleanup = Some(
+        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+            git_dir: world.root.join("no-such-git-dir"),
+            scratch,
+            reftable: false,
+        },
+    );
     let repo: PathBuf = world.repo.clone();
     hooks::set(
         "before-ref",

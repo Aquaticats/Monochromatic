@@ -196,7 +196,7 @@ fn a_journal_path_that_cannot_be_removed_is_reported() {
 #[test]
 fn the_stage_identity_reads_back_from_the_recorded_value() {
     let (parent, path) = journal_path("journal-stage-identity");
-    let identity = crate::subvolume::fs_beneath::ObjectId {
+    let identity = crate::subvolume::fs_beneath_identity::ObjectId {
         device: 0,
         inode: 256,
         birth: Some((7, 8)),
@@ -543,7 +543,8 @@ fn the_temporary_file_is_private_and_only_the_writers_own_names_are_leftovers() 
 fn a_named_pipe_where_the_journal_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("journal-fifo");
     let path: PathBuf = parent.join(".cli-git-migrate-checkout.journal.json");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(path.as_path(), 0o600)
+        .expect("named pipe");
     let read: Option<Result<Journal, MigrateError>> =
         crate::testing::test_support::finished_within(move || {
             return Journal::load(path.as_path());

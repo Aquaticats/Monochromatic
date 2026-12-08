@@ -14,7 +14,7 @@
 //! expect(minimumRateBytes([['CLI_GIT_PUSH_MINIMUM_RATE_BYTES', '0']])).toBe(1024);
 //! ```
 
-use crate::push::bounded_push::{
+use crate::push::push_minimum_rate::{
     DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     PUSH_MINIMUM_RATE_VARIABLE,
     push_minimum_rate_bytes,

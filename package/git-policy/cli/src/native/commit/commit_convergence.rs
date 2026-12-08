@@ -24,7 +24,7 @@ use crate::commit::private_index_stage::{
 };
 use crate::policy::diagnostics::EngineFailureCode;
 use crate::policy::direct_fix::convergence_pass;
-use crate::policy::direct_fix_install::InstallChange;
+use crate::policy::direct_fix_install_records::InstallChange;
 use crate::policy::path_bytes::path_message_text;
 use crate::policy::policy_checks::ShippedChecks;
 use crate::policy::policy_content::Correction;
@@ -39,13 +39,13 @@ use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
 };
-use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
 use crate::policy::policy_trigger::Trigger;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 
@@ -261,7 +261,7 @@ fn patch_conflict_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code: EngineFailureCode::PatchConflict,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: format!(
                 "Policy patch for {shown} does not apply to the private index: {message}"
             ),
@@ -292,7 +292,7 @@ fn engine_failure_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::PreForward),
             policy: None,

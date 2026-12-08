@@ -30,14 +30,13 @@ use super::support::{
     wrapped,
 };
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
-use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     read_pending_journals,
 };
 use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
 use git_policy_cli::worktree_copying::worktree_copy_stage::{
-    StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
 };
@@ -45,6 +44,7 @@ use git_policy_cli::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for,
     stage_claims_exist,
 };
+use git_policy_cli::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

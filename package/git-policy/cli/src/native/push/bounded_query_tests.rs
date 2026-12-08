@@ -4,6 +4,8 @@
 //! stall or flood.
 
 use super::*;
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
+use crate::push::bounded_query_run_of_one_command::query_clock;
 use crate::testing::test_support::scratch_environment;
 /// The pipe a control gives a writer.
 use std::process::ChildStdin;
@@ -23,16 +25,19 @@ fn shell(script: &str) -> Command {
 fn the_query_window_is_the_push_stall_window() {
     let set = |value: &str| -> Vec<(OsString, OsString)> {
         return vec![(
-            OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
+            OsString::from(
+                crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE,
+            ),
             OsString::from(value),
         )];
     };
     assert_eq!(
         query_window(&[]),
-        crate::push::bounded_push::DEFAULT_PUSH_DEADLINE
+        crate::push::push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE
     );
     // A window above what used to be the query ceiling is followed exactly.
-    let high: u64 = crate::push::bounded_push::DEFAULT_PUSH_DEADLINE.as_secs() * 10;
+    let high: u64 =
+        crate::push::push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE.as_secs() * 10;
     assert_eq!(
         query_window(&set(high.to_string().as_str())),
         Duration::from_secs(high)

@@ -10,10 +10,8 @@
 //!  failed index refresh.
 
 use super::*;
-use crate::subvolume::fs_beneath::{
-    identity_at,
-    open_root,
-};
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,
@@ -24,7 +22,11 @@ use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
+use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
+use crate::worktree::worktree_convert_journal_text::{
     Phase as JournalPhase,
     is_recorded_object,
 };
@@ -33,6 +35,8 @@ use crate::worktree::worktree_convert_remove::{
     Removal,
     remove_recorded_old_tree,
 };
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::os::unix::fs::MetadataExt;
 
 /// The options of a real run.
@@ -1162,7 +1166,7 @@ fn the_sweep_keeps_every_file_whose_maker_may_still_run() {
     let names: Vec<&str> = kept.iter().map(String::as_str).collect();
     let admin: PathBuf = administrative_directory("convert-journal-sweep-kept", names.as_slice());
     assert_eq!(
-        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal_writes::sweep_temporary_files(admin.as_path()),
         0,
         "a live maker keeps its file"
     );
@@ -1184,7 +1188,7 @@ fn the_sweep_removes_a_temporary_file_of_a_process_that_is_gone() {
         &[dead.as_str(), kept.as_str(), "cli-git-convert"],
     );
     assert_eq!(
-        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal_writes::sweep_temporary_files(admin.as_path()),
         1
     );
     assert!(

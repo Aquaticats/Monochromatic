@@ -48,77 +48,27 @@
 //! and the attempts and the wait are the files named above;
 //! this file holds the faces the landing and the wrapper's own index writers call.
 
+use crate::landing::service_index_found::WaitNotes;
+use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_index_lock_with_a_wait::acquire_placing;
-pub use crate::landing::service_index_lock_without_a_wait::{
-    try_acquire,
-    try_acquire_on,
-};
+use crate::landing::service_index_placement::Platform;
+use crate::landing::service_index_placement::SYSTEM;
+use crate::landing::service_index_prestage::take;
+use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
+use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::landing::the_names_of_the_index_lock::LockFailure;
+#[cfg(test)]
+pub(crate) use crate::landing::the_names_of_the_index_lock::notice_interval;
 /// The failure code the controls of this hold assert on.
 #[cfg(test)]
-use crate::service::service_protocol::FailureCode;
+#[cfg(test)]
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
 use std::path::Path;
 /// The path type the controls of this hold build their fixtures with.
 #[cfg(test)]
 use std::path::PathBuf;
 use std::time::Duration;
-
-pub use crate::landing::service_index_found::{
-    WaitNotes,
-    describe_lock,
-};
-pub use crate::landing::service_index_hold::{
-    IndexLock,
-    Record,
-};
-pub use crate::landing::service_index_marker::{
-    LOCK_MARKER,
-    Marked,
-    marker_text,
-    parse_marker,
-};
-pub use crate::landing::service_index_ownership::{
-    Ownership,
-    inspect_ownership,
-    unsettled_locks,
-};
-pub use crate::landing::service_index_placement::{
-    Placed,
-    Platform,
-    SYSTEM,
-    placement_failure_text,
-};
-pub use crate::landing::service_index_prestage::Prestaged;
-use crate::landing::service_index_prestage::take;
-pub use crate::landing::service_index_reclaim::{
-    Reclaimed,
-    foreign_words,
-    reclaim,
-    remove_stale,
-    stale_lock_words,
-    unjudged_words,
-};
-pub use crate::landing::service_index_staging::{
-    STAGED_INFIX,
-    staged_path_for,
-};
-pub use crate::landing::service_index_watch::Watch;
-#[cfg(target_os = "linux")]
-pub use crate::landing::service_index_watch::{
-    events_end_watch,
-    events_name,
-};
-#[cfg(test)]
-pub(crate) use crate::landing::the_names_of_the_index_lock::notice_interval;
-pub use crate::landing::the_names_of_the_index_lock::{
-    Announce,
-    Announcer,
-    LockFailure,
-    NOTICE_EVERY,
-    NOTICE_VARIABLE,
-    lock_path_of,
-    storage_failure,
-};
 
 /// What:
 ///  Takes `index.lock` by exclusive creation,

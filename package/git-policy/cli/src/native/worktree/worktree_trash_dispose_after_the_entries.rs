@@ -19,10 +19,8 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::subvolume::fs_beneath::{
-    handle_path,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_names::handle_path;
 use crate::worktree::idle_io_priority::with_idle_io_priority;
 use crate::worktree::worktree_path_failure_message::path_failure;
 use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
@@ -83,9 +81,9 @@ fn remove_the_trash_parent(state: (&File, &Path)) -> std::io::Result<()> {
 pub(crate) fn remove_the_manifest(
     trash: &File,
     inside: &Path,
-    expected: crate::subvolume::fs_beneath::ObjectId,
+    expected: crate::subvolume::fs_beneath_identity::ObjectId,
 ) -> Result<(), TrashLeft> {
-    return match crate::subvolume::fs_beneath::remove_if_identical(
+    return match crate::subvolume::fs_beneath_owned_removal::remove_if_identical(
         trash,
         std::ffi::OsStr::new(
             crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME,
@@ -93,13 +91,15 @@ pub(crate) fn remove_the_manifest(
         expected,
     ) {
         Ok(
-            crate::subvolume::fs_beneath::Owned::Removed
-            | crate::subvolume::fs_beneath::Owned::Absent,
+            crate::subvolume::fs_beneath_owned_removal::Owned::Removed
+            | crate::subvolume::fs_beneath_owned_removal::Owned::Absent,
         ) => Ok(()),
-        Ok(crate::subvolume::fs_beneath::Owned::Kept(reason)) => Err(TrashLeft::kept(format!(
-            "the manifest inside {} is not the file that was read as it ({reason}), so the trash directory is left alone",
-            inside.display()
-        ))),
+        Ok(crate::subvolume::fs_beneath_owned_removal::Owned::Kept(reason)) => {
+            Err(TrashLeft::kept(format!(
+                "the manifest inside {} is not the file that was read as it ({reason}), so the trash directory is left alone",
+                inside.display()
+            )))
+        }
         Err(error) => Err(TrashLeft::kept(format!(
             "the manifest inside {} cannot be removed ({error}), so the trash directory is left alone",
             inside.display()

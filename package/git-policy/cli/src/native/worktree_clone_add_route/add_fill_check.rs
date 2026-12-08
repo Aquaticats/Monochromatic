@@ -49,7 +49,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
     //  refused at once and the fill is reported as not landed (`add_fill_tests`).
     let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         git.as_path(),
-        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
     )
     .map_err(|error| return format!("the filled worktree's .git cannot be read ({error})"))?;
     if pointer != input.pointer {

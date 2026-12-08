@@ -9,6 +9,8 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::repo_read::git_metadata::run_metadata_git;
+#[cfg(test)]
+use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 use crate::testing::process_wide_state_child_test_support::{
     run_the_body_in_a_child_of_its_own,
     run_the_body_with_an_environment_of_its_own,
@@ -22,10 +24,10 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::path::PathBuf;
 

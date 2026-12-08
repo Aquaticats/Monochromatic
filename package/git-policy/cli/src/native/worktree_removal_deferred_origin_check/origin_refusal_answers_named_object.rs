@@ -18,8 +18,8 @@
 //! cause.slot(); // 'slot-name'
 //! ```
 
-use super::origin_refusal::OriginRefusal;
 use super::planned_origin::PlannedOrigin;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 
 impl OriginRefusal {
     /// The clone's full dataset name,

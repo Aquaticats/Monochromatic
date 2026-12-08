@@ -2,12 +2,33 @@
 //! messages survive a round trip,
 //! and every refusal the decoder promises is real.
 
-use super::*;
 use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_decode_lines_to_messages::decode_client;
+use crate::service::service_protocol_decode_service_answers::decode_service;
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_encode_client_messages::encode_retire;
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_encode_the_commit_line::commit_line;
+use crate::service::service_protocol_encode_the_commit_line::commit_request_fits;
+use crate::service::service_protocol_messages_and_name_checks::ALLOWED_MODES;
+use crate::service::service_protocol_messages_and_name_checks::Change;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::ClientMessage;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
+use crate::service::service_protocol_messages_and_name_checks::MAX_CHANGES;
+use crate::service::service_protocol_messages_and_name_checks::MAX_ID_BYTES;
+use crate::service::service_protocol_messages_and_name_checks::MAX_LINE_BYTES;
+use crate::service::service_protocol_messages_and_name_checks::P99_CHANGED_PATH_CHARACTERS;
+use crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
+use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_protocol_messages_and_name_checks::is_scratch_path;
+use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
 };

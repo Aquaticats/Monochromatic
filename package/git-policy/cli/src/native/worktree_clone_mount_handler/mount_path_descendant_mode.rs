@@ -26,7 +26,11 @@ use crate::worktree_clone_mount_handler::handler_install_paths::{
     CHECKOUT_RECORD_PATH,
     CONFIGURATION_PATH,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments::MountPathDescendantRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::MountPathDescendantRequest;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan::Answer;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan::MountPlaces;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan::plan_with;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_refusals::MountPathDescendantFailure;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     ReadFailure,
     ZfsDatasetReader,
@@ -36,49 +40,6 @@ use rustix::process::geteuid;
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// Why the mode mounted nothing,
-/// one variant per cause,
-/// and the words each answers.
-pub use super::mount_path_descendant_mode_refusals::MountPathDescendantFailure;
-
-/// The properties and values an explicit mount is refused by,
-/// and the values they hold.
-pub use super::mount_path_descendant_mode_properties::{
-    ATIME_PROPERTY,
-    CANMOUNT_OFF,
-    CANMOUNT_PROPERTY,
-    DEVICES_PROPERTY,
-    ENCRYPTION_PROPERTY,
-    EXEC_PROPERTY,
-    INCONSISTENT_PROPERTY,
-    KEY_STATUS_AVAILABLE,
-    KEY_STATUS_PROPERTY,
-    MOUNTPOINT_DASH,
-    MOUNTPOINT_LEGACY,
-    MOUNTPOINT_NONE,
-    MOUNTPOINT_PROPERTY,
-    NBMAND_PROPERTY,
-    OVERLAY_PROPERTY,
-    READONLY_PROPERTY,
-    RECEIVE_RESUME_TOKEN_PROPERTY,
-    REDACTED_PROPERTY,
-    RELATIME_PROPERTY,
-    SETUID_PROPERTY,
-    SWITCHED_OFF,
-    SWITCHED_ON,
-    ZONED_PROPERTY,
-};
-
-/// The one mount this mode may place,
-/// and the two answers a proved state gives,
-/// which a control names by this file.
-pub use super::mount_path_descendant_mode_plan::{
-    Answer,
-    MountPlaces,
-    MountPlan,
-    plan_with,
 };
 
 use super::mount_path_descendant_mount_placement::place_the_mount;

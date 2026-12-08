@@ -14,30 +14,38 @@
 //! expect(checkContainer(datasetWith({ canmount: 1 }))).toMatchObject({ kind: 'finding', field: 'canmount' });
 //! ```
 
-use super::{
-    AbiFacts,
-    CANMOUNT_OFF,
-    DatasetFacts,
-    DatasetRole,
-    DeviceFacts,
-    DeviceState,
-    KEY_UNAVAILABLE,
-    NOT_FOUND_ERRNO,
-    PoolFacts,
-    Reading,
-    check_abi,
-    check_clone_properties,
-    check_dataset,
-    check_device,
-    check_key,
-    check_pool,
-    reading_of,
-};
 use crate::health::doctor_zfs_route::route_test_facts::{
     CLONE_DATASET,
     CONTAINER_DATASET,
     DatasetBuilder,
     dataset,
+};
+use crate::health::doctor_zfs_route::zfs_checks_dataset_properties::check_dataset;
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
+};
+use crate::health::doctor_zfs_route::zfs_checks_key_and_clones::{
+    check_clone_properties,
+    check_key,
+};
+use crate::health::doctor_zfs_route::zfs_checks_limits::{
+    CANMOUNT_OFF,
+    KEY_UNAVAILABLE,
+    NOT_FOUND_ERRNO,
+};
+use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
+    AbiFacts,
+    DeviceFacts,
+    DeviceState,
+    PoolFacts,
+    check_abi,
+    check_device,
+    check_pool,
+};
+use crate::health::doctor_zfs_route::zfs_checks_reading::{
+    Reading,
+    reading_of,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
 use std::path::PathBuf;
@@ -388,7 +396,7 @@ fn a_snapshot_where_a_filesystem_belongs_is_a_finding() {
         },
         DatasetBuilder::checkout()
             .object_type(
-                crate::health::doctor_zfs_route::zfs_checks::FILESYSTEM_OBJECT_SET,
+                crate::health::doctor_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
                 true,
             )
             .build(),

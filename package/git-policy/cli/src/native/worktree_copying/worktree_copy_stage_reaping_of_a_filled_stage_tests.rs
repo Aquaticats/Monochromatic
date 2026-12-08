@@ -7,7 +7,7 @@
 //! and what a release of a claim leaves behind.
 
 use super::*;
-use crate::foundation::private_storage::create_private_directory;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
@@ -16,10 +16,8 @@ use crate::testing::test_support::{
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_owed_taking::take_the_copy;
 use crate::worktree_copying::worktree_copy_owner::CopyOwner;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add_as,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
@@ -425,7 +423,7 @@ fn a_stage_folder_a_person_put_a_file_into(
     create_private_directory(container).expect("the stage folder");
     // What: the object this folder is, as the record of its creation names it.
     // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
-    let object = crate::worktree::worktree_add_binding::path_identity(container)
+    let object = crate::worktree::worktree_add_binding_registration_path::path_identity(container)
         .expect("the folder's identity");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made_at(
         common,

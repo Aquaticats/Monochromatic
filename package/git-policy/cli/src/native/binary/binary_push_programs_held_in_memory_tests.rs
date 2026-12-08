@@ -41,8 +41,8 @@ use super::support::{
     stderr_of,
     wrapper_first_path,
 };
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
     state_directory,
 };
@@ -559,7 +559,10 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     stop_the_service(&world.fixture);
     // What the killed command would have done next: the approved record becomes runnable while no service runs to take it.
     assert!(
-        git_policy_cli::landing::work_item_holding::promote(work.as_path(), held[0].as_str()),
+        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
+            work.as_path(),
+            held[0].as_str()
+        ),
         "the approved record is promoted"
     );
     assert!(
@@ -568,8 +571,9 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     );
     // The manager's next instance of this worktree, which holds nothing of the memory the last one had.
     serve_the_service(&world.fixture, git_dir(&world).as_path());
-    let notice: PathBuf =
-        git_policy_cli::push::push_failure_notice::notice_directory(git_dir(&world).as_path());
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
+        git_dir(&world).as_path(),
+    );
     wait_until("the push records what stopped it", &|| {
         return std::fs::read_dir(notice.as_path()).is_ok_and(|entries| {
             return entries.flatten().next().is_some();
@@ -681,8 +685,9 @@ fn a_transport_value_that_could_not_travel_stops_the_push_and_names_that_cause()
     let commit: String = head_of(&world);
     assert_ne!(origin_main(&world), commit, "the push has not been made");
     // The service holds the record and none of the bytes that could not travel:
-    let notice: PathBuf =
-        git_policy_cli::push::push_failure_notice::notice_directory(git_dir(&world).as_path());
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
+        git_dir(&world).as_path(),
+    );
     wait_until("the push records what stopped it", &|| {
         return std::fs::read_dir(notice.as_path()).is_ok_and(|entries| {
             return entries.flatten().next().is_some();

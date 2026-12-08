@@ -19,15 +19,13 @@
 //! // indexOnlyPaths(facts, ['new.txt', 'a.txt']) => ['new.txt']
 //! ```
 
-/// The captured-query runner's output type,
-///  the path of raw Git bytes and its reading.
-use crate::repo_read::git_metadata::{
-    MetadataOutput,
-    path_from_git_bytes,
-};
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The provider whose Git,
 ///  global options and environment answer the two listings.
 use crate::repo_read::repository_facts_git_provider::GitFacts;
+/// The captured-query runner's output type,
+///  the path of raw Git bytes and its reading.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 

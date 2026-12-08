@@ -22,10 +22,6 @@
 //! type Outcome = 'planned' | 'destroyed' | 'refused' | 'intact' | 'unknown';
 //! ```
 
-/// The first line every destruction plan carries,
-/// taken from the add's own reader so one string serves both.
-pub use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
-
 /// The plan's keys in the order its header writes them.
 ///
 /// Why:

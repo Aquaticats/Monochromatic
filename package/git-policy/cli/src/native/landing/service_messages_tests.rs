@@ -4,6 +4,24 @@
 //! and text that derives from the named constants.
 
 use super::*;
+use crate::landing::service_messages_of_a_wait_for_the_service::STARTING_NOTICE;
+use crate::landing::service_messages_of_a_wait_for_the_service::UPDATING_NOTICE;
+use crate::landing::service_messages_of_a_wait_for_the_service::position_notice;
+use crate::landing::service_messages_of_a_wait_for_the_service::rebuild_notice;
+use crate::landing::service_messages_of_a_wait_for_the_service::silent_notice;
+use crate::landing::service_messages_of_a_wait_for_the_service::unplaced_notice;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords;
+use crate::landing::service_messages_the_failures_a_person_can_meet::Platform;
+use crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart;
+use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
+use crate::landing::service_messages_what_a_failure_gives_a_person::CHECK_COMMANDS;
+use crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST;
+use crate::landing::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::LOG_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STATUS_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -129,13 +147,13 @@ fn samples() -> Vec<ClientFailure> {
             took_nothing: false,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Made,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::NotMade,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Unread,
         },
         ClientFailure::StepTooSlow,
         ClientFailure::StillWithService {
@@ -1032,7 +1050,7 @@ fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
         LOG_COMMAND,
         format!(
             "journalctl --identifier={}",
-            crate::service::journald_native::IDENTIFIER
+            crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER
         ),
         "the command reads the lines the service stamps with its own identifier"
     );

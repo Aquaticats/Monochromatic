@@ -87,7 +87,7 @@ fn the_real_ceiling_is_three_times_the_worst_delay_and_lies_past_the_grace() {
         STOP_CEILING,
         crate::foundation::worst_delay_seen_on_this_host::LONGEST_DELAY_SEEN * 3
     );
-    assert!(STOP_CEILING > crate::push::bounded_push::STOP_GRACE);
+    assert!(STOP_CEILING > crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE);
 }
 
 /// The real state of this test's own process is not uninterruptible sleep while it runs the check,

@@ -9,16 +9,14 @@
 //! so each side of both lines has a control here.
 
 use super::*;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry_store::{
-    StoredPlan,
-    load,
     name_of,
     save,
 };
+use crate::push::push_retry_store_loaded::load;
+use crate::push::push_retry_store_plan_record::StoredPlan;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -86,7 +84,7 @@ fn a_deleted_repository(
 fn a_plan_of_a_deleted_repository_ends_and_the_plans_of_repositories_that_are_there_stay() {
     let root: PathBuf = fixture("plans-of-a-gone-repository");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     // A repository that is there, whose push a later round must still be able to take.
     let alive_repository: PathBuf = root.join("alive");
     let alive_git_dir: PathBuf = alive_repository.join(".git");
@@ -159,7 +157,7 @@ fn a_plan_of_a_repository_behind_a_directory_that_cannot_be_searched_stays() {
     }
     let root: PathBuf = fixture("plans-of-a-denied-repository");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let private: PathBuf = root.join("holder/private");
     let repository: PathBuf = private.join("repository");
     let git_dir: PathBuf = repository.join(".git");
@@ -210,7 +208,7 @@ fn a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end() {
     }
     let root: PathBuf = fixture("plans-of-an-unreadable-plan");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let repository: PathBuf = root.join("repository");
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a live repository");
@@ -239,7 +237,7 @@ fn a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end() {
 fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
     let root: PathBuf = fixture("plans-of-a-gone-journal");
     let journal: PathBuf = root.join("journal");
-    let plans: PathBuf = journal.join(crate::push::push_retry::PLAN_DIRECTORY);
+    let plans: PathBuf = journal.join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
     let (gone_git_dir, gone_repository) =
         a_deleted_repository(root.join("work").as_path(), "repository-a");
     save(
@@ -253,7 +251,7 @@ fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
     .expect("the plan is kept");
     let landed: PathBuf = journal.join(format!(
         "7.{}",
-        crate::service::service_journal::DONE_EXTENSION
+        crate::service::service_journal_file_names::DONE_EXTENSION
     ));
     std::fs::write(landed.as_path(), "seq=7\n").expect("a finished batch");
     let watched: PathBuf = journal.join(crate::landing::service_claim_watch::WATCH_DIRECTORY);

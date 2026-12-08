@@ -50,7 +50,7 @@ use crate::worktree_clone_mount::{
     hold_the_worktrees_parent,
     replace_parent_identity_under_root_control,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments::AdoptRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::AdoptRequest;
 use rustix::process::geteuid;
 use std::ffi::OsStr;
 use std::path::{
@@ -179,15 +179,17 @@ fn read_slot(
     slot: &str,
     recorded: &CloneFolderIdentity,
 ) -> SlotReading {
-    let folder: std::fs::File =
-        match crate::subvolume::fs_beneath::open_directory_at(&parent.folder, OsStr::new(slot)) {
-            Ok(folder) => folder,
-            Err(error) => {
-                return SlotReading::Unresolved {
-                    reason: slot_folder_reason(&error),
-                };
-            }
-        };
+    let folder: std::fs::File = match crate::subvolume::fs_beneath_open::open_directory_at(
+        &parent.folder,
+        OsStr::new(slot),
+    ) {
+        Ok(folder) => folder,
+        Err(error) => {
+            return SlotReading::Unresolved {
+                reason: slot_folder_reason(&error),
+            };
+        }
+    };
     let identity: CloneFolderIdentity = match CloneFolderIdentity::capture(&folder) {
         Ok(identity) => identity,
         Err(error) => {

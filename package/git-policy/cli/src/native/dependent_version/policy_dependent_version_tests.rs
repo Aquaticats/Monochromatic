@@ -906,7 +906,7 @@ fn a_commit_names_every_dependent_a_failed_listing_left_behind() {
         );
         assert_eq!(
             note.hint,
-            Some(crate::policy::policy_events::UNPROVEN_RIPPLE_HINT),
+            Some(crate::policy::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
             "{name}"
         );
     }

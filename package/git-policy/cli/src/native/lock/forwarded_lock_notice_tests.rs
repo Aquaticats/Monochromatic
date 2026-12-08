@@ -16,10 +16,8 @@
 
 use super::*;
 use crate::lock::stale_ref_lock_killed_git as killed;
-use crate::lock::stale_ref_lock_killed_git::{
-    Held,
-    Stage,
-};
+use crate::lock::stale_ref_lock_killed_git::Held;
+use crate::lock::stale_ref_lock_stage::Stage;
 
 /// The prefix that points the command at the stage's repository.
 fn prefix(stage: &Stage) -> Vec<OsString> {
@@ -31,7 +29,7 @@ fn prefix(stage: &Stage) -> Vec<OsString> {
 /// because a number in a pid file proves nothing about its writer.
 #[test]
 fn a_forwarded_fetch_names_what_stays_and_says_so() {
-    let stage: Stage = killed::stage("forwarded-notice-proven", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("forwarded-notice-proven", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let notice: String =
@@ -41,7 +39,12 @@ fn a_forwarded_fetch_names_what_stays_and_says_so() {
         "{notice}"
     );
     assert!(notice.contains("rm -- "), "{notice}");
-    assert!(stage.lock_of(killed::GONE_REF).exists() && stage.packed_lock().exists());
+    assert!(
+        stage
+            .lock_of(crate::lock::stale_ref_lock_stage::GONE_REF)
+            .exists()
+            && stage.packed_lock().exists()
+    );
     stage.finish();
 }
 
@@ -49,7 +52,7 @@ fn a_forwarded_fetch_names_what_stays_and_says_so() {
 /// and the notice gives the command that clears it.
 #[test]
 fn a_forwarded_push_describes_a_lock_it_will_not_remove() {
-    let stage: Stage = killed::stage("forwarded-notice-unproven", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("forwarded-notice-unproven", false);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let notice: String =
@@ -57,11 +60,17 @@ fn a_forwarded_push_describes_a_lock_it_will_not_remove() {
     assert!(
         notice.contains(&format!(
             "rm -- {} ",
-            stage.lock_of(killed::GONE_REF).display()
+            stage
+                .lock_of(crate::lock::stale_ref_lock_stage::GONE_REF)
+                .display()
         )) || notice.contains("rm -- "),
         "{notice}"
     );
-    assert!(stage.lock_of(killed::GONE_REF).exists());
+    assert!(
+        stage
+            .lock_of(crate::lock::stale_ref_lock_stage::GONE_REF)
+            .exists()
+    );
     stage.finish();
 }
 
@@ -69,7 +78,7 @@ fn a_forwarded_push_describes_a_lock_it_will_not_remove() {
 /// and nothing is removed for them.
 #[test]
 fn other_commands_are_left_alone() {
-    let stage: Stage = killed::stage("forwarded-notice-others", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("forwarded-notice-others", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     for word in [&b"status"[..], b"log", b"pull", b"commit"] {
@@ -78,14 +87,18 @@ fn other_commands_are_left_alone() {
             ""
         );
     }
-    assert!(stage.lock_of(killed::GONE_REF).exists());
+    assert!(
+        stage
+            .lock_of(crate::lock::stale_ref_lock_stage::GONE_REF)
+            .exists()
+    );
     stage.finish();
 }
 
 /// A repository named by an option the wrapper does not read is not guessed at.
 #[test]
 fn a_repository_named_by_another_option_is_not_touched() {
-    let stage: Stage = killed::stage("forwarded-notice-git-dir", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("forwarded-notice-git-dir", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let named: Vec<OsString> = vec![
@@ -96,7 +109,11 @@ fn a_repository_named_by_another_option_is_not_touched() {
         forwarded_lock_notice(b"fetch", named.as_slice(), &[], &killed::judge()),
         ""
     );
-    assert!(stage.lock_of(killed::GONE_REF).exists());
+    assert!(
+        stage
+            .lock_of(crate::lock::stale_ref_lock_stage::GONE_REF)
+            .exists()
+    );
     stage.finish();
 }
 
@@ -104,7 +121,7 @@ fn a_repository_named_by_another_option_is_not_touched() {
 /// as it does for Git.
 #[test]
 fn git_dir_in_the_environment_names_the_repository() {
-    let stage: Stage = killed::stage("forwarded-notice-env", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("forwarded-notice-env", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let environment: Vec<(OsString, OsString)> = vec![(

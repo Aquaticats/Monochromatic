@@ -18,15 +18,17 @@
 //! ```
 
 use super::{
-    Identity,
-    MAX_DEPTH,
     OpenFailure,
     Store,
-    Tally,
 };
 use crate::command::command_test_support::{
     fixture,
     remove,
+};
+use crate::conflict::discarded_store_records::{
+    Identity,
+    MAX_DEPTH,
+    Tally,
 };
 use std::ffi::OsStr;
 use std::path::{

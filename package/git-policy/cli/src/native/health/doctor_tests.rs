@@ -4,6 +4,12 @@
 //! and the exit status and output of the command.
 
 use super::*;
+use crate::health::doctor_hook_entries::is_hook_entry;
+use crate::health::doctor_hook_entries::render_hooks;
+use crate::health::doctor_hook_entries::scan_hooks_directory;
+use crate::health::doctor_hook_entries::scan_hooks_directory_with;
+use crate::health::lfs_shims::is_lfs_shim;
+use crate::health::lfs_shims::lfs_shim_text;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     executable,
@@ -568,7 +574,7 @@ fn the_report_is_built_on_the_runtime_it_is_awaited_on() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::repo_read_hook::switch_off());
+        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
     let (code, stdout, stderr) = crate::foundation::lazy_runtime::run_on_runtime(async {
         return exit_parts(
             doctor_action_with_section(&context, repo.as_path(), None, &no_filesystem_section)

@@ -9,6 +9,11 @@
 //! run in the named directory with the added variables.
 
 use super::*;
+use crate::repair::package_repair_command_answers::ToolCommand;
+use crate::repair::package_repair_command_answers::ToolEnd;
+use crate::repair::package_repair_command_answers::ToolLimits;
+use crate::repair::package_repair_command_answers::ToolRun;
+use crate::repair::package_repair_command_finding_the_program::find_program;
 use crate::testing::test_support::executable;
 use crate::testing::test_support::{
     fixture,

@@ -30,7 +30,7 @@ use crate::markdown::policy_markdown::{
     MARKDOWN_VIOLATION_CODE,
 };
 use crate::policy::policy_final_newline::FINAL_NEWLINE_CODE;
-use crate::policy::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
+use crate::policy::policy_forbidden_strings_scan_outcomes::FORBIDDEN_STRING_CODE;
 use crate::policy::policy_root_context::ROOT_CONTEXT_CODE;
 use crate::push::manual_push_cause::ManualPushCause;
 

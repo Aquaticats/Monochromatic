@@ -82,37 +82,34 @@ use crate::landing::service_commit_the_answers_of_the_service::{
 /// Which end of the commit's scratch tree a submitted request leaves it to.
 use crate::landing::service_commit_tree_ownership::the_service_never_took;
 use crate::landing::service_commit_waiting_notices::submit_saying_where_it_stands;
-/// What a commit does when the service answers that the branch moved under it.
-pub use crate::landing::service_landed_aftermath::ServiceCommit;
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_landed_aftermath::ServiceCommit;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_prepare::{
-    NativeInputs,
     PrepareInputs,
+    prepare,
+};
+use crate::landing::service_prepare_ready_shapes::{
+    NativeInputs,
     Prepared,
     Ready,
-    prepare,
 };
 use crate::landing::service_pruned::{
     content_was_removed,
     reach_service_phase,
 };
-use crate::landing::service_replay::{
-    Retry,
-    conflict_result,
-};
+use crate::landing::service_replay::conflict_result;
+use crate::landing::service_replay_the_captured_change::Retry;
 use crate::policy::policy_checks::ShippedChecks;
 use crate::policy::policy_engine::StageRequest;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::service::service_client::{
-    ClientConfig,
-    Submitted,
-};
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.
 use crate::service::service_commit_starts_the_server::{
     make_the_service_exist,
     replace_the_stopped_service,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_phase::Phase;
 use std::path::PathBuf;
 use std::time::Instant;

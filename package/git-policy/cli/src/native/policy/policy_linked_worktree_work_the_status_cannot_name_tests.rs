@@ -20,12 +20,10 @@ use super::{
     WorkTheStatusCannotName,
     refuse_work_the_status_cannot_name,
 };
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The guarded forms,
 ///  and the code every refusal of this policy carries.
-use crate::command::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The engine's outcome,
 ///  its finding,
 ///  and the failure a question Git did not answer becomes.

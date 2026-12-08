@@ -40,10 +40,10 @@ use crate::foundation::parallel_runner::{
 use crate::foundation::parallel_runner_on_the_runtime::{
     CountedOut,
     LinesToTheConsumer,
-    OrderedRunError,
     SlotsStillRunning,
     finish_the_run,
 };
+use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;

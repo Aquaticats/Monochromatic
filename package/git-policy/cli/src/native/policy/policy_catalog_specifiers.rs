@@ -47,7 +47,7 @@ use crate::policy::policy_engine::{
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The shared rule:
 ///  its entry for a manifest's bytes,
 ///  its entry for a file name alone,

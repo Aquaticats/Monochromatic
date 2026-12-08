@@ -105,9 +105,9 @@ use git_error_stream_relayed_as_it_arrives::{
 // What: The refusal reading, the sentence, and the record of printing one.
 use the_sentence_after_the_refusal::print_after_a_refusal;
 // What: The command, its remote read and the host the sentence names, plus whether ssh carries the remote.
+use crate::invocation::typed_network_command_relay::the_options_before_the_remote::TypedNetworkCommand;
 use the_remote_a_typed_command_names::{
     RemoteRead,
-    TypedNetworkCommand,
     remote_read_for,
     remote_url,
     ssh_carries,

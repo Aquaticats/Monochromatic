@@ -30,22 +30,10 @@ use crate::worktree_copying::worktree_copy_error::{
     failure_with_cause,
 };
 use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
-/// The journal's names and shapes,
-/// re-exported so every reader of a journal keeps this module's path.
-pub use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
-    JOURNAL_PARENT_NAME,
-    JOURNAL_SUFFIX,
-    JOURNAL_VERSION_NAME,
-    Journal,
-    PendingJournal,
-    Phase,
-    TEMPORARY_SUFFIX,
-    owner_token_of,
-};
-use crate::worktree_copying::worktree_copy_selection::{
-    STAGE_PREFIX,
-    assert_safe_repository_path,
-};
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Journal;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Phase;
+use crate::worktree_copying::worktree_copy_repository_path::assert_safe_repository_path;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::Path;
 
 /// What:

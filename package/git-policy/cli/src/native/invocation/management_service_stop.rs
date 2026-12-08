@@ -55,14 +55,14 @@ use crate::service::service_instance::{
     socket_path,
     try_instance_of,
 };
-use crate::service::service_server::{
-    Bind,
-    address_text,
-};
 use crate::service::service_server_pid_note_of_an_instance::{
     ServerProcess,
     path as pid_note,
     read as read_note,
+};
+use crate::service::service_server_socket_binding::{
+    Bind,
+    address_text,
 };
 use crate::service::service_server_start_greeting::{
     GREETING_POLL,

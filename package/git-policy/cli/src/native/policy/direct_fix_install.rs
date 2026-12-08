@@ -69,22 +69,15 @@ use crate::policy::direct_fix_install_messages::{
 };
 /// The preparation of every correction this command swaps.
 use crate::policy::direct_fix_install_preparing::prepare_replacements;
+use crate::policy::direct_fix_install_records::InstallChange;
+use crate::policy::direct_fix_install_records::InstallOutcome;
+use crate::policy::direct_fix_install_records::Prepared;
 /// The two file-system primitives.
 use crate::policy::direct_fix_install_writes::exchange;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// The correction an install is given,
-///  the site it prepared,
-///  and what it leaves for the person,
-///  which the sibling file defines and every caller of this one names.
-pub use crate::policy::direct_fix_install_records::{
-    InstallChange,
-    InstallOutcome,
-    Prepared,
 };
 
 // What: A control's step between one site's swap and the next, so a control can act as another writer at

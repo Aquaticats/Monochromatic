@@ -27,18 +27,18 @@ use super::staged_folder_identity::{
     StagedFolderField,
     StagedFolderIdentity,
 };
-use super::staged_folder_record::{
+use super::staged_folder_record::read_record_text;
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_error::StagedFolderRefusal;
+use crate::worktree_clone_unmount::staged_folder_record_text::{
     StagedFolderRecord,
-    StagedFolderRefusal,
-    read_record_text,
     record_from_text,
 };
-use super::staging_calls::{
+use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,
     StagingCallRefusal,
-    StagingCalls,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::path::Path;
 
 /// What:

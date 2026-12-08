@@ -47,14 +47,14 @@ use crate::landing::service_landed_aftermath::{
     ServiceCommit,
     the_landed_commit,
 };
-use crate::landing::service_messages::ClientFailure;
-use crate::landing::service_prepare::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_prepare_ready_shapes::{
     HandedBackTree,
     NativeInputs,
     Ready,
 };
-use crate::service::service_client::Submitted;
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::io::Write;
 use std::time::Instant;
 

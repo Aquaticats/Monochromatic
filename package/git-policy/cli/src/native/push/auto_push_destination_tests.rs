@@ -2,6 +2,8 @@
 //! the refspec judgement against local ref names.
 
 use super::*;
+use crate::push::auto_push_destination_settings::Destination;
+use crate::push::auto_push_destination_settings::NamedPush;
 use crate::testing::test_support::{
     fixture,
     git,

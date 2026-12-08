@@ -41,7 +41,7 @@ use git_policy_cli::service::service_instance::{
     longest_runtime_directory,
     socket_path,
 };
-use git_policy_cli::service::service_server::{
+use git_policy_cli::service::service_server_socket_binding::{
     Bind,
     address_text,
 };

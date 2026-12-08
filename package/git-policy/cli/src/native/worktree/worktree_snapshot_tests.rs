@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
@@ -27,6 +27,12 @@ use crate::worktree::worktree_ladder_test_support::{
     subvolume_repository,
     tracked,
 };
+use crate::worktree::worktree_snapshot_index_step::CopyState;
+use crate::worktree::worktree_snapshot_place::PlaceError;
+use crate::worktree::worktree_snapshot_place::PlaceSeams;
+use crate::worktree::worktree_snapshot_place::put_in_place;
+use crate::worktree::worktree_snapshot_place::put_in_place_with;
+use crate::worktree::worktree_snapshot_place::settle_displaced;
 use crate::worktree::worktree_snapshot_source::choose_snapshot_source;
 use crate::worktree::worktree_snapshot_stubs::remove_stub;
 use std::os::unix::fs::MetadataExt;
@@ -881,8 +887,8 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
 /// what btrfs shows at an entry naming a subvolume a snapshot does not carry.
 fn placeholder_names(directory: &File) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for entry in
-        std::fs::read_dir(crate::subvolume::fs_beneath::handle_path(directory)).expect("listing")
+    for entry in std::fs::read_dir(crate::subvolume::fs_beneath_names::handle_path(directory))
+        .expect("listing")
     {
         let listed: std::fs::DirEntry = entry.expect("a listed entry");
         let found: std::fs::Metadata = listed.metadata().expect("metadata of a listed entry");
@@ -991,10 +997,10 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
     );
     let trash: TrashManifest = made.trash.expect("a trash to hand over");
     let inside: PathBuf = stage
-        .join(crate::worktree::worktree_trash::TRASH_PARENT)
+        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         .join(trash.name.as_str());
     let last: usize = trash.entries.len() - 1;
-    let entry: PathBuf = inside.join(crate::worktree::worktree_trash::entry_name(last));
+    let entry: PathBuf = inside.join(crate::worktree::worktree_trash_manifest::entry_name(last));
     assert!(
         entry.join("HEAD").is_file(),
         "the last entry is the snapshot's own .git: {}",

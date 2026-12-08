@@ -22,8 +22,8 @@ use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
 use crate::repo_read::repository_location::RepositoryLocation;
+use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
 /// The shapes the answers of the hidden work take.
 use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,

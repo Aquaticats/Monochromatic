@@ -33,7 +33,7 @@ use crate::commit::commit_selection_staging::{
     selection_items,
 };
 use crate::commit::private_index_request::indexed_request;
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     read_regular_file,
 };
@@ -42,13 +42,13 @@ use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
     command_text,
-    run_git,
 };
 use std::ffi::OsString;
 use std::path::{
