@@ -32,7 +32,7 @@ extends = "lint"
 [tasks."lint:types"]
 extends = "lint:types"
 # The sources import the generated module, so this check alone fails to resolve that import on a checkout that
-# never built: `mise run //package/pi-plugin/rate-limit-fallback:build` writes it, and `buildAndLint:types` runs both.
+# never built: this package's `build` task writes it, and `buildAndLint:types` runs that build and then this check.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
