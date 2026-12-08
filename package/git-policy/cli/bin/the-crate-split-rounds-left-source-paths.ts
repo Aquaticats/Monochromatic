@@ -18,6 +18,26 @@ export const OLD_INDEX_FILE = 'mod.rs';
 const SIDECAR_ENDING = '_tests.rs';
 
 /**
+ The file a module of the crate is declared in, and the module's own name.
+
+ A `#[path = "..."]` line inside a file makes the named file a module of **that** file, so `super::` written in the named
+ file names the module of the file that holds the line, and not a module of the folder the two files sit in. The two words
+ a declaration carries are not the same: `#[path = "run_progress_readers.rs"]` with `mod readers;` below it declares the
+ module `readers`, so a sibling's `super::readers::OWN_READINGS` names the module `readers` and not the file's own name.
+ */
+export type Declaration = {
+  /**
+   The absolute path of the file whose line declares this module.
+   */
+  readonly declaringFile: string;
+  /**
+   The module's own name: the word its `mod` line spells, and no name when the `#[path]` line names a file whose own name
+   the module carries.
+   */
+  readonly module?: string;
+};
+
+/**
  The module a file declares: its own name, and for an old index file the folder's name.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
@@ -94,14 +114,18 @@ export function isSidecar({ pathUnderSource, }: {
  The modules a file stands inside, outermost first: the folders it sits in, and then the module it declares.
 
  A path that begins `super::` or `self::` is read from the module of the file that holds it, so a reading of it needs the
- whole chain rather than the file's own module name. A sidecar is a module inside the module its subject declares, which
- is what its `#[path]` line and the `mod` line beside it make it, so a sidecar's chain is its subject's chain and then the
- sidecar itself. An old folder index is the folder's own module, whose chain is the folders above it.
+ whole chain rather than the file's own module name. A file another file declares with a `#[path]` line is a module of the
+ file that holds the line, so its chain is that file's chain and then the module's own name: `super::names_and_bounds`
+ written in `package_repair_toolchain_copy_removal.rs` names a module of `package_repair_toolchain.rs`, which declares it.
+ A sidecar is such a file too, and its own file's name stays last in its chain, which is the answer its standing controls
+ pin. An old folder index is the folder's own module, whose chain is the folders above it.
+
+ A file that declares itself, or a circle of files that declare each other, is no chain the reading can follow: such a
+ file is read where it stands, as a file no line declares.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @param subjects - each sidecar's subject, by the sidecar's own path under `src`, which is the file its `#[path]` or
- `mod` line stands in rather than the file of the sidecar's own name
+ @param subjects - each declared file's declaring file and module name, by the declared file's own path under `src`
 
  @returns the module names the file stands inside, the file's own module last
 
@@ -115,7 +139,34 @@ export function moduleChainOf({
   subjects,
 }: {
   readonly pathUnderSource: string;
-  readonly subjects: ReadonlyMap<string, string>;
+  readonly subjects: ReadonlyMap<string, Declaration>;
+},): readonly string[] {
+  return chainOf({
+    pathUnderSource,
+    subjects,
+    followed: new Set(),
+  },);
+}
+
+/**
+ The modules one file stands inside, following the files that declare it until one of them stands on its own.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @param subjects - each declared file's declaring file and module name
+
+ @param followed - the files this chain has followed, which a file that declares itself would repeat
+
+ @returns the module names the file stands inside, the file's own module last
+ */
+function chainOf({
+  pathUnderSource,
+  subjects,
+  followed,
+}: {
+  readonly pathUnderSource: string;
+  readonly subjects: ReadonlyMap<string, Declaration>;
+  readonly followed: ReadonlySet<string>;
 },): readonly string[] {
   /**
    The path's segments, of which the last is the file's own name.
@@ -141,31 +192,36 @@ export function moduleChainOf({
   ) : name;
   if (isOldIndexFile({ pathUnderSource, },))
     return folders;
-  if (isSidecar({ pathUnderSource, },)) {
+  /**
+   The file another file's line declares this one in, when one does and this chain has not followed it already.
+   */
+  const declaration = subjects.get(pathUnderSource,);
+  if ((declaration !== undefined) && (!followed.has(declaration.declaringFile,))) {
     /**
-     The subject the tree says declares this sidecar, by its own path under `src`.
+     The modules the file that declares this one stands inside, which this file is a module of.
      */
-    const subjectUnderSource = subjects.get(pathUnderSource,);
-    /**
-     The modules that subject stands inside, which the sidecar is declared in.
-     */
-    const subject = subjectUnderSource === undefined
-      ? [
-        ...folders,
-        name.slice(
-          0,
-          -SIDECAR_ENDING.length,
-        ),
-      ]
-      : moduleChainOf({
-        pathUnderSource: subjectUnderSource,
-        subjects,
-      },);
+    const declaring = chainOf({
+      pathUnderSource: declaration.declaringFile,
+      subjects,
+      followed: new Set([
+        ...followed,
+        pathUnderSource,
+      ],),
+    },);
     return [
-      ...subject,
-      stem,
+      ...declaring,
+      isSidecar({ pathUnderSource, },) ? stem : declaration.module ?? stem,
     ];
   }
+  if (isSidecar({ pathUnderSource, },))
+    return [
+      ...folders,
+      name.slice(
+        0,
+        -SIDECAR_ENDING.length,
+      ),
+      stem,
+    ];
   return [
     ...folders,
     stem,
@@ -175,26 +231,30 @@ export function moduleChainOf({
 /**
  The crate a file stands in and its path inside that crate, read from its path under the crate's `src` folder.
 
- A library's files stand under a folder named for the library, as the plan's move writes them while the libraries still
- live inside the program; every other path under `src` is the program's own.
+ A library's files stand under a folder named for the library as the project's own file spells it, and that spelling is a
+ module name where the library's crate name carries hyphens: `linux-file-and-disk-calls` is the folder
+ `linux_file_and_disk_calls`, and a reading that looked for the crate name itself would take every file of that library
+ for a file of the program. A library whose files fold into the program stands under no folder of its own, so its files
+ are the program's.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @param crates - every crate the plan names
+ @param crateOfSpelledFolder - the crate each library's spelled folder names, and no entry for a crate that folds into the
+ program
 
  @returns the crate the path puts the file in, and the file's path inside that crate
 
  @example
  ```ts
- const placed = crateAndPathOf({ pathUnderSource: 'parallel-work-within-a-budget/running_jobs/shared.rs', crates: ['cli', 'parallel-work-within-a-budget'] });
+ const placed = crateAndPathOf({ pathUnderSource: 'parallel_work_within_a_budget/running_jobs/shared.rs', crateOfSpelledFolder: new Map([['parallel_work_within_a_budget', 'parallel-work-within-a-budget']]) });
  ```
  */
 export function crateAndPathOf({
   pathUnderSource,
-  crates,
+  crateOfSpelledFolder,
 }: {
   readonly pathUnderSource: string;
-  readonly crates: readonly string[];
+  readonly crateOfSpelledFolder: ReadonlyMap<string, string>;
 },): {
   readonly crate: string;
   readonly path: string;
@@ -203,10 +263,13 @@ export function crateAndPathOf({
    The first folder the file stands under, and everything after it.
    */
   const [first, ...rest] = pathUnderSource.split('/',);
-  if ((first !== undefined) && crates.includes(first,)
-    && (first !== PROGRAM_CRATE))
+  /**
+   The crate that folder names, and nothing when no library the split lifts stands under it.
+   */
+  const crate = first === undefined ? undefined : crateOfSpelledFolder.get(first,);
+  if (crate !== undefined)
     return {
-      crate: first,
+      crate,
       path: rest.join('/',),
     };
   return {

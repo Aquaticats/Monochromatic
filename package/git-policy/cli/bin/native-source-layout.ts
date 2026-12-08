@@ -9,7 +9,8 @@
 
  The source root is read from the crate's own manifest: `Cargo.toml` gives the `[lib]` path and each `[[bin]]` path, and
  their one shared folder under `src/` is the root every source folder of a move stands under. Measured on 2026-12-08,
- `src/native/lib.rs` and `src/native/main.rs` share `src/native`, so the root is `native`.
+ `src/lib.rs` and `src/main.rs` share `src` itself, so the root is the empty text, and a move places each file directly
+ under `src/`.
 
  A move that read either name from a constant would refuse a row the data places, or write a path the crate does not
  hold, as soon as the data or the manifest named something else.
@@ -32,6 +33,8 @@ import {
   PlacementDataError,
   readPlacementData,
 } from './native-source-folder-placement.ts';
+
+export { underSourceRoot, } from './source-root-paths.ts';
 
 /**
  What a move must know about the crate it moves, read from the data and the crate's own manifest.
@@ -224,7 +227,7 @@ interface ManifestPaths {
 
  @example
  ```ts
- manifestPaths({ text: '[package]\nedition = "2024"\n[lib]\npath = "src/native/lib.rs"\n' });
+ manifestPaths({ text: '[package]\nedition = "2024"\n[lib]\npath = "src/lib.rs"\n' });
  ```
  */
 export function manifestPaths({ text, }: {
@@ -269,15 +272,20 @@ export function manifestPaths({ text, }: {
 /**
  The source root the manifest's `[lib]` and `[[bin]]` paths share, as a path under the crate's `src/`.
 
+ A crate whose two paths stand at `src/lib.rs` and `src/main.rs` shares `src/` itself, which is the empty text: the
+ crate split's target tree has no folder between `src/` and the program's folders, so a move reads that state as the
+ empty source root rather than refusing it.
+
  @param paths - the manifest's paths, each as `Cargo.toml` writes it
 
- @returns the shared folder under `src/`, as in `native`
+ @returns the shared folder under `src/`, or the empty text when they stand at `src/` itself
 
  @throws SourceLayoutError when the manifest gives no path, a path outside `src/`, or two folders
 
  @example
  ```ts
  sourceFolder({ paths: ['src/native/lib.rs', 'src/native/main.rs'] }); // 'native'
+ sourceFolder({ paths: ['src/lib.rs', 'src/main.rs'] }); // ''
  ```
  */
 export function sourceFolder({ paths, }: {
@@ -291,7 +299,7 @@ export function sourceFolder({ paths, }: {
    */
   const folders: readonly string[] = paths.map(function folderOf(path): string {
     const folder: string = dirname(path,);
-    if (!folder.startsWith('src/',)) {
+    if (folder !== 'src' && !folder.startsWith('src/',)) {
       throw new SourceLayoutError(`the crate's Cargo.toml names '${path}', which stands outside 'src/', so the move cannot read a source root`,);
     }
     return relative(
@@ -305,10 +313,10 @@ export function sourceFolder({ paths, }: {
   },)) {
     throw new SourceLayoutError(`the crate's Cargo.toml names source roots in ${folders.length} folders (${[...new Set(folders,),].join(', ')}), so one move has no single source root`,);
   }
-  if (first === undefined || first === '' || first === '.') {
-    throw new SourceLayoutError('the crate\'s Cargo.toml names its sources at `src/` itself, so one move has no source folder',);
+  if (first === undefined) {
+    throw new SourceLayoutError('the crate\'s Cargo.toml names no source folder that one move could read',);
   }
-  return first;
+  return first === '.' ? '' : first;
 }
 
 /**
