@@ -56,5 +56,9 @@ and the path names a folder of the account's own outside the checkout,
 while the sentence around each one keeps what it proves.
 Nothing else of the machine that ran them is kept beyond the account and build folders a build prints in its own paths,
 and every reading was taken on that machine only.
+The colon the program prints between a `<build scratch path>` and the words that follow it
+was inside the masked span of `red-before-the-change-three-controls.txt`,
+so it is put back there (2026-12-07),
+and each first part of that reading now reads as the program printed it.
 No test of this crate read or wrote a folder of the account's own:
 each fixture states the folders it uses.
