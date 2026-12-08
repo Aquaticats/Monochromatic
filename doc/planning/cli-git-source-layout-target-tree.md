@@ -7384,6 +7384,13 @@ with the owner's veto open:
   then `fix-packages-after-copying-a-folder`.
 - Round 7 still moves the files of the four folded names to the folders the placement data names;
   those four names are then folders of the program and no round lifts them.
+  Note of 2026-12-07T23:48:12-05:00:
+  "those four names are then folders of the program" was loose wording.
+  No folder is named for a folded library;
+  each of its folders stands under the group the owner's map gives it
+  (section "Round 7:
+  where a folder of a folded library stands,
+  and who writes a group's files").
 - The uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
   The owner's `tracing` closes a library's uses of `diagnostic_log` without a sink handed in.
 - The lifted libraries are listed,
@@ -7545,6 +7552,62 @@ The reading that mis-places `holder_scan_evidence` takes the longest placed modu
 not over the file's own source folder;
 a round on the command's reading mends it,
 and the mover's next round checks that its own placing does not do the same.
+
+### Round 7: where a folder of a folded library stands, and who writes a group's files
+
+Decided by the coordinating session at 2026-12-07T23:48:12-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+A round wrote the file that names the group each target folder stands under,
+`package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
+and its merge read held it for five folders the decided rows name and the file left out;
+the round runs again for those.
+Its report left two things to the session.
+
+A folder of a folded library has no interim place.
+The owner's answer of 2026-11-07 folds four names into the program
+(`safe-file-saving`,
+`linux-file-and-disk-calls`,
+`text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager`),
+and the owner's map of the same day already places their folders in the program's groups.
+The round's file gave each such folder two places:
+the group,
+and a folder named for the library "until the fold".
+The move writes each once,
+at its group,
+like any other folder of the program:
+a move is written once,
+on the file's final path,
+and a folder named for a library that is never lifted would be moved a second time for nothing.
+The one file that stands under `src/native/safe_file_saving/` today,
+put there by the move of the `policy/` folder,
+is regrouped by the tool that moves folders.
+A lifted library's folders still stand together under one folder named for the library until its lift,
+spelled as a module name.
+
+Who writes what the file does not hold:
+
+- a group's index file and its top doc:
+  the tool that moves folders,
+  when it first creates the group's folder,
+  from the group's one-sentence purpose and its list of folders in the file;
+- a group's `uses/` summary:
+  the tool of round 9 that writes links,
+  after the move;
+- an order of the groups from the bottom:
+  nobody yet.
+  The round measured that 31 of the 33 entries reach each other,
+  so any order written today would be false;
+  the order its measure prints is a measurement.
+
+What the command that says whether the split is finished reads today,
+found while deciding this:
+it takes the group of a program folder from the older map in `cli-git-source-layout-groups.json`
+(`after_adopted_crates.program_groups`),
+and tells a library's folder by the crate's name with hyphens,
+which no module can carry.
+A round makes it read the new file once that file has merged;
+until then its line for round 7 cannot read a moved tree as done.
 
 ### Round 9's real size: the folder loop, and the group level the move must create
 
