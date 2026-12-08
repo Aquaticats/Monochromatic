@@ -3,12 +3,8 @@
 //! pins over another module's source text,
 //! which is a subject of its own beside the run's own behavioural controls.
 
-use crate::source_guard::source_scan_tests::{
-    classified_sources,
-    code_lines,
-    real_roots,
-    source_root,
-};
+use crate::source_guard::source_scan_tests::tree::classified_sources;
+use crate::source_guard::source_scan_tests::{code_lines, real_roots, source_root};
 use std::path::PathBuf;
 
 /// What:

@@ -46,15 +46,8 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
 
 /// The wording that says a test-only wait is inside the release executable,
 /// which no document of this crate writes but this control's own file:

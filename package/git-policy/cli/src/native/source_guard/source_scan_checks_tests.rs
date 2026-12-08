@@ -10,16 +10,8 @@ use super::declaration::{
     declarations,
     module_name,
 };
-use super::{
-    SourceFile,
-    classified_sources,
-    manifest_roots,
-    module_tree,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{SourceFile, classified_sources, manifest_roots, module_tree};
+use super::{real_roots, release_root, source_root, write_tree};
 use crate::source_guard::source_scan_tests::walk::discover;
 use crate::testing::test_support::{
     fixture,

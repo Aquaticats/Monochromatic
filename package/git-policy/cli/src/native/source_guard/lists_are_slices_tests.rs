@@ -29,14 +29,8 @@
 //! ```
 
 use super::source_code_places_tests::is_code;
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    classified_sources,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
 
 /// The word a constant's declaration begins with,
 /// which is where every scan below starts looking.

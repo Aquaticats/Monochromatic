@@ -46,11 +46,8 @@
 //! ```
 
 use super::blocking_code_off_the_runtime_tests::read_the_code_of;
-use crate::source_guard::source_scan_tests::{
-    classified_sources,
-    real_roots,
-    source_root,
-};
+use crate::source_guard::source_scan_tests::tree::classified_sources;
+use crate::source_guard::source_scan_tests::{real_roots, source_root};
 
 /// The text that hands a child one of the streams the process running the tests was given.
 const THE_RUNS_STREAMS: &str = "Stdio::inherit";

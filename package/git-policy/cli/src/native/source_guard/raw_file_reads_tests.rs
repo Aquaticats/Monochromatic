@@ -28,12 +28,8 @@ use super::release_sources_in;
 /// the crate root record,
 /// the roots `Cargo.toml` lists,
 /// the source root and a fixture writer.
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    real_roots,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::CrateRoot;
+use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
 
 /// The two calls that open a file and read it whole,
 /// as a line spells them,

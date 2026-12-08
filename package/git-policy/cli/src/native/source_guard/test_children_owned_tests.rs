@@ -34,14 +34,8 @@ use super::test_children_owned_scan_tests::{
     bare_child_starts,
     self_signals,
 };
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
 
 /// The ledger of the child starts that still name no owner,
 /// one line per site with its path and why it is not moved yet.

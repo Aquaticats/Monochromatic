@@ -64,14 +64,8 @@
 //! ```
 
 use crate::source_guard::blocking_code_off_the_runtime_tests::read_the_code_of;
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    module_tree,
-    real_roots,
-    source_root,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources, module_tree};
+use crate::source_guard::source_scan_tests::{real_roots, source_root};
 
 /// The library root, whose file is the one index file that is not named `mod.rs`.
 const LIBRARY_ROOT: &str = "lib.rs";

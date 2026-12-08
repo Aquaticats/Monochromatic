@@ -20,14 +20,8 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
 
 /// The file whose fake managers may read only the value their own control hands them.
 const THE_HEARTBEAT_CONTROLS: &str = "binary/binary_service_heartbeat_tests.rs";

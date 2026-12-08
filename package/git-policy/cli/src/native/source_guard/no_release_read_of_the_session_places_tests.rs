@@ -20,15 +20,8 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
 
 /// The two names whose reads belong to one place:
 /// the runtime directory a session keeps its sockets and units under,

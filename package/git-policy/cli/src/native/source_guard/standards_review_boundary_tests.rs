@@ -10,13 +10,9 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    classified_sources,
-    module_name,
-    real_roots,
-    source_root,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, classified_sources};
+use crate::source_guard::source_scan_tests::declaration::module_name;
+use crate::source_guard::source_scan_tests::{real_roots, source_root};
 
 /// Filesystem-backed controls of this scan on nested layouts.
 #[path = "standards_review_boundary_fixture_tests.rs"]

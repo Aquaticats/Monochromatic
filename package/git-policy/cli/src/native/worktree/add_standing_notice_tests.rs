@@ -620,10 +620,10 @@ fn step_names(text: &str) -> Vec<String> {
 #[test]
 fn every_step_an_add_enters_has_its_own_sentence() {
     let root: PathBuf = crate::source_guard::source_scan_tests::source_root();
-    let roots: Vec<crate::source_guard::source_scan_tests::CrateRoot> =
+    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> =
         crate::source_guard::source_scan_tests::real_roots();
-    let sources: Vec<crate::source_guard::source_scan_tests::SourceFile> =
-        crate::source_guard::source_scan_tests::classified_sources(
+    let sources: Vec<crate::source_guard::source_scan_tests::tree::SourceFile> =
+        crate::source_guard::source_scan_tests::tree::classified_sources(
             root.as_path(),
             roots.as_slice(),
         )

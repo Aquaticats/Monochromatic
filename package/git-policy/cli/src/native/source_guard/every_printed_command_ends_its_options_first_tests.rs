@@ -79,11 +79,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::release_sources_in;
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    real_roots,
-    source_root,
-};
+use crate::source_guard::source_scan_tests::tree::CrateRoot;
+use crate::source_guard::source_scan_tests::{real_roots, source_root};
 
 /// The programs a printed line of this crate tells a person to run.
 ///  It is the search's own list,

@@ -10,13 +10,8 @@ use super::{
     native_sources_in,
     violations,
 };
-use crate::source_guard::source_scan_tests::{
-    classified_sources,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::classified_sources;
+use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
 use crate::testing::test_support::fixture;
 
 /// What:

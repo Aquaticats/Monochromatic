@@ -32,15 +32,8 @@ pub(crate) mod walk;
 /// on filesystem fixtures.
 #[path = "source_scan_checks_tests.rs"]
 mod checks;
-
-pub(crate) use declaration::module_name;
-pub(crate) use tree::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    manifest_roots,
-    module_tree,
-};
+use crate::source_guard::source_scan_tests::tree::CrateRoot;
+use crate::source_guard::source_scan_tests::tree::manifest_roots;
 
 /// The source root every identity is relative to,
 /// as the manifest spells it.

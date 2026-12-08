@@ -20,15 +20,8 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    release_root,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
 
 /// The prefix every test-only switch of this crate carries,
 /// which a declaration of one names and no other release line may sit beside a read of the environment.

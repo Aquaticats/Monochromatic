@@ -10,14 +10,8 @@
 
 use std::path::Path;
 
-use crate::source_guard::source_scan_tests::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-    real_roots,
-    source_root,
-    write_tree,
-};
+use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
+use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
 
 /// The call whose presence is a finding.
 /// A control that wants the code under test to start in a fixture passes the fixture's path
