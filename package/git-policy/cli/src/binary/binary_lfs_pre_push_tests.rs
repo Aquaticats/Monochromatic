@@ -21,6 +21,8 @@ use super::support::{
     decline_in_process_lfs_scan,
     path_of_a_folder_that_links_only,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
@@ -35,8 +37,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-/// The harness's own reading of the bound one command's line states.
-use super::support_observation_bound::line_bound_of;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{

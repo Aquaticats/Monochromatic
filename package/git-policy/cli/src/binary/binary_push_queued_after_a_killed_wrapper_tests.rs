@@ -21,6 +21,8 @@
 //! ```
 
 use super::commit::remove_settled;
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
@@ -33,8 +35,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
 };
-/// The harness's own reading of the bound one command's line states.
-use super::support_observation_bound::line_bound_of;
 use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
 use git_policy_cli::landing::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
@@ -182,9 +182,11 @@ fn remote_has(
     commit: &str,
 ) -> bool {
     let mut asking: Command = crate::support_native_git_command::direct(&setup.fixture);
-    asking
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()]);
+    asking.current_dir(setup.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
     let within: Duration = line_bound_of(&asking).kept;

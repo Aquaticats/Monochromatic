@@ -27,6 +27,8 @@ use super::support::wrapped;
 /// The bounded wait for a command whose standard error goes nowhere,
 /// which the shared reading cannot make because it captures both streams.
 use super::support_a_full_standard_error::wait_bounded;
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
@@ -41,8 +43,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
 };
 use crate::test_process_owner::spawn_owned;
-/// The harness's own reading of the bound one command's line states.
-use super::support_observation_bound::line_bound_of;
 use git_policy_cli::foundation::iso_time::now_iso;
 use git_policy_cli::landing::claim_time::ClaimTime;
 use git_policy_cli::landing::service_work::CLAIM_LEASE;

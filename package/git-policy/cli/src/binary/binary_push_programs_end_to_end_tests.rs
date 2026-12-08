@@ -41,6 +41,8 @@ use super::support::{
     give_service_environment,
     path_of_a_folder_that_links_only,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::supervisor_registry::{
     IdleHold,
     hold_idle_judgment,
@@ -62,8 +64,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-/// The harness's own reading of the bound one command's line states.
-use super::support_observation_bound::line_bound_of;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;

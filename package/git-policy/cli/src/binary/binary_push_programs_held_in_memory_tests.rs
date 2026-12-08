@@ -32,6 +32,8 @@ use super::support::{
     give_service_environment,
     wrapper_first_path,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::{
@@ -47,8 +49,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-/// The harness's own reading of the bound one command's line states.
-use super::support_observation_bound::line_bound_of;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
@@ -410,9 +410,12 @@ fn files_holding(
 /// or the empty text when it names nothing.
 fn origin_main(world: &World) -> String {
     let mut asking: Command = crate::support_native_git_command::direct(&world.fixture);
-    asking
-        .current_dir(world.origin.as_path())
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
+    asking.current_dir(world.origin.as_path()).args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        "refs/heads/main",
+    ]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
     let within: Duration = line_bound_of(&asking).kept;
