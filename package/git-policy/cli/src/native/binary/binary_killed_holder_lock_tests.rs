@@ -1466,12 +1466,15 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
 ///  A Git writes its own number into the PID file beside the lock it took (`core.lockfilePid`),
 ///  so a PID file that names a running process whose command name starts with `git` names the holder,
 ///  and the lock is that Git's own until it ends:
-///  nothing here is a person's to hear, and no action of theirs clears it.
+///  nothing here is a person's to hear,
+///  and no action of theirs clears it.
 ///  A line here made a control of the whole executable's target red on `main`'s tip:
 ///  `program_rename_guard::wrapper_processes_racing_to_move_a_kept_folder_lose_nothing` starts several wrapper
-///  commands at once, one of them met a sibling command's own transient `index.lock`,
+///  commands at once,
+///  one of them met a sibling command's own transient `index.lock`,
 ///  and the control failed on that line rather than on anything it is about.
-///  The pass removes nothing either way, so only the words change.
+///  The pass removes nothing either way,
+///  so only the words change.
 ///  This volume's clock stamps the lock and the PID file of one Git with one nanosecond,
 ///  which is the state that only says nothing proves the order,
 ///  so this control writes the PID file Git wrote again after a pause and states the later stamp it needs.

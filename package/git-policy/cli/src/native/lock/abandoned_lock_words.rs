@@ -82,9 +82,9 @@ pub fn clearance_line(clearance: &Clearance) -> String {
 ///  Git writes its own number into the PID file beside a lock it takes,
 ///  so a running process whose command name starts with `git` is the holder,
 ///  and the lock is that Git's own until it ends.
-///  The crate asks this question of a foreign `index.lock` already
-///  (`index_lock_evidence.rs`, `PidProcess::names_git`),
-///  and one reading serves both.
+///  The evidence about a foreign `index.lock` asks this same question,
+///  in `index_lock_evidence.rs` (`PidProcess::names_git`),
+///  so one reading serves both.
 ///  A number whose process is not named like Git keeps its line:
 ///  it may be a later program that took the number,
 ///  and nothing then proves the lock is its own write.
