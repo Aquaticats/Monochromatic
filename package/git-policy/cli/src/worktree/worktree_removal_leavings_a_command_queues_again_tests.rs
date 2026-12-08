@@ -422,6 +422,59 @@ fn a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_en
 const COMMANDS_AT_ONCE: usize = 8;
 
 /// What:
+///  The answers of this file's concurrency control,
+///  in the order the commands answered,
+///  as the one line its failure prints.
+/// Why:
+///  The count of attempt-bearing queueings ended at one fewer than the budget allowed with exactly one command
+///  saying it queued, and a reader of that red needs the two facts no earlier message carried:
+///  which command answered what,
+///  and in which order the commands ended.
+///  Every path in it is one this control's own fixture made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = answersInAnsweringOrder([{ order: 1, command: 3, queued: true, said: [] }]);
+/// ```
+fn answers_in_answering_order(answers: &[(usize, usize, Leavings)]) -> String {
+    // The answer lines this walks, one per command, in the answering order the caller sorted them into.
+    let mut lines: Vec<String> = Vec::new();
+    for (position, (_answered, command, answer)) in answers.iter().enumerate() {
+        // The words of one command's answer: the place it answered in, the command, and both halves of its answer.
+        lines.push(format!(
+            "the {} command to answer was command {command}, whose answer was queued={}, said={:?}",
+            ordinal_of(position + 1),
+            answer.queued,
+            answer.said,
+        ));
+    }
+    return lines.join("; ");
+}
+
+/// What:
+///  The word a count of answers takes in a sentence a person reads.
+/// Why:
+///  The line above numbers the answers, and a number spelled as its own word reads without a reader counting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const word = ordinalOf(1); // 'first'
+/// ```
+fn ordinal_of(position: usize) -> &'static str {
+    return match position {
+        1 => "first",
+        2 => "second",
+        3 => "third",
+        4 => "fourth",
+        5 => "fifth",
+        6 => "sixth",
+        7 => "seventh",
+        8 => "eighth",
+        _ => "later",
+    };
+}
+
+/// What:
 ///  Eight commands of one repository at once,
 ///  with one attempt left on the record,
 ///  queue its delete once and spend one attempt.
@@ -476,37 +529,61 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
     //  so the commands start in one another's company and none of them waits on a clock.
     let common: PathBuf = killed.common.clone();
     let mut start: Vec<std::sync::mpsc::Sender<()>> = Vec::new();
-    let mut started: Vec<std::thread::JoinHandle<Leavings>> = Vec::new();
-    for _command in 0..COMMANDS_AT_ONCE {
+    let mut started: Vec<std::thread::JoinHandle<(usize, usize, Leavings)>> = Vec::new();
+    // What: a counter shared by the eight threads, which numbers them in the order they answer.
+    // Why:  a command's answer is printed with the place it answered in, and that place is only known when it ends;
+    //       the threads are then sorted on this number rather than on the order this control started them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let answered = 0; const next = () => answered++;
+    // ```
+    let answered: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    for command in 0..COMMANDS_AT_ONCE {
         let (word, held): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
             std::sync::mpsc::channel();
         start.push(word);
         let common_dir: PathBuf = common.clone();
+        // A second handle on the shared counter, lent to the thread this loop starts.
+        let counter: std::sync::Arc<std::sync::atomic::AtomicUsize> = answered.clone();
         started.push(std::thread::spawn(move || {
             let _let_go: Result<(), std::sync::mpsc::RecvError> = held.recv();
-            return queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
+            // The answer itself, and then the place it answered in, which is the moment the answer is known.
+            let answer: Leavings =
+                queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
+            let answered_at: usize = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            return (answered_at, command, answer);
         }));
     }
     for word in start {
         let _said: Result<(), std::sync::mpsc::SendError<()>> = word.send(());
     }
-    let mut queued: usize = 0;
+    let mut answers: Vec<(usize, usize, Leavings)> = Vec::new();
     for command in started {
-        let answer: Leavings = command.join().expect("a command of this control ended");
+        answers.push(command.join().expect("a command of this control ended"));
+    }
+    // The answers in the order the commands answered, which is the order the shared counter numbered them in.
+    answers.sort_by_key(|(_answered_at, _command, _answer)| *_answered_at);
+    let mut queued: usize = 0;
+    for (_answered_at, _command, answer) in &answers {
         if answer.queued {
             queued += 1;
         }
     }
+    // What: one line naming every command's answer and the place it answered in.
+    // Why:  the two assertions below are the reds this control was met with, and both need the answers beside the count.
+    let said: String = answers_in_answering_order(answers.as_slice());
     assert_eq!(
         queued, 1,
-        "one of the {COMMANDS_AT_ONCE} commands queues the delete and no more"
+        "one of the {COMMANDS_AT_ONCE} commands queues the delete and no more; the answers were: {said}"
     );
     let records: Vec<(String, PathBuf)> = leaving_records(killed.common.as_path());
     let written: String = std::fs::read_to_string(records[0].1.as_path())
         .expect("the record of the leaving is still there");
     assert!(
         written.contains(format!("tries={MAX_TRIES}").as_str()),
-        "the count of attempts is the one the budget allows: {written}"
+        "the count of attempts is the one the budget allows ({MAX_TRIES}), and the record of the leaving holds: {written}; the answers were: {said}"
     );
     remove(killed.root.as_path());
 }

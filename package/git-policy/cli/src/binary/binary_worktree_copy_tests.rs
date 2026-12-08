@@ -37,6 +37,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
+use git_policy_cli::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     read_pending_journals,
@@ -291,6 +292,60 @@ fn worktree_added_from_the_main_checkout_receives_every_listed_rules_file() {
     remove(&fixture);
 }
 
+/// What:
+///  The ignored state the copy's own selection reads for one worktree,
+///  as one line of repository paths with how many there are.
+/// Why:
+///  A red of `worktree_added_from_a_linked_worktree_receives_all_ignored_state` met an empty standard error,
+///  which says neither that nothing was copied nor that the copy's line was not printed;
+///  the listing the wrapper itself finds in the source is the fact that tells those two apart,
+///  and every path in it is one this control's own fixture made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listing = ignoredStateTheWrapperFinds(one); // '.cache, heavy (2)'
+/// ```
+fn ignored_state_the_wrapper_finds(worktree: &Path) -> String {
+    // What: the context every Git question of this crate is asked with: the host's own Git and the request's words.
+    // Why:  the selection below runs real Git in that worktree, and this control asks it nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const context = { realGit: REAL_GIT, overlay: [], globalPrefix: [], commonDir: undefined, step: nothing };
+    // ```
+    let context: GitContext = GitContext {
+        real_git: PathBuf::from(crate::support_program_names_and_time_bound::REAL_GIT),
+        overlay: Vec::new(),
+        global_prefix: Vec::new(),
+        common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
+    };
+    // What: the roots of the ignored state that the copy's own selection answered, or the reason it could not answer.
+    // Why:  a listing that cannot be read is a fact of this fixture and not a failure of the message that carries it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing: { ok: true; roots: Uint8Array[] } | { ok: false; error: WorktreeCopyError } = readIgnoredRoots(context, worktree, []);
+    // ```
+    let listing: Result<Vec<Vec<u8>>, WorktreeCopyError> =
+        git_policy_cli::worktree_copying::worktree_copy_selection::read_ignored_roots(
+            &context,
+            worktree,
+            &[],
+        );
+    return match listing {
+        Ok(roots) => {
+            // The paths of one answer as text, which is how the line a person reads spells them.
+            let mut shown: Vec<String> = Vec::new();
+            for root in roots {
+                shown.push(String::from_utf8_lossy(root.as_slice()).into_owned());
+            }
+            format!("{} ({} of them)", shown.join(", "), shown.len())
+        }
+        Err(error) => format!("the wrapper's own selection could not read it ({error:?})"),
+    };
+}
+
 /// A worktree added from a linked worktree receives every ignored path of that worktree.
 #[test]
 fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
@@ -308,6 +363,10 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
     let one: PathBuf = fixture.root.join("one");
     std::fs::create_dir_all(one.join("heavy")).expect("heavy in the source");
     std::fs::write(one.join("heavy/data"), b"payload\n").expect("heavy data");
+    // What: the ignored state the copy's own selection reads in the source worktree, taken before the add that copies it.
+    // Why:  the assertion below meets the copy's own line or nothing, and this listing is what says whether the source
+    //       held any ignored state to copy at all.
+    let source_listing: String = ignored_state_the_wrapper_finds(one.as_path());
     let created: Observed = run_wrapped(
         &fixture,
         one.as_path(),
@@ -321,7 +380,8 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
         format!(
             "monochromatic-git-policy-cli: copied 5 ignored filesystem entries from \"{}\" into 1 new worktree.\n",
             one.display()
-        )
+        ),
+        "the source worktree's ignored state, as the wrapper's own selection lists it: {source_listing}"
     );
     let two: PathBuf = fixture.root.join("two");
     assert!(two.join(RULES_FILE).exists());

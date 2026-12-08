@@ -748,6 +748,91 @@ fn reading_listings(
 }
 
 /// What:
+///  The record names one trace opened more than once,
+///  each with how many times it opened it,
+///  in the folder's own order of names.
+/// Why:
+///  A red of the control below printed 516 record opens at the small folder and 517 at the large one,
+///  and a count alone cannot say whether one record was opened twice or one more record was opened:
+///  the names are what tells those two apart,
+///  and each is a name this control's own fixture wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repeated = namesOpenedMoreThanOnce(largeTrace, folder); // [['record-0001', 2]]
+/// ```
+fn names_opened_more_than_once(
+    trace: &str,
+    record_folder: &Path,
+) -> Vec<(String, usize)> {
+    // The record folder as text, with the separator that makes a path inside it instead of the folder itself.
+    let folder_text: &str = record_folder.to_str().expect("a UTF-8 fixture path");
+    let inside: String = format!("{folder_text}/");
+    // What: how often this trace opened each record, counted by the first name below the folder.
+    // Why:  the record a reading opens is one file in the folder, and the call's path names it that way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = new Map<string, number>();
+    // ```
+    let mut opened: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for line in trace.lines() {
+        // The process ID the line starts with and the call after it, or nothing when the line is a signal or a message.
+        let Some((_id, remainder)) = line.split_once(char::is_whitespace) else {
+            continue;
+        };
+        let call: &str = remainder.trim_start();
+        if !(call.starts_with("openat(") || call.starts_with("openat2(")) {
+            continue;
+        }
+        // The path the call opened, which is the first quoted text of the line.
+        let Some(path) = first_quoted(call) else {
+            continue;
+        };
+        let Some(below) = path.strip_prefix(inside.as_str()) else {
+            continue;
+        };
+        // The record's own name: everything above its first separator is its folder, and the record is that name.
+        let name: &str = below.split('/').next().unwrap_or(below);
+        let times: &mut usize = opened.entry(name.to_owned()).or_insert(0);
+        *times += 1;
+    }
+    let mut repeated: Vec<(String, usize)> = Vec::new();
+    for (name, times) in opened {
+        if times > 1 {
+            repeated.push((name, times));
+        }
+    }
+    return repeated;
+}
+
+/// What:
+///  At most eight of those names as one line, and how many were left out.
+/// Why:
+///  A message holds what a reader needs and never a whole folder's listing:
+///  a fault that opened every record twice would otherwise put the folder in the run's log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = atMost([['record-0001', 2]]); // 'record-0001 twice'
+/// ```
+fn at_most(names: &[(String, usize)]) -> String {
+    if names.is_empty() {
+        return String::from("no record was opened more than once");
+    }
+    // The names this line prints, which is the first eight of them.
+    let mut shown: Vec<String> = Vec::new();
+    for (name, times) in names.iter().take(8) {
+        shown.push(format!("{name} {times} times"));
+    }
+    let left: usize = names.len().saturating_sub(8);
+    if left == 0 {
+        return shown.join(", ");
+    }
+    return format!("{}, and {left} more", shown.join(", "));
+}
+
+/// What:
 ///  `#[test] fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_record_folder_only_as_the_reading_does`
 ///  requires one lock-taking start of a fixture that holds a record folder and a rerere cache
 ///  to list nothing under the rerere cache,
@@ -896,15 +981,32 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         folder_of(large_repo.join(".git").as_path()).as_path(),
         large_repo.join(".git").as_path(),
     );
+    // What: the record names the small arm opened more than once, and the ones the large arm did.
+    // Why:  the two counts below are compared, and these names say what a difference between them is made of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const smallRepeated = namesOpenedMoreThanOnce(smallTrace, smallFolder); const largeRepeated = namesOpenedMoreThanOnce(largeTrace, largeFolder);
+    // ```
+    let small_repeated: Vec<(String, usize)> = names_opened_more_than_once(
+        small_trace.as_str(),
+        folder_of(small_repo.join(".git").as_path()).as_path(),
+    );
+    let large_repeated: Vec<(String, usize)> = names_opened_more_than_once(
+        large_trace.as_str(),
+        folder_of(large_repo.join(".git").as_path()).as_path(),
+    );
     eprintln!(
         "record folder listings: the reading made {small_reading} at {} records and {large_reading} at {} records; \
-         every listing of the folder: {} and {}; record opens: {} and {}",
+         every listing of the folder: {} and {}; record opens: {} and {}; the records opened more than once: {} and {}",
         RECORDS_OF_THE_SMALL_FOLDER,
         RECORDS,
         small.record_folder_listings,
         large.record_folder_listings,
         small.record_opens,
         large.record_opens,
+        at_most(small_repeated.as_slice()),
+        at_most(large_repeated.as_slice()),
     );
     assert!(
         small_reading > 0 && small.record_opens > 0,
@@ -918,9 +1020,12 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
     assert!(
         large.record_opens <= small.record_opens,
         "one reading opens the records it listed and no others, so a folder of {RECORDS} records must open no more \
-         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}",
+         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}; the records opened more than once were, at \
+         the small folder, {}; and at the large one, {}",
         large.record_opens,
-        small.record_opens
+        small.record_opens,
+        at_most(small_repeated.as_slice()),
+        at_most(large_repeated.as_slice()),
     );
     // The fixtures go, and their records with them.
     remove_settled(&small_fixture);
