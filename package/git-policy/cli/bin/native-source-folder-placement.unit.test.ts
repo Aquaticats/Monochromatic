@@ -49,6 +49,7 @@ const FIXTURE_DATA = {
     },
     folder_placement: {
       'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
+      'native/index_folder': [{ target: 'cli/other_target', files: 2, },],
     },
     new_target_folders: {
       'cli/target_folder': 'The fixture folder\'s job sentence.',
@@ -111,7 +112,8 @@ const FIXTURE_GROUP = {
  The crate's own manifest, which gives the source root and the edition.
 
  A manifest the reading can place sources by: `[lib]` and `[[bin]]` share `src/native`, the root the fixture's folders
- stand under.
+ stand under, and one `[[test]]` section names the root of a test target, which is a file no `#[path]` line and no `mod`
+ line declares.
  */
 const FIXTURE_MANIFEST = `[package]
 name = "fixture"
@@ -124,6 +126,10 @@ path = "src/native/lib.rs"
 [[bin]]
 name = "fixture"
 path = "src/native/main.rs"
+
+[[test]]
+name = "fixture_of_a_test_target"
+path = "src/native/test_target_folder/test_target_folder_tests.rs"
 `;
 
 /**
@@ -201,6 +207,13 @@ async function makeFixture(): Promise<{
     'native/one_target_folder',
     'native/decided_folder',
     'native/split_folder',
+    'native/index_folder',
+    'native/index_block_comment_folder',
+    'native/index_literal_folder',
+    'native/index_body_folder',
+    'native/two_declarers_folder',
+    'native/both_declared_folder',
+    'native/test_target_folder',
   ]) {
     await mkdir(
       join(
@@ -290,6 +303,212 @@ async function makeFixture(): Promise<{
       'decided_module.rs',
     ),
     'pub fn decided() {}\n',
+  );
+  /**
+   The folder whose index declares a sidecar with a plain `mod` line, which no `#[path]` line declares.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_folder',
+      'mod.rs',
+    ),
+    '//! The fixture\'s folder whose index declares a sidecar.\n#[cfg(test)]\nmod an_index_declared_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_folder',
+      'an_index_declared_tests.rs',
+    ),
+    '// The sidecar the folder\'s index declares, and no `#[path]` line does.\n',
+  );
+  /**
+   The folder whose index names a sidecar in a block comment, in a text literal and inside a body of its own text, and the
+   folder whose two modules each declare one sidecar: a line in a comment, a literal or a body declares no file beside the
+   index, and two declarers are no subject a reading can pick between.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_block_comment_folder',
+      'mod.rs',
+    ),
+    '/*\nmod a_block_comment_tests;\n*/\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_block_comment_folder',
+      'a_block_comment_tests.rs',
+    ),
+    '// The sidecar a block comment of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'mod.rs',
+    ),
+    'const A: &str = "\nmod a_multiline_literal_tests;\n";\n'
+      + 'const B: &str = r#"\nmod a_raw_literal_tests;\n"#;\n'
+      + 'const C: &str = "mod a_one_line_literal_tests;";\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_multiline_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_raw_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_literal_folder',
+      'a_one_line_literal_tests.rs',
+    ),
+    '// The sidecar a text literal of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_body_folder',
+      'mod.rs',
+    ),
+    '#[cfg(test)]\nmod tests {\n    mod an_inline_body_tests;\n}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'index_body_folder',
+      'an_inline_body_tests.rs',
+    ),
+    '// The sidecar a body of the index names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'mod.rs',
+    ),
+    '//! The fixture\'s folder whose two modules each declare one sidecar.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'first_declaring_module.rs',
+    ),
+    '#[path = "declared_twice_tests.rs"]\nmod declared_twice_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'second_declaring_module.rs',
+    ),
+    '#[path = "declared_twice_tests.rs"]\nmod declared_twice_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'two_declarers_folder',
+      'declared_twice_tests.rs',
+    ),
+    '// The sidecar two siblings each declare.\n',
+  );
+  /**
+   The folder whose index and whose own module both declare one sidecar, which a `#[path]` line names.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'both_declared_folder',
+      'mod.rs',
+    ),
+    '//! The fixture\'s folder whose index and whose module both declare one sidecar.\n#[cfg(test)]\nmod both_declared_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'both_declared_folder',
+      'a_declaring_module.rs',
+    ),
+    '#[path = "both_declared_tests.rs"]\nmod both_declared_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'both_declared_folder',
+      'both_declared_tests.rs',
+    ),
+    '// The sidecar the folder\'s index and its module both declare.\n',
+  );
+  /**
+   The root of the fixture's test target, which the manifest names, and the module its own `#[path]` line declares.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'test_target_folder',
+      'test_target_folder_tests.rs',
+    ),
+    '//! The root of the fixture\'s test target.\n#[path = "a_module_of_the_target_tests.rs"]\nmod a_module_of_the_target_tests;\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'test_target_folder',
+      'a_module_of_the_target_tests.rs',
+    ),
+    '// The module the test target\'s root declares.\n',
   );
   /**
    The group file, which names the shelf each target folder stands under.
@@ -588,6 +807,247 @@ await describe({
 
     //endregion Sidecars
 
+    //region The declaration that names a `_tests.rs` file
+
+    // The three places the tree names a subject, each with the rule sentence that says which one placed the file: a
+    // test target's root by its own row, a `mod` line of the folder's index, and a `#[path]` line that wins over that
+    // `mod` line. A file the placement gave no subject before these cases were written is what each one fails on.
+
+    it({
+      name: 'places a test target\'s root by its own row, and the module its `#[path]` line declares after it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/test_target_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map([[
+            'native/test_target_folder/test_target_folder_tests.rs',
+            { crate: 'cli', folder: 'target_folder', file: 'test_target_folder_tests', },
+          ],],),
+          folder: 'native/test_target_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The root of the test target, which no subject places and the round's own row does.
+         */
+        const root = answer.placements.find(function isTheRoot(placement): boolean {
+          return placement.module === 'test_target_folder_tests';
+        },);
+        expect(root?.target,).toBe('native/target_folder/test_target_folder_tests.rs',);
+        expect(root?.rule,).toBe('its own decided row in layout-placement/decided/, which plans a test target\'s root',);
+        /**
+         The module the root's `#[path]` line declares, which follows the root and keeps its own name.
+         */
+        const declared = answer.placements.find(function isDeclared(placement): boolean {
+          return placement.module === 'a_module_of_the_target_tests';
+        },);
+        expect(declared?.target,).toBe('native/target_folder/a_module_of_the_target_tests.rs',);
+        expect(declared?.rule,).toContain('follows test_target_folder_tests (its `#[path]` line in native/test_target_folder/test_target_folder_tests.rs)',);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'follows the folder\'s index for a `_tests.rs` file its `mod` line declares',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar only the index's `mod` line declares, which follows the index's one target.
+         */
+        const sidecar = answer.placements.find(function isTheSidecar(placement): boolean {
+          return placement.module === 'an_index_declared_tests';
+        },);
+        expect(sidecar?.target,).toBe('native/other_target/an_index_declared_tests.rs',);
+        expect(sidecar?.rule,).toBe('the sidecar rule, which follows mod (its `mod` line in native/index_folder/mod.rs)',);
+      },
+    },),
+
+    it({
+      name: 'keeps the `#[path]` line\'s subject where the folder\'s index declares the same file',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/both_declared_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map([[
+            'native/both_declared_folder/a_declaring_module.rs',
+            { crate: 'cli', folder: 'decided_target', file: 'a_declaring_module', },
+          ],],),
+          folder: 'native/both_declared_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar both declarations name, which follows the file its `#[path]` line stands in.
+         */
+        const sidecar = answer.placements.find(function isTheSidecar(placement): boolean {
+          return placement.module === 'both_declared_tests';
+        },);
+        expect(sidecar?.target,).toBe('native/decided_target/both_declared_tests.rs',);
+        expect(sidecar?.rule,).toContain('follows a_declaring_module (its `#[path]` line in native/both_declared_folder/a_declaring_module.rs)',);
+        /**
+         The index, which no row and no rule places, so a reading that followed it would refuse the sidecar too.
+         */
+        expect(answer.refused.map(function source(refused): string {
+          return refused.source;
+        },),).toEqual(['native/both_declared_folder/mod.rs',],);
+      },
+    },),
+
+    it({
+      name: 'refuses a `_tests.rs` file a block comment of the folder\'s index names',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/index_block_comment_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/index_block_comment_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar's own refusal, which holds the folder's index refusal too, and the reading refuses both.
+         */
+        const sidecar = answer.refused.find(function isTheSidecar(refused): boolean {
+          return refused.source.endsWith('a_block_comment_tests.rs',);
+        },);
+        expect(sidecar?.message,).toContain('has no placement: no `#[path]` line of its folder declares it, no `mod` line of its folder\'s index declares it',);
+      },
+    },),
+
+    it({
+      name: 'refuses the `_tests.rs` files a text literal of the folder\'s index names',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/index_literal_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/index_literal_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The three sidecars a text literal names, none of which the reading may place.
+         */
+        const sidecars = answer.refused.filter(function isASidecar(refused): boolean {
+          return refused.source.endsWith('_tests.rs',);
+        },);
+        expect(sidecars.map(function source(refused): string {
+          return refused.source;
+        },),).toEqual([
+          'native/index_literal_folder/a_multiline_literal_tests.rs',
+          'native/index_literal_folder/a_one_line_literal_tests.rs',
+          'native/index_literal_folder/a_raw_literal_tests.rs',
+        ],);
+        expect(sidecars.every(function unplaced(refused): boolean {
+          return refused.message.includes('so its subject cannot be found',);
+        },),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'refuses a `_tests.rs` file a body of the folder\'s index names, saying where it stands',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/index_body_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/index_body_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The sidecar's own refusal, which says where the line that names it stands.
+         */
+        const sidecar = answer.refused.find(function isTheSidecar(refused): boolean {
+          return refused.source.endsWith('an_inline_body_tests.rs',);
+        },);
+        expect(sidecar?.message,).toContain('is named by a `mod` line that stands inside a body of native/index_body_folder/mod.rs',);
+      },
+    },),
+
+    it({
+      name: 'refuses a `_tests.rs` file two siblings each declare with a `#[path]` line, naming both',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/two_declarers_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/two_declarers_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        const sidecar = answer.refused.find(function isTheSidecar(refused): boolean {
+          return refused.source.endsWith('declared_twice_tests.rs',);
+        },);
+        expect(sidecar?.message,).toContain('is declared by more than one file\'s `#[path]` line (native/two_declarers_folder/first_declaring_module.rs, native/two_declarers_folder/second_declaring_module.rs)',);
+      },
+    },),
+
+    //endregion The declaration that names a `_tests.rs` file
+
     //region Refusals
 
     it({
@@ -636,7 +1096,7 @@ await describe({
     },),
 
     it({
-      name: 'refuses a sidecar whose subject neither a name nor a #[path] line gives',
+      name: 'refuses a `_tests.rs` file that no `#[path]` line, no `mod` line and no name of its folder places',
       fn: async () => {
         const fixture = await makeFixture();
         /**
@@ -668,12 +1128,12 @@ await describe({
           group: fixture.theGroup,
         },);
         /**
-         The refusal, which names the sidecar and the two readings that found no subject.
+         The refusal, which names the sidecar and the three readings that found no subject.
          */
         const refused = answer.refused.find(function isLonely(entry): boolean {
           return entry.source.endsWith('lonely_tests.rs',);
         },);
-        expect(refused?.message,).toContain('so its subject cannot be found',);
+        expect(refused?.message,).toContain('no `#[path]` line of its folder declares it, no `mod` line of its folder\'s index declares it, and no module of its folder is a name it begins, so its subject cannot be found',);
       },
     },),
 
