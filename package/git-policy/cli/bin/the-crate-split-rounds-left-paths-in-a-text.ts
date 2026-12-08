@@ -4,12 +4,17 @@
 
  A path's word is read wherever the text writes it and only where no name touches it, so `mycrate::thing` is no path from
  the crate root. A brace list is read as the entries it holds, which
- `the-crate-split-rounds-left-entries-in-a-brace-list.ts` reads, and the characters both files ask for stand in
- `the-crate-split-rounds-left-path-characters.ts`.
+ `the-crate-split-rounds-left-entries-in-a-brace-list.ts` reads, and a list a comment opens is read inside that comment,
+ which `the-crate-split-rounds-left-comments-of-a-text.ts` answers the end of. The characters all three files ask for stand
+ in `the-crate-split-rounds-left-path-characters.ts`.
 
  The module each path names, and the order the crates stand in, are `the-crate-split-rounds-left-library-uses.ts`.
  */
 import { isNameCharacter, } from './the-crate-split-rounds-left-lines.ts';
+import {
+  type BlockCommentSpan,
+  blockCommentsIn,
+} from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import { braceListFrom, } from './the-crate-split-rounds-left-entries-in-a-brace-list.ts';
 import {
   AT_THE_CRATE_ROOT,
@@ -223,21 +228,25 @@ function* beginningsIn({ text, }: {
 
  @param beginning - the word the path begins with
 
+ @param spans - every block comment of the text, in the order the text writes them
+
  @returns the paths this one place writes, and where to go on reading
 
  @example
  ```ts
- const read = onePathFrom({ text: 'super::{a, b}', at: 0, beginning: 'super' });
+ const read = onePathFrom({ text: 'super::{a, b}', at: 0, beginning: 'super', spans: [] });
  ```
  */
 function onePathFrom({
   text,
   at,
   beginning,
+  spans,
 }: {
   readonly text: string;
   readonly at: number;
   readonly beginning: PathBeginning;
+  readonly spans: readonly BlockCommentSpan[];
 },): {
   readonly paths: readonly PathInText[];
   readonly end: number
@@ -297,6 +306,7 @@ function onePathFrom({
   const list = braceListFrom({
     text,
     at: end,
+    spans,
   },);
   return {
     paths: list.entries
@@ -339,6 +349,10 @@ export function pathsIn({ text, }: {
    */
   const paths: PathInText[] = [];
   /**
+   Every block comment the text writes, read once so that no list's own reading walks the text again.
+   */
+  const spans = blockCommentsIn({ text, },);
+  /**
    Where the reading stands in the text: a beginning before this place was an entry of a brace list already read.
    */
   const skip = { until: 0, };
@@ -352,6 +366,7 @@ export function pathsIn({ text, }: {
       text,
       at: found.at,
       beginning: found.beginning,
+      spans,
     },);
     paths.push(...read.paths,);
     skip.until = read.end;

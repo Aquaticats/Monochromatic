@@ -10,12 +10,15 @@
  opened a list, or a brace that closed one. A frame that has read nothing writes no entry, which is what keeps a list
  inside a list from counting its head as one more path.
 
- A list opened inside a line comment is read inside that comment and no further: the `//` at the start of a continuing
- line is no name, the comment's own names are the entries, and a list the comment does not close takes nothing from the code
- after it. So a `use` a comment quotes reads as the names it quotes, and the real `use` after the comment reads as itself.
+ A list opened inside a comment is read inside that comment and no further: the `//` at the start of a continuing line of a
+ line comment, and the `*` margin of a continuing line of a block comment, are no names, the comment's own names are the
+ entries, and a list the comment does not close ends where the comment ends, so it takes nothing from the code after it. So
+ a `use` a comment quotes reads as the names it quotes, and the real `use` after the comment reads as itself. A block
+ comment may hold another, and each ends at the characters that close it rather than at the first ones the text writes.
 
  This file is the reading of one list; the file that finds where a list begins is
- `the-crate-split-rounds-left-paths-in-a-text.ts`.
+ `the-crate-split-rounds-left-paths-in-a-text.ts`, and which comment holds a place, where that comment ends, and which `*`
+ of a block comment's line is its margin are `the-crate-split-rounds-left-comments-of-a-text.ts`.
  */
 import { isNameCharacter, } from './the-crate-split-rounds-left-lines.ts';
 import {
@@ -32,6 +35,13 @@ import {
   LINE_END,
   namesFrom,
 } from './the-crate-split-rounds-left-path-characters.ts';
+import {
+  type BlockCommentSpan,
+  blockCommentEndOf,
+  type CommentKind,
+  commentHeldAt,
+  isTheCommentsMargin,
+} from './the-crate-split-rounds-left-comments-of-a-text.ts';
 
 /**
  The names written before the list being read, which every entry of it follows.
@@ -58,23 +68,25 @@ type ListPlace = {
 
  @param limit - the place the reading stops at, which a list opened in a comment ends at
 
+ @param comment - the kind of comment the list stands in, whose markers and margin are no names
+
  @returns where the text goes on, and the limit itself once nothing but trivia stands before it
 
  @example
  ```ts
- const after = triviaSkipped({ text: '  Alpha', at: 0, limit: 7 });
+ const after = triviaSkipped({ text: '  Alpha', at: 0, limit: 7, comment: 'none' });
  ```
  */
 function triviaSkipped({
   text,
   at,
   limit,
-  markerOnly,
+  comment,
 }: {
   readonly text: string;
   readonly at: number;
   readonly limit: number;
-  readonly markerOnly: boolean;
+  readonly comment: CommentKind;
 },): number {
   /**
    The place the reading has reached.
@@ -89,6 +101,14 @@ function triviaSkipped({
       place.at += 1;
       continue;
     }
+    if ((comment === 'block')
+      && isTheCommentsMargin({
+        text,
+        at: place.at,
+      })) {
+      place.at += 1;
+      continue;
+    }
     if (text.startsWith(
       LINE_COMMENT,
       place.at,
@@ -97,7 +117,7 @@ function triviaSkipped({
        The marker alone where the list stands inside a comment, whose lines' own names are the entries, and the whole
        comment where the list stands in code, whose comment writes no entry.
        */
-      if (markerOnly) {
+      if (comment !== 'none') {
         place.at += LINE_COMMENT.length;
         continue;
       }
@@ -119,13 +139,13 @@ function triviaSkipped({
       place.at,
     )) {
       /**
-       Where the block the comment stands in ends.
+       Where the block the comment stands in ends, which is the place of the characters that close it.
        */
-      const end = text.indexOf(
-        BLOCK_COMMENT_END,
-        place.at,
-      );
-      place.at = end === (-1) ? limit : Math.min(
+      const end = blockCommentEndOf({
+        text,
+        open: place.at,
+      },);
+      place.at = Math.min(
         end + BLOCK_COMMENT_END.length,
         limit,
       );
@@ -164,11 +184,13 @@ function triviaSkipped({
 
  @param prefix - the names written before this list, which every entry of it follows
 
+ @param comment - the kind of comment the list stands in, whose markers and margin are no names
+
  @returns the entries the list writes, and the place the list ends at
 
  @example
  ```ts
- const read = entriesWithin({ text: '{Alpha, bravo::Zulu}', at: 0, limit: 20, prefix: [] });
+ const read = entriesWithin({ text: '{Alpha, bravo::Zulu}', at: 0, limit: 20, prefix: [], comment: 'none' });
  ```
  */
 function entriesWithin({
@@ -176,13 +198,13 @@ function entriesWithin({
   at,
   limit,
   prefix,
-  markerOnly,
+  comment,
 }: {
   readonly text: string;
   readonly at: number;
   readonly limit: number;
   readonly prefix: ListPrefix;
-  readonly markerOnly: boolean;
+  readonly comment: CommentKind;
 },): {
   readonly entries: readonly (readonly string[])[];
   readonly end: number
@@ -218,7 +240,7 @@ function entriesWithin({
       text,
       at: place.at,
       limit,
-      markerOnly,
+      comment,
     },);
     if (place.at >= limit)
       break;
@@ -260,7 +282,7 @@ function entriesWithin({
         text,
         at: place.at,
         limit,
-        markerOnly,
+        comment,
         prefix: [
           ...prefix,
           ...place.names,
@@ -296,7 +318,7 @@ function entriesWithin({
         text,
         at: end,
         limit,
-        markerOnly,
+        comment,
       },);
       place.at = namesFrom({
         text,
@@ -318,134 +340,54 @@ function entriesWithin({
 }
 
 /**
- Where a line comment that holds one place ends, with the comment lines that continue it.
-
- @param text - the text to read
-
- @param at - the place to ask about
-
- @returns where the comment-run ends, and whether a line comment holds that place at all
-
- @example
- ```ts
- const run = commentRunOf({ text: '// a {list,\n//   and its close};', at: 7 });
- ```
- */
-function commentRunOf({
-  text,
-  at,
-}: {
-  readonly text: string;
-  readonly at: number;
-},): {
-  readonly end: number;
-  readonly inAComment: boolean
-} {
-  /**
-   Where the line the place stands on begins.
-   */
-  const lineStart = text.lastIndexOf(
-    LINE_END,
-    at - 1,
-  ) + 1;
-  if (!text.slice(
-    lineStart,
-    at,
-  )
-    .includes(LINE_COMMENT,))
-    return {
-      end: text.length,
-      inAComment: false,
-    };
-  /**
-   Where the line that holds the place ends, and the run's end from it.
-   */
-  const firstEnd = text.indexOf(
-    LINE_END,
-    at,
-  );
-  /**
-   The run's own end, from the line the place stands on.
-   */
-  const run = { end: firstEnd === (-1) ? text.length : firstEnd, };
-  while (run.end < text.length) {
-    /**
-     Where the line after the run begins.
-     */
-    const nextStart = run.end + 1;
-    /**
-     Where that line ends.
-     */
-    const nextEnd = text.indexOf(
-      LINE_END,
-      nextStart,
-    );
-    if (!text.slice(
-      nextStart,
-      nextEnd === (-1) ? text.length : nextEnd,
-    )
-      .trimStart()
-      .startsWith(LINE_COMMENT,))
-      break;
-    if (nextEnd === (-1)) {
-      run.end = text.length;
-      break;
-    }
-    run.end = nextEnd;
-  }
-  return {
-    end: run.end,
-    inAComment: true,
-  };
-}
-
-/**
  The names each entry of one brace list spells, with the names written before the list put in front of each.
 
- A list opened inside a line comment is read inside that comment's own lines and no further, so a list a comment does not
- close takes nothing from the code after it.
+ A list opened inside a comment is read inside that comment and no further, so a list a comment does not close takes nothing
+ from the code after it: a list opened in a line comment ends with the comment's own lines, and one opened in a block comment
+ ends at the characters that close the comment.
 
  @param text - the text to read
 
  @param at - the place the brace list's opening brace stands at
 
+ @param spans - every block comment of the text, in the order the text writes them
+
  @returns the names of each entry, and the place the list ends at
 
  @example
  ```ts
- const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0 });
+ const read = braceListFrom({ text: '{Alpha, bravo::Zulu}', at: 0, spans: [] });
  ```
  */
 export function braceListFrom({
   text,
   at,
+  spans,
 }: {
   readonly text: string;
   readonly at: number;
+  readonly spans: readonly BlockCommentSpan[];
 },): {
   readonly entries: readonly (readonly string[])[];
   readonly end: number
 } {
   /**
-   The comment-run the list stands in, when a line comment holds it.
+   The comment the list stands in, and where that comment ends.
    */
-  const comment = commentRunOf({
+  const held = commentHeldAt({
     text,
     at,
+    spans,
   },);
   /**
-   Where the reading of the list stops, which is the end of that comment-run.
-   */
-  const limit = comment.inAComment ? comment.end : text.length;
-  /**
-   The entries the list writes, and where the list itself ends.
+   The entries the list writes, and where the list itself ends, which is the end of the comment holding it.
    */
   const read = entriesWithin({
     text,
     at,
-    limit,
+    limit: held.end,
     prefix: [],
-    markerOnly: comment.inAComment,
+    comment: held.kind,
   },);
   return {
     entries: read.entries,
