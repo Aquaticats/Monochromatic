@@ -70,7 +70,7 @@ impl Drop for Held {
         // ```ts
         // const held = this.held; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
         // ```
-        let Some(child) = self.0.take() else {
+        let Some(mut child) = self.0.take() else {
             return;
         };
         let _killed = child.kill();

@@ -676,7 +676,7 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
     // ```ts
     // for (const child of services.splice(0)) { child.kill(); waitWithin(child, PATIENCE); }
     // ```
-    for child in services.drain(..) {
+    for mut child in services.drain(..) {
         let _killed = child.kill();
         let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
     }

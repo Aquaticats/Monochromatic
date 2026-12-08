@@ -303,7 +303,7 @@ fn end_the_process(pid: u32) {
 /// and reaps it under the control's own `PATIENCE`:
 /// a client given `SIGKILL` is reaped at once,
 /// so only one the kernel never lets go reaches the bound.
-fn end_client(client: Child) {
+fn end_client(mut client: Child) {
     let _killed = client.kill();
     let _waited: std::io::Result<std::process::ExitStatus> = wait_within(client, PATIENCE);
 }

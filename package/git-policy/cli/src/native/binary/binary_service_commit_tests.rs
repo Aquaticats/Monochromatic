@@ -12,6 +12,7 @@
 //! the wrapper finds the socket and uses it.
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -170,7 +171,7 @@ impl Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
-        for child in self.children.drain(..) {
+        for mut child in self.children.drain(..) {
             let _killed = child.kill();
             let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
         }

@@ -396,7 +396,7 @@ impl Drop for Held {
         // ```ts
         // const held = this.child; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
         // ```
-        let Some(child) = self.child.take() else {
+        let Some(mut child) = self.child.take() else {
             return;
         };
         let _killed = child.kill();

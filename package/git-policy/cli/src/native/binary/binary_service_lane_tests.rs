@@ -140,7 +140,7 @@ impl Drop for Services {
         // ```ts
         // for (const child of this.children.splice(0)) { child.kill(); waitWithin(child, PATIENCE); }
         // ```
-        for child in self.children.drain(..) {
+        for mut child in self.children.drain(..) {
             let _killed = child.kill();
             let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
         }

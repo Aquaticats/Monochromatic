@@ -39,6 +39,8 @@ use super::support::{
     repository,
     spawn_owned,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -158,7 +160,7 @@ struct Service {
 /// whether the control ended or a failed assertion unwound it.
 impl Drop for Service {
     fn drop(&mut self) {
-        let Some(child) = self.child.take() else {
+        let Some(mut child) = self.child.take() else {
             return;
         };
         let _killed = child.kill();
@@ -249,7 +251,7 @@ fn stop(mut service: Service) {
     // ```ts
     // const held = service.child; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
     // ```
-    let Some(child) = service.child.take() else {
+    let Some(mut child) = service.child.take() else {
         return;
     };
     let _killed = child.kill();
@@ -602,7 +604,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         .stdout(Stdio::null())
         .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let service: Service = Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
     wait_until_reachable(name.as_str());
     // The first answer comes after the service has started serving, so the pruning at its start has been done.
@@ -667,7 +669,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         .stdout(Stdio::null())
         .stderr(super::support::the_stream_a_fixture_service_writes_to());
     let mut service: Service = Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
     let status: std::process::ExitStatus =
         ended_at_fault(&mut service, "a service of a gone worktree");
@@ -2485,7 +2487,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
             .stdout(Stdio::null())
             .stderr(super::support::the_stream_a_fixture_service_writes_to());
         services.push(Service {
-            child: spawn_owned(&mut command).expect("the service starts"),
+            child: Some(spawn_owned(&mut command).expect("the service starts")),
         });
         names.push(name);
     }
