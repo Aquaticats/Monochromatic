@@ -67,8 +67,8 @@
   },
   "native/repo_read/the_switch_that_turns_the_answers_off.rs": {
     "crate": "cli",
-    "folder": "answering_questions_without_starting_git",
+    "folder": "finding_the_git_folders",
     "file": "the_switch_that_turns_the_answers_off",
-    "why": "It is the environment switch that turns the in-process answers off, which this folder's hook and layout reader both read."
+    "why": "It is the switch that says whether the in-process readers run at all, which the reader that finds the Git folders without starting Git asks before it answers, and every file that asks it is a caller of this one."
   }
 }

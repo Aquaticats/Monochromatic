@@ -4746,7 +4746,7 @@
       ],
       "alias_value": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "running_git_for_a_transaction",
         "alias_value"
       ],
       "announced_query": [
@@ -5106,7 +5106,7 @@
       ],
       "chain_starts_record": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "chain_starts_record"
       ],
       "check_outcome": [
@@ -6446,7 +6446,7 @@
       ],
       "guarded_forwarded_command": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "rules_about_where_a_command_may_run",
         "guarded_forwarded_command"
       ],
       "handler_checks": [
@@ -7141,7 +7141,7 @@
       ],
       "management_arguments": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "management_arguments"
       ],
       "management_direct_commands": [
@@ -9131,7 +9131,7 @@
       ],
       "repository_selection": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "repository_selection"
       ],
       "request_budget": [
@@ -10785,8 +10785,8 @@
         "clearing_all_stale_reference_locks"
       ],
       "standard_error_descriptor": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "text-time-and-log-line-formats",
+        "lines_printed_for_the_person",
         "standard_error_descriptor"
       ],
       "standard_error_off_the_calling_thread": [
@@ -10851,7 +10851,7 @@
       ],
       "start_marker": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "start_marker"
       ],
       "start_retry": [
