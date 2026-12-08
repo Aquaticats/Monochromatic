@@ -273,6 +273,48 @@ fn since_the_base_a_lockfile_that_could_not_be_read_refuses_instead_of_being_che
     );
 }
 
+/// A crate whose folder is the catalog root reaches this line with an empty crate dir,
+/// which is how the update hands that layout over,
+/// and a sentence that printed it as it stands named no crate root at all
+/// (`AGENTS.md` rule `DGT`).
+/// The refusal must name the crate root,
+/// and it must not leave the place where the name goes blank.
+#[test]
+fn a_line_that_names_the_catalog_root_names_it() {
+    // `let mut`: a binding that may change.
+    // Typed binding: `at_the_root: LockSnapshot`.
+    let mut at_the_root: LockSnapshot = snapshot("1.0.1");
+    // Constructor `String::new()`: an empty owned collection or a boxed value.
+    // What: the empty text is the crate dir of a crate whose folder is the catalog root.
+    // Why: this control is about that one layout and no other.
+    at_the_root.crate_dir = String::new();
+    // What: `std::slice::from_ref(&value)` borrows one value as a one-item slice without cloning it.
+    // Why: the call takes a list of snapshots and this control has exactly one.
+    let refused: String = verify_added_since_base(
+        std::slice::from_ref(&at_the_root),
+        &|_dir| {
+            // `LockBaseRead::Unreadable`: the read of the base's lockfile did not answer, and a line beside it said why.
+            return LockBaseRead::Unreadable;
+        },
+        &settings(),
+        &CountingRegistry {
+            lookups: Cell::new(0),
+        },
+        0,
+    )
+    .expect_err("a base whose lockfile nobody read refuses");
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        refused.contains("for the crate root ., so no version new since the base"),
+        "the refusal does not name the crate root of a crate whose folder is the catalog root: {refused}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        !refused.contains("for the crate root ,"),
+        "the refusal leaves the crate root blank: {refused}"
+    );
+}
+
 /// A registry whose one release was published three hours before the fixed clock.
 struct YoungRegistry;
 
