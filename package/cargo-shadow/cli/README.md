@@ -1022,9 +1022,19 @@ in that order:
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
-The three parts have one shape in the four shadows,
-and their words are close rather than the same.
-The second part follows `pnpm-shadow`'s for the same states,
+The four shadows do not print the same parts.
+`pnpm-shadow` prints these three.
+`search-shadow` prints its repair part only when it has advice for the state,
+so it prints two parts or three.
+`mpm-shadow` prints more for a start its shadow mode meets:
+the command,
+the program,
+the stage,
+the cause,
+what to do,
+the status,
+and a part of its own that begins `what completed:`.
+The second part here follows `pnpm-shadow`'s for the same states,
 and the status part is that program's words with its own name in them
 (`package/pnpm-shadow/cli/README.md`,
 section "The three parts of a refused start").
@@ -1042,7 +1052,7 @@ so a script that keys on a status reads a start that did not happen as one
 A message that is not a start's keeps its own words and its own status.
 The install step's own start failure is an operational failure of that step,
 so the shadow prints `could not start <the real cargo>: ...`,
-warns that `--locked` is added to your command,
+warns that `--locked` is added to your command when you passed neither `--locked` nor `--frozen`,
 and runs it with that option,
 and the run ends with a status of your command's own and not `1`
 (`src/install_step.rs`,

@@ -184,7 +184,8 @@ impl RefusedStart<'_> {
     /// which the last line explains.
     /// An arm that ends with another status keeps its own words and does not come through here.
     /// The install step's own start failure is that case:
-    /// its message is printed where it is built (`src/cargo_run.rs`),
+    /// its message is built in `src/cargo_run.rs` and printed by the caller that meets the failure
+    /// (`src/shim.rs`, `src/commands.rs` and `src/shadow_update.rs`),
     /// and what the run ends with is that step's to decide,
     /// not this status part's.
     /// The step's operational failure warns for a command of `INSTALL_STEP_VERBS`,
