@@ -15,6 +15,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -329,6 +330,7 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
       'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
+      'if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: \'finding\', policyId: \'require-root\', code: \'require-root/not-at-root\', message: \'not at the root of the git repository\' }) + \'\\n\'); process.exit(1); }',
       'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
       'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_TREE_STATUS) process.stdout.write(process.env.FIXTURE_GIT_TREE_STATUS);',
       ...refuseTheIndex
@@ -875,6 +877,126 @@ await describe({
     },),
 
     it({
+      name: 'refuses a tree of one uncommitted path by name when the run is started below the repository root',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The run started two folders below the repository's root, with a stand-in `git` that refuses every question asked
+         anywhere but that root, as this wrapper on `PATH` does, and one path Git reports as changed.
+         */
+        const run = await runCommand({
+          fixture,
+          words: ['--dry-run'],
+          startedIn: join(
+            fixture.root,
+            'src',
+            'native',
+          ),
+          environment: {
+            FIXTURE_GIT_ONLY_AT_ROOT: '1',
+            FIXTURE_GIT_TREE_STATUS: ' M src/native/first_folder/first_module.rs\n',
+          },
+        },);
+        expect(run.status,).toBe(1,);
+        /**
+         The guard's own refusal, which reads the tree at the repository root whatever folder the run was started in, and
+         names the path Git reported.
+         */
+        expect(run.output,).toContain('the tree holds 1 paths with changes against HEAD',);
+        expect(run.output,).toContain('src/native/first_folder/first_module.rs',);
+        expect(run.output,).not.toContain('not at the root of the git repository',);
+      },
+    },),
+
+    it({
+      name: 'reads a nested folder whose parent\'s move took its files as already at its target',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A nested folder whose one module the data sends to the parent's target folder, and which uses the parent, so the
+         order visits the parent first and the walk of the parent reads the nested folder's file.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'uses',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'nested_module.rs',
+          ),
+          '//! The nested folder\'s one module.\n/// The nested function.\npub fn nested() {}\n',
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'uses',
+            'second_folder',
+          ),
+          'dir',
+        );
+        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; } = JSON.parse(await readFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          'utf8',
+        ),);
+        data.after_the_reformat.placements.nested_module = ['cli', 'second_target', 'nested_module',];
+        data.after_the_reformat.folder_placement = {
+          ...data.after_the_reformat.folder_placement,
+          'native/second_folder/a_nested_folder': [{ target: 'cli/second_target', files: 1, },],
+        };
+        await writeFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        const run = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(run.status,).toBe(0,);
+        /**
+         The nested folder's own entry, which finds its file gone and says so rather than moving nothing or refusing.
+         */
+        expect(run.output,).toContain('already at its target: native/second_folder/a_nested_folder (0 files)',);
+        expect(run.output,).not.toContain('REFUSED native/second_folder/a_nested_folder',);
+        /**
+         The nested folder's file, which the parent's walk moved, and the folder itself, which stands with its link only.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'second_target',
+          'nested_module.rs',
+        ),),).toBe(true,);
+      },
+    },),
+
+    it({
       name: 'reads a folder a first sweep already moved as already at its target, and moves the rest',
       fn: async () => {
         const fixture = await makeFixture();
@@ -928,10 +1050,11 @@ await describe({
  const result = await runCommand({ fixture, words: ['--dry-run'] });
  ```
  */
-async function runCommand({ fixture, words, environment = {}, }: {
+async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly words: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
+  readonly startedIn?: string | undefined;
 },): Promise<{ readonly output: string; readonly status: number; }> {
   const { spawn, } = await import('node:child_process',);
   const { once, } = await import('node:events',);
@@ -954,12 +1077,14 @@ async function runCommand({ fixture, words, environment = {}, }: {
     'refactor',
     ...words,
   ], {
+    cwd: startedIn ?? undefined,
     env: {
       PATH: `${join(
         fixture.root,
         'stand-in',
       )}:/usr/bin:/bin`,
       FIXTURE_GIT_LOG: fixture.gitLog,
+      FIXTURE_REPOSITORY_ROOT: fixture.root,
       ...environment,
     },
   },);
