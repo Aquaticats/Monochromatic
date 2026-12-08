@@ -868,6 +868,31 @@ function dependencyOn({ library, }: {
 }
 
 /**
+ The fixture's program manifest with one dependency line added to its dependency table.
+
+ A crate the program depends on is written inside `[dependencies]`, and a line anywhere else of the manifest is no
+ dependency line: a fault planted after `[profile.release]` would plant a key of the release profile and turn no reading
+ of the dependency table red.
+
+ @param library - the library the line names, `monochromatic-<job>`
+
+ @returns the manifest's whole text
+
+ @example
+ ```ts
+ const text = programManifestDependingOn({ library: 'safe-file-saving' });
+ ```
+ */
+function programManifestDependingOn({ library, }: {
+  readonly library: string;
+},): string {
+  return FIXTURE_PROGRAM_MANIFEST.replace(
+    '[dependencies]\n',
+    `[dependencies]\n${dependencyOn({ library, },)}`,
+  );
+}
+
+/**
  Three hundred and one lines of code, which is one line over the budget the linter rule names.
 
  @returns the text of a file the rule must report
@@ -1050,7 +1075,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
       await writeFixtureFile({
         root,
         path: 'package/git-policy/cli/Cargo.toml',
-        text: `${FIXTURE_PROGRAM_MANIFEST}${dependencyOn({ library: FIXTURE_LIFTED_LIBRARY, },)}`,
+        text: programManifestDependingOn({ library: FIXTURE_LIFTED_LIBRARY, },),
       },);
     },
   },
