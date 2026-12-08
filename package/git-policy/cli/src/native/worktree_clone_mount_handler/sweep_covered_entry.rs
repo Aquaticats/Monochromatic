@@ -53,18 +53,18 @@
 //! const ok = theSweepChecksTheCoveredEntry('/home/user/Monochromatic', entry); // throws a refusal, or nothing
 //! ```
 
-use crate::checkout_underlay_entry::underlay_entry_read::{
-    CoveredEntryFacts,
-    EntryReader,
-};
-use crate::checkout_underlay_entry::underlay_entry_verdict::{
-    UnderlayVerdict,
-    UnprotectedReason,
-    verify,
-};
 use crate::foundation::diagnostic_log::{
     debug,
     warn,
+};
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReader,
+};
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
+    UnderlayVerdict,
+    UnprotectedReason,
+    verify,
 };
 use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use std::os::unix::fs::MetadataExt;

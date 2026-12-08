@@ -56,19 +56,19 @@ use super::super::the_machines_route_facts::{
 /// The section a person reads,
 /// whose boot-protection line is this file's subject.
 use super::super::the_route_section::the_route_section;
+/// A mount table whose text a control wrote,
+/// which is the reader the layout takes in place of this machine's own.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The kernel's facts about the entry,
 /// why a read of it was refused,
 /// the read the release makes,
 /// and the one read every gather takes.
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,
     LiveEntryReader,
 };
-/// A mount table whose text a control wrote,
-/// which is the reader the layout takes in place of this machine's own.
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The account this process runs as,
 /// which a fixture's folders belong to.
 use crate::worktree_clone_add_route::add_grants::this_account;

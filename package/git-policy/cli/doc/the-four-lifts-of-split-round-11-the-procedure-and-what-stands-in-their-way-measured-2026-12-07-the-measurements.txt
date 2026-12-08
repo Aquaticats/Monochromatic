@@ -1,0 +1,41 @@
+crate,modules,target_folders,source_files_found,code_lines,sidecar_files,sidecar_lines
+parallel-work-within-a-budget,25,1,25,2332,22,3584
+dependent-version-bump-check,14,1,14,1690,13,2101
+starting-and-watching-programs,46,3,46,7044,32,9197
+fix-packages-after-copying-a-folder,20,1,20,2953,11,4629
+
+modules whose file was not found:
+parallel-work-within-a-budget 0 []
+dependent-version-bump-check 0 []
+starting-and-watching-programs 0 []
+fix-packages-after-copying-a-folder 0 []
+
+files over 300 code lines among the files the placement data puts in each lifted library (linter rust/max-lines)
+parallel-work-within-a-budget: 0 over 300
+dependent-version-bump-check: 0 over 300
+starting-and-watching-programs: 0 over 300
+fix-packages-after-copying-a-folder: 0 over 300
+
+total files over 300 code lines in the whole program crate src (for scale): 640
+disposable-test-folders                       absent: package/disposable-test-folders/core-rust/Cargo.toml
+parallel-work-within-a-budget                 absent: package/parallel-work-within-a-budget/core-rust/Cargo.toml
+dependent-version-bump-check                  absent: package/dependent-version-bump-check/core-rust/Cargo.toml
+starting-and-watching-programs                absent: package/starting-and-watching-programs/core-rust/Cargo.toml
+fix-packages-after-copying-a-folder           absent: package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml
+
+test sidecars of each lifted library that name a Git repository helper (plan: those tests move to the program)
+parallel-work-within-a-budget: 1 sidecars
+    package/git-policy/cli/src/native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs ['git_context', 'repository(']
+dependent-version-bump-check: 0 sidecars
+starting-and-watching-programs: 1 sidecars
+    package/git-policy/cli/src/native/process/signal_relay_tests.rs ['REAL_GIT', 'isolated_overlay', 'repository(']
+fix-packages-after-copying-a-folder: 3 sidecars
+    package/git-policy/cli/src/native/repair/package_repair_tests.rs ['REAL_GIT', 'git_context']
+    package/git-policy/cli/src/native/repair/package_repair_cargo_tests.rs ['git_context', 'repository(', 'test_support::git']
+    package/git-policy/cli/src/native/worktree/shell_quote_tests.rs ['test_support::git']
+
+one source file and one sidecar of each lifted library, as they stand on main today
+parallel-work-within-a-budget: module a_panic_that_ends_one_item -> ['package/git-policy/cli/src/native/foundation/a_panic_that_ends_one_item.rs'] ; sidecar -> ['package/git-policy/cli/src/native/foundation/a_panic_that_ends_one_item_tests.rs']
+dependent-version-bump-check: module dependent_version_bundled -> ['package/git-policy/cli/src/native/dependent_version/dependent_version_bundled.rs'] ; sidecar -> ['package/git-policy/cli/src/native/dependent_version/dependent_version_bundled_tests.rs']
+starting-and-watching-programs: module captured_child_run_to_its_end -> ['package/git-policy/cli/src/native/process/captured_child_run_to_its_end.rs'] ; sidecar -> ['package/git-policy/cli/src/native/process/captured_child_run_to_its_end_tests.rs']
+fix-packages-after-copying-a-folder: module package_repair -> ['package/git-policy/cli/src/native/repair/package_repair.rs'] ; sidecar -> ['package/git-policy/cli/src/native/repair/package_repair_tests.rs']

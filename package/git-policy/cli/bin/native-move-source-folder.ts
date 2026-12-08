@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+/**
+ Move one source folder of the Git wrapper into the target folders the placement data names, and print every step.
+
+ A dry run prints what a real move would do and changes nothing: each file with the rule that placed it, the target it
+ would take, and every file nothing places. A real move writes the files, the rewritten paths, the target folders'
+ indexes and the two lists, runs the check command it was given, and makes the folder's one commit.
+
+ The words are `--source-folder <path under src/>`, `--dry-run`, `--message <text>` or `--message-file <path>` for the
+ commit, `--check-command <words>` for the check that must pass before it, and the four paths a fixture names:
+ `--crate-root`, `--repository-root`, `--data`, `--decided` and `--target-tree-files`. `--beside-the-crate <path>` names
+ a folder beside the crate whose TypeScript and `mise.toml` name source paths, and may be given more than once.
+
+ Every refusal is printed with the file or the line it names, and the command exits 1: a file no row and no rule places,
+ a target path that already holds a file, two source files that would end at one target name, a folder whose files go to
+ several target folders while it holds an index, an allow-list line the move would add without a proof, and a check
+ command that failed, which stops the move before the commit.
+
+ Unapproved and non-final: the owner declares completion.
+ */
+import {
+  readFile,
+} from 'node:fs/promises';
+import {
+  join,
+  resolve,
+} from 'node:path';
+import {
+  parseArgs,
+} from 'node:util';
+
+import {
+  type MoveReport,
+  SourceFolderMoveRefusal,
+  moveSourceFolder,
+} from './native-source-folder-move.ts';
+import { PlacementDataError, } from './native-source-folder-placement.ts';
+
+/**
+ The crate's root, which is the folder this command's `bin/` sits in.
+
+ `package/git-policy/cli`.
+ */
+const crateRoot = resolve(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ The repository's root, which is three folders above the crate's own.
+
+ `package/git-policy/cli` to the checkout.
+ */
+const repositoryRoot = resolve(
+  crateRoot,
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ The words this command reads, each with its own type.
+ */
+const options = parseArgs({
+  options: {
+    'source-folder': { type: 'string', },
+    'crate-root': { type: 'string', default: crateRoot, },
+    'repository-root': { type: 'string', default: repositoryRoot, },
+    'data': {
+      type: 'string',
+      default: join(
+        repositoryRoot,
+        'doc',
+        'planning',
+        'cli-git-source-layout-groups.json',
+      ),
+    },
+    'decided': {
+      type: 'string',
+      default: join(
+        crateRoot,
+        'layout-placement',
+        'decided',
+      ),
+    },
+    'target-tree-files': {
+      type: 'string',
+      default: join(
+        repositoryRoot,
+        'doc',
+        'planning',
+        'cli-git-source-layout-target-tree-files.md',
+      ),
+    },
+    'beside-the-crate': { type: 'string', multiple: true, default: [], },
+    'dry-run': { type: 'boolean', default: false, },
+    'check-command': { type: 'string', },
+    'message': { type: 'string', },
+    'message-file': { type: 'string', },
+  },
+  allowPositionals: false,
+},);
+
+/**
+ The source folder the command moves, which every run owes.
+ */
+const sourceFolder: string | undefined = options.values['source-folder'];
+if (sourceFolder === undefined) {
+  console.error('native-move-source-folder: --source-folder <path under src/> is owed',);
+  process.exit(1,);
+}
+try {
+  /**
+   The commit message, from its own word or from a file whose text holds backticks without a shell reading them.
+   */
+  const message: string | undefined = options.values['message-file'] === undefined
+    ? options.values.message
+    : (await readFile(
+      options.values['message-file'],
+      'utf8',
+    )).trim();
+  const report: MoveReport = await moveSourceFolder({
+    crateRoot: options.values['crate-root'],
+    repositoryRoot: options.values['repository-root'],
+    sourceFolder,
+    dataPath: options.values.data,
+    decidedPath: options.values.decided,
+    targetTreeFilesPath: options.values['target-tree-files'],
+    dryRun: options.values['dry-run'],
+    checkCommand: options.values['check-command'],
+    message,
+    besideTheCrate: options.values['beside-the-crate'],
+  },);
+  printReport({ report, },);
+  if (report.refused.length > 0) process.exitCode = 1;
+}
+catch (error) {
+  if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+    console.error(`native-move-source-folder: ${error.message}`,);
+    process.exitCode = 1;
+  }
+  else throw error;
+}
+
+/**
+ Prints one line per placed file, the move's own steps, and the refusal when a file was placed nowhere.
+
+ @param report - what the move answered
+
+ @example
+ ```ts
+ printReport({ report });
+ ```
+ */
+function printReport({ report, }: {
+  readonly report: MoveReport;
+},): void {
+  console.log(`native-move-source-folder: ${report.dryRun ? 'dry run of' : 'moved'} src/${report.sourceFolder}`,);
+  for (const placement of report.placements) console.log(
+    `  ${placement.target} <- ${placement.source} (${placement.rule})`,
+  );
+  for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+  console.log(`placements: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`,);
+  if (report.dryRun) {
+    console.log(`target folders: ${report.targetFolders.join(', ')}`,);
+    return;
+  }
+  for (const moved of report.moved) console.log(`renamed ${moved.from} -> ${moved.to}`,);
+  for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines.join(', ',)}`,);
+  if (report.allowList !== undefined) {
+    console.log(`allow list ${report.allowList.path}: ${String(report.allowList.beforeLines,)} -> ${String(report.allowList.afterLines,)} lines`,);
+    for (const line of report.allowList.renamed) console.log(`  renamed ${line.from} -> ${line.to.join(' | ',)}`,);
+    for (const line of report.allowList.deleted) console.log(`  deleted ${line}`,);
+    for (const line of report.allowList.added) console.log(`  added ${line.line}: used by ${line.usedBy.join(', ')}, stood at ${line.stoodBefore.join(', ')}`,);
+  }
+  if (report.itemList !== undefined) console.log(`published-name list ${report.itemList.path}: ${String(report.itemList.lines,)} lines, ${String(report.itemList.renamed,)} keys renamed`,);
+  for (const index of report.index) console.log(`index ${index.path}: block order ${index.blockOrder.join(', ')}; written order ${index.writtenOrder.join(', ')}; wrote the list: ${String(index.wroteList,)}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow?.join(', ') ?? 'none'}`,);
+  if (report.check !== undefined) console.log(`check '${report.check.command}' exited ${String(report.check.exitCode,)}`,);
+  if (report.commit !== undefined) console.log(`committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths, message '${report.commit.message.split('\n',)[0]}'`,);
+}

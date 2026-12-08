@@ -1688,6 +1688,10 @@ and ends a program that shows no sign of work."
   `repository`,
   `isolated_overlay`);
   those tests move to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `text-time-and-log-line-formats` (nine uses).
 
@@ -1764,6 +1768,10 @@ so they work at the new location."
   and its awaiting face `repair_copied_folder_awaiting`.
 - Tests:
   one sidecar builds a Git context (`git_context`) and moves to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `parallel-work-within-a-budget`,
   `safe-file-saving`,
@@ -1789,6 +1797,15 @@ first paragraph:
   nothing.
 
 #### disposable-test-folders
+
+Note of 2026-12-07T22:32:50-05:00:
+the helpers this section lists stand in files the placement rows put in three crates,
+and two of them,
+`SharedSink` and `ActionSink`,
+in a file of a name that folds into the program;
+the rows decide,
+not this list.
+See `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`.
 
 The test-only ninth library.
 README,
@@ -6586,6 +6603,10 @@ which is why the engine counts no use of the lock file by the watcher.
   `dependent_version_lifecycle`,
   `dependent_version_policy` and `policy_dependent_version` are program files;
   the eleven others take no program type.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - The test helpers split.
   The Git-free half of `test_support` and its neighbours go to `disposable-test-folders`;
   the Git half stays with the program's tests.
@@ -7354,6 +7375,17 @@ with the owner's veto open:
   in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
   which the command that says whether the split is finished reads for its rounds 10,
   11 and 13.
+- Until its lift,
+  a library's folders stand together under one folder named for the library,
+  so the lift moves one folder.
+- One round after the last lift registers the four libraries for release together
+  (`package/crate-release/cli/releasable-crates.json` and the publish workflow),
+  as the round that wrote the lifts' briefs ranked first
+  (`package/git-policy/cli/doc/the-four-lifts-of-split-round-11-the-procedure-and-what-stands-in-their-way-measured-2026-12-07.md`).
+  Registering publishes nothing,
+  and every release until then is an alpha,
+  which stays off crates.io.
+  The first release that would put a new crate name on crates.io stays the owner's decision.
 
 ### Round 5's rest: what the split's command counts, and what closes each part
 
@@ -7420,6 +7452,84 @@ and what closes it:
   by briefs a brief-writing round writes from the list.
 
 A brief-writing round takes the list and writes one brief for each part that shares no file with another.
+
+### Round 9's real size: the folder loop, and the group level the move must create
+
+Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+What the owner decided is named as the owner's.
+
+A read-only round read round 9 on `main`
+(`package/git-policy/cli/doc/the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`).
+It found two things this page did not hold.
+
+- The folder loop.
+  Round 9 reads done when the folder rule's allow list is empty,
+  and 490 of its 945 lines are uses between two folders of one loop.
+  The placement data gives the tree after the move 109 program folders,
+  and one loop holds 83 of them.
+  The move does not lower the loop.
+  Two sentences of this page expected steps 3 and 6 to end it,
+  and both are older than the tree.
+- The group level.
+  The owner answered "One level of groups",
+  and the group map of 2026-11-07 is loop free over the 78 folders of that day
+  (section "One level of groups in the program").
+  The rows the move follows,
+  of the rescan of 2026-11-26,
+  place 110 program folders one level under the crate and name no group.
+
+What the session measured on `main`,
+with scripts kept beside that page,
+approximately:
+with each use followed to the file that defines the item,
+the largest loop between files outside tests holds at most 281 files,
+and 49 of 63 pairs of folders that use each other hold no two files of one file loop.
+So most of the folder loop comes from how files are put into folders,
+and a part of it is a loop in the code.
+
+What the session decided:
+
+- The loop is untangled,
+  and round 9's measure stays an empty allow list.
+  A measure that let the command read done over a tree that is one loop is not taken:
+  the rule that two source folders never use each other is the project's,
+  and the owner's words on issue 6261 ask for a tree where one can tell what depends on what.
+- The untangling has two parts.
+  A pair of folders whose files share no file loop is ended by a placement row,
+  which costs a move of that file and no change of code.
+  A loop between files is ended by a change of code,
+  one commit per loop edge,
+  as step 3 ended the file loops.
+- The owner's "One level of groups" governs the move:
+  round 7's sweep puts each program folder under its group.
+  A flat sweep followed by a move into groups would rewrite every path of the crate twice,
+  and each crate-wide rewrite collides with every open branch,
+  as three folder moves did on 2026-12-07.
+- So the sweep waits for two things,
+  and for nothing else of this section:
+  a group for each program folder of the rescan,
+  written as data beside the placement rows,
+  with no loop between groups;
+  and a mover that places a folder under its group.
+  The untangling of the folder loop does not hold the sweep:
+  it goes on after it,
+  file by file.
+- A command prints the loops:
+  between files,
+  between target folders and between groups,
+  each use followed to the file that defines the item,
+  and for each pair of folders that use each other whether a row or a change of code ends it.
+  The untangling is planned from its output and its rounds are counted against it.
+- The tool the read-only round briefed,
+  which writes the `uses/` link a finding names and deletes the line it closes,
+  is built now and applied as pairs leave the loop.
+
+Where round 9 stands is therefore:
+its briefs for the group data,
+the command and the link tool are written or queued,
+and its untangling is not sized until the command has printed the loops.
 
 ### Where each step stands today (2026-11-26)
 
