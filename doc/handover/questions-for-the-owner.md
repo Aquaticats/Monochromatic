@@ -1387,6 +1387,54 @@ under the section named.
   Its 250 ms is one deadline for the whole wait,
   and the kept runs took 0.062 to 0.084 s.
   No deterministic control guards the write of the original two-line child.
+- Recorded at 2026-12-08T15:22:53-05:00:
+  three rounds were started beside the unmerged rounds they waited for,
+  after the session measured that the machine had room and that the waiting was the limit.
+  The next library lift (parallel work) starts on top of three unmerged branches,
+  which merge with each other and with `main` without a conflict.
+  The watchers round starts on top of the tracing branch.
+  The subvolume test fix starts without its wait,
+  which only guarded the import lines of one test file.
+  Such a round merges after its bases,
+  and is run once more for that merge when they had not merged at its end.
+- The first lift of the split merged as `50f3eba596`:
+  the dependent-version planner stands in a package of its own.
+  Round 11 reads four of five libraries not lifted,
+  where it read five of five.
+- The stricter split command merged as `107da86868`,
+  and no line turned on `main`:
+  five rounds read done.
+  Each done line now says what it does not read.
+- Round 3 keeps reading done beside the one index-item entry of the file rule's allow list.
+  The plan calls that code leaving the index "a change of its own",
+  and round 3's subject is the loops between files.
+- Round 6 keeps not counting a `pub use` inside a `mod.rs` of the program.
+  The plan's own decision counts only outside an index file,
+  and `main` holds 335 such lines in 35 index files by design.
+  A `pub use` in a library's root file is another matter:
+  the plan forbids it,
+  and the command still read it done.
+  The session queued a round that makes round 6 read it,
+  and that reads round 4's fifth call shape as the plan asks.
+- The journal priority of the two service error lines stays,
+  and its direction of use is turned round.
+  As first built,
+  a file of `foundation` used two files of `service`,
+  which added two folder pairs and doubled a loop between files.
+  The program now states the function at its start,
+  and a library's test file names no program file.
+  One sentence of the session's own note had asked for the opposite and was corrected.
+- The first round merged under the rule on test files that stand alone:
+  the two guards of the relay's index (`802d686e18`).
+  The guard stays at two indexes until the move of every folder has written the new ones;
+  one other index of the crate holds four test helper bodies today.
+- The session's script for a reader's start printed that no file differed when it had found no log to compare.
+  It now says that no log names a commit.
+  Every brief the session queues asks that a kept log name its commit first and its exit status last.
+- A corrective comment stands on `89c758b309`,
+  whose message said two allow-list lines could go;
+  they could not,
+  and a later commit of that round put them back.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
