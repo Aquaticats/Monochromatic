@@ -121,6 +121,133 @@ const ONE_FOLDER_PLACEMENTS: Readonly<Record<string, readonly [string, string, s
 };
 
 /**
+ The fixture whose pair a cut over the between-uses alone does not end.
+
+ The first folder holds `aitch_one`, `aitch_two` and `aitch_three`; the second holds `bee_one` and `bee_two`. The files
+ use each other this way:
+
+ - `aitch_one` uses `aitch_three`, which is a file of its own folder, and `bee_two`, of the other folder.
+ - `aitch_two` uses `aitch_one`.
+ - `bee_one` uses `aitch_one`.
+
+ A cut over the uses that run between the two folders sees `aitch_one` to `bee_two` and `bee_one` to `aitch_one`, and
+ names `aitch_one`. Moving that file to the second folder turns its use of `aitch_three` into a use of the first folder
+ by the second, while `aitch_two` to `aitch_one` turns the other way, so both directions stand and the pair is not ended.
+ A cut over every use among the pair's files names `bee_one`, and after that move every use runs one way.
+
+ The files carry the folder's name in their own, because the placement data keys a row by the module's name and two
+ folders of one fixture would otherwise share it.
+ */
+const CUT_FIXTURE_SOURCES: readonly FixtureFile[] = [
+  {
+    path: 'native/lib.rs',
+    text: `//! The fixture's crate root.
+
+pub mod aitch;
+pub mod bee;
+`,
+  },
+  {
+    path: 'native/aitch/mod.rs',
+    text: `//! The first folder of the pair.
+
+pub mod aitch_one;
+pub mod aitch_three;
+pub mod aitch_two;
+`,
+  },
+  {
+    path: 'native/aitch/aitch_one.rs',
+    text: `//! A file of the first folder that uses a file of its own folder and one of the other.
+
+/// The number this file defines.
+pub const ONE: u8 = 1;
+
+/// A call of the third file of this folder, which stays where it is.
+pub fn reads_three() -> u8 {
+    return crate::aitch::aitch_three::THREE;
+}
+
+/// A call of the other folder's second file.
+pub fn reads_bee_two() -> u8 {
+    return crate::bee::bee_two::TWO;
+}
+`,
+  },
+  {
+    path: 'native/aitch/aitch_three.rs',
+    text: `//! The file of the first folder the moved file leaves behind.
+
+/// The number this file defines.
+pub const THREE: u8 = 3;
+`,
+  },
+  {
+    path: 'native/aitch/aitch_two.rs',
+    text: `//! The file of the first folder that uses its first file.
+
+/// A call of the first file of this folder.
+pub fn reads_one() -> u8 {
+    return crate::aitch::aitch_one::ONE;
+}
+`,
+  },
+  {
+    path: 'native/bee/mod.rs',
+    text: `//! The second folder of the pair.
+
+pub mod bee_one;
+pub mod bee_two;
+`,
+  },
+  {
+    path: 'native/bee/bee_one.rs',
+    text: `//! The file of the second folder that uses the first folder's first file.
+
+/// A call of the other folder's first file.
+pub fn reads_aitch_one() -> u8 {
+    return crate::aitch::aitch_one::ONE;
+}
+`,
+  },
+  {
+    path: 'native/bee/bee_two.rs',
+    text: `//! The file of the second folder the first folder's first file uses.
+
+/// The number this file defines.
+pub const TWO: u8 = 2;
+`,
+  },
+];
+
+/**
+ How many files the cut fixture's first folder holds, which a row must move fewer of than that.
+ */
+const THE_FIRST_FOLDER_FILE_COUNT = 3;
+
+/**
+ The placement of the cut fixture, whose two folders are `cli/aitch` and `cli/bee`.
+ */
+const CUT_FIXTURE_PLACEMENTS: Readonly<Record<string, readonly [string, string, string]>> = {
+  aitch_one: ['cli', 'aitch', 'aitch_one',],
+  aitch_two: ['cli', 'aitch', 'aitch_two',],
+  aitch_three: ['cli', 'aitch', 'aitch_three',],
+  bee_one: ['cli', 'bee', 'bee_one',],
+  bee_two: ['cli', 'bee', 'bee_two',],
+};
+
+/**
+ The folder each file of the cut fixture stands in, which the case moves the named set against.
+ */
+const CUT_FIXTURE_FOLDERS: ReadonlyMap<string, string> = new Map([
+  ['native/aitch/aitch_one.rs', 'cli/aitch',],
+  ['native/aitch/aitch_two.rs', 'cli/aitch',],
+  ['native/aitch/aitch_three.rs', 'cli/aitch',],
+  ['native/bee/bee_one.rs', 'cli/bee',],
+  ['native/bee/bee_two.rs', 'cli/bee',],
+],);
+
+/**
  The planning data a fixture is read with: its rows and the folder rules that place nothing else.
 
  @param rows - each module's crate, folder and file
@@ -748,6 +875,65 @@ await describe({
         expect(pair?.moved,).toEqual(['native/p/pee_three.rs',],);
         expect(pair?.firstToSecond.length,).toBeGreaterThan(0,);
         expect(pair?.secondToFirst.length,).toBeGreaterThan(0,);
+      },
+    },),
+
+    it({
+      name: 'a row names a set whose move leaves no use in one of the pair\'s two directions',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using fixture = await makeFixture({
+          name: 'loops-cut-over-every-use-',
+          sources: CUT_FIXTURE_SOURCES,
+          rows: CUT_FIXTURE_PLACEMENTS,
+        },);
+        /**
+         The reading of the fixture.
+         */
+        const reading = await readLoops({ root: fixture.root, },);
+        /**
+         The pair the fixture's two folders make.
+         */
+        const { pair, } = pairOf({
+          reading,
+          first: 'cli/aitch',
+          second: 'cli/bee',
+        },);
+        expect(pair,).toBeDefined();
+        if (pair === undefined)
+          throw new Error('the fixture\'s two folders do not use each other',);
+        expect(pair.ends,).toBe('ROW',);
+        /**
+         The folder a file of the fixture stands in once the named set has moved, which is the other folder for a
+         moved file.
+         */
+        const sideOf = (file: string,): string => {
+          const folder = CUT_FIXTURE_FOLDERS.get(file,);
+          if (folder === undefined)
+            throw new Error(`the fixture holds no ${file}`,);
+          if (!pair.moved.includes(file,))
+            return folder;
+          return folder === pair.first ? pair.second : pair.first;
+        };
+        /**
+         The uses that still run each way once the named set has moved, counted in the fixture's own graph.
+         */
+        const after = {
+          firstToSecond: 0,
+          secondToFirst: 0,
+        };
+        for (const use of reading.uses) {
+          if ((!CUT_FIXTURE_FOLDERS.has(use.from,)) || (!CUT_FIXTURE_FOLDERS.has(use.to,)))
+            continue;
+          const from = sideOf(use.from,);
+          const to = sideOf(use.to,);
+          if ((from === pair.first) && (to === pair.second))
+            after.firstToSecond += 1;
+          if ((from === pair.second) && (to === pair.first))
+            after.secondToFirst += 1;
+        }
+        expect(Math.min(after.firstToSecond, after.secondToFirst,),).toBe(0,);
+        expect(pair.moved.length,).toBeLessThan(THE_FIRST_FOLDER_FILE_COUNT,);
       },
     },),
 
