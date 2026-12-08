@@ -771,7 +771,7 @@ impl Findings {
 }
 
 /// What:
-///  `fn findings_in(plan, release) -> Findings` reads each release file's crate
+///  `fn findings_of(plan, release) -> Findings` reads each release file's crate
 ///  and keeps the code lines that name one of the program's paths where they may not.
 /// Why:
 ///   The whole ban is this one pass:
@@ -781,7 +781,7 @@ impl Findings {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const findingsIn = (plan, release) => {
+/// const findingsOf = (plan, release) => {
 ///   const tree = TheReleaseTree.of(release);
 ///   const findings = { inTheLibrary: [], placedNowhere: [] };
 ///   for (const [identity, text] of release) {
@@ -796,7 +796,7 @@ impl Findings {
 ///   return findings;
 /// };
 /// ```
-fn findings_in(
+fn findings_of(
     plan: &ThePlan,
     release: &[(String, String)],
 ) -> Findings {
@@ -844,7 +844,7 @@ fn no_repair_library_file_names_the_program_directory_reader_or_its_ceilings() {
         THE_LIFTED_LIBRARIES
     );
     let release: Vec<(String, String)> = release_sources().expect("the crate's release sources");
-    let findings: Findings = findings_in(&plan, release.as_slice());
+    let findings: Findings = findings_of(&plan, release.as_slice());
     println!(
         "the ban read {} code lines of the release files the plan places in {THE_LIBRARY_THIS_ROUND_LIFTS} that name one of {:?}",
         findings.count_lines(),
@@ -908,7 +908,7 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
             ),
         ),
     ];
-    let findings: Findings = findings_in(&plan, release.as_slice());
+    let findings: Findings = findings_of(&plan, release.as_slice());
     assert_eq!(
         findings.count_lines(),
         1,
