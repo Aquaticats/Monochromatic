@@ -57,11 +57,40 @@ The lifted packages' files are read by the reading round 5 added
 the crate's own walk is unchanged.
 
 `the-crate-split-rounds-left-manifest-dependency-lines.ts` gained `crateOfDependencyLine` and `dependencyLinesIn`,
-which read a dependency line as a table entry of `[dependencies]`,
-`[dev-dependencies]`,
-`[build-dependencies]` or a `[target.<target>.dependencies]` table,
-and `dependencyOn` answers through them,
-so rounds 10 and 11 keep the answer they read.
+and its doc states which shapes of a dependency entry it reads.
+Its own words,
+which are the rule this line stands on:
+
+> a key in one of the four dependency tables,
+> `[dependencies]`,
+> `[dev-dependencies]`,
+> `[build-dependencies]` and `[target.<target>.dependencies]`:
+> `sysinfo = "0.30"`,
+> `serde_json = { workspace = true }`,
+> and a key written without spaces around its `=`;
+> a table of the crate's own under one of those four,
+> whose keys stand on the lines after it:
+> `[dependencies.sysinfo]` with `version = "0.30"` below,
+> and the same under a target;
+> a dotted key inside one of those tables:
+> `sysinfo.workspace = true` and `sysinfo.version = "0.30"`;
+> a quoted key:
+> `"sysinfo" = "0.30"` and `'sysinfo' = "0.30"`.
+
+A crate is one entry per table however many of those lines write it,
+so a table of the crate's own and a deeper table below it (`[dependencies.sysinfo.features]`) name it once.
+Three things are left out by design:
+
+- a table that is no dependency of this package,
+  `[workspace.dependencies]` and a `[package.metadata]` table among them;
+- the key is the crate a file of the crate writes,
+  never the package a key renames:
+  `sys = { package = "sysinfo" }` is `sys`;
+- a comment names nothing,
+  whether it spells a whole line or stands after a line's value.
+
+`dependencyOn` answers through the same reader,
+so rounds 10 and 11 read a library's own line in those shapes too and keep every other answer they read.
 
 ## The case that must not fire, run on the tree this rests on
 
