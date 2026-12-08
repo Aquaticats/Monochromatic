@@ -86,20 +86,20 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The command was read from this branch's tree and from the `main` it merged,
+The command was read from this branch's tree and from the `main` it last merged,
 each from its own checkout and each in its own transient scope.
 On the same tree but for this round's five files,
-`main` at the merge prints six loops between files holding 43 release files,
-and the tip prints five holding 40:
+`main` at `562f4f6c10` prints four loops between files holding 14 release files,
+and the tip prints three holding 11:
 the loop that is gone is the three-file one above,
 and no other loop changes its files or its uses inside.
 It is spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
 `worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`,
 and neither reading holds a loop with any of those three files.
 
-The pairs of target folders that use each other are the same 105 on both readings,
+The pairs of target folders that use each other are the same 96 on both readings,
 and every direction of a pair names the same uses:
-2,480 uses inside pairs on both.
+2,225 uses inside pairs on both.
 One direction names three other paths,
 and they are the three names this round moved.
 `main` keeps them under the module `crate::worktree::worktree_removal_second_look`,
@@ -107,7 +107,7 @@ as `nested_worktree_reason`,
 `nested_worktree_reason_of_every_registration`
 and `worktrees_inside`;
 the tip keeps the same three names in `crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one`.
-Three of the 105 pairs change the word that ends them,
+Three of the 96 pairs change the word that ends them,
 from `CODE` to `ROW`,
 and the loop this round cut is what held them:
 `cli/after_commit_work_of_the_service` with `cli/removing_a_linked_worktree`,
@@ -116,23 +116,19 @@ and `cli/removing_a_linked_worktree` with `cli/the_snapshots_a_removal_takes_bef
 No pair is new and no use inside a pair is new,
 so nothing rises here except that word,
 which rises because the loop that held those three pairs is gone;
-the other rounds of the untangling have cut the others.
+the other rounds of the untangling cut the rest.
 
 Everything else the two readings print is equal:
-4,575 source files,
-2,575 the build compiles,
-24,472 uses followed,
-29,629 paths written,
+4,581 source files,
+2,576 the build compiles,
+24,602 uses followed,
+29,759 paths written,
 78 files at no placed path,
 8 uses the reading cannot follow,
 one folder loop and one group loop.
 The command still exits 1,
 because the other loops between files and the folder loop and the group loop stand,
 and none of those is this round's to end.
-`main` has cut loops of its own since this branch's last merge,
-so a reading of `main` taken later prints fewer loops than the base here;
-that is another round's work,
-not this one's.
 
 ## The ledger, and the control that reads it
 
