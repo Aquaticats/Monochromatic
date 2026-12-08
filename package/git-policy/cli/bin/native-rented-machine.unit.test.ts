@@ -986,7 +986,7 @@ await describe({
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-listed-', });
             await using standIn = await createMvmStandIn({
-              answers: { list: [{ status: 0, stdout: `${LISTED_MACHINE}   active\n` }] },
+              answers: { list: [{ status: 0, stdout: listingOf({ rows: [listingRowOf({ name: LISTED_MACHINE, }),], }), }], },
             });
             /**
              What the case read of one call's answer.
@@ -1009,11 +1009,14 @@ await describe({
           },
         }),
         it({
-          name: 'answers not-listed when the listing was read and names another machine, and makes one',
+          name: 'answers not-listed when the listing was read and names no machine of the prefix, and makes one',
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-absent-', });
+            // A listing asked by the round's prefix holds only that round's machines, so the state this case means is a
+            // listing the prefix answers with nothing at all. A listing that holds another machine of the prefix is the
+            // refusal the region "The machines of one round's prefix" holds.
             await using standIn = await createMvmStandIn({
-              answers: { list: [{ status: 0, stdout: `${ANOTHER_MACHINE}   active\n` }] },
+              answers: { list: [{ status: 0, stdout: '', }], },
             });
             /**
              What the case read of one call's answer.
@@ -1061,7 +1064,7 @@ await describe({
             expect(run.status).toBe(1);
             expect(run.stderr).toContain(`could not read whether '${LISTED_MACHINE}' stands`);
             expect(run.stderr).toContain('could not read whether');
-            expect(run.stderr).toContain('mvm --backend ovh list failed and said');
+            expect(run.stderr,).toContain(`mvm --backend ovh list --prefix ${THE_ROUNDS_PREFIX} failed and said`,);
             // The provider's line is the reason a person needs, and it is the line the real `mvm` writes.
             expect(run.stderr).toContain(PROVIDER_500_LINE);
             // Nothing was made: the recipe's own `create` was never started.
