@@ -33,7 +33,7 @@ type ArmStep = {
    */
   readonly filterset: string;
   /**
-   The Rust file the module is declared from, relative to the package's `src/native` folder.
+   The Rust file the module is declared from, relative to the package's `src` folder.
    */
   readonly module: string;
 };
@@ -64,7 +64,7 @@ const ARM_STEPS: readonly ArmStep[] = [
 //region Reading the files
 
 /**
- One file's lines, read from this file's own folder or from the package's `src/native` folder.
+ One file's lines, read from this file's own folder or from the package's `src` folder.
 
  @param path - the file, relative to the folder the caller names
 
@@ -175,7 +175,6 @@ await describe({
                   '..',
                   '..',
                   'src',
-                  'native',
                 ),
               },);
               /**
