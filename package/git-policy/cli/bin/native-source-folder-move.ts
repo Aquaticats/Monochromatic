@@ -43,9 +43,11 @@ import {
   rename,
   rmdir,
   symlink,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import {
+  basename,
   dirname,
   join,
   relative,
@@ -2079,12 +2081,39 @@ async function applyPlan({ options, plan, }: {
       { recursive: true, },
     );
     const target: string | undefined = linkTargets.get(moved.from,);
-    if (target !== undefined && renamed.has(moved.from,)) {
+    /**
+     The target a link renamed after the folder it points at takes: the same relative walk, ending at the folder the
+     link's own new name gives. A link whose name stayed points at the folder it always did.
+     */
+    const newTarget: string | undefined = target === undefined
+      ? undefined
+      : basename(moved.from,) === basename(moved.to,)
+        ? target
+        : relative(
+          dirname(to,),
+          join(
+            crateRoot,
+            'src',
+            'native',
+            basename(moved.to,),
+          ),
+        );
+    if (newTarget !== undefined && renamed.has(moved.from,)) {
       await symlink(
-        target,
+        newTarget,
         to,
         'dir',
       );
+      continue;
+    }
+    if (newTarget !== undefined) {
+      await symlink(
+        newTarget,
+        to,
+        'dir',
+      );
+      await unlink(from,);
+      renamed.add(moved.from,);
       continue;
     }
     await rename(

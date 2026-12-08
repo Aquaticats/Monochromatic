@@ -16,6 +16,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  readlink,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -721,6 +722,26 @@ await describe({
         expect(report.moved.map(function ends(moved): string {
           return `${moved.from} -> ${moved.to}`;
         },),).toContain('src/native/source_folder/uses/testing -> src/native/target_folder/uses/testing',);
+        /**
+         The renamed link's own target, which names the folder it stands for now: a link moved under a new name but
+         pointing at the old one dangles, and every source scan of the crate refuses a link it cannot resolve.
+         */
+        expect(await readlink(join(
+          fixture.root,
+          'src',
+          'native',
+          'reader_folder',
+          'uses',
+          'target_folder',
+        ),),).toBe('../../target_folder',);
+        expect(await readlink(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+          'uses',
+          'testing',
+        ),),).toBe('../../testing',);
         /**
          The two lists: the allow list's key renamed, and the published-name key renamed in place.
          */
