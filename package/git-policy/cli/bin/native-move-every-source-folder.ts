@@ -22,9 +22,9 @@
  or allow list that holds a path differing from `HEAD` or standing untracked and prints the commands that put the tree
  back: a kill between a move's renames and its commit leaves a folder a later run would read as finished.
 
- A folder the data's placement table does not name and the order therefore never visits is printed as `UNNAMED <path>`,
- and the run ends with a status that is not 0 while one stands, so no sweep can end "nothing left" with folders it never
- looked at.
+ A folder the data's placement table does not name and no row under `layout-placement/decided/` places a file of, and the
+ order therefore never visits, is printed as `UNNAMED <path>`, and the run ends with a status that is not 0 while one
+ stands, so no sweep can end "nothing left" with folders it never looked at.
 
  The words are `--dry-run`, `--check-command <words>`, the five paths a fixture names (`--crate-root`,
  `--repository-root`, `--data`, `--decided`, `--target-tree-files`, and `--lifts`), `--beside-the-crate <path>` for a
@@ -37,6 +37,7 @@ import {
   readdir,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -46,7 +47,9 @@ import {
 
 import {
   type PlacementAnswer,
+  type PlacementRow,
   PlacementDataError,
+  readEveryDecidedRow,
   readPlacementData,
   targetFolderPath,
 } from './native-source-folder-placement.ts';
@@ -210,13 +213,31 @@ async function main(): Promise<void> {
       keys: [...data.folderPlacement.keys(),],
       standing,
     },);
+    /**
+     The rows under `layout-placement/decided/`, which place a file the data's rows and rules leave unplaced.
+     */
+    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values.decided, },);
+    /**
+     The folders those rows place a file of, each as the folder it names stands in this tree: a folder whose files only a
+     decided row places is placed as surely as one the data's own table names, so the order visits it too. A folder that
+     is itself a target folder is no source folder, and `foldersPlaced` leaves it out.
+     */
+    const decidedFolders: readonly string[] = resolvedSourceFolders({
+      keys: [...new Set([...decided.keys(),].map(function folderOf(key): string {
+        return dirname(key,);
+      },),),],
+      standing,
+    },).folders;
     const queued: readonly string[] = foldersPlaced({
       folders: resolved.folders,
-      sourceFolders: await foldersHoldingPlacedRust({
-        crateRoot: options.values['crate-root'],
-        sourceRoot: layout.sourceFolder,
-        placements: data.placements,
-      },),
+      sourceFolders: [
+        ...await foldersHoldingPlacedRust({
+          crateRoot: options.values['crate-root'],
+          sourceRoot: layout.sourceFolder,
+          placements: data.placements,
+        },),
+        ...decidedFolders,
+      ],
       targetFolders: named,
     },);
     const ordered: readonly string[] = foldersBottomFirst({
