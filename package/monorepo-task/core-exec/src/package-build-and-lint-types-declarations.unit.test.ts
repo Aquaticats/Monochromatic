@@ -15,9 +15,9 @@
  Twenty-nine package task files built through `depends` at b14b0896a1, the main this round started on: from the repository
  root,
  `for f in $(git ls-files -- package | grep --extended-regexp '^package/[^/]+/[^/]+/mise\.toml$'); do awk -v f="$f" '/^\[/ { on = ($0 == "[tasks.\"lint:types\"]") } on && /^depends/ && /build/ { print f }' "$f"; done | wc --lines`
- answered 29, and `runs no build task from the depends of any package type check` answers 0 with the relation below. Twenty-
- eight named a `build:*` task their own `build` raises through `build:js`; the twenty-ninth, `package/kv-store/memoize`, names
- another package's build, which its own combined task runs first.
+ answered 29, and the same line answers 0 once the relation below holds. Twenty-eight of them named a `build:*` task their own
+ `build` reaches through `build:js`; the twenty-ninth, `package/kv-store/memoize`, named another package's build, which its
+ own combined task now runs first.
 
  What these scans still do not cover: a build reached through a task whose own name is not a build's, such as a `depends` on a
  task that itself depends on a build, a `run` that calls a program which builds, and a `lint:types` that inherits another
