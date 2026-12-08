@@ -6,7 +6,11 @@
 
  The counting is the split command's own, not a second one: `placementDataOf`, `placementsIn` and `placementTreeOf` place
  each file, and `countedPathsOfACrateFile` counts the paths one file of the program crate writes and the use each makes,
- which is the function round 5 counts every library file with. This file gathers the library's own files and the four maps
+ which is the function round 5 counts every library file with. The file side a path stands on is the rule the measured
+ list of round 5 used, `/_tests?\.rs$|_test_support|fixture/` on the file's path under `src`
+ (`the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-the-scripts-behind-every-count.txt`,
+ its `is_test`), so the cases below assert on the test-side files alone: this round's brief counts the 14 paths those
+ files wrote, and the release-side paths of the same library are the briefs of round 5's other half. This file gathers the library's own files and the four maps
  that function needs, exactly as round 5 gathers them, and asserts on the paths whose use it names the program; the order
  the crates stand in is the command's `orderOf`. A brace list's entries are paths of their own, and a `super::` or `self::`
  path is read from the module the file stands inside, so this file cannot disagree with
@@ -93,7 +97,7 @@ const THE_PROGRAMS_TEST_HELPER = 'crate::merge::';
 /**
  The fixture's own library file, which its decided row keyed with the level places in both shapes of the tree.
  */
-const THE_LIBRARY_READER = 'a_library_reader.rs';
+const THE_LIBRARY_READER = 'a_library_reader_test_support.rs';
 
 /**
  The repository root this file stands in, four folders below the file itself.
@@ -129,11 +133,39 @@ type ProgramPath = {
  What one reading of a tree answered.
  */
 type LibraryReading = {
-  /** How many files the placement data places in the library, which is what keeps the reading from passing unrun. */
+  /** How many files the placement data places in the library. */
   readonly libraryFiles: number;
-  /** Every path of those files that names a module of the program. */
+  /** How many of those files are test-side, which is what keeps the reading from passing unrun. */
+  readonly testFiles: number;
+  /** Every path a test-side file writes that names a module of the program, which this round's brief is about. */
   readonly programPaths: readonly ProgramPath[];
+  /** Every path a release-side file writes that names a module of the program, which round 5's other half closes. */
+  readonly releaseProgramPaths: readonly ProgramPath[];
 };
+
+/**
+ Whether a file is test-side, by the rule the measured list of round 5 used.
+
+ That list's own script writes the rule as the regular expression `/_tests?\.rs$|_test_support|fixture/` on the file's
+ path under `src`, and the four tests below ask its two halves with string methods instead, which this repository's lint
+ asks for in place of a regular expression: a path that ends `_tests.rs` or `_test.rs` is a control's file, and one that
+ holds `_test_support` or `fixture` is a test-support or fixture file. Everything else is release-side.
+
+ @param under - the file's path under the crate's `src` folder
+
+ @returns true when the file holds no line the release build ships
+
+ @example
+ ```ts
+ isTestSide({ under: 'foundation/a_panic_that_ends_one_item_tests.rs' }); // true
+ ```
+ */
+function isTestSide({ under, }: { readonly under: string },): boolean {
+  return under.endsWith('_tests.rs',)
+    || under.endsWith('_test.rs',)
+    || under.includes('_test_support',)
+    || under.includes('fixture',);
+}
 
 /**
  Every file the placement data places in one library, and every path of theirs that names the program.
@@ -250,9 +282,13 @@ async function programPathsOfALibrary({
     }
   }
   /**
-   The paths that name the program, counted by the command's own reading of one file.
+   The paths a test-side file writes that name the program, counted by the command's own reading of one file.
    */
   const programPaths: ProgramPath[] = [];
+  /**
+   The same paths of a release-side file, which round 5's other half closes and this round does not count.
+   */
+  const releaseProgramPaths: ProgramPath[] = [];
   for (const file of libraryFiles) {
     for (const path of countedPathsOfACrateFile({
       text: file.text,
@@ -264,17 +300,26 @@ async function programPathsOfALibrary({
       order,
       folded: data.folded,
     },)) {
-      if (path.use === 'program') {
-        programPaths.push({
-          file: file.under,
-          path: path.written,
-        },);
+      if (path.use !== 'program')
+        continue;
+      const found: ProgramPath = {
+        file: file.under,
+        path: path.written,
+      };
+      if (isTestSide({ under: file.under, },)) {
+        programPaths.push(found,);
+        continue;
       }
+      releaseProgramPaths.push(found,);
     }
   }
   return {
     libraryFiles: libraryFiles.length,
+    testFiles: libraryFiles.filter(function testSide(file) {
+      return isTestSide({ under: file.under, },);
+    },).length,
     programPaths,
+    releaseProgramPaths,
   };
 }
 
@@ -489,16 +534,16 @@ const FIXTURE_PLACEMENTS: string = `${JSON.stringify(
  */
 const FIXTURE_DECIDED_ROWS: string = `${JSON.stringify(
   {
-    [`native/running_independent_jobs_side_by_side/a_library_reader.rs`]: {
+    [`native/running_independent_jobs_side_by_side/a_library_reader_test_support.rs`]: {
       crate: THE_LIBRARY,
       folder: 'running_independent_jobs_side_by_side',
-      file: 'a_library_reader',
+      file: 'a_library_reader_test_support',
       why: 'The fixture places this file by one decided row keyed with the level the crate\'s sources stood under.',
     },
-    [`native/running_independent_jobs_side_by_side/another_library_module.rs`]: {
+    [`native/running_independent_jobs_side_by_side/another_library_module_test_support.rs`]: {
       crate: THE_LIBRARY,
       folder: 'running_independent_jobs_side_by_side',
-      file: 'another_library_module',
+      file: 'another_library_module_test_support',
       why: 'The fixture places this file by one decided row keyed with the level the crate\'s sources stood under.',
     },
     [`native/running_the_real_git_program/${THE_PROGRAM_FOLDER}/a_program_module.rs`]: {
@@ -541,7 +586,7 @@ use crate::${THE_PROGRAM_FOLDER}::a_program_module::AThing;
  */
 const FIXTURE_NAMES_NO_PROGRAM = `//! A library file that names no module the plan places in the program.
 
-use crate::running_independent_jobs_side_by_side::another_library_module::AnotherThing;
+use crate::running_independent_jobs_side_by_side::another_library_module_test_support::AnotherThing;
 use std::path::PathBuf;
 `;
 
@@ -629,11 +674,11 @@ function fixtureFiles({
   return [
     ...files,
     {
-      path: `package/git-policy/cli/src/${shape.level}running_independent_jobs_side_by_side/a_library_reader.rs`,
+      path: `package/git-policy/cli/src/${shape.level}running_independent_jobs_side_by_side/a_library_reader_test_support.rs`,
       text: libraryFile,
     },
     {
-      path: `package/git-policy/cli/src/${shape.level}running_independent_jobs_side_by_side/another_library_module.rs`,
+      path: `package/git-policy/cli/src/${shape.level}running_independent_jobs_side_by_side/another_library_module_test_support.rs`,
       text: FIXTURE_ANOTHER_LIBRARY_MODULE,
     },
   ];
@@ -673,23 +718,24 @@ async function fixtureTree({ files, }: {
 }
 
 await describe({
-  name: '',
+  name: 'the parallel library\'s test files name no program file',
   children: [
     //region The checkout this control stands in
 
     it({
-      name: 'reads every file the placement data places in the parallel library',
+      name: 'reads every test file the placement data places in the parallel library',
       fn: async () => {
         const reading = await programPathsOfALibrary({
           root: REPOSITORY_ROOT,
           library: THE_LIBRARY,
         },);
         expect(reading.libraryFiles,).toBeGreaterThan(0,);
+        expect(reading.testFiles,).toBeGreaterThan(0,);
       },
     },),
 
     it({
-      name: 'finds no file of the parallel library that names a program module',
+      name: 'finds no test file of the parallel library that names a program module',
       fn: async () => {
         const reading = await programPathsOfALibrary({
           root: REPOSITORY_ROOT,
@@ -773,7 +819,7 @@ await describe({
         },);
         expect(reading.programPaths,).toEqual([
           {
-            file: 'native/running_independent_jobs_side_by_side/a_library_reader.rs',
+            file: 'native/running_independent_jobs_side_by_side/a_library_reader_test_support.rs',
             path: `crate::${THE_PROGRAM_FOLDER}::a_program_module::AThing`,
           },
         ],);
@@ -795,7 +841,7 @@ await describe({
         },);
         expect(reading.programPaths,).toEqual([
           {
-            file: 'running_independent_jobs_side_by_side/a_library_reader.rs',
+            file: 'running_independent_jobs_side_by_side/a_library_reader_test_support.rs',
             path: `crate::${THE_PROGRAM_FOLDER}::a_program_module::AThing`,
           },
         ],);
@@ -823,8 +869,8 @@ await describe({
             library: THE_LIBRARY,
           },);
         },),);
-        expect(readings.map(function libraryFiles(one) {
-          return one.libraryFiles;
+        expect(readings.map(function testFiles(one) {
+          return one.testFiles;
         },),).toEqual([2, 2,],);
         expect(readings.map(function programPaths(one) {
           return one.programPaths;
@@ -842,9 +888,9 @@ await describe({
           root: fixture.path,
           library: THE_LIBRARY,
         },);
-        expect(reading.libraryFiles,).toBe(0,);
+        expect(reading.testFiles,).toBe(0,);
         expect(reading.programPaths,).toEqual([],);
-        expect(reading.libraryFiles > 0,).toBe(false,);
+        expect(reading.testFiles > 0,).toBe(false,);
       },
     },),
 
