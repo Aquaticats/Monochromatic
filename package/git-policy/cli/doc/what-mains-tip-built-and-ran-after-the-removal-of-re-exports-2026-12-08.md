@@ -463,17 +463,29 @@ A run the round made and then stopped stands in `check-and-source-guard-at-ccce3
 it holds the check's output written twice over by the call's own two commands,
 which is why it is not one run of this page and the two above are.
 
-### The machine
+### The whole `source_guard` module at `25acddc45b`
 
-The round rented one machine,
-whose name begins with its prefix `iv-`,
-and destroyed it at 2026-12-08T09:53:04-05:00,
-after which `mvm --backend ovh list --prefix iv-` printed its one line,
+The module is run once more on the tip the round ends at,
+on a machine it rents for that run alone:
+green,
+exit 0,
+`Summary [  23.279s] 293 tests run: 293 passed, 12359 skipped`,
+with 8,373 MiB in use at its highest.
+Its log is the round's kept `source-guard-module-4-at-25acddc45b.log`.
+
+### The machines
+
+The round rented two machines,
+one at a time,
+each named with its prefix `iv-`,
+and destroyed them at 2026-12-08T09:53:04-05:00 and 2026-12-08T10:04:22-05:00.
+After each,
+`mvm --backend ovh list --prefix iv-` printed its one line,
 `no VM begins this round's prefix`.
-That line is the round's private listing and is not committed:
+Those lines are the round's private listings and are not committed:
 the round's rule keeps a machine's label out of every file of its branch,
-and the count of the machines the round destroyed stands in its place,
-which is one.
+and the count of the machines the round destroyed stands in their place,
+which is two.
 
 ## Files this round writes
 
