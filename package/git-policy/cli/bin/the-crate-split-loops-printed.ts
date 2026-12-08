@@ -25,7 +25,7 @@ import type {
 
  @example
  ```ts
- const line = useLine({ use: { from: 'lib.rs', written: 'crate::lock', item: 'lock', to: 'lock/mod.rs' } });
+ const line = useLine({ use: { from: 'native/lib.rs', written: 'crate::lock', item: 'lock', to: 'native/lock/mod.rs' } });
  ```
  */
 function useLine({ use, }: {
@@ -43,7 +43,7 @@ function useLine({ use, }: {
 
  @example
  ```ts
- const line = unfollowedLine({ use: { from: 'lib.rs', written: 'crate::gone', kind: 'no module of the crate holds the path' } });
+ const line = unfollowedLine({ use: { from: 'native/lib.rs', written: 'crate::gone', kind: 'no module of the crate holds the path' } });
  ```
  */
 function unfollowedLine({ use, }: {

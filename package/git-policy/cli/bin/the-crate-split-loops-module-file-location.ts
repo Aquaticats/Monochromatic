@@ -31,7 +31,7 @@ const FOLDER_INDEX_NAME = 'mod';
 
  @example
  ```ts
- const folder = parentOf({ file: 'index/mod.rs' });
+ const folder = parentOf({ file: 'native/index/mod.rs' });
  ```
  */
 function parentOf({ file, }: {
@@ -56,7 +56,7 @@ function parentOf({ file, }: {
 
  @example
  ```ts
- const stem = stemOf({ file: 'index/index_reset_support.rs' });
+ const stem = stemOf({ file: 'native/index/index_reset_support.rs' });
  ```
  */
 function stemOf({ file, }: {
@@ -83,7 +83,7 @@ function stemOf({ file, }: {
 
  @example
  ```ts
- const joined = joinNames({ folder: 'index', part: '../testing/x.rs' });
+ const joined = joinNames({ folder: 'native/index', part: '../testing/x.rs' });
  ```
  */
 export function joinNames({
@@ -128,7 +128,7 @@ export function joinNames({
 
  @example
  ```ts
- const placed = locate({ declaration: { name: 'lock', testOnly: false }, file: 'index/mod.rs', ownsFolder: true, known });
+ const placed = locate({ declaration: { name: 'lock', testOnly: false }, file: 'native/index/mod.rs', ownsFolder: true, known });
  ```
  */
 export function locate({
@@ -209,7 +209,7 @@ export function locate({
 
  @example
  ```ts
- const under = underSource({ sourceFolder: '/repo/package/git-policy/cli/src', file: '/repo/package/git-policy/cli/src/lib.rs' });
+ const under = underSource({ sourceFolder: '/repo/package/git-policy/cli/src', file: '/repo/package/git-policy/cli/src/native/lib.rs' });
  ```
  */
 export function underSource({

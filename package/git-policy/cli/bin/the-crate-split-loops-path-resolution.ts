@@ -62,7 +62,7 @@ export type ResolutionContext = {
 
  @example
  ```ts
- const start = startOf({ segments: ['super', 'lock'], here: 'index/mod.rs', context });
+ const start = startOf({ segments: ['super', 'lock'], here: 'native/index/mod.rs', context });
  ```
  */
 function startOf({
@@ -187,7 +187,7 @@ function startOf({
 
  @example
  ```ts
- const reached = reachedByPath({ segments: ['crate', 'lock', 'Lock'], here: 'lib.rs', context });
+ const reached = reachedByPath({ segments: ['crate', 'lock', 'Lock'], here: 'native/lib.rs', context });
  ```
  */
 export function reachedByPath({

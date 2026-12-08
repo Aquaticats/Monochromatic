@@ -67,7 +67,7 @@ export type Unfollowed = {
 
  @example
  ```ts
- const uses = usesOfPath({ path: { written: 'crate::lock', segments: ['crate', 'lock'], glob: false }, here: 'lib.rs', context });
+ const uses = usesOfPath({ path: { written: 'crate::lock', segments: ['crate', 'lock'], glob: false }, here: 'native/lib.rs', context });
  ```
  */
 export function usesOfPath({

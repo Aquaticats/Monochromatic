@@ -26,7 +26,7 @@ const SIDECAR_ENDING = '_tests.rs';
 
  @example
  ```ts
- const module = moduleOf({ pathUnderSource: 'foundation/private_storage.rs' });
+ const module = moduleOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
  ```
  */
 export function moduleOf({ pathUnderSource, }: {
@@ -61,7 +61,7 @@ export function moduleOf({ pathUnderSource, }: {
 
  @example
  ```ts
- const old = isOldIndexFile({ pathUnderSource: 'lock/mod.rs' });
+ const old = isOldIndexFile({ pathUnderSource: 'native/lock/mod.rs' });
  ```
  */
 export function isOldIndexFile({ pathUnderSource, }: {
@@ -81,7 +81,7 @@ export function isOldIndexFile({ pathUnderSource, }: {
 
  @example
  ```ts
- const follows = isSidecar({ pathUnderSource: 'lock/index_lock_evidence_tests.rs' });
+ const follows = isSidecar({ pathUnderSource: 'native/lock/index_lock_evidence_tests.rs' });
  ```
  */
 export function isSidecar({ pathUnderSource, }: {
@@ -224,7 +224,7 @@ export function crateAndPathOf({
 
  @example
  ```ts
- const folder = folderOf({ pathUnderSource: 'foundation/private_storage.rs' });
+ const folder = folderOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
  ```
  */
 export function folderOf({ pathUnderSource, }: {
@@ -249,7 +249,7 @@ export function folderOf({ pathUnderSource, }: {
 
  @example
  ```ts
- const placed = isPlacedByItsOwnRow({ pathUnderSource: 'lock/index_lock_evidence.rs' });
+ const placed = isPlacedByItsOwnRow({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
  ```
  */
 export function isPlacedByItsOwnRow({ pathUnderSource, }: {

@@ -173,7 +173,7 @@ export function placementTreeOf({
 
  @example
  ```ts
- const subject = subjectPathOf({ tree, pathUnderSource: 'testing/run_progress_tests.rs' });
+ const subject = subjectPathOf({ tree, pathUnderSource: 'native/testing/run_progress_tests.rs' });
  ```
  */
 function subjectPathOf({
@@ -359,7 +359,7 @@ export function targetPathOf({
 
  @example
  ```ts
- const name = lastNameOf('/repo/package/git-policy/cli/src/lock/mod.rs');
+ const name = lastNameOf('/repo/package/git-policy/cli/src/native/lock/mod.rs');
  ```
  */
 export function lastNameOf(path: string,): string {
