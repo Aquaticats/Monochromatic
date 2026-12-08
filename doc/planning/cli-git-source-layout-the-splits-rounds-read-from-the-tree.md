@@ -15,12 +15,12 @@ the output of
 mise run //package/git-policy/cli:split:left
 ```
 
-at **2026-12-07T23:08:52-05:00**,
+at **2026-12-07T23:14:49-05:00**,
 on the branch
 `fix/git-policy-cli-the-split-s-command-reads-a-sidecar-or-an-old-index-file-left-behind-and-a-list-with-no-lifted-library-as-not-done`
-at `9b8119be58`,
+at `e744ae7170`,
 which is the round that closes five places a line could read done while its round was not finished,
-with `main` at `d451a78a36` merged in.
+with `main` at `b3d06ae037` merged in.
 
 This page replaces the hand-written status of `doc/planning/cli-git-source-layout-target-tree.md`,
 section "Where each step stands today (2026-11-26)",
