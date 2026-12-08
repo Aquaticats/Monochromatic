@@ -210,6 +210,9 @@ pub enum LockBaseRead {
 /// What:
 /// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile at a commit,
 /// and answers which of the three states it found (see `LockBaseRead`).
+/// Both Git calls it makes read the lockfile's path from the folder they run in:
+/// the catalog root.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds.
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
@@ -240,7 +243,9 @@ pub fn git_lock_reader_at(
         let path: String = format!("{crate_dir}/{LOCKFILE_NAME}");
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let object: String = format!("{commit_text}:{path}");
+        // What:     `./` before the path makes `git show` read that path from the folder the call runs in, which is the catalog root, instead of from the top of the tree.
+        // Why:      The `git ls-tree` behind a read that did not answer is given this same path and reads it from that folder, so both calls must name one lockfile.
+        let object: String = format!("{commit_text}:./{path}");
         // `let mut`: a binding that may change.
         // Typed binding: `command: Command`.
         let mut command: Command = Command::new("git");
@@ -327,6 +332,11 @@ pub fn git_lock_reader_at(
 /// not answer means for one lockfile,
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
+/// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
+/// which Git reads from the folder the call runs in:
+/// the catalog root.
+/// `git ls-tree <commit> -- <path>` reads the path from that same folder,
+/// so both calls name one lockfile.
 /// `git show <commit>:<path>` ends with status 128 both for a path the commit does not hold and for a commit it cannot read,
 /// so its own ending cannot say which of the two happened (measured on this host with git 2.56.1,
 /// 2026-12-07).
