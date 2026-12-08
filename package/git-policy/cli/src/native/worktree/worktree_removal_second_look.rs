@@ -39,10 +39,7 @@ use crate::worktree::worktree_landed_registrations::{
     registrations_a_removal_takes,
 };
 use crate::worktree::worktree_process_inside::process_working_inside_and_the_programs_it_went_past;
-use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::{
-    nested_worktree_reason_of_every_registration,
-    worktrees_inside,
-};
+use crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::nested_worktree_reason_of_every_registration;
 use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::worktree::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
