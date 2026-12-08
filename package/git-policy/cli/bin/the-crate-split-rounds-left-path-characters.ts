@@ -3,10 +3,13 @@
  list, the glob that names every item of a module, the attribute an entry may carry, and the two kinds of comment a reading
  passes over.
 
- The readings of one text and of its brace lists both ask these, so they stand in one file rather than in each of them:
- `the-crate-split-rounds-left-paths-in-a-text.ts` reads a path, and
+ The readings of one text and of its brace lists both ask these, and both ask where one run of names ends, so they stand
+ in one file rather than in each of them: `the-crate-split-rounds-left-paths-in-a-text.ts` reads a path, and
  `the-crate-split-rounds-left-entries-in-a-brace-list.ts` reads the entries of a list.
  */
+import { isNameCharacter, } from './the-crate-split-rounds-left-lines.ts';
+
+//region The characters a path is written with
 
 /**
  The characters that separate one name of a path from the next.
@@ -100,3 +103,97 @@ export const BLOCK_COMMENT_END = '*/';
  The character a comment that runs to the end of its line ends at.
  */
 export const LINE_END = '\n';
+
+/**
+ Where the reading goes on after one name of a path, and after the separators that follow it.
+
+ @param text - the text to read
+
+ @param from - the place the name begins at
+
+ @returns the place the name and its separators end at
+
+ @example
+ ```ts
+ const end = nameRunEnd({ text: 'foundation::private_storage;', from: 0 });
+ ```
+ */
+function nameRunEnd({
+  text,
+  from,
+}: {
+  readonly text: string;
+  readonly from: number;
+},): number {
+  /**
+   The place the run has reached, from the one it begins at.
+   */
+  const run = { end: from, };
+  while (run.end < text.length) {
+    /**
+     The character at this place in the run.
+     */
+    const at = text.charAt(run.end,);
+    /**
+     Whether the character may stand in a path's names: a name's own characters and the separators between names.
+     */
+    const inPath = (at === ':') || isNameCharacter({
+      line: text,
+      index: run.end,
+    },);
+    if (!inPath)
+      break;
+    run.end += 1;
+  }
+  return run.end;
+}
+
+/**
+ The names one run of a text spells, read the way a path's names are written.
+
+ @param text - the text to read
+
+ @param from - the place the run begins at
+
+ @returns the run's names, and the place the run ends at
+
+ @example
+ ```ts
+ const read = namesFrom({ text: 'names::TAG;', from: 0 });
+ ```
+ */
+export function namesFrom({
+  text,
+  from,
+}: {
+  readonly text: string;
+  readonly from: number;
+},): {
+  readonly segments: readonly string[];
+  readonly end: number
+} {
+  /**
+   Where the run of a path's characters ends.
+   */
+  const end = nameRunEnd({
+    text,
+    from,
+  },);
+  /**
+   The names the run spells, which a pair of separators leaves empty segments between.
+   */
+  const segments = text.slice(
+    from,
+    end,
+  )
+    .split(':',)
+    .filter(function isName(segment) {
+      return segment !== '';
+    },);
+  return {
+    segments,
+    end,
+  };
+}
+
+//endregion The characters a path is written with

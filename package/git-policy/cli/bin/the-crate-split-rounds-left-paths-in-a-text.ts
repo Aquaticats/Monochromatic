@@ -10,16 +10,14 @@
  The module each path names, and the order the crates stand in, are `the-crate-split-rounds-left-library-uses.ts`.
  */
 import { isNameCharacter, } from './the-crate-split-rounds-left-lines.ts';
-import {
-  braceListFrom,
-  namesFrom,
-} from './the-crate-split-rounds-left-entries-in-a-brace-list.ts';
+import { braceListFrom, } from './the-crate-split-rounds-left-entries-in-a-brace-list.ts';
 import {
   AT_THE_CRATE_ROOT,
   AT_THE_MODULE_ABOVE,
   AT_THIS_MODULE,
   BRACE_OPEN,
   NAME_SEPARATOR,
+  namesFrom,
   ONE_MODULE_ABOVE,
 } from './the-crate-split-rounds-left-path-characters.ts';
 
@@ -277,14 +275,11 @@ function onePathFrom({
     from: from.at,
   },);
   /**
-   Whether the brace after the names is a list of a `use`, which stands only right after the separator: a name that
+   Whether the brace after the names is a list of a `use`, which stands only where a separator ends the names: a name that
    touches a brace with no separator before it is a struct literal's own brace, and the names inside it are no entries.
    */
   const opensAList = (text.charAt(end,) === BRACE_OPEN)
-    && (text.slice(
-      end - NAME_SEPARATOR.length,
-      end,
-    ) === NAME_SEPARATOR);
+    && ((end === from.at) || (text.charAt(end - 1,) === ':'));
   if (!opensAList) {
     return {
       paths: [{

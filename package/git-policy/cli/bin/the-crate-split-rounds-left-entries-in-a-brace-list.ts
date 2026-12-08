@@ -2,9 +2,17 @@
  The entries of one brace list of a `use` statement, read from its opening brace to the brace that closes it.
 
  An entry is a path of its own, so a list is read as the names each entry spells rather than as the module the list stands
- after: `use super::{Alpha, bravo::Zulu}` spells `super::Alpha` and `super::bravo::Zulu`. A list inside an entry is read as the entries it
- holds, and a glob entry names every item of the module its own names spell, so the entry's own names are the module it
- reaches.
+ after: `use super::{Alpha, bravo::Zulu}` spells `super::Alpha` and `super::bravo::Zulu`. A list inside an entry is read as
+ the entries it holds, and a glob entry names every item of the module its own names spell, so the entry's own names are the
+ module it reaches.
+
+ An entry is written only where its frame has read a name since the last thing that ended one: a separator, a brace that
+ opened a list, or a brace that closed one. A frame that has read nothing writes no entry, which is what keeps a list
+ inside a list from counting its head as one more path.
+
+ A list opened inside a line comment is read inside that comment and no further: the `//` at the start of a continuing
+ line is no name, the comment's own names are the entries, and a list the comment does not close takes nothing from the code
+ after it. So a `use` a comment quotes reads as the names it quotes, and the real `use` after the comment reads as itself.
 
  This file is the reading of one list; the file that finds where a list begins is
  `the-crate-split-rounds-left-paths-in-a-text.ts`.
@@ -22,299 +30,245 @@ import {
   GLOB,
   LINE_COMMENT,
   LINE_END,
-  ONE_BRACKET,
+  namesFrom,
 } from './the-crate-split-rounds-left-path-characters.ts';
 
 /**
- Where the reading goes on after one name of a path, and after the separators that follow it.
-
- @param text - the text to read
-
- @param from - the place the name begins at
-
- @returns the place the name and its separators end at
-
- @example
- ```ts
- const end = nameRunEnd({ text: 'foundation::private_storage;', from: 0 });
- ```
+ The names written before the list being read, which every entry of it follows.
  */
-function nameRunEnd({
-  text,
-  from,
-}: {
-  readonly text: string;
-  readonly from: number;
-},): number {
-  /**
-   The place the run has reached, from the one it begins at.
-   */
-  const run = { end: from, };
-  while (run.end < text.length) {
-    /**
-     The character at this place in the run.
-     */
-    const at = text.charAt(run.end,);
-    /**
-     Whether the character may stand in a path's names: a name's own characters and the separators between names.
-     */
-    const inPath = (at === ':') || isNameCharacter({
-      line: text,
-      index: run.end,
-    },);
-    if (!inPath)
-      break;
-    run.end += 1;
-  }
-  return run.end;
-}
+type ListPrefix = readonly string[];
 
 /**
- The names one run of a text spells, read the way a path's names are written.
-
- @param text - the text to read
-
- @param from - the place the run begins at
-
- @returns the run's names, and the place the run ends at
-
- @example
- ```ts
- const read = namesFrom({ text: 'names::TAG;', from: 0 });
- ```
+ Where the reading of one list stands, and the names it has read of the entry being read.
  */
-export function namesFrom({
-  text,
-  from,
-}: {
-  readonly text: string;
-  readonly from: number;
-},): {
-  readonly segments: readonly string[];
-  readonly end: number
-} {
-  /**
-   Where the run of a path's characters ends.
-   */
-  const end = nameRunEnd({
-    text,
-    from,
-  },);
-  /**
-   The names the run spells, which a pair of separators leaves empty segments between.
-   */
-  const segments = text.slice(
-    from,
-    end,
-  )
-    .split(':',)
-    .filter(function isName(segment) {
-      return segment !== '';
-    },);
-  return {
-    segments,
-    end,
-  };
-}
-
-/**
- One frame of a brace list being read: the names written before the list it belongs to, and the names read since its last
- entry.
- */
-type BraceFrame = {
-  readonly before: readonly string[];
+type ListPlace = {
+  readonly at: number;
   readonly names: readonly string[];
 };
 
 /**
- One token of a brace list: an entry's names, the brace that opens or closes a list, the comma between two entries, or
- the glob that names every item of a module.
- */
-type BraceToken =
-  | {
-    readonly kind: 'names';
-    readonly segments: readonly string[]
-  }
-    | { readonly kind: 'open' }
-    | { readonly kind: 'close' }
-    | { readonly kind: 'separator' }
-    | { readonly kind: 'glob' };
+ Skip the whitespace, comments and attributes that stand at one place, up to one limit.
 
-/**
- Skip the comment that begins at one place, when a comment begins there.
+ An attribute is skipped whole, because its words are no path's names. A comment is skipped to the character that ends it,
+ so a name on a comment line after its marker is read by whatever asks for what follows.
 
  @param text - the text to read
 
  @param at - the place to read from
 
- @returns where the comment ends, and the place itself when no comment begins there
+ @param limit - the place the reading stops at, which a list opened in a comment ends at
+
+ @returns where the text goes on, and the limit itself once nothing but trivia stands before it
 
  @example
  ```ts
- const after = afterAComment({ text: '// a note\nA,', at: 0 });
+ const after = triviaSkipped({ text: '  Alpha', at: 0, limit: 7 });
  ```
  */
-function afterAComment({
+function triviaSkipped({
   text,
   at,
+  limit,
+  markerOnly,
 }: {
   readonly text: string;
   readonly at: number;
+  readonly limit: number;
+  readonly markerOnly: boolean;
 },): number {
-  if (text.startsWith(
-    LINE_COMMENT,
-    at,
-  )) {
-    /**
-     Where the line the comment is written on ends.
-     */
-    const end = text.indexOf(
-      LINE_END,
-      at,
-    );
-    return end === (-1) ? text.length : end;
-  }
-  if (text.startsWith(
-    BLOCK_COMMENT,
-    at,
-  )) {
-    /**
-     Where the block the comment is written in ends.
-     */
-    const end = text.indexOf(
-      BLOCK_COMMENT_END,
-      at,
-    );
-    return end === (-1) ? text.length : end + BLOCK_COMMENT_END.length;
-  }
-  return at;
-}
-
-/**
- Skip the attribute that begins at one place, when an attribute begins there.
-
- An attribute's words are no path names, so a list that carries one before an entry reads the entry alone.
-
- @param text - the text to read
-
- @param at - the place to read from
-
- @returns where the attribute ends, and the place itself when no attribute begins there
-
- @example
- ```ts
- const after = afterAnAttribute({ text: '#[cfg(test)] A,', at: 0 });
- ```
- */
-function afterAnAttribute({
-  text,
-  at,
-}: {
-  readonly text: string;
-  readonly at: number;
-},): number {
-  if (!text.startsWith(
-    `${ATTRIBUTE_OPEN}${ATTRIBUTE_BEGIN}`,
-    at,
-  ))
-    return at;
   /**
-   Where the attribute's bracket closes, and how many brackets stand open on the way.
+   The place the reading has reached.
    */
-  const open = {
-    at: at + `${ATTRIBUTE_OPEN}${ATTRIBUTE_BEGIN}`.length,
-    depth: ONE_BRACKET,
-  };
-  while ((open.at < text.length) && (open.depth > 0)) {
+  const place = { at, };
+  while (place.at < limit) {
     /**
      The character at this place.
      */
-    const character = text.charAt(open.at,);
-    if (character === ATTRIBUTE_END)
-      open.depth -= ONE_BRACKET;
-    if (character === ATTRIBUTE_BEGIN)
-      open.depth += ONE_BRACKET;
-    open.at += 1;
+    const character = text.charAt(place.at,);
+    if (character.trim() === '') {
+      place.at += 1;
+      continue;
+    }
+    if (text.startsWith(
+      LINE_COMMENT,
+      place.at,
+    )) {
+      /**
+       The marker alone where the list stands inside a comment, whose lines' own names are the entries, and the whole
+       comment where the list stands in code, whose comment writes no entry.
+       */
+      if (markerOnly) {
+        place.at += LINE_COMMENT.length;
+        continue;
+      }
+      /**
+       Where the line the comment stands on ends.
+       */
+      const end = text.indexOf(
+        LINE_END,
+        place.at,
+      );
+      place.at = end === (-1) ? limit : Math.min(
+        end,
+        limit,
+      );
+      continue;
+    }
+    if (text.startsWith(
+      BLOCK_COMMENT,
+      place.at,
+    )) {
+      /**
+       Where the block the comment stands in ends.
+       */
+      const end = text.indexOf(
+        BLOCK_COMMENT_END,
+        place.at,
+      );
+      place.at = end === (-1) ? limit : Math.min(
+        end + BLOCK_COMMENT_END.length,
+        limit,
+      );
+      continue;
+    }
+    if (text.startsWith(
+      `${ATTRIBUTE_OPEN}${ATTRIBUTE_BEGIN}`,
+      place.at,
+    )) {
+      /**
+       Where the attribute's bracket closes.
+       */
+      const end = text.indexOf(
+        ATTRIBUTE_END,
+        place.at,
+      );
+      place.at = end === (-1) ? limit : Math.min(
+        end + ATTRIBUTE_END.length,
+        limit,
+      );
+      continue;
+    }
+    break;
   }
-  return open.at;
+  return place.at;
 }
 
 /**
- The tokens of one brace list, from its first entry to the brace that closes the list the reading began in.
+ The words of one brace list, with the list inside an entry read as the entries it holds.
 
  @param text - the text to read
 
  @param at - the place the list's opening brace stands at
 
- @returns every token of the list, and the place the list ends at
+ @param limit - the place the reading stops at, which a list opened in a comment ends at
+
+ @param prefix - the names written before this list, which every entry of it follows
+
+ @returns the entries the list writes, and the place the list ends at
 
  @example
  ```ts
- const read = braceTokensFrom({ text: '{Alpha, bravo::Zulu}', at: 0 });
+ const read = entriesWithin({ text: '{Alpha, bravo::Zulu}', at: 0, limit: 20, prefix: [] });
  ```
  */
-function braceTokensFrom({
+function entriesWithin({
   text,
   at,
+  limit,
+  prefix,
+  markerOnly,
 }: {
   readonly text: string;
   readonly at: number;
+  readonly limit: number;
+  readonly prefix: ListPrefix;
+  readonly markerOnly: boolean;
 },): {
-  readonly tokens: readonly BraceToken[];
+  readonly entries: readonly (readonly string[])[];
   readonly end: number
 } {
   /**
-   The tokens found so far.
+   The entries found so far.
    */
-  const tokens: BraceToken[] = [];
+  const entries: (readonly string[])[] = [];
   /**
-   Where the reading stands, and how many lists stand open around it.
+   Where the reading stands, from the brace after the one this list opened with.
    */
   const place = {
     at: at + 1,
-    open: ONE_BRACKET,
+    names: [] as ListPrefix,
   };
-  while ((place.at < text.length) && (place.open > 0)) {
-    /**
-     Where the text goes on after a comment or an attribute beginning here.
-     */
-    const skipped = afterAnAttribute({
+  /**
+   Write the entry the names read so far spell, when they spell one.
+
+   @param read - the place whose names the entry is written from
+   */
+  function writeEntry(read: ListPlace,): void {
+    if (read.names
+      .length
+      === 0)
+      return;
+    entries.push([
+      ...prefix,
+      ...read.names,
+    ],);
+  }
+  while (place.at < limit) {
+    place.at = triviaSkipped({
       text,
-      at: afterAComment({
-        text,
-        at: place.at,
-      },),
+      at: place.at,
+      limit,
+      markerOnly,
     },);
-    if (skipped !== place.at) {
-      place.at = skipped;
-      continue;
-    }
+    if (place.at >= limit)
+      break;
     /**
      The character at this place.
      */
     const character = text.charAt(place.at,);
-    if (character === BRACE_OPEN) {
-      tokens.push({ kind: 'open', },);
-      place.open += ONE_BRACKET;
-      place.at += 1;
-      continue;
-    }
     if (character === BRACE_CLOSE) {
-      place.open -= ONE_BRACKET;
-      tokens.push({ kind: 'close', },);
-      if (place.open === 0)
-        break;
-      place.at += 1;
-      continue;
+      writeEntry(place,);
+      return {
+        entries,
+        end: place.at + 1,
+      };
     }
     if (character === ENTRY_SEPARATOR) {
-      tokens.push({ kind: 'separator', },);
+      writeEntry(place,);
+      place.names = [];
       place.at += 1;
       continue;
     }
     if (character === GLOB) {
-      tokens.push({ kind: 'glob', },);
+      /**
+       A glob entry names every item of the module its own names spell, so the entry's own names are the module it
+       reaches, whether it wrote any or not.
+       */
+      entries.push([
+        ...prefix,
+        ...place.names,
+      ],);
+      place.names = [];
       place.at += 1;
+      continue;
+    }
+    if (character === BRACE_OPEN) {
+      /**
+       The entries of the list this entry opens, which stand under the names read so far.
+       */
+      const inside = entriesWithin({
+        text,
+        at: place.at,
+        limit,
+        markerOnly,
+        prefix: [
+          ...prefix,
+          ...place.names,
+        ],
+      },);
+      entries.push(...inside.entries,);
+      place.names = [];
+      place.at = inside.end;
       continue;
     }
     if (!isNameCharacter({
@@ -334,23 +288,122 @@ function braceTokensFrom({
       text,
       from: place.at,
     },);
-    tokens.push({
-      kind: 'names',
-      segments,
-    },);
+    if ((segments.length === 1) && (segments[0] === 'as')) {
+      /**
+       The name after `as` renames the entry and is no path of its own, so the run naming it is read and dropped.
+       */
+      place.at = triviaSkipped({
+        text,
+        at: end,
+        limit,
+        markerOnly,
+      },);
+      place.at = namesFrom({
+        text,
+        from: place.at,
+      },)
+        .end;
+      continue;
+    }
+    place.names = [
+      ...place.names,
+      ...segments,
+    ];
     place.at = end;
   }
   return {
-    tokens,
-    end: place.at,
+    entries,
+    end: limit,
+  };
+}
+
+/**
+ Where a line comment that holds one place ends, with the comment lines that continue it.
+
+ @param text - the text to read
+
+ @param at - the place to ask about
+
+ @returns where the comment-run ends, and whether a line comment holds that place at all
+
+ @example
+ ```ts
+ const run = commentRunOf({ text: '// a {list,\n//   and its close};', at: 7 });
+ ```
+ */
+function commentRunOf({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+},): {
+  readonly end: number;
+  readonly inAComment: boolean
+} {
+  /**
+   Where the line the place stands on begins.
+   */
+  const lineStart = text.lastIndexOf(
+    LINE_END,
+    at - 1,
+  ) + 1;
+  if (!text.slice(
+    lineStart,
+    at,
+  )
+    .includes(LINE_COMMENT,))
+    return {
+      end: text.length,
+      inAComment: false,
+    };
+  /**
+   Where the line that holds the place ends, and the run's end from it.
+   */
+  const firstEnd = text.indexOf(
+    LINE_END,
+    at,
+  );
+  /**
+   The run's own end, from the line the place stands on.
+   */
+  const run = { end: firstEnd === (-1) ? text.length : firstEnd, };
+  while (run.end < text.length) {
+    /**
+     Where the line after the run begins.
+     */
+    const nextStart = run.end + 1;
+    /**
+     Where that line ends.
+     */
+    const nextEnd = text.indexOf(
+      LINE_END,
+      nextStart,
+    );
+    if (!text.slice(
+      nextStart,
+      nextEnd === (-1) ? text.length : nextEnd,
+    )
+      .trimStart()
+      .startsWith(LINE_COMMENT,))
+      break;
+    if (nextEnd === (-1)) {
+      run.end = text.length;
+      break;
+    }
+    run.end = nextEnd;
+  }
+  return {
+    end: run.end,
+    inAComment: true,
   };
 }
 
 /**
  The names each entry of one brace list spells, with the names written before the list put in front of each.
 
- The list's tokens are read once, and a list inside an entry is read as the entries it holds rather than as one more name.
- A glob entry names every item of a module and no module of its own, so its own names are the module it reaches.
+ A list opened inside a line comment is read inside that comment's own lines and no further, so a list a comment does not
+ close takes nothing from the code after it.
 
  @param text - the text to read
 
@@ -374,126 +427,28 @@ export function braceListFrom({
   readonly end: number
 } {
   /**
-   The entries found so far.
+   The comment-run the list stands in, when a line comment holds it.
    */
-  const entries: (readonly string[])[] = [];
-  /**
-   The tokens of the list.
-   */
-  const read = braceTokensFrom({
+  const comment = commentRunOf({
     text,
     at,
   },);
   /**
-   The frames the reading stands in, the outermost list first.
+   Where the reading of the list stops, which is the end of that comment-run.
    */
-  const frames: BraceFrame[] = [{
-    before: [],
-    names: [],
-  },];
+  const limit = comment.inAComment ? comment.end : text.length;
   /**
-   Take the entry the frame's own names spell, when they spell one.
-
-   @param frame - the frame whose names the next entry is read from
+   The entries the list writes, and where the list itself ends.
    */
-  function takeEntry({ frame, }: {
-    readonly frame: BraceFrame;
-  },): void {
-    /**
-     The names this entry spells, with the ones written before the list in front of them.
-     */
-    const segments = [
-      ...frame.before,
-      ...frame.names,
-    ];
-    if (segments.length === 0)
-      return;
-    entries.push(segments,);
-  }
-  /**
-   Give the innermost frame a new reading.
-
-   @param top - the frame the reading's next token is read in
-   */
-  function replaceTop({ top, }: {
-    readonly top: BraceFrame;
-  },): void {
-    frames[frames.length - 1] = top;
-  }
-  for (const token of read.tokens) {
-    /**
-     The frame this token belongs to.
-     */
-    const frame = frames.at(-1,);
-    if (frame === undefined)
-      break;
-    if (token.kind === 'open') {
-      frames.push({
-        before: [
-          ...frame.before,
-          ...frame.names,
-        ],
-        names: [],
-      },);
-      continue;
-    }
-    if (token.kind === 'close') {
-      takeEntry({ frame, },);
-      frames.pop();
-      /**
-       The entry the outer list was reading ended with the list that just closed: its names went into that list's
-       entries, so the outer frame takes no name of them and reads the next entry afresh.
-       */
-      const outer = frames.at(-1,);
-      if (outer !== undefined) {
-        replaceTop({
-          top: {
-            before: outer.before,
-            names: [],
-          },
-        },);
-      }
-      continue;
-    }
-    if (token.kind === 'separator') {
-      takeEntry({ frame, },);
-      replaceTop({
-        top: {
-          before: frame.before,
-          names: [],
-        },
-      },);
-      continue;
-    }
-    if (token.kind === 'glob') {
-      /**
-       A glob entry names every item of the module its own names spell, so that module is a path of its own, and the
-       names before the list are the ones the entry names when it writes none.
-       */
-      entries.push([
-        ...frame.before,
-        ...frame.names,
-      ],);
-      replaceTop({
-        top: {
-          before: frame.before,
-          names: [],
-        },
-      },);
-      continue;
-    }
-    replaceTop({
-      top: {
-        before: frame.before,
-        names: [
-          ...frame.names,
-          ...token.segments,
-        ],
-      },
-    },);
-  }
+  const read = entriesWithin({
+    text,
+    at,
+    limit,
+    prefix: [],
+    markerOnly: comment.inAComment,
+  },);
   return {
-    entries,
-    end: read.end,
+    entries: read.entries,
+    end: comment.inAComment ? Math.max(read.end, limit,) : read.end,
   };
 }

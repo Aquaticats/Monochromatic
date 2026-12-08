@@ -39,7 +39,12 @@ An entry of a brace list is a path of its own:
 and a list inside an entry is read as the entries it holds,
 so `use super::{bravo::{ONE, TWO}, THREE}` writes three paths and no path of the heads.
 An entry written `Alpha as Beta` is one path,
-counted with the module its first name reaches.
+counted with the module its first name reaches,
+and the name after `as` is no path of its own.
+A list written inside a comment is read inside that comment and no further:
+the `//` at the start of a continuing line is no name,
+a list the comment does not close takes nothing from the code after it,
+and the real `use` after such a comment reads as itself.
 A glob entry,
 `use super::{*}`,
 names every item of the module its own names spell,
