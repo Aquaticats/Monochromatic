@@ -27,6 +27,8 @@ use super::fault::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command_failure_words::TheEndingAFailureNames;
+use crate::support_native_git_command_failure_words::the_ending_a_failure_names;
 use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     RECOVERY_QUERY_BOUND_SECONDS,
@@ -123,9 +125,19 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     let named: String = format!(
         "/usr/bin/timeout --signal=KILL {RECOVERY_QUERY_BOUND_SECONDS} /usr/bin/git rev-list --count --merges HEAD"
     );
+    // What: which end of the query answered, read from the failure's own words.
+    // Why:  this control claims that a failure names the query and the bound, and the two ends of a bounded read answer
+    //       with different words: a failure naming neither would pass the assertion below while proving nothing about
+    //       the product's own line.
+    let ending: TheEndingAFailureNames =
+        the_ending_a_failure_names(message.as_str()).unwrap_or_else(|| {
+            panic!(
+                "the failure names the end that ended the read, either the query's own `timeout` line at its bound or the harness's own ceiling, and these words name neither: {message}"
+            )
+        });
     assert!(
         message.contains(named.as_str()),
-        "the failure must name the query and the bound it carries, {named}: {message}"
+        "the failure must name the query and the bound it carries, {named}, in the words of the {ending:?} that ended it: {message}"
     );
     // What: the window every fixture command carries, as a count of seconds.
     // Why:  the query's own window must be shorter than this one, and the control says so from this bound rather

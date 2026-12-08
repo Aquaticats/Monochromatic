@@ -27,8 +27,14 @@ use crate::supervisor_registry::{
     waiting_for,
 };
 use crate::support_fixture_service::Fixture;
-/// What the answer of a wait that did not hand back a status promises this read of native Git.
+/// What the answer of a wait that did not hand back a status promises this read of native Git,
+/// the end its words name,
+/// and the two sentences this support writes for the ends that carry none.
 use crate::support_native_git_command_failure_words::WhatTheAnswerPromises;
+use crate::support_native_git_command_failure_words::the_ceiling_reached_in;
+use crate::support_native_git_command_failure_words::the_harness_could_not_end_this_read;
+use crate::support_native_git_command_failure_words::the_harnesses_ceiling_ended_this_read;
+use crate::support_native_git_command_failure_words::the_lines_own_timeout_ended_this_read;
 use crate::support_native_git_command_failure_words::what_the_answer_promises;
 use crate::support_observation::TIMED_OUT_SIGNAL;
 use crate::support_program_names_and_time_bound::{
@@ -172,15 +178,33 @@ pub fn native_git_output(
         Ok(status) => status,
         // What: the ending of a read whose own status this wait never read, said by what the answer promises.
         // Why:  the wait answers the same `TimedOut` for a command the kernel had already ended and for one it could not
-        //       end, and the sentence a control reads must say which one it was.
+        //       end, and the sentence a control reads must say which of the two it was.
         Err(error) => match what_the_answer_promises(&error) {
-            WhatTheAnswerPromises::ItsOwnWords
-            | WhatTheAnswerPromises::OnlyTheHarnessesWords
-            | WhatTheAnswerPromises::AWaitThatFailed => panic!(
-                "native Git {line} in {} was not reaped within its {bound} s bound and {} s more: {error}",
-                directory.display(),
-                grace.as_secs()
+            // What: an answer that keeps words of its own, which is the step's own sentence.
+            // Why:  the wait that carried those words named what ended the read, so this support writes nothing over it.
+            WhatTheAnswerPromises::ItsOwnWords => panic!("{error}"),
+            // What: the harness's own wait gave up on a read whose command the kernel had already ended.
+            // Why:  the answer keeps no words, so the sentence written here is the only one naming the command and the bound.
+            WhatTheAnswerPromises::OnlyTheHarnessesWords => panic!(
+                "{}",
+                the_harnesses_ceiling_ended_this_read(&line, directory, bound, grace)
             ),
+            // What: a wait that failed: the command may still be there, or the wait could not read its ending.
+            // Why:  a failure that said the command ended would say the opposite of what this wait answered.
+            WhatTheAnswerPromises::AWaitThatFailed => match the_ceiling_reached_in(&error) {
+                // What: the harness's own ceiling on a command the kernel has not let go, which is still there.
+                // Why:  the sentence says so, so no reader takes that command for one that ended.
+                Some(reached) if reached.left_running => panic!(
+                    "{}",
+                    the_harness_could_not_end_this_read(&line, directory, bound, grace)
+                ),
+                // What: a wait that could not read its child's ending at all.
+                // Why:  nothing of this support knows what ended the read, so the error's own words stand beside the facts.
+                _ => panic!(
+                    "native Git {line} in {} failed before its ending could be read, under a line stating a {bound} s bound: {error}",
+                    directory.display()
+                ),
+            },
         },
     };
     // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
@@ -190,8 +214,8 @@ pub fn native_git_output(
     assert_ne!(
         status.signal(),
         Some(TIMED_OUT_SIGNAL),
-        "native Git {line} in {} was ended at its {bound} s bound: the control was waiting for Git to answer, so no field of what it would have answered can be compared, and the run fails here naming it instead of holding the run",
-        directory.display()
+        "{}",
+        the_lines_own_timeout_ended_this_read(&line, directory, bound)
     );
     return Output {
         status,

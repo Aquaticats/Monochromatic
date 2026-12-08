@@ -46,6 +46,10 @@ use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name_within;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::native_git_output;
+/// Which end of a read of native Git a failure's words name,
+/// and the reading of those words.
+use crate::support_native_git_command_failure_words::TheEndingAFailureNames;
+use crate::support_native_git_command_failure_words::the_ending_a_failure_names;
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use std::path::{
@@ -233,17 +237,27 @@ fn a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it()
             ),
         },
     };
+    // What: which end of the read answered, read from the failure's own words.
+    // Why:  this control claims that a failure names the command and the bound, and the two ends of a bounded read
+    //       answer with different words: a failure naming neither would pass these assertions while proving nothing
+    //       about the product's own line.
+    let ending: TheEndingAFailureNames =
+        the_ending_a_failure_names(message.as_str()).unwrap_or_else(|| {
+            panic!(
+                "the failure names the end that ended the read, either the command's own `timeout` line at its bound or the harness's own ceiling, and these words name neither: {message}"
+            )
+        });
     assert!(
         message.contains("status"),
-        "the failure names the command it waited for: {message}"
+        "the failure names the command it waited for, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(repo.display().to_string().as_str()),
-        "the failure names the repository: {message}"
+        "the failure names the repository, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(NEVER_ANSWERS_BOUND_SECONDS),
-        "the failure names the bound: {message}"
+        "the failure names the bound, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         took < Duration::from_secs(CONTROL_LIMIT_SECONDS),

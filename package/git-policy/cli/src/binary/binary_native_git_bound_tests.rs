@@ -26,6 +26,10 @@ use crate::support_native_git_command::{
     direct,
     native_git_within,
 };
+/// Which end of a read of native Git a failure's words name,
+/// and the reading of those words.
+use crate::support_native_git_command_failure_words::TheEndingAFailureNames;
+use crate::support_native_git_command_failure_words::the_ending_a_failure_names;
 use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
@@ -210,17 +214,28 @@ fn a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it() {
         ),
         Err(payload) => message_of(payload),
     };
+    // What: which end of the read answered, read from the failure's own words.
+    // Why:  every control of this file claims that a failure names the command and the bound, and the two ends of a
+    //       bounded read answer with different words: a failure naming neither would pass these assertions while
+    //       proving nothing about the product's own line, which is the state six controls met in one whole run
+    //       of 2026-12-08.
+    let ending: TheEndingAFailureNames =
+        the_ending_a_failure_names(message.as_str()).unwrap_or_else(|| {
+            panic!(
+                "the failure names the end that ended the read, either the command's own `timeout` line at its bound or the harness's own ceiling, and these words name neither: {message}"
+            )
+        });
     assert!(
         message.contains("status"),
-        "the failure names the command it waited for: {message}"
+        "the failure names the command it waited for, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(root.display().to_string().as_str()),
-        "the failure names the directory: {message}"
+        "the failure names the directory, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(format!("{READ_BOUND_SECONDS} s bound").as_str()),
-        "the failure names the bound: {message}"
+        "the failure names the bound, in the words of the {ending:?} that ended the read: {message}"
     );
     // The read owned the fixture in its own thread, so this control cleans up by the root it kept.
     let _removed = std::fs::remove_dir_all(&root);
@@ -279,17 +294,28 @@ fn a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant() 
         ),
         Err(payload) => message_of(payload),
     };
+    // What: which end of the read answered, read from the failure's own words.
+    // Why:  every control of this file claims that a failure names the command and the bound, and the two ends of a
+    //       bounded read answer with different words: a failure naming neither would pass these assertions while
+    //       proving nothing about the product's own line, which is the state six controls met in one whole run
+    //       of 2026-12-08.
+    let ending: TheEndingAFailureNames =
+        the_ending_a_failure_names(message.as_str()).unwrap_or_else(|| {
+            panic!(
+                "the failure names the end that ended the read, either the command's own `timeout` line at its bound or the harness's own ceiling, and these words name neither: {message}"
+            )
+        });
     assert!(
         message.contains("status"),
-        "the failure names the command it waited for: {message}"
+        "the failure names the command it waited for, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(root.display().to_string().as_str()),
-        "the failure names the directory: {message}"
+        "the failure names the directory, in the words of the {ending:?} that ended the read: {message}"
     );
     assert!(
         message.contains(format!("{READ_BOUND_SECONDS} s bound").as_str()),
-        "the failure names the bound: {message}"
+        "the failure names the bound, in the words of the {ending:?} that ended the read: {message}"
     );
     // The read owned the fixture in its own thread, so this control cleans up by the root it kept.
     let _removed = std::fs::remove_dir_all(&root);
