@@ -165,7 +165,7 @@ pub struct LinesToTheConsumer<R> {
 
 impl<R> LinesToTheConsumer<R> {
     /// The lines of the item at `index` of the run whose consumer reads `sender`.
-    pub(crate) fn new(
+    pub fn new(
         sender: &UnboundedSender<Message<R>>,
         index: usize,
     ) -> Self {

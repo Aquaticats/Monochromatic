@@ -64,7 +64,7 @@ pub fn finished_within_at<T: Send + 'static>(
 }
 
 /// How long the control for a serial run waits at a point it can never pass.
-pub(crate) const SERIAL_PATIENCE: Duration = Duration::from_millis(200);
+pub const SERIAL_PATIENCE: Duration = Duration::from_millis(200);
 
 /// A point where a number of threads must all arrive:
 /// it can be passed only if they overlap in time.

@@ -4,19 +4,6 @@
 
 use super::*;
 
-/// A function-like value of one text is a sink in tests,
-/// so a test that only counts or collects lines writes no struct.
-///  Shipped code writes a named struct instead,
-/// so no closure is passed through here.
-impl<Say: FnMut(&str)> LineSink for Say {
-    fn say(
-        &mut self,
-        text: &str,
-    ) {
-        self(text);
-    }
-}
-
 /// A line said through the trait reaches the function that stands for the sink,
 /// in the order it was said.
 #[test]

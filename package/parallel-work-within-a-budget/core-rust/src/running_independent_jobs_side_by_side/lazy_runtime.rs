@@ -222,7 +222,7 @@ pub(crate) struct WorkerAnswers {
 /// ```ts
 /// const answers = workerAnswers();
 /// ```
-pub(crate) fn the_worker_answers() -> WorkerAnswers {
+pub fn the_worker_answers() -> WorkerAnswers {
     // The build is the first need of a runtime, as it always was for `tasks_can_run`.
     let _built: &Result<BuiltRuntime, String> = RUNTIME.get_or_init(build_for_this_process);
     // The one cell that can change under this call, read once: an arrival is seen by both answers or by neither.
@@ -455,9 +455,9 @@ where
 }
 
 /// Whether the build that missed its deadline has arrived;
-/// a control of the late build reads it.
+/// a control of the late build reads it, in this crate or in the program's own tests.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) fn late_build_arrived() -> bool {
+pub fn late_build_arrived() -> bool {
     return the_late_runtime().is_some();
 }
 
