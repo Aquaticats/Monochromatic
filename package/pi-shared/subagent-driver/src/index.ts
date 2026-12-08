@@ -226,16 +226,13 @@ export {
 export {
   WAKE_LIMIT,
   WORK_POLL_MILLISECONDS,
-  type ProcessAtAFolder,
-  isOwnFolder,
-  ownComponentOf,
-  processesAtTheirFolders,
+  OWN_WORK_GRACE_SECONDS,
+  OWN_WORK_GRACE_VARIABLE,
+  ownWorkGraceSecondsOf,
   OWN_WORK_NAMED_IN_A_NOTE,
   type WakeOutcome,
   type WakeResumeAnswer,
-  processesStillWorkingFor,
   wakeIfItsOwnWorkOutlivesItsTurn,
-  wakePromptOf,
   wakeResumeWordsOf,
   workWaitMillisecondsOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
@@ -282,6 +279,8 @@ export { isInside, } from './finished-worktrees.ts';
  */
 export {
   LAUNCHER_MINIMUM_AGE_SECONDS,
+  NO_RUN_RECORD,
+  RUN_ENDED_GRACE_SECONDS,
   type LauncherPastItsUnit,
   type LauncherProcess,
   type SignalProcess,
