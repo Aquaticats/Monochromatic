@@ -6661,7 +6661,7 @@
       ],
       "index_lock_evidence": [
         "cli",
-        "holding_the_index_lock_for_the_commit_service",
+        "finding_who_holds_a_lock_file",
         "evidence_about_a_foreign_index_lock"
       ],
       "index_lock_evidence_words": [
@@ -7696,7 +7696,7 @@
       ],
       "open_file_of_a_descriptor_in_a_child": [
         "starting-and-watching-programs",
-        "which_programs_are_running_and_since_when",
+        "starting_programs_catching_signals_and_keeping_their_output",
         "open_file_of_a_descriptor_in_a_child"
       ],
       "origin_cleanup_attempt": [
@@ -7825,8 +7825,8 @@
         "package_repair_cargo_concurrent"
       ],
       "package_repair_cargo_hand_over": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "cli",
+        "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_cargo_hand_over"
       ],
       "package_repair_cargo_jobs": [
@@ -7860,13 +7860,13 @@
         "package_repair_prewarm"
       ],
       "package_repair_prewarm_job": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "cli",
+        "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_prewarm_job"
       ],
       "package_repair_prewarm_job_filling": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "cli",
+        "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_prewarm_job_filling"
       ],
       "package_repair_prewarm_job_names": [
@@ -7889,14 +7889,9 @@
         "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_relink_failure"
       ],
-      "package_repair_relink_hand_over": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
-        "package_repair_relink_hand_over"
-      ],
       "package_repair_relink_job": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "cli",
+        "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_relink_job"
       ],
       "package_repair_relink_job_worktree_proof": [
@@ -7905,8 +7900,8 @@
         "package_repair_relink_job_worktree_proof"
       ],
       "package_repair_relink_notice": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "cli",
+        "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_relink_notice"
       ],
       "package_repair_report": [
@@ -9236,7 +9231,7 @@
       ],
       "rule_linked_worktree_nested_repository_messages": [
         "cli",
-        "saving_copies_of_what_a_command_would_throw_away",
+        "rules_about_where_a_command_may_run",
         "rule_linked_worktree_nested_repository_messages"
       ],
       "rule_repository_stash": [
