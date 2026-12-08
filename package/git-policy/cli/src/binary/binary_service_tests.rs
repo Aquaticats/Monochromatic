@@ -39,8 +39,6 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -49,6 +47,8 @@ use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,

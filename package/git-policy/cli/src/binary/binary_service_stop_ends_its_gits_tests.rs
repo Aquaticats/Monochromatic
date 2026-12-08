@@ -775,8 +775,8 @@ fn the_commit_of_a_branch_write_that_outlived_the_stop_is_kept_on_a_kept_ref_by_
         after_the_stop.as_str(),
         &["commit", "--quiet", "-m", "after the stop", "--", "a.txt"],
     );
-    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
-        .expect("the next commit runs");
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the next commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{stderr}");
     let kept: String = kept_commits(&fixture, &repo);

@@ -293,9 +293,7 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
         // const native = outputOfWithinBound(command, SHARED.backstop);
         // ```
         let mut command: Command = direct(&fixture);
-        command
-            .current_dir(&repo)
-            .args(native_arguments.as_slice());
+        command.current_dir(&repo).args(native_arguments.as_slice());
         let native: Output =
             output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                 .expect("native");

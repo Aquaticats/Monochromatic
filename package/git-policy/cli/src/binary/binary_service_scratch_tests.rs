@@ -88,8 +88,8 @@ fn a_commit_leaves_no_scratch_directory_once_its_landing_is_over() {
         &repo,
         &["commit", "--quiet", "--message=edit", "--", "a.txt"],
     );
-    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
-        .expect("the commit runs");
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the commit runs");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -204,8 +204,8 @@ fn a_landed_commit_leaves_the_pool_of_finished_shadows_alone() {
         &repo,
         &["commit", "--quiet", "--message=edit", "--", "a.txt"],
     );
-    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
-        .expect("the commit runs");
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the commit runs");
     assert_eq!(
         output.status.code(),
         Some(0),

@@ -30,8 +30,8 @@ use super::support::{
     repository,
     start_fixture_service,
 };
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -304,7 +304,8 @@ pub(super) fn through_service(
 ) -> Output {
     let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command.env("XDG_RUNTIME_DIR", runtime_for(name));
-    return output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
+    return output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the wrapped commit runs");
 }
 
 /// `through_service` with environment variables set for the wrapped command.
@@ -320,7 +321,8 @@ pub(super) fn through_service_with(
     for (variable, value) in environment {
         command.env(variable, value);
     }
-    return output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
+    return output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the wrapped commit runs");
 }
 
 fn fields(
@@ -689,8 +691,7 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
             "a.txt",
         ],
     );
-    let native: Output =
-        output_of_within_bound(&mut command, commit_ceiling()).expect("native");
+    let native: Output = output_of_within_bound(&mut command, commit_ceiling()).expect("native");
     assert!(
         native.status.success(),
         "{}",
@@ -1666,8 +1667,8 @@ fn a_setting_only_the_service_sees_lands_as_git_reads_it() {
             &["commit", "--amend", "--message=amended", "--", "a.txt"],
         );
         command.env("XDG_RUNTIME_DIR", &service.runtime);
-        let served: Output =
-        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
+        let served: Output = output_of_within_bound(&mut command, commit_ceiling())
+            .expect("the wrapped commit runs");
         let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
         let under_head: Output = git_holding(
             &fixture,

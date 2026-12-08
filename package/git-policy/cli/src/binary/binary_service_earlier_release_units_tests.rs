@@ -41,13 +41,13 @@ use super::the_unit_files_an_earlier_release_left::{
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
     instance_of,
     socket_unit_instance,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::net::UnixStream;
 use std::path::{
     Path,

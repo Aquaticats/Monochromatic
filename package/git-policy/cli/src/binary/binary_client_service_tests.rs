@@ -322,8 +322,8 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
         name.as_str(),
         &["commit", "-m", "the root", "--", "a.txt"],
     );
-    let first: Output =
-        output_of_within_bound(&mut root_command, commit_ceiling()).expect("the wrapped commit runs");
+    let first: Output = output_of_within_bound(&mut root_command, commit_ceiling())
+        .expect("the wrapped commit runs");
     assert!(
         first.status.success(),
         "{}",

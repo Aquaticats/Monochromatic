@@ -68,8 +68,8 @@ pub(super) fn output_within_patience(mut child: Child) -> Output {
     // ```
     let out: Option<std::process::ChildStdout> = child.stdout.take();
     let err: Option<std::process::ChildStderr> = child.stderr.take();
-    let status: std::process::ExitStatus =
-        wait_within(child, PATIENCE).expect("the foreign commit ends within the control's patience");
+    let status: std::process::ExitStatus = wait_within(child, PATIENCE)
+        .expect("the foreign commit ends within the control's patience");
     // What: what each pipe holds, read without waiting for a writer that never comes.
     // Why:  a descendant of the holder can hold a pipe open after the holder is gone.
     //

@@ -124,8 +124,8 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
             .parse()
             .expect("the commit bound is a number of seconds"),
     );
-    let output: Output = output_of_within_bound(&mut command, ceiling)
-        .expect("the wrapped commit runs");
+    let output: Output =
+        output_of_within_bound(&mut command, ceiling).expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     assert_eq!(
