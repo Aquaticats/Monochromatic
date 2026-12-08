@@ -162,7 +162,7 @@ fn restart_manager_lines_are_parsed() {
 /// The script writes `ProcessId`,
 /// a tab and `AppName` for each process it lists,
 /// one per line
-/// (`src/native/lock/index_lock_restart_manager.ps1`,
+/// (`src/lock/index_lock_restart_manager.ps1`,
 /// `Query`),
 /// and `AppName` is the marshalled `PROCESS_INFO.szAppName` field.
 const RESTART_MANAGER_LINE_OF_ONE_PROCESS: &str = "4242\tgit.exe\r\n";
