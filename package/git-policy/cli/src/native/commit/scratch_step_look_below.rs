@@ -30,6 +30,10 @@ use crate::process::process_tree::descendants_of_read;
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
 use crate::process::process_tree::use_of;
+/// What:
+///   the process numbers below this one,
+/// from the kernel's per-thread child lists.
+use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// What one look at a step answered about the kernel holding it,
 /// the look a caller makes,
 /// and the process the kernel is holding,
@@ -39,10 +43,6 @@ use crate::push::child_watch_step_bounds_and_errors::{
     TheProgramTheKernelHolds,
     WhatTheLookSays,
 };
-/// What:
-///   the process numbers below this one,
-/// from the kernel's per-thread child lists.
-use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// Time spans,
 /// for the processor time a look reports.
 use std::time::Duration;
