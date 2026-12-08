@@ -8,6 +8,20 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::git_metadata::run_metadata_git;
 #[cfg(test)]
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
@@ -16,6 +30,7 @@ use crate::testing::process_wide_state_child_test_support::{
     run_the_body_with_an_environment_of_its_own,
 };
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     executable,
     fixture,
@@ -163,15 +178,16 @@ fn a_request_reads_its_private_index() {
     let private = root.join("private-index");
     std::fs::copy(repo.join(".git/index"), &private).expect("copy");
     std::fs::write(repo.join("b.txt"), "b\n").expect("b");
-    let added = std::process::Command::new(REAL_GIT)
-        .current_dir(repo.as_path())
+    let mut add: std::process::Command = std::process::Command::new(REAL_GIT);
+    add.current_dir(repo.as_path())
         .env_clear()
         .env("GIT_INDEX_FILE", &private)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["add", "b.txt"])
-        .output()
-        .expect("private add");
+        .args(["add", "b.txt"]);
+    // What: the add into the private index runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails here.
+    let added: std::process::Output =
+        output_of_within_bound(&mut add, FIXTURE_GIT_BOUND).expect("private add");
     assert!(added.status.success());
     let (program, count) = counting_git(root.as_path());
     // The overlay already names the repository's own index; the request's private index is added later and wins,

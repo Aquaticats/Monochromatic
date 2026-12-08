@@ -8,10 +8,24 @@ use crate::repo_read::repo_read_query::tests::{
     declined,
     mine,
 };
+/// What:
+///  `real_git_within` owns the start, the input, the two pipes and the wait of one query of real Git,
+///  and ends that query at the ceiling it is given instead of waiting on it for ever.
+/// Why:
+///  Two of this file's controls fed Git on standard input and read the answer with `wait_with_output`,
+///  a wait with no ceiling of its own, and a Git that never answered held the whole suite (issue 6436).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = realGitWithin(git, dir, [], ['hash-object', '-w', '--stdin'], bytes, FIXTURE_GIT_BOUND);
+/// ```
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
+    QueryAnswer,
     fixture,
     git,
     git_output,
+    real_git_within,
     remove,
 };
 use std::path::{
@@ -158,17 +172,21 @@ fn unmerged_paths_equal_git() {
     let root: PathBuf = fixture("quiet-unmerged");
     let repo: PathBuf = committed(root.as_path(), "repo");
     let blob = |text: &str| -> String {
-        let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        // Owned, so a control that fails while it writes leaves no Git waiting for input.
-        let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("start");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), text.as_bytes())
-            .expect("write");
-        return String::from_utf8(child.wait_with_output().expect("output").stdout)
+        // What: one query of real Git runs under `FIXTURE_GIT_BOUND`, with its input handed to the helper's own writer.
+        // Why: this control reads the answer with a wait that had no ceiling of its own.
+        let arguments: Vec<std::ffi::OsString> = ["hash-object", "-w", "--stdin"]
+            .iter()
+            .map(|each| return std::ffi::OsString::from(each))
+            .collect();
+        let answer: QueryAnswer = real_git_within(
+            Path::new(crate::testing::test_support::REAL_GIT),
+            Some(repo.as_path()),
+            &[],
+            arguments.as_slice(),
+            Some(text.as_bytes()),
+            FIXTURE_GIT_BOUND,
+        );
+        return String::from_utf8(answer.output.stdout)
             .expect("UTF-8")
             .trim_end()
             .to_string();
@@ -179,15 +197,21 @@ fn unmerged_paths_equal_git() {
         blob("2"),
         blob("3")
     );
-    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
-    command
-        .current_dir(&repo)
-        .args(["update-index", "--index-info"])
-        .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("start");
-    std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), lines_in.as_bytes())
-        .expect("write");
-    assert!(child.wait().expect("wait").success());
+    // What: the entries are written through `real_git_within`, which owns the pipes and ends Git at
+    //       `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control here.
+    let arguments: Vec<std::ffi::OsString> = ["update-index", "--index-info"]
+        .iter()
+        .map(|each| return std::ffi::OsString::from(each))
+        .collect();
+    let written: QueryAnswer = real_git_within(
+        Path::new(crate::testing::test_support::REAL_GIT),
+        Some(repo.as_path()),
+        &[],
+        arguments.as_slice(),
+        Some(lines_in.as_bytes()),
+        FIXTURE_GIT_BOUND,
+    );
+    assert!(written.output.status.success());
     assert_eq!(
         all_answer_for(
             root.as_path(),

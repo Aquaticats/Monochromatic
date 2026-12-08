@@ -57,6 +57,36 @@ use git_policy_cli::candidate::scanner_selection::{
     rules_candidate_path,
     rules_source,
 };
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+
+/// What:
+///  How long one real-Git query of this control may run before the wait ends it.
+/// Why:
+///  Sixty seconds is the bound this crate gives one native Git command
+///  (`NATIVE_GIT_BOUND_SECONDS` in `binary/binary_support_program_names_and_time_bound.rs`,
+///  which is the supervisor's shared backstop),
+///  and it rests on a measurement: the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`).
+///  This target reaches only the library's public interface, so the value is written here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_QUERY_OF_REAL_GIT_IS_GIVEN = seconds(60); // the crate's NATIVE_GIT_BOUND_SECONDS
+/// ```
+const A_QUERY_OF_REAL_GIT_IS_GIVEN: std::time::Duration = std::time::Duration::from_secs(60);
 use std::ffi::{
     OsStr,
     OsString,
@@ -84,7 +114,8 @@ fn git(
     directory: &Path,
     arguments: &[&str],
 ) {
-    let output: Output = Command::new(REAL_GIT)
+    let mut command: Command = Command::new(REAL_GIT);
+    command
         .current_dir(directory)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -94,8 +125,9 @@ fn git(
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .args(arguments)
-        .output()
+        .args(arguments);
+    // What: the query runs under `A_QUERY_OF_REAL_GIT_IS_GIVEN`, so a Git that never answers fails this control here.
+    let output: Output = output_of_within_bound(&mut command, A_QUERY_OF_REAL_GIT_IS_GIVEN)
         .expect("fixture Git command");
     assert!(
         output.status.success(),

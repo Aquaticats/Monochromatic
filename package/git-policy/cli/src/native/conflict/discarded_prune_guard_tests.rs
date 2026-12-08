@@ -68,6 +68,20 @@ use crate::conflict::discarded_report::doctor_section;
 use crate::conflict::discarded_store::Store;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
+/// What:
+///  `wait_until` waits for a condition a control states, for as long as the run keeps working,
+///  and answers whether the condition held.
+/// Why:
+///  A `Barrier::wait` between a control's own threads has no end at all:
+///  a pass that panicked before it reached the start left every other pass waiting for ever,
+///  and this wait ends when the run has shown no work for its window, so the control fails instead.
+///  `test_support_wait_bounds.rs` says why that window is a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = waitUntil(() => arrived.load(SeqCst) >= SHARED_PASSES);
+/// ```
+use crate::testing::test_support::wait_until;
 /// `MetadataExt` reads an entry's device,
 /// inode and change time as the system reports them.
 use std::os::unix::fs::MetadataExt;
@@ -723,13 +737,21 @@ fn passes_emptying_one_directory_together_audit_every_copy_once() {
             .expect("a deeper copy");
     }
     let total: usize = copies * 2 + 1;
-    let starting: std::sync::Barrier = std::sync::Barrier::new(SHARED_PASSES);
+    // What: how many passes have said they are ready, which is what the passes meet at instead of a barrier with no end.
+    let arrived: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let outcomes: Vec<crate::conflict::discarded_prune_removal::PruneOutcome> =
         std::thread::scope(|scope| {
             let passes: Vec<_> = (0..SHARED_PASSES)
                 .map(|_| {
                     return scope.spawn(|| {
-                        starting.wait();
+                        // What: this pass counts itself in, then waits until every pass has,
+                        //       under a wait that ends when the run stops showing work.
+                        arrived.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        let together: bool = wait_until(&|| {
+                            return arrived.load(std::sync::atomic::Ordering::SeqCst)
+                                >= SHARED_PASSES;
+                        });
+                        assert!(together, "every pass reaches the start of the meeting");
                         return prune(common.as_path(), NOW, age_only(), None);
                     });
                 })

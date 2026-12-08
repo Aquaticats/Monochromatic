@@ -27,8 +27,23 @@ use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
     git,
@@ -129,13 +144,15 @@ fn overlay_selects_a_private_index() {
         b"private.txt",
         b"only in the private index\n",
     );
-    let add: std::process::Output = std::process::Command::new(REAL_GIT)
+    let mut add_command: std::process::Command = std::process::Command::new(REAL_GIT);
+    add_command
         .current_dir(&repo)
         .env("GIT_INDEX_FILE", &private_index)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["add", "private.txt"])
-        .output()
+        .args(["add", "private.txt"]);
+    // What: the staging into the private index runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails here.
+    let add: std::process::Output = output_of_within_bound(&mut add_command, FIXTURE_GIT_BOUND)
         .expect("stage into the private index");
     assert!(
         add.status.success(),

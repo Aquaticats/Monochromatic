@@ -9,11 +9,14 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
+    QueryAnswer,
     REAL_GIT,
     executable,
     fixture,
     git,
     git_output,
+    real_git_within,
     remove,
 };
 use crate::transaction::transaction_git::run_git;
@@ -22,12 +25,10 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitRequest,
 };
 use std::ffi::OsString;
-use std::io::Write;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Stdio;
 
 /// The variables that make the host's own configuration irrelevant.
 fn hermetic(root: &Path) -> Vec<(OsString, OsString)> {
@@ -73,22 +74,23 @@ fn real_batch(
     repo: &Path,
     input: &[u8],
 ) -> Vec<u8> {
-    let mut command = std::process::Command::new(REAL_GIT);
-    command
-        .current_dir(repo)
-        .env_clear()
-        .args(["cat-file", "--batch"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped());
-    // Owned, so a control that fails while it reads the batch does not leave Git waiting for input.
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("cat-file");
-    child
-        .stdin
-        .take()
-        .expect("stdin")
-        .write_all(input)
-        .expect("write");
-    return child.wait_with_output().expect("output").stdout;
+    // What: `real_git_within` owns the start, the input, the two pipes and the wait of one query of real Git,
+    //       and ends that query at `FIXTURE_GIT_BOUND` instead of waiting on it for ever.
+    // Why: `cat-file --batch` fed on standard input was read by `wait_with_output` with no ceiling of its own,
+    //       and a Git that never answered held the whole suite (issue 6436).
+    let arguments: Vec<std::ffi::OsString> = ["cat-file", "--batch"]
+        .iter()
+        .map(|each| return std::ffi::OsString::from(each))
+        .collect();
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(repo),
+        &[],
+        arguments.as_slice(),
+        Some(input),
+        FIXTURE_GIT_BOUND,
+    );
+    return answer.output.stdout;
 }
 
 /// Objects of both formats,

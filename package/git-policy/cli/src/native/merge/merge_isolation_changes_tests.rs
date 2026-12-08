@@ -2,13 +2,15 @@
 
 use super::*;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
+    QueryAnswer,
     fixture,
     git,
     git_context,
     git_text,
+    real_git_within,
     remove,
     repository,
-    spawn_owned,
 };
 
 /// Two NUL-separated entries read into their sides.
@@ -74,17 +76,23 @@ fn a_worktree_path_is_hashed_the_way_git_records_it() {
         }
     );
     let target_blob: String = {
-        let mut command = std::process::Command::new("/usr/bin/git");
-        command
-            .current_dir(repo.as_path())
-            .args(["hash-object", "--stdin"]);
-        command
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child = spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"file.txt")
-            .expect("input");
-        String::from_utf8(child.wait_with_output().expect("output").stdout)
+        // What: `real_git_within` owns the start, the input, the two pipes and the wait of one query of real Git,
+        //       and ends that query at `FIXTURE_GIT_BOUND` instead of waiting on it for ever.
+        // Why: a `hash-object --stdin` read by `wait_with_output` has no ceiling of its own,
+        //       and Git that never answered held the whole suite (issue 6436).
+        let arguments: Vec<std::ffi::OsString> = ["hash-object", "--stdin"]
+            .iter()
+            .map(|each| return std::ffi::OsString::from(each))
+            .collect();
+        let answer: QueryAnswer = real_git_within(
+            std::path::Path::new("/usr/bin/git"),
+            Some(repo.as_path()),
+            &[],
+            arguments.as_slice(),
+            Some(b"file.txt"),
+            FIXTURE_GIT_BOUND,
+        );
+        String::from_utf8(answer.output.stdout)
             .expect("text")
             .trim()
             .to_owned()
