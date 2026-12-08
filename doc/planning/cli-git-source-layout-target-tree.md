@@ -7236,6 +7236,22 @@ The round is work only because it is one of the thirteen of the section "Next".
   with the one site that writes the NUL test another way.
   The other one-line byte tests under other names are not this round's.
 
+A fourth decision,
+taken by the coordinating session at 2026-12-07T23:17:30-05:00 under the same words of the owner,
+with the owner's veto open:
+the round runs once the removal of re-exports outside index files has merged,
+and does not wait for the folder move.
+The plan's order put a change of a file's body after the move of its folder so that it is written once;
+the move is now made by a tool that renames a file with its body,
+so the rewrite is written once either way,
+and no recorded failure is left for the order to prevent.
+The shared file is created beside the text operations as they stand that day,
+with a decided row that sends it to the folder the plan names;
+when the move has reached `main` first,
+it is created at its placement path.
+The round's brief was written by a read-only round that followed the plan's order and waited for the move;
+the session changed its waits to this decision before queueing it.
+
 ### Round 5's rest: the uses no change of the plan names, decided
 
 Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
@@ -8583,6 +8599,14 @@ The order keeps four rules:
 - a change that only rewrites a file's body goes after the move of its folder,
   so it is written once,
   on the file's final path;
+  Note of 2026-12-07T23:17:30-05:00:
+  this order named a move made by hand.
+  The move is now made by a tool that carries a file's body with it,
+  so a body rewritten before the move is still written once.
+  The byte tests of round 8 therefore do not wait for the move
+  (section "Round 8,
+  the byte tests:
+  three decisions taken ahead of its brief").
 - nothing that writes a folder's file list or its `uses/` links runs before the content changes of that folder,
   or the lists go stale;
 - a test-side change runs after the move,

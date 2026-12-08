@@ -75,7 +75,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'warn is read as error',
-    file: 'package/git-policy/cli/src/native/policy/policy_registry.rs',
+    file: 'package/git-policy/cli/src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs',
     edits: [{
       from: 'if name == "warn" {\n        return Some(Severity::Warn);',
       to: 'if name == "warn" {\n        return Some(Severity::Error);',
@@ -171,7 +171,7 @@ export const plants: readonly Plant[] = [
   },
   {
     name: 'extra final line feeds are kept',
-    file: 'package/git-policy/cli/src/native/policy/policy_final_newline.rs',
+    file: 'package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_final_newline.rs',
     edits: [{
       from: 'if content_end + 1 == bytes.len() {',
       to: 'if content_end < bytes.len() {',
