@@ -57,6 +57,7 @@ import {
   orderOf,
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
+  type LiftedCrate,
   countedBy,
   countedPathsOfACrateFile,
   countedPathsOfALiftedFile,
@@ -64,6 +65,8 @@ import {
   totalOf,
 } from './the-crate-split-rounds-left-library-file-uses.ts';
 import { libraryManifestUsesOf, } from './the-crate-split-rounds-left-library-manifest-uses.ts';
+import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
+import { liftedCratesOf, } from './the-crate-split-rounds-left-the-crates-the-lifted-packages-hold.ts';
 import {
   type Placements,
   placementTreeOf,
@@ -88,6 +91,12 @@ import {
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
+/**
+ What the line says it did not read, which every run ends with: the plan's stand-alone test also asks that the package
+ builds, lints and passes its tests from its own `Cargo.toml` alone, and no reading of files proves a build.
+ */
+const UNREAD_STAND_ALONE = 'it does not read whether a lifted package builds without the program';
+
 /**
  The two places a library file stands in, as a line about the count says it read them: the program crate's own sources,
  and the packages the libraries the plan lifts own.
@@ -282,24 +291,77 @@ export async function roundFive({
    */
   const libraries = await readLiftedLibrarySources({ root, },);
   /**
-   The files those packages hold, each with every path it writes: a file of this place belongs to its library's crate, so a
-   `crate::` path names one of that library's own modules, and the only other crate it can name is a crate's own name.
+   The module names the program's crate holds at its root, which is what a lifted file's `crate::` path names when the
+   library holds no module of that name: a path a lift carried over from the program still names the program.
    */
-  const filesOfThePackages = liftedLibraryFilesOf({ libraries, },)
-    .map(function counted(file) {
-      return {
-        named: nameInTree({
-          root,
-          path: file.file,
-        },),
-        paths: countedPathsOfALiftedFile({
-          text: file.text,
-          own: file.library,
-          order,
-          folded: data.folded,
-        },),
+  const programRoots = new Set<string>();
+  for (const [chain, crate] of known.moduleChains) {
+    if (!isTheProgram({
+      crate,
+      folded: data.folded,
+    },))
+      continue;
+    /**
+     The first module of that chain, which is the name a path from the crate root begins with.
+     */
+    const [first] = chain.split(CHAIN_SEPARATOR,);
+    if (first !== undefined)
+      programRoots.add(first,);
+  }
+  /**
+   Each lifted library's own crate, as its files declare it, and the modules each of its files stands inside.
+   */
+  const held = liftedCratesOf({
+    libraries,
+    programRoots,
+  },);
+  /**
+   The files those packages hold, each with every path it writes: a file of this place belongs to its library's crate, so a
+   `crate::` path is resolved against that library's own modules and items, and the only other crate it can name is a
+   crate's own name.
+   */
+  const everyPackageFile = liftedLibraryFilesOf({ libraries, },);
+  /**
+   Each of those files with every path it writes.
+   */
+  const filesOfThePackages = everyPackageFile.map(function counted(file) {
+    /**
+     The crate its library's package holds.
+     */
+    const { crates: heldCrates } = held;
+    /**
+     The modules each of its package's files stands inside.
+     */
+    const { chainsOfFiles } = held;
+    /**
+     The crate this file belongs to, and no crate of its own when its library holds none.
+     */
+    const crate = heldCrates.get(file.library,)
+      ?? {
+        chains: new Set<string>(),
+        items: new Set<string>(),
+        programRoots,
       };
-    },);
+    /**
+     The modules this file stands inside, its own last.
+     */
+    const ownChain = chainsOfFiles.get(file.file,)
+      ?? [];
+    return {
+      named: nameInTree({
+        root,
+        path: file.file,
+      },),
+      paths: countedPathsOfALiftedFile({
+        text: file.text,
+        ownChain,
+        crate,
+        own: file.library,
+        order,
+        folded: data.folded,
+      },),
+    };
+  },);
   /**
    Every entry of every standing lifted library's manifest that names the program's package or a library the order puts
    below the library's own.
@@ -396,7 +458,7 @@ export async function roundFive({
       === 0
       ? `no library file stands in ${SOURCE_PLACES}, so no use of a library file was counted${
         forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`
-      }`
+      }; ${UNREAD_STAND_ALONE}`
       : `${String(totals.all,)} paths in library files (${
         countedBy({ counts: found.uses
           .all, },)
@@ -417,6 +479,6 @@ export async function roundFive({
           .own, },)
       }); the reading looked in ${SOURCE_PLACES}${
         forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`
-      }`,
+      }; ${UNREAD_STAND_ALONE}`,
   };
 }
