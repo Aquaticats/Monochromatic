@@ -701,7 +701,7 @@ use std::process::Command;
 /// await using sleeper = spawnSleeper({ cwd, stdin });
 /// ```
 #[cfg(unix)]
-struct Sleeper(std::process::Child);
+struct Sleeper(Option<std::process::Child>);
 
 /// Starting a sleeper.
 #[cfg(unix)]
@@ -729,22 +729,43 @@ impl Sleeper {
             Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
             None => command.stdin(std::process::Stdio::null()),
         };
-        return Sleeper(spawn_owned(&mut command).expect("the sleeper starts"));
+        return Sleeper(Some(spawn_owned(&mut command).expect("the sleeper starts")));
     }
 
     /// The sleeper's process number.
     fn pid(&self) -> i64 {
-        return i64::from(self.0.id());
+        return i64::from(self.0.as_ref().expect("a sleeper that is still held").id());
     }
 }
 
 /// Stopping a sleeper.
 #[cfg(unix)]
 impl Drop for Sleeper {
-    /// Kill and reap the process.
+    /// Kill and reap the process,
+    ///  reaping it within a bound of its own.
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        // What: `take` moves the child out of the sleeper, since the reap below needs the child itself.
+        // Why:  `wait_within` reaps a child it owns at a bound, and a `Drop` cannot move a plain field out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.child; this.child = undefined; if (held === undefined) return; held.kill(); waitWithin(held, STOP_GRACE);
+        // ```
+        let Some(mut child): Option<std::process::Child> = self.0.take() else {
+            return;
+        };
+        // What: `kill` sends the sleeper the request that ends it, and `wait_within` collects it at the stop's grace.
+        // Why:  A killed child the kernel holds cannot then hold the whole test run at its end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // held.kill(); waitWithin(held, STOP_GRACE);
+        // ```
+        let _ = child.kill();
+        let _ = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
+        );
     }
 }
 

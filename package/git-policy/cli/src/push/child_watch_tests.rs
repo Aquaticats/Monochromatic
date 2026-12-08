@@ -288,7 +288,7 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
             "{text}"
         );
         assert!(
-            line.contains("(CLI_GIT_CHILD_WAIT_SECONDS changes this)"),
+            line.contains(&format!("({THE_WINDOW_VARIABLE} changes this)")),
             "{text}"
         );
     }

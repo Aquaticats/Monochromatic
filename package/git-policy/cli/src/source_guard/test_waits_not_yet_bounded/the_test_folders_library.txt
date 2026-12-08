@@ -1,0 +1,14 @@
+# The child waits of the test-folders library's own sources that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path from the repository's top level, the
+# function the wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not
+# moved onto the bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+#
+# The guard `../every_test_wait_is_bounded_tests.rs` reads this file with every other `.txt` of this
+# folder, and reads the sources of a lifted library whose package stands beside this crate's own.
+# These two sites left the program's `src/testing/` with the lift of 2026-12-08
+# (`package/git-policy/cli/doc/where-the-test-helpers-of-the-wrapper-went-2026-12-08.md` says where
+# each file went), and that page holds them until the walk below reads the package; this file is
+# where the walk finds them now.
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | the_started_process_verdict | .wait( | this wait came out of the program with the lift, and a later round moves the site onto `wait_within`
+package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs | child_that_leaves_a_pipe_holder | .status( | this wait came out of the program with the lift, and a later round moves the site onto `wait_within`
