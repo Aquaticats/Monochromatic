@@ -9,7 +9,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A file that sets `core.bare` is found,
 /// and so is one that includes such a file by a relative path.
 #[test]

@@ -10,7 +10,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A tree with a main `.git`,
 /// two administrative directories of linked worktrees and a stray file among them.
 fn tree_with_worktrees(name: &str) -> (PathBuf, PathBuf) {

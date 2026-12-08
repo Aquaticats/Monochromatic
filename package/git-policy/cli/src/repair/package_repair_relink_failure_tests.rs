@@ -15,7 +15,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// What:
 ///  A kept reason is read back exactly as it was kept,
 ///  and keeping another one replaces it.

@@ -41,8 +41,7 @@ use std::path::PathBuf;
 /// ```
 #[test]
 fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
-    let root: PathBuf =
-        fixture("cargo-repair-carried-state");
+    let root: PathBuf = fixture("cargo-repair-carried-state");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");

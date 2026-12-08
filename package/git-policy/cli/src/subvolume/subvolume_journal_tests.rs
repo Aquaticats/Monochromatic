@@ -16,7 +16,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A fresh journal path in a fixture.
 fn journal_path(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);

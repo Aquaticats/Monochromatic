@@ -6,7 +6,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// What:
 ///  A path that stands resolves to itself with every link on the way followed,
 ///  and a missing last component is read off the folder above it.

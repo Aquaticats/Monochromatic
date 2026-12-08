@@ -14,7 +14,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.
 fn events_of(run: impl FnOnce()) -> Vec<String> {

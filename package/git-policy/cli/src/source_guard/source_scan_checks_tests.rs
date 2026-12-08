@@ -28,7 +28,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// The classification of one path in a listing,
 /// or a panic naming the path when the listing lacks it.
 fn test_only_of(

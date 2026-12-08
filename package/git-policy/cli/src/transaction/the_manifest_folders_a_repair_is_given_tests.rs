@@ -28,22 +28,15 @@ use std::path::PathBuf;
 /// because every name is joined to the destination root.
 #[test]
 fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes() {
-    let root: PathBuf =
-        fixture("cargo-manifests-nested-c");
-    let destination: PathBuf = repository(
-        root.as_path(),
-        "destination",
-    );
+    let root: PathBuf = fixture("cargo-manifests-nested-c");
+    let destination: PathBuf = repository(root.as_path(), "destination");
     std::fs::create_dir(destination.join("sub")).expect("sub directory");
     std::fs::write(
         destination.join("sub/Cargo.toml"),
         b"[package]\nname = \"sub\"\n",
     )
     .expect("manifest");
-    git(
-        destination.as_path(),
-        &["add", "--", "sub/Cargo.toml"],
-    );
+    git(destination.as_path(), &["add", "--", "sub/Cargo.toml"]);
     // The caller wrote `-C <destination>/sub`, and two glob modes that disagree in its environment.
     let mut context = git_context();
     context.global_prefix = vec![
@@ -58,12 +51,10 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         std::ffi::OsString::from("GIT_NOGLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
     ));
-    let directories: Vec<PathBuf> = run_on_runtime(
-        manifest_directories_awaiting(
-            &context,
-            destination.as_path(),
-        ),
-    )
+    let directories: Vec<PathBuf> = run_on_runtime(manifest_directories_awaiting(
+        &context,
+        destination.as_path(),
+    ))
     .expect("this process's runtime starts")
     .expect("the tracked manifests are listed");
     assert_eq!(
@@ -111,8 +102,7 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 worktree.as_path(),
                 &["add", "--", MANIFEST, "member/Cargo.toml"],
             );
-            let (_given_back, finished) =
-                hold_the_only_place();
+            let (_given_back, finished) = hold_the_only_place();
             let git = git_context();
             let destination: PathBuf = worktree.clone();
             let reading = crate::foundation::lazy_runtime::spawn_on_runtime(async move {

@@ -14,7 +14,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A commit name for the records of these controls.
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 

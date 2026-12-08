@@ -8,7 +8,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// The accepted forms name exactly one existing directory and at most one `-f`/`--force`;
 /// every other option and every other count is declined.
 #[test]

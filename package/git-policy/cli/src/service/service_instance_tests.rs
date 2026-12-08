@@ -6,7 +6,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// Two worktrees of one repository have two instances,
 /// and one worktree has one however its directory is spelled.
 #[test]

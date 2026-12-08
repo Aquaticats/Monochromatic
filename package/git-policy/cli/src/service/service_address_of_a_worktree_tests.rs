@@ -28,7 +28,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// An instance name of the shape this program writes,
 /// whose length every control here can rely on.
 const INSTANCE: &str = "0123456789abcdef0123456789abcdef";

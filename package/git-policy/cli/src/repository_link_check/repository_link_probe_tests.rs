@@ -10,7 +10,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A root with a stand-in device for the root mount and one for a mounted drive,
 /// a folder of UUID links to both,
 /// and a mount table that lists both mounts.

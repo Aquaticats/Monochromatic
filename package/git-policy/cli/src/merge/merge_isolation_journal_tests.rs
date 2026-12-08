@@ -8,7 +8,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// The intent every control uses.
 fn intent(
     namespace: Option<&str>,

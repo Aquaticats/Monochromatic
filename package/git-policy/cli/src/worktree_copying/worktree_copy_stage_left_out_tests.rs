@@ -9,7 +9,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// What:
 /// The five lists one stage records come back as they were written,
 /// a repository path that is not text included.

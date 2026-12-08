@@ -10,7 +10,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// Files,
 /// directories,
 /// an empty directory and a link to a directory each count once,

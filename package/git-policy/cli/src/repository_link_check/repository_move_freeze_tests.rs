@@ -9,7 +9,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A state folder holding a manifest of two frozen subvolumes (the runner's rows:
 /// UUID,
 /// tab,

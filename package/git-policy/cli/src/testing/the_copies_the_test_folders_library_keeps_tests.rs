@@ -115,17 +115,18 @@ fn the_copies_answer_what_this_program_answers() {
 #[test]
 fn a_fixture_made_first_stands_under_the_root_the_run_states() {
     /**
-     The root this run states, which the test binary was started with.
-     */
-    let stated: Option<std::ffi::OsString> = std::env::var_os(crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE);
+    The root this run states, which the test binary was started with.
+    */
+    let stated: Option<std::ffi::OsString> =
+        std::env::var_os(crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE);
     if stated.is_none() {
         // A run that states no root keeps its fixtures beside the build, and this control has nothing to hold.
         return;
     }
     let root: std::path::PathBuf = std::path::PathBuf::from(stated.expect("the root is stated"));
     /**
-     The first fixture of this control, made before anything else of this test runs.
-     */
+    The first fixture of this control, made before anything else of this test runs.
+    */
     let folder: std::path::PathBuf = crate::testing::test_support::fixture("the-root-is-stated");
     assert!(
         folder.starts_with(root.as_path()),

@@ -10,7 +10,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// What:
 ///  The plain form names the first operand and leaves the destination to Git.
 /// Why:

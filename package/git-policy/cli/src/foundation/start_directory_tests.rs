@@ -9,7 +9,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A directory a caller names is the directory every reader gets,
 ///  and it names no reason there is none.
 #[test]

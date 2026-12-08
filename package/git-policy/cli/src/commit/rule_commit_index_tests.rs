@@ -120,11 +120,11 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 #[test]
 fn the_index_check_starts_no_git() {
     use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-    use crate::testing::test_support::fixture;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
     };
+    use crate::testing::test_support::fixture;
     use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::testing::test_support::git_text;
     use crate::transaction::transaction_git::run_git;

@@ -9,7 +9,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A worktree path in a fixture,
 /// with the record's parent directory made.
 fn worktree_in(name: &str) -> PathBuf {

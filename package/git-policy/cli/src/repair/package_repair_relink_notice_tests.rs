@@ -31,7 +31,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// An entry naming both tools of this release,
 /// rooted at the worktree the notice is about.
 fn entry_rooted_at(worktree: &Path) -> RelinkEntry {

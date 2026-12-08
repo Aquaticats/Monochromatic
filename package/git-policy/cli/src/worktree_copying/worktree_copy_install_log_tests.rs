@@ -14,7 +14,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// One created-entry record.
 fn created(
     relative_path: &[u8],

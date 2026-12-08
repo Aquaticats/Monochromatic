@@ -11,7 +11,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A function-like value with the right shape is a record in tests:
 /// the shipped callers write a small struct that holds the state.
 impl<Make: Fn() -> Result<(), std::io::Error>> Record for Make {

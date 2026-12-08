@@ -26,7 +26,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 const LINK: &str = "/home/u/Monochromatic";
 
 /// Writes an identity file below a home folder.

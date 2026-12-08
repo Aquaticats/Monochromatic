@@ -325,7 +325,10 @@ pub(crate) fn remove(root: &std::path::Path) {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root);
 }
 
-pub(crate) fn fixture_with_prefix(prefix: &str, name: &str) -> std::path::PathBuf {
+pub(crate) fn fixture_with_prefix(
+    prefix: &str,
+    name: &str,
+) -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
 }

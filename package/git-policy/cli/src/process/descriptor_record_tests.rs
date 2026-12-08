@@ -6,7 +6,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-
 /// A process table directory whose descriptor `fd` is a link to `target` and whose record is `record`.
 /// Why:
 ///  A control's `/proc` is a directory of links,
