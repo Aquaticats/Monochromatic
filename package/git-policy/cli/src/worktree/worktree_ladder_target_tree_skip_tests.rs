@@ -16,7 +16,6 @@
 //! // expect(ladder.rung).toBe('git'); expect(ladder.slow.word()).toBe('declines');
 //! ```
 
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     fixture,
@@ -25,6 +24,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::add_timing::ADD_TIMING_FILE;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_run::{

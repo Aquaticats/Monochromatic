@@ -317,13 +317,15 @@ fn a_query_that_keeps_working_is_never_stopped_however_long_it_runs() {
 #[test]
 fn a_query_where_nothing_is_measured_ends_at_its_window() {
     let window: Duration = Duration::ZERO;
-    let mut query: Clock = query_clock(0, window).unmeasured();
+    let mut query: Clock = query_clock(0, window, window).unmeasured();
     assert!(
         matches!(query.check(), Some(StopCause::Deadline)),
         "the query's clock ends the run at its window"
     );
     // The control: the same zero window ends nothing without the fallback, so the window above is live.
-    let mut unjudged: Clock = query_clock(0, window).unmeasured().without_wall_fallback();
+    let mut unjudged: Clock = query_clock(0, window, window)
+        .unmeasured()
+        .without_wall_fallback();
     assert!(
         unjudged.check().is_none(),
         "the same window ends nothing when the run may not be ended by wall time"

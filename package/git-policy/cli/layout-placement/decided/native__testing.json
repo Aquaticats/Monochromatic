@@ -383,6 +383,24 @@
     "file": "text_without_the_paths_a_fixture_chose",
     "why": "Takes the paths a fixture chose out of the text a control judges: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/the_btrfs_fixture_root_a_run_states.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_btrfs_fixture_root_a_run_states",
+    "why": "Names the program's own two switches a btrfs fixture root is stated through and hands them to the library that makes the folder (`FixtureRootVariables`), so it stays with the program whose switches they are."
+  },
+  "native/testing/the_destruction_plan_a_control_plants.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_destruction_plan_a_control_plants",
+    "why": "Plants a `DestructionPlan` through the publication `plan_publication` and the words `plan_words` write, so it goes beside the removal proof and plan."
+  },
+  "native/testing/the_unit_files_an_earlier_release_left.rs": {
+    "crate": "cli",
+    "folder": "finishing_what_an_earlier_commit_service_left_open",
+    "file": "the_unit_files_an_earlier_release_left",
+    "why": "Holds an earlier release's own `cli-git.service` and `cli-git.socket` names and the folder it wrote them in, which the finish pass of that folder's job removes, so it goes beside that pass."
+  },
   "native/testing/ticker_beside_a_wait.rs": {
     "crate": "disposable-test-folders",
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",

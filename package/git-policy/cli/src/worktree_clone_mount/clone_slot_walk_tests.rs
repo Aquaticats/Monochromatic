@@ -8,11 +8,11 @@ use super::*;
 #[cfg(test)]
 use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 #[cfg(test)]
 use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::look_again_at_the_slot;
 #[cfg(test)]

@@ -1384,7 +1384,7 @@ fn the_scan_sees(
     else {
         return false;
     };
-    let seen = git_policy_cli::lock::index_lock_holders::scan_platform_holders_bounded(
+    let seen = git_policy_cli::lock::index_lock_evidence::the_bounded_holder_scan(
         lock,
         metadata.device,
         metadata.inode,

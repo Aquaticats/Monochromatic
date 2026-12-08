@@ -1,11 +1,11 @@
 //! Controls for the filesystem kind and the subvolume-root check.
 
 use super::*;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::path::PathBuf;
 
 /// The two magic numbers map to their kinds,

@@ -26,7 +26,7 @@ use crate::landing::the_names_of_the_index_lock::{
     lock_path_of,
 };
 use crate::lock::holder_scan_evidence::Holder;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::lock::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,
@@ -256,12 +256,12 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         meta.len() > 0,
         "the lock of an editor-phase commit holds the index"
     );
-    let seen: HolderEvidence = scan_platform_holders_bounded(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.is_empty(),
         "the scan sees a holder the measurement says there is none: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &scan_platform_holders_bounded);
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
     std::fs::write(root.join("editor.release"), "").expect("release");
     let status: std::process::ExitStatus = commit.wait().expect("the commit ends");
     assert_eq!(outcome, Unheld::Kept);
@@ -285,14 +285,14 @@ fn a_lock_a_live_process_has_open_is_never_removed() {
     std::fs::write(&lock, "").expect("empty foreign lock");
     let holder: std::process::Child = holder_of(&lock);
     let meta: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
-    let seen: HolderEvidence = scan_platform_holders_bounded(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.iter().any(|found| {
             return found.pid == i64::from(holder.id());
         }),
         "the scan does not see the holder: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &scan_platform_holders_bounded);
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
     release(holder);
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");

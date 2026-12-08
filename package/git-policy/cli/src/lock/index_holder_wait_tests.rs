@@ -22,7 +22,7 @@
 //! ```
 
 use super::*;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::lock::stale_ref_lock_killed_git::Helper;
@@ -581,7 +581,7 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = scan_platform_holders_bounded(lock, metadata.device, metadata.inode);
+    let seen = the_bounded_holder_scan(lock, metadata.device, metadata.inode);
     return seen.holders.iter().any(|holder| {
         return holder.pid == pid;
     });

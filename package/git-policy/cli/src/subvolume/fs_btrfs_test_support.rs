@@ -10,9 +10,9 @@
 //!  so they cannot run there.
 //! A control that silently passed there would claim coverage it does not have,
 //! so a control that
-//!  needs btrfs fails with the reason unless the run states that the absence is known (the variable below,
-//! which the
-//!  gate image sets);
+//!  needs btrfs fails with the reason unless the run states that the absence is known,
+//!  through the variable whose name the caller passes in,
+//!  which the gate image sets;
 //! with the variable it prints one line per control that did not run,
 //! naming the control.
 //!
@@ -28,9 +28,28 @@ use crate::subvolume::fs_kind::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use std::path::PathBuf;
 
-/// The environment variable that acknowledges "this run has no btrfs fixture root".
-/// The container gate image sets it.
-pub(crate) const ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED";
+/// What:
+///  The two variables the run states a btrfs fixture root through,
+///  which the program's own test support names:
+///  the one that acknowledges "this run has no btrfs fixture root"
+///  and the one that moves every fixture root.
+/// Why:
+///  Both names are the program's,
+///  and a library that wrote one itself could not stand beside another program's run,
+///  so the caller passes them and this file reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FixtureRootVariables = { acknowledged: string; fixtureRoot: string };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct FixtureRootVariables<'a> {
+    /// The variable that acknowledges that this run has no btrfs fixture root.
+    pub(crate) acknowledged: &'a str,
+    /// The variable that moves every fixture root,
+    ///  which the refusal names because pointing it at a btrfs directory is one way forward.
+    pub(crate) fixture_root: &'a str,
+}
 
 /// What:
 ///  A fresh fixture directory on btrfs,
@@ -39,27 +58,34 @@ pub(crate) const ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_BTRFS_ABSENT_ACKN
 /// Why:
 ///   `None` is only returned when the run acknowledged that btrfs is absent;
 /// otherwise the call panics with the
-///  filesystem it found and the two ways forward (point `CLI_GIT_TEST_ROOT` at a btrfs directory,
+///  filesystem it found and the two ways forward (point the run's fixture-root variable at a btrfs directory,
 /// or acknowledge).
+///  Both variable names are the caller's and arrive in `variables`:
+///  a library that spelled them could not stand beside another program's run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function btrfsFixture(name: string): string | undefined;
+/// function btrfsFixture(name: string, variables: { acknowledged: string; fixtureRoot: string }): string | undefined;
 /// ```
-pub(crate) fn btrfs_fixture(name: &str) -> Option<PathBuf> {
+pub(crate) fn btrfs_fixture(
+    name: &str,
+    variables: FixtureRootVariables<'_>,
+) -> Option<PathBuf> {
     let root: PathBuf = fixture(name);
     let kind: Result<FilesystemKind, _> = filesystem_kind(root.as_path());
     if kind == Ok(FilesystemKind::Btrfs) {
         return Some(root);
     }
-    let acknowledged: bool = std::env::var_os(ABSENT_ACKNOWLEDGED_VARIABLE).is_some_and(|value| {
+    let acknowledged: bool = std::env::var_os(variables.acknowledged).is_some_and(|value| {
         return !value.is_empty();
     });
     assert!(
         acknowledged,
-        "the control {name} needs a btrfs fixture root, but {} is on {kind:?}; set CLI_GIT_TEST_ROOT to a directory on \
-         btrfs, or set {ABSENT_ACKNOWLEDGED_VARIABLE}=1 to state that this run has none",
-        root.display()
+        "the control {name} needs a btrfs fixture root, but {} is on {kind:?}; set {} to a directory on \
+         btrfs, or set {}=1 to state that this run has none",
+        root.display(),
+        variables.fixture_root,
+        variables.acknowledged
     );
     eprintln!(
         "BTRFS CONTROL NOT RUN: {name} (fixture root {} is on {kind:?}; the host task native:test:host:btrfs covers it)",

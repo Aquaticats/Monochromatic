@@ -20,6 +20,9 @@
 //! type Prepared = Conflict | Ended | Ready; type Ready = { repository, reference, base, changes, events, inputs, scratch, ... }
 //! ```
 
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_transaction::TransactionResult;
 use crate::foundation::scratch_entry_removal::{
@@ -89,8 +92,13 @@ impl Scratch {
         git_dir: &Path,
         name: &str,
     ) -> std::io::Result<Self> {
-        let path: PathBuf =
-            prepare_commit_scratch(common_dir, git_dir, name, SCRATCH_REMOVAL_CEILING)?;
+        let path: PathBuf = prepare_commit_scratch(
+            common_dir,
+            git_dir,
+            name,
+            SCRATCH_REMOVAL_CEILING,
+            SCRATCH_PLACES,
+        )?;
         let renewal: crate::landing::service_scratch_renewal::ScratchRenewal =
             crate::landing::service_scratch_renewal::ScratchRenewal::of_a_commit(path.as_path());
         return Ok(Self(path, false, Some(renewal)));

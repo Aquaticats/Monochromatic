@@ -3157,7 +3157,7 @@ fn a_landed_worktree_whose_files_went_and_whose_registration_stayed_is_not_repor
 /// const landed = aRepositoryWithASubvolumeWorktree('landed-unfinished'); // undefined off btrfs
 /// ```
 fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
-    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(name)?;
+    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
     std::fs::write(tracked.as_path(), b"# fixture\n").expect("a tracked file");
@@ -3218,7 +3218,7 @@ fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
 /// const landed = aBtrfsLandedWorktree(name); // undefined with no btrfs fixture root
 /// ```
 fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
-    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(name)?;
+    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
     std::fs::write(tracked.as_path(), b"# fixture\n").expect("a tracked file");
@@ -3425,15 +3425,16 @@ fn a_btrfs_fixture_root(
     {
         return true;
     }
-    let acknowledged: bool =
-        std::env::var_os(crate::subvolume::fs_btrfs_test_support::ABSENT_ACKNOWLEDGED_VARIABLE)
-            .is_some_and(|value| return !value.is_empty());
+    let acknowledged: bool = std::env::var_os(
+        crate::testing::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE,
+    )
+    .is_some_and(|value| return !value.is_empty());
     assert!(
         acknowledged,
         "the control {control} needs a btrfs fixture root, but {} is on another filesystem; set CLI_GIT_TEST_ROOT to a \
          directory on btrfs, or set {} to state that this run has none",
         root.display(),
-        crate::subvolume::fs_btrfs_test_support::ABSENT_ACKNOWLEDGED_VARIABLE
+        crate::testing::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
     );
     eprintln!(
         "BTRFS CONTROL NOT RUN: {control} (the fixture root {} is on another filesystem)",

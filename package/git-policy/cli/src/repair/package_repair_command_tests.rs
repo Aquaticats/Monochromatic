@@ -36,13 +36,25 @@ const GENEROUS: Duration = Duration::from_secs(60);
 /// A ceiling no control reaches unless the control is about the ceiling.
 const ROOMY: Duration = Duration::from_secs(3600);
 
-/// The limits of a control that is about the quiet window only.
+/// The limits of a control that is about the quiet window only:
+///  its connected window is the same figure, so no control meets a second one by accident.
 fn limits(window: Duration) -> ToolLimits {
     return ToolLimits {
         window,
+        connected_window: window,
         ceiling: ROOMY,
     };
 }
+
+/// The window a control gives the clock for a tool that holds a connection open,
+///  which is neither the quiet window nor the program's own figure.
+const CONNECTED: Duration = Duration::from_millis(400);
+
+/// How long a control waits for the stand-in's connection to arrive, which only stops a hang.
+const CONNECTION_PATIENCE: Duration = Duration::from_secs(20);
+
+/// The pause between two looks for the stand-in's connection.
+const SETTLE: Duration = Duration::from_millis(5);
 
 /// A limit short enough to wait out.
 const BRIEF: Duration = Duration::from_millis(300);
@@ -222,6 +234,89 @@ fn stops_a_program_that_shows_no_sign_of_work_for_its_window() {
     assert!(
         run.millis < u128::from(SLOW_SECONDS) * 1000,
         "the run waited {} ms for a program stopped at its limit",
+        run.millis
+    );
+    remove(&root);
+}
+
+/// What:
+///  A tool that holds a connection open and shows nothing is ended at the window the limits state for it,
+///  and not at the quiet window.
+/// Why:
+///   The window is the program's figure and it arrives as a value of the request since this round
+///   (`package_repair_request.rs`, `connected_window`):
+///   a library that read the program's ceiling would name a program that is not beside it.
+///  The stand-in opens a connection to a listener this control holds and then says nothing,
+///  so a look at the tree finds one connection open and no work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = await runToolAwaiting(program, command, { window: GENEROUS, connected_window: CONNECTED, ceiling: ROOMY });
+/// expect(run.end).toBe(TimedOut)
+/// expect(run.millis).toBeLessThan(GENEROUS)
+/// ```
+#[test]
+fn a_tool_that_holds_a_connection_open_is_stopped_at_the_window_the_limits_state() {
+    let root: PathBuf = fixture("runs-connected-window");
+    let listener: std::net::TcpListener =
+        std::net::TcpListener::bind("127.0.0.1:0").expect("a listener");
+    listener
+        .set_nonblocking(true)
+        .expect("a listener this control polls");
+    let port: u16 = listener
+        .local_addr()
+        .expect("the listener's address")
+        .port();
+    let program: PathBuf = root.join("tool");
+    // The stand-in opens the connection and then says nothing, for longer than the window it is judged at.
+    executable(
+        program.as_path(),
+        format!("#!/bin/sh\nexec 3<>/dev/tcp/127.0.0.1/{port}\nexec sleep {SLOW_SECONDS}\n")
+            .as_bytes(),
+    );
+    let command: ToolCommand = ToolCommand {
+        arguments: Vec::new(),
+        directory: root.clone(),
+        set: Vec::new(),
+    };
+    let program_for_the_run: PathBuf = program.clone();
+    let command_for_the_run: ToolCommand = command.clone();
+    let run_handle = std::thread::spawn(move || {
+        return run_tool(
+            program_for_the_run.as_path(),
+            &command_for_the_run,
+            ToolLimits {
+                window: GENEROUS,
+                connected_window: CONNECTED,
+                ceiling: ROOMY,
+            },
+        );
+    });
+    // What: the connection the stand-in opens, held open by this control until the run answers.
+    // Why:  the clock reads the connection from the tree, so nothing ends the run at its connected window if no
+    //       connection was ever established.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = acceptWithin(listener, CONNECTION_PATIENCE);
+    // ```
+    let mut held: Vec<std::net::TcpStream> = Vec::new();
+    let deadline: std::time::Instant = std::time::Instant::now() + CONNECTION_PATIENCE;
+    while held.is_empty() && std::time::Instant::now() < deadline {
+        match listener.accept() {
+            Ok((stream, _address)) => held.push(stream),
+            Err(_not_yet) => std::thread::sleep(SETTLE),
+        }
+    }
+    let run: ToolRun = run_handle.join().expect("the run's own thread");
+    assert!(
+        !held.is_empty(),
+        "the stand-in never opened the connection the window is about"
+    );
+    assert_eq!(run.end, ToolEnd::TimedOut, "ran {} ms", run.millis);
+    assert!(
+        run.millis < u128::from(GENEROUS.as_millis()),
+        "the run waited {} ms, which is the quiet window and not the connected one",
         run.millis
     );
     remove(&root);
@@ -444,6 +539,8 @@ fn a_program_that_keeps_working_is_ended_at_its_ceiling_with_its_whole_process_g
         &command,
         ToolLimits {
             window: WORKING_WINDOW,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
         },
     );
@@ -504,6 +601,8 @@ fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_
             &command,
             ToolLimits {
                 window: GENEROUS,
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
             },
         ));
@@ -556,6 +655,8 @@ fn a_helper_that_keeps_writing_after_the_leader_exits_does_not_hold_the_run() {
             &command,
             ToolLimits {
                 window: GENEROUS,
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
             },
         ));
@@ -606,6 +707,8 @@ fn a_helper_outside_the_process_group_that_holds_the_output_does_not_hold_the_ce
             &command,
             ToolLimits {
                 window: WORKING_WINDOW,
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: SHORT_CEILING,
             },
         ));
@@ -640,6 +743,8 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
         },
     );
@@ -718,6 +823,8 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
         },
     );
@@ -742,6 +849,8 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
         },
     );
@@ -790,6 +899,8 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
         &command,
         ToolLimits {
             window: ROOMY,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: Duration::from_secs(3),
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
@@ -853,6 +964,8 @@ fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
         &command,
         ToolLimits {
             window: ROOMY,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
@@ -899,6 +1012,8 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
             &command,
             ToolLimits {
                 window: GENEROUS,
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
             },
             &async |leader: Child, _captured: &Capture| -> bool {
@@ -973,6 +1088,8 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
         },
     );
@@ -1024,6 +1141,8 @@ fn a_tool_that_ends_before_the_notice_bound_says_nothing() {
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
         },
     );
@@ -1112,6 +1231,8 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
         &command,
         ToolLimits {
             window: BRIEF,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
         },
         BRIEF_START,
@@ -1205,6 +1326,8 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         &command,
         ToolLimits {
             window: BRIEF,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
         },
         BRIEF_START,
@@ -1360,6 +1483,8 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
         &command,
         ToolLimits {
             window: BRIEF,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
         },
         BRIEF_START,
@@ -1482,6 +1607,8 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         &command,
         ToolLimits {
             window: GENEROUS,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
         },
         AUDIT_START_BOUND,
@@ -1637,6 +1764,8 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
             &command,
             ToolLimits {
                 window: GENEROUS,
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: NOTICE_CONTROL_CEILING,
             },
         ));
