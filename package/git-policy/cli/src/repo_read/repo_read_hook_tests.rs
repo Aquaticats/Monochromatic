@@ -33,7 +33,6 @@ use crate::testing::process_wide_state_child_test_support::{
     run_the_body_in_a_child_of_its_own,
     run_the_body_with_an_environment_of_its_own,
 };
-use crate::testing::disposable_test_folders::fixture;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
