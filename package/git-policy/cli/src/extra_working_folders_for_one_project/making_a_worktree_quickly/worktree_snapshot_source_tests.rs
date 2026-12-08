@@ -327,7 +327,7 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let failing = crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
         real_git: stub.clone(),
         ..git_context()
     };
@@ -338,7 +338,7 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
             && reason.contains("fatal: index file corrupt"),
         "{reason}"
     );
-    let missing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let missing = crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
         real_git: root.join("no-such-git"),
         ..git_context()
     };

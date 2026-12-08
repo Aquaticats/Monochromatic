@@ -158,7 +158,7 @@ fn failures_map_to_their_endings() {
 #[test]
 fn the_base_object_follows_the_capture() {
     use crate::commit::capture_invocation::InvocationLayout;
-    use crate::transaction::transaction_journal::{
+    use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::{
         RefFormat,
         SymbolicHead,
     };

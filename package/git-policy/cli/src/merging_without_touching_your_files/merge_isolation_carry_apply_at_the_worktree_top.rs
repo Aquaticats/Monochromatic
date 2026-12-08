@@ -35,7 +35,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 /// The runner the word-level pass is given.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// A place in the worktree.
 use std::path::Path;
 

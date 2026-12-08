@@ -3,12 +3,15 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `a_finished_command.rs`:
-//!   what a command that only finishes hands back:
-//!   the exit status and the bytes of each stream.
 //! - `a_command_to_run_next.rs`:
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
+//! - `a_finished_command.rs`:
+//!   what a command that only finishes hands back:
+//!   the exit status and the bytes of each stream.
+//! - `what_a_git_run_asks_and_answers.rs`:
+//!   the request,
+//!   reply and failure types of the Git runner and the text of a command line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,3 +24,7 @@ pub mod a_finished_command;
 /// The command a step hands the top level to run next:
 /// its arguments and the environment it runs with.
 pub mod a_command_to_run_next;
+
+/// The request,
+/// reply and failure types of the Git runner and the text of a command line.
+pub mod what_a_git_run_asks_and_answers;

@@ -115,7 +115,7 @@ fn the_refusal_of(
     repository: &Repository,
     kind: CleanRefusalKind,
 ) -> crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusal{
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let reading = TheLiveCleanliness {
         context: &context,

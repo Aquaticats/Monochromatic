@@ -41,7 +41,7 @@
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::CleanRefusal;
 use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::CleanSource;

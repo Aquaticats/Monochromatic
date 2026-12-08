@@ -52,7 +52,7 @@ static NEXT_BATCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 ///   The controls compare index files after the update,
 /// so they run it under the same lock protocol the service does.
 pub(crate) fn landing_reset(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,
@@ -63,7 +63,7 @@ pub(crate) fn landing_reset(
 /// `landing_reset` with the index the commit was staged through when `staging` names one,
 /// which a control for the carried stat data uses.
 pub(crate) fn landing_reset_carrying(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,
@@ -78,7 +78,7 @@ pub(crate) fn landing_reset_carrying(
 /// the update compares the entries' times with,
 /// so a control for racily clean entries needs the copy older than they are.
 pub(crate) fn landing_reset_copy(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     repo: &Path,
     new: &str,
     paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,

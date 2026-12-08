@@ -40,9 +40,9 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
     an_installed_merge_behind_a_held_index,
 };
 use crate::merging_without_touching_your_files::merge_isolation_the_merges_paths_judged::Judged;
-use crate::transaction::recovery_error::RecoveryError;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 use std::path::Path;
 
 /// What:

@@ -37,7 +37,7 @@ use crate::testing::disposable_test_folders::{
 };
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::transaction::transaction_git::reader_subject;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::reader_subject;
 use std::path::{
     Path,
     PathBuf,

@@ -87,7 +87,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 ///   ['parallel_work_within_a_budget/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs', 1],
 ///   ['the_background_commit_helper/the_service_program/service_warm_request_control_window.rs', 1],
 ///   ['waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs', 1],
-///   ['transaction/transaction_phase.rs', 1],
+///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs', 1],
 ///   ['transaction/mod.rs', 2],
 /// ];
 /// ```
@@ -104,7 +104,10 @@ const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
         "waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs",
         1,
     ),
-    ("transaction/transaction_phase.rs", 1),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
+        1,
+    ),
     ("transaction/mod.rs", 2),
 ];
 

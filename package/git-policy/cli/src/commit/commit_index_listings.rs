@@ -42,12 +42,12 @@ use crate::commit::commit_transaction::{
 use crate::commit::private_index_request::indexed_request;
 /// The sentence a failure says about the person's own work when nothing in the repository changed.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED_AND_THE_STAGED_WORK;
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the failure it reports,
 ///  the output it prints and the start that requires success.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitOutput,

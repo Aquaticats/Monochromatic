@@ -48,7 +48,7 @@ use crate::merging_without_touching_your_files::merge_isolation_worktree_entry::
 /// on the runtime this process may already have entered.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

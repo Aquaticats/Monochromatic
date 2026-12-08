@@ -135,7 +135,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal_record
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 /// How long that look may take.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,

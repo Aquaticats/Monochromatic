@@ -437,7 +437,7 @@ fn run_a_metadata_read(
     let read: std::io::Result<std::process::Output> = match ending {
         ReadEnding::Watched => {
             let terms: WatchTerms =
-                crate::transaction::transaction_git::watch_terms_of(ChildClass::Plumbing, false);
+                crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::watch_terms_of(ChildClass::Plumbing, false);
             // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
             // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
             let after: Option<
@@ -469,7 +469,7 @@ fn run_a_metadata_read(
     // ```ts
     // if (error.code === 'ETIMEDOUT') throw new Error(`${subject} showed no sign of work for ${quiet}s, or ran ${ceiling}s, and was ended; nothing changed; run the command again`);
     // ```
-    crate::transaction::transaction_step_durations::note_step(
+    crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::note_step(
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments).as_str(),
         began,
         began.elapsed(),

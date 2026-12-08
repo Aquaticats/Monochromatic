@@ -185,7 +185,7 @@ async fn output_of_a_step_left_running(
 /// with every wait a wait of the runtime.
 /// Why:
 ///   A caller that awaits a Git step
-/// (`transaction/transaction_git_awaiting.rs`) must not enter the runtime from inside it,
+/// (`running_the_real_git_program/running_git_for_a_transaction/transaction_git_awaiting.rs`) must not enter the runtime from inside it,
 /// and the start,
 ///  the pipe read and the wait for the child are the three steps that would have done so.
 /// Everything else is the synchronous face's:

@@ -156,8 +156,8 @@ pub fn hand_over_if_ahead(
     // Why:  A control of what a running service does with the record in that window stands at this instant
     //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and an unarmed marker costs one
     //  environment lookup.
-    let _reached = crate::transaction::transaction_phase::reach_transaction_phase(
-        crate::transaction::transaction_phase::Phase::PushRecordWritten,
+    let _reached = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten,
         None,
     );
     // What: The push's hand-over starts this worktree's service where no address answers, and then wakes it.

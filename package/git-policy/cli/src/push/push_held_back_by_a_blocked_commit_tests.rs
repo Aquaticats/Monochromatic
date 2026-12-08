@@ -497,7 +497,7 @@ fn the_line_names_the_branch_the_commit_and_its_verdict() {
     );
     let git_dir: PathBuf = world.repo.join(".git");
     // The questions are asked with the same Git context a command holds, in the worktree the command runs in.
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let history: ContextHistory<'_> = ContextHistory {
         context: &context,
@@ -959,7 +959,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         stand_in.as_path(),
         script.as_bytes(),
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context.real_git = stand_in;
     // Every question the push asks starts the stand-in, so the one that lands the commit is the push's own reading of the

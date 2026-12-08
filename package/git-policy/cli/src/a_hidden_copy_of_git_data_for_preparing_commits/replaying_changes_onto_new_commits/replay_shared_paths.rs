@@ -21,7 +21,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// Shadow runs for the two listings.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shadow::run_shadow_checked;
 /// The shadow runner's context and failure.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
 };

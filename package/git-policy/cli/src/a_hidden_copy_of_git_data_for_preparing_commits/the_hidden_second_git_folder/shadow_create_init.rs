@@ -23,20 +23,20 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_init_attempts::note_init_attempt;
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::{
     checked_from,
     run_git,
 };
 /// Process context,
 /// the required Git start,
 /// and the failure text of a step that did run.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
 };
-use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::refused_by_the_system;
 /// Where Git's words go now that the `init` carries no `--quiet`.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 /// `OsString` is owned operating-system text of raw bytes.

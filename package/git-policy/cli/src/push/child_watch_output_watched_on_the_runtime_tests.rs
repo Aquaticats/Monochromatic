@@ -22,7 +22,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return crate::transaction::transaction_git::watch_terms_of(
+    return crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::watch_terms_of(
         crate::push::child_class::ChildClass::Object,
         false,
     );

@@ -28,7 +28,7 @@
 //! const refs = branchesOfTheNestedRepository(context, target, entry);
 //! ```
 
-// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::{GitContext, GitOutput, GitRequest, run_git};` imports
 //           the real Git this crate starts every child through, the answer it gives, the request
 //           that names one start, and the call that makes it.
 // Why:      The nested repository's branches are read by the same Git the listing before them was
@@ -39,8 +39,8 @@
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

@@ -248,7 +248,7 @@ fn kill_marker_sigkills_the_process_after_writing_its_marker() {
         [(PHASE_SIGNAL_VARIABLE, std::ffi::OsStr::new(value.as_str()))];
     let status: std::process::ExitStatus = crate::testing::child_test_process::finished(
         crate::testing::child_test_process::ChildTest {
-            exact_test: "transaction::transaction_phase::tests::child_reaches_service_staged",
+            exact_test: "waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::tests::child_reaches_service_staged",
             environment: environment.as_slice(),
             ignored: true,
             ..crate::testing::child_test_process::ChildTest::default()

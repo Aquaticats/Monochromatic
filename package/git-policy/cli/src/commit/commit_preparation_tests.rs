@@ -51,7 +51,7 @@ use crate::testing::test_support::fixture_git_commands::query_ending::QueryEndin
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{git_context, git_text};
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -1989,7 +1989,7 @@ fn preparation_starts(
     //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
     //  about, as `testing/test_support.rs` and `kept_references/kept_reference_pass.rs` do.
     let (recorded, log) = crate::testing::recording_git::recording_context(root);
-    let context = crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context = crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };

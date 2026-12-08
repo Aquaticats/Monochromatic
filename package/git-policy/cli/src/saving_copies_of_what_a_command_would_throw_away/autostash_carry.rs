@@ -48,10 +48,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_request;
 /// The fail-closed recovery failure,
 /// for the listing that cannot be read.
-use crate::transaction::recovery_files::read_optional;
-use crate::transaction::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::read_optional;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 /// Running real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

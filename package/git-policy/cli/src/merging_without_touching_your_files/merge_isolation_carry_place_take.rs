@@ -55,7 +55,7 @@ use crate::merging_without_touching_your_files::merge_isolation_take_asides_fini
 /// The bytes of a file as Git's object store reads them.
 use crate::merging_without_touching_your_files::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{

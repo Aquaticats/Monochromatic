@@ -613,7 +613,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks for a control's release file while the warm request's look at the processes is parked, and only the control variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_WARM_SCAN_PARK`) arms it: a request without it passes at once. The pause runs inside the job `work_within` wraps, not on a worker of the runtime, and it ends at the control's release file or at `CONTROL_PARK_CEILING` (60 s), so a control that ended leaves no thread parked. The entry goes when the park is replaced by a signal the control sends rather than a file the request polls",
     },
     Allowed {
-        file: "transaction/transaction_phase.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a phase's release, on the synchronous face",
     },

@@ -40,9 +40,9 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 /// for the synchronous face beside each awaited one.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The Git child awaited on the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
 /// The real Git and one request it runs.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

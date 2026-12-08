@@ -26,7 +26,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_journal::RefFormat;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat;
 use std::ffi::{
     OsStr,
     OsString,
@@ -1702,7 +1702,7 @@ fn the_cost_of_both_arms_is_printed_over_a_store_of_the_repository_s_size() {
     std::fs::write(repo.join(".git").join("packed-refs"), packed.as_bytes())
         .expect("a packed store");
     let sources: SnapshotSources = sources_of(repo.as_path(), RefFormat::Files);
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let mut reader_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);
     let mut child_spans: Vec<std::time::Duration> = Vec::with_capacity(COST_ROUNDS);

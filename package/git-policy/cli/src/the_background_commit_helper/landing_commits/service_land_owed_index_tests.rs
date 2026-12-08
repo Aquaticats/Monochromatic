@@ -1105,7 +1105,7 @@ fn a_refused_reset_still_sets_the_entry_to_the_head() {
     let landed: CommitRequest = request(&world, "landed", "tracked.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset"]);
     let left: Vec<String> = crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_what_a_landed_commit_left(
@@ -1153,7 +1153,7 @@ fn a_repair_keeps_the_staged_entry_of_a_nested_path_under_a_caller_prefix() {
         "the commit's copy holds the staged entry"
     );
     // The caller wrote `-C <repository>/sub`, so every Git of this commit runs one directory down.
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),
@@ -1199,7 +1199,7 @@ fn a_repair_excludes_the_landed_path_under_the_callers_literal_option() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context
         .global_prefix
@@ -1270,7 +1270,7 @@ fn a_repair_removes_no_staged_entry_of_a_case_twin() {
         "staged only",
         "the commit's copy holds the staged entry"
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.overlay.push((
         std::ffi::OsString::from("GIT_ICASE_PATHSPECS"),
@@ -1318,7 +1318,7 @@ fn a_refused_reset_and_write_leaves_the_index_as_it_was() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
@@ -1507,7 +1507,7 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
@@ -1868,7 +1868,7 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let capture: crate::commit::capture_invocation::InvocationCapture =
@@ -1894,7 +1894,7 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
             &context,
             &capture,
             &indexes,
-            crate::transaction::transaction_journal::TransactionMode::Index,
+            crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode::Index,
             &crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness::Absent,
         )
         .expect_err("a refused repair stops the command");
@@ -2316,7 +2316,7 @@ fn a_failed_head_probe_is_not_an_unborn_branch() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         world.context.git.clone();
     context.real_git = git_with_a_failing_head_probe(&world);
     let answered: Result<Vec<String>, String> =

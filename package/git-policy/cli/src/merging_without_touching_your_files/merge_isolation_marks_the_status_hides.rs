@@ -58,7 +58,7 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 /// One path's exact bytes,
 /// as the system reads them.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
 };

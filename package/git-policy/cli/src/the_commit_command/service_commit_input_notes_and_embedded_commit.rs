@@ -56,8 +56,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use crate::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::ServerToStart;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 use std::ffi::OsString;
 use std::io::{
     Read,

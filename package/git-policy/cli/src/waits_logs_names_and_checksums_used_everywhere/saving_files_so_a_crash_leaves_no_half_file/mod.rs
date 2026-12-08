@@ -25,6 +25,8 @@
 //! - `entries_of_one_open_folder.rs`:
 //!   one folder held open,
 //!   and the entries below it read and listed by name.
+//! - `file_steps_that_report_why_they_failed.rs`:
+//!   no-follow file operations recovery and landing share.
 //! - `log_lines_appended_without_a_lock.rs`:
 //!   one line or entry appended to a log with one write,
 //!   and the rotation that takes a full file off its name.
@@ -68,6 +70,8 @@
 //! - `scratch_location_renewal.rs`:
 //!   the renewal of a scratch directory's modification time while the command that keeps it is alive,
 //!   and how often that happens.
+//! - `why_a_file_step_failed.rs`:
+//!   the fail-closed failure of reading or recovering durable transaction state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -158,3 +162,9 @@ pub mod name_held_while_one_thread_publishes_it;
 /// Small questions about a path or a byte that the add plans ask.
 #[cfg(unix)]
 pub mod questions_about_a_path_or_a_byte;
+
+/// The fail-closed failure of reading or recovering durable transaction state.
+pub mod why_a_file_step_failed;
+
+/// No-follow file operations recovery and landing share.
+pub mod file_steps_that_report_why_they_failed;

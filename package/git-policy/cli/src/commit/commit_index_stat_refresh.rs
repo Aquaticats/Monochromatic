@@ -62,11 +62,11 @@ use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
 /// A Git request naming one index,
 /// so the step is classed and bounded as the index writer it is.
 use crate::commit::private_index_request::indexed_request;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

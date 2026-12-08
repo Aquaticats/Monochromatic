@@ -30,8 +30,8 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };

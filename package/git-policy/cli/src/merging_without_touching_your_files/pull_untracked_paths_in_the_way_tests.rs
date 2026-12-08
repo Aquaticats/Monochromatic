@@ -659,7 +659,7 @@ fn a_relative_directory_change_of_the_caller_is_not_applied_twice() {
         a_commit_that_adds(fixture_root.as_path(), "new.txt");
     std::fs::write(root.join("new.txt"), PRECIOUS.as_bytes()).expect("the untracked file");
     // The directory need not exist: what failed was the caller's `-C` reaching a start that already runs in the worktree.
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),

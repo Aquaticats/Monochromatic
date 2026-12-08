@@ -70,7 +70,7 @@ fn world(name: &str) -> World {
 
 /// The proof asked of the world's repository.
 fn proof<'a>(
-    context: &'a crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &'a crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext,
     world: &'a World,
 ) -> GitRemoteRecord<'a> {
     return GitRemoteRecord {
@@ -96,7 +96,7 @@ fn head(repo: &Path) -> String {
 #[test]
 fn a_commit_a_later_push_carried_is_on_the_remote() {
     let world: World = world("proof-carried");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let held: String = head(world.repo.as_path());
     std::fs::write(world.repo.join("b.txt"), "later\n").expect("b.txt");
@@ -127,7 +127,7 @@ fn a_commit_a_later_push_carried_is_on_the_remote() {
 #[test]
 fn a_commit_no_push_carried_is_not_on_the_remote() {
     let world: World = world("proof-not-carried");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     std::fs::write(world.repo.join("b.txt"), "local\n").expect("b.txt");
     git(&world.repo, &["add", "b.txt"]);
@@ -151,7 +151,7 @@ fn a_commit_no_push_carried_is_not_on_the_remote() {
 #[test]
 fn a_branch_with_no_upstream_is_unknown() {
     let world: World = world("proof-no-upstream");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     git(&world.repo, &["branch", "--quiet", "solo"]);
     assert_eq!(
@@ -178,7 +178,7 @@ fn a_branch_with_no_upstream_is_unknown() {
 #[test]
 fn a_commit_this_repository_does_not_have_is_unknown() {
     let world: World = world("proof-missing-object");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     assert_eq!(
         proof(&context, &world).on_the_remote(
@@ -204,7 +204,7 @@ fn a_commit_this_repository_does_not_have_is_unknown() {
 #[test]
 fn a_remote_tracking_ref_that_lags_the_remote_is_the_proof_s_limit() {
     let world: World = world("proof-lagging");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     std::fs::write(world.repo.join("b.txt"), "later\n").expect("b.txt");
     git(&world.repo, &["add", "b.txt"]);

@@ -146,7 +146,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
             "stock Git's own removal refuses a worktree with a {case}: {:?}",
             String::from_utf8_lossy(removed.stderr.as_slice())
         );
-        let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
             git_context();
         let reading = TheLiveCleanliness {
             context: &context,
@@ -193,7 +193,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
 fn a_worktree_with_changes_is_not_clean() {
     let (root, worktree, registration) = a_repository_and_its_worktree("cleanliness-changes");
     let common: PathBuf = root.join("repo/.git");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let reading = TheLiveCleanliness {
         context: &context,

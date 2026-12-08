@@ -46,7 +46,7 @@ use crate::commit::rule_commit_sequencer::SequencerState;
 /// Import the location a policy asks for once.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the transaction Git context the interface hands to recovery work.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// Import how a location's identity names its common and its own Git directory.
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     common_directory,

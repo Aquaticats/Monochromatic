@@ -26,7 +26,7 @@ use crate::repo_read::repo_read_query_request_answer_and_context::{
 };
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

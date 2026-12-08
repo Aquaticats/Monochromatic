@@ -36,9 +36,9 @@ use crate::the_commit_command::service_message_the_identity::{
     author_overrides,
     identity,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

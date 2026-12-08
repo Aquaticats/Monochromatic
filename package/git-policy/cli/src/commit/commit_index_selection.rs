@@ -22,12 +22,12 @@ use crate::invocation::hooks_off::StartOwner;
 /// which is started again instead of failing.
 use crate::push::start_retry::RetryStart;
 /// One failure of a Git step.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitFailure,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

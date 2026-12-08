@@ -33,7 +33,7 @@ use crate::commit::commit_index_stat_staleness_reading::read_in_process;
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
 /// The context the question runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

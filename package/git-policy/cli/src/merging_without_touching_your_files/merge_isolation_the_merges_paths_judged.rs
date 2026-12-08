@@ -30,7 +30,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_recovery_place::RecoveryPlace;
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

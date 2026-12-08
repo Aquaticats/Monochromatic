@@ -57,7 +57,7 @@ use crate::merging_without_touching_your_files::merge_isolation_the_merges_paths
 /// on the runtime the caller runs on.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.

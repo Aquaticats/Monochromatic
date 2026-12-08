@@ -127,8 +127,8 @@ pub(super) fn a_typed_removal_of_git_work_refused(
             Ok(found) => found,
             Err(_reason) => return None,
         };
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
+        crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
             global_prefix: Vec::new(),
@@ -209,8 +209,8 @@ pub(super) fn remove_by_subvolume(
     use std::io::Write;
     let plan = facts.remove_plan.as_ref()?;
     let common_dir: &Path = common_directory(&facts.identity)?;
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
+        crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
             global_prefix: Vec::new(),

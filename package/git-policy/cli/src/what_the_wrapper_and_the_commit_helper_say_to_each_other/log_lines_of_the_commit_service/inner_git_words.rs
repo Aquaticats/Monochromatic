@@ -38,7 +38,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
     log_entry,
 };
 /// The captured output of one Git start.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 
 /// The field a reader filters the journal on to find the entries of this module.
 pub const COMMAND_FIELD: &str = "CLI_GIT_INNER_COMMAND";

@@ -56,11 +56,11 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 use crate::merging_without_touching_your_files::merge_isolation_take_aside_names::aside_name;
 use crate::merging_without_touching_your_files::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 use crate::merging_without_touching_your_files::merge_isolation_the_merges_paths_judged::Judged;
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::io::Write;
 use std::path::{
     Path,

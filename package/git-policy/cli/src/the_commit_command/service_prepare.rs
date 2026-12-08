@@ -81,12 +81,12 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::{
     AddedPath,
     Conclusion,
 };
-use crate::transaction::transaction_phase::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::path::Path;
 
 /// What the preparation reads that does not change between two preparations of one command.

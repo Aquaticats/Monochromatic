@@ -137,7 +137,7 @@ fn real_git_supplies_blobs() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     let alpha: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let loaded: HashMap<String, Vec<u8>> = load_blob_batch(
         &context,
@@ -160,15 +160,15 @@ fn real_git_supplies_blobs() {
         format!("{}\n", repo.join(".git").join("objects").display()),
     )
     .expect("alternates");
-    let mut write: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let mut write: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest =
+        crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest::new(
             repo.as_path(),
             &["hash-object", "-w", "--stdin"],
         );
     write.object_directory = Some(private.clone());
     write.input = Some(b"private\n".to_vec());
     let private_oid: String = String::from_utf8(
-        crate::transaction::transaction_git::run_git_checked(&context, &write)
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked(&context, &write)
             .expect("private object")
             .stdout,
     )
@@ -200,8 +200,8 @@ fn real_git_supplies_blobs() {
         load_blob_batch(&context, repo.as_path(), std::slice::from_ref(&tree), None),
         Err(format!("Git blob batch returned tree for {tree}."))
     );
-    let unstartable: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let unstartable: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
+        crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext {
             real_git: root.join("no-git"),
             // The in-process answers are off: this control is about a Git that cannot start.
             overlay: crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().to_vec(),

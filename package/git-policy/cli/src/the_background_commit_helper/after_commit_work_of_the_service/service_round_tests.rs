@@ -1010,7 +1010,7 @@ impl WorkHandlers for PanicsOn {
 /// The measured fact decides the shape the
 ///  conversion must take:
 /// the lanes become tasks of the runtime and their Git is awaited
-/// (`transaction/transaction_git_awaiting.rs`).
+/// (`running_the_real_git_program/running_git_for_a_transaction/transaction_git_awaiting.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1022,18 +1022,18 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
-    let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let request: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest =
+        crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
     let asked: Result<
-        std::io::Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput>,
+        std::io::Result<crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput>,
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
             move || {
-                return crate::transaction::transaction_git::run_git(&context, &request);
+                return crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git(&context, &request);
             },
         )
         .await;

@@ -42,11 +42,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 #[cfg(test)]
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 #[cfg(test)]
 #[cfg(test)]
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,

@@ -218,7 +218,7 @@ pub fn start_object_reader(
         real_git,
         global_prefix,
         overlay,
-        crate::transaction::transaction_git::object_reader_terms(),
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::object_reader_terms(),
     );
 }
 
@@ -317,7 +317,7 @@ pub fn start_object_reader_within(
     };
     // `Ok(...)` is the success variant; `Some(...)` is the "present" variant.
     let watch: ChildWatch = ChildWatch::start(
-        crate::transaction::transaction_git::reader_subject().as_str(),
+        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::reader_subject().as_str(),
         child.id(),
         terms,
     )
@@ -384,7 +384,7 @@ impl ObjectReader {
                 format!(
                     "monochromatic-git-policy-cli could not read a Git object: {}",
                     watched_timeout_text(
-                        crate::transaction::transaction_git::reader_subject().as_str(),
+                        crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::reader_subject().as_str(),
                         self.watch.limit(),
                         self.watch.window_variable(),
                     )

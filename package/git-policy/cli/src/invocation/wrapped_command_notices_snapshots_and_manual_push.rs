@@ -73,7 +73,7 @@ use crate::push::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, noti
 use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::push::push_failure_notice::{orphaned_push_failures, push_failures_for};
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     WorktreeIdentity,
     common_directory,

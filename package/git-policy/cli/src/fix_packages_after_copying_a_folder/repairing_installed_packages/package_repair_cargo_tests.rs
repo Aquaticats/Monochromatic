@@ -29,7 +29,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use std::path::{
     Path,
     PathBuf,
@@ -676,7 +676,7 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         std::ffi::OsString::from("1"),
     ));
     let directories: Vec<PathBuf> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
             &context,
             destination.as_path(),
         ),

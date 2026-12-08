@@ -28,7 +28,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     LADDER_CHECKOUT_CEILING,
     LADDER_READ_TREE_CEILING,
 };
-use crate::transaction::transaction_git_step_words::subcommand_of;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_words::subcommand_of;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::checkout_workers::is_fallback_checkout;
 use std::ffi::OsString;
 use std::time::Duration;

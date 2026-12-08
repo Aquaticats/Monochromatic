@@ -53,7 +53,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::path::{
     Path,

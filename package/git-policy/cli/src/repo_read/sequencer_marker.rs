@@ -23,7 +23,7 @@ use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Where one worktree's ref files live and what format they are in.
 use crate::repo_read::ref_files::RefFilesLayout;
 /// The ref storage backend.
-use crate::transaction::transaction_journal::RefFormat;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::RefFormat;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

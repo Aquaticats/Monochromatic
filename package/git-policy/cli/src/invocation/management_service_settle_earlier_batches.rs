@@ -74,7 +74,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_
     instance_of,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SETTLE_LOCK_CEILING;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

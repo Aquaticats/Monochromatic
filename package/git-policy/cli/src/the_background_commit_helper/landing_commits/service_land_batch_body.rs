@@ -45,7 +45,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
     FailureCode,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 
 /// The landing itself;
 /// `land_batch_timed` adds what is told when a step is ended at its ceiling.

@@ -25,11 +25,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };
-use crate::transaction::transaction_git_step_rerun_and_end_rules::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::{
     is_side_ref_write,
     may_be_ended,
 };

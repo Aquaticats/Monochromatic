@@ -31,8 +31,8 @@ use std::path::PathBuf;
 /// case-insensitive,
 /// which every Git the service starts inherits.
 fn inherited_literal_and_case_insensitive_pathspec_context()
--> crate::transaction::transaction_git_request_and_reply_types::GitContext {
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+-> crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext{
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context
         .overlay
@@ -70,7 +70,7 @@ fn repository_with_a_case_twin(name: &str) -> (PathBuf, PathBuf) {
 #[test]
 fn the_entries_of_a_path_are_read_without_its_case_twin() {
     let (root, repo) = repository_with_a_case_twin("owed-entries-case-twin");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context
         .overlay
@@ -119,7 +119,7 @@ fn the_index_entries_of_a_nested_path_keep_their_repository_relative_names() {
         repo.as_path(),
         &["commit", "--quiet", "--message=base", "--", "sub/f"],
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context.global_prefix = vec![OsString::from("-C"), repo.join("sub").into_os_string()];
     let asked: [Vec<u8>; 1] = [b"sub/f".to_vec()];
@@ -156,7 +156,7 @@ fn the_moved_paths_of_a_nested_name_are_named_from_the_top() {
     std::fs::copy(index.as_path(), copy.as_path()).expect("a copy of the index");
     std::fs::write(repo.join("sub/f"), b"two\n").expect("stage other contents");
     git(repo.as_path(), &["add", "--", "sub/f"]);
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context.global_prefix = vec![OsString::from("-C"), repo.join("sub").into_os_string()];
     let moved: Vec<Vec<u8>> =
@@ -177,7 +177,7 @@ fn the_moved_paths_of_a_nested_name_are_named_from_the_top() {
 #[test]
 fn the_entries_of_a_path_are_read_under_the_callers_literal_option() {
     let (root, repo) = repository_with_a_case_twin("owed-entries-literal-option");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context
         .global_prefix
@@ -217,7 +217,7 @@ fn the_entries_of_a_path_are_read_under_the_callers_literal_option() {
 #[test]
 fn the_entries_of_a_path_are_read_under_the_callers_case_insensitive_option() {
     let (root, repo) = repository_with_a_case_twin("owed-entries-icase-option");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     context
         .global_prefix
@@ -259,7 +259,7 @@ fn the_entries_of_a_path_are_read_under_the_callers_case_insensitive_option() {
 #[test]
 fn the_entries_of_a_path_are_read_under_an_inherited_literal_mode() {
     let (root, repo) = repository_with_a_case_twin("owed-entries-literal-mode");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         inherited_literal_and_case_insensitive_pathspec_context();
     let asked: [Vec<u8>; 1] = [b"a.txt".to_vec()];
     let from_the_tree =

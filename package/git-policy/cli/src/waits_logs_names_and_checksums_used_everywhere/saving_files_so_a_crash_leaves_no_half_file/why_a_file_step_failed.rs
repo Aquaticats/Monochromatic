@@ -71,5 +71,5 @@ pub fn io_failure(
 
 /// Message controls stay out of the release executable.
 #[cfg(test)]
-#[path = "recovery_error_tests.rs"]
+#[path = "why_a_file_step_failed_tests.rs"]
 mod tests;

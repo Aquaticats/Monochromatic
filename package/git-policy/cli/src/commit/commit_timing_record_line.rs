@@ -48,7 +48,7 @@ use crate::starting_and_watching_programs::watching_a_started_program_until_it_s
 };
 /// The release this record names.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE;
-use crate::transaction::transaction_step_durations::steps_json;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::steps_json;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

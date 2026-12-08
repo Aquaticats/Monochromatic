@@ -38,10 +38,10 @@ use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side:
 /// The process's one runtime,
 /// entered once by each synchronous face.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// Running real Git for a blob hash,
 /// on either face.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

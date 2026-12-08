@@ -294,5 +294,5 @@ pub fn classify_transaction_owner_record(
 
 /// Owner record and liveness controls stay out of the release executable.
 #[cfg(test)]
-#[path = "transaction_owner_tests.rs"]
+#[path = "owner_record_of_a_folder_tests.rs"]
 mod tests;

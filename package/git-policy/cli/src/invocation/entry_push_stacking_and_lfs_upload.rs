@@ -45,7 +45,7 @@ use crate::lock::forwarded_lock_notice::{
 };
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::push::push_stacking::STACKED_PUSH_MARKER;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

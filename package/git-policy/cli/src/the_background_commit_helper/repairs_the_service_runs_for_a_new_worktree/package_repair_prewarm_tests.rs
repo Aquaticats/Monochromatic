@@ -375,7 +375,7 @@ fn the_common_directory_of_a_repository_whose_name_is_not_text_is_gits() {
     );
     let context = git_context();
     let named: PathBuf = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
             &context,
             repo.as_path(),
         ),
@@ -431,7 +431,7 @@ fn the_common_directory_of_a_repository_whose_name_ends_in_a_space_is_gits() {
     );
     let context = git_context();
     let named: PathBuf = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
             &context,
             linked.as_path(),
         ),

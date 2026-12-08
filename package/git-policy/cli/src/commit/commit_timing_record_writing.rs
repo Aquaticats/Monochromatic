@@ -32,7 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::outside_the_phases;
 use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain;
-use crate::transaction::transaction_step_durations::drain_steps;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::drain_steps;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

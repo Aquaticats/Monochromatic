@@ -21,7 +21,7 @@
 
 /// Why a merge stopped and whether any of it was written,
 /// which every caller answers a refusal with.
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// The record's own file,
 /// which a merged outcome names back to the command.
 use std::path::PathBuf;

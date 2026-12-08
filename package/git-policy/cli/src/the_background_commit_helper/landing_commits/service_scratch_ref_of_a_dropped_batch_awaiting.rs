@@ -50,8 +50,8 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_STATE_CEILING;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
 use std::path::{
     Path,
     PathBuf,

@@ -96,7 +96,7 @@ use crate::kept_references::kept_references_reading::{
     read_the_kept_references,
 };
 /// The Git context the pass asks its questions in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// The common Git directory every question is asked of,
 /// and the worktree directory it is found from.
 use std::path::{
@@ -158,8 +158,8 @@ pub async fn run_the_pass(
     };
     // A control acts between the listing and the removals here: a reference written after this point is not one this
     //  pass listed, and one written at a listed name carries another value than this pass reads.
-    if let Err(error) = crate::transaction::transaction_phase::reach_transaction_phase(
-        crate::transaction::transaction_phase::Phase::KeptReferencesListed,
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::KeptReferencesListed,
         None,
     ) {
         return Err(format!(

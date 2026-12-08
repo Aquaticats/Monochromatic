@@ -20,7 +20,7 @@
 use crate::commit::commit_staged_additions::explain_ignored_refusal;
 /// The Git failure a start reports,
 ///  and the sentence an ignored refusal keeps.
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitFailure;
 
 /// What:
 ///  Why a start of the private staging ended:

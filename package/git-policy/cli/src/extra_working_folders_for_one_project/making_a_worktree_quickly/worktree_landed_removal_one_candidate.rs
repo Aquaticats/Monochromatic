@@ -23,7 +23,7 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_registrations::RegisteredWorktree;

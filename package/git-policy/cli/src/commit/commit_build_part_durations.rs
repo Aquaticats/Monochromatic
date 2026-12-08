@@ -44,7 +44,7 @@ use crate::commit::commit_prepare_part_durations::{
 };
 /// The Git steps a stretch holds,
 /// whose time is recorded apart from the stretch.
-use crate::transaction::transaction_step_durations::step_time_between;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::step_time_between;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A moment and a span of time.

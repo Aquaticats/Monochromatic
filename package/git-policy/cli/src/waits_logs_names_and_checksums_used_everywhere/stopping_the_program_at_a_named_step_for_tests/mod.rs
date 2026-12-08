@@ -20,3 +20,8 @@ pub mod test_only_switches;
 
 /// Test-only fault points of the commit service.
 pub mod fault_points_the_service_can_be_told_to_hit;
+
+/// Test-only transaction phase markers,
+/// whose call stands in the release executable and the read of the variable does not
+/// (`waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
+pub mod phase_markers_for_crash_tests;

@@ -29,7 +29,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
@@ -166,7 +166,7 @@ fn a_holder_proven_alive_is_waited_for_past_all_the_tries() {
     std::fs::write(&lock, b"").expect("a lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(index.as_path()),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");

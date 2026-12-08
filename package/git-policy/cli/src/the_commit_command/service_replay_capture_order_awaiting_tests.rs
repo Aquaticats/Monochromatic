@@ -80,7 +80,7 @@ fn the_awaited_walk_decides_what_the_synchronous_one_decides() {
     let history: History = history("capture-order-awaiting-agrees", 3);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");
@@ -140,7 +140,7 @@ fn a_capture_with_no_stamp_is_decided_the_same_way_by_both_faces() {
     let history: History = history("capture-order-awaiting-unsampled", 2);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext =
         git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");

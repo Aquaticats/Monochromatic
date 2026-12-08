@@ -54,7 +54,7 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     os_from_path_bytes,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::TransactionMode;
 
 /// What:
 ///  Bring Git's own table of `git commit` long options and its abbreviation rules into this file.

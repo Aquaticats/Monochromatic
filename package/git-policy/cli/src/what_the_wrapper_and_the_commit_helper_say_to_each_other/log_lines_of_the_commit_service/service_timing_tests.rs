@@ -825,14 +825,14 @@ fn the_answered_line_states_the_quiet_gaps_of_the_steps() {
 #[test]
 fn the_answered_line_names_each_step_with_its_offset_and_duration() {
     let landing: LandTiming = LandTiming::default();
-    let steps: Vec<crate::transaction::transaction_step_durations::StepFigure> = vec![
-        crate::transaction::transaction_step_durations::StepFigure {
+    let steps: Vec<crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::StepFigure> = vec![
+        crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::StepFigure {
             name: String::from("git rev-parse"),
             arguments: None,
             offset_ms: 3,
             duration_ms: 4,
         },
-        crate::transaction::transaction_step_durations::StepFigure {
+        crate::running_the_real_git_program::running_git_for_a_transaction::transaction_step_durations::StepFigure {
             name: String::from("git update-ref"),
             arguments: None,
             offset_ms: 9,

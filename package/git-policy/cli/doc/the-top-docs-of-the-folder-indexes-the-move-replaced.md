@@ -219,3 +219,17 @@ The commit `refactor(cli): the source folder shadow moves into the folders the p
 //!  Commit preparation works on a shadow,
 //!  so its helpers stay together.
 ````
+
+### `transaction/mod.rs`
+
+The commit `refactor(cli): the source folder transaction moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Durable transaction state:
+//!  owner records,
+//!  journal,
+//!  phases and recovery.
+//! Why:
+//!  Every durable state shares one fail-closed recovery.
+````

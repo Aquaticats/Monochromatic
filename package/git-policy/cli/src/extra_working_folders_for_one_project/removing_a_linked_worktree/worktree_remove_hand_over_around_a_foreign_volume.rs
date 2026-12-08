@@ -31,7 +31,7 @@
 // import type { Verdict } from '../service_work';
 // ```
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
-// What:     `use crate::transaction::transaction_git::GitContext;` imports how a removal starts real
+// What:     `use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::GitContext;` imports how a removal starts real
 //           Git, which the service reads from the repository it serves.
 // Why:      The removal makes the person's own checks, and each of them starts Git.
 //
@@ -39,7 +39,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 // What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.

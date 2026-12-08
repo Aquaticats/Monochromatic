@@ -122,7 +122,7 @@ fn repair_created(
             None
         } else {
             Some(
-                crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
+                crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
                     &invocation.context,
                     root.as_path(),
                 ),
@@ -138,7 +138,7 @@ fn repair_created(
                 let git = the_git.clone();
                 let destination: PathBuf = the_destination.clone();
                 return Box::pin(async move {
-                    return crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                         &git,
                         destination.as_path(),
                     )

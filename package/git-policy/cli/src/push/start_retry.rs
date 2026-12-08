@@ -209,7 +209,7 @@ pub async fn retry_refused_start_awaiting_within<T, Start: RefusableStart<T>>(
 ///   `RefusableStart` runs a start that returns at once and sleeps between tries;
 /// a start that itself awaits (a watched Git
 ///  step on the runtime,
-/// `transaction/transaction_git_awaiting.rs`) must be awaited by the same budget rather than blocked,
+/// `running_the_real_git_program/running_git_for_a_transaction/transaction_git_awaiting.rs`) must be awaited by the same budget rather than blocked,
 ///  so it needs a face of its own.
 ///
 /// In TS you'd write (pseudocode):

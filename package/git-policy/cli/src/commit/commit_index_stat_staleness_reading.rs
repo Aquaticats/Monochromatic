@@ -42,7 +42,7 @@ use crate::repo_read::repo_read_layout::{
 };
 use crate::repo_read::repo_read_object::name_length;
 /// The context the reading runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

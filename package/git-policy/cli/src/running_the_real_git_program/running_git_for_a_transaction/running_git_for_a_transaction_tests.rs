@@ -24,22 +24,22 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_git_request_and_reply_types::command_text;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitFailure;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::command_text;
 #[cfg(test)]
-use crate::transaction::transaction_git_step_about_to_start::build_command;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::build_command;
 #[cfg(test)]
-use crate::transaction::transaction_git_step_about_to_start::input_file;
-use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::input_file;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_about_to_start::refused_by_the_system;
 #[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD;
+use crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::EXTRA_WAIT_FOR_THIS_THREAD;
 #[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
+use crate::running_the_real_git_program::running_git_for_a_transaction::which_git_steps_run_again_or_end_early::{
     is_branch_write,
     is_side_ref_write,
 };

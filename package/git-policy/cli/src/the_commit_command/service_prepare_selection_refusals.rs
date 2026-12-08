@@ -38,7 +38,7 @@ use crate::commit::commit_staged_deletions::{
 };
 use crate::commit::commit_transaction::TransactionResult;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure};
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{GitContext, GitFailure};
 use std::path::Path;
 
 /// What:

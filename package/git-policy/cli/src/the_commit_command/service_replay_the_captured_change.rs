@@ -25,8 +25,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 use crate::the_commit_command::service_prepare_ready_shapes::Ready;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandedCapture;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git_checked;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };
@@ -229,7 +229,7 @@ fn capture_of(
     //  is what that base holds, and the change captured against it is the whole root tree the person staged.
     let unborn: bool = matches!(
         ready.inputs.capture.base,
-        crate::transaction::transaction_journal::Base::Unborn
+        crate::reading_what_git_saved_on_disk::state_shared_by_preparing_and_landing_a_commit::repository_state_of_a_transaction::Base::Unborn
     );
     let base: String = if unborn {
         ready.inputs.capture.layout.empty_tree_oid.clone()

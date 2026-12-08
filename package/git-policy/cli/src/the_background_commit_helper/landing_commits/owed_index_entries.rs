@@ -26,8 +26,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
     FailureCode,
     is_zero_object,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::running_git_for_a_transaction::run_git;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitRequest,
 };
@@ -134,7 +134,7 @@ pub(crate) fn with_specs(
     index: Option<&Path>,
     words: &[&str],
     names: &[Vec<u8>],
-) -> Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput, FailureCode> {
+) -> Result<crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitOutput, FailureCode>{
     let specs: Vec<OsString> = specs_of(names);
     let mut arguments: Vec<&OsStr> = words.iter().map(OsStr::new).collect();
     arguments.push(OsStr::new("--"));

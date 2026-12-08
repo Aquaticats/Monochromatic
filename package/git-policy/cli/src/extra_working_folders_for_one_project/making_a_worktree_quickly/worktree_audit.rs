@@ -65,7 +65,7 @@ use crate::repo_read::git_metadata::{
 };
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts::AuditFact;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.
 use std::ffi::{

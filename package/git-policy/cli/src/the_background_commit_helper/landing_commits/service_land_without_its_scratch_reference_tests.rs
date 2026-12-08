@@ -42,7 +42,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
     git_output,
 };
 use crate::testing::test_support::git_text;
-use crate::transaction::transaction_git_step_bounds::{
+use crate::running_the_real_git_program::running_git_for_a_transaction::how_long_a_git_step_is_waited_for::{
     EXTRA_WAIT_FOR_THIS_THREAD,
     STEP_CEILING_FOR_THIS_THREAD,
 };

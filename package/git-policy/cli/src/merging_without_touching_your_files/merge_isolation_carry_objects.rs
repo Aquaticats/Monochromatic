@@ -25,10 +25,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::merging_without_touching_your_files::merge_isolation_carry_parts::CapturedIndex;
 /// The worktree path a filter name is built from.
 use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_changes::worktree_path;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// on either face.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::{
     GitContext,
     GitOutput,
     GitRequest,

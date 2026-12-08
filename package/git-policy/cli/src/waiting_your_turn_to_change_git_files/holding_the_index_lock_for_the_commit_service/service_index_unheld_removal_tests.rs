@@ -307,7 +307,7 @@ fn a_lock_with_a_pid_file_naming_a_live_process_is_never_removed() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -334,7 +334,7 @@ fn a_lock_with_any_pid_file_at_all_is_never_removed() {
         let lock: PathBuf = lock_path_of(&index);
         std::fs::write(&lock, "").expect("empty foreign lock");
         std::fs::write(
-            crate::transaction::recovery_files::lock_pid_path(&index),
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
             text,
         )
         .expect("PID file");
@@ -792,7 +792,7 @@ fn a_landing_never_removes_a_lock_whose_pid_file_names_a_live_process() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -897,7 +897,7 @@ fn a_pipe_or_a_device_of_this_process_does_not_make_the_count_unknown() {
 fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_process_left_is_kept() {
     let (root, index) = index_in("unheld-gone-owner");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
@@ -928,7 +928,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
 fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     let (root, index) = index_in("unheld-gone-owner-kept");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
@@ -995,7 +995,7 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     let pid: i64 = dead_pid();
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(
-        crate::transaction::recovery_files::lock_pid_path(&index),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {pid}\n"),
     )
     .expect("the PID file of a process that is gone");

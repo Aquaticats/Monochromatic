@@ -24,7 +24,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_facts
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes;
 use crate::repo_read::git_metadata::run_metadata_git;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsString` is owned operating-system text of raw bytes,
 ///  `&OsStr` its borrowed form and `Path` a borrowed path.
 use std::ffi::{

@@ -46,7 +46,7 @@ use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_
 };
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::test_support_wait_bounds::finished_within;
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 use std::path::{
     Path,
     PathBuf,

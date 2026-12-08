@@ -1156,7 +1156,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     std::fs::create_dir(markers.as_path()).expect("the marker directory");
     let said_path: PathBuf = world.fixture.root.join("the-merge-said");
     let phase: &str =
-        git_policy_cli::transaction::transaction_phase::Phase::PushRecordWritten.name();
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::PushRecordWritten.name();
     let mut merging: Command = shell(
         &world,
         &[
@@ -1171,7 +1171,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     );
     merging
         .env(
-            git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
             format!("{phase}:pause:{}", markers.display()),
         )
         .stdin(std::process::Stdio::null())

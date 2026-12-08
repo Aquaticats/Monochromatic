@@ -24,7 +24,7 @@
 
 /// The Git context,
 ///  whose global options and overlay decide whether a glob character is ordinary text.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsStr` borrows operating-system text without copying it,
 /// and `OsString` owns a whole element.
 use std::ffi::{

@@ -38,7 +38,7 @@
 /// Positive-seconds parsing shared with the lock wait limits.
 use crate::push::push_deadline_and_patience_settings::positive_seconds;
 /// The name of the subcommand a request runs.
-use crate::transaction::transaction_git_step_words::subcommand_of;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_step_words::subcommand_of;
 /// Operating-system text of the arguments and of the environment value.
 use std::ffi::{
     OsStr,

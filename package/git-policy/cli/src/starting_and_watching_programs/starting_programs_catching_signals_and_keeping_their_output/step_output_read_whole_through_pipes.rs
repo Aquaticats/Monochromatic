@@ -119,7 +119,7 @@ impl StepPipes {
     /// with no call into the runtime from inside it.
     /// Why:
     ///   A caller that is already a task (the asynchronous Git runner,
-    /// `transaction/transaction_git_awaiting.rs`) must not enter the runtime
+    /// `running_the_real_git_program/running_git_for_a_transaction/transaction_git_awaiting.rs`) must not enter the runtime
     ///  from inside it;
     /// this is the same wait those callers make.
     ///

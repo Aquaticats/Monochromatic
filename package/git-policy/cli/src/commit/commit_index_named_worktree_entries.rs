@@ -110,7 +110,7 @@ use crate::repo_read::repo_read_object::name_length;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The transaction Git wrapper:
 /// the context a step runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are a borrowed and an owned filesystem path.

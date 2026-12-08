@@ -45,7 +45,7 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     parse_commit,
 };
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use std::collections::HashMap;
 use std::path::Path;
 

@@ -80,7 +80,7 @@ use crate::push::auto_push_trigger_watched_branch::TipWatch;
 use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_command_to_run_next::NextCommand;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::LandedWindow;
 
 /// What:

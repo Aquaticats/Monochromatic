@@ -59,7 +59,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{
     OsStr,
     OsString,
@@ -457,7 +457,7 @@ fn killed_after_the_checkout(
         MergeIntent,
         write_merge_intent,
     };
-    use git_policy_cli::transaction::transaction_owner::{
+    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
         TransactionOwner,
         current_transaction_owner,
     };
@@ -2491,7 +2491,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         first = "17171717",
         last = "000000000031"
     );
-    let owner = git_policy_cli::transaction::transaction_owner::TransactionOwner {
+    let owner = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner {
         transaction_id: identifier,
         owner_pid: i64::from(std::process::id()),
         owner_identity: String::from("linux:1"),

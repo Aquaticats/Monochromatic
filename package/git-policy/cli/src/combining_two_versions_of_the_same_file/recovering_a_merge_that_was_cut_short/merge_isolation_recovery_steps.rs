@@ -34,13 +34,13 @@ use crate::merging_without_touching_your_files::merge_isolation_the_merges_paths
 /// The process's one runtime,
 /// entered by the synchronous face of a read.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::running_the_real_git_program::running_git_for_a_transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// The request one Git command of these steps is written as.
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::what_a_git_run_asks_and_answers::GitRequest;
 /// `Path` is a borrowed filesystem path;
 /// the steps own no path of their own.
 use std::path::Path;
