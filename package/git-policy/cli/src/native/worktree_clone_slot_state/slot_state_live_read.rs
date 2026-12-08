@@ -27,6 +27,12 @@
 //! const readings = readSlot(commonDir, 'topic', slotPath, reads);
 //! ```
 
+use crate::the_zfs_kernel_gate::LiveGate;
+use crate::the_zfs_kernel_gate::gate_verdict::{
+    BeforeRequests,
+    Verdict,
+};
+use crate::the_zfs_kernel_gate::verdict_line;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
@@ -47,12 +53,6 @@ use crate::worktree_clone_slot_state::slot_state_readings::{
     read_binding_reading,
     read_plan,
 };
-use crate::zfs_compatibility_gate::LiveGate;
-use crate::zfs_compatibility_gate::gate_verdict::{
-    BeforeRequests,
-    Verdict,
-};
-use crate::zfs_compatibility_gate::verdict_line;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,

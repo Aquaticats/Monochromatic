@@ -47,14 +47,14 @@ use crate::start_probe::{
     RecordPlace,
     skip_after_gate_refusal,
 };
-use crate::worktree_clone_mount_protocol::ReadinessFile;
-use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
-use crate::zfs_compatibility_gate::gate_verdict::Verdict;
-use crate::zfs_compatibility_gate::{
+use crate::the_zfs_kernel_gate::gate_verdict::Verdict;
+use crate::the_zfs_kernel_gate::{
     BeforeRequests,
     LiveGate,
     verdict_line,
 };
+use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use rustix::process::geteuid;
 use std::ffi::OsString;
 use std::io::Write;

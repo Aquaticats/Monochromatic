@@ -18,9 +18,9 @@ use super::abi_facts_of;
 /// The report's three states for the layout.
 use crate::health::doctor_zfs_route::zfs_checks::AbiFacts;
 /// The facts a pass of the gate read.
-use crate::zfs_compatibility_gate::Facts;
+use crate::the_zfs_kernel_gate::Facts;
 /// The gate's verdict and its files.
-use crate::zfs_compatibility_gate::Verdict;
+use crate::the_zfs_kernel_gate::Verdict;
 /// The binding's refusal and the step it names.
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal,

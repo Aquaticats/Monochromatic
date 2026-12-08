@@ -37,6 +37,12 @@ use crate::health::doctor_zfs_route::{
     Grant,
     grants_of,
 };
+use crate::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+    Verdict,
+    verdict_line,
+};
 use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
@@ -49,12 +55,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::{
 use crate::worktree_clone_mount_protocol::clone_mount_intent_write::CloneIntentWriter;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::zfs_compatibility_gate::{
-    BeforeRequests,
-    LiveGate,
-    Verdict,
-    verdict_line,
-};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     NvList,
