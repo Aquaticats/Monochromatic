@@ -34,6 +34,7 @@ import {
 } from './the-crate-split-rounds-left-lines.ts';
 import {
   beginningText,
+  CHAIN_SEPARATOR,
   isAbove,
   isTheProgram,
   moduleNamedByAPath,
@@ -213,7 +214,8 @@ export async function roundFive({
    */
   const sourceRoot = sourceRootOf({ root, },);
   /**
-   Each file of the crate, by the crate the plan places it in, and each module the plan places, by its crate.
+   Each file of the crate, by the crate the plan places it in; each module the plan places, by its crate; and each of
+   those modules again, by the run of modules the file that declares it stands inside.
    */
   const known = {
     files: [] as {
@@ -222,6 +224,7 @@ export async function roundFive({
       readonly crate: string
     }[],
     moduleCrates: new Map<string, string>(),
+    moduleChains: new Map<string, string>(),
   };
   for (const file of sources.sources) {
     /**
@@ -243,13 +246,19 @@ export async function roundFive({
         absolute: file,
         crate: row.crate,
       },);
-    if (isPlacedByItsOwnRow({ pathUnderSource: under, },) && (!known.moduleCrates
-      .has(moduleOf({ pathUnderSource: under, },),)))
-      known.moduleCrates
-        .set(
-        moduleOf({ pathUnderSource: under, },),
-        row.crate,
-        );
+    if (!isPlacedByItsOwnRow({ pathUnderSource: under, },))
+      continue;
+    known.moduleCrates
+      .set(
+      moduleOf({ pathUnderSource: under, },),
+      row.crate,
+      );
+    known.moduleChains
+      .set(
+      moduleChainOf({ pathUnderSource: under, },)
+        .join(CHAIN_SEPARATOR,),
+      row.crate,
+      );
   }
   /**
    What the reading found: the uses it counts, the uses the plan lets stand, and the paths it cannot place, each counted for
@@ -288,6 +297,7 @@ export async function roundFive({
         path,
         ownChain,
         moduleCrates: known.moduleCrates,
+        moduleChains: known.moduleChains,
         own: file.crate,
         order,
         folded: data.folded,
@@ -392,6 +402,7 @@ function useOfPath({
   path,
   ownChain,
   moduleCrates,
+  moduleChains,
   own,
   order,
   folded,
@@ -399,23 +410,26 @@ function useOfPath({
   readonly path: PathInText;
   readonly ownChain: readonly string[];
   readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly moduleChains: ReadonlyMap<string, string>;
   readonly own: string;
   readonly order: readonly string[];
   readonly folded: readonly string[];
 },): Use {
   /**
-   The module this path names.
+   The module this path names, as the run of names it stands under.
    */
-  const { module, } = moduleNamedByAPath({
+  const { chain, } = moduleNamedByAPath({
     path,
     ownChain,
     moduleCrates,
+    moduleChains,
   },);
   /**
-   The crate that module's file is placed in.
+   The crate that module's file is placed in, which the run of names answers for a module of a folder as well as for one
+   at the top of the crate.
    */
-  const crate = module === undefined ? undefined : moduleCrates
-    .get(module,);
+  const crate = chain === undefined ? undefined : moduleChains
+    .get(chain.join(CHAIN_SEPARATOR,),);
   if (crate === undefined)
     return 'unplaced';
   if (crate === own)

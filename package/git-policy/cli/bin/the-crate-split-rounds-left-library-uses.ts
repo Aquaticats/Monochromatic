@@ -143,6 +143,14 @@ export const PATH_BEGINNINGS: readonly PathBeginning[] = [
 const NAME_SEPARATOR = '::';
 
 /**
+ The characters that separate one module of a chain from the next, which are the ones a path separates names with.
+
+ A chain is keyed as one text, so a reading of modules asks for `foundation::private_storage` rather than for a run of
+ names it has to search a list for.
+ */
+export const CHAIN_SEPARATOR = NAME_SEPARATOR;
+
+/**
  Where the reading goes on after one name of a path, and after the separators that follow it.
 
  @param text - the text to read
@@ -950,44 +958,70 @@ export function pathsIn({ text, }: {
 //region The module one path names
 
 /**
- The module one path names, read from the module of the file that holds it.
+ The module one `crate::` path names: the first name of it the plan places.
 
- A `crate::` path is read from the crate root: the first of its names that the plan places is the module it names, which is
- the name the reading has always taken. A `super::` or `self::` path is read from the module of the file that holds it: a
- `super::` moves that many modules up, and the first name after it that the plan places is the module the path names. When
- no name after it is a module the plan places, the path names an item of the module it started from, which is how
- `super::A_NAME` reaches the file above the one that holds it.
+ `crate::foundation::private_storage` names the module `private_storage` in the folder `foundation`, and `crate::lock`
+ names the folder's own module, so a path is read name by name and the first one the data knows is the module.
+
+ @param segments - the path's names, in the order the text writes them
+
+ @param moduleCrates - each module the plan places, by its crate
+
+ @returns the module's name, and nothing when no name is a module the plan places
+
+ @example
+ ```ts
+ const module = namedFromTheCrateRoot({ segments: ['foundation', 'private_storage'], moduleCrates });
+ ```
+ */
+function namedFromTheCrateRoot({
+  segments,
+  moduleCrates,
+}: {
+  readonly segments: readonly string[];
+  readonly moduleCrates: ReadonlyMap<string, string>;
+},): { readonly chain?: readonly string[] } {
+  /**
+   The first name the plan places, which is the module the path names.
+   */
+  const named = segments.find(function placed(segment) {
+    return moduleCrates.has(segment,);
+  },);
+  return named === undefined ? {} : { chain: [named,], };
+}
+
+/**
+ The module one `super::` or `self::` path names: the longest run of its names, after the module it is read from, that a
+ file the plan places stands in.
+
+ The path is resolved from the module of the file that holds it, one module up for each `super::` it writes, and its names
+ are then read from there. The longest run the plan places is the module it names, because a run that places nothing is an
+ item of the module it started from rather than a module of its own: `super::A_NAME` reaches the file above the one that
+ holds it, and `super::sibling::A_NAME` reaches the sibling module. A run shorter than the module the path is read from
+ names no module, because a path never names the module above the one it is read from.
 
  @param path - the path a text writes
 
  @param ownChain - the modules the file that holds the path stands inside, its own last
 
- @param moduleCrates - each module the plan places, by its crate
+ @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
 
- @returns the module's name, and nothing when the path names no module the plan places
+ @returns the run of names that is the module, and nothing when no run of the path is a module the plan places
 
  @example
  ```ts
- const module = moduleNamedByAPath({ path, ownChain, moduleCrates });
+ const module = namedFromThisModule({ path, ownChain, moduleChains });
  ```
  */
-export function moduleNamedByAPath({
+function namedFromThisModule({
   path,
   ownChain,
-  moduleCrates,
+  moduleChains,
 }: {
   readonly path: PathInText;
   readonly ownChain: readonly string[];
-  readonly moduleCrates: ReadonlyMap<string, string>;
-},): { readonly module?: string } {
-  /**
-   The first name the plan places, which is the module a `crate::` path names.
-   */
-  const named = path.segments.find(function placed(segment) {
-    return moduleCrates.has(segment,);
-  },);
-  if (path.beginning === 'crate')
-    return named === undefined ? {} : { module: named, };
+  readonly moduleChains: ReadonlyMap<string, string>;
+},): { readonly chain?: readonly string[] } {
   /**
    The modules the path's names are read from, which the file's own chain gives.
    */
@@ -995,15 +1029,74 @@ export function moduleNamedByAPath({
     0,
     ownChain.length - path.upSteps,
   );
-  if (named !== undefined)
-    return { module: named, };
   /**
-   The module the file's names are read from, which a path naming no module reaches through an item of it.
+   The names the path resolves to, from the module it is read from to the last name it writes.
    */
-  const from = base.at(-1,);
-  if ((from === undefined) || (!moduleCrates.has(from,)))
-    return {};
-  return { module: from, };
+  const resolved = [
+    ...base,
+    ...path.segments,
+  ];
+  /**
+   The longest run of those names the plan places, which is the module the path names.
+   */
+  for (let length = resolved.length; length >= base.length; length -= 1) {
+    /**
+     The run of that length.
+     */
+    const chain = resolved.slice(
+      0,
+      length,
+    );
+    if (moduleChains.has(chain.join(CHAIN_SEPARATOR,),))
+      return { chain, };
+  }
+  return {};
+}
+
+/**
+ The module one path names, read from the module of the file that holds it.
+
+ A `crate::` path is read from the crate root, and a `super::` or `self::` path is read from the module of the file that
+ holds it. Both answer the run of names the module stands under, which the reading of the file's placement turns into the
+ crate the module is placed in.
+
+ @param path - the path a text writes
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param moduleCrates - each module the plan places, by its crate
+
+ @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
+
+ @returns the run of names that is the module, and nothing when the path names no module the plan places
+
+ @example
+ ```ts
+ const module = moduleNamedByAPath({ path, ownChain, moduleCrates, moduleChains });
+ ```
+ */
+export function moduleNamedByAPath({
+  path,
+  ownChain,
+  moduleCrates,
+  moduleChains,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly moduleChains: ReadonlyMap<string, string>;
+},): { readonly chain?: readonly string[] } {
+  if (path.beginning === 'crate') {
+    return namedFromTheCrateRoot({
+      segments: path.segments,
+      moduleCrates,
+    },);
+  }
+  return namedFromThisModule({
+    path,
+    ownChain,
+    moduleChains,
+  },);
 }
 
 //endregion The module one path names
