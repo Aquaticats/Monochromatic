@@ -6454,6 +6454,7 @@ push::push_progress fn Clock::check
 push::push_progress fn Clock::longest_quiet
 push::push_progress fn Clock::measures
 push::push_progress fn Clock::start
+push::push_progress fn Clock::with_connected_window
 push::push_progress fn Clock::take_wait_note
 push::push_progress fn Clock::wait_report
 push::push_progress fn Clock::with_minimum_rate
