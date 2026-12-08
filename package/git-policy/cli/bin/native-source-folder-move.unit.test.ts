@@ -1190,9 +1190,10 @@ async function addUseTo({ fixture, file, use, }: {
  await twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced: false });
  ```
  */
-async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced = false, }: {
+async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced = false, standingIndex = false, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly secondIndexNamesNothingPlaced?: boolean | undefined;
+  readonly standingIndex?: boolean | undefined;
 },): Promise<void> {
   await writeFile(
     fixture.dataPath,
@@ -1259,6 +1260,54 @@ async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlac
     ),
     '//! The first source folder\'s one module.\npub fn first() {}\n',
   );
+  if (standingIndex) {
+    /**
+     The index the target folder already holds before any move, with its own top doc, list and `mod` line.
+     */
+    await mkdir(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+        'standing_module.rs',
+      ),
+      '//! The module the index standing before any move declares.\npub fn standing() {}\n',
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+        'mod.rs',
+      ),
+      [
+        '//! What:',
+        '//!  The target folder an earlier round filled.',
+        '//! Why:',
+        '//!  A folder that holds an index before any of this fixture\'s moves.',
+        '//!',
+        '//! Files in this folder,',
+        '//! each using only files listed before it:',
+        '//!',
+        '//! - `standing_module.rs`:',
+        '//!   the module the earlier round left here.',
+        '',
+        'pub mod standing_module;',
+        '',
+      ].join('\n',),
+    );
+  }
   await writeFile(
     join(
       fixture.root,
@@ -2529,6 +2578,47 @@ await describe({
           },),
           bareFolder: true,
         },),).toBe('#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',);
+      },
+    },),
+
+    it({
+      name: 'merges a folder\'s index into an index the tree already holds before the move',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, standingIndex: true, });
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves into an index that stands before it',
+        },),);
+        expect(report.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        /**
+         The one index the folder holds, which keeps the top doc it had before the move, keeps the `mod` line its own
+         file needs, and lists both files in the dependency order.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(index,).toContain('//!  The target folder an earlier round filled.',);
+        expect(index,).not.toContain('The first_source folder of the fixture.',);
+        expect(index,).toContain('pub mod standing_module;',);
+        expect(index,).toContain('pub mod first_source_module;',);
+        expect(index.indexOf('`first_source_module.rs`',),).toBeLessThan(index.indexOf('`standing_module.rs`',),);
+        expect((await readdir(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),)).toSorted(),).toEqual(['first_source_module.rs', 'mod.rs', 'standing_module.rs',],);
       },
     },),
 
