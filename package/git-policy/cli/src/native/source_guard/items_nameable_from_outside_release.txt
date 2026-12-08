@@ -3591,6 +3591,8 @@ invocation::real_git field RealGitNotFound::path
 invocation::real_git field RealGitNotFound::recorded
 invocation::real_git field RealGitNotFound::searched
 invocation::real_git field RealGitNotFound::skipped_wrapper_count
+invocation::real_git field RecordedGit::candidate
+invocation::real_git field RecordedGit::record_file
 invocation::real_git field ResolutionInputs::common_paths
 invocation::real_git field ResolutionInputs::current_directory
 invocation::real_git field ResolutionInputs::own_executable
@@ -3607,6 +3609,7 @@ invocation::real_git fn host_platform
 invocation::real_git fn process_resolution_inputs
 invocation::real_git fn search_path_for_real_git
 invocation::real_git struct RealGitNotFound
+invocation::real_git struct RecordedGit
 invocation::real_git struct ResolutionInputs
 invocation::real_git struct SearchedCandidate
 invocation::real_git_candidate const LAUNCH_RECORD_SUFFIX
@@ -3621,12 +3624,9 @@ invocation::real_git_candidate fn is_wrapper_launcher
 invocation::real_git_candidate fn record_names_this_wrapper
 invocation::real_git_candidate fn same_file
 invocation::real_git_record fn read_recorded_git
-invocation::real_git_resolution field RecordedGit::candidate
-invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
 invocation::real_git_resolution field ResolvedGit::path
 invocation::real_git_resolution fn resolve_real_git
-invocation::real_git_resolution struct RecordedGit
 invocation::real_git_resolution struct ResolvedGit
 invocation::repository_selection fn from_global_options
 invocation::repository_selection fn of_identity
