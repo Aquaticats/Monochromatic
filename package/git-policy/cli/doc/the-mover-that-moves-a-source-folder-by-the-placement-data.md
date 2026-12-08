@@ -59,6 +59,11 @@ and what it did.
   the moved folder's imports stand where rustfmt sorts them.
 - `31c912b873` (2026-12-07T21:40:52-05:00):
   a source folder the crate does not hold is refused with a sentence naming it.
+- `9b1dede6e8`:
+  this page.
+- `9cf7054016`:
+  the last merge of `origin/main`,
+  whose side was `2b0bded0a5`.
 
 ## Step 1: the state on main, as the tree answered it
 
@@ -120,7 +125,7 @@ At the tip the same commands answer:
 `lib.rs:412` is `pub mod the_dataset_the_checkout_sits_on;`,
 line 74 of the allow
 list names the new folder,
-the items list holds 22 `the_dataset_the_checkout_sits_on::` keys and 13,678 lines,
+the items list holds 22 `the_dataset_the_checkout_sits_on::` keys and 13,680 lines,
 and
 `git grep 'checkout_underlay_entry' -- package/` outside `package/git-policy/cli/doc/` names only a linter survey under
 `package/linter/monochromatic-lint/doc/`,
@@ -840,11 +845,60 @@ because no state this round met made a cut safe.
   record them is the coordinator's question,
   and this round added no line to that list.
 
+## The last merge of main, and the checks after it
+
+`9cf7054016` merged `origin/main` (`2b0bded0a5`) with no conflict.
+What it brought into the places this round writes:
+two lines another round added to
+`source_guard/items_nameable_from_outside_release.txt`,
+which the merge put beside the 22 keys this round renamed (the
+list stands at 13,680 lines,
+with no `checkout_underlay_entry::` key and 22 `the_dataset_the_checkout_sits_on::` keys),
+new files under `src/native/commit/`,
+and `layout-placement/the-libraries-the-split-lifts.json`.
+It changed no line of the moved folder,
+of the allow list,
+or of any file the move rewrote,
+and every link under
+`src/native` still resolves.
+
+The checks after that merge:
+
+- `rented-check-after-the-last-merge-of-main.log`:
+  exit 0,
+  `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`,
+  then
+  `Finished `dev` profile ... in 45.20s` for the pushed build and `Finished `dev` profile ... in 15.06s` for the check.
+- `rented-test-after-the-last-merge-of-main.log`:
+  exit 0,
+  `Summary [23.398s] 966 tests run: 966 passed, 11642 skipped`,
+  no `FAIL` line,
+  and the same PASS counts by module as the
+  run before the merge:
+  `source_guard` 272,
+  `the_dataset_the_checkout_sits_on` 15,
+  `health::doctor_zfs_route` 313,
+  `machine_route_facts` 81,
+  `worktree_clone_mount_handler` 285.
+- `format-rust-check-after-the-last-merge-of-main.log`:
+  exit 0,
+  nothing printed,
+  no `Diff in` line.
+
 ## Nothing of this round is left running
 
 No process,
 `systemd-run` scope or container of this round is left,
 and the round's one rented machine was destroyed by
-`mise run //package/git-policy/cli:native:rented:destroy -- gf-r1`;
-the listing that shows no machine of the prefix stands
-is quoted at the end of this page.
+`mise run //package/git-policy/cli:native:rented:destroy -- gf-r1`,
+which answered
+`git-policy rented machine: 'gf-r1' is destroyed and nothing of it is left`
+(`rented-destroy-gf-r1.log`).
+
+The listing the round ends with,
+`mise exec -- mvm --backend ovh list --prefix gf-`,
+answers `no VM begins this round's prefix`:
+zero machines of the prefix `gf-` stand.
+The listing itself is in the round's private scratch file `machines-of-prefix-gf-at-the-end.txt` and not in this page,
+and no label of a machine,
+no address and no identifier is written here or in any commit of the branch.
