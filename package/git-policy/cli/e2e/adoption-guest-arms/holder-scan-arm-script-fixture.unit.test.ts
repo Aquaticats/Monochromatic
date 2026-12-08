@@ -53,7 +53,7 @@ const SKIP_PATTERN_OPENS_WITH = "grep --quiet '";
  The line the holder-scan guest test prints when its own variable did not reach it, which is the line the script must
  refuse.
 
- Copied from the `println!` of `guest()` in `src/native/binary/binary_zfs_holder_scan_guest_tests.rs`, whose
+ Copied from the `println!` of `guest()` in `src/binary/binary_zfs_holder_scan_guest_tests.rs`, whose
  interpolation is the variable `CLI_GIT_ZFS_SCAN_GUEST` and nothing else.
  */
 const SKIP_LINE =

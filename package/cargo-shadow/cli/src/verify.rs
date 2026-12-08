@@ -148,15 +148,21 @@ use crate::checks::{
 /// ```
 use crate::crates::LockSnapshot;
 /// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
+/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered,
+/// and `use crate::git_base::crate_root_spelled_for_a_person;` imports the one spelling of a crate root for a line a person
+/// reads.
 /// Why:
-/// `verify_added_since_base_outcome` tells a lockfile the base does not hold apart from a read that did not answer.
+/// `verify_added_since_base_outcome` tells a lockfile the base does not hold apart from a read that did not answer,
+/// and the refusal names the crate root of a crate whose folder is the catalog root instead of printing it blank.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LockBaseRead } from 'crate/git_base';
+/// import { LockBaseRead, crateRootSpelledForAPerson } from 'crate/git_base';
 /// ```
-use crate::git_base::LockBaseRead;
+use crate::git_base::{
+    LockBaseRead,
+    crate_root_spelled_for_a_person,
+};
 /// What:
 /// `use crate::lockfile::{LockedVersion, added_versions, registry_versions};` imports `LockedVersion`,
 /// `added_versions`,
@@ -615,7 +621,7 @@ pub fn verify_added_since_base_outcome(
             // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
             LockBaseRead::Unreadable => unreadable.push(format!(
                 "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
-                snapshot.crate_dir
+                crate_root_spelled_for_a_person(&snapshot.crate_dir)
             )),
         }
     }
