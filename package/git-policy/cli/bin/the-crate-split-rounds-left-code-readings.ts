@@ -5,7 +5,9 @@
 import { basename, } from 'node:path';
 
 import {
+  inlineModuleNamesOf,
   reExportsAName,
+  reExportsANameOfAnInlineModule,
   textOutsideItsLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
@@ -77,8 +79,9 @@ export function roundOne({
 /**
  Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
 
- A line inside a string, raw string or character literal is no statement, so it is no re-export this round counts: a
- fixture's own tree, held as the text a control's program is given, is read as the text it is.
+ Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string or character
+ literal, which is the text a fixture is given rather than a statement, and a re-export of the names of a module this
+ file declares with a body of its own, which names no other file and cannot go.
 
  @param sources - the crate's sources, read once for every predicate
 
@@ -109,11 +112,20 @@ export function roundSix({
      */
     const code = textOutsideItsLiterals({ text, },);
     /**
-     How many re-export lines this file writes.
+     The modules this file declares with a body of their own, which a re-export of their names reaches instead of
+     another file.
+     */
+    const inlineModules = inlineModuleNamesOf({ text: code, },);
+    /**
+     How many re-export lines this file writes of another file's names.
      */
     const here = linesOf({ text: code, },)
       .filter(function reExports(line) {
-        return reExportsAName(line,);
+        return reExportsAName(line,)
+          && (!reExportsANameOfAnInlineModule({
+            line,
+            inlineModules,
+          },));
       },)
       .length;
     if (here === 0)

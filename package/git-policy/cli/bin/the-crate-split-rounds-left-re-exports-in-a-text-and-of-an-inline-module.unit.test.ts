@@ -30,7 +30,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { textOutsideItsLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
+import {
+  inlineModuleNamesOf,
+  reExportsANameOfAnInlineModule,
+  textOutsideItsLiterals,
+} from './the-crate-split-rounds-left-code-scans.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
@@ -444,5 +448,74 @@ await describe({
     },),
 
     //endregion The reader the literal rule stands on
+
+    //region The readers the inline-module rule stands on
+
+    describe({
+      name: inlineModuleNamesOf.name,
+      timeout: CASE_TIMEOUT_MS,
+      children: [
+        it({
+          name: 'names every module a file declares with a body, at any indentation, and no module that names a file',
+          async fn() {
+            /**
+             One file's text holding a body at the first column, a body inside it, and a declaration of another file.
+             */
+            const text = 'mod other {\n    pub(crate) mod deeper {\n    }\n}\n'
+              + 'pub mod reached;\n'
+              + '/// A note: mod noted {\n';
+            expect(inlineModuleNamesOf({ text, },),).toEqual(new Set(['other', 'deeper',],),);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: reExportsANameOfAnInlineModule.name,
+      timeout: CASE_TIMEOUT_MS,
+      children: [
+        it({
+          name: 'reads a path of an inline module from the file it stands in, by its name or after `self::`',
+          async fn() {
+            /**
+             The names of the bodies the file declares, which a re-export may reach.
+             */
+            const inlineModules = new Set(['other',],);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use other::{Link};',
+              inlineModules,
+            },),).toBe(true,);
+            expect(reExportsANameOfAnInlineModule({
+              line: '    pub(crate) use self::other::Link;',
+              inlineModules,
+            },),).toBe(true,);
+          },
+        }),
+
+        it({
+          name: 'counts a path of another file, a name another module begins with, and a line that re-exports nothing',
+          async fn() {
+            /**
+             The names of the bodies the file declares, which a re-export may reach.
+             */
+            const inlineModules = new Set(['other',],);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use crate::other::Link;',
+              inlineModules,
+            },),).toBe(false,);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use other_thing::Link;',
+              inlineModules,
+            },),).toBe(false,);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'use other::Link;',
+              inlineModules,
+            },),).toBe(false,);
+          },
+        }),
+      ],
+    },),
+
+    //endregion The readers the inline-module rule stands on
   ],
 },);

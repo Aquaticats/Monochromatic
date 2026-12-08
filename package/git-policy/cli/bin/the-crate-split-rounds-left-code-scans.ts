@@ -1,11 +1,15 @@
 /**
- The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, a re-export outside an
- index file, and a function declared under one of the byte-test names.
+ The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, one file's text with its
+ literals blanked, the modules a file declares with a body of their own, a re-export outside an index file, a re-export
+ of such a body's names, and a function declared under one of the byte-test names.
 
  Each is a scanner of its own and never a regular expression, because this repository asks for those to be rare and
  justified at each use instead of preferred for reading text.
  */
-import { wordsOf, } from './the-crate-split-rounds-left-lines.ts';
+import {
+  linesOf,
+  wordsOf,
+} from './the-crate-split-rounds-left-lines.ts';
 import {
   afterBlockComment,
   afterLineComment,
@@ -13,6 +17,7 @@ import {
   DOUBLE_QUOTE,
   LOWERCASE_B,
   LOWERCASE_R,
+  nameAt,
   SINGLE_QUOTE,
 } from './the-crate-split-loops-source-characters.ts';
 import { afterLiteral, } from './the-crate-split-loops-source-literals.ts';
@@ -45,6 +50,32 @@ export const BYTE_TEST_NAMES: readonly string[] = [
   'is_space_byte',
   'is_space',
 ];
+
+/**
+ The code point of a solidus, which opens a line comment and a block comment with the asterisk after it.
+ */
+const SOLIDUS = 47;
+
+/**
+ The code point of an asterisk, which closes a block comment with the solidus before it.
+ */
+const ASTERISK = 42;
+
+/**
+ The code point of a line feed, which a literal's blanking keeps so every line of the file keeps its own place.
+ */
+const LINE_FEED = 10;
+
+/**
+ The code points that may begin a string, a raw string or a character literal, which is when the literal reader is
+ asked.
+ */
+const MAY_OPEN_A_LITERAL: ReadonlySet<number> = new Set([
+  DOUBLE_QUOTE,
+  SINGLE_QUOTE,
+  LOWERCASE_R,
+  LOWERCASE_B,
+]);
 
 /**
  Whether one line declares a struct or an enum under one of the names a reading asks about.
@@ -172,6 +203,43 @@ export function writesParameter({
 }
 
 /**
+ The three visibilities a re-export is written with, each with the space before its keyword.
+
+ The plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file", so those three
+ visibilities are read and `pub(in path) use` is not: a failure has to mean what the plan says.
+ */
+const RE_EXPORT_VISIBILITIES: readonly string[] = [
+  'pub ',
+  'pub(crate) ',
+  'pub(super) ',
+];
+
+/**
+ The path one line's re-export writes, with its visibility and its keyword taken off.
+
+ @param line - the line to read
+
+ @returns the path as the line writes it, and nothing when the line re-exports no name
+
+ @example
+ ```ts
+ const written = reExportedPathOf('  pub use crate::one_module::thing;');
+ ```
+ */
+function reExportedPathOf(line: string,): { readonly path?: string } {
+  /**
+   The line without its leading indentation.
+   */
+  const trimmed = line.trim();
+  for (const visibility of RE_EXPORT_VISIBILITIES) {
+    if (trimmed.startsWith(`${visibility}use `,))
+      return { path: trimmed.slice(`${visibility}use `.length,)
+        .trim(), };
+  }
+  return {};
+}
+
+/**
  Whether one line publishes a name from outside an index file, which round 6 deletes the last of.
 
  The plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file", so those three
@@ -188,39 +256,143 @@ export function writesParameter({
  */
 export function reExportsAName(line: string,): boolean {
   /**
-   The line without its leading indentation.
+   The path the line re-exports, which a line that re-exports no name does not hold.
    */
-  const trimmed = line.trim();
-  return trimmed.startsWith('pub use ',)
-    || trimmed.startsWith('pub(crate) use ',)
-    || trimmed.startsWith('pub(super) use ',);
+  const written = reExportedPathOf(line,);
+  return written.path !== undefined;
 }
 
 /**
- The code point of a solidus, which opens a line comment and a block comment with the asterisk after it.
+ The name of every module one text declares with a body of its own, which is the module a re-export of it reaches.
+
+ The names are read at any indentation, because a body may stand inside another one, and a line whose first characters
+ are `//` is no declaration. A `mod name;` declares no body here: it names another file, and a re-export of that file's
+ names is what round 6 counts.
+
+ @param text - one source file's text, its literals blanked so a body written inside a string is no declaration
+
+ @returns the name of each inline module the text declares
+
+ @example
+ ```ts
+ const names = inlineModuleNamesOf({ text: 'mod other {\n    pub struct Link;\n}\n' });
+ ```
  */
-const SOLIDUS = 47;
+export function inlineModuleNamesOf({ text, }: {
+  readonly text: string;
+},): ReadonlySet<string> {
+  /**
+   The names found so far.
+   */
+  const names = new Set<string>();
+  for (const line of linesOf({ text, },)) {
+    /**
+     This line without the spaces around it.
+     */
+    const trimmed = line.trim();
+    if ((trimmed === '') || trimmed.startsWith('//',))
+      continue;
+    /**
+     The declaration with its visibility taken off.
+     */
+    const declaration = withoutItsVisibility({ declaration: trimmed, },);
+    if (!declaration.startsWith('mod ',))
+      continue;
+    /**
+     What stands after the keyword, which is the module's name and its body's opening brace.
+     */
+    const after = declaration.slice('mod '.length,)
+      .trimStart();
+    /**
+     The name this line declares.
+     */
+    const named = nameAt({
+      text: after,
+      at: 0,
+    },);
+    if (named.name === undefined)
+      continue;
+    if (after.slice(named.after,)
+      .trimStart()
+      .startsWith('{',))
+      names.add(named.name,);
+  }
+  return names;
+}
 
 /**
- The code point of an asterisk, which closes a block comment with the solidus before it.
+ One declaration with the visibility before its keyword taken off.
+
+ @param declaration - one line of a source file, trimmed
+
+ @returns the declaration from its keyword on
+
+ @example
+ ```ts
+ const rest = withoutItsVisibility({ declaration: 'pub(crate) mod other {' });
+ ```
  */
-const ASTERISK = 42;
+function withoutItsVisibility({ declaration, }: {
+  readonly declaration: string;
+},): string {
+  if (declaration.startsWith('pub(',)) {
+    /**
+     Where the visibility's own parentheses close.
+     */
+    const closes = declaration.indexOf(')',);
+    return closes === (-1) ? '' : declaration.slice(closes + 1,)
+      .trimStart();
+  }
+  return declaration.startsWith('pub ',) ? declaration.slice('pub '.length,) : declaration;
+}
 
 /**
- The code point of a line feed, which a literal's blanking keeps so every line of the file keeps its own place.
- */
-const LINE_FEED = 10;
+ Whether one line re-exports the names of a module the same file declares with a body of its own.
 
-/**
- The code points that may begin a string, a raw string or a character literal, which is when the literal reader is
- asked.
+ Such a statement names no other file: the names it publishes are declared by the body standing above it, which only a
+ build for another platform or another system compiles, and no path of the crate's tree can reach a body. It cannot go
+ without moving those names into a file the tree reaches, which changes what such a build publishes, so it is no finding
+ of this round. The check that bans a re-export outside an index file reads the same rule
+ (`src/native/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`).
+
+ @param line - the line to read
+
+ @param inlineModules - the names of the modules this file declares with a body of their own
+
+ @returns true when the path the line re-exports begins with one of those names
+
+ @example
+ ```ts
+ const excused = reExportsANameOfAnInlineModule({ line: 'pub use other::{Link};', inlineModules: new Set(['other']) });
+ ```
  */
-const MAY_OPEN_A_LITERAL: ReadonlySet<number> = new Set([
-  DOUBLE_QUOTE,
-  SINGLE_QUOTE,
-  LOWERCASE_R,
-  LOWERCASE_B,
-]);
+export function reExportsANameOfAnInlineModule({
+  line,
+  inlineModules,
+}: {
+  readonly line: string;
+  readonly inlineModules: ReadonlySet<string>;
+},): boolean {
+  /**
+   The path the line re-exports, which a line re-exporting nothing does not hold.
+   */
+  const written = reExportedPathOf(line,);
+  if (written.path === undefined)
+    return false;
+  /**
+   The path the line writes as it writes it.
+   */
+  const writtenPath = written.path;
+  /**
+   The same path from the name that follows `self::`, because a body is reached from inside itself that way.
+   */
+  const path = writtenPath.startsWith('self::',) ? writtenPath.slice('self::'.length,) : writtenPath;
+  for (const name of inlineModules) {
+    if (path.startsWith(`${name}::`,))
+      return true;
+  }
+  return false;
+}
 
 /**
  One file's text with every string, raw string and character literal blanked, so a line that stands inside a literal is
