@@ -30,7 +30,10 @@ import {
   runGateMain,
 } from './native-gate-main.ts';
 import { linesOf, } from './the-crate-split-loops-printed.ts';
-import { type LoopsReading, readLoops, } from './the-crate-split-loops-reading.ts';
+import {
+  type LoopsReading,
+  readLoops,
+} from './the-crate-split-loops-reading.ts';
 
 /**
  The option that points the reading at another copy of the tree, which the unit test's fixtures use.
@@ -71,7 +74,9 @@ async function main(): Promise<number> {
       jsonOption,
     ],
   },);
-  if (options.positionals.length > 0)
+  if (options.positionals
+    .length
+    > 0)
     throw new NativeGateError(`split:loops takes no positional words. ${usage}`,);
   /**
    The repository whose tree is read, which is this checkout unless the caller names another.
@@ -95,7 +100,8 @@ async function main(): Promise<number> {
   /**
    The file the whole reading is written to, when the command line names one.
    */
-  const jsonFile = options.values.get(jsonOption,);
+  const jsonFile = options.values
+    .get(jsonOption,);
   if (jsonFile !== undefined) {
     /**
      Where that file is written.

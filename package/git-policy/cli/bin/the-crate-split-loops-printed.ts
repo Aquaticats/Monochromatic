@@ -10,7 +10,7 @@
  loop is left out: what the command found is what it prints, and the same reading is what `--json` writes as data.
  */
 import { firstFew, } from './the-crate-split-rounds-left-lines.ts';
-import type { LoopsReading, } from './the-crate-split-loops-reading.ts';
+import type { LoopsReading, } from './the-crate-split-loops-reading-shapes.ts';
 import type {
   Unfollowed,
   Use,
@@ -79,29 +79,47 @@ function countedLines({ reading, }: {
     );
   return [
     'split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli\'s sources,'
-    + ' each use followed to the file that defines the item it names',
-    `read ${String(reading.read.sourceFiles,)} source files: ${
-      String(reading.read.releaseFiles,)
-    } the build compiles and ${String(reading.read.testOnlyFiles,)} only a test-gated declaration reaches${
-      reading.read.unreachedFiles.length === 0
+      + ' each use followed to the file that defines the item it names',
+    `read ${String(reading.read
+      .sourceFiles,)} source files: ${
+      String(reading.read
+        .releaseFiles,)
+    } the build compiles and ${String(reading.read
+      .testOnlyFiles,)} only a test-gated declaration reaches${
+      reading.read
+        .unreachedFiles
+        .length
+        === 0
         ? ''
-        : `, and ${String(reading.read.unreachedFiles.length,)} no \`mod\` declaration reaches`
+        : `, and ${String(reading.read
+          .unreachedFiles
+          .length,)} no \`mod\` declaration reaches`
     }`,
-    `wrote ${String(reading.read.pathsWritten,)} paths and followed ${String(reading.read.usesFollowed,)} uses at the`
-    + ` file that defines the item; ${String(reading.read.usesInsideOneFile,)} paths named only names of the file that`
-    + ` writes them, ${String(reading.read.usesNamingAnUnplacedFile,)} named a file no placement covers, and ${
-      String(reading.read.usesNamingATestOnlyFile,)
+    `wrote ${String(reading.read
+      .pathsWritten,)} paths and followed ${String(reading.read
+        .usesFollowed,)} uses at the`
+      + ` file that defines the item; ${String(reading.read
+        .usesInsideOneFile,)} paths named only names of the file that`
+      + ` writes them, ${String(reading.read
+        .usesNamingAnUnplacedFile,)} named a file no placement covers, and ${
+      String(reading.read
+        .usesNamingATestOnlyFile,)
     } a file only tests compile`,
-    ...(reading.unfollowed.length === 0 ? ['every use was followed to the file that defines the item'] : [
-      `could not follow ${String(reading.unfollowed.length,)} uses: ${
+    ...(reading.unfollowed
+      .length
+      === 0 ? ['every use was followed to the file that defines the item'] : [
+        `could not follow ${String(reading.unfollowed
+          .length,)} uses: ${
         [...kinds.entries(),].map(function counted(entry) {
           return `${entry[0]}, ${String(entry[1],)}`;
-        },).join('; ')
+        },)
+          .join('; ')
       }`,
-      ...reading.unfollowed.map(function listed(use) {
-        return unfollowedLine({ use, },);
-      }),
-    ]),
+        ...reading.unfollowed
+          .map(function listed(use) {
+            return unfollowedLine({ use, },);
+          }),
+      ]),
   ];
 }
 
@@ -127,13 +145,19 @@ function fileLoopLines({ reading, }: {
   for (const loop of reading.fileLoops)
     for (const file of loop.files) held.add(file,);
   return [
-    `loops between files: ${String(reading.fileLoops.length,)} of two or more, holding ${String(held.size,)} of the`
-    + ` ${String(reading.read.releaseFiles,)} release files`,
-    ...reading.fileLoops.map(function listed(loop, at) {
-      return `  file loop ${String(at + 1,)}: ${String(loop.size,)} files and ${String(loop.usesInside,)} uses; ${
+    `loops between files: ${String(reading.fileLoops
+      .length,)} of two or more, holding ${String(held.size,)} of the`
+      + ` ${String(reading.read
+        .releaseFiles,)} release files`,
+    ...reading.fileLoops
+      .map(function listed(
+        loop,
+        at
+      ) {
+        return `  file loop ${String(at + 1,)}: ${String(loop.size,)} files and ${String(loop.usesInside,)} uses; ${
         firstFew(loop.files,)
       }`;
-    },),
+      },),
   ];
 }
 
@@ -159,13 +183,20 @@ function folderLoopLines({ reading, }: {
   for (const loop of reading.folderLoops)
     for (const folder of loop.folders) held.add(folder,);
   return [
-    `loops between target folders: ${String(reading.folderLoops.length,)} of two or more, holding ${String(held.size,)}`
-    + ` of the ${String(reading.read.targetFolders,)} folders the placement data gives the release files`,
-    ...reading.folderLoops.map(function listed(loop, at) {
-      return `  folder loop ${String(at + 1,)}: ${String(loop.size,)} folders of ${
-        loop.crates.join(', ',)
+    `loops between target folders: ${String(reading.folderLoops
+      .length,)} of two or more, holding ${String(held.size,)}`
+      + ` of the ${String(reading.read
+        .targetFolders,)} folders the placement data gives the release files`,
+    ...reading.folderLoops
+      .map(function listed(
+        loop,
+        at
+      ) {
+        return `  folder loop ${String(at + 1,)}: ${String(loop.size,)} folders of ${
+        loop.crates
+          .join(', ',)
       }; ${firstFew(loop.folders,)}`;
-    },),
+      },),
   ];
 }
 
@@ -184,19 +215,29 @@ function folderLoopLines({ reading, }: {
 function groupLines({ reading, }: {
   readonly reading: LoopsReading;
 },): readonly string[] {
-  if (!reading.groups.stands) {
+  if (!reading.groups
+    .stands) {
     return [
-      `loops between groups: the group data does not stand at ${reading.groups.file}, so this reading prints the loops`
-      + ' between files and between target folders and no group level',
+      `loops between groups: the group data does not stand at ${reading.groups
+        .file}, so this reading prints the loops`
+        + ' between files and between target folders and no group level',
     ];
   }
   return [
-    `loops between groups: ${String(reading.groupLoops.length,)} of two or more, read from ${reading.groups.file}; ${
-      String(reading.groups.ungroupedFolders.length,)
+    `loops between groups: ${String(reading.groupLoops
+      .length,)} of two or more, read from ${reading.groups
+        .file}; ${
+      String(reading.groups
+        .ungroupedFolders
+        .length,)
     } folders of the graph are in no group of that data`,
-    ...reading.groupLoops.map(function listed(loop, at) {
-      return `  group loop ${String(at + 1,)}: ${String(loop.size,)} groups; ${firstFew(loop.groups,)}`;
-    },),
+    ...reading.groupLoops
+      .map(function listed(
+        loop,
+        at
+      ) {
+        return `  group loop ${String(at + 1,)}: ${String(loop.size,)} groups; ${firstFew(loop.groups,)}`;
+      },),
   ];
 }
 
@@ -229,24 +270,40 @@ function pairLines({
    What ends the pair, and what a person does about it.
    */
   const ending = pair.ends === 'CODE'
-    ? `CODE ends it: ${String(pair.fileLoop.length,)} files stand in one loop between files, ${firstFew(pair.fileLoop,)}`
-    : `ROW ends it: ${String(pair.moved.length,)} file${pair.moved.length === 1 ? '' : 's'} move${
-      pair.moved.length === 1 ? 's' : ''
-    } to the other folder of the pair, ${pair.moved.length === 0 ? 'none named' : firstFew(pair.moved,)}`;
+    ? `CODE ends it: ${String(pair.fileLoop
+      .length,)} files stand in one loop between files, ${firstFew(pair.fileLoop,)}`
+    : `ROW ends it: ${String(pair.moved
+      .length,)} file${pair.moved
+        .length
+        === 1 ? '' : 's'} move${
+      pair.moved
+        .length
+        === 1 ? 's' : ''
+    } to the other folder of the pair, ${pair.moved
+      .length
+      === 0 ? 'none named' : firstFew(pair.moved,)}`;
   return [
     `folder pair ${String(at + 1,)} of ${String(of,)}: ${pair.first} and ${pair.second}: ${ending}`,
-    `  ${pair.first} -> ${pair.second}: ${String(pair.firstToSecond.length,)} use${
-      pair.firstToSecond.length === 1 ? '' : 's'
+    `  ${pair.first} -> ${pair.second}: ${String(pair.firstToSecond
+      .length,)} use${
+      pair.firstToSecond
+        .length
+        === 1 ? '' : 's'
     }`,
-    ...pair.firstToSecond.map(function listed(use) {
-      return useLine({ use, },);
-    },),
-    `  ${pair.second} -> ${pair.first}: ${String(pair.secondToFirst.length,)} use${
-      pair.secondToFirst.length === 1 ? '' : 's'
+    ...pair.firstToSecond
+      .map(function listed(use) {
+        return useLine({ use, },);
+      },),
+    `  ${pair.second} -> ${pair.first}: ${String(pair.secondToFirst
+      .length,)} use${
+      pair.secondToFirst
+        .length
+        === 1 ? '' : 's'
     }`,
-    ...pair.secondToFirst.map(function listed(use) {
-      return useLine({ use, },);
-    },),
+    ...pair.secondToFirst
+      .map(function listed(use) {
+        return useLine({ use, },);
+      },),
   ];
 }
 
@@ -268,19 +325,29 @@ function pairSectionLines({ reading, }: {
   /**
    How many pairs a change of code ends, and how many a row ends.
    */
-  const byCode = reading.pairs.filter(function code(pair) {
-    return pair.ends === 'CODE';
-  },).length;
+  const byCode = reading.pairs
+    .filter(function code(pair) {
+      return pair.ends === 'CODE';
+    },)
+    .length;
   return [
-    `pairs of target folders that use each other: ${String(reading.pairs.length,)}; CODE ends ${String(byCode,)}, ROW`
-    + ` ends ${String(reading.pairs.length - byCode,)}`,
-    ...reading.pairs.flatMap(function listed(pair, at) {
-      return pairLines({
+    `pairs of target folders that use each other: ${String(reading.pairs
+      .length,)}; CODE ends ${String(byCode,)}, ROW`
+      + ` ends ${String(reading.pairs
+        .length
+        - byCode,)}`,
+    ...reading.pairs
+      .flatMap(function listed(
         pair,
-        at,
-        of: reading.pairs.length,
-      },);
-    },),
+        at
+      ) {
+        return pairLines({
+          pair,
+          at,
+          of: reading.pairs
+            .length,
+        },);
+      },),
   ];
 }
 
@@ -305,8 +372,11 @@ export function linesOf({ reading, }: {
     ...folderLoopLines({ reading, },),
     ...groupLines({ reading, },),
     ...pairSectionLines({ reading, },),
-    ...(reading.unplaced.length === 0 ? ['every release file has a placement row'] : [
-      `no placement covers ${String(reading.unplaced.length,)} release files: ${firstFew(reading.unplaced,)}`,
-    ]),
+    ...(reading.unplaced
+      .length
+      === 0 ? ['every release file has a placement row'] : [
+        `no placement covers ${String(reading.unplaced
+          .length,)} release files: ${firstFew(reading.unplaced,)}`,
+      ]),
   ];
 }

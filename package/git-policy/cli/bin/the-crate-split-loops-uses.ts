@@ -37,9 +37,9 @@ export type Use = {
  */
 export type UnfollowedKind =
   | 'no module of the crate holds the path'
-  | 'the item is defined in no file the path reaches'
-  | 'a re-export leads outside the crate'
-  | 'a private `use` of the file carries the name';
+    | 'the item is defined in no file the path reaches'
+    | 'a re-export leads outside the crate'
+    | 'a private `use` of the file carries the name';
 
 /**
  One use the reading could not follow, with the path that stopped it and the kind of stop.
@@ -54,11 +54,19 @@ export type Unfollowed = {
  What a written path reaches, before an item is followed through the re-exports that carry it.
  */
 type Reached =
-  | { readonly kind: 'module'; readonly file: string; readonly item: string }
-  | { readonly kind: 'item'; readonly file: string; readonly item: string }
-  | { readonly kind: 'outside' }
-  | { readonly kind: 'no module' }
-  | { readonly kind: 'nothing' };
+  | {
+    readonly kind: 'module';
+    readonly file: string;
+    readonly item: string
+  }
+    | {
+      readonly kind: 'item';
+      readonly file: string;
+      readonly item: string
+    }
+    | { readonly kind: 'outside' }
+    | { readonly kind: 'no module' }
+    | { readonly kind: 'nothing' };
 
 /**
  Everything a use is resolved against: the module tree, what each file declares, and what each file re-exports.
@@ -81,7 +89,7 @@ export type ResolutionContext = {
 
  @param context - the module tree and the crate's own names
 
- @returns the chain the path starts from and the segments left, and nothing when the path names another crate
+ @returns the chain the path starts from, the segments left, and whether the path names another crate
 
  @example
  ```ts
@@ -96,29 +104,43 @@ function startOf({
   readonly segments: readonly string[];
   readonly here: string;
   readonly context: ResolutionContext;
-},): { readonly chain: readonly string[]; readonly rest: readonly string[] } | undefined {
+},): {
+  readonly chain: readonly string[];
+  readonly rest: readonly string[];
+  readonly outside: boolean
+} {
   /**
    The first segment, which decides what the path is written against.
    */
   const [first,] = segments;
   if (first === undefined)
-    return undefined;
-  if ((first === 'crate') || context.crateNames.includes(first,)) {
+    return {
+      chain: [],
+      rest: [],
+      outside: true,
+    };
+  if ((first === 'crate')
+    || context.crateNames
+      .includes(first,)) {
     return {
       chain: [],
       rest: segments.slice(1,),
+      outside: false,
     };
   }
   /**
    The file's own module chain, which `self` names and a bare path is resolved against.
    */
-  const own = context.tree.positionOfFile.get(here,)
+  const own = context.tree
+    .positionOfFile
+    .get(here,)
     ?.chain
     ?? [];
   if (first === 'self') {
     return {
       chain: own,
       rest: segments.slice(1,),
+      outside: false,
     };
   }
   if (first !== 'super') {
@@ -130,16 +152,20 @@ function startOf({
       ...own,
       first,
     ];
-    if (context.tree.fileOfChain.has(deeper.join('::',),)) {
+    if (context.tree
+      .fileOfChain
+      .has(deeper.join('::',),)) {
       return {
         chain: deeper,
         rest: segments.slice(1,),
+        outside: false,
       };
     }
     /**
      Whether this file declares the name itself, which its own module holds as an item.
      */
-    const declared = context.scans.get(here,)
+    const declared = context.scans
+      .get(here,)
       ?.definitions
       .has(first,)
       ?? false;
@@ -147,24 +173,35 @@ function startOf({
       return {
         chain: own,
         rest: segments,
+        outside: false,
       };
     }
-    return undefined;
+    return {
+      chain: [],
+      rest: [],
+      outside: true,
+    };
   }
   /**
    How many modules above the writing file the path climbs, one per leading `super`.
    */
-  let climbs = 0;
-  while (segments[climbs] === 'super') climbs += 1;
+  const climbs = segments.findIndex(function notSuper(segment) {
+    return segment !== 'super';
+  },);
+  /**
+   That count, and every segment for a path made of `super` alone.
+   */
+  const climbed = climbs === (-1) ? segments.length : climbs;
   return {
     chain: own.slice(
       0,
       Math.max(
         0,
-        own.length - climbs,
+        own.length - climbed,
       ),
     ),
-    rest: segments.slice(climbs,),
+    rest: segments.slice(climbed,),
+    outside: false,
   };
 }
 
@@ -201,59 +238,96 @@ function reachedByPath({
     here,
     context,
   },);
-  if (start === undefined)
+  if (start.outside)
     return { kind: 'outside', };
+  return walkTheChain({
+    chain: start.chain,
+    rest: start.rest,
+    context,
+  },);
+}
+
+/**
+ Walk a path's remaining segments down the module tree, and say what the path landed on.
+
+ @param chain - the module chain the path starts from
+
+ @param rest - the segments left after that chain
+
+ @param context - the module tree and the crate's own names
+
+ @returns the module the path lands in and the item it names, or the reason no file of the crate is reached
+
+ @example
+ ```ts
+ const reached = walkTheChain({ chain: [], rest: ['lock', 'Lock'], context });
+ ```
+ */
+function walkTheChain({
+  chain,
+  rest,
+  context,
+}: {
+  readonly chain: readonly string[];
+  readonly rest: readonly string[];
+  readonly context: ResolutionContext;
+},): Reached {
   /**
    The module chain the path has reached so far.
    */
-  let chain = start.chain;
+  const reached = { chain, };
   /**
    The item the path names, once a segment is no module.
    */
-  let item: string | undefined;
+  const named = { item: '', };
   /**
    Whether the path ended on a module's own file rather than on an item inside one.
    */
-  let namesAModule = false;
-  for (const segment of start.rest) {
+  const endsOnAModule = { yes: false, };
+  for (const segment of rest) {
     /**
      The chain this segment names, when it names a module.
      */
     const deeper = [
-      ...chain,
+      ...reached.chain,
       segment,
     ];
-    if (context.tree.fileOfChain.has(deeper.join('::',),)) {
-      chain = deeper;
-      item = segment;
-      namesAModule = true;
+    if (context.tree
+      .fileOfChain
+      .has(deeper.join('::',),)) {
+      reached.chain = deeper;
+      named.item = segment;
+      endsOnAModule.yes = true;
       continue;
     }
     if (segment === 'self') {
-      item = chain.at(-1,);
-      namesAModule = true;
+      named.item = reached.chain.at(-1,)
+        ?? '';
+      endsOnAModule.yes = true;
       break;
     }
-    item = segment;
-    namesAModule = false;
+    named.item = segment;
+    endsOnAModule.yes = false;
     break;
   }
-  if (item === undefined)
+  if (named.item === '')
     return { kind: 'nothing', };
   /**
    The file the chain names, which holds the item or the module.
    */
-  const file = context.tree.fileOfChain.get(chain.join('::',),);
+  const file = context.tree
+    .fileOfChain
+    .get(reached.chain.join('::',),);
   if (file === undefined)
     return { kind: 'no module', };
-  return namesAModule ? {
+  return endsOnAModule.yes ? {
     kind: 'module',
     file,
-    item,
+    item: named.item,
   } : {
     kind: 'item',
     file,
-    item,
+    item: named.item,
   };
 }
 
@@ -294,7 +368,10 @@ function definingFilesOf({
   /**
    The items still to ask about.
    */
-  const pending: { readonly file: string; readonly item: string }[] = [{
+  const pending: {
+    readonly file: string;
+    readonly item: string
+  }[] = [{
     file: reached.file,
     item: reached.item,
   },];
@@ -327,20 +404,22 @@ function definingFilesOf({
     /**
      What the file declares and re-exports.
      */
-    const scan = context.scans.get(one.file,);
+    const scan = context.scans
+      .get(one.file,);
     if (scan === undefined)
       continue;
-    if (scan.definitions.has(one.item,)) {
+    if (scan.definitions
+      .has(one.item,)) {
       files.add(one.file,);
       continue;
     }
     for (const entry of scan.named) {
       if (!entry.exported) {
-        if (!entry.glob && (entry.localName === one.item))
+        if ((!entry.glob) && (entry.localName === one.item))
           aliased.seen = true;
         continue;
       }
-      if (!entry.glob && (entry.localName !== one.item))
+      if ((!entry.glob) && (entry.localName !== one.item))
         continue;
       /**
        What this re-export names.
@@ -377,15 +456,20 @@ function definingFilesOf({
   /**
    Whether the crate root itself was one of the files asked about, which is where a `#[macro_export]` name stands.
    */
-  const askedAtTheRoot = asked.has(`${context.tree.fileOfChain.get('',)
+  const askedAtTheRoot = asked.has(`${context.tree
+    .fileOfChain
+    .get('',)
     ?? ''}\u0000${reached.item}`,);
-  if (askedAtTheRoot && (outside.seen === false)) {
+  if (askedAtTheRoot && (!outside.seen)) {
     /**
      The files of the crate that export a macro of this name at the crate root, which a crate-root path names.
      */
-    const exporters = [...context.scans.entries(),]
+    const exporters = [...context.scans
+      .entries(),]
       .filter(function exports(entry) {
-        return entry[1].rootMacros.has(reached.item,);
+        return entry[1]
+          .rootMacros
+          .has(reached.item,);
       },)
       .map(function fileOf(entry) {
         return entry[0];
@@ -424,7 +508,11 @@ export function usesOfPath({
   here,
   context,
 }: {
-  readonly path: { readonly written: string; readonly segments: readonly string[]; readonly glob: boolean };
+  readonly path: {
+    readonly written: string;
+    readonly segments: readonly string[];
+    readonly glob: boolean
+  };
   readonly here: string;
   readonly context: ResolutionContext;
 },): {
@@ -477,7 +565,8 @@ export function usesOfPath({
      Whether the file that writes the path declares the name itself, which a path written inside an inline module of
      that file names: an inline module has no file of its own, so its `self` and `super` climb inside the file.
      */
-    const own = context.scans.get(here,)
+    const own = context.scans
+      .get(here,)
       ?.definitions
       .has(reached.item,)
       ?? false;
@@ -513,7 +602,9 @@ export function usesOfPath({
         to: file,
       };
     },),
-    own: defined.files.length - others.length,
+    own: defined.files
+      .length
+      - others.length,
   };
 }
 
@@ -565,56 +656,57 @@ export function usesOf({
   readonly scans: ReadonlyMap<string, OneFileScan>;
   readonly context: ResolutionContext;
 },): UsesReading {
-  /**
-   Every use followed so far, and every path that stopped the reading.
-   */
-  const uses: Use[] = [];
-  const unfollowed: Unfollowed[] = [];
-  /**
-   How many paths the release files wrote.
-   */
-  let pathsWritten = 0;
-  /**
-   How many of them named only names of the file that writes them.
-   */
-  let usesInsideOneFile = 0;
-  /**
-   How many of them named another crate.
-   */
-  let pathsOfAnotherCrate = 0;
-  for (const file of files) {
+  /* The IIFE keeps the four counts out of this function's own scope: a `let` at a function's root is what
+     `no-function-root-let` refuses. */
+  return (function followAll(): UsesReading {
     /**
-     What this file declares and writes.
+     Every use followed so far, and every path that stopped the reading.
      */
-    const scan = scans.get(file,);
-    if (scan === undefined)
-      continue;
-    for (const path of [
-      ...scan.named,
-      ...scan.paths,
-    ]) {
-      pathsWritten += 1;
+    const uses: Use[] = [];
+    /**
+     Every path the reading could not follow, in source order.
+     */
+    const unfollowed: Unfollowed[] = [];
+    /**
+     The counts the reading answers with.
+     */
+    const counted = {
+      pathsWritten: 0,
+      usesInsideOneFile: 0,
+      pathsOfAnotherCrate: 0,
+    };
+    for (const file of files) {
       /**
-       The uses and the stop this path makes.
+       What this file declares and writes.
        */
-      const one = usesOfPath({
-        path,
-        here: file,
-        context,
-      },);
-      uses.push(...one.uses,);
-      usesInsideOneFile += one.own;
-      if (one.outside === true)
-        pathsOfAnotherCrate += 1;
-      if (one.unfollowed !== undefined)
-        unfollowed.push(one.unfollowed,);
+      const scan = scans.get(file,);
+      if (scan === undefined)
+        continue;
+      for (const path of [
+        ...scan.named,
+        ...scan.paths,
+      ]) {
+        counted.pathsWritten += 1;
+        /**
+         The uses and the stop this path makes.
+         */
+        const one = usesOfPath({
+          path,
+          here: file,
+          context,
+        },);
+        uses.push(...one.uses,);
+        counted.usesInsideOneFile += one.own;
+        if (one.outside === true)
+          counted.pathsOfAnotherCrate += 1;
+        if (one.unfollowed !== undefined)
+          unfollowed.push(one.unfollowed,);
+      }
     }
-  }
-  return {
-    uses,
-    unfollowed,
-    pathsWritten,
-    usesInsideOneFile,
-    pathsOfAnotherCrate,
-  };
+    return {
+      uses,
+      unfollowed,
+      ...counted,
+    };
+  })();
 }
