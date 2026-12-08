@@ -93,12 +93,13 @@ use super::no_lifted_library_file_names_a_program_text_helper_tests::{
     read_text,
 };
 /// The walk that lists every source of the crate with its kind,
-/// so the library's sidecars are read as the split's own command reads them.
+/// so the library's sidecars are read as the split's own command reads them,
+/// and the root and the roots of the targets it walks.
 use super::source_scan_tests::{
-    classified_sources,
     real_roots,
     source_root,
 };
+use super::source_scan_tests::tree::classified_sources;
 /// The borrowed and owned file system paths this reading builds and opens.
 use std::path::{
     Path,

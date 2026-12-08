@@ -140,7 +140,7 @@ fn a_child_left_behind_is_collected_by_a_later_round() {
 /// const [leader, helper] = sh('-c', 'trap "" TERM; (trap "" TERM; exec sleep 600) & echo $!; exec sleep 600');
 /// ```
 fn a_child_that_ignores_the_polite_signal() -> (std::process::Child, i32) {
-    let mut leader: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut leader: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sh")
             .args([
                 "-c",
