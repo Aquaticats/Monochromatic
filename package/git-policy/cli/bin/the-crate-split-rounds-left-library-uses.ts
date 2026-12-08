@@ -794,6 +794,14 @@ function braceListFrom({
       continue;
     }
     if (token.kind === 'glob') {
+      /**
+       A glob entry names every item of the module its own names spell, so that module is a path of its own, and the
+       names before the list are the ones the entry names when it writes none.
+       */
+      entries.push([
+        ...frame.before,
+        ...frame.names,
+      ],);
       frames = withTop({
         frames,
         top: {
@@ -997,10 +1005,10 @@ function namedFromTheCrateRoot({
  file the plan places stands in.
 
  The path is resolved from the module of the file that holds it, one module up for each `super::` it writes, and its names
- are then read from there. The longest run the plan places is the module it names, because a run that places nothing is an
- item of the module it started from rather than a module of its own: `super::A_NAME` reaches the file above the one that
- holds it, and `super::sibling::A_NAME` reaches the sibling module. A run shorter than the module the path is read from
- names no module, because a path never names the module above the one it is read from.
+ are then read from there. The longest run the plan places is the module it names, and when no run is a module the plan
+ places the path names an item of the module it started from: `super::A_NAME` reaches the file above the one that holds it.
+ A path whose first name is a module the tree holds and the plan places nowhere is no item of that module but a module the
+ reading cannot place, and a path never names the module above the one it is read from.
 
  @param path - the path a text writes
 
@@ -1008,21 +1016,25 @@ function namedFromTheCrateRoot({
 
  @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
 
- @returns the run of names that is the module, and nothing when no run of the path is a module the plan places
+ @param treeChains - every module the tree holds, placed or not, by the same run of names
+
+ @returns the run of names that is the module, and nothing when the path names a module nothing places
 
  @example
  ```ts
- const module = namedFromThisModule({ path, ownChain, moduleChains });
+ const module = namedFromThisModule({ path, ownChain, moduleChains, treeChains });
  ```
  */
 function namedFromThisModule({
   path,
   ownChain,
   moduleChains,
+  treeChains,
 }: {
   readonly path: PathInText;
   readonly ownChain: readonly string[];
   readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
 },): { readonly chain?: readonly string[] } {
   /**
    The modules the path's names are read from, which the file's own chain gives.
@@ -1039,9 +1051,9 @@ function namedFromThisModule({
     ...path.segments,
   ];
   /**
-   The longest run of those names the plan places, which is the module the path names.
+   The longest run of those names, below the module the path is read from, that the plan places.
    */
-  for (let length = resolved.length; length >= base.length; length -= 1) {
+  for (let length = resolved.length; length > base.length; length -= 1) {
     /**
      The run of that length.
      */
@@ -1052,6 +1064,19 @@ function namedFromThisModule({
     if (moduleChains.has(chain.join(CHAIN_SEPARATOR,),))
       return { chain, };
   }
+  /**
+   The first name the path writes, as the name of a module of the module it is read from.
+   */
+  const first = path.segments.at(0,);
+  if (first === undefined)
+    return moduleChains.has(base.join(CHAIN_SEPARATOR,),) ? { chain: base, } : {};
+  if (treeChains.has([
+    ...base,
+    first,
+  ].join(CHAIN_SEPARATOR,),))
+    return {};
+  if (moduleChains.has(base.join(CHAIN_SEPARATOR,),))
+    return { chain: base, };
   return {};
 }
 
@@ -1070,11 +1095,13 @@ function namedFromThisModule({
 
  @param moduleChains - each module the plan places, by the run of names the file that declares it stands inside
 
- @returns the run of names that is the module, and nothing when the path names no module the plan places
+ @param treeChains - every module the tree holds, placed or not, by the same run of names
+
+ @returns the run of names that is the module, and nothing when the path names a module nothing places
 
  @example
  ```ts
- const module = moduleNamedByAPath({ path, ownChain, chainsByName, moduleChains });
+ const module = moduleNamedByAPath({ path, ownChain, chainsByName, moduleChains, treeChains });
  ```
  */
 export function moduleNamedByAPath({
@@ -1082,11 +1109,13 @@ export function moduleNamedByAPath({
   ownChain,
   chainsByName,
   moduleChains,
+  treeChains,
 }: {
   readonly path: PathInText;
   readonly ownChain: readonly string[];
   readonly chainsByName: ReadonlyMap<string, readonly string[]>;
   readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
 },): { readonly chain?: readonly string[] } {
   if (path.beginning === 'crate') {
     return namedFromTheCrateRoot({
@@ -1098,6 +1127,7 @@ export function moduleNamedByAPath({
     path,
     ownChain,
     moduleChains,
+    treeChains,
   },);
 }
 

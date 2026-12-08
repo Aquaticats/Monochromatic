@@ -260,6 +260,7 @@ export async function roundFive({
     }[],
     moduleChains: new Map<string, string>(),
     chainsByName: new Map<string, readonly string[]>(),
+    treeChains: new Set<string>(),
   };
   for (const file of sources.sources) {
     /**
@@ -269,6 +270,19 @@ export async function roundFive({
       root: sourceRoot,
       path: file,
     },);
+    /**
+     The modules this file stands inside, which its own row places when it has one and which the tree holds either way.
+     */
+    const chain = moduleChainOf({
+      pathUnderSource: under,
+      subjectUnderSource: subjectUnderOf({
+        subjects,
+        underOf,
+        source: file,
+      },),
+    },);
+    known.treeChains
+      .add(chain.join(CHAIN_SEPARATOR,),);
     /**
      Where the plan puts this file.
      */
@@ -283,17 +297,6 @@ export async function roundFive({
       },);
     if (!isPlacedByItsOwnRow({ pathUnderSource: under, },))
       continue;
-    /**
-     The modules this file stands inside, whose innermost one its own row places.
-     */
-    const chain = moduleChainOf({
-      pathUnderSource: under,
-      subjectUnderSource: subjectUnderOf({
-        subjects,
-        underOf,
-        source: file,
-      },),
-    },);
     known.moduleChains
       .set(
       chain.join(CHAIN_SEPARATOR,),
@@ -357,6 +360,7 @@ export async function roundFive({
         ownChain,
         chainsByName: known.chainsByName,
         moduleChains: known.moduleChains,
+        treeChains: known.treeChains,
         own: file.crate,
         order,
         folded: data.folded,
@@ -484,7 +488,7 @@ function subjectUnderOf({
 
  @example
  ```ts
- const use = useOfPath({ path, ownChain, chainsByName, moduleChains, own, order, folded });
+ const use = useOfPath({ path, ownChain, chainsByName, moduleChains, treeChains, own, order, folded });
  ```
  */
 function useOfPath({
@@ -492,6 +496,7 @@ function useOfPath({
   ownChain,
   chainsByName,
   moduleChains,
+  treeChains,
   own,
   order,
   folded,
@@ -500,6 +505,7 @@ function useOfPath({
   readonly ownChain: readonly string[];
   readonly chainsByName: ReadonlyMap<string, readonly string[]>;
   readonly moduleChains: ReadonlyMap<string, string>;
+  readonly treeChains: ReadonlySet<string>;
   readonly own: string;
   readonly order: readonly string[];
   readonly folded: readonly string[];
@@ -512,6 +518,7 @@ function useOfPath({
     ownChain,
     chainsByName,
     moduleChains,
+    treeChains,
   },);
   /**
    The crate that module's file is placed in, which the run of names answers for a module of a folder as well as for one

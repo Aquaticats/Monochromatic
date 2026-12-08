@@ -544,6 +544,34 @@ await describe({
     },),
 
     it({
+      name: 'round 5 counts a glob entry of a brace list as the module it names',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file imports every item of the program's module in one glob entry.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-glob-entry-',
+          sources: [
+            PROGRAM_SOURCE,
+            ...FIRST_LIBRARY_FILES,
+            {
+              under: 'one_module/whole.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'whole',
+              },),
+              text: '//! A file of the first library that imports every item of the program module above it.\n\nuse super::{*};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0)',);
+        expect(reading.reason,).toContain('of which 1 are entries of a brace list',);
+      },
+    },),
+
+    it({
       name: 'round 5 does not read done when a library file reaches the program through a self:: path',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
@@ -726,6 +754,39 @@ await describe({
                 module: 'loose',
               },),
               text: '//! A file of the first library whose folder the plan gives no row.\n\n/// What the module above it holds, which no row places.\npub fn loose() -> u8 {\n    return super::NOTHING_NAMED;\n}\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::1, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 cannot place a super:: path whose first name is a module the plan places nowhere',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file reaches into a module the tree holds and the plan gives no row.
+
+         The path's first name is a module of the crate and not an item of the module above it, so a reading that
+         answered with the module it started from would call the round done while a use it cannot place stands.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-unplaced-module-',
+          sources: [
+            ...FIRST_LIBRARY_FILES,
+            {
+              under: 'first_module/reaching_unplaced.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reaching_unplaced',
+              },),
+              text: '//! A file of the first library that reaches a module the plan gives no row.\n\n/// What the module no row places holds.\npub fn reaches() {\n    super::no_row::THING;\n}\n',
+            },
+            {
+              under: 'first_module/no_row.rs',
+              text: '//! A module the tree holds and no row places.\n\n/// A name the file above it must not reach.\npub const THING: u8 = 1;\n',
             },
           ],
         },);
