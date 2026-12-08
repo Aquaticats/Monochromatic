@@ -732,7 +732,8 @@ const THE_PARENTS_STARTED: u64 = 899;
 /// class AFixtureWhere { root: string; table: string; boot: string; }
 /// ```
 struct AFixtureWhere {
-    /// The fixture's own folder, which the control removes when it goes.
+    /// The fixture's own folder,
+    /// which the control removes when it goes.
     root: PathBuf,
     /// The process table the identity read is pointed at.
     table: PathBuf,
@@ -765,7 +766,7 @@ impl AFixtureWhere {
         );
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);
         let boot: PathBuf = root.join("boot_id");
-        std::fs::write(boot.as_path(), format!("{the_fixtures_boot()}\n"))
+        std::fs::write(boot.as_path(), format!("{}\n", the_fixtures_boot()))
             .expect("the fixture's boot file");
         return AFixtureWhere {
             root,
@@ -782,7 +783,7 @@ impl AFixtureWhere {
         std::fs::create_dir_all(table.as_path()).expect("the fixture's process table");
         hold(table.as_path(), THE_PARENT, 1, THE_PARENTS_STARTED);
         let boot: PathBuf = root.join("boot_id");
-        std::fs::write(boot.as_path(), format!("{the_fixtures_boot()}\n"))
+        std::fs::write(boot.as_path(), format!("{}\n", the_fixtures_boot()))
             .expect("the fixture's boot file");
         return AFixtureWhere {
             root,
