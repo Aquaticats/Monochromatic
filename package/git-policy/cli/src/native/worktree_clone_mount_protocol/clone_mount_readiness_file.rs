@@ -31,14 +31,14 @@
 /// The staging name one publish writes under,
 /// and the write of one whole record.
 #[path = "clone_mount_readiness_file_publish.rs"]
-mod clone_mount_readiness_file_publish;
+pub mod clone_mount_readiness_file_publish;
 /// The directory opened and proved,
 /// and the read of one whole record.
 #[path = "clone_mount_readiness_file_read.rs"]
 mod clone_mount_readiness_file_read;
 /// Why the readiness directory or its record could not be used.
 #[path = "clone_mount_readiness_file_refusals.rs"]
-mod clone_mount_readiness_file_refusals;
+pub mod clone_mount_readiness_file_refusals;
 
 use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
     READINESS_DIRECTORY,

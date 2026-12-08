@@ -260,7 +260,7 @@ pub(crate) fn fill_one_in_a_control(
 mod filling;
 /// The names one filling works in and the marker that proves they are this job's.
 #[path = "package_repair_prewarm_job_names.rs"]
-mod names;
+pub mod names;
 /// The add's own move of the worktree's copied build state.
 #[path = "package_repair_prewarm_job_staged_state.rs"]
 mod staged_state;

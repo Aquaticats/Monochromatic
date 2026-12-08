@@ -38,7 +38,7 @@
 /// What the proof reads,
 /// and everything one proof establishes.
 #[path = "the_proof_inputs.rs"]
-mod the_proof_inputs;
+pub mod the_proof_inputs;
 /// The records,
 /// the plan,
 /// the request and the clone's identity,

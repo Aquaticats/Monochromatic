@@ -43,6 +43,14 @@
 //!  so a statement moved or deleted makes its entry stale and this check fails twice over,
 //!  and `every_excuse_takes_one_statement` says each entry still covers exactly one finding.
 //!  Each entry's reason is on the entry.
+//!  Two statements are excused,
+//!  both re-exporting the names of an inline `mod other` body that only a build for another platform compiles:
+//!  `conflict/discarded_store.rs` line 41 and `worktree/worktree_ladder.rs` line 116.
+//!  A third statement the round expected to excuse,
+//!  the `#[cfg(test)] pub use super::{...}` of
+//!  `worktree_clone_forced_removal/the_copy_taken_out_of_a_namespace.rs`,
+//!  went at no cost: its five names' six consumers stand in its own folder and name the modules that define them,
+//!  so the round removed it instead.
 //!
 //! Anchor.
 //!  The scope must reach the library root's own file and its own words that name the rule
@@ -113,25 +121,18 @@ struct Excused {
 const EXCUSES: &[Excused] = &[
     Excused {
         file: "conflict/discarded_store.rs",
-        line: 54,
+        line: 41,
         why: "it re-exports the names of an inline `mod other` body that only a build for another platform compiles, \
-              and no path can name a module inside a function-less body the crate's own tree does not reach; \
-              removing it takes moving those three names into a file the tree reaches, which changes what a \
-              non-unix build exports from a file this round does not otherwise touch",
+              and no path can name a module inside a body the crate's own tree does not reach; removing it takes \
+              moving those three names into a file the tree reaches, which changes what a non-unix build exports \
+              from a file this round does not otherwise touch",
     },
     Excused {
         file: "worktree/worktree_ladder.rs",
-        line: 122,
+        line: 116,
         why: "it re-exports the names of an inline `mod other` body that only a build for a system without btrfs \
               subvolumes compiles, and removing it takes moving those four names into a file the tree reaches, \
               which changes what such a build exports",
-    },
-    Excused {
-        file: "worktree_clone_forced_removal/the_copy_taken_out_of_a_namespace.rs",
-        line: 46,
-        why: "it re-exports, under `#[cfg(test)]`, five names its folder's `mod.rs` publishes, and the control files \
-              of that folder name them through this module; removing it takes rewriting those controls onto the \
-              defining files, which is the folder's next round and not this one",
     },
 ];
 

@@ -67,10 +67,10 @@
 mod copy_removal;
 /// The install and the two faces that wait for it.
 #[path = "package_repair_toolchain_install.rs"]
-mod install;
+pub mod install;
 /// The one reading of a worktree's launcher directory both faces decide from.
 #[path = "package_repair_toolchain_launcher_records.rs"]
-mod launcher_records;
+pub mod launcher_records;
 /// The words and bounds this module reads and prints with.
 #[path = "package_repair_toolchain_names_and_bounds.rs"]
 mod names_and_bounds;
