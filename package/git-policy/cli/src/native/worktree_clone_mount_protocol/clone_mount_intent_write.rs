@@ -118,12 +118,15 @@ impl IntentWriteRefusal {
 ///  so the intent's own pair is the last one a half-applied list would reach.
 ///  The values come from the folder that owns the forced act,
 ///  so nothing here decides what they say.
+///  Why this reach rather than a published one:
+///  the one caller that sends values is the removal's unmount request inside this crate,
+///  and no caller outside it composes a clone property list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const payload = intentPropertyWithValues(intent, [['...caller', 'v1:...'], ['...force', 'v1:...']]);
 /// ```
-pub fn intent_property_with_values(
+pub(crate) fn intent_property_with_values(
     intent: &MountIntent,
     values: &NvList,
 ) -> NvList {
@@ -236,10 +239,13 @@ impl CloneIntentWriter {
 
     /// Write the durable intent on the clone with the values a removal adds to it,
     /// all in one property list.
+    /// Why this reach rather than a published one:
+    /// a forced removal is the one caller that adds values,
+    /// and it stands in this crate.
     ///
     /// # Errors
     /// The kernel refused the write or its outcome is unknown.
-    pub fn request_carrying(
+    pub(crate) fn request_carrying(
         &self,
         intent: &MountIntent,
         values: &NvList,

@@ -86,7 +86,6 @@ pub const MAXIMUM_CALLER_PROPERTY_BYTES: usize = VALUE_VERSION.len()
 /// in bytes:
 /// `v1:` and the nonce.
 pub const MAXIMUM_FORCE_PROPERTY_BYTES: usize = VALUE_VERSION.len() + 1 + NONCE_HEX_DIGITS;
-
 /// How many bytes the kernel's boot id occupies,
 /// as `/proc/sys/kernel/random/boot_id` prints it:
 /// eight,
@@ -241,26 +240,10 @@ pub fn parse_caller_property(text: &str) -> Result<CallerIdentity, CallerPropert
     }
     let nonce: RequestNonce =
         RequestNonce::parse(fields[1]).map_err(CallerPropertyRefusal::Nonce)?;
-    let pid: i32 = fields[2].parse().map_err(|_error| {
-        return CallerPropertyRefusal::Number {
-            field: "pid",
-        };
-    })?;
-    let started: u64 = fields[3].parse().map_err(|_error| {
-        return CallerPropertyRefusal::Number {
-            field: "starttime",
-        };
-    })?;
-    let parent: i32 = fields[4].parse().map_err(|_error| {
-        return CallerPropertyRefusal::Number {
-            field: "parent-pid",
-        };
-    })?;
-    let parent_started: u64 = fields[5].parse().map_err(|_error| {
-        return CallerPropertyRefusal::Number {
-            field: "parent-starttime",
-        };
-    })?;
+    let pid: i32 = a_decimal_field(fields[2], "pid")?;
+    let started: u64 = a_decimal_field(fields[3], "starttime")?;
+    let parent: i32 = a_decimal_field(fields[4], "parent-pid")?;
+    let parent_started: u64 = a_decimal_field(fields[5], "parent-starttime")?;
     let boot: String = String::from(fields[6]);
     if !is_boot_id(boot.as_str()) {
         return Err(CallerPropertyRefusal::Boot);
@@ -272,6 +255,28 @@ pub fn parse_caller_property(text: &str) -> Result<CallerIdentity, CallerPropert
         parent,
         parent_started,
         boot,
+    });
+}
+
+/// What:
+///  One decimal field of a caller's value, read into the number its caller names.
+/// Why:
+///  The value carries four numbers,
+///  and one reader for all four keeps the field each refusal names beside the read that named it,
+///  rather than four copies of the same five lines drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pid: number = aDecimalField(fields[2], 'pid');
+/// ```
+fn a_decimal_field<T: std::str::FromStr>(
+    text: &str,
+    field: &'static str,
+) -> Result<T, CallerPropertyRefusal> {
+    return text.parse().map_err(|_error| {
+        return CallerPropertyRefusal::Number {
+            field,
+        };
     });
 }
 
@@ -423,7 +428,7 @@ pub(crate) enum OwnIdentityRefusal {
     /// The boot the writing ran in could not be read.
     Boot {
         /// The path that was read.
-        path: &'static str,
+        path: String,
         /// What the read answered.
         said: String,
     },
@@ -466,20 +471,45 @@ impl std::fmt::Display for OwnIdentityRefusal {
     }
 }
 
-pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
-    return crate::foundation::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
-        .map(|text| return text.trim().to_string())
-        .map_err(|error| {
-            return OwnIdentityRefusal::Boot {
-                path: BOOT_ID_PATH,
-                said: error.to_string(),
-            };
-        });
-}
-
+/// What:
+///  The identity of this process,
+///  with the boot the kernel printed into its own boot file.
+/// Why:
+///  Every caller in this crate reads the machine it runs on,
+///  so the one release entry reads the kernel's own file and no caller spells that path again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = theRequesterOfThisProcess(nonce, '/proc', pid);   // uses the kernel's own boot file
+/// ```
 pub(crate) fn the_requester_of_this_process(
     nonce: RequestNonce,
     proc_root: &std::path::Path,
+    number: i32,
+) -> Result<CallerIdentity, OwnIdentityRefusal> {
+    return the_requester_of_this_process_reading(
+        nonce,
+        proc_root,
+        std::path::Path::new(BOOT_ID_PATH),
+        number,
+    );
+}
+
+/// What:
+///  The same identity read,
+///  with the boot file the caller states.
+/// Why:
+///  A control points both places at fixtures,
+///  so no control reads this machine's own boot identifier and the boot refusal has a file it can remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = theRequesterOfThisProcessReading(nonce, table, fixtureBoot, pid);
+/// ```
+pub(crate) fn the_requester_of_this_process_reading(
+    nonce: RequestNonce,
+    proc_root: &std::path::Path,
+    boot_path: &std::path::Path,
     number: i32,
 ) -> Result<CallerIdentity, OwnIdentityRefusal> {
     let record: ProcessRecord = match read_process_record(proc_root, number) {
@@ -501,12 +531,10 @@ pub(crate) fn the_requester_of_this_process(
     };
     let parent: ProcessRecord = match read_process_record(proc_root, record.parent) {
         ReadOutcome::Found(parent) => parent,
-        ReadOutcome::Gone => {
-            return Err(OwnIdentityRefusal::ParentGone {
-                pid: record.parent,
-            });
-        }
-        ReadOutcome::Blind {
+        // What: a parent that has gone and one whose record this process may not read share one refusal.
+        // Why:  both leave the parent's start time unknown, and the value cannot be written either way.
+        ReadOutcome::Gone
+        | ReadOutcome::Blind {
             ..
         } => {
             return Err(OwnIdentityRefusal::ParentGone {
@@ -520,7 +548,16 @@ pub(crate) fn the_requester_of_this_process(
         started: record.started,
         parent: record.parent,
         parent_started: parent.started,
-        boot: the_boots_own_identifier()?,
+        // What: the boot identifier, read from the file the caller names.
+        // Why:  a value written without the boot it ran in proves nothing to a handler on another boot.
+        boot: crate::foundation::plain_file::read_plain_text(boot_path)
+            .map(|text| return text.trim().to_string())
+            .map_err(|error| {
+                return OwnIdentityRefusal::Boot {
+                    path: boot_path.display().to_string(),
+                    said: error.to_string(),
+                };
+            })?,
     });
 }
 

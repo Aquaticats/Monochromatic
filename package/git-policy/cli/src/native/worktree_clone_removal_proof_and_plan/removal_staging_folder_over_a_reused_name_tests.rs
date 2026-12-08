@@ -273,7 +273,7 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
             force: RemovalForce::of_count(2),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         });
     assert_eq!(
         *staging.asked.borrow(),

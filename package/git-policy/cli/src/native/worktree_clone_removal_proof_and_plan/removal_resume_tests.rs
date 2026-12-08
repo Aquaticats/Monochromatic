@@ -595,7 +595,7 @@ fn a_forced_start_goes_past_a_plan_it_cannot_read() {
             probe: &probe,
             force: RemovalForce::of_count(count),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .unwrap_or_else(|stop| {
             panic!(
@@ -866,7 +866,7 @@ fn the_resume_met(
             probe: &probe,
             force,
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         });
     return (started, unmount.asked.get());
 }

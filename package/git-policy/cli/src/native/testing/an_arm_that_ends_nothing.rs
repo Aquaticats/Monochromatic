@@ -30,6 +30,11 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
     the_release_wait,
 };
+use crate::worktree_clone_forced_removal::the_values_the_intent_travels_with::{
+    the_callers_property,
+    the_force_property,
+};
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// What:
 ///  An arm that answers every request with no line and no refusal.
@@ -117,5 +122,42 @@ impl TheHoldersAForceEnds for TheArmThatEndsNothing {
             wait: the_release_wait().map_err(|refusal| return refusal.to_string())?,
             pause: RELEASE_ASK_PAUSE,
         });
+    }
+
+    /// What:
+    ///  The caller property one `unmount` intent travels with,
+    ///  which this standby answers the release's own way,
+    ///  because a control is not about the value and a removal still writes what it must.
+    /// Why:
+    ///  A forced removal that wrote no caller property would be a different removal from the release's,
+    ///  so the standby reads this machine's own identity as the release does,
+    ///  and the count decides whether the removal keeps the value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theCallersProperty(nonce);   // the release's own places
+    /// ```
+    fn the_callers_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_callers_property(nonce);
+    }
+
+    /// What:
+    ///  The force property one `unmount` intent travels with,
+    ///  answered the release's own way for the same reason.
+    /// Why:
+    ///  A removal of two forces writes this word, and a control of another subject must still reach its end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theForceProperty(nonce);
+    /// ```
+    fn the_force_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_force_property(nonce);
     }
 }

@@ -442,7 +442,7 @@ fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_p
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a bookmark nothing explains refuses the removal below two forces");
         match &stop {
@@ -512,7 +512,7 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces pass a bookmark nothing explains");
     assert_eq!(
@@ -579,7 +579,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a plan that stands stops the entry before the bookmark rule, at every count")
         {
@@ -618,7 +618,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &stop {
@@ -660,7 +660,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces pass a bookmark nothing explains with no plan standing");
     assert_eq!(
@@ -876,7 +876,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         })
         .expect_err("a person's lock refuses the removal until two forces are given");
         match &stop {
@@ -917,7 +917,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces delete the person's lock and enter the removal");
     assert!(!lock.exists(), "two forces deleted the person's lock");
@@ -971,7 +971,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect_err("one force does not pass a clone the wrapper cannot prove");
     match &stop {
@@ -1005,7 +1005,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces destroy the dataset the record names");
     assert_eq!(
@@ -1086,7 +1086,7 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     }) {
         Ok(entered) => panic!(
             "two forces planned `{inherited}` for destruction rather than refusing the history the clone inherited: {:?}",
@@ -1170,7 +1170,7 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     }) {
         Ok(entered) => panic!(
             "two forces planned the removal around `{hit}`, which the origin-side inventory records: {:?}",
@@ -1243,7 +1243,7 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
     })
     .expect("two forces destroy a clone that inherited nothing");
     assert_eq!(
@@ -1706,6 +1706,59 @@ fn a_removal_spelled_with_no_force_hands_no_value_and_still_files_its_intent() {
         entered.plan.facts.unmount_nonce.as_str(),
         unmount_nonce_of(&entered.plan.facts.unmount_nonce),
         "the plan records the request the removal made"
+    );
+}
+
+/// What:
+///  A forced removal this build gave no arm stops before it writes anything,
+///  and its sentence says no caller property could be written.
+/// Why:
+///  A forced removal that wrote no caller property is the defect this value exists to fix:
+///  the handler could prove nothing about who asked,
+///  so a build that cannot name the caller asks for no unmount at all rather than
+///  sending a request no handler could ever prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = enterTheRemovalWithForce({ force: 2, forcedArm: undefined, unmount: fake });
+/// expect(stop.kind).toBe('the-intent-values-could-not-be-named');
+/// expect(unmount.asked).toBe(0);
+/// ```
+#[test]
+fn a_forced_removal_this_build_gave_no_arm_stops_before_it_writes_anything() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-values-no-arm");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
+    })
+    .expect_err("a forced removal with no arm writes no value and stops");
+    assert!(
+        matches!(&stop, RemovalStop::TheIntentValuesCouldNotBeNamed { .. }),
+        "the stop is the value this build could not name: {stop:?}"
+    );
+    assert_eq!(
+        unmount.times_asked(),
+        0,
+        "nothing was written on the clone and no handler was asked to unmount anything"
+    );
+    assert_eq!(fixture.the_plan_folder_holds(), 0, "no plan was written");
+    let said: String = stop.message();
+    assert!(
+        said.contains("no caller property"),
+        "the sentence says which value could not be written: {said}"
+    );
+    assert!(
+        said.contains("Nothing was written on the clone"),
+        "the sentence says what stands on the clone: {said}"
     );
 }
 

@@ -94,8 +94,13 @@ use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     TheCommandOwnLine,
     the_command_own_line,
 };
+use crate::worktree_clone_forced_removal::the_values_the_intent_travels_with::{
+    the_callers_property,
+    the_force_property,
+};
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::Path;
 
 /// What:
@@ -381,6 +386,43 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
             wait,
             pause: RELEASE_ASK_PAUSE,
         });
+    }
+
+    /// What:
+    ///  The caller property one `unmount` intent travels with,
+    ///  built from this process's own identity under the intent's nonce.
+    /// Why:
+    ///  The removal's folder may not name this folder,
+    ///  so the one question it asks about that value is answered here,
+    ///  and a removal of one force takes it without the force word.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theCallersProperty(nonce);
+    /// ```
+    fn the_callers_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_callers_property(nonce);
+    }
+
+    /// What:
+    ///  The force property one `unmount` intent travels with,
+    ///  which is the version word and the nonce alone.
+    /// Why:
+    ///  Only a removal of two forces asks for it,
+    ///  and the forced act reads it off the clone under the intent's claim.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theForceProperty(nonce);
+    /// ```
+    fn the_force_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_force_property(nonce);
     }
 }
 
