@@ -503,6 +503,7 @@ or a Java major line such as `21`).
   which pins every platform that reads the plan,
   and then run `update <id>` and `install`.
   A package-registry request ends the refusal only when it is set on that entry's `request` and `route` together,
+  and its `bins` name the programs the new request's package holds,
   as `cargo:` with `cargo-binstall`,
   `npm:` with `mpm-pnpm`,
   `pipx:` with `mpm-uvx`,
