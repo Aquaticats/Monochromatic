@@ -71,7 +71,7 @@ const KILLED_SERVICE_AGENTS = 6;
 
 /**
  How long a claim of a killed service stays out of reach of every other instance, in milliseconds:
- the service's `CLAIM_LEASE` (`src/native/landing/service_work.rs`),
+ the service's `CLAIM_LEASE` (`src/landing/service_work.rs`),
  which `service-kill-lease.unit.test.ts` reads from that file so a change of the lease fails there with its reason.
  A restarted service leaves a claim alone until its lease runs out,
  because a service that is still running renews it and the claim's holder is never told apart by process ID.
@@ -80,7 +80,7 @@ export const CLAIM_LEASE_MS = 120_000;
 
 /**
  What the recovery of a killed service's claims may take beyond the lease, in milliseconds:
- the service looks at the repository again when the lease is over (`work_loop` in `src/native/service/service_server.rs`),
+ the service looks at the repository again when the lease is over (`work_loop` in `src/service/service_server.rs`),
  requeues the claims, and then runs the push and the upkeep.
  A passing run took one second beyond the lease (2026-11-04, seed 1, container of two CPUs).
  */
