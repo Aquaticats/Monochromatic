@@ -24,24 +24,33 @@ Five rounds' kept logs were last written within 33 milliseconds of each other (`
 so the five ends are one event of this machine.
 None of them holds a `Summary` line,
 and every one ends with the notice's line rather than with the action's own status.
+Each is named here by what it holds.
+The round's own copy of all five,
+with the producer files' paths and names in it,
+is the kept file `last-lines-of-the-five-killed-logs-2026-12-08.txt`.
 
-- `final-binary-whole-ij-r3.txt`:
+- the executable's whole run,
+  which ended at test 1082 of 1557:
   186,615 bytes,
   1,180 lines,
   last test `PASS [ 7.873s] (1082/1557)`.
-- `rented-test-binary-at-4e4b569e81.log`:
+- the executable's run that ended at test 1422 of 1557:
   435,890 bytes,
   2,227 lines,
   last test `PASS [ 0.642s] (1422/1557)`.
-- `rented-test-whole-library-at-0510f91655.log`:
+- the library's whole run,
+  which ended at test 9151 of 12587:
   1,609,255 bytes,
   9,194 lines,
   last test `PASS [ 0.062s] ( 9151/12587)`.
-- `resume-test-whole-library-on-the-final-tip.log`:
+- the library's whole run on a final tip,
+  which ended at PASS line 12584 of 12587:
   2,222,208 bytes,
   12,626 lines,
   last PASS line `(12584/12587)`.
-- `resume-subvolume-parallel-alone-at-2e84212f35.log`:
+- a filtered run of twelve tests,
+  on one subvolume module,
+  ended while the worktree's snapshot was still being pushed:
   2,814 bytes,
   36 lines,
   `RENTED-MACHINE: prepared`,
@@ -74,21 +83,38 @@ and then re-raises that signal to its own process.
 So the notice's line is proof of a signal received,
 and never of one the tool sent.
 
-The tool's only sends are two,
-and neither can start an end:
+The tool signals only processes a call itself started,
+and it does so in these places:
 
 - the re-raise of a signal it has just received,
   to its own process,
-  which is `announced` in `bin/native-rented-machine-interrupt-notice.ts`;
-- `SIGKILL` to the process group of a command the call itself started,
+  which is `announced` in `bin/native-rented-machine-interrupt-notice.ts`,
+  and the same for the step commands in `bin/mvm-guest-live-steps.ts`;
+- `SIGKILL` to the process group of a command the call started,
   when that command passes its bound,
   which is `stopProcessGroup` in `bin/process-group-stop.ts`,
-  the one place a group is signalled,
   and `stopAtDeadline` in `bin/command-deadline.ts`,
-  which decides when.
+  which decides when;
+- `child.kill()` with Node's default signal,
+  `SIGTERM`,
+  to a command whose output passed the captured-bytes limit,
+  at `bin/native-verification-process.ts:99`;
+- `child.kill('SIGTERM')`,
+  and `pkill --parent <pid> --signal TERM` for a traced one,
+  to the services of `native:perf`,
+  at `bin/native-perf-service.ts:212` and `:215`;
+- `systemctl --user kill --kill-whom=all` on a capped scope the call itself started,
+  which sends `SIGKILL` to every process of that scope,
+  at `bin/native-capped-scope-command.ts:378`;
+- `killSignal: 'SIGKILL'` for a gate or a smoke command past its deadline,
+  at `bin/native-gate-run.ts:245` and `bin/native-release-smoke-run.ts:226`.
 
-No line of the package reads a process number from a file,
-and no line of it signals a process it did not start.
+Every one of them reaches a process the call started,
+and none of them reaches a process of another round.
+That is what makes the sender of a `SIGTERM` that ends a call something outside the tool.
+The word that was wrong here before is only:
+the package never signals a process it did not start,
+and it does send `SIGTERM` to its own children in three of the places above.
 
 ## The tool's own bounds, and the sentence each prints
 
@@ -217,13 +243,35 @@ a `SIGCHLD` line is a signal the tracer saw inside the tree,
 and the exit line is the tracer's report of the call's own end.
 The positive control above is what says such a tracer prints `si_pid` for a signal that is delivered.
 
+### What a trap that stands while rounds run would cost
+
+The three traces are the only measured cost this round has of the trap in front of a real call:
+1,526,871,
+1,112,261 and 1,396,930 bytes,
+for calls whose own wall times were 264,
+210 and 241 seconds.
+The tracer's added time is not measured:
+the same three calls were not run without it,
+and this page states no figure for it.
+What is measured about a trap that stands is two things.
+A round of four calls at these sizes holds about 5 MB of traces,
+which is about twice the largest of the five kept action logs above
+(2,222,208 bytes).
+And a tracer that dies with the program it traces writes no line for that program's own end:
+the round's first trapped command was ended by the bound of the command that started it,
+and its 4.8 MB trace stops in the middle of its tree's activity,
+on `io_uring_enter` lines of the traced program,
+with no line of the form `<the traced program's number> +++ ...` anywhere in it.
+So a trap that is to hold the line which names a sender has to outlive the call it traces,
+and one that stands while rounds run must survive the very signal it is there to record.
+
 ## What the journal says about the instant, and what it rules out
 
 Read from the user manager's journal for 07:35 to 08:05 on 2026-12-08,
 and for the 21 minutes the three trapped calls ran.
 
 - 24 transient scopes ended within five seconds of 07:49:55,
-  and their wall times run from 9.0 s to 470.9 s,
+  and their wall times run from 9.0 s to 546.4 s,
   so no one per-scope bound ended them.
 - Six scopes carrying the same kind of agent command were alive at that instant and kept running past it,
   ending at 07:50:19,
@@ -231,8 +279,9 @@ and for the 21 minutes the three trapped calls ran.
   07:53:40,
   07:55:29,
   07:59:33 and 08:00:56.
-  So the instant took most of the slice and not all of it,
-  and the sender is not a stop of the whole slice.
+  So the instant took most of the scopes an agent's command had started,
+  and not all of them,
+  and the sender is not a stop of one scope or of everything in the slice.
 - The counts of the morning of 2026-12-08 read by the survey round that gathered these logs are these:
   seven lines for a unit that reached its runtime limit,
   and none of them names one of the killed calls' units;
@@ -243,18 +292,47 @@ and for the 21 minutes the three trapped calls ran.
   An out-of-memory end would be `SIGKILL` anyway,
   which prints no notice at all.
 - In the 21 minutes of the three trapped calls,
-  348 scopes of the run's slice ended,
-  and no second holds more than three of them.
+  the journal holds 348 `Consumed` lines:
+  309 of them are `run-` scopes,
+  which is what an agent's command starts,
+  and 39 are named units of this account's own,
+  being `app-`,
+  `cargo-`,
+  `launch-`,
+  `pi-` and `rclone-` of both scope and service kind,
+  and no second holds more than three of the 348.
+  No journal line of the window names a slice,
+  so whether a unit is in the run's slice is an inference from the command that started it,
+  and not a field the journal prints.
+- Read across the whole day,
+  from midnight to 10:40,
+  the journal holds 8,128 unit ends and **one** second with more than four of them:
+  the second that begins at 07:49:55,
+  and it holds 14.
+  Fifteen other seconds hold four each,
+  which is the churn of a machine running many rounds,
+  and the other moment a kept log of these rounds ended at,
+  which is the second that begins at 02:52:14,
+  holds exactly one end with 82 units alive and running on.
+- No line of that day's journal holds `pkill` or `killall`.
+  Neither word stands in the process list this workstation printed at the moment named in the round's report,
+  apart from the command that read the list,
+  and neither stands in its user manager's list of every unit.
+  So a command of this workstation that signals processes by name shows nowhere in what this machine records of itself,
+  and that candidate is neither shown nor ruled out by the record.
 
 So the shape the journal names is this:
-an outside sender ended most scopes of `agent-work.slice` in one instant,
+an outside sender ended most of the scopes an agent's command had started,
+in one instant,
 left others of the same kind running,
 and did it with a signal the tool handles,
 not with a bound,
 a runtime limit,
 a slice stop or the kernel's out-of-memory end.
 A sender that hits one process and not the outer scope of the round that started it is no signal of the tool:
-every send of the tool is `SIGKILL` to a group it started,
+every send of the tool reaches a process it started,
+and it is `SIGKILL` to a group,
+`SIGTERM` to a child of its own,
 or the re-raise of a signal it received.
 
 ## What a round does when its call is ended by a signal
