@@ -19,6 +19,7 @@ import {
   type ResumeAnswer,
   COMMAND_SECONDS,
   batchNotStartedLineOf,
+  resumeCommandSaidNothingLineOf,
   resumeAnswerOf,
   whatAFailedCommandSaid,
 } from './a-pass-of-the-resume-loop.ts';
@@ -207,7 +208,15 @@ export async function askTheResumeCommand({ settings, }: { readonly settings: Pa
    What the command said about the rounds and the batch list.
    */
   const answer = resumeAnswerOf({ printed: asked.stdout, },);
-  return (answer.batch === undefined) ? {} : { answer, };
+  if (answer.batch === undefined) {
+    // A command that answered nothing at all leaves a reader unable to tell a pass that found no round from a pass that never ran,
+    // so this pass says which it was. The command's own `nothing to resume` is printed above like any other line of it.
+    if (linesOf({ printed: asked.stdout, },).length === 0) {
+      settings.write(resumeCommandSaidNothingLineOf({ at: new Date(), },),);
+    }
+    return {};
+  }
+  return { answer, };
 }
 
 //endregion The commands a pass starts

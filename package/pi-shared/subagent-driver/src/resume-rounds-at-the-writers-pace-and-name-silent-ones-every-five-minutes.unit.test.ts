@@ -217,44 +217,63 @@ async function writeGit({ file, }: { readonly file: string },): Promise<void> {
 }
 
 /**
+ What a stand-in resume command of the test answers.
+ */
+const RESUME_MODES = [
+  'names-the-rounds',
+  'names-none',
+  'prints-nothing',
+] as const;
+
+/**
+ One resume mode of the test.
+ */
+type ResumeMode = (typeof RESUME_MODES)[number];
+
+/**
  Writes the stand-in `resume-every-round-a-provider-error-ended`, which names every round of the fixture and the batch list that
- starts them.
+ starts them, or answers that it found none.
 
  Its lines are the producer's own shape: one `resumes:` line per round, then `BATCH <name>`, and `nothing to resume` for the pass
- that names none.
+ that names none. Its third mode prints nothing at all, which is the one answer no command of this package gives and which a later
+ shape of it, or a stand-in, could: a log with neither a line nor a batch in it must still say the pass found nothing.
 
  @param file - the program's path
 
- @param namesRounds - whether it names the rounds or answers that there are none
+ @param mode - what it answers
 
  @returns nothing
 
  @example
  ```ts
- await writeResume({ file: '/t/resume.ts', namesRounds: true },);
+ await writeResume({ file: '/t/resume.ts', mode: 'names-the-rounds' },);
  ```
  */
 async function writeResume({
   file,
-  namesRounds,
+  mode,
 }: {
   readonly file: string;
-  readonly namesRounds: boolean;
+  readonly mode: ResumeMode;
 },): Promise<void> {
   /**
-   The lines it prints, which are the stand-in's own.
+   The lines it prints, which are the stand-in's own, and none when it prints nothing.
    */
-  const lines = namesRounds
+  const lines: readonly string[] = (mode === 'names-the-rounds')
     ? [
       ...ROUND_NAMES.map(function resumesOne(name,) {
         return `resumes: ${name} | ended 17:50 | run 1 | uncommitted 2`;
       },),
       `BATCH ${BATCH}`,
     ]
-    : ['nothing to resume',];
+    : (mode === 'names-none')
+      ? ['nothing to resume',]
+      : [];
   await writeStandIn({
     file,
-    body: `for (const line of ${JSON.stringify(lines,)}) console.log(line);`,
+    body: lines.length === 0
+      ? 'process.exitCode = 0;'
+      : `for (const line of ${JSON.stringify(lines,)}) console.log(line);`,
   },);
 }
 
@@ -355,26 +374,26 @@ async function writeLauncher({
  Makes one folder for a control, with the three stand-in commands, a runs folder holding one batch list of {@link ROUND_NAMES}, and
  the stand-ins `git` and `systemctl`.
 
- @param request - the pace command's answer, what the launcher does, the units that are running, and whether the resume command
- names any round
+ @param request - the pace command's answer, what the launcher does, the units that are running, and what the resume command
+ answers
 
  @returns the folder and how to remove it
 
  @example
  ```ts
- await using folder = await makeFolder({ paceMode: 'two', launcherMode: 'starts-the-batch', units: [], namesRounds: true },);
+ await using folder = await makeFolder({ paceMode: 'two', launcherMode: 'starts-the-batch', units: [], resumeMode: 'names-the-rounds' },);
  ```
  */
 async function makeFolder({
   paceMode,
   launcherMode,
   units,
-  namesRounds,
+  resumeMode,
 }: {
   readonly paceMode: PaceMode;
   readonly launcherMode: LauncherMode;
   readonly units: readonly string[];
-  readonly namesRounds: boolean;
+  readonly resumeMode: ResumeMode;
 },): Promise<TestFolder> {
   /**
    The folder.
@@ -407,7 +426,7 @@ async function makeFolder({
   const resume = join(path, 'resume.ts',);
   await writeResume({
     file: resume,
-    namesRounds,
+    mode: resumeMode,
   },);
   /**
    The stand-in pace command.
@@ -732,7 +751,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              A path no program is at, which is the state of 2026-12-02: the day-old cleaner had removed the launcher.
@@ -765,7 +784,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'exits-non-zero',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -791,7 +810,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -809,7 +828,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'reports-a-round-that-did-not-start',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -828,7 +847,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -871,7 +890,7 @@ await describe({
               paceMode: 'none',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -899,7 +918,7 @@ await describe({
               paceMode: 'two',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: true,
+              resumeMode: 'names-the-rounds',
             },);
             /**
              What the loop printed.
@@ -928,13 +947,30 @@ await describe({
               paceMode: 'two',
               launcherMode: 'starts-the-batch',
               units: [],
-              namesRounds: false,
+              resumeMode: 'names-none',
             },);
             /**
              What the loop printed.
              */
             const ran = await runTheLoop({ folder, launcher: folder.launcher, },);
             expect(ran.stdout,).toContain('nothing to resume',);
+            expect(ran.stdout,).not.toContain('starting rounds-resumed-at-175045',);
+          },
+        },),
+        it({
+          name: 'a pass whose resume command printed nothing at all still says it found nothing to resume',
+          fn: async () => {
+            await using folder = await makeFolder({
+              paceMode: 'two',
+              launcherMode: 'starts-the-batch',
+              units: [],
+              resumeMode: 'prints-nothing',
+            },);
+            /**
+             What the loop printed.
+             */
+            const ran = await runTheLoop({ folder, launcher: folder.launcher, },);
+            expect(ran.stdout,).toContain('the resume command printed no line at all, so this pass found nothing to resume and starts nothing',);
             expect(ran.stdout,).not.toContain('starting rounds-resumed-at-175045',);
           },
         },),
@@ -947,7 +983,7 @@ await describe({
               paceMode: 'none',
               launcherMode: 'starts-the-batch',
               units: ['a-silent-round',],
-              namesRounds: false,
+              resumeMode: 'names-none',
             },);
             await makeRunFolder({
               runs: folder.runs,
@@ -980,7 +1016,7 @@ await describe({
               paceMode: 'none',
               launcherMode: 'starts-the-batch',
               units: ['a-silent-round',],
-              namesRounds: false,
+              resumeMode: 'names-none',
             },);
             await makeRunFolder({
               runs: folder.runs,
@@ -1008,7 +1044,7 @@ await describe({
               paceMode: 'none',
               launcherMode: 'starts-the-batch',
               units: ['a-working-round', 'a-round-with-no-folder',],
-              namesRounds: false,
+              resumeMode: 'names-none',
             },);
             await makeRunFolder({
               runs: folder.runs,
@@ -1031,7 +1067,7 @@ await describe({
               paceMode: 'none',
               launcherMode: 'starts-the-batch',
               units: ['a-round',],
-              namesRounds: false,
+              resumeMode: 'names-none',
             },);
             await makeRunFolder({
               runs: folder.runs,

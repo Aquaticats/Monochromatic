@@ -23,6 +23,7 @@ export {
   cutLineOf,
   keepingNoneLineOf,
   nameASilentRound,
+  resumeCommandSaidNothingLineOf,
   resumeAnswerOf,
   roundIsNamedIn,
   runningRoundNamesOf,

@@ -3565,6 +3565,17 @@ It starts no round of its own making,
 stops nothing and merges nothing.
 A pass that finds nothing to resume prints the resume command's own `nothing to resume`,
 and a pass that may start none says so in words beside the line the gate reads.
+A resume command that answered nothing at all gets one line of this command's own,
+so a log is never silent about a pass it ran:
+
+```text
+2026-12-07T19:00:02-05:00 the resume command printed no line at all, so this pass found nothing to resume and starts nothing
+```
+
+That line carries no count,
+which is the point of it:
+a pass that resumed nothing leaves the gate the loop's silence,
+and never a count of nothing that reads as a count of rounds waiting.
 
 #### The numbers, and where each comes from
 

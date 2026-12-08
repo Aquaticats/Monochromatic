@@ -28,6 +28,7 @@ import {
   cutLineOf,
   keepingNoneLineOf,
   resumeAnswerOf,
+  resumeCommandSaidNothingLineOf,
   roundIsNamedIn,
   roundsInAList,
   runningRoundNamesOf,
@@ -253,6 +254,24 @@ await describe({
               text: '',
               name: 'a-round',
             },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: resumeCommandSaidNothingLineOf.name,
+      children: [
+        it({
+          name: 'says a pass that found nothing to resume, so a log without a line about a batch is no silence a reader must read twice',
+          fn: async () => {
+            expect(resumeCommandSaidNothingLineOf({ at: AT, },),).toBe('2026-12-07T19:00:00-05:00 the resume command printed no line at all, so this pass found nothing to resume and starts nothing',);
+            // The line is no cut round's line: a pass that resumed nothing leaves no count for the gate to read, and the gate
+            // answers the loop's silence rather than a count of nothing.
+            expect(waitingRoundsOf({
+              lines: [resumeCommandSaidNothingLineOf({ at: AT, },),],
+              nowSeconds: AT.getTime() / 1_000,
+              lineAgeSeconds: LINE_AGE_SECONDS,
+            },).waiting,).toBe(0,);
           },
         },),
       ],

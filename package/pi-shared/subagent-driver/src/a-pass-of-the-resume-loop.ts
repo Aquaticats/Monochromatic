@@ -251,6 +251,27 @@ export function keepingNoneLineOf({
 }
 
 /**
+ Reads the line a pass writes when the resume command answered that it found nothing and printed no line of its own about it.
+
+ The resume command prints `nothing to resume` for such a pass, and this command prints every line of that command whole; this line
+ is for the case a later shape of that command, or a stand-in, answers with silence, so that a pass which resumes nothing is never
+ silence in the log. A reader of this loop's log cannot tell a pass that found nothing from a pass that never ran, unless the pass
+ says so.
+
+ @param at - the clock reading the line is written at
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = resumeCommandSaidNothingLineOf({ at: new Date('2026-12-07T19:00:00-05:00') },);
+ ```
+ */
+export function resumeCommandSaidNothingLineOf({ at, }: { readonly at: Date },): string {
+  return `${isoSecondsOf(at,)} the resume command printed no line at all, so this pass found nothing to resume and starts nothing`;
+}
+
+/**
  Reads the line a pass writes when the launcher it started ended without starting its batch.
 
  @param at - the clock reading the line is written at
