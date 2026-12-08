@@ -23,7 +23,7 @@
 //! ```
 
 /// What the record keeps of the programs below the step.
-use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::service::service_timing_records::ScratchStepFacts;
 /// The kernel's name,
 /// state and processor time of one process.
 use crate::process::process_tree::ProcessUse;

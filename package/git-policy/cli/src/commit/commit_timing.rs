@@ -44,7 +44,7 @@ use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::commit::prepare_work_spans::PrepareSpan;
 /// What the notice of the scratch `git commit` saw while the step ran,
 /// one entry per build.
-use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::service::service_timing_records::ScratchStepFacts;
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// What the command paid outside its phases.
 use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;

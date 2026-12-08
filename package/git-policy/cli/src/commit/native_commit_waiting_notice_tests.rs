@@ -346,9 +346,9 @@ fn a_step_that_appeared_after_the_ceiling_look_is_still_stopped() {
 /// The entry the notice kept for the program `name`,
 /// or a failure that names what it kept instead.
 fn kept_below<'kept>(
-    below: &'kept [crate::commit::scratch_commit_step::SeenProgram],
+    below: &'kept [crate::service::service_timing_records::SeenProgram],
     name: &str,
-) -> &'kept crate::commit::scratch_commit_step::SeenProgram {
+) -> &'kept crate::service::service_timing_records::SeenProgram {
     for program in below {
         if program.name == name {
             return program;
@@ -445,7 +445,7 @@ fn the_notice_reports_the_programs_that_ran_below_the_step() {
          {A_STATE_BOUND:?}: {seen:?}"
     );
     assert_eq!(seen.stopped_after, None, "the ceiling never came: {seen:?}");
-    let found: &crate::commit::scratch_commit_step::SeenProgram =
+    let found: &crate::service::service_timing_records::SeenProgram =
         kept_below(seen.below.as_slice(), "sleep");
     // What: The intervals the record's own counts prove it watched the sleep for.
     // Why:  Every interval between two looks is at least `LOOK_INTERVAL` and the stretch planted above,
@@ -506,7 +506,7 @@ fn the_same_program_must_be_seen_at_both_looks_to_be_credited() {
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::commit::scratch_commit_step::SeenProgram =
+    let kept: &crate::service::service_timing_records::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,
@@ -535,7 +535,7 @@ fn a_program_that_takes_another_place_between_looks_is_credited_only_from_its_ow
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::commit::scratch_commit_step::SeenProgram =
+    let kept: &crate::service::service_timing_records::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,
@@ -564,7 +564,7 @@ fn a_program_seen_once_is_kept_with_a_zero_lower_bound() {
         now.as_slice(),
         Duration::from_millis(250),
     );
-    let kept: &crate::commit::scratch_commit_step::SeenProgram =
+    let kept: &crate::service::service_timing_records::SeenProgram =
         kept_below(facts.below.as_slice(), "ssh-keygen");
     assert_eq!(
         kept.seen,

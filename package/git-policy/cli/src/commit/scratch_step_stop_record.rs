@@ -25,7 +25,7 @@
 //! const stop = theStopOfTheStep({ facts, theWaitsStop, theStall, theUsualCeiling, signs }); // StopStop | undefined
 //! ```
 
-use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::service::service_timing_records::ScratchStepFacts;
 /// The words of a stop,
 /// the bound that ended it,
 /// and what a step was waited for.

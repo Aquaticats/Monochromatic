@@ -243,7 +243,7 @@ pub struct NoticeStart<'a> {
 
 /// What the notice saw while the step ran,
 /// and the ledger the commit's timing record takes it from.
-use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::service::service_timing_records::ScratchStepFacts;
 
 /// The running notice:
 /// the thread that watches the step,

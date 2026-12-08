@@ -20,7 +20,7 @@
 //! const watched = spawn(() => watchTheStep({ cadence, ceiling, signs, sending, ended, toldAnswers, watched, theStall, began }));
 //! ```
 
-use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::service::service_timing_records::ScratchStepFacts;
 use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,
     TheCeiling,
