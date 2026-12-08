@@ -163,7 +163,8 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     })
     .expect("the start happens");
     let pid: i32 = started.expect("the middle process names the server");
-    let server: Option<TheProcessAsTheKernelGivesIt> = the_server_once_it_has_a_session_of_its_own(pid);
+    let server: Option<TheProcessAsTheKernelGivesIt> =
+        the_server_once_it_has_a_session_of_its_own(pid);
     // The one sentence every assertion below prints, so a red names both processes and where the number came from.
     let sentence: String = what_the_kernel_says_about(pid);
     let number: u32 = u32::try_from(pid).expect("a process number");
