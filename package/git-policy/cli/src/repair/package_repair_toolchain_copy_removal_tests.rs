@@ -374,7 +374,7 @@ fn the_one_event_of(body: impl FnOnce()) -> WhatOneEventSaid {
     // The events that state a route, which are the lines this file routes and no debug line of the removal.
     let routed: Vec<WhatOneEventSaid> = kept
         .iter()
-        .filter(|said| return !said.route.is_empty())
+        .filter(|event| return !event.route.is_empty())
         .cloned()
         .collect();
     assert_eq!(
