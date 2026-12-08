@@ -27,6 +27,26 @@
 //! const patch = git('show', '--format=', '--patch', sha); const blobs = catFileBatchNul(codeFiles.map((name) => concat(sha, ':', name.bytes, 0)));
 //! ```
 
+// What:
+//  Whether one byte is the line feed that ends a `git cat-file --batch` header.
+//  `&u8` borrows the byte,
+// as `position` hands it over.
+// Why:
+//   `position` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// What:
+//  Whether one byte is the NUL byte that ends each name of `git diff-tree -z`.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::standards_review::standards_review_input::{
     ChangedPath,
     LandedCommit,
@@ -44,36 +64,6 @@ use std::path::Path;
 /// The most patch bytes read,
 /// the script's `maxBuffer` of 64 MiB.
 pub const MAX_PATCH_BYTES: usize = 1 << 26;
-
-/// What:
-///  Whether one byte is the line feed that ends a `git cat-file --batch` header.
-///  `&u8` borrows the byte,
-/// as `position` hands it over.
-/// Why:
-///   `position` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeedByte = (byte: number) => byte === '\n'.charCodeAt(0);
-/// ```
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each name of `git diff-tree -z`.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  Read the patch of `sha` with one `git show`,

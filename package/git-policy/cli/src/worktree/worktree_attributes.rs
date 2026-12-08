@@ -29,6 +29,30 @@
 //! mayApply(pattern, base, path); // true unless the pattern provably misses the path
 //! ```
 
+// What:
+//  Whether a byte is a line feed.
+// Why:
+//   The file is read line by line.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// What:
+//  Whether a byte is NUL.
+// Why:
+//   Git reads a line only up to a NUL.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// What:
+//  Whether a byte is a slash.
+// Why:
+//   Paths and patterns are split on their slashes.
+//
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 /// The attributes that change a file's bytes on the way into the index,
 /// besides the line-ending ones.
 pub const CONVERTING_ATTRIBUTES: &[&[u8]] = &[b"filter", b"ident", b"working-tree-encoding"];
@@ -106,45 +130,6 @@ fn is_not_blank(byte: &u8) -> bool {
 /// ```
 fn is_nonempty_piece(piece: &&[u8]) -> bool {
     return !piece.is_empty();
-}
-
-/// What:
-///  Whether a byte is a line feed.
-/// Why:
-///   The file is read line by line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0x0a
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether a byte is NUL.
-/// Why:
-///   Git reads a line only up to a NUL.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// What:
-///  Whether a byte is a slash.
-/// Why:
-///   Paths and patterns are split on their slashes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0x2f
-/// ```
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// What:
@@ -234,13 +219,13 @@ fn blank_separated(line: &[u8]) -> Vec<Vec<u8>> {
 /// ```
 pub fn parse_attribute_lines(bytes: &[u8]) -> Vec<AttributeLine> {
     let mut lines: Vec<AttributeLine> = Vec::new();
-    for (number, raw) in bytes.split(is_newline).enumerate() {
+    for (number, raw) in bytes.split(is_line_feed_byte).enumerate() {
         let without_mark: &[u8] = if number == 0 {
             raw.strip_prefix(BYTE_ORDER_MARK).unwrap_or(raw)
         } else {
             raw
         };
-        let text: &[u8] = without_mark.split(is_nul).next().unwrap_or(&[]);
+        let text: &[u8] = without_mark.split(is_nul_byte).next().unwrap_or(&[]);
         let start: usize = text.iter().position(is_not_blank).unwrap_or(text.len());
         let line: &[u8] = &text[start..];
         if line.is_empty() || line[0] == b'#' {

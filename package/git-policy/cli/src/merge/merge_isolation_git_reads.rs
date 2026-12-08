@@ -14,6 +14,12 @@
 //! const config = readConfig(session); const unsaved = unsavedPaths(session);
 //! ```
 
+// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The merge messages.
 use crate::merge::merge_isolation_message::fetch_head_merge_heads;
 /// Owned operating-system text.
@@ -32,13 +38,6 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::Path;
-
-/// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  Read Git's boolean spellings.
