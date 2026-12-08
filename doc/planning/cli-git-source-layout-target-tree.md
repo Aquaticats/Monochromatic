@@ -7442,6 +7442,84 @@ and what closes it:
 
 A brief-writing round takes the list and writes one brief for each part that shares no file with another.
 
+### Round 9's real size: the folder loop, and the group level the move must create
+
+Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+What the owner decided is named as the owner's.
+
+A read-only round read round 9 on `main`
+(`package/git-policy/cli/doc/the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`).
+It found two things this page did not hold.
+
+- The folder loop.
+  Round 9 reads done when the folder rule's allow list is empty,
+  and 490 of its 945 lines are uses between two folders of one loop.
+  The placement data gives the tree after the move 109 program folders,
+  and one loop holds 83 of them.
+  The move does not lower the loop.
+  Two sentences of this page expected steps 3 and 6 to end it,
+  and both are older than the tree.
+- The group level.
+  The owner answered "One level of groups",
+  and the group map of 2026-11-07 is loop free over the 78 folders of that day
+  (section "One level of groups in the program").
+  The rows the move follows,
+  of the rescan of 2026-11-26,
+  place 110 program folders one level under the crate and name no group.
+
+What the session measured on `main`,
+with scripts kept beside that page,
+approximately:
+with each use followed to the file that defines the item,
+the largest loop between files outside tests holds at most 281 files,
+and 49 of 63 pairs of folders that use each other hold no two files of one file loop.
+So most of the folder loop comes from how files are put into folders,
+and a part of it is a loop in the code.
+
+What the session decided:
+
+- The loop is untangled,
+  and round 9's measure stays an empty allow list.
+  A measure that let the command read done over a tree that is one loop is not taken:
+  the rule that two source folders never use each other is the project's,
+  and the owner's words on issue 6261 ask for a tree where one can tell what depends on what.
+- The untangling has two parts.
+  A pair of folders whose files share no file loop is ended by a placement row,
+  which costs a move of that file and no change of code.
+  A loop between files is ended by a change of code,
+  one commit per loop edge,
+  as step 3 ended the file loops.
+- The owner's "One level of groups" governs the move:
+  round 7's sweep puts each program folder under its group.
+  A flat sweep followed by a move into groups would rewrite every path of the crate twice,
+  and each crate-wide rewrite collides with every open branch,
+  as three folder moves did on 2026-12-07.
+- So the sweep waits for two things,
+  and for nothing else of this section:
+  a group for each program folder of the rescan,
+  written as data beside the placement rows,
+  with no loop between groups;
+  and a mover that places a folder under its group.
+  The untangling of the folder loop does not hold the sweep:
+  it goes on after it,
+  file by file.
+- A command prints the loops:
+  between files,
+  between target folders and between groups,
+  each use followed to the file that defines the item,
+  and for each pair of folders that use each other whether a row or a change of code ends it.
+  The untangling is planned from its output and its rounds are counted against it.
+- The tool the read-only round briefed,
+  which writes the `uses/` link a finding names and deletes the line it closes,
+  is built now and applied as pairs leave the loop.
+
+Where round 9 stands is therefore:
+its briefs for the group data,
+the command and the link tool are written or queued,
+and its untangling is not sized until the command has printed the loops.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
