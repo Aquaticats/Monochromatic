@@ -134,7 +134,8 @@ const GLOB_PLATFORM: &str = "linux-arm64";
 struct Fixture {
     /// Keeps the disposable directory alive until the fixture drops.
     _directory: tempfile::TempDir,
-    /// The worktree's scope, whose plan and lock a control writes.
+    /// The worktree's scope,
+    /// whose plan and lock a control writes.
     scope: Scope,
     /// The environment every run is given.
     env: EnvMap,
@@ -277,7 +278,8 @@ impl Fixture {
         .expect("the named update answers");
     }
 
-    /// Runs `install`, as the sentence's install step does.
+    /// Runs `install`,
+    /// as the sentence's install step does.
     fn install(&self) -> SyncReport {
         return run_sync_with(
             &self.scope,
@@ -323,7 +325,8 @@ struct Asset {
     body: &'static str,
 }
 
-/// The URL GitHub lists an asset of `repo` at, for `tag`.
+/// The URL GitHub lists an asset of `repo` at,
+/// for `tag`.
 fn asset_url(
     tag: &str,
     name: &str,
@@ -363,8 +366,9 @@ fn release_json(
 }
 
 /// What:
-/// Stages `tag` on the fixture's network:
-/// its release document at the tag URL and, when it is the newest, at the latest URL,
+/// Stages `tag` on the fixture's network,
+/// with its release document at the tag URL,
+/// at the latest URL when it is the newest,
 /// and every asset's body at the URL the document names.
 /// Why:
 /// A lookup that a control did not stage answers 404,
@@ -501,7 +505,8 @@ const NEWEST_RELEASE: [Asset; 4] = [
     },
 ];
 
-/// The older tag's assets, which carry a `musl` build for both CPUs.
+/// The older tag's assets,
+/// which carry a `musl` build for both CPUs.
 const OLDER_RELEASE: [Asset; 4] = [
     Asset {
         name: "tool-1.1.0-x86_64-unknown-linux-gnu.tar.gz",
@@ -526,7 +531,8 @@ const OLDER_TAG: &str = "v1.1.0";
 
 /// What:
 /// The fixture of a lock resolved from a floating request before the release named a `musl` build:
-/// both `gnu` rows, no `musl` row,
+/// both `gnu` rows,
+/// no `musl` row,
 /// and the newest release still naming none.
 /// Why:
 /// That is the state the version step is for,
@@ -639,7 +645,10 @@ fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_i
         report.failed
     );
     assert!(
-        report.installed.contains(&TOOL_ID.to_string()),
+        report
+            .installed
+            .iter()
+            .any(|id| return id == TOOL_ID),
         "the install after the step places the tool: {:?}",
         report.installed
     );
@@ -814,7 +823,10 @@ fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_instal
         report.failed
     );
     assert!(
-        report.installed.contains(&TOOL_ID.to_string()),
+        report
+            .installed
+            .iter()
+            .any(|id| return id == TOOL_ID),
         "the install after the edit places the tool the entry now names: {:?}",
         report.installed
     );
@@ -1213,7 +1225,7 @@ fn a_tool_this_repository_publishes_is_told_that_its_musl_build_is_a_build_from_
     //  switched off, so a crate request never builds one from source (M-1).
     // Why: the sentence offered `cargo:` as a step that ends the refusal for every tool.
     assert!(
-        printed.contains("a `cargo:` request for one of its crates never compiles"),
+        printed.contains("a `cargo:` request for one of this repository's crates never compiles"),
         "the refusal says a cargo request never builds this repository's crates: {printed}"
     );
     // What: the step that does work, with the command and the target it builds for.
@@ -1235,7 +1247,7 @@ fn a_tool_this_repository_publishes_is_told_that_its_musl_build_is_a_build_from_
         "the refusal names the workflow whose build job decides that: {printed}"
     );
     assert!(
-        printed.contains("the version step above is the one that works"),
+        printed.contains("where one does, that version step is"),
         "the refusal says what becomes true once a release carries a `musl` build: {printed}"
     );
     // What: the arm64 platform's own target, so the command is not written for one CPU only.

@@ -77,7 +77,8 @@ pub fn current_platform_id() -> String {
 /// and a target spelled from the id by string surgery would be a second naming rule that drifts from the
 /// workflow's own matrix.
 /// Only the ids this repository builds a program for are here:
-/// a target is a claim about a toolchain, not a spelling of an id.
+/// a target is a claim about a toolchain,
+/// not a spelling of an id.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

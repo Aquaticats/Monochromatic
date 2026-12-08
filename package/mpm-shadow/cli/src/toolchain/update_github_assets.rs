@@ -165,7 +165,8 @@ fn kind_of_a_dropped_name(entry: &str) -> &'static str {
 }
 
 /// What:
-/// The kinds of name the chooser drops, as one clause a sentence names them by.
+/// The kinds of name the chooser drops,
+/// as one clause a sentence names them by.
 /// Why:
 /// One list stands behind both the rule the code applies and the rule a sentence states,
 /// so a fragment added to the chooser has to be given a kind here and the sentence gains it without an edit.

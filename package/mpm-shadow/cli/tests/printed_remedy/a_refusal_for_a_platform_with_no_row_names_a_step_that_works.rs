@@ -207,7 +207,7 @@ fn assert_the_shared_parts(
     // Why: `install` skips a tool by its `os` filter alone and reads this tool's own version directory, so a program a
     //  package manager placed is invisible to it (M-2's first part).
     assert!(
-        sentence.contains("a program placed by its own installer or by the system package manager"),
+        sentence.contains("A program placed by its own installer or by the system package manager"),
         "the refusal says a placement elsewhere does not end it: {sentence}"
     );
     assert!(
@@ -229,7 +229,8 @@ fn assert_the_shared_parts(
 }
 
 /// What:
-/// A scope of the kind asked for, in a fixture home,
+/// A scope of the kind asked for,
+/// in a fixture home,
 /// so the sentence is built for the plan file a run of that scope reads.
 /// Why:
 /// The version step names the plan file it edits,
@@ -256,7 +257,8 @@ fn a_scope(kind: ScopeKind) -> (tempfile::TempDir, Scope) {
 }
 
 /// What:
-/// The kinds of name the chooser drops, in one clause,
+/// The kinds of name the chooser drops,
+/// in one clause,
 /// spelled from the chooser's own tables.
 /// Why:
 /// The rule line the sentence prints names them,
@@ -309,7 +311,7 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
         "the refusal names the kinds of name the chooser drops: {repo}"
     );
     assert!(
-        repo.contains("Name a version whose release carries a build this platform can take"),
+        repo.contains("name a version whose release carries a build this platform can take"),
         "the refusal names the version a release has to carry: {repo}"
     );
     assert!(
@@ -366,7 +368,7 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
         "the refusal says no release gives a platform a lock never records a row: {repo}"
     );
     assert!(
-        !repo.contains("Name a version whose release carries"),
+        !repo.contains("name a version whose release carries"),
         "the refusal offers no version for a platform no release can give a row: {repo}"
     );
     assert!(
@@ -384,9 +386,27 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
         &artifact_for_host(&global_scope, &tool, "macos-arm64")
             .expect_err("a lock records the four Linux platforms only"),
     );
+    // What: every scoped command this arm prints is the add form, which is a command reported as one that ends
+    //  nothing rather than a repair.
+    // Why: this arm prints no update and no install of the run's own scope, and a scope word anywhere else would be a
+    //  command a person pastes into a state it cannot change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of global.split('\n')) if (line.includes(' -g')) expect(line).toContain('mpm-shadow install -g <request>');
+    // ```
+    for line in global.lines() {
+        if !line.contains(&format!(" {GLOBAL_WORD}")) {
+            continue;
+        }
+        assert!(
+            line.contains(&format!("`mpm-shadow install {GLOBAL_WORD}")),
+            "every scoped command a platform no lock records is told is an install of the run's own scope: {line}"
+        );
+    }
     assert!(
-        !global.contains(&format!(" {GLOBAL_WORD}")),
-        "a refusal that prints no scoped command carries no scope word either: {global}"
+        !global.contains(&format!("{UPDATE_VERB} {GLOBAL_WORD}")),
+        "the refusal prints no update of the run's own scope where no update can settle the state: {global}"
     );
 }
 
@@ -478,9 +498,21 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
         printed.contains(&format!("today it reads `{REQUEST}`")),
         "the report quotes the request the plan holds: {printed}"
     );
+    // What: the plan edit, in the words the sentence prints after this round, and no placement of a program elsewhere.
+    // Why: a program a package manager placed is invisible to a later `install`, so the report may not offer it (M-2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('set its `request` and its `route` together');
+    // expect(printed).not.toContain('by a step that reads no artifact row');
+    // ```
     assert!(
-        printed.contains("the program's own installer, the system package manager"),
-        "the report names the step that reads no artifact row: {printed}"
+        printed.contains("set its `request` and its `route` together"),
+        "the report names the plan edit that ends this entry's refusal: {printed}"
+    );
+    assert!(
+        !printed.contains("by a step that reads no artifact row"),
+        "the report offers no placement outside the toolchain as a step: {printed}"
     );
     assert!(
         !printed.contains("on a machine that resolves it"),
@@ -558,7 +590,7 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     // expect(repo).toContain('Name a version whose release carries a build this platform can take');
     // ```
     assert!(
-        repo.contains("Name a version whose release carries a build this platform can take"),
+        repo.contains("name a version whose release carries a build this platform can take"),
         "a recorded platform with no row is told the version step: {repo}"
     );
 }
