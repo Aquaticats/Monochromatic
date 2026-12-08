@@ -90,7 +90,6 @@ use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
-#[cfg(test)]
 use crate::landing::service_land_follow_index_reset_paths::derived_names_awaiting;
 
 /// What:

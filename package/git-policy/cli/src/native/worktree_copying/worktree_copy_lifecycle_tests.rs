@@ -27,12 +27,10 @@ use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
-#[cfg(target_os = "linux")]
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
 /// The hand-over of a snapshot's trash and the package repairs that follow the copy.
-#[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 use crate::worktree_copying::worktree_copy_after_lock::finish_trash_and_repair;
 /// The entry point of the lifecycle and the creating command it hands its work to,

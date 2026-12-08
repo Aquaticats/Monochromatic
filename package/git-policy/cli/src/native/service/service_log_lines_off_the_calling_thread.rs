@@ -67,7 +67,6 @@ use crate::foundation::the_queue_and_its_thread::{
 /// The queue's control hooks,
 /// which only a control reads.
 #[cfg(test)]
-#[cfg(test)]
 use crate::foundation::the_queue_and_its_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
