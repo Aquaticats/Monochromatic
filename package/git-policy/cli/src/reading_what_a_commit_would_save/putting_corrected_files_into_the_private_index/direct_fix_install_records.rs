@@ -19,8 +19,6 @@
 /// The mode a candidate carries,
 ///  which the installed wrapper's fix records beside each correction.
 use crate::candidate::candidate_object::CandidateMode;
-/// `PathBuf` is an owned filesystem path of raw bytes (sibling `&Path` borrows).
-use std::path::PathBuf;
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;
