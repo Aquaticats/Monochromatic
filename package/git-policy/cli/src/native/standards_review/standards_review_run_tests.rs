@@ -14,6 +14,8 @@ use crate::standards_review::standards_review_run_options::NO_KEY_MESSAGE;
 use crate::standards_review::standards_review_run_options::ReviewOptions;
 use crate::standards_review::standards_review_run_options::full_review_requested;
 use crate::standards_review::standards_review_run_options::options_from_environment;
+use crate::testing::test_support::finished_within_at;
+use std::time::Duration;
 
 /// A function-like value with the right shape is a lookup in these controls:
 /// the shipped caller writes a small struct that holds the key.
@@ -612,6 +614,13 @@ fn a_review_that_panics_after_its_timeout_leaves_nothing_outstanding() {
     );
 }
 
+/// How long the two callers are given to meet at their barrier.
+/// Why thirty seconds:
+///  every side is a thread this control has already started,
+///  so the wait ends on the second one's arrival and only a thread that died spends this window;
+///  it is far above the microseconds a barrier wait takes, and the runners' own sixty-second ceilings are longer still.
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
+
 /// Two callers that arrive together are never both admitted (sol-2 round 2,
 /// P2):
 /// each job counts how many jobs run at once while it
@@ -630,7 +639,16 @@ fn two_callers_that_arrive_together_are_never_admitted_at_once() {
             .map(|_| {
                 let shared = std::sync::Arc::clone(&barrier);
                 return std::thread::spawn(move || {
-                    shared.wait();
+                    // What: the two callers arrive together behind the barrier, under a bound of their own.
+                    // Why:  a barrier wait has no ending of its own, so one caller that never arrived would hold the other
+                    //       for ever.
+                    let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
+                        return shared.wait();
+                    });
+                    assert!(
+                        met.is_some(),
+                        "the two callers met at the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+                    );
                     return run_contained_in(
                         &OWN,
                         || {

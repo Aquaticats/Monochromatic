@@ -20,8 +20,18 @@
 //! expect(listed.split('\n').filter((path) => path.split('/').includes('uses'))).toEqual([]);
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
+
+/// How long the one Cargo query of this control is given.
+/// Why 240 s:
+///  measured on the rented machine on 2026-12-08, three `cargo package --list --offline --locked --allow-dirty` runs of
+///  this crate took 1,201, 1,217 and 1,204 ms (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`),
+///  so this is more than 190 times the longest of them,
+///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
+const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
 
 /// The listed package paths that lie under a folder named `uses`,
 /// which is where a `uses/` link's target lands in the archive.
@@ -43,7 +53,8 @@ fn uses_entries(listing: &str) -> Vec<String> {
 ///  so the control fails on the package cargo would build rather than on this module's reading of `include`.
 fn package_listing() -> Vec<String> {
     let manifest: std::path::PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
-    let output: std::process::Output = Command::new("cargo")
+    let mut command: Command = Command::new("cargo");
+    command
         .args([
             "package",
             "--list",
@@ -52,9 +63,11 @@ fn package_listing() -> Vec<String> {
             "--allow-dirty",
             "--manifest-path",
         ])
-        .arg(&manifest)
-        .output()
-        .expect("cargo runs: the package list is the answer this control judges");
+        .arg(&manifest);
+    // The list is cargo's own answer, waited for within `A_CARGO_RUN_IS_GIVEN_UP_AT`, so a Cargo that never answers fails
+    //  this control by name instead of holding the suite.
+    let output: std::process::Output = output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+        .expect("cargo runs within the bound this control gives it: the package list is the answer this control judges");
     assert!(
         output.status.success(),
         "cargo package --list failed for {}: {}",

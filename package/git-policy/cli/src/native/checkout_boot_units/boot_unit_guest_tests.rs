@@ -124,6 +124,12 @@ pub(crate) struct Answer {
 ///  a hung `systemd-analyze` or manager call would hold the whole test run,
 /// so
 ///  the wait ends and the child is ended with it.
+/// Why the output read is bounded too:
+///  `try_wait` has already reaped the child, so `wait_with_output` waits for no child,
+///  but it reads the two pipes to their end,
+///  and a descendant of the manager that keeps one of them open holds that read;
+///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
+///  so neither the ending nor the bytes after it can hold the arm.
 pub(crate) fn run_bounded(
     program: &str,
     arguments: &[&str],
@@ -143,8 +149,13 @@ pub(crate) fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(status) => {
-                let output = child
-                    .wait_with_output()
+                let output: Output =
+                    crate::testing::test_support::finished_within_at(COMMAND_DEADLINE, move || {
+                        return child.wait_with_output();
+                    })
+                    .unwrap_or_else(|| {
+                        panic!("{program}'s output is read within {COMMAND_DEADLINE:?}")
+                    })
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
                 let mut said: String =
                     String::from_utf8_lossy(output.stdout.as_slice()).to_string();

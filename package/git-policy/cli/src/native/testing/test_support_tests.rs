@@ -2,6 +2,8 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::PathBuf;
 use std::process::Child;
 
@@ -104,10 +106,12 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
 #[test]
 fn a_process_a_test_starts_may_not_write_a_core_dump() {
     let _root: PathBuf = fixture("core-limit");
-    let output = std::process::Command::new("sh")
-        .args(["-c", "ulimit -c; ulimit -H -c"])
-        .output()
-        .expect("sh runs");
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command.args(["-c", "ulimit -c; ulimit -H -c"]);
+    // The shell's own wait is bounded by this file's patience, so a shell a host never wakes costs one failure here
+    //  instead of the whole suite.
+    let output = output_of_within_bound(&mut command, PARENT_DEATH_PATIENCE)
+        .expect("sh runs within the patience a wait here is given");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()
@@ -861,7 +865,8 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )
     };
     assert_eq!(killed, 0, "the middle is killed");
-    let _status: std::io::Result<std::process::ExitStatus> = middle.wait();
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched_from: std::time::Instant = std::time::Instant::now();
     while running(number) {
         assert!(
@@ -1616,7 +1621,8 @@ fn take_one_pdeath_arm(
         killed, 0,
         "the middle {middle_number} of the arm {arm_name} is killed"
     );
-    let _status: std::io::Result<std::process::ExitStatus> = middle.wait();
+    let _status: std::io::Result<std::process::ExitStatus> =
+        wait_within(middle, PARENT_DEATH_PATIENCE);
     let watched: Instant = Instant::now();
     while running(i32::try_from(number).expect("a child's number fits"))
         && watched.elapsed() < PDEATH_WATCH

@@ -8,11 +8,13 @@
 use super::*;
 use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
 use crate::testing::test_support::{
+    finished_within_at,
     fixture,
     remove,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// Threads that deliver at the same time,
 /// each through its own descriptor,
@@ -25,6 +27,13 @@ const ENTRIES_PER_APPENDER: usize = 5;
 /// Lines in one concurrent entry;
 /// long enough that a writer splitting an entry into several writes is overtaken.
 const LINES_PER_ENTRY: usize = 200;
+
+/// How long the appenders are given to meet at their barrier.
+/// Why thirty seconds:
+///  every side is a thread this control has already started,
+///  so the wait ends on the last one's arrival and only a thread that died spends this window;
+///  it is far above the microseconds a barrier wait takes, and it is the control's own window and never the code's.
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
 /// A commit name whose first characters are `tag`.
 fn sha(tag: &str) -> String {
@@ -245,12 +254,21 @@ fn concurrent_entry(
 fn concurrent_appends_land_whole() {
     let root: PathBuf = fixture("append-concurrent");
     let log: PathBuf = absent_log(root.as_path());
-    let start: std::sync::Barrier = std::sync::Barrier::new(APPENDERS);
+    let start: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(APPENDERS));
     std::thread::scope(|scope| {
         for thread in 0..APPENDERS {
-            let (shared, barrier) = (log.as_path(), &start);
+            let (shared, barrier) = (log.as_path(), std::sync::Arc::clone(&start));
             scope.spawn(move || {
-                barrier.wait();
+                // What: every appender meets the others behind the barrier, under a bound of its own.
+                // Why:  a barrier wait has no ending of its own, so one appender that never arrived would hold the rest.
+                let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
+                    return barrier.wait();
+                });
+                assert!(
+                    met.is_some(),
+                    "the appenders met at the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+                );
                 for index in 0..ENTRIES_PER_APPENDER {
                     let (tag, text) = concurrent_entry(thread, index);
                     let delivered: Result<Delivery, String> =

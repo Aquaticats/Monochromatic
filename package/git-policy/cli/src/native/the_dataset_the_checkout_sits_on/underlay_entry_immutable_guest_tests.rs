@@ -89,6 +89,12 @@ const COMMAND_DEADLINE: Duration = Duration::from_secs(120);
 
 /// Run one command and answer its output,
 /// ending the child that overruns the deadline.
+/// Why the output read is bounded too:
+///  `try_wait` has already reaped the child, so `wait_with_output` waits for no child,
+///  but it reads the two pipes to their end,
+///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
+///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
+///  so neither the ending nor the bytes after it can hold the arm.
 fn run_bounded(
     program: &str,
     arguments: &[&str],
@@ -108,9 +114,12 @@ fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(_) => {
-                return child
-                    .wait_with_output()
-                    .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
+                return crate::testing::test_support::finished_within_at(
+                    COMMAND_DEADLINE,
+                    move || return child.wait_with_output(),
+                )
+                .unwrap_or_else(|| panic!("{program}'s output is read within {COMMAND_DEADLINE:?}"))
+                .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
             }
             None if began.elapsed() >= COMMAND_DEADLINE => {
                 crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);

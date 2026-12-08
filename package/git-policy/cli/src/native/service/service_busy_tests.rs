@@ -14,6 +14,7 @@ use crate::service::service_busy_answers_and_name_checks::{
     WITHDRAWN,
 };
 use crate::service::service_busy_withdrawals_beside_a_stuck_write::WITHDRAWALS_CEILING;
+use crate::testing::test_support::finished_within_at;
 
 /// A threshold below any step's age,
 /// so a step counts as stuck at once.
@@ -26,6 +27,13 @@ const NEVER: Duration = Duration::from_secs(3600);
 /// The age a control lets a step reach before it asks,
 /// so the age is measurably above `AT_ONCE`.
 const A_MOMENT: Duration = Duration::from_millis(20);
+
+/// How long the two threads of a race here are given to meet at their barrier.
+/// Why thirty seconds:
+///  the other side is a thread this control has already started,
+///  so the wait ends on that thread's arrival and only a thread that died spends this window;
+///  it is the same patience this file gives a decision that is certain to come (`TIME_FOR_A_DECISION_TO_COME`).
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
 /// What:
 ///  The record of a step that writes into this board's own folder,
@@ -564,11 +572,25 @@ fn admission_and_early_withdrawal_never_both_succeed() {
             let (shared_record, shared_barrier, shared_id) =
                 (Arc::clone(&record), Arc::clone(&barrier), id.clone());
             std::thread::spawn(move || {
-                shared_barrier.wait();
+                // What: the withdrawer meets the landing behind the barrier, under a bound of its own.
+                // Why:  a barrier wait has no ending of its own, so a thread that never arrived would hold this one for ever.
+                let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
+                    return shared_barrier.wait();
+                });
+                assert!(
+                    met.is_some(),
+                    "the withdrawer met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+                );
                 return shared_record.withdraw_early(shared_id.as_str());
             })
         };
-        barrier.wait();
+        let met = finished_within_at(A_BARRIER_IS_MET_WITHIN, move || {
+            return barrier.wait();
+        });
+        assert!(
+            met.is_some(),
+            "the landing side met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+        );
         let dropped: Vec<String> = record.begin_group(std::slice::from_ref(&id)).dropped;
         let answer: EarlyAnswer = withdrawer.join().expect("withdrawer");
         match answer {

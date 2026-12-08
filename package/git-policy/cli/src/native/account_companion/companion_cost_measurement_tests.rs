@@ -40,6 +40,7 @@ use super::{
 };
 use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
 use crate::account_companion::companion_scratch::RuntimeFolder;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
@@ -133,11 +134,16 @@ fn time_an_add(
         "the add at {} failed or outlived {A_SAMPLE_IS_GIVEN_UP_AT:?}, so no sample was taken",
         slot.display()
     );
-    let _removed = Command::new(binary)
-        .args(["worktree", "remove", "--force"])
-        .arg(slot)
-        .current_dir(repository)
-        .output();
+    let _removed: std::io::Result<std::process::Output> = {
+        let mut command: Command = Command::new(binary);
+        command
+            .args(["worktree", "remove", "--force"])
+            .arg(slot)
+            .current_dir(repository);
+        // The removal is waited for within the same bound as the add it follows, so a `worktree remove` a host never
+        //  wakes costs one sample instead of the whole measurement.
+        output_of_within_bound(&mut command, A_SAMPLE_IS_GIVEN_UP_AT)
+    };
     return taken;
 }
 
@@ -282,11 +288,14 @@ fn make_fixture(repository: &Path) {
         &["config", "user.name", "a fixture"],
     ];
     for arguments in steps {
-        let status = Command::new("git")
-            .args(arguments)
-            .current_dir(repository)
-            .status()
-            .expect("git runs");
+        let mut command: Command = Command::new("git");
+        command.args(arguments).current_dir(repository);
+        // The fixture's own Git is waited for within the measurement's bound, so a Git that never answers fails this
+        //  fixture instead of holding the measurement.
+        let finished: std::process::Output =
+            output_of_within_bound(&mut command, A_SAMPLE_IS_GIVEN_UP_AT)
+                .expect("git runs within the bound this measurement gives it");
+        let status: std::process::ExitStatus = finished.status;
         assert!(status.success(), "git {arguments:?} failed in the fixture");
     }
 }
