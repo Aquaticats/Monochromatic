@@ -1259,17 +1259,19 @@ fn missing_helpers(trees: &[SourceTree]) -> Result<Vec<String>, String> {
 ///  A control's fixture stands where a crate's `src` would stand,
 ///  so the reading that takes a list of trees is handed one and the control asserts on the identities its own files
 ///  have.
+///  `&Path` and not `PathBuf` because the caller keeps its own path to remove the fixture folder with,
+///  which a moved-in `PathBuf` would take away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const plantedTrees = (root: string, roots: CrateRoot[]): SourceTree[] => [{ root, prefix: '', roots }]
 /// ```
 fn planted_trees(
-    root: PathBuf,
+    root: &Path,
     roots: Vec<CrateRoot>,
 ) -> Vec<SourceTree> {
     return vec![SourceTree {
-        root,
+        root: root.to_path_buf(),
         prefix: String::new(),
         roots,
     }];
@@ -1951,25 +1953,23 @@ fn a_tree_with_a_lifted_package(name: &str) -> (PathBuf, Vec<SourceTree>) {
 
 /// What:
 ///  The manifest of the fixture's program crate:
-///  one library target and one test target, both written under the crate's `src`,
-///  whose test source holds no wait.
+///  one test target, written under the crate's `src`,
+///  whose file holds no wait.
 /// Why:
 ///  The program's own reading takes its roots from a manifest,
-///  and one test target is what makes a fixture file a test source at all.
+///  and one test target is what makes a fixture file a test source at all;
+///  the fixture writes no library root, so its manifest names none (sibling spelling:
+///  the package beside it names a library target, because a lifted library's test sources are reached through one).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_PROGRAM_MANIFEST = '[package]\nname = "a-program"\nversion = "0.0.0"\nedition = "2024"\n\n[lib]\nname = "a_program"\npath = "src/lib.rs"\n\n[[test]]\nname = "planted"\npath = "src/planted_tests.rs"\n'
+/// const A_PROGRAM_MANIFEST = '[package]\nname = "a-program"\nversion = "0.0.0"\nedition = "2024"\n\n[[test]]\nname = "planted"\npath = "src/planted_tests.rs"\n'
 /// ```
 const A_PROGRAM_MANIFEST: &str = concat!(
     "[package]\n",
     "name = \"a-program\"\n",
     "version = \"0.0.0\"\n",
     "edition = \"2024\"\n",
-    "\n",
-    "[lib]\n",
-    "name = \"a_program\"\n",
-    "path = \"src/lib.rs\"\n",
     "\n",
     "[[test]]\n",
     "name = \"planted\"\n",
