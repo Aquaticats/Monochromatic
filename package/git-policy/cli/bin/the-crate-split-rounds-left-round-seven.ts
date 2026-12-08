@@ -20,9 +20,18 @@
  `the-crate-split-rounds-left-subjects-of-sidecars.ts`. A file none of the four sources places cannot be
  shown to stand at its placement, so it stands elsewhere for this reading: the line names those separately from the files
  whose placement it read and which are somewhere else.
+
+ The plan's data spells a file's path with the level the crate's sources stood under when the row was written, and that
+ level leaves the crate later (`the-crate-split-rounds-left-level-a-data-path-carries.ts`). A file that stands both under
+ that level and one level up is read by no row at all, because one key of the data would then name two files, so the line
+ names those paths and reads not done.
  */
 import { join, } from 'node:path';
 
+import {
+  levelOfDataPaths,
+  standingTwiceUnder,
+} from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
 import {
   firstFew,
   nameInTree,
@@ -92,9 +101,19 @@ export async function roundSeven({
     unplaced: [] as string[],
   };
   /**
-   Each source's path under the crate's `src` folder, which every path this round prints and compares is.
+   Each source's path under the crate's `src` folder, which every path this round prints and compares is, read before the
+   walk so the walk can ask whether the tree holds the path a key of the data spells as well as the one it reads.
    */
   const underOf = new Map<string, string>();
+  for (const file of sources.sources) {
+    underOf.set(
+      file,
+      nameInTree({
+        root: sourceRoot,
+        path: file,
+      },),
+    );
+  }
   /**
    The release files that stand at the whole path their placement names.
    */
@@ -107,18 +126,33 @@ export async function roundSeven({
    The target folders of the program the placement data names no group for.
    */
   const ungroupedFolders = new Set<string>();
-  for (const file of sources.sources) {
+  /**
+   The level every path key of the plan's data carries above a file's own folder, which is what a key spells a file one
+   level up with.
+   */
+  const level = levelOfDataPaths({ data, },);
+  /**
+   Every source's path under the crate's `src` folder.
+   */
+  const underSource = new Set(underOf
+    .values(),);
+  /**
+   The paths that stand both under that level and one level up, which a row keyed by one of them would name twice.
+   */
+  const standingTwice: string[] = [];
+  for (const under of underSource) {
     /**
-     This file's path under the crate's `src` folder.
+     The level-bearing path of the same file, when the tree holds it too.
      */
-    const under = nameInTree({
-      root: sourceRoot,
-      path: file,
+    const { underTheLevel, } = standingTwiceUnder({
+      pathUnderSource: under,
+      level,
+      paths: underSource,
     },);
-    underOf.set(
-      file,
-      under,
-    );
+    if (underTheLevel !== undefined)
+      standingTwice.push(under,);
+  }
+  for (const [file, under,] of underOf) {
     if (isOldIndexFile({ pathUnderSource: under, },) || isSidecar({ pathUnderSource: under, },))
       continue;
     found.read += 1;
@@ -236,6 +270,16 @@ export async function roundSeven({
     }, so a program file in one of those ${String(ungrouped,)} was compared with its folder below its crate and `
       + 'with no group above it';
   /**
+   What the line says about the files that stand both under the level the plan's data spells a path with and one level up,
+   which no row can be read against.
+   */
+  const twice = standingTwice.length === 0
+    ? ''
+    : `; ${String(standingTwice.length,)} source files stand both under the level the plan's data spells a path with and `
+      + `one level up, so a row keyed by that path names two files and the placing cannot say which it places: ${
+        firstFew(standingTwice,)
+      }`;
+  /**
    What the reason says about the release files, which is the sentence the rounds before this one printed.
    */
   const releaseFiles = found.unplaced
@@ -274,7 +318,8 @@ export async function roundSeven({
         === 0)
       && (leftovers.oldIndexFilesLeftBehind
         .length
-        === 0),
+        === 0)
+      && (standingTwice.length === 0),
     read: {
       count: found.read,
       noun: 'files',
@@ -284,6 +329,6 @@ export async function roundSeven({
         PACKAGE_FOLDER,
         'src',
       )}`
-      : `${releaseFiles}; ${sidecars}; ${indexFiles}; ${groups}`,
+      : `${releaseFiles}; ${sidecars}; ${indexFiles}; ${groups}${twice}`,
   };
 }
