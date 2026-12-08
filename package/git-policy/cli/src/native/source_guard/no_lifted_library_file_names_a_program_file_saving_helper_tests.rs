@@ -87,8 +87,11 @@ use std::path::PathBuf;
 ///  all three are `safe-file-saving`'s files,
 ///  which the project folds into the program,
 ///  so naming any of them is naming a file the library cannot carry.
-pub(crate) const FILE_SAVING_HELPERS: &[&str] =
-    &["plain_file", "rename_that_never_replaces", "private_storage"];
+pub(crate) const FILE_SAVING_HELPERS: &[&str] = &[
+    "plain_file",
+    "rename_that_never_replaces",
+    "private_storage",
+];
 
 /// The seven release files this round moved onto the published calls,
 /// by the path under `src/native` the placement data names them by.
