@@ -47,13 +47,13 @@ use crate::checkout_boot_units::boot_unit_facts::{
 };
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
 use crate::health::doctor_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,
     NestedDatasetSetting,
     PlannedFileReading,
 };
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
 use crate::worktree_clone_mount_handler::handler_install_paths::{
     CHECKOUT_RECORD_PATH,
     ROOT_MODE_INSTALL_PATH,

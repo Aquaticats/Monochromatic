@@ -20,13 +20,13 @@
 //! expect(new LiveEntryReader().read(fixture('underlay-entry-live')).directory).toBe(true);
 //! ```
 
+use crate::testing::test_support::fixture;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,
     LiveEntryReader,
 };
-use crate::testing::test_support::fixture;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

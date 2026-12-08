@@ -33,14 +33,6 @@
 
 /// The report line one failed read answers.
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
-/// The kernel's facts about the entry,
-/// why a read of it was refused,
-/// and the read the gather takes.
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
-    CoveredEntryFacts,
-    EntryReadRefusal,
-    EntryReader,
-};
 /// What the checkout's covered entry answered,
 /// and the account the route requires it to belong to.
 use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
@@ -49,6 +41,14 @@ use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts
 use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
+};
+/// The kernel's facts about the entry,
+/// why a read of it was refused,
+/// and the read the gather takes.
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReadRefusal,
+    EntryReader,
 };
 /// Why the account the folder above the checkout is on could not be read.
 use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;

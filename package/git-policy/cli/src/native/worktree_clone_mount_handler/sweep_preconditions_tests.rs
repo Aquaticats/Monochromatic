@@ -32,12 +32,6 @@ use super::{
     probe_standing,
     read_probe_standing,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
-    CoveredEntryFacts,
-    EntryReadRefusal,
-    EntryReader,
-};
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::verify;
 use crate::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -47,6 +41,12 @@ use crate::start_probe::probe_record::{
     RECORD_KIND,
     RECORD_VERSION,
 };
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReadRefusal,
+    EntryReader,
+};
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::verify;
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMount,
     CheckoutMountRefusal,

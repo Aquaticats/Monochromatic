@@ -21,11 +21,11 @@ use super::{
     BootProtectionFacts,
     check_boot_protection,
 };
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
 };
-use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use std::path::PathBuf;
 
 /// The account the route requires the covered entry to belong to.
