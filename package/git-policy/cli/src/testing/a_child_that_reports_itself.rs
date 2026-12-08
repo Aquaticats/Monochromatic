@@ -111,7 +111,7 @@ use super::child_test_process::{
 /// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
 /// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `STOP_GRACE` is how long a child that was just killed gets to be reaped,
 ///  which is the same span the crate's own stop of a child allows.
@@ -123,7 +123,7 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// ```ts
 /// // const STOP_GRACE = Duration.seconds(5);
 /// ```
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// What:
 ///  Wait,

@@ -46,7 +46,7 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// after the removal.
 ///  A killed process ends asynchronously,
 /// so the group is looked at until `kill(-group, 0)` says it is empty.
-pub(crate) fn end_with_its_group(mut child: std::process::Child) {
+pub(crate) fn end_with_its_group(child: std::process::Child) {
     let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
     // SAFETY: `killpg` takes two integers and reads no memory; the group is the one `spawn_owned` made for this child.
     let _signalled: libc::c_int = unsafe { libc::killpg(group, libc::SIGKILL) };

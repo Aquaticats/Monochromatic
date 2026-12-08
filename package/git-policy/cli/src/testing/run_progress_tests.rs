@@ -837,14 +837,15 @@ fn the_started_process_verdict() -> Vec<String> {
             "this system counts no task's work, so nothing is measured",
         )];
     };
-    // What: the child's handle, which the bounded wait below takes by value, so no `mut` binding is needed.
-    // Why:  the wait that ends it is the crate's own, and it owns the child from here.
+    // What: the child's handle, borrowed mutably by the kill below and then taken by value by the bounded wait.
+    // Why:  the wait that ends it is the crate's own, and it owns the child from there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const child = spawnOwned(new Command('sleep', ['60']));
+    // child.kill();
     // ```
-    let child: std::process::Child =
+    let mut child: std::process::Child =
         match spawn_owned(std::process::Command::new("sleep").arg("60")) {
             Ok(child) => child,
             Err(error) => return vec![format!("a child of this process starts: {error}")],
@@ -1433,9 +1434,10 @@ fn child_that_leaves_a_pipe_holder() {
     let shell: std::process::ExitStatus =
         crate::testing::test_support::test_support_wait_bounds::finished_within_at(
             CHILD_TEST_DEADLINE,
-            move || command.status(),
+            move || return command.status(),
         )
-        .expect("a shell starts a process that holds this child's output, within the crate's deadline for a child test");
+        .expect("a shell starts a process that holds this child's output, within the crate's deadline for a child test")
+        .expect("the shell that starts the holder ends");
     assert!(
         shell.success(),
         "the shell that starts the holder ended with {shell}"

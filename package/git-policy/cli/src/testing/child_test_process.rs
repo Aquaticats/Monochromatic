@@ -50,9 +50,9 @@
 /// // import { waitWithin } from '../process/child-waited-for-within-a-ceiling';
 /// // import { STOP_GRACE } from '../push/child-watch-clock-marks-and-stopping';
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 /// `STOP_GRACE` is how long a child that was just killed gets to be reaped.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// What:
 ///  `OsStr` is borrowed operating-system text of raw bytes (sibling:
 ///  `String`,

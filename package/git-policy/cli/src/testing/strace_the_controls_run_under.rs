@@ -37,18 +37,21 @@
 
 /// What:
 ///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
-///  and `FIXTURE_GIT_BOUND` is the span this crate gives one command a control builds.
+///  and `START_CEILING` is the longest this crate waits for a program it starts to come up.
 /// Why:
-///  A `strace` that never answers would otherwise hold the whole run,
-///  and the span it is given is the crate's own bound for one command a control starts.
+///  A `strace` that never answers would otherwise hold the whole run;
+///  both paths are spelled through the crate's own alias `git_policy_cli`, because the executable's
+///  test target and the candidate's compile this file too and `crate::` names their own crate there.
+///  The span is a release one for the same reason: the controls' own bound is `#[cfg(test)]` code
+///  this file cannot reach in either of those two crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
-/// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// // import { outputOfWithinBound } from 'git-policy-cli/process/captured-child-run-to-its-end';
+/// // import { START_CEILING } from 'git-policy-cli/service/wait-ceilings';
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::service::wait_ceilings::START_CEILING;
 use std::path::PathBuf;
 use std::process::Command;
 /// `Duration` is a span of time,
@@ -60,15 +63,15 @@ use std::time::Duration;
 /// Why:
 ///  A `--version` answers in milliseconds,
 ///  and a `strace` that never answers would hold the whole run;
-///  the value is the span this crate gives one command a control builds (`FIXTURE_GIT_BOUND`),
-///  which its own file sizes on the longest disk stall a trivial command showed on this host,
-///  4.74 s.
+///  the value is the longest this crate waits for a program it starts to come up
+///  (`START_CEILING`, `service/wait_ceilings.rs`: 58 times the slowest of 52 measured cold starts at 1,041 ms),
+///  so a host that wakes a start slowly still sees its tracer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const THE_TRACER_ANSWERS_WITHIN = FIXTURE_GIT_BOUND;
+/// // const THE_TRACER_ANSWERS_WITHIN = START_CEILING;
 /// ```
-const THE_TRACER_ANSWERS_WITHIN: Duration = FIXTURE_GIT_BOUND;
+const THE_TRACER_ANSWERS_WITHIN: Duration = START_CEILING;
 
 /// The environment variable that acknowledges "this run has no `strace`".
 /// An empty value states nothing,

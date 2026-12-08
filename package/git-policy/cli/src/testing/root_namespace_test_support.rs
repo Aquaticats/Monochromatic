@@ -65,7 +65,7 @@ use super::child_test_process::{
 /// ```ts
 /// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 /// `Duration` is a span,
