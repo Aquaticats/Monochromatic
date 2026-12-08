@@ -662,10 +662,14 @@ fn start_task(
             task.namespace = link.to_string_lossy().into_owned();
             return Some(task);
         }
-        if let Some(launcher) = task.launcher.as_mut() {
-            if let Ok(Some(_status)) = launcher.try_wait() {
-                return None;
-            }
+        // What: the launcher is asked whether it ended, and a launcher that ended is a task this arm cannot use.
+        // Why:  `let ... else` keeps one binding here rather than a second `launcher` shadowing the one above,
+        //  and the `if` stands on one level because clippy refuses a collapsible pair.
+        let Some(waiting_launcher) = task.launcher.as_mut() else {
+            return None;
+        };
+        if let Ok(Some(_status)) = waiting_launcher.try_wait() {
+            return None;
         }
         std::thread::sleep(Duration::from_millis(50));
     }
