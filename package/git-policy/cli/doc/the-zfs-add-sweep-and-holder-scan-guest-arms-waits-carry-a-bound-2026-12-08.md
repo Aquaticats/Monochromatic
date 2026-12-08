@@ -17,7 +17,7 @@ and once after the cut merged,
 which the section "The resume of 2026-12-08" at the end reports.
 
 The tip this page ends on is `5492d9d2`,
-the merge of `origin/main` at `ec27eabcef`,
+the merge whose second parent is `origin/main`'s `562f4f6c10`,
 and `git merge-base --is-ancestor` holds for `b965895670`,
 the cut,
 and for `c1d16c93bf`,
@@ -138,7 +138,7 @@ is kept as `guard-red-control-nothing-else-changed-at-74f29e0b07.log`:
 
 ```text
 Summary [   4.895s] 17 tests run: 16 passed, 1 failed, 12629 skipped
-FAIL [   4.895s] (17/17) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+FAIL [   4.866s] (17/17) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
 ```
 
 The run exits `100`.
@@ -736,18 +736,15 @@ The first ran the checks of this round's Rust,
 and the second ran them again after the last merge of `origin/main`,
 because that merge moved fifteen lines of `package/git-policy/cli/SPEC.md`,
 which controls of the `source_guard` module read.
-The listing before each was destroyed read,
-with the labels of other rounds' machines left out by the tool:
-
-```text
-he-r1                    active  (8 vCPUs, 16 GiB)  in EU-SOUTH-MIL
-other rounds' machines are not shown: their names do not begin this round's prefix (21 left out)
-```
-
-```text
-he-r2                    active  (8 vCPUs, 16 GiB)  in EU-SOUTH-MIL
-other rounds' machines are not shown: their names do not begin this round's prefix (21 left out)
-```
+The listing taken before each machine was destroyed named that one machine of this round's prefix `he-`,
+gave its size and the place it stood in,
+and said in its own line that the machines of other rounds are not shown because their names do not begin that prefix.
+Neither listing is quoted here:
+this project keeps no line of a listing of rented machines in a committed file,
+whatever became of the machine,
+and the two listings stand in the run's `keep/` folder alone,
+as `listing-before-he-r1-destroy.txt`,
+`listing-after-he-r1-destroy.txt` and `listing-final.txt`.
 
 `native:rented:destroy` answered done for each,
 in logs `rented-destroy-he-r1.log` and `rented-destroy-he-r2.log`:
@@ -856,7 +853,7 @@ prints nothing.
 ### The six runs, each at `5492d9d2`
 
 The tip these runs read is `5492d9d2`,
-the merge of `origin/main` at `ec27eabcef`,
+the merge whose second parent is `origin/main`'s `562f4f6c10`,
 which carries `b965895670` (the cut),
 `c1d16c93bf` (the re-export removal) and `7d359cdad2` (the mend of the kill-sweep tests),
 each an ancestor of it.
@@ -879,13 +876,13 @@ and each stands in the run's `keep/` folder under the name this page gives.
   printing nothing.
 - the whole library target,
   log `resume-whole-library-at-5492d9d2….log`:
-  `Summary [ 284.464s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
+  `Summary [ 287.523s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
   `EXIT=0`.
   None of the three library controls the session named as `main`'s own was red.
 - the whole `source_guard` module,
   filter `source_guard::`,
   log `resume-source-guard-at-5492d9d2….log`:
-  `Summary [  24.289s] 298 tests run: 298 passed, 12377 skipped`,
+  `Summary [  24.037s] 298 tests run: 298 passed, 12377 skipped`,
   `EXIT=0`,
   and the guard is green there by name:
 
@@ -895,7 +892,7 @@ and each stands in the run's `keep/` folder under the name this page gives.
 
 - the executable's test target,
   log `resume-whole-executable-at-5492d9d2….log`:
-  `Summary [ 342.244s] 1567 tests run: 1564 passed (4 slow), 3 failed, 4 skipped`,
+  `Summary [ 334.974s] 1567 tests run: 1564 passed (5 slow), 3 failed, 4 skipped`,
   `EXIT=100`.
   Its three failures are the three controls the session names as `main`'s own on every commit,
   each with ``assertion `left == right` failed: left: Some(0), right: Some(1)``
@@ -935,7 +932,7 @@ At this tip the folder holds the ledger files the other rounds have not emptied 
 the other rounds of the folder having paid theirs as well,
 and this round's own file is not among the files the line names,
 because this round deleted it.
-The count `522` is the folder's,
+The count `494` is the folder's,
 not this round's:
 what this round paid is still the 74 it measured,
 and the base's 771 less those 74 is 697,
@@ -950,3 +947,69 @@ so the moved sites' behaviour inside a real guest is still unproven.
 The three `fault_trace` reds and the three `service_pruned` reds are read as `main`'s own
 from the classes the session named and the verdicts quoted above,
 not from a probing edit of `main`'s code.
+
+## The third run of 2026-12-08: the two listing lines leave, and four sentences are corrected
+
+This run changes this page and nothing else.
+`git diff --name-only 5492d9d2f5 HEAD` prints this page's path alone,
+so no `.rs` file,
+no `Cargo.toml` and no `Cargo.lock` differs from the commit the six runs read,
+and the six runs of `5492d9d2f5` stand for this tip.
+`git merge-tree --write-tree origin/main HEAD` exits `0` at `origin/main` `ba6139ee4d`,
+so the branch merges without a conflict.
+No `main` was merged into the branch in this run,
+and no cargo command and no rented machine was used:
+a merge would bring another round's changed helpers,
+and all six runs would be owed again.
+
+### The two listing lines, and what the listings showed
+
+The branch scan (`node package/mvm/cli/src/scan-a-branch.ts`,
+through `guest-adjacent-checks`) refused two lines of this page:
+the two `mvm list` lines that quoted the listings taken before this round's two machines were destroyed,
+at `kept-listing`.
+The class is refused by shape whatever became of the machine,
+and the project keeps no line of such a listing in a committed file,
+so both code blocks are gone and the prose that stood around them says in words what they showed:
+the listing taken before each machine was destroyed named that one machine of this round's prefix `he-`,
+gave its size and the place it stood in,
+and said that the machines of other rounds are not shown.
+The listings themselves stand in the run's `keep/` folder and are not quoted here.
+The scan after this edit answers `scan exit 0`,
+and its own count line reads `branch-scan: kept-listing: 0`.
+
+### The four sentences the logs contradicted
+
+- The merge the six runs hold is `5492d9d2f5`,
+  whose second parent is `origin/main`'s `562f4f6c10` and whose first parent is this round's `ca48b81f66`;
+  `ec27eabcef`,
+  which this page gave before,
+  is the second parent of the earlier merge `2d0bd90f81`.
+- The three test summaries are the logs' at `5492d9d2f5`:
+  the whole library reads `Summary [ 287.523s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
+  the `source_guard` module `Summary [  24.037s] 298 tests run: 298 passed, 12377 skipped`,
+  and the executable's target `Summary [ 334.974s] 1567 tests run: 1564 passed (5 slow), 3 failed, 4 skipped`.
+  The figures this page gave for them were those of the logs at `5eeceabb58`,
+  which the runs at `5492d9d2f5` replaced.
+- The ledger folder at this tip holds 494 waits over the files round 12's line names,
+  read in 4811 files;
+  the page gave `522` in one place and `494` in another,
+  and both now read `494`.
+- The red guard's FAIL line reads `FAIL [   4.866s] (17/17) …`,
+  and `4.895s` is its `Summary` line;
+  the page gave the summary's figure for the FAIL's.
+
+### What this run did not do, and what it did not verify
+
+It did not merge `main`,
+ran no cargo command and rented no machine,
+because the six runs of `5492d9d2f5` stand as long as no Rust,
+`Cargo.toml` or `Cargo.lock` file differs between that commit and this tip,
+which the file list above shows.
+It left the 42 `markdown/semantic-line-breaks` findings the repository linter reports in doc
+comments this round added to four Rust test files:
+mending them would change Rust and owe all six runs,
+so a later round takes them.
+The guest arms still ran nowhere,
+as every earlier section says:
+each prints `SKIP` without its guest's variable.
