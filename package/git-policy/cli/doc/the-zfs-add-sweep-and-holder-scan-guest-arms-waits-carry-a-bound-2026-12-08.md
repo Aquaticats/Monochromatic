@@ -975,8 +975,8 @@ the listing taken before each machine was destroyed named that one machine of th
 gave its size and the place it stood in,
 and said that the machines of other rounds are not shown.
 The listings themselves stand in the run's `keep/` folder and are not quoted here.
-The scan after this edit answers `scan exit 0`,
-and its own count line reads `branch-scan: kept-listing: 0`.
+The scan after this edit exits `0`,
+and its last line reads `branch-scan: nothing of a refusing class`.
 
 ### The four sentences the logs contradicted
 
