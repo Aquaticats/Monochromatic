@@ -14,7 +14,7 @@
 //!  and the two ending controls are the state every failure of this program sends a person here for.
 
 use super::*;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
@@ -219,7 +219,7 @@ fn note_for(
     // ```ts
     // const identity = processBirthIdentity(pid) ?? '';
     // ```
-    let identity: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
     // What: `identity_of_birth` spells that birth the way a lock's record and the note both spell it:
@@ -905,7 +905,7 @@ const ANOTHER_BOOT: &str = "00000000000000000000000000000001";
 /// ```
 fn birth_of(pid: i32) -> String {
     // `expect` twice: the record of the control's own child is readable, and the child is there.
-    return crate::process::process_identity::process_birth_identity(i64::from(pid))
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
 }
@@ -1260,7 +1260,7 @@ fn a_note_of_this_boot_whose_handle_the_kernel_refused_names_the_handle() {
     // ```ts
     // refuseTheNextDescriptors(1);
     // ```
-    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stopped: Action =
         stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
     let said: &str = stderr_of(&stopped);

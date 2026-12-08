@@ -84,7 +84,7 @@ impl Drop for Helper {
         // ```
         if let Some(mut child) = self.0.take() {
             let _killed = child.kill();
-            let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            let _waited = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 ABANDONED_LOCK_CHILD_DEADLINE,
             );
@@ -199,7 +199,7 @@ fn end_a_helper(mut program: Command) -> (i64, String) {
     // ```ts
     // const reaped = waitWithin(child, ABANDONED_LOCK_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         ABANDONED_LOCK_CHILD_DEADLINE,
     )
@@ -859,7 +859,7 @@ fn a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept() {
     // ```ts
     // const waited = waitWithin(holder, ABANDONED_LOCK_CHILD_DEADLINE);
     // ```
-    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _waited = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         holder,
         ABANDONED_LOCK_CHILD_DEADLINE,
     );
@@ -963,7 +963,7 @@ fn a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into
     // ```ts
     // const waited = waitWithin(reader, ABANDONED_LOCK_CHILD_DEADLINE);
     // ```
-    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _waited = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         reader,
         ABANDONED_LOCK_CHILD_DEADLINE,
     );

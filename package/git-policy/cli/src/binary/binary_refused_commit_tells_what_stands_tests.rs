@@ -279,7 +279,7 @@ fn shown(
     // const status = waitWithin(child, bound);
     // ```
     let status: ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(child, bound)
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(child, bound)
             .expect("the wrapped commit ends within the bound its own line states");
     let text: String = the_stream_settled(&kept);
     return Shown {

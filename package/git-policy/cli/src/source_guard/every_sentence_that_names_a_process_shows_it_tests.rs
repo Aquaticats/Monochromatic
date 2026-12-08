@@ -169,7 +169,7 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the verdict that a live process has the judged lock, or the judged staging file, open",
     },
     ASentence {
-        file: "process/step_output_held_open_by_a_program_the_step_started.rs",
+        file: "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_held_open_by_a_program_the_step_started.rs",
         function: "holder_named",
         wrapping: "Parentheses",
         names: 1,
@@ -657,7 +657,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
             ("lib.rs", "mod reader;\nmod words;\n"),
             (
                 "reader.rs",
-                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),
@@ -708,7 +708,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
             ("lib.rs", "mod raw;\nmod reader;\n"),
             (
                 "reader.rs",
-                "pub fn through_a_local(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn through_a_local(user: &crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   let Some(ref seen) = user.command else {\n\
                  \x20       return String::new();\n\
                  \x20   };\n\
@@ -717,7 +717,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
             ),
             (
                 "raw.rs",
-                "pub fn raw(user: &crate::process::process_use::ProcessUser) -> String {\n\
+                "pub fn raw(user: &crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::ProcessUser) -> String {\n\
                  \x20   format!(\"process {} ({}) has it\", user.pid, user.command.as_deref().unwrap_or(\"\"))\n\
                  }\n",
             ),

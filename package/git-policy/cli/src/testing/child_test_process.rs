@@ -211,7 +211,7 @@ pub(crate) struct ChildTest<'a> {
     ///  The path libtest answers to:
     ///  the module path without the crate's own first segment,
     ///  and the function's name,
-    ///  such as `process::signal_relay::tests::helper_entry`.
+    ///  such as `starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::tests::helper_entry`.
     ///  Its sibling is the bare function name,
     ///  which `--exact` would match nothing for.
     /// Why:

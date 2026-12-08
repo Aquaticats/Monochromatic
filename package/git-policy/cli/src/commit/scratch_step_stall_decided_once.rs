@@ -35,11 +35,11 @@
 //!  it decides nothing,
 //!  the ceiling stays armed,
 //!  and the look is made again until the bound the step is waited for comes,
-//!  which is the same answer `process/wait_after_the_stop_saying_the_kernel_holds_it.rs` gives
+//!  which is the same answer `starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs` gives
 //!  and the one the notice's blind looks already gave.
 //!  The same shape is used for the bound of every other Git step
 //!  (`push/child_watch.rs`,
-//!  `process/step_output_read_whole_through_pipes.rs`,
+//!  `starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`,
 //!  `TheWatchOfAStep`):
 //!  one value,
 //!  read once,

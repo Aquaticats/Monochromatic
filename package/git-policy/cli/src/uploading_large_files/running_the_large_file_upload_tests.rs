@@ -585,7 +585,7 @@ fn alive(pid: i32) -> bool {
 /// for the controls that send the wrapper a signal or leave a stand-in holding.
 /// Why:
 ///   The guard's handlers are process-wide and the first guard of a process owns them
-///  (`process/signal_relay.rs`),
+///  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`),
 /// so a signal sent to this test binary reaches every control sharing a threaded run,
 /// and wherever no guard is installed at that instant the signal's default action ends the whole test binary.
 /// A helper holds one upload and its own guard,
@@ -758,7 +758,7 @@ fn a_submodule_push_gets_the_notice() {
 /// and the status is the signal's.
 ///  The wrapper runs in a helper process of its own,
 /// because the guard's handlers are process-wide
-///  (`process/signal_relay.rs`),
+///  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`),
 /// so a signal sent to this test binary would reach every control of a threaded run.
 #[test]
 fn a_signal_sent_to_the_wrapper_stops_the_upload() {

@@ -37,9 +37,9 @@ use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service::test_alive::while_test_lives;
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::process::stop_of_the_service_noticed_by_its_children::{
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
 };

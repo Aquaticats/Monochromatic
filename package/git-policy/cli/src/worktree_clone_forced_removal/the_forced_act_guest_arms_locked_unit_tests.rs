@@ -34,11 +34,11 @@ use super::the_forced_act_guest_fixture::{
     phase_line,
     the_table_of_the_process,
 };
-use crate::process::a_locked_holders_own_unit::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::{
     UNIFIED_HIERARCHY_PREFIX,
     the_unit_of_the_accounts_manager,
 };
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     TheUnitsStop,
     UnitNotStopped,

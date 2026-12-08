@@ -7,7 +7,7 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process::output_capture::STEP_OUTPUT_LIMIT;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -289,7 +289,7 @@ async fn a_step_left_running_released_and_collected(
         .parse()
         .expect("a process number");
     // The start time proves which process the number names, so a number that passed to another one is not read as the step.
-    let started: u64 = crate::process::process_tree::use_of(pid)
+    let started: u64 = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of(pid)
         .expect("the step runs as it waits")
         .started;
     // The step ends now, and whoever was given it must collect that end.
@@ -297,7 +297,7 @@ async fn a_step_left_running_released_and_collected(
     let mut collected: bool = false;
     let mut looked: u32 = 0;
     while !collected && looked < 500 {
-        match crate::process::process_tree::use_of(pid) {
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of(pid) {
             // The step is gone, or its number names a process that started later: this one's end was collected.
             None => collected = true,
             Some(seen) if seen.started != started => collected = true,

@@ -29,7 +29,7 @@
 /// Import the job of the blocking pool a start runs on.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 /// Import the thread that collects a child no wait of the run will reach.
-use crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
 /// Import the start that rides out a refused start of a child.
 use crate::push::start_retry::RetryStart;
 use crate::repair::package_repair_start_gate::TheChildsStart;

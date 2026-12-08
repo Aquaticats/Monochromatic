@@ -44,7 +44,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// The rule itself lives where a stage's maker record may reach it too
 /// (`what_a_reader_makes_of_a_holders_identity.rs`),
 /// and this module keeps the paths its callers already use.
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     ReaderView as TheReadersOwnFacts,
     current_boot_id,
     current_machine_id,
@@ -54,12 +54,12 @@ use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     pid_of_stat,
     split_identity,
 };
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
 };
-use crate::process::what_a_reader_makes_of_a_holders_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::what_a_reader_makes_of_a_holders_identity::{
     HolderState as Verdict,
     holder_is_elsewhere_in as a_holder_is_elsewhere_in,
     holder_state_in as a_holders_state_in,
@@ -99,7 +99,7 @@ pub fn is_reclaimable(lock: &Path) -> bool {
 /// where a stage's maker record reads it too,
 /// in `holder_identity_parts_and_the_readers_own_facts.rs`.
 pub const BOOT_SEPARATOR: char =
-    crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
+    crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// What a reader makes of the holder a marker names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -158,7 +158,7 @@ impl ReaderView<'static> {
 ///  The reading stands where a stage's maker record may reach it too,
 /// and this path stays the one its callers use.
 pub fn current_pid_scope() -> Option<&'static str> {
-    return crate::process::holder_identity_parts_and_the_readers_own_facts::current_pid_scope();
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_pid_scope();
 }
 
 /// What:
@@ -291,7 +291,7 @@ pub fn check_procfs_view(
     stat: &[u8],
     own: u32,
 ) -> Result<(), ProcessIdentityError> {
-    return crate::process::holder_identity_parts_and_the_readers_own_facts::check_procfs_view(
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::check_procfs_view(
         stat, own,
     );
 }
@@ -303,7 +303,7 @@ pub fn procfs_agrees_with(
     read: std::io::Result<Vec<u8>>,
     own: u32,
 ) -> bool {
-    return crate::process::holder_identity_parts_and_the_readers_own_facts::procfs_agrees_with(
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::procfs_agrees_with(
         read, own,
     );
 }
@@ -319,7 +319,7 @@ pub fn procfs_agrees_with(
 /// /^pid:\[(\d+)\]$/.exec(text)?.[1]
 /// ```
 pub fn scope_of_link(text: &str) -> Option<String> {
-    return crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link(text);
+    return crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::scope_of_link(text);
 }
 
 /// What:
@@ -350,7 +350,7 @@ pub fn holder_state_in(
     };
     let named: Option<(
         i64,
-        crate::process::holder_identity_parts_and_the_readers_own_facts::HolderParts<'_>,
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::HolderParts<'_>,
     )> = Some((*pid, split_identity(birth.as_str())));
     let facts: TheReadersOwnFacts<'_> = TheReadersOwnFacts {
         boot: view.boot,

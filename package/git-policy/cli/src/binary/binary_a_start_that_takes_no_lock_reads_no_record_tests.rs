@@ -87,7 +87,7 @@ use git_policy_cli::lock::lock_holder_records::{
 ///  the crate's helper that runs a command and waits for it under a bound,
 ///  rather than `.output()`,
 ///  whose wait has none.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// `OsStr` is borrowed operating-system text,
 /// which names the fixture's repository directory.
 use std::ffi::OsStr;

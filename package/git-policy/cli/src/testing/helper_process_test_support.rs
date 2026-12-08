@@ -9,7 +9,7 @@
 //!  a signal disposition and a recorded stop belong to a process,
 //!  and a crate's tests run as threads of one process,
 //!  so a control that installs one or leaves one set reaches every other control of a threaded run
-//!  (`process/signal_relay_tests.rs`,
+//!  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child_tests.rs`,
 //!  `service/service_client_interrupted_tests.rs`,
 //!  issue 6463).
 //!  Written once here,

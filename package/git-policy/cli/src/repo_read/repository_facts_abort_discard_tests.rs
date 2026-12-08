@@ -39,7 +39,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::{
     StateAnswer,
     both_listings,

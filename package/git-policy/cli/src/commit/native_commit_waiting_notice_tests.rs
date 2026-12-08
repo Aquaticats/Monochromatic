@@ -23,8 +23,8 @@ use crate::commit::scratch_step_programs_below::{
 };
 /// The wait of a child this control started,
 ///  ended at a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::process_tree::ProcessUse;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
 /// The grace the crate's own wait gives a child after its ceiling.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
@@ -1203,7 +1203,7 @@ fn the_ceiling_stands_aside_for_a_step_the_kernel_holds() {
 ///  so the person read it twice in one commit.
 ///  The line belongs to the wait that owns the child,
 ///  which always runs and is the one that lasts
-///  (`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`);
+///  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`);
 ///  this thread says the later bound in its waiting lines and nothing more.
 ///
 /// In TS you'd write (pseudocode):

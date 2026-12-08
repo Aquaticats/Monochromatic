@@ -20,7 +20,7 @@
 //! expect(listed.split('\n').filter((path) => path.split('/').includes('uses'))).toEqual([]);
 //! ```
 
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;

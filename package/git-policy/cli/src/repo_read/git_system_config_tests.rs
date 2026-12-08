@@ -14,7 +14,7 @@
 
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::read_layout_with;
 use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;

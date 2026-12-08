@@ -29,7 +29,7 @@ use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// the wrapper's own work,
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::signal_relay::SignalGuard;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
@@ -318,7 +318,7 @@ pub fn run_native_commit_within(
     // ```ts
     // const duty = ceilingDutyOf(notice);
     // ```
-    let duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_> =
+    let duty: crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CeilingDuty<'_> =
         crate::commit::commit_preparation_ceiling_duty::of(&notice);
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
@@ -393,7 +393,7 @@ pub fn run_native_commit_within(
     }
     let (outcome, _no_ceiling): (
         crate::invocation::forwarding::ChildOutcome,
-        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        Option<crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ) = match finished {
         Ok(ended) => ended,
         // The step never started, so the note carries its name and no status, as every other step that cannot start does.
@@ -429,14 +429,14 @@ pub fn run_native_commit_within(
 /// ```
 fn run_guarded_child(
     command: &mut std::process::Command,
-    duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
+    duty: crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
 ) -> Result<
     (
         crate::invocation::forwarding::ChildOutcome,
-        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        Option<crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ),
     PreparationError,
-> {
+>{
     let guard: SignalGuard = match SignalGuard::install() {
         Ok(installed) => installed,
         Err(error) => {

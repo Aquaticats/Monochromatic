@@ -238,14 +238,14 @@ fn a_record_whose_command_ended_is_claimed() {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let birth: String =
-        crate::process::process_identity::process_birth_identity(i64::from(child.id()))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(child.id()))
             .expect("the table is readable")
             .expect("the child runs");
     let _ended = child.kill();
     let _reaped = child.wait();
     let gone: String = format!(
         "{}/{}/{birth}",
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
         child.id()
     );
     let item: WorkItem = item(

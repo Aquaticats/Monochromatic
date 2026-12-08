@@ -31,7 +31,7 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::lock::stale_ref_lock_message::shell_quote;
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::StoppedUnit;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::StoppedUnit;
 use crate::worktree_clone_forced_removal::blocker_end::EndResult;
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::AUnitsTasksEnded;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;

@@ -35,7 +35,7 @@ use super::zfs_removal_force_guest_fixture::{
     shown,
 };
 use super::zfs_sweep_guest::command_ok;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::process::{

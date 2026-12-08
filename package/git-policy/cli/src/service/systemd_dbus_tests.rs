@@ -1294,9 +1294,9 @@ fn an_address_that_names_the_system_bus_is_no_session_bus() {
     );
     // The stop this crate sends refuses by name, before it connects.
     let refused =
-        crate::process::a_service_unit_stopped_through_the_accounts_manager::stop_the_unit(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::stop_the_unit(
             Path::new("/run/dbus/system_bus_socket"),
-            &crate::process::a_service_unit_stopped_through_the_accounts_manager::TheUnitsStop {
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::TheUnitsStop {
                 unit: "a-unit.service",
                 cgroup: "/user.slice/a-unit.service",
                 tasks_cgroup: Path::new("/proc/1/cgroup"),

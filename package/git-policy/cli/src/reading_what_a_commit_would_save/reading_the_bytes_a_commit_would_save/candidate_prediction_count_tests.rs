@@ -47,7 +47,7 @@ use crate::commit::commit_transaction::staged_at_base;
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the conversion of a repository path to the operating system's own text.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::testing::disposable_test_folders::{

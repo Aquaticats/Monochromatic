@@ -40,7 +40,7 @@ use crate::lock::single_owner_claim::{
     BusyOwner,
     live_owner_of,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -2063,7 +2063,7 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     // ```
     let birth_now: String = format!(
         "{:?}",
-        crate::process::process_identity::process_birth_identity(i64::from(number))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(number))
     );
     assert!(
         matches!(&owner, Some(busy) if busy.pid == i64::from(number) && busy.forced_act_since.is_some()),

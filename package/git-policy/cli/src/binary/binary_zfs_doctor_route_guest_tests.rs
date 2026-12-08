@@ -78,7 +78,7 @@ use git_policy_cli::machine_route_facts::{
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::subvolume::fs_mount_options::parse_mount_table;
 use git_policy_cli::the_zfs_kernel_gate::{
     BeforeRequests,

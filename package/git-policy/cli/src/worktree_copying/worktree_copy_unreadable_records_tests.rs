@@ -79,7 +79,7 @@ fn dead_owner() -> CopyOwner {
     )
     .expect("a child that runs");
     let pid: i64 = i64::from(child.id());
-    let birth: String = crate::process::process_identity::process_birth_identity(pid)
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("the child is killed");
@@ -87,7 +87,7 @@ fn dead_owner() -> CopyOwner {
     return CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }
 

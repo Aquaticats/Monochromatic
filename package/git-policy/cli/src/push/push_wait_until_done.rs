@@ -23,9 +23,9 @@
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// The child a wait awaits through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
 /// The arm that says the service's shutdown told the stop.
-use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The error a run that cannot be started or read reports.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The clock that stops a run on a stall,

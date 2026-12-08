@@ -26,7 +26,7 @@
 use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::start as start_prestage;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
-use crate::process::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_busy_answers_and_name_checks::GroupAdmission;
 use crate::service::service_protocol_messages_and_name_checks::{

@@ -1001,7 +1001,7 @@ impl WorkHandlers for PanicsOn {
 /// and the steps it runs are ended at a ceiling,
 /// so they read their
 ///  child through pipes on the runtime
-/// (`process/step_output_read_whole_through_pipes.rs`,
+/// (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`,
 /// `read_until_the_child_ends`).
 ///  A job of the blocking pool is inside the runtime,
 /// so that read is refused there

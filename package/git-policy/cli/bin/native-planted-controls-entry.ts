@@ -70,12 +70,12 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'safe-integer bound on process start ticks',
-    file: 'src/process/process_start.rs',
+    file: 'src/starting_and_watching_programs/which_programs_are_running_and_since_when/when_a_process_started.rs',
     // The bound is this file's own `SAFE_INTEGER_LIMIT` since `1bbd7678d6` gave the four process readers the standard
     // library's trim and a parse, in place of naming `json_record::MAX_SAFE_INTEGER`.
     from: 'if ticks > SAFE_INTEGER_LIMIT {',
     to: 'if ticks > i64::MAX {',
-    failing: 'process::process_start::tests::a_start_tick_beyond_the_safe_integers_is_refused',
+    failing: 'starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::tests::a_start_tick_beyond_the_safe_integers_is_refused',
   },
   {
     name: 'the hooks-off start switches the event hooks on',

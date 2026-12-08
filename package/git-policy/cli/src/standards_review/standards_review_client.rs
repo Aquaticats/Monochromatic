@@ -56,7 +56,7 @@ use super::standards_review_client_failure_words::{
     fetch_failed_with_causes,
     text_of,
 };
-use crate::process::thread_quiet::QuietMeasurement;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::QuietMeasurement;
 /// The measuring of a call's quiet gap,
 /// beside the call.
 use crate::standards_review::standards_review_client_name_lookup_on_the_blocking_pool::PoolResolver;

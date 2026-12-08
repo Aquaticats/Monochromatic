@@ -115,7 +115,7 @@ fn quoted_names_name_exactly_their_files_in_a_real_shell() {
         // ```ts
         // const ran = outputOfWithinBound(command, QUOTED_CLEAR_BOUND);
         // ```
-        let ran = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        let ran = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
             &mut command,
             QUOTED_CLEAR_BOUND,
         )

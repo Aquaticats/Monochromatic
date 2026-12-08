@@ -26,8 +26,8 @@ use super::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
-use crate::process::process_identity::current_birth_identity;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use crate::testing::test_process_owner::spawn_owned;
 use std::path::PathBuf;
 
@@ -131,7 +131,7 @@ fn a_command_that_ended_is_proven_gone() {
     let mut child: std::process::Child =
         spawn_owned(std::process::Command::new("sleep").arg("30")).expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();

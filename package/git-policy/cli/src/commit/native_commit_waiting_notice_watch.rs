@@ -41,8 +41,8 @@ use crate::commit::scratch_step_programs_below::{
     seen_below,
 };
 use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
-use crate::process::child_number_told_at_start::ChildNumber;
-use crate::process::process_tree::ProcessUse;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
 /// What is decided about one step's ceiling,
 /// what a stand-aside is made of,
 /// why a step was waited for,
@@ -398,7 +398,7 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
                 TheStall::StoodAside(_stood) => {
                     // What: The step is waited for, and this thread says nothing of its own.
                     // Why:  The wait that owns the step is the one that lasts and says why
-                    //       (`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
+                    //       (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`),
                     //       and one sentence about one stand-aside is said once (finding 3).
                 }
                 TheStall::TheUsualCeilingEndsIt => {
@@ -413,7 +413,7 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
                             // What: The step was sent the stop.
                             // Why:  Whether the kernel has released it is said by the wait that keeps waiting for it, and not
                             //       from this thread, which the system may never have started
-                            //       (`process/wait_after_the_stop_saying_the_kernel_holds_it.rs`).
+                            //       (`starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it.rs`).
                             break 'notice;
                         }
                         CeilingCame::TheStepEnded => break 'notice,

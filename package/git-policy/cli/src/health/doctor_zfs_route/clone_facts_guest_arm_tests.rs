@@ -59,7 +59,7 @@ use super::registration_checks::check_registration;
 use super::removal_plan_checks::PlanFileReading;
 /// The facts one gather answers.
 use super::route_checks::CloneFacts;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// One record's bytes,
 /// the plan writer and the property a removal's intent is written in.
 use crate::worktree_clone_binding_record::binding_encoding::{

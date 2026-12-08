@@ -306,7 +306,7 @@ pub(super) fn no_process_works_in_the_worktree(
         && let Some(working) = process_seen_working_inside(
             target,
             registration.admin.as_path(),
-            Path::new(crate::process::process_use_targets_and_answers::PROC_ROOT),
+            Path::new(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
             worktree_age(registration.admin.as_path()),
         )
     {

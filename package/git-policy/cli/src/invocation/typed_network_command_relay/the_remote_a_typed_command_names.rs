@@ -275,7 +275,7 @@ fn ask_for_a_url(
     // const output = runCaptured(gitCommand(git, asking, overlay, 'wrapper'), PLUMBING_STEP_CEILING);
     // ```
     let output: std::process::Output =
-        crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
             &mut crate::invocation::forwarding::git_command(
                 real_git,
                 asking.as_slice(),

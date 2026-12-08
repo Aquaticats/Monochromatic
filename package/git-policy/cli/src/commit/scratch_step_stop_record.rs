@@ -35,7 +35,7 @@ use crate::commit::scratch_step_stop_words::{
 };
 /// What the notice's thread saw of the step,
 /// and the stop the wait that owns the child answered.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
 use crate::push::child_watch_step_bounds_and_errors::TheStall;
 /// Time spans,
 /// for the usual ceiling a stop names.

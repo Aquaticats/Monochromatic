@@ -54,14 +54,14 @@ use crate::uploading_large_files::lfs_upload_plan_itself::UploadPlan;
 use crate::lock::stopped_git_locks::LockLedger;
 /// The child held until it is reaped,
 /// awaited on its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
-use crate::process::signal_relay::SignalGuard;
-use crate::process::signal_relay_relayed_child::RelayedChild;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::bounded_push::command_label;

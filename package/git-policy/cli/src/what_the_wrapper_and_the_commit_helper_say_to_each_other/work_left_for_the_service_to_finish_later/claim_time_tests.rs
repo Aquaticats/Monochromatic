@@ -3,10 +3,10 @@
 //! and that a reading survives a file name.
 
 use super::*;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
 #[cfg(test)]
-use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

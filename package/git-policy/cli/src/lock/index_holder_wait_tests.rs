@@ -483,7 +483,7 @@ fn gone_process_id() -> u32 {
     // ```ts
     // const reaped = waitWithin(child, HOLDER_LOOK_CHILD_DEADLINE);
     // ```
-    crate::process::child_waited_for_within_a_ceiling::wait_within(
+    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         child,
         HOLDER_LOOK_CHILD_DEADLINE,
     )

@@ -183,7 +183,7 @@ pub(crate) fn log_answer(
         .group_began
         .saturating_duration_since(arrival.accepted + arrival.read);
     // What the Git steps and tools since the previous answer showed; the answer that finds them takes them.
-    let quiet: Vec<(String, Duration)> = crate::process::quiet_ledger::drain();
+    let quiet: Vec<(String, Duration)> = crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain();
     // The Git steps since the previous answer, with their offsets from this request's acceptance.
     let (steps, steps_dropped): (
         Vec<crate::transaction::transaction_step_durations::StepFigure>,

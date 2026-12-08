@@ -4,7 +4,7 @@
 //! and the greeting that says a service is there.
 
 use super::*;
-use crate::process::process_identity::process_birth_identity;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use crate::service::service_server_pid_note_of_an_instance::path as pid_note;
 use crate::service::service_server_start_through_the_manager::SCOPE_START_EXTRA;
 use std::process::Child;
@@ -493,14 +493,14 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         let _killed: std::io::Result<()> = stranger.kill();
     }
     let _reaped: std::io::Result<std::process::ExitStatus> =
-        crate::process::child_waited_for_within_a_ceiling::wait_within(
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             stranger,
             A_CHILD_ENDS_WITHIN,
         );
     if !service_ended {
         let _also_killed: std::io::Result<()> = service.kill();
         let _also_reaped: std::io::Result<std::process::ExitStatus> =
-            crate::process::child_waited_for_within_a_ceiling::wait_within(
+            crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 service,
                 A_CHILD_ENDS_WITHIN,
             );

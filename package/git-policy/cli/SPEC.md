@@ -584,7 +584,7 @@ and the value is checked and ignored.
   walks no path,
   and asks no file system to revalidate a directory entry,
   so the count is the same on every mount type
-  (`src/process/open_file_of_a_descriptor.rs`,
+  (`src/starting_and_watching_programs/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs`,
   `opened_file_of_our_own`).
   A descriptor of its own that names no file of a repository matches no device and inode and is not counted,
   so a pipe,
@@ -7426,14 +7426,14 @@ takes one of two routes on its kind of holder:
   the manager's own answer for that name,
   and the caller's protected set,
   which the preflight reads first
-  (`src/process/a_locked_holders_own_unit.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
   and the three answers whose tasks the act then ends itself:
   a stop the manager refused,
   a task still there when the wait ends,
   and a unit that is active again
-  (`src/process/a_service_unit_stopped_through_the_accounts_manager.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`).
   A unit the manager reports active again ends that wait at once,
   and the wait's last look is one it has time to answer,
   so the answer it holds is the answer it reports.
@@ -7607,7 +7607,7 @@ so each row says a stand-in showed its ending and names the arm still owed.
 The signal is the wrapper's own call,
 from the wrapper's own process,
 with no root handler in the path
-(`src/process/member_signalled_through_its_pidfd.rs`,
+(`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`,
 `PinnedMember::open` and `signal_through`),
 so another account's task and a system unit's task are signalled by an unprivileged caller,
 which the kernel answers `EPERM` for,
@@ -13644,7 +13644,7 @@ of the review call and of the whole review).
   `git log -1`
   and `ps` to check.
   The step writes its output into anonymous files,
-  not pipes (`src/process/output_capture.rs`),
+  not pipes (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`),
   so it
   does not die of `SIGPIPE` when the command exits,
   and the system's init or subreaper reaps it.
@@ -13741,7 +13741,7 @@ of the review call and of the whole review).
 - The Markdown linter (`src/markdown/markdown_linter_guard.rs`) runs on a thread of the wrapper,
   so its signs are those
   of that
-  thread (`src/process/thread_quiet.rs`):
+  thread (`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs`):
   the bytes it read and wrote,
   its processor ticks and its state,
   from
@@ -13799,7 +13799,7 @@ of the review call and of the whole review).
   not an
   end).
 
-The longest quiet gap of every Git step and tool a command ran is kept (`src/process/quiet_ledger.rs`) and written into
+The longest quiet gap of every Git step and tool a command ran is kept (`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/longest_quiet_gaps.rs`) and written into
 the
 timing record the command already writes:
 `longestQuietMs` (the longest among the steps that ended by themselves) and
@@ -14051,7 +14051,7 @@ The notice thread ends the step through the pidfd its start gave it,
 which names that step for good,
 and that is where the waiting lines come from.
 The wait that owns the child ends it too
-(`src/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`):
+(`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs`):
 the ceiling is counted from the step's own start,
 which is that wait's own moment,
 so no look that ran late can lose it;
@@ -14095,7 +14095,7 @@ which the owner chose to wait for and the wait's one line names.
 ##### What a stop reads about a step, and what it sends
 
 A look at a process's record (`/proc/<pid>/stat`,
-`src/process/process_tree.rs`)
+`src/starting_and_watching_programs/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs`)
 answers one of three things,
 never two:
 the process is there and is the one that was found,
@@ -14122,7 +14122,7 @@ the member was found a moment ago and may have ended and been reaped since,
 and its number may belong to an unrelated process.
 The root of a step whose record could not be read is therefore never signalled:
 `member_read` answers that it is no member of the tree
-(`src/process/process_tree.rs`,
+(`src/starting_and_watching_programs/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs`,
 `src/push/child_watch_clock_marks_and_stopping.rs`),
 so no number is sent a signal,
 one line says which signal the step was not sent,
@@ -14176,7 +14176,7 @@ Reading `/proc/<pid>/stat` and then calling `kill` leaves the window between the
 number can be reused by another process of this account,
 and the cargo-shadow review called that shape a P1.
 Every member and the root of a step are therefore held by a pidfd where the kernel gives one
-(`src/process/member_signalled_through_its_pidfd.rs`),
+(`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`),
 the start time is read before and after the descriptor is opened to show the number named one process
 throughout,
 and the signal goes through the descriptor with `pidfd_send_signal`.
@@ -14206,8 +14206,8 @@ which the descriptor then names
 (the third review's finding 2).
 
 A one-shot query's ceiling is a deadline kept by the thread that owns the child.
-`output_of_within_bound` (`src/process/captured_child_run_to_its_end.rs`) waits for its child
-with `wait_within` (`src/process/child_waited_for_within_a_ceiling.rs`),
+`output_of_within_bound` (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end.rs`) waits for its child
+with `wait_within` (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_waited_for_within_a_ceiling.rs`),
 and its output goes to anonymous files,
 so it needs no reader at all.
 While that thread waits it has not reaped the child,
@@ -14220,7 +14220,7 @@ The caller no longer signals anything.
 
 A child the kernel will not release is not waited for past the stop's grace.
 Past the grace `wait_within` hands it to
-`src/process/stuck_children_reaped_when_the_kernel_lets_go.rs`,
+`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stuck_children_reaped_when_the_kernel_lets_go.rs`,
 which gives it to a thread that collects it when the kernel lets go,
 and keeps it in a list the next reaper drains when the system refuses that thread,
 so the child is never lost and never a zombie for this process's life.
@@ -14252,7 +14252,7 @@ and its workers take the child.
 A batch query of the manual push is read by the runtime,
 not by threads of its own.
 The two pipes are made and registered before the start
-(`src/process/step_output_read_whole_through_pipes.rs`),
+(`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`),
 both streams are read in one select that also holds the end of the wait,
 and the request list goes in from one thread whose write carries the query's own ceiling:
 there is no queue between the query and its answer,
@@ -14278,7 +14278,7 @@ and the answer is taken from the query.
 
 A signal the wrapper catches is relayed to the child or it ends the wrapper;
 it is never swallowed.
-`SignalGuard` (`src/process/signal_relay.rs`) installs the handlers of `SIGINT`,
+`SignalGuard` (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`) installs the handlers of `SIGINT`,
 `SIGTERM`,
 `SIGHUP` and `SIGQUIT` and points one never-closed descriptor number at a pidfd for its child,
 so a signal reaches that child and never a reused number.
@@ -14339,7 +14339,7 @@ so every task that cannot do without a worker spent the whole patience before it
 The read of a step that is ended at its ceiling ends with the step,
 not with the last program that holds its pipes open.
 A step's output is read whole through two pipes
-(`src/process/step_output_read_whole_through_pipes.rs`),
+(`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`),
 and a pipe ends at end of file,
 which needs every write end closed.
 Hooks are off below a watched step,
@@ -14354,7 +14354,7 @@ finding 2).
 Each read therefore ends `OUTPUT_DRAIN_AFTER_EXIT` (1 second,
 labelled unmeasured) after the step has ended,
 and the step fails with a sentence that names the program still holding the output,
-which the mount and inode of the pipe find (`src/process/process_use.rs`),
+which the mount and inode of the pipe find (`src/starting_and_watching_programs/which_programs_are_running_and_since_when/which_programs_use_a_file_or_folder.rs`),
 and says to check that program with `ps` and to run the command again.
 An end of file wins over that drain:
 the read is asked first at every poll,
@@ -14374,7 +14374,7 @@ does not fail the step:
 the exit status and the whole of standard output come back,
 the bytes of standard error read before the drain ended come back with them,
 and one line names the program and says where that stream stops
-(`src/process/step_output_read_whole_through_pipes.rs`).
+(`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs`).
 A standard output a program still holds open stays a failure,
 because the answer itself may be incomplete.
 
@@ -14831,7 +14831,7 @@ in `src/service/wait_ceilings.rs` with the measurement beside each:
   so a request nothing is landing costs one look and no wait.
 - `FOREIGN_OWNER_PATIENCE` two minutes:
   twice `MERGE_LOCK_CEILING`,
-  derived in code (`src/process/pid_namespace.rs`),
+  derived in code (`src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/process_numbers_in_other_containers.rs`),
   the longest a merge waits for a foreign `index.lock` plus the work around it.
   The owner chose the value (2026-11-10,
   "Two minutes (Recommended)");
@@ -15020,7 +15020,7 @@ on the commit path:
   The sender is what tells a keyboard's interrupt from the stop a caller sends at its own bound,
   which is the same `SIGTERM`.
   The signal and its sender are kept as one word
-  (`src/process/stop_word.rs`),
+  (`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stop_word.rs`),
   and the wait takes them in one read:
   a stop that arrives while the first is being answered can never rename the first one's sender,
   which is what a record pairs when it states one stop's signal with another stop's process.
@@ -15846,7 +15846,7 @@ and
 
 #### Output of a step, the review runner, and releases that meet
 
-- The output of a step the wrapper started (`src/process/output_capture.rs`) is read once,
+- The output of a step the wrapper started (`src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`) is read once,
   when the step has ended or the
   command has stopped waiting for it,
   as a snapshot of the last `STEP_OUTPUT_LIMIT` (8 MiB) bytes of each stream as the files were
@@ -18028,7 +18028,7 @@ and the first answer wins:
    a child that has not answered is ended,
    and one the kernel does not let go is collected by a reaper whenever it does,
    which is the one reaper both a command's own stuck child and this child get
-   (`src/process/stuck_children_reaped_when_the_kernel_lets_go.rs`,
+   (`src/starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/stuck_children_reaped_when_the_kernel_lets_go.rs`,
    `reap_soon_pid`).
    The ceiling is a process the scan could not identify,
    and none of these is a wait the caller keeps:
@@ -18068,7 +18068,7 @@ and the first answer wins:
    because closing it needs a second process to act inside an instruction-sized gap:
    the holder of the descriptor calls `dup2` (or offers the new file through a `SCM_RIGHTS` message and `recvmsg`) on
    that very number,
-   which is a few instructions of the holder's own code (`src/process/open_file_of_a_descriptor.rs`,
+   which is a few instructions of the holder's own code (`src/starting_and_watching_programs/which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs`,
    the gate and the read of one descriptor),
    while this scan runs between its record read and its `statx(2)`.
    Nobody in this repository has done that,
@@ -26482,7 +26482,7 @@ and the owner answered a request to support a repository two hosts share (2026-1
 a checkout used from two machines is not protected.
 These readings tell a restarted host from a running one and close no race between two,
 and a command of another host is an owner of another PID namespace,
-which the patience of `FOREIGN_OWNER_PATIENCE` judges by age (`src/process/pid_namespace.rs`).
+which the patience of `FOREIGN_OWNER_PATIENCE` judges by age (`src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/process_numbers_in_other_containers.rs`).
 
 Why the lease and its renewal stay:
 a service that is killed leaves its claims in `claimed`,

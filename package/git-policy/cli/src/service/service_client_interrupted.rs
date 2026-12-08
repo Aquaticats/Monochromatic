@@ -81,7 +81,7 @@ const WATCHED: &[std::os::raw::c_int] = &[libc::SIGINT, libc::SIGTERM, libc::SIG
 ///  Replacing the caller's ignore withdrew the request and ended the process by the signal the caller shielded it from,
 ///  which is a commit that fails where real Git lands one,
 ///  and the preparation's own relay already keeps an inherited ignore for the same reason
-///  (`process/signal_relay.rs`,
+///  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`,
 /// "A signal the parent ignores stays ignored",
 ///  and `SPEC.md`,
 /// "Merges and commits never fail").
@@ -121,9 +121,9 @@ extern "C" fn note_the_stop(
     // if (stop.swap(pack(signal, senderOf(info))) === 0) { wake(); return }
     // ```
     if STOP.swap(
-        crate::process::stop_word::packed(
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::packed(
             signal,
-            crate::process::signal_report::sender_in_report(info),
+            crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_report::sender_in_report(info),
         ),
         Ordering::SeqCst,
     ) == 0
@@ -173,10 +173,10 @@ pub(crate) fn stop() -> Option<(i32, Option<i32>)> {
     // What: One read of the wait's own word, and then the relayed one if the wait's is empty.
     // Why:  Each read carries a stop whole, so no delivery can rename the sender of the stop this answers; the word is not
     //       cleared here, because the handler tells a second signal from a first by it.
-    if let Some(stopped) = crate::process::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
+    if let Some(stopped) = crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
         return Some(stopped);
     }
-    return crate::process::signal_relay_relayed_stop::take();
+    return crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
 }
 
 /// What:
@@ -326,7 +326,7 @@ pub(crate) fn stop_requested_for_test(
 ) {
     // One word, as the handler writes it: the seam stands for a delivery and never for half of one.
     STOP.store(
-        crate::process::stop_word::packed(signal, sender),
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::packed(signal, sender),
         Ordering::SeqCst,
     );
 }

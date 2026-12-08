@@ -35,8 +35,8 @@ use crate::lock::single_owner_claim::{
     plant_claim_for_tests,
     unused_pid_for_tests,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     current_birth_identity,
     process_birth_identity,
 };

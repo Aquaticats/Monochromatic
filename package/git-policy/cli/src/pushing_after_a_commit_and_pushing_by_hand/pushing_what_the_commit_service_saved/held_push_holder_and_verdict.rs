@@ -34,8 +34,8 @@
 //! const holding = holdingIn(recordText); const gone = provenGone(holding.holder);
 //! ```
 
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
-use crate::process::process_identity::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     current_birth_identity,
     process_birth_identity,
 };

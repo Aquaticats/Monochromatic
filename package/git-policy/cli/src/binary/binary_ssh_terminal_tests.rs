@@ -39,7 +39,7 @@ use crate::test_process_owner::{
     spawn_owned,
 };
 use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;
 use std::io::Read;
 use std::path::{
@@ -266,7 +266,7 @@ fn run_at(
             unsafe {
                 libc::killpg(child.id() as libc::pid_t, libc::SIGKILL);
             }
-            git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(child, within)
+            git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(child, within)
                 .expect("the command is collected")
         }
     };
@@ -433,7 +433,7 @@ impl Drop for Sshd {
         // Its command line states no `timeout` of the harness's form, so the bound is the one every such command of this
         // harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop).
         let _collected: std::io::Result<std::process::ExitStatus> =
-            git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+            git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 UNSTATED_BOUND,
             );

@@ -42,7 +42,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
     quote,
     string_array,
 };
-use crate::process::quiet_ledger::{
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::{
     longest_healthy,
     object_json,
 };

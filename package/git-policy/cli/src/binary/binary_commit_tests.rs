@@ -1140,7 +1140,7 @@ fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper()
     // The leader is waited for under a ceiling of its own on every path, so nothing of this control outlives it;
     // a ceiling that was reached is the failure below, and the helper has ended the child by then.
     let ended: Option<std::process::ExitStatus> =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             repack,
             KILLED_GROUP_PATIENCE,
         )

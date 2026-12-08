@@ -106,7 +106,7 @@ impl Held {
             // ```ts
             // const reaped = waitWithin(child, KILLED_GIT_DEADLINE);
             // ```
-            crate::process::child_waited_for_within_a_ceiling::wait_within(
+            crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 KILLED_GIT_DEADLINE,
             )
@@ -128,7 +128,7 @@ impl Drop for Held {
     fn drop(&mut self) {
         if let Some(mut child) = self.child.take() {
             let _killed = child.kill();
-            let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            let _reaped = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 KILLED_GIT_DEADLINE,
             );
@@ -312,7 +312,7 @@ impl Drop for Helper {
             match self.0.try_wait() {
                 Ok(Some(_status)) => return,
                 Ok(None) => std::thread::sleep(
-                    crate::process::child_waited_for_within_a_ceiling::LOOK_INTERVAL,
+                    crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::LOOK_INTERVAL,
                 ),
                 Err(_error) => return,
             }

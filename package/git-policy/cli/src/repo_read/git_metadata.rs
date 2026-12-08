@@ -19,12 +19,12 @@ use crate::invocation::forwarding::git_command;
 use crate::invocation::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
-use crate::process::step_output_ceiling_carried_by_the_wait::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::{
     CarriedCeiling,
     CeilingWhy,
     carried_by,
 };
-use crate::process::step_output_pipes_attached_before_the_child_starts::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_pipes_attached_before_the_child_starts::{
     StepPipes,
     attach_pipes,
     release_write_ends,

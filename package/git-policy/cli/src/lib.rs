@@ -664,12 +664,8 @@ pub mod index;
 ///  and the claims that let one command work on a worktree.
 pub mod lock;
 
-/// Processes:
-///  identities,
-///  trees,
-///  sockets,
-///  signals and quiet-time ledgers.
-pub mod process;
+/// Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, and settles the records it leaves.
+pub mod removing_a_worktree_clone_and_settling_what_it_leaves;
 
 /// The folders of the library 'fix_packages_after_copying_a_folder', which the split lifts later.
 pub mod fix_packages_after_copying_a_folder;

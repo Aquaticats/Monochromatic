@@ -72,7 +72,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::wo
     PENDING,
     state_directory,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_fault::{
     AFTER_THE_VERDICT,
     FAULT_VARIABLE,
@@ -1249,7 +1249,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     //  of that line, and the wait ends the merge where that line's `timeout` does.
     let merge_within: Duration = line_bound_of(&merging).kept;
     let ended: std::process::ExitStatus =
-        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+        git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
             merge_within,
         )

@@ -15,11 +15,11 @@
 //!  end it on every path").
 //!  Never part of the release executable.
 
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
 };
-use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
 use crate::testing::disposable_test_folders::spawn_owned_quiet;
 use crate::testing::test_process_owner;
 use crate::worktree_clone_forced_removal::blocker_end::{

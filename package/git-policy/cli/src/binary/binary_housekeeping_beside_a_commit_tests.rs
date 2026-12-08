@@ -47,7 +47,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::wo
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 /// A command run to its end under a ceiling of its own,
 /// which is how every wait of this file is bounded.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Output;

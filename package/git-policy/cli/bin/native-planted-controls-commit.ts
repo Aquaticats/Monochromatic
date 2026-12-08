@@ -111,17 +111,17 @@ export const plantedCommitControls: readonly PlantedControl[] = [
     name: 'signal relay sender check',
     // The sender check moved into `read_report` when the relay stopped reading the report itself (`699897702a`), and
     // the handler now asks that reader whether a process sent the signal.
-    file: 'src/process/signal_report.rs',
+    file: 'src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/signal_report.rs',
     from: 'if !is_process_sender(code) {',
     to: 'if false {',
-    failing: 'process::signal_relay::tests::handler_marks_a_signal_only_for_a_process_sender',
+    failing: 'starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::tests::handler_marks_a_signal_only_for_a_process_sender',
   },
   {
     name: 'signal relay in the handler',
-    file: 'src/process/signal_relay.rs',
+    file: 'src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs',
     from: 'PENDING[slot].store(signal, std::sync::atomic::Ordering::SeqCst);',
     to: 'let _ = signal;',
-    failing: 'process::signal_relay::tests::process_signal_is_relayed_and_the_child_outcome_is_reported',
+    failing: 'starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::tests::process_signal_is_relayed_and_the_child_outcome_is_reported',
   },
   {
     name: 'automatic maintenance detach retry',

@@ -46,7 +46,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::wo
     PENDING,
     state_directory,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{

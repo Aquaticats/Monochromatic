@@ -26,7 +26,7 @@
 use crate::commit::scratch_commit_step::ScratchStepFacts;
 /// The kernel's name,
 /// state and processor time of one process.
-use crate::process::process_tree::ProcessUse;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
 /// Time spans,
 /// for the interval one look credits.
 use std::time::Duration;

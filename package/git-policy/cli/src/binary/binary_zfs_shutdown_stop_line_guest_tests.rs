@@ -64,7 +64,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// ```ts
 ///  const answer = await execWithin(command, 120_000); // { status, stdout, stderr }
 /// ```
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  `CloneFolderIdentity` is a folder's device,
 ///  inode,

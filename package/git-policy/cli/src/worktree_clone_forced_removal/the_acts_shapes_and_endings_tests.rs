@@ -35,7 +35,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::service::journald_native_the_words_of_one_entry::Priority;

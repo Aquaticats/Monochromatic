@@ -247,7 +247,7 @@ const FAKE_MOUNT: u64 = 40;
 fn read_refused(
     _process: &Path,
     _fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile> {
+) -> std::io::Result<crate::starting_and_watching_programs::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile>{
     return Err(std::io::Error::from_raw_os_error(libc::EPERM));
 }
 
@@ -290,11 +290,11 @@ fn an_unidentified_descriptor_is_no_holder_and_a_scan_that_did_not_finish() {
 fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile> {
+) -> std::io::Result<crate::starting_and_watching_programs::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile>{
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
     return Ok(
-        crate::process::the_file_a_descriptor_holds_open::OpenedFile {
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile {
             device: opened.dev(),
             inode: opened.ino(),
         },

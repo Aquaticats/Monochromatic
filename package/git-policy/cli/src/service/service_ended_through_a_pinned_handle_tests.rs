@@ -19,7 +19,7 @@ use super::*;
 /// import { waitWithin } from './process/child_waited_for_within_a_ceiling.js';
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     spawn_owned_quiet,
@@ -118,7 +118,7 @@ fn note_for(
     // ```ts
     // const identity = processBirthIdentity(pid); // 'linux:8423337'
     // ```
-    let identity: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let identity: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the birth identity is readable")
         .expect("the process is there");
     // What: `identity_of_birth` spells that birth the way the note and a lock's record both spell it:
@@ -315,13 +315,13 @@ fn a_service_without_a_handle_is_not_signalled() {
     let _note: std::path::PathBuf = note_for(root.as_path(), INSTANCE, pid);
     // What: `refuse_the_next_descriptors(1)` arms the next descriptor the kernel would make to be refused instead.
     // Why: a sandbox that denies `pidfd_open` and permits everything else cannot be built here, so the kernel's answer is
-    //     injected, as `process/member_signalled_through_its_pidfd_tests.rs` does.
+    //     injected, as `starting_and_watching_programs/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd_tests.rs` does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // refuseTheNextDescriptors(1);
     // ```
-    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
         Ended::Unproven {

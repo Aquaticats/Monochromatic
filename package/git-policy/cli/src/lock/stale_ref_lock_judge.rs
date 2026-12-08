@@ -56,8 +56,8 @@ use crate::lock::stale_ref_lock_names::{
     pid_file_beside,
     pid_named_by,
 };
-use crate::process::process_use::processes_using_through;
-use crate::process::process_use_targets_and_answers::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using_through;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::{
     ProcessUser,
     UseScan,
     UseTarget,

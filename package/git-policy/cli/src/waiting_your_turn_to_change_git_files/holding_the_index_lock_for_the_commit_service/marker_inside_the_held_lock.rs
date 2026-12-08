@@ -15,7 +15,7 @@
 //! const marker = markerText(seq); const reclaimable = isReclaimable(lockPath);
 //! ```
 
-use crate::process::process_identity::ProcessIdentityError;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
 use std::io::Read;
 
 /// The first bytes of a lock the service holds,

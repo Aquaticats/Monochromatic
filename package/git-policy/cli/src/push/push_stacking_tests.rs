@@ -200,7 +200,7 @@ fn plain_git_merge_push(
     // ```ts
     // const status = outputOfWithinBound(push, STACKING_FIXTURE_GIT_BOUND).status;
     // ```
-    let status = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let status = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut push,
         STACKING_FIXTURE_GIT_BOUND,
     )
@@ -295,7 +295,7 @@ fn reachable(
     // ```ts
     // const answer = outputOfWithinBound(command, STACKING_FIXTURE_GIT_BOUND);
     // ```
-    return crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    return crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         STACKING_FIXTURE_GIT_BOUND,
     )

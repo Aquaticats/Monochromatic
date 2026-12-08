@@ -13,7 +13,7 @@
 //! for await (const mark of marksUntilTimeout()) { if (stoppable && clock.stalled()) await stop(pid); else if (ticker.due(elapsed)) await notice(); }
 //! ```
 
-use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm;
 use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     Marks,

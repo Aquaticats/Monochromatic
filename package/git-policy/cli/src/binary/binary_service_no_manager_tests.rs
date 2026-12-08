@@ -42,7 +42,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_direct,
     stderr_of,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,

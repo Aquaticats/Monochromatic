@@ -783,7 +783,7 @@ fn the_answered_line_states_the_quiet_gaps_of_the_steps() {
         (String::from("git fast-import"), Duration::from_millis(300)),
         (String::from("git update-ref"), Duration::from_micros(2500)),
         (
-            format!("git reset{}", crate::process::quiet_ledger::ENDED_SUFFIX),
+            format!("git reset{}", crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::ENDED_SUFFIX),
             Duration::from_millis(9000),
         ),
     ];

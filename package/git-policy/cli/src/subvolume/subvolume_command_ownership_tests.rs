@@ -5,7 +5,7 @@
 //!  and nothing left in the checkout's parent by a preview.
 
 use super::*;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::subvolume::subvolume_arguments::MigrateMode;
 use crate::subvolume::subvolume_test_support_fixtures::{
@@ -116,7 +116,7 @@ fn a_preview_leaves_no_claim_behind() {
 fn a_migration_is_refused_while_a_worktree_is_being_converted() {
     use crate::converting_the_main_checkout::worktree_convert_journal::CLAIM_PREFIX;
     use crate::lock::single_owner_claim::plant_claim_for_tests;
-    use crate::process::process_identity::process_birth_identity;
+    use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
     let (parent, root) = checkout_with_worktree("ownership-conversion-running");
     // The stand-in must outlive this test however slow the host is: the migration reads the claim's owner when its
     // preflight reaches it, and a stand-in that has ended by then makes the claim stale, so the migration does not refuse.

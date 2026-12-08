@@ -184,7 +184,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // ```ts
     // const birth = processBirthIdentity(pid); // 'linux:8423337'
     // ```
-    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
     // What: the note of this instance, beside the address, naming a live process of this boot in another boot.
@@ -233,7 +233,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     // expect(processBirthIdentity(pid)).toBe(birth);
     // ```
     let born: Option<String> =
-        crate::process::process_identity::process_birth_identity(i64::from(pid))
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
             .expect("a readable process record");
     assert_eq!(
         born,
@@ -246,7 +246,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     );
     // `kill` and `wait_within` end the child this control started, and the removal takes its folder.
     let _killed = service.kill();
-    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _waited = crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
         service,
         std::time::Duration::from_secs(30),
     );

@@ -25,7 +25,7 @@ use super::one_look::look;
 use super::readers::Reading;
 /// The kernel's number for the calling thread,
 /// which a look leaves out so its own reading never counts as the run's work.
-use crate::process::thread_quiet::current_thread_id;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::current_thread_id;
 /// How often a run is looked at.
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 /// Writing the report on standard error,

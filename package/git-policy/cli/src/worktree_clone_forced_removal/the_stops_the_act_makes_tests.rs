@@ -34,13 +34,13 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     TheUnitsStop,
     UnitNotStopped,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::the_units_state_after_the_last_signal::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::{
     TheUnitsStateAfterTheLastSignal,
     the_state_a_read_answered,
 };
@@ -911,7 +911,7 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
     // ```ts
     // refuseTheNextDescriptors(1);   // the next pidfd_open answers nothing
     // ```
-    crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
     let stop = |_the: &TheUnitsStop<'_>| return Err(a_refused_stop());
     let tasks = || return Ok(vec![the_task]);
     let stated: AStatedStop<'_> = AStatedStop {

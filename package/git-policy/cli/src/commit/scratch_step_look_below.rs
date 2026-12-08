@@ -19,21 +19,21 @@
 
 /// The kernel's name,
 /// state and processor time of one process.
-use crate::process::process_tree::ProcessUse;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
 /// One process of a tree.
-use crate::process::process_tree::TreeMember;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
 /// The processes below a process,
 /// read from `/proc` where the kernel has no child lists.
-use crate::process::process_tree::descendants_of_read;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of_read;
 /// What:
 ///   one process's name,
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
-use crate::process::process_tree::use_of;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of;
 /// What:
 ///   the process numbers below this one,
 /// from the kernel's per-thread child lists.
-use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// What one look at a step answered about the kernel holding it,
 /// the look a caller makes,
 /// and the process the kernel is holding,

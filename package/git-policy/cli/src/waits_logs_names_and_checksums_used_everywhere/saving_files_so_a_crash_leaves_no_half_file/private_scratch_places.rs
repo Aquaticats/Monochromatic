@@ -250,7 +250,7 @@ pub fn scratch_file(
 ///  was lost in 5 of 150 runs of a leader and a helper writing to one shared file at a 20% CPU quota,
 /// and in none of 300 runs in
 ///  append mode,
-/// `process/output_capture.rs`).
+/// `starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`).
 /// The mode belongs to the open file,
 /// so every clone has it.
 ///

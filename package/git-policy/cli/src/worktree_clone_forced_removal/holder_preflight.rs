@@ -66,7 +66,7 @@
 //! plan.route; plan.receivers;
 //! ```
 
-use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::receiver_closure::{

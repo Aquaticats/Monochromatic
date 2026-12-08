@@ -28,16 +28,16 @@
 use crate::commit::native_commit_waiting_notice::NativeCommitNotice;
 /// The two moments that end the step,
 /// and everything else the wait that owns it is told.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     Ceilings,
     WhatTheCeilingIsTold,
 };
 /// The duty itself,
 /// as the guard that starts the child hands it to the wait.
-use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CeilingDuty;
 /// One ceiling with everything its wait is told,
 /// held as a value so a bound never travels without them.
-use crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep;
 /// The span a ceiling is given,
 /// which a person sets and a control may plant.
 use std::time::Duration;

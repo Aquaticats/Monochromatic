@@ -85,7 +85,7 @@ pub(crate) fn a_waiter_thread_is_refused_now() -> Option<std::io::Error> {
 /// aborting earlier would cancel the kill of a
 ///  stubborn descendant that holds no pipe.
 pub(crate) const WATCHER_END_BOUND: Duration =
-    crate::process::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
+    crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
         .saturating_add(STOP_TAIL_ALLOWANCE);
 
 /// How long the wait for a watched step's output gives the watch to end the step before that wait ends it itself.

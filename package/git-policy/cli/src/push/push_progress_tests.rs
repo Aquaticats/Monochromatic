@@ -20,7 +20,7 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process::process_tree::{
+use crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
     TreeMember,
     member_of,
 };
@@ -233,7 +233,7 @@ fn ending_a_child_ends_the_processes_it_started_too() {
     let pid: i32 = i32::try_from(child.id()).expect("pid");
     // The subshell must exist before the child is ended, or there is nothing left running to find.
     let began: Instant = Instant::now();
-    while crate::process::process_tree::descendants_of(pid).is_empty() {
+    while crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of(pid).is_empty() {
         assert!(
             began.elapsed() < PATIENCE,
             "the shell never started its subshell"

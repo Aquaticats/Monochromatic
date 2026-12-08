@@ -39,7 +39,7 @@ use super::the_unit_files_an_earlier_release_left::{
 use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,

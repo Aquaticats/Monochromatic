@@ -21,7 +21,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// ```ts
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::git_metadata::run_metadata_git;
 #[cfg(test)]
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;

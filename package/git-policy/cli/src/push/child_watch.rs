@@ -59,7 +59,7 @@
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The longest quiet gap of each step,
 /// kept for the timing records.
-use crate::process::quiet_ledger;
+use crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
@@ -192,7 +192,7 @@ impl ChildWatch {
         after_the_stop: Option<
             std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
-        stop: Option<crate::process::stop_of_the_service_noticed_by_its_children::StopArm>,
+        stop: Option<crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm>,
     ) -> Self {
         return Self::start_when_a_task_may_run(
             waiting_for,
@@ -227,7 +227,7 @@ impl ChildWatch {
         after_the_stop: Option<
             std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
-        stop: Option<crate::process::stop_of_the_service_noticed_by_its_children::StopArm>,
+        stop: Option<crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm>,
         a_task_may_run: bool,
     ) -> Self {
         let (marks, incoming): (UnboundedSender<Mark>, UnboundedReceiver<Mark>) =
@@ -331,14 +331,14 @@ impl ChildWatch {
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
-    ) -> crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep {
+    ) -> crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep{
         return match self.unwatched {
-            Some(_) => crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::NotWatched,
+            Some(_) => crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::NotWatched,
             None if self.could_end_the_step => {
-                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndProven
+                crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndProven
             }
             None => {
-                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndUnproven
+                crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndUnproven
             }
         };
     }

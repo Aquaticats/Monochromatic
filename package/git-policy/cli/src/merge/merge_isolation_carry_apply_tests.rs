@@ -27,7 +27,7 @@ use crate::merge::merge_isolation_carry_writes::LockWait;
 /// ```ts
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

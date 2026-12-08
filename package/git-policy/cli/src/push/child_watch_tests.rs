@@ -6,7 +6,7 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::process::output_capture::Capture;
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
 use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
@@ -123,7 +123,7 @@ fn a_notice_begins_with_the_word_the_caller_stated() {
     // const status = waitWithin(child, A_BOUND_OF_THIS_CONTROL);
     // ```
     let _status: std::process::ExitStatus =
-        crate::process::child_waited_for_within_a_ceiling::wait_within(
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
             A_BOUND_OF_THIS_CONTROL,
         )
@@ -194,8 +194,8 @@ mod statement {
 /// const A_CONTROLS_WINDOW = THE_WAIT_FOR_A_HELD_STREAM_OWES * 2; // 8 s
 /// ```
 const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE
-    .saturating_add(crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT)
-    .saturating_add(crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING);
+    .saturating_add(crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT)
+    .saturating_add(crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING);
 
 /// The window a control that times the wait for a step whose output is held open gives it:
 /// twice what the code owes,
@@ -210,7 +210,7 @@ const A_CONTROLS_WINDOW: Duration =
 /// so nothing here is signalled.
 const THE_HOLDERS_LIFE: Duration = Duration::from_secs(
     A_CONTROLS_WINDOW.as_secs()
-        + 2 * crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT
+        + 2 * crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT
             .as_secs(),
 );
 
@@ -619,7 +619,7 @@ fn is_the_helper(
 /// so the observation does not depend on how fast the reaper is.
 fn helper_is_running(pid: i32) -> bool {
     return !matches!(
-        crate::process::process_identity::process_birth_identity(i64::from(pid)),
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid)),
         Ok(None)
     );
 }
@@ -744,9 +744,9 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
     assert!(helper_is_running(pid), "the premise: the process runs");
     // The state of a stop whose read proved nothing about the root.
-    let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
+    let delivered: crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Delivered =
         crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root(
-            &crate::process::member_signalled_through_its_pidfd::Pinned::Unproven,
+            &crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Pinned::Unproven,
             pid,
             libc::SIGKILL,
         );
@@ -756,7 +756,7 @@ fn a_root_that_could_not_be_pinned_is_not_signalled() {
     sleeper.wait().expect("the sleeper is collected");
     assert_eq!(
         delivered,
-        crate::process::member_signalled_through_its_pidfd::Delivered::Unproven,
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Delivered::Unproven,
         "a signal nothing was pinned for is not taken"
     );
     assert!(
@@ -840,14 +840,14 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
     assert!(
         matches!(
             pin,
-            crate::process::member_signalled_through_its_pidfd::Pinned::Held(_)
+            crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Pinned::Held(_)
         ),
         "the child that was just started was not pinned"
     );
     // The child ends and is reaped, so its number is free for another process; the pin still names the child that ended.
     child.kill().expect("the control ends its child");
     child.wait().expect("the child is collected");
-    let delivered: crate::process::member_signalled_through_its_pidfd::Delivered =
+    let delivered: crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Delivered =
         crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root(
             &pin,
             started,
@@ -855,7 +855,7 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
         );
     assert_eq!(
         delivered,
-        crate::process::member_signalled_through_its_pidfd::Delivered::Gone,
+        crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::Delivered::Gone,
         "the pin of a child that has ended signalled something"
     );
 }
@@ -910,7 +910,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         unsafe { libc::kill(holder, libc::SIGKILL) };
     }
     assert!(
-        crate::process::step_output_held_open_by_a_program_the_step_started::is_output_held_open(
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::is_output_held_open(
             &failure
         ),
         "the wait names the program that held the output open: {failure}"
@@ -933,8 +933,8 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
     crate::testing::disposable_test_folders::remove(root.as_path());
 }
@@ -997,8 +997,8 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
 }
 
@@ -1868,7 +1868,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
         .expect("the child");
     let output: Output = output_of(status, Some(&capture), "monochromatic-git-policy-cli");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("kept-for-the-reader"));
-    let again: crate::process::output_capture::Captured = capture.snapshot(1024);
+    let again: crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Captured = capture.snapshot(1024);
     assert!(
         again.stdout.is_empty() && again.stderr.is_empty(),
         "the files were emptied after the read"
@@ -1894,15 +1894,15 @@ fn the_wait_after_the_kill_is_bounded() {
     )
     .expect("a sleeper");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
-    let member: crate::process::process_tree::TreeMember =
-        match crate::process::process_tree::member_read(pid) {
-            crate::process::process_tree::MemberRead::Found {
+    let member: crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember =
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(pid) {
+            crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Found {
                 member,
                 ..
             } => member,
             other => panic!("the control's process is found: {other:?}"),
         };
-    let tree: [crate::process::process_tree::TreeMember; 1] = [member];
+    let tree: [crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember; 1] = [member];
     let inside: bool = crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
         Duration::from_millis(1),
         tree.as_slice(),
@@ -1914,7 +1914,7 @@ fn the_wait_after_the_kill_is_bounded() {
         );
     let past_the_ceiling: bool =
         crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            crate::process::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
+            crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
                 + Duration::from_secs(1),
             tree.as_slice(),
         );
@@ -1969,7 +1969,7 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
         .spawn(move || {
             // The descriptor of the pin the watch takes at the child's start is refused: nothing can prove which process to
             //  stop, so the watch cannot end this step.
-            crate::process::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
+            crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::refuse_the_next_descriptors(1);
             let _abandoned = sender.send(output_watched_within(
                 &mut command,
                 "a step the watch cannot end",
@@ -2025,15 +2025,15 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
     )
     .expect("a sleeper");
     let pid: i32 = i32::try_from(sleeper.id()).expect("a process number");
-    let member: crate::process::process_tree::TreeMember =
-        match crate::process::process_tree::member_read(pid) {
-            crate::process::process_tree::MemberRead::Found {
+    let member: crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember =
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(pid) {
+            crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Found {
                 member,
                 ..
             } => member,
             other => panic!("the control's process is found: {other:?}"),
         };
-    let tree: [crate::process::process_tree::TreeMember; 1] = [member];
+    let tree: [crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember; 1] = [member];
     // The stop's ceiling is a multiple of the longest delay measured, so it sits above the grace; a control keeps that order.
     let ceiling: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE * 2;
     let inside_grace: bool;
@@ -2041,8 +2041,8 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
     let past_the_ceiling: bool;
     {
         let _rules =
-            crate::process::stop_waits_while_a_member_cannot_be_interrupted::rules_for_this_thread(
-                crate::process::stop_waits_while_a_member_cannot_be_interrupted::ControlRules {
+            crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::rules_for_this_thread(
+                crate::starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::ControlRules {
                     blocked: |_member| {
                         return true;
                     },
@@ -2153,8 +2153,8 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
                  ended of {:?} and the scan of the process table that names the holder of {:?}. It took {waited:?}, and no \
                  watch ran for it, because this control refused every task as a system that refuses a thread does",
                 crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-                crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-                crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+                crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
+                crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
             );
         },
     );
@@ -2212,8 +2212,8 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
          control gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step \
          ended of {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
 }
 
@@ -2234,7 +2234,7 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
 #[cfg(target_os = "linux")]
 #[test]
 fn each_stream_is_found_by_its_own_pipe() {
-    let module: String = include_str!("../process/step_output_read_whole_through_pipes.rs")
+    let module: String = include_str!("../starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/step_output_read_whole_through_pipes.rs")
         .lines()
         .filter(|line| {
             return !line.trim_start().starts_with("//");
@@ -2261,10 +2261,10 @@ fn each_stream_is_found_by_its_own_pipe() {
     .expect("a holder of the pipe");
     let holder_pid: i32 = i32::try_from(holder.id()).expect("a process number");
     let identity: Option<(u64, u64)> =
-        crate::process::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
+        crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
     let named: Vec<i64> = match identity {
-        Some((mount, inode)) => crate::process::process_use::processes_using(
-            &crate::process::process_use_targets_and_answers::UseTarget::Mounted {
+        Some((mount, inode)) => crate::starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using(
+            &crate::starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget::Mounted {
                 mount,
                 inode,
             },
@@ -2328,11 +2328,11 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
         crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(
             u32::try_from(shell_pid).expect("a process number"),
         );
-    let for_a_gone_root: Vec<crate::process::process_tree::TreeMember> =
+    let for_a_gone_root: Vec<crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember> =
         crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs(
             &gone_pin, shell_pid,
         );
-    let for_a_live_root: Vec<crate::process::process_tree::TreeMember> =
+    let for_a_live_root: Vec<crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember> =
         crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs(
             &live_pin, shell_pid,
         );
@@ -2490,13 +2490,13 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
             //  process that still runs, and `member_read` answers both with `Gone`.
             let looked_from: Instant = Instant::now();
             while looked_from.elapsed() < Duration::from_secs(2)
-                && crate::process::process_tree::member_read(helper)
-                    != crate::process::process_tree::MemberRead::Gone
+                && crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(helper)
+                    != crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone
             {
                 std::thread::sleep(Duration::from_millis(20));
             }
-            let gone: bool = crate::process::process_tree::member_read(helper)
-                == crate::process::process_tree::MemberRead::Gone;
+            let gone: bool = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(helper)
+                == crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone;
             // The assertions come after the cleanup, so a failing control leaves nothing running.
             if !gone {
                 // SAFETY: `kill` takes two integers and touches no memory; the number is the helper this control started.
@@ -2574,7 +2574,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     }
     let pid: i32 = recorded.expect("the step recorded its process");
     // The start time proves which process the number names, so a number that passed to another one is not read as the step.
-    let started: u64 = crate::process::process_tree::use_of(pid)
+    let started: u64 = crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of(pid)
         .expect("the step runs as it waits")
         .started;
     // The step ends now, and its end must be collected by whoever owns it.
@@ -2582,7 +2582,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     let looked_from: Instant = Instant::now();
     let mut collected: bool = false;
     while !collected && looked_from.elapsed() < Duration::from_secs(10) {
-        match crate::process::process_tree::use_of(pid) {
+        match crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of(pid) {
             // The step is gone, or its number names a process that started later: this one's end was collected.
             None => collected = true,
             Some(seen) if seen.started != started => collected = true,
@@ -2678,14 +2678,14 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
     if let Some(pid) = recorded {
         let looked_from: Instant = Instant::now();
         while looked_from.elapsed() < Duration::from_secs(10)
-            && crate::process::process_tree::member_read(pid)
-                != crate::process::process_tree::MemberRead::Gone
+            && crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(pid)
+                != crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone
         {
             std::thread::sleep(Duration::from_millis(20));
         }
         // A step still there after its release is ended here, so the fixture goes with nothing running in it.
-        if crate::process::process_tree::member_read(pid)
-            != crate::process::process_tree::MemberRead::Gone
+        if crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(pid)
+            != crate::starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone
         {
             // SAFETY: `kill` takes two integers and touches no memory; the number is the step this control started.
             let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
