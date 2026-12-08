@@ -198,7 +198,7 @@ and its gate section says the gate's destroy is the same one.
 `makeTheMachineWhenNoneIsListed` reads the listing,
 at `bin/native-rented-machine-create-of-the-round.ts:79` of `d66308219b`,
 and then asks a provider for the machine,
-at `:115`,
+at `bin/native-rented-machine-create-of-the-round.ts:115`,
 and no lock,
 marker or second read stands between the two commands.
 So two calls under two names of one prefix can both read a listing that holds neither,
