@@ -3,6 +3,20 @@
 //! standard error and the exit code equal real Git's wherever the readers answer,
 //!  and the states Git words by more than the files say are declined.
 
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_query::answer_with;
 use crate::repo_read::repo_read_query::tests::{
@@ -17,6 +31,7 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -135,14 +150,17 @@ fn configuration_listings_equal_git() {
         ("GIT_CONFIG_KEY_1", "Hook.Pre-Commit.Enabled"),
         ("GIT_CONFIG_VALUE_1", "false"),
     ];
-    let expected = std::process::Command::new(REAL_GIT)
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
         .current_dir(repo.as_path())
         .env_clear()
         .envs(fixed)
         .envs(injected)
-        .args(["config", "--list", "-z", "--show-scope"])
-        .output()
-        .expect("config listing");
+        .args(["config", "--list", "-z", "--show-scope"]);
+    // What: the listing this control compares against runs under `FIXTURE_GIT_BOUND`, so a Git that never answers
+    //       fails this control here.
+    let expected: std::process::Output =
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("config listing");
     let given: Vec<OsString> = ["config", "--list", "-z", "--show-scope"]
         .iter()
         .map(OsString::from)

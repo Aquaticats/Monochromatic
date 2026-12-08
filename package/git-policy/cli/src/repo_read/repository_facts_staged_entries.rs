@@ -19,6 +19,14 @@
 //! // indexOnlyPaths(facts, ['new.txt', 'a.txt']) => ['new.txt']
 //! ```
 
+// Whether one byte ends a `-z` record.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// Whether one byte separates the words of a `--stage` header.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The provider whose Git,
 ///  global options and environment answer the two listings.
@@ -69,19 +77,9 @@ fn listing_arguments(
     return Ok(arguments);
 }
 
-/// Whether one byte ends a `-z` record.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
 /// Whether one byte separates the header's words from a record's path.
 fn is_tab(byte: &u8) -> bool {
     return *byte == b'\t';
-}
-
-/// Whether one byte separates the words of a `--stage` header.
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// What:
@@ -103,14 +101,14 @@ fn is_space(byte: &u8) -> bool {
 /// ```
 fn staged_paths(answer: &[u8]) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for record in answer.split(is_nul) {
+    for record in answer.split(is_nul_byte) {
         if record.is_empty() {
             continue;
         }
         let Some(tab) = record.iter().position(is_tab) else {
             continue;
         };
-        let mut words = record[..tab].split(is_space);
+        let mut words = record[..tab].split(is_space_byte);
         let (Some(_mode), Some(_oid), Some(stage)) = (words.next(), words.next(), words.next())
         else {
             continue;

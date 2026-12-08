@@ -30,6 +30,10 @@
 //! const problems = await finishInterruptedDestroys(commonDir); // on the next command
 //! ```
 
+// Whether one byte of a record is the newline that ends its identity line.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::{
     debug,
@@ -377,11 +381,6 @@ pub(crate) struct DestroyRecord {
     pub(crate) destroyed: bool,
 }
 
-/// Whether one byte of a record is the newline that ends its identity line.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// The fields of a record,
 /// or the reason it cannot be used.
 ///
@@ -399,7 +398,7 @@ pub(crate) fn read_record(bytes: &[u8]) -> Result<DestroyRecord, String> {
     let mut leaving: Option<PathBuf> = None;
     let mut destroyed: bool = false;
     loop {
-        let Some(split_at) = rest.iter().position(is_newline) else {
+        let Some(split_at) = rest.iter().position(is_line_feed_byte) else {
             break;
         };
         let (line, after): (&[u8], &[u8]) = rest.split_at(split_at);
@@ -424,7 +423,7 @@ pub(crate) fn read_record(bytes: &[u8]) -> Result<DestroyRecord, String> {
             None => break,
         }
     }
-    let Some(split_at) = rest.iter().position(is_newline) else {
+    let Some(split_at) = rest.iter().position(is_line_feed_byte) else {
         return Err(String::from("it has no identity line"));
     };
     let (identity_bytes, after_identity): (&[u8], &[u8]) = rest.split_at(split_at);
