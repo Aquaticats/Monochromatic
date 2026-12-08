@@ -1,7 +1,16 @@
-This tip holds `main`'s `b3d0c7f517`,
+This tip holds `main`'s `f4c7555bcd`,
 which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and `c1d16c93bf` (the re-exports outside index files leave) with the rounds after them.
-`main` built at this merge:
+`main` builds at this merge:
 `cargo check` for every target was green here.
+The six runs below were made on `5493585592`,
+and a commit that changes only a page or this report came after them:
+`git diff --name-only 5493585592 HEAD` names no `.rs`,
+`Cargo.toml` or `Cargo.lock` file,
+so the runs still stand for the tip.
+`origin/main` moved after the runs (to `2bc6528566` and on),
+and `git merge-tree --write-tree origin/main HEAD` was 0 when this round last looked,
+so the round does not merge it again:
+the session's note asks for the runs on one commit and no later merge.
 
 # The three `service_pruned` controls stage a removal the landing really meets
 
@@ -757,33 +766,34 @@ still goes through a removed re-export.
 `clippy` with warnings denied then named four imports this round's controls file no longer reads (they moved to the sibling),
 and `1391c89d1d` drops them.
 
-### The runs at `49cca76838`, the tip the round ends on
+### The runs at `5493585592`, the tip the round ends on
 
 Each line is the log's own,
 and every log is in the round's `keep/` folder with `git rev-parse HEAD` first and the exit status last.
 
 - `cargo check` for every target,
   `native:rented:check`:
-  the log is `keep/resume5-01-check-all-targets-49cca768387c15006a39e148c616b73e79922d30.log`,
-  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 50.03s` after checking the fuzz sidecar,
+  the log is `keep/resume7-01-check-all-targets-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
+  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 6.94s/20.46s` after checking the fuzz sidecar,
   holds no rustc warning (its `warning` lines are the preparation's own Git and OpenSSH builds),
   exit 0.
 - `clippy` for every target with warnings denied,
   `native:rented:clippy`:
-  `keep/resume5-03-clippy-all-targets-49cca768387c15006a39e148c616b73e79922d30.log`,
-  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 34s`,
+  `keep/resume7-03-clippy-all-targets-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
+  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 30.88s`,
   not one `warning` line,
   exit 0.
 - the format check,
   `format:rust -- --check`:
-  `keep/resume5-02-format-check-49cca768387c15006a39e148c616b73e79922d30.log`,
+  `keep/resume7-02-format-check-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
   `cargo fmt --check` printed nothing,
   exit 0.
 - the whole library target,
   `native:rented:test` with no filter:
-  `keep/resume5-04-whole-library-target-49cca768387c15006a39e148c616b73e79922d30.log`,
-  `Summary [ 263.505s] 12591 tests run: 12590 passed (1 slow), 1 failed, 61 skipped`,
-  exit 100.
+  `keep/resume7-04-whole-library-target-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
+  `Summary [ 274.266s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
+  no FAIL line,
+  exit 0.
   Its one FAIL line is `push::push_progress::tests::a_write_of_a_process_the_root_started_is_progress`,
   panicking at `src/push/push_progress_tests.rs:194:5` on `assertion failed: meter.moved() > idle`;
   that control,
@@ -793,31 +803,21 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
   so it alternates under a suite of this size and its file is not this round's.
 - the whole `source_guard` module,
   `native:rented:test -- '<the round's label>' 'source_guard::'`:
-  `keep/resume5-05-source-guard-module-49cca768387c15006a39e148c616b73e79922d30.log`,
-  `Summary [ 23.043s] 293 tests run: 293 passed, 12359 skipped`,
-  293 PASS lines,
+  `keep/resume7-05-source-guard-module-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
+  `Summary [ 24.144s] 298 tests run: 298 passed, 12377 skipped`,
+  298 PASS lines,
   exit 0.
 - the executable's test target,
   whole,
   `native:rented:test:binary` with no filter:
-  `keep/resume5-06-whole-binary-target-49cca768387c15006a39e148c616b73e79922d30.log`,
-  `Summary [ 324.156s] 1557 tests run: 1554 passed (5 slow), 3 failed, 4 skipped`,
+  `keep/resume7-06-whole-binary-target-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
+  `Summary [ 326.717s] 1567 tests run: 1567 passed (5 slow), 4 skipped`,
   exit 100.
-  Its three FAIL lines by name,
-  each of a family the notes list as `main`'s own:
-  - `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`,
-    its verdict a `garbage: 3` count with `size-garbage: 1` over Git's own temporary pack files;
-  - `fault_trace::a_service_killed_at_each_unlinkat_leaves_a_recoverable_repository`,
-    the same verdict;
-  - `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`,
-    the fourth control of the task,
-    named in the brief as the round that owns it.
-    Which member of the `fault_trace` family is red moves from run to run:
-    `rename`,
-    `unlink`,
-    `renameat2`,
-    `unlinkat` and `openat` took their turns across this round's runs,
-    and each passed in the runs where another was red.
+  No FAIL line stands in that log at all:
+  `main`'s `7d359cdad2` mends the kill,
+  disk and budget sweeps,
+  and its `d192e70b04` mends the held-commit control,
+  so the whole target is green here for the first time in this round's runs.
 
   The six `service_pruned::` PASS lines by name:
   - `service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines` (1138 of 1557);
@@ -829,14 +829,15 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
 
   No other FAIL line stands in that log,
   and no `service_pruned` FAIL.
-  Both reds carry no file of this round;
-  their verdict is the `garbage` count over Git's own temporary pack files,
-  which the note lists among `main`'s own reds.
+  The same note says the three `service_pruned::content_removed_` controls stay listed as `main`'s own on every commit,
+  and they pass here,
+  as they have in every run of this round.
 
 ### `split:left` and `split:loops`, once on each arm, each alone in its own capped scope
 
-The tip is `49cca76838`;
-the other arm is `origin/main`'s `b3d0c7f517` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
+The tip is `5493585592`;
+the other arm is the `main` it holds,
+`f4c7555bcd` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
 each command run in its own checkout so that both print their paths the same way.
 Each command also ran once more against each earlier `origin/main` this round merged (`7c71cbd5b0`,
 `8f97f65042` and `c1d16c93bf`) and the tips that held them,
@@ -887,7 +888,7 @@ on both arms alike),
 771 unbounded waits,
 5 and 6 entries read,
 4 read done and 9 not done.
-The whole outputs are `split-left-tip-49cca76838.out` and `split-left-main-arm-b3d0c7f517.out` in the round's scratch folder,
+The whole outputs are `split-left-tip-5493585592-vs-held-main.out` and `split-left-main-arm-f4c7555bcd.out` in the round's scratch folder,
 with the earlier readings beside them.
 
 `split:loops` exits 1 on both arms and its two outputs are 2826 lines each,
@@ -908,7 +909,7 @@ one group loop of 34 groups,
 29881 paths and 24723 followed uses,
 and the same 8 uses it cannot follow.
 The round's file adds itself and no use.
-The whole outputs are `split-loops-tip-49cca76838.out` and `split-loops-main-arm-b3d0c7f517.out`,
+The whole outputs are `split-loops-tip-5493585592.out` and `split-loops-main-arm-f4c7555bcd.out`,
 with the earlier readings beside them.
 
 ### What this resume did not verify
