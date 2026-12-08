@@ -1,3 +1,5 @@
+This tip holds `main`'s `891e22984d`, which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and four rounds after it.
+
 # The three `service_pruned` controls stage a removal the landing really meets
 
 Unapproved and non-final.
@@ -9,14 +11,23 @@ this round checked what is written below and nothing beyond it.
   branch `fix/git-policy-cli-the-three-service-pruned-controls-name-a-state-the-landing-really-meets-and-pass-in-a-whole-run`.
 - The work rests on `main`'s `c7f8671769`,
   which the branch was fast-forwarded to with `git merge origin/main` before the first edit.
-  It merges `origin/main` twice after that:
+  It merges `origin/main` four times after that:
   `b1452d0dff` of `e9ac8bf2e3`,
-  and `c110b8cab9` of `f01451a054`,
-  which brought no file of `package/git-policy/cli/src` at all (`git diff --stat 7f5e1e963f..c110b8cab9 -- package/git-policy/cli/src` prints nothing and no `.rs` file changed).
-- The rented machine of the round is named with the `hy-` prefix;
-  it is destroyed at the end of the round (§9) and its label is in no file of this branch.
+  `c110b8cab9` of `f01451a054`,
+  which brought no file of `package/git-policy/cli/src` at all,
+  and `f5cf8010d9` of `891e22984d`,
+  which carries `9741d0e94d` and the level lift (§10).
+- The rented machines of the round stood under its own prefix,
+  they are destroyed (§9),
+  and no file of this branch names any of them:
+  a log this page cites, whose file name begins with the label the round gave its machines, is written here as `keep/*-<the rest of its name>`.
 - Every log named here is the round's own,
   kept whole in its scratch folder's `keep/`.
+- Every path this page spells with the level `src/native/` is where the file stood when the line was measured or written:
+  `main`'s `9741d0e94d` (2026-12-08T06:06:18-05:00) took that level out of the crate's sources,
+  so `src/native/<folder>/<file>` stands at `src/<folder>/<file>` now
+  (for example `src/native/binary/binary_service_pruned_tests.rs` is `src/binary/binary_service_pruned_tests.rs`).
+  The lines that quote a log or a state measured before the move keep their text (§10).
 
 ## 1. The state on `main`, and the module run that was red for it
 
@@ -52,7 +63,7 @@ by its module path,
 on `main`'s own files:
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_pruned::'
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label> 'service_pruned::'
 ────────────
  Nextest run ID <the run's own token> with nextest profile: default
     Starting 6 tests across 1 binary (1555 tests skipped)
@@ -82,7 +93,7 @@ in the same log:
 `answered request="d6cc36ad-…" branch="refs/heads/main" outcome=landed … landing_ms=39 …`.
 
 Kept log:
-`keep/hy-r1-module-service-pruned-red-on-main-c7f8671769-2026-12-08T0224-05-00.log`.
+`keep/*-module-service-pruned-red-on-main-c7f8671769-2026-12-08T0224-05-00.log`.
 It agrees with the kept logs of 2026-12-08 that the brief quotes:
 the same three controls,
 the same `6 tests run: 3 passed, 3 failed`,
@@ -127,7 +138,7 @@ The probe was the one the brief describes:
 `git cat-file -e <blob>` and the loose file's own path,
 both asked after the command returned and before the fixture was torn down,
 with the answer printed at the removal instant too.
-Its output is kept whole in `keep/hy-r1-measurement-where-the-blob-stands-2026-12-08T0228-05-00.log`.
+Its output is kept whole in `keep/*-measurement-where-the-blob-stands-2026-12-08T0228-05-00.log`.
 The three controls failed at the probe's own `panic!`,
 which carries the print.
 
@@ -140,13 +151,15 @@ What that says:
 - the object is in a **pack**,
   the one pack under `.git/objects/pack`,
   written before the marker.
-  The preparation writes the blobs of the paths an explicit-path commit names into the commit's own pack (`src/native/commit/commit_index_named_worktree_entries.rs`,
+  The preparation writes the blobs of the paths an explicit-path commit names into the commit's own pack (`src/commit/commit_index_named_worktree_entries.rs` now, `src/native/commit/…` before the move,
   `write_named_worktree_entries`,
   which builds `commit_objects_pack::Pack::new(objects, format)` and writes it before publishing the index that names those blobs).
-  That write came with `314b2d79aa` (2026-12-07T10:39:54-05:00),
-  "a pass corrected bytes join the commit own pack,
-  so no hash-object start",
-  after the controls were written on 2026-11-01.
+  That write came with `ab502e1da9` (2026-12-07T08:28:09-05:00),
+  "the staged worktree bytes go into one pack, deflated in parallel",
+  which adds `commit_objects_pack.rs` and the call that writes the pack before the index is published;
+  `314b2d79aa` (2026-12-07T10:39:54-05:00) then changed that call to `Pack::new`,
+  so the commit's own pack takes a pass's corrected bytes too.
+  Both came after the controls were written on 2026-11-01.
 
 So the first shape the brief names holds,
 in its bluntest form:
@@ -221,7 +234,7 @@ so the assertion was red for the reason the round measured,
 at a build that compiled (commit `b91de51238`):
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_pruned::'
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label> 'service_pruned::'
      Summary [   0.698s] 6 tests run: 3 passed, 3 failed, 1555 skipped
         FAIL [   0.635s] (1/6) monochromatic-git-policy-cli::native_binary service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again
         FAIL [   0.679s] (3/6) monochromatic-git-policy-cli::native_binary service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again
@@ -231,16 +244,17 @@ $ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_
     the content the commit prepared, 459bb10b47f343afe765c37e16e4f20574626bed, is still in the repository, so this control staged no loss
 ```
 
-The three assertion lines of that tree were 349,
-379 and 439.
+The three `assert!(` lines of that tree were 347,
+377 and 437,
+which is where the red log's panics stand.
 Kept log:
-`keep/hy-r1-module-service-pruned-red-at-the-new-premise-assertion-2026-12-08T0237-05-00.log`.
+`keep/*-module-service-pruned-red-at-the-new-premise-assertion-2026-12-08T0237-05-00.log`.
 
 The green log,
 from the commit that stages the pruning cleanup (`ae69e61000`):
 
 ```text
-$ mise run //package/git-policy-cli:native:rented:test:binary -- hy-r1 'service_pruned::'
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label> 'service_pruned::'
      Summary [   0.680s] 6 tests run: 6 passed, 1555 skipped
         PASS [   0.663s] (1/6) monochromatic-git-policy-cli::native_binary service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines
         PASS [   0.664s] (2/6) monochromatic-git-policy-cli::native_binary service_pruned::a_commit_git_builds_that_a_prune_removed_fails_plainly_where_the_reader_declines
@@ -251,7 +265,7 @@ $ mise run //package/git-policy-cli:native:rented:test:binary -- hy-r1 'service_
 ```
 
 Kept log:
-`keep/hy-r1-module-service-pruned-green-after-the-mend-2026-12-08T0241-05-00.log`.
+`keep/*-module-service-pruned-green-after-the-mend-2026-12-08T0241-05-00.log`.
 That call's own line says the tree reached the machine,
 and that the crate was compiled after it,
 so the run whose six controls passed is a run of this round's tree.
@@ -266,7 +280,7 @@ the module by its module path,
 and the whole target with no filter at all.
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_pruned::'
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label> 'service_pruned::'
     Starting 6 tests across 1 binary (1555 tests skipped)
         PASS [   1.457s] (1/6) monochromatic-git-policy-cli::native_binary service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again
         PASS [   1.493s] (2/6) monochromatic-git-policy-cli::native_binary service_pruned::a_commit_git_builds_that_a_prune_removed_fails_plainly_where_the_reader_declines
@@ -279,14 +293,14 @@ $ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_
 ```
 
 Kept log:
-`keep/hy-r1-module-service-pruned-green-with-the-reftable-arm-as-main-has-it-2026-12-08T0508-05-00.log`.
+`keep/*-module-service-pruned-green-with-the-reftable-arm-as-main-has-it-2026-12-08T0508-05-00.log`.
 A search of that log for `PASS [` finds six lines,
 all under `service_pruned::`;
 the module's own file and its sibling have no other test file beside them,
 so there is no module path left with a count of zero.
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label>
 ────────────
      Summary [ 322.396s] 1557 tests run: 1555 passed (5 slow), 2 failed, 4 skipped
         FAIL [   7.379s] ( 443/1557) monochromatic-git-policy-cli::native_binary fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository
@@ -294,7 +308,7 @@ $ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1
 ```
 
 Kept log:
-`keep/hy-r1-whole-target-of-the-executable-on-the-tip-7f5e1e963f-2026-12-08T0522-05-00.log`.
+`keep/*-whole-target-of-the-executable-on-the-tip-7f5e1e963f-2026-12-08T0522-05-00.log`.
 This is the whole target with no filter (`--no-fail-fast` is the task's own word):
 1,557 tests started,
 4 skipped,
@@ -315,13 +329,13 @@ The whole-target runs of this round,
 in order,
 carry:
 
-- `keep/hy-r1-whole-target-of-the-executable-2026-12-08T0307-05-00.log`,
+- `keep/*-whole-target-of-the-executable-2026-12-08T0307-05-00.log`,
   whose summary is `1557 tests run: 1556 passed (5 slow), 1 failed, 4 skipped`,
   the failure being `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`;
-- `keep/hy-r1-whole-target-of-the-executable-on-the-final-tip-b1452d0dff-2026-12-08T0327-05-00.log`,
+- `keep/*-whole-target-of-the-executable-on-the-final-tip-b1452d0dff-2026-12-08T0327-05-00.log`,
   whose summary is `1557 tests run: 1556 passed (5 slow), 1 failed, 4 skipped`,
   the failure being `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`,
-  which passed alone on the same machine and the same tree (`keep/hy-r1-the-budget-control-alone-passes-2026-12-08T0339-05-00.log`,
+  which passed alone on the same machine and the same tree (`keep/*-the-budget-control-alone-passes-2026-12-08T0339-05-00.log`,
   `1 test run: 1 passed, 1560 skipped`),
   so it alternates under a suite of this size as the package's guide records for two other controls;
 - the log of this section's block,
@@ -335,22 +349,22 @@ the same machine was asked for the four checks again,
 and all four are green:
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:check -- hy-r1     # Finished `dev` profile in 49.55s
-$ mise run //package/git-policy/cli:native:rented:clippy -- hy-r1    # Finished `dev` profile in 1m 32s
+$ mise run //package/git-policy/cli:native:rented:check -- <the round's label>     # Finished `dev` profile in 49.55s
+$ mise run //package/git-policy/cli:native:rented:clippy -- <the round's label>    # Finished `dev` profile in 1m 32s
 
-$ mise run //package/git-policy/cli:native:rented:test:binary -- hy-r1 'service_pruned::'
+$ mise run //package/git-policy/cli:native:rented:test:binary -- <the round's label> 'service_pruned::'
 ────────────
      Summary [   1.532s] 6 tests run: 6 passed, 1555 skipped
 
-$ mise run //package/git-policy/cli:native:rented:test -- hy-r1 'source_guard::'
+$ mise run //package/git-policy/cli:native:rented:test -- <the round's label> 'source_guard::'
 ────────────
      Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped
 ```
 
 Kept logs:
-`keep/hy-r1-check-green-on-the-tip-c110b8cab9-2026-12-08T0545-05-00.log`,
-`keep/hy-r1-clippy-green-on-the-tip-c110b8cab9-2026-12-08T0550-05-00.log`,
-`keep/hy-r1-module-service-pruned-green-on-the-tip-c110b8cab9-2026-12-08T0555-05-00.log` and `keep/hy-r1-source-guard-on-the-tip-c110b8cab9-2026-12-08T0600-05-00.log`.
+`keep/*-check-green-on-the-tip-c110b8cab9-2026-12-08T0545-05-00.log`,
+`keep/*-clippy-green-on-the-tip-c110b8cab9-2026-12-08T0550-05-00.log`,
+`keep/*-module-service-pruned-green-on-the-tip-c110b8cab9-2026-12-08T0555-05-00.log` and `keep/*-source-guard-on-the-tip-c110b8cab9-2026-12-08T0600-05-00.log`.
 The whole target was not run a fourth time after that merge,
 because the merge changed no file of `src/` (`git diff --name-only 7f5e1e963f..c110b8cab9 -- '*.rs'` prints nothing):
 the whole-target run above is of the same sources,
@@ -359,28 +373,28 @@ and it is the one whose log this page quotes.
 The rest of the round's checks on or beside the final tip:
 
 ```text
-$ mise run //package/git-policy/cli:native:rented:check -- hy-r1
+$ mise run //package/git-policy/cli:native:rented:check -- <the round's label>
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 43.31s
     Checking git-policy-cli-fuzz v0.0.0 (…/package/git-policy/cli.fuzz)
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 15.39s
 
-$ mise run //package/git-policy/cli:native:rented:clippy -- hy-r1
+$ mise run //package/git-policy/cli:native:rented:clippy -- <the round's label>
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 01s
 
-$ mise run //package/git-policy/cli:native:rented:test -- hy-r1 'source_guard::'
+$ mise run //package/git-policy/cli:native:rented:test -- <the round's label> 'source_guard::'
 ────────────
      Summary [  23.222s] 290 tests run: 290 passed, 12356 skipped
 ```
 
 Kept logs:
-`keep/hy-r1-check-on-the-final-tip-b1452d0dff-2026-12-08T0335-05-00.log`,
-`keep/hy-r1-clippy-green-after-the-last-merge-b1452d0dff-2026-12-08T0315-05-00.log` and `keep/hy-r1-source-guard-module-on-the-final-tip-b1452d0dff-2026-12-08T0331-05-00.log`.
+`keep/*-check-on-the-final-tip-b1452d0dff-2026-12-08T0335-05-00.log`,
+`keep/*-clippy-green-after-the-last-merge-b1452d0dff-2026-12-08T0315-05-00.log` and `keep/*-source-guard-module-on-the-final-tip-b1452d0dff-2026-12-08T0331-05-00.log`.
 An earlier `source_guard` run,
 on the tree before the last merge,
-is `keep/hy-r1-source-guard-module-green-after-the-first-merge-2026-12-08T0311-05-00.log` (`287 tests run: 287 passed`);
+is `keep/*-source-guard-module-green-after-the-first-merge-2026-12-08T0311-05-00.log` (`287 tests run: 287 passed`);
 the module gained three controls with `main`'s merge,
 which is why the final run starts 290.
-`native:rented:check` was also green on the tree after the first merge (`keep/hy-r1-check-green-2026-12-08T0254-05-00.log`) and on `main`'s files before any edit (`keep/hy-r1-check-green-on-main-c7f8671769-before-any-edit-2026-12-08T0219-05-00.log`).
+`native:rented:check` was also green on the tree after the first merge (`keep/*-check-green-2026-12-08T0254-05-00.log`) and on `main`'s files before any edit (`keep/*-check-green-on-main-c7f8671769-before-any-edit-2026-12-08T0219-05-00.log`).
 Every one of these calls prints `RENTED-MACHINE: sources changed since the last unpack: …` naming the files this round changed,
 and the crate compiled after them.
 
@@ -390,7 +404,8 @@ Outside test files this round added **no** line and removed **no** line:
 `git diff --stat 4e43eff366..HEAD` names only `binary_service_pruned_tests.rs` and `binary_service_pruned_fixture_and_assertions_tests.rs`,
 both `_tests.rs` sidecars,
 and the page of this report.
-No file under `src/native/landing/` changed.
+No file under `src/landing/` changed
+(`src/native/landing/` when the round began and `src/landing/` after `main`'s `9741d0e94d`).
 States whose code was cut:
 **none**.
 
@@ -413,12 +428,14 @@ so the two shapes no longer repeat the wait and the release.
 
 ## 7. Every file touched, and why
 
-- `package/git-policy/cli/src/native/binary/binary_service_pruned_tests.rs`:
+- `package/git-policy/cli/src/binary/binary_service_pruned_tests.rs`
+  (`src/native/binary/…` when the round began):
   the three controls stage their loss with a pruning cleanup,
   each asserts its own premise before the plain failure,
   and the fixture and the assertion move to the sibling file so both stay inside the code-line budget.
   The two controls that remove a loose object and the one that prunes a commit Git built keep their bodies and their assertions.
-- `package/git-policy/cli/src/native/binary/binary_service_pruned_fixture_and_assertions_tests.rs` (new):
+- `package/git-policy/cli/src/binary/binary_service_pruned_fixture_and_assertions_tests.rs` (new;
+  `src/native/binary/…` when it was written):
   the fixture,
   the three commit lines,
   the loose-file removal,
@@ -429,8 +446,12 @@ so the two shapes no longer repeat the wait and the release.
   plus the pruning cleanup and the premise question this round wrote.
 - `package/git-policy/cli/doc/the-three-service-pruned-controls-stage-a-removal-the-landing-really-meets-2026-12-08.md` (this page).
 
+- `package/git-policy/cli/src/binary/binary_tests.rs`:
+  the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;`
+  no longer says the commit is prepared again once (§8, §10).
+
 No other file changed.
-`landing/service_pruned.rs` and `landing/service_land_attempt_reads.rs`,
+`src/landing/service_pruned.rs` and `src/landing/service_land_attempt_reads.rs`,
 the other two files of the brief's list,
 are untouched:
 §2's measurement names the control's premise,
@@ -439,25 +460,30 @@ not the landing's question.
 Commits,
 in order:
 
-- `b91de51238` — the three controls' premise assertion,
+- `b91de51238`: the three controls' premise assertion,
   red at its own line with the loose-file removal still in place;
-- `ae69e61000` — the pruning cleanup,
+- `ae69e61000`: the pruning cleanup,
   the split of the fixture and assertion into the sibling file,
   green;
-- `c20f11c013` (2026-12-08T02:42:16-05:00) — the merge of `origin/main`'s `4e43eff366`,
+- `c20f11c013` (2026-12-08T02:42:16-05:00): the merge of `origin/main`'s `4e43eff366`,
   which brought nothing into these files;
-- `0298649184` — the constant the pruning arm reads,
+- `0298649184`: the constant the pruning arm reads,
   which `clippy -D warnings` had called an unused import;
-- `6a5515af3e` — the doc lines' breaks where the repository's linter wants them;
-- `7f5e1e963f` — the reftable arm back in `main`'s own body,
+- `6a5515af3e`: the doc lines' breaks where the repository's linter wants them;
+- `7f5e1e963f`: the reftable arm back in `main`'s own body,
   which this round had switched to the pruning cleanup before it read the brief's rule that the module's other three controls do not change;
-- `b1452d0dff` — the merge of `origin/main`'s `e9ac8bf2e3`,
-  which brought nothing into these files (it split `commit_index_named_worktree_entries.rs` and added three `source_guard` files).
+- `b1452d0dff`: the merge of `origin/main`'s `e9ac8bf2e3`,
+  which brought nothing into these files (it split `commit_index_named_worktree_entries.rs` and added three `source_guard` files);
+- `f5cf8010d9`: the merge of `origin/main`'s `891e22984d`,
+  which carries `9741d0e94d` and the level lift, with the one file-location conflict resolved by hand (§10);
+- `08b8452558`: the module doc names its sibling file aright, and the doc above `mod service_pruned` stops saying the commit is prepared again. BOTH ARE FROM THE FIRST READ.
+  The last two are from the first read and this resume.
 
 ## 8. What the records say now, and what was not verified
 
-`SPEC.md`'s sentence about preparing the commit once more does **not** hold,
-and it did not hold before this round:
+`SPEC.md` used to say the wrapper prepares the commit once more,
+and the code and the controls say it does not.
+The two passages, as they stood when this round measured the state (quoted from `main`'s `c7f8671769`):
 
 - `SPEC.md` lines 23082 to 23086:
   "A `git gc --prune=now` between preparation and landing can remove such an object:
@@ -470,9 +496,18 @@ and it did not hold before this round:
   `a missing one answers that the content is unavailable, the wrapper prepares the commit once more, and a second loss ends the commit with a plain message.` Its closing rule stands beside that claim and is right:
   `What the wrapper does about the unsupported case is detect it where it can and say so, not prevent it.`
 
+The session mended both in `81782cdcf0` (2026-12-08T06:34:19-05:00),
+which this branch holds through its merge of `origin/main`'s `7c71cbd5b0`.
+They now read:
+`and the commit ends with a plain message that says what happened and what to do. The wrapper does not prepare the commit again: the bytes the command captured are what is gone, and reading the worktree again would commit whatever it holds by then.`
+and,
+after "a missing one answers that the content is unavailable, and the commit ends with a plain message;",
+`the wrapper does not prepare the commit again.`
+So the specification, the code and the controls agree now, and nothing of that question is left open.
+
 What holds,
 and what this change leaves standing,
-is `package/git-policy/cli/src/native/landing/service_pruned.rs` lines 32 to 35:
+is `package/git-policy/cli/src/landing/service_pruned.rs` lines 32 to 35:
 "It does not prepare the commit again:
 the bytes the command captured are what is gone,
 and reading the worktree again would commit whatever it holds by then."
@@ -487,17 +522,15 @@ the wrapper reached `service-staged` and `service-prepared` once each in every r
 This round's module doc now agrees with `service_pruned.rs`,
 because a file whose assertion says the commit was not prepared again cannot say in its header that it was.
 
-Two places still carry the sentence that no longer holds,
-and this round changed neither,
-because both are outside the files its brief names,
-so they are left to the session:
-
-- `SPEC.md`,
-  the two passages above;
-- `package/git-policy/cli/src/native/binary/binary_tests.rs`,
-  the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;`,
-  which reads "prepared again once,
-  then a plain failure".
+No place carries the sentence that no longer holds any more:
+`SPEC.md` was the session's to mend and is mended (`81782cdcf0`).
+The other place the first read named,
+the doc line above `#[path = "binary_service_pruned_tests.rs"] mod service_pruned;` in
+`package/git-policy/cli/src/binary/binary_tests.rs`,
+read "prepared again once, then a plain failure";
+the session ruled that this round makes that one-line fix,
+since it is the round's own subject and the file renames cleanly,
+and `08b8452558` makes it (§10).
 
 `gh issue list --state all --search 'service_pruned'` names no open issue for this state;
 the one it names is closed and about replace refs.
@@ -561,10 +594,10 @@ which the brief did not spell out:
 ## 9. The machine, the processes and the units
 
 - The round made three machines in turn,
-  all named `hy-r1`,
+  all named `<the round's label>`,
   and all three are destroyed.
-  Each destruction was `mise run //package/git-policy/cli:native:rented:destroy -- hy-r1`,
-  which answered `git-policy rented machine: 'hy-r1' is destroyed and nothing of it is left`.
+  Each destruction was `mise run //package/git-policy/cli:native:rented:destroy -- <the round's label>`,
+  which answered `git-policy rented machine: '<the round's label>' is destroyed and nothing of it is left`.
 - The provider's own listing of the round's prefix answered that the prefix holds no machine.
   The call was `mise exec -- mvm --backend ovh list --prefix hy-`,
   and what it printed held no name beginning `hy-`,
