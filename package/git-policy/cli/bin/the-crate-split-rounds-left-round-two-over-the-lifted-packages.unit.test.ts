@@ -31,10 +31,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
-  type RoundReading,
-  roundTwo,
-} from './the-crate-split-rounds-left-linter-reading.ts';
+import { roundTwo, } from './the-crate-split-rounds-left-linter-reading.ts';
+import type { RoundReading, } from './the-crate-split-rounds-left-reading.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
@@ -401,20 +399,32 @@ async function makeFixture({
 }
 
 /**
+ One fixture tree a case reads, named by its root and by the program to run instead of the repository linter.
+ */
+type CaseTree = {
+  /**
+   The tree's root, which every path is resolved against.
+   */
+  readonly root: string;
+  /**
+   The stand-in program a case runs instead of the repository linter, absent when the case runs the real one.
+   */
+  readonly lintProgram?: string;
+};
+
+/**
  Read round 2 of one fixture tree, as the command reads it.
 
- @param root - the fixture's root
-
- @param lintProgram - the program to run instead of the repository linter, when the case runs a stand-in
+ @param tree - the tree's root, and the program to run instead of the repository linter
 
  @returns the round's reading
 
  @example
  ```ts
- const reading = await readTheTree(root, undefined);
+ const reading = await readTheTree({ root });
  ```
  */
-async function readTheTree(root: string, lintProgram: string | undefined,): Promise<RoundReading> {
+async function readTheTree({ root, lintProgram, }: CaseTree,): Promise<RoundReading> {
   /**
    The program crate's sources, which the reading is handed as the command hands them.
    */
@@ -438,7 +448,7 @@ async function readTheTree(root: string, lintProgram: string | undefined,): Prom
 
  @param lintProgram - the stand-in program a case runs instead of the repository linter, found inside the tree
 
- @param read - the case's body, handed the tree's root and the program to run
+ @param read - the case's body, handed the tree to read
 
  @returns whatever the body returned
 
@@ -456,7 +466,7 @@ async function withFixtureTree<Answer>({
   readonly name: string;
   readonly plant?: (root: string,) => Promise<void>;
   readonly lintProgram?: (root: string,) => string;
-  readonly read: (root: string, lintProgram: string | undefined,) => Promise<Answer>;
+  readonly read: (tree: CaseTree,) => Promise<Answer>;
 },): Promise<Answer> {
   await mkdir(
     scratchParent,
@@ -482,10 +492,10 @@ async function withFixtureTree<Answer>({
     ),
     ...plant === undefined ? {} : { plant, },
   },);
-  return await read(
+  return await read(lintProgram === undefined ? { root, } : {
     root,
-    lintProgram === undefined ? undefined : lintProgram(root,),
-  );
+    lintProgram: lintProgram(root,),
+  },);
 }
 
 /**
