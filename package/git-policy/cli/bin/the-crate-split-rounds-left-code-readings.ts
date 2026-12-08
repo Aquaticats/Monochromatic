@@ -8,10 +8,8 @@ import {
   reExportedPathOf,
   textOutsideItsCommentsAndLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
-import {
-  moduleShapeOf,
-  reExportsANameOfAnInlineModule,
-} from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
+import { moduleShapeOf, } from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
+import { reExportsANameOfAnInlineModule, } from './the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,

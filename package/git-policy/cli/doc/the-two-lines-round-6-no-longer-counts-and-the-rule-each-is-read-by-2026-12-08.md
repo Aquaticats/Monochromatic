@@ -119,8 +119,21 @@ and certain means exactly three things:
   and then the first rule again one level down;
 - the last segment,
   or every entry of a brace list read entry by entry,
-  is an item written in the body the walk stands in,
-  and a glob is certain only when the body it opens declares no module with no body of its own.
+  is a name the body the walk stands in DECLARES BY AN ITEM KEYWORD written in it
+  (`fn`,
+  `struct`,
+  `enum`,
+  `union`,
+  `trait`,
+  `type`,
+  `const`,
+  `static`,
+  with whatever visibility and attributes stand before the keyword),
+  or a `mod` of that name with a body of its own;
+  the walk finds that declaration and never concludes it from what the name is not,
+  and a glob is certain only when the body it opens declares no module with no body of its own
+  and holds no `use` that carries a visibility,
+  because a glob publishes what the body re-exports.
 
 Everything else counts,
 and no shape needs a case of its own for that:
@@ -128,8 +141,12 @@ two or more bodies of one name,
 whatever their attributes,
 because the reading resolves no `cfg`;
 a `mod` with no body of the name anywhere in the body being walked;
-a glob over a body that declares a file module;
+a glob over a body that declares a file module or imports a name under a visibility;
 a name a body writes more than once in any way;
+a name the body brings in with `use` under any visibility,
+a rename with `as` among them,
+and a glob import inside the body;
+a name the body does not hold at all;
 a body holding a `macro_rules!` body,
 whose text the reading cannot know;
 and any construct the walk has no arm for.
@@ -142,7 +159,10 @@ whether it names a file,
 the body its name and its body or semicolon stand in,
 and the body its own body opens;
 it gives each line the body it starts inside and the place it starts at;
-and it says which body each `macro_rules!` body stands in.
+it says which body each `macro_rules!` body stands in;
+it reads every name a body declares by an item keyword,
+which is what the third step finds;
+and it says which bodies hold a `use` that carries a visibility.
 A body is an identity and not a depth:
 two sibling modules' bodies are two bodies,
 and a `mod` written inside a `fn` body or inside a `macro_rules!` body declares no module.
@@ -183,7 +203,8 @@ With the two rules it reads `312 re-export lines in 135 files`:
   and what its declarations reach.
 
 The two numbers were measured again on this page's tree after the crate's sources left the `native/` level,
-by a script of the round that walks the same sources the command walks:
+by a script of the round that walks the same sources the command walks,
+at the clock reading `2026-12-08T07:24:24-05:00`:
 `counted: 312 re-export lines in 135 files`,
 `reached by lib.rs: 264 lines in 125 files`,
 `reached by binary/binary_tests.rs: 48 lines in 10 files`.

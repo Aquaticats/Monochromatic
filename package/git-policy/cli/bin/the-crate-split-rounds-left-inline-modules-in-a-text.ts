@@ -1,23 +1,27 @@
 /**
- The inline module bodies one text of the crate writes, and whether a re-export's path stays inside them.
+ The inline module bodies one text of the crate writes, every name a body declares, and the body each line and each
+ declaration stands in.
+
+ The walk that answers whether one re-export's path stays inside those bodies stands in
+ `the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts`.
 
  A `mod name { … }` body is a module Rust resolves a path from, and a `mod name;` is a file of the same folder, so the two
  declarations of one name send a path to two different places. Every reading here answers that from the code of one file:
  comments and literals blanked first, brackets paired, and the body each declaration and each line stands in.
 
  The bracket reader and the path reader are the crate's own: `afterBlanks` and `nameAt` of
- `the-crate-split-loops-source-characters.ts`, and `useTreeAt` of `the-crate-split-loops-use-declaration.ts`, which reads
- a use tree's entries one per name.
+ `the-crate-split-loops-source-characters.ts`.
 
  @module
  */
 import {
   afterBlanks,
   codeAt,
+  DOUBLE_QUOTE,
   nameAt,
   startsAName,
 } from './the-crate-split-loops-source-characters.ts';
-import { useTreeAt, } from './the-crate-split-loops-use-declaration.ts';
+import { afterLiteral, } from './the-crate-split-loops-source-literals.ts';
 
 /**
  The code point of an opening brace, which opens a module's body and every other block a file writes.
@@ -50,9 +54,106 @@ const OPENING_BRACKET = 91;
 const CLOSING_BRACKET = 93;
 
 /**
- The code point of a semicolon, which ends a `mod` declaration that names another file.
+ The code point of a semicolon, which ends a `mod` declaration that names another file and every other statement.
  */
 const SEMICOLON = 59;
+
+/**
+ The keywords that declare a name by an item written in a body, which is what a re-export of that name reaches inside the
+ file.
+
+ `mod` is read apart, because a declaration of it with no body names another file.
+ */
+const ITEM_KEYWORDS: ReadonlySet<string> = new Set([
+  'const',
+  'enum',
+  'fn',
+  'static',
+  'struct',
+  'trait',
+  'type',
+  'union',
+]);
+
+/**
+ The words a declaration may write between its keyword and its own name: `const fn`, `static mut TABLE`,
+ `extern "C" fn` and `async unsafe fn`.
+ */
+const WORDS_BEFORE_A_NAME: ReadonlySet<string> = new Set([
+  'async',
+  'const',
+  'extern',
+  'fn',
+  'mut',
+  'unsafe',
+]);
+
+/**
+ The name an item keyword declares, past the words a declaration may write before it and past a literal an
+ `extern "C"` writes.
+
+ @param text - the code being read
+
+ @param at - the place just after the keyword
+
+ @returns the declared name and the place after it, and nothing when no name is written
+
+ @example
+ ```ts
+ const declared = declaredNameAt({ text: 'const fn row(', at: 5 });
+ ```
+ */
+function declaredNameAt({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+},): { readonly name?: string } {
+  /**
+   The place the next word stands at.
+   */
+  const cursor = { at: afterBlanks({
+    text,
+    at,
+  },), };
+  for (;;) {
+    /**
+     The word standing here, which is a word before the name or the name itself.
+     */
+    const word = nameAt({
+      text,
+      at: cursor.at,
+    },);
+    if (word.name === undefined)
+      return {};
+    if (!WORDS_BEFORE_A_NAME.has(word.name,))
+      return { name: word.name, };
+    cursor.at = afterBlanks({
+      text,
+      at: word.after,
+    },);
+    /**
+     A literal standing here, which an `extern "C" fn` writes before the name.
+     */
+    if (codeAt({
+      text,
+      at: cursor.at,
+    },) === DOUBLE_QUOTE) {
+      /**
+       The piece the literal reader takes from this place, which is the literal or the text's own end.
+       */
+      const literal = afterLiteral({
+        text,
+        at: cursor.at,
+      },);
+      cursor.at = afterBlanks({
+        text,
+        at: literal.after ?? cursor.at,
+      },);
+    }
+  }
+}
 
 /**
  The code point of a line feed, which ends a line of the text and starts the next one in the bracket it stands in.
@@ -138,6 +239,23 @@ export type ModuleShape = {
    certain.
    */
   readonly macroHeldBy: readonly number[];
+  /**
+   Every name a body declares by an item keyword written in it, which is what a re-export of that name reaches inside the
+   file rather than another file's name.
+   */
+  readonly items: readonly ItemDeclaration[];
+  /**
+   The bracket of every body that holds a `use` carrying a visibility of its own, which is a name that body publishes.
+   */
+  readonly publishedImportsHeldBy: readonly number[];
+};
+
+/**
+ One name a body declares by an item keyword: the name, and the bracket of the body it is written in.
+ */
+export type ItemDeclaration = {
+  readonly name: string;
+  readonly enclosing: number;
 };
 
 /**
@@ -219,6 +337,18 @@ export function moduleShapeOf({ text, }: {
    */
   const macroHeldBy: number[] = [];
   /**
+   The names declared by an item keyword.
+   */
+  const items: ItemDeclaration[] = [];
+  /**
+   The bodies that import a name under a visibility of their own.
+   */
+  const publishedImportsHeldBy: number[] = [];
+  /**
+   Whether a visibility stands before the keyword at this place, which a `use` after it publishes the names it brings in.
+   */
+  const publication = { stands: false, };
+  /**
    Where the reading stands, and the place of a `macro_rules!` body's bracket it has still to open.
    */
   const walk = {
@@ -240,6 +370,8 @@ export function moduleShapeOf({ text, }: {
       continue;
     }
     if (DELIMITERS_OF.has(code,)) {
+      if (code === OPENING_BRACE)
+        publication.stands = false;
       /**
        The index this bracket is given.
        */
@@ -255,10 +387,14 @@ export function moduleShapeOf({ text, }: {
       continue;
     }
     if (CLOSING_DELIMITERS.has(code,)) {
+      if (code === CLOSING_BRACE)
+        publication.stands = false;
       stack.pop();
       walk.at += 1;
       continue;
     }
+    if (code === SEMICOLON)
+      publication.stands = false;
     if (!startsAName(code,)) {
       walk.at += 1;
       continue;
@@ -286,6 +422,41 @@ export function moduleShapeOf({ text, }: {
       if (bracketAt !== (-1)) {
         walk.macroBracketAt = bracketAt;
         walk.at = bracketAt;
+      }
+      continue;
+    }
+    if (word.name === 'pub') {
+      publication.stands = true;
+      continue;
+    }
+    if (word.name === 'use') {
+      if (!publication.stands)
+        continue;
+      publishedImportsHeldBy.push(stack.at(-1,) ?? (-1),);
+      publication.stands = false;
+      continue;
+    }
+    if (ITEM_KEYWORDS.has(word.name,)) {
+      if (stack.some(function inAMacroBody(index) {
+        return macroBodies.has(index,);
+      },))
+        continue;
+      /**
+       The name the keyword declares, past the words a declaration may write before it.
+       */
+      const declared = declaredNameAt({
+        text,
+        at: walk.at,
+      },);
+      /**
+       The name that declaration writes, when it writes one.
+       */
+      const declaredName = declared.name;
+      if (declaredName !== undefined) {
+        items.push({
+          name: declaredName,
+          enclosing: stack.at(-1,) ?? (-1),
+        },);
       }
       continue;
     }
@@ -337,325 +508,7 @@ export function moduleShapeOf({ text, }: {
     enclosingOfLine,
     offsetOfLine,
     macroHeldBy,
+    items,
+    publishedImportsHeldBy,
   };
-}
-
-/**
- Whether one entry of a re-exported path is certain to stay inside the inline module bodies of the file it is written in,
- from the body the path is written in.
-
- The answer starts at "not certain", and each certain step is one of three arms:
-
- - the name is declared exactly once in the body being walked, with a body of its own, and that body declares no `mod` of
-   the name with no body;
- - the walk reaches the body the glob opens, and that body declares no module with no body of its own;
- - the last name of a path is written in the body the walk stands in and is no module there at all.
-
- Everything else answers "not certain": two bodies of one name, a `mod` with no body anywhere in the body walked, a
- name the body writes more than once, the last name naming a module at all, and a body holding a `macro_rules!` body,
- whose text this reading cannot know. A statement that is not certain counts.
-
- @param segments - the entry's segments, the optional `self` already dropped
-
- @param glob - whether the entry is a glob of the module its segments name
-
- @param enclosing - the bracket the statement stands in, or -1 at the file's top level
-
- @param shape - the declarations and the `macro_rules!` bodies of that file's code
-
- @returns true only when every step above is certain
-
- @example
- ```ts
- const certain = staysInsideAnInlineBody({
-   segments: ['other', 'A'],
-   glob: false,
-   enclosing: -1,
-   shape: moduleShapeOf({ text: 'mod other { pub struct A; }\n' }),
- });
- ```
- */
-function staysInsideAnInlineBody({
-  segments,
-  glob,
-  enclosing,
-  shape,
-}: {
-  readonly segments: readonly string[];
-  readonly glob: boolean;
-  readonly enclosing: number;
-  readonly shape: ModuleShape;
-},): boolean {
-  /**
-   The first name of the path, without which nothing is certain.
-   */
-  const [first,] = segments;
-  if (first === undefined)
-    return false;
-  /**
-   The names every step of the walk must reach a body by: all of a glob's, and every name of a path but its last, which
-   names an item of the body the walk ends in.
-   */
-  const bodyNames = glob ? segments : segments.slice(
-    0,
-    -1,
-  );
-  /**
-   The body the walk stands in, which starts at the statement's own body.
-   */
-  const walked = { body: enclosing, };
-  for (const name of bodyNames) {
-    /**
-     The one body this name declares in the body the walk stands in, when it declares exactly one and no `mod` of that
-     name with no body.
-     */
-    const next = theOneBodyOf({
-      name,
-      body: walked.body,
-      shape,
-    },);
-    /**
-     The bracket that body opens.
-     */
-    const nextBody = next.body;
-    if (nextBody === undefined)
-      return false;
-    walked.body = nextBody;
-  }
-  if (glob) {
-    /**
-     The declarations the body the glob opens holds itself.
-     */
-    const held = shape.declarations
-      .filter(function inThisBody(declaration) {
-        return declaration.enclosing === walked.body;
-      },);
-    /**
-     Whether that body is certain: it declares no `mod` with no body, and holds no macro whose text this reading cannot
-     know.
-     */
-    const declaresNoFile = !held.some(function namesAFile(declaration) {
-      return declaration.namesAFile;
-    },);
-    /**
-     Whether a macro whose text this reading cannot know stands in that body.
-     */
-    /**
-     Whether a macro whose text this reading cannot know stands in that body.
-     */
-    const holdsNoMacro = !holdsAMacro({
-      body: walked.body,
-      shape,
-    },);
-    return declaresNoFile && holdsNoMacro;
-  }
-  /**
-   The last name of the path, which names an item of the body the walk ends in and no module of it.
-   */
-  const last = segments.at(-1,);
-  if (last === undefined)
-    return false;
-  /**
-   Whether the last name is a module of that body in any way, which makes the statement count.
-   */
-  const isAModule = shape.declarations
-    .some(function named(declaration) {
-      return declaration.enclosing === walked.body;
-    },)
-    && shape.declarations
-      .some(function isCalled(declaration) {
-        return declaration.name === last;
-      },);
-  /**
-   Whether a macro whose text this reading cannot know stands in that body.
-   */
-  /**
-   Whether a macro whose text this reading cannot know stands in that body.
-   */
-  const holdsNoMacro = !holdsAMacro({
-    body: walked.body,
-    shape,
-  },);
-  return (!isAModule) && holdsNoMacro;
-}
-
-/**
- The one body a name declares in one body, when it declares exactly one and no `mod` of that name with no body.
-
- @param name - the name to look up
-
- @param body - the bracket of the body to look it up in
-
- @param shape - the declarations and macro bodies of the file's code
-
- @returns the bracket of that body, and nothing when the name is not certain to name exactly one body here
-
- @example
- ```ts
- const body = theOneBodyOf({ name: 'other', body: -1, shape: moduleShapeOf({ text: 'mod other { }\n' }) });
- ```
- */
-function theOneBodyOf({
-  name,
-  body,
-  shape,
-}: {
-  readonly name: string;
-  readonly body: number;
-  readonly shape: ModuleShape;
-},): { readonly body?: number } {
-  /**
-   The declarations of that name in that body.
-   */
-  const here = shape.declarations
-    .filter(function inThisBody(declaration) {
-      return declaration.enclosing === body;
-    },)
-    .filter(function isCalled(declaration) {
-      return declaration.name === name;
-    },);
-  /**
-   A `mod` with no body of that name makes the name another file's module on some build, so nothing here is certain.
-   */
-  if (here.some(function namesAFile(declaration) {
-    return declaration.namesAFile;
-  },))
-    return {};
-  /**
-   Exactly one body of that name is the one arm this walk can go on through; two of them name two modules.
-   */
-  if (here.length !== 1)
-    return {};
-  /**
-   The body that one declaration opens, which nothing opens when the declaration was read as a file module.
-   */
-  const [first,] = here;
-  /**
-   The bracket that one declaration opens.
-   */
-  const opened = first?.body ?? (-1);
-  return opened < 0 ? {} : { body: opened, };
-}
-
-/**
- Whether a `macro_rules!` body stands in one body, whose text this reading cannot know.
-
- @param body - the bracket of the body to ask about
-
- @param shape - the declarations and macro bodies of the file's code
-
- @returns true when a macro's body stands in that body
-
- @example
- ```ts
- const holds = holdsAMacro({ body: -1, shape: moduleShapeOf({ text: 'macro_rules! m { () => { } }' }) });
- ```
- */
-function holdsAMacro({
-  body,
-  shape,
-}: {
-  readonly body: number;
-  readonly shape: ModuleShape;
-},): boolean {
-  return shape.macroHeldBy
-    .includes(body,);
-}
-
-/**
- Whether one re-export statement is left out of round 6's count, because its path stays inside the inline module bodies of
- the file it is written in.
-
- Such a statement names no other file: the names it publishes are declared by a body this file holds, which only a build
- for another platform or another system compiles, and no path of the crate's tree can reach a body. It cannot go without
- moving those names into a file the tree reaches, which changes what such a build publishes, so it is no finding of this
- round. The check that bans a re-export outside an index file reads the same rule.
-
- The default is that a statement counts. It is left out only when the walk is certain at every step, and certain means
- exactly this and nothing else:
-
- - a segment names exactly one inline body in the body being walked, and that body holds no `mod` of the name with no
-   body of its own;
- - the next segment is an item written in that body, or again exactly one inline body in it, and then the first rule
-   again one level down;
- - the last segment, or every entry of a brace list read entry by entry, is an item written in the body the walk stands
-   in, and a glob is certain only when the body it opens declares no module with no body of its own.
-
- Everything else counts, and no shape needs a case of its own for that: two or more bodies of one name, whatever their
- attributes, because this reading resolves no `cfg`; a `mod` with no body of the name anywhere in the body being walked;
- a glob over a body that declares a file module; a name a body writes more than once in any way; a body holding a
- `macro_rules!` body, whose text this reading cannot know; and any construct this walk has no arm for.
- The fall-through answer of `staysInsideAnInlineBody` is "counts", so an unknown shape cannot be excused.
-
- A path that begins `crate::` or `super::` is never left out either.
-
- @param code - one file's code, its comments and literals blanked
-
- @param at - the place just after the statement's `use`, where its use tree begins
-
- @param enclosing - the bracket the statement stands in, which `moduleShapeOf` gives for its line
-
- @param shape - the declarations and the `macro_rules!` bodies of that file's code
-
- @returns true only when every entry of the path is certain to stay inside the bodies the statement's own body holds
-
- @example
- ```ts
- const leftOut = reExportsANameOfAnInlineModule({
-   code: 'mod other { pub struct Link; }\npub use other::{Link};',
-   at: 36,
-   enclosing: -1,
-   shape: moduleShapeOf({ text: 'mod other { pub struct Link; }\npub use other::{Link};' }),
- });
- ```
- */
-export function reExportsANameOfAnInlineModule({
-  code,
-  at,
-  enclosing,
-  shape,
-}: {
-  readonly code: string;
-  readonly at: number;
-  readonly enclosing: number;
-  readonly shape: ModuleShape;
-},): boolean {
-  /**
-   The entries of the statement's path, read from the whole code by the crate's own reader of a use tree, so a brace
-   list written over several lines is one entry per name and no line of it is read alone.
-   */
-  const tree = useTreeAt({
-    text: code,
-    at,
-    prefix: [],
-    depth: 0,
-  },);
-  /**
-   The entries the statement writes, one per name it re-exports.
-   */
-  const { entries, } = tree;
-  if (entries.length === 0)
-    return false;
-  return entries.every(function staysInside(entry) {
-    /**
-     The entry's first segment, which a path that begins at the crate root or a module above is never left out by.
-     */
-    const [first,] = entry.segments;
-    if ((first === 'crate') || (first === 'super'))
-      return false;
-    /**
-     The entry's segments, the optional `self` dropped because a body is reached from inside itself that way.
-     */
-    const written = entry.segments;
-    /**
-     Those segments from the name after `self::`, because a body is reached from inside itself that way.
-     */
-    const segments = first === 'self' ? written.slice(1,) : written;
-    return staysInsideAnInlineBody({
-      segments,
-      glob: entry.glob,
-      enclosing,
-      shape,
-    },);
-  },);
 }

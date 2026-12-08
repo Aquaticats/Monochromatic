@@ -31,10 +31,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
-import {
-  moduleShapeOf,
-  reExportsANameOfAnInlineModule,
-} from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
+import { moduleShapeOf, } from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
+import { reExportsANameOfAnInlineModule, } from './the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
