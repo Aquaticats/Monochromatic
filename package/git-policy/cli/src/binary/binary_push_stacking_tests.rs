@@ -9,23 +9,23 @@
 //! No hook of the pushing repository is used:
 //! the wrapper runs no configured hook.
 
+/// The harness's own reading of the bound one command's line states,
+/// and the wait it keeps over a child with two pipes of its own.
+use super::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
     run_wrapped,
     stderr_of,
-};
-/// The harness's own reading of the bound one command's line states,
-/// and the wait it keeps over a child with two pipes of its own.
-use super::support_observation_bound::{
-    Answer,
-    line_bound_of,
-    wait_under_bound,
 };
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;

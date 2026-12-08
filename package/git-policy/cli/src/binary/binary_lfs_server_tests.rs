@@ -14,6 +14,12 @@
 
 use super::commit::remove_settled;
 use super::support::decline_in_process_lfs_scan;
+/// The harness's own reading of the bound one command's line states,
+/// and the wait it keeps over a child with two pipes of its own.
+use super::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -21,18 +27,12 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
     stderr_of,
-};
-/// The harness's own reading of the bound one command's line states,
-/// and the wait it keeps over a child with two pipes of its own.
-use super::support_observation_bound::{
-    Answer,
-    line_bound_of,
-    wait_under_bound,
 };
 use crate::test_process_owner::own_group;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;

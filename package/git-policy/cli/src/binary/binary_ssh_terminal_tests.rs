@@ -27,18 +27,16 @@ use super::support::{
     bounded_for,
     wrapper_first_path,
 };
+/// The harness's own reading of the bound one command's line states,
+/// and the bound it keeps for a command whose line states none.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use crate::support_observation_bound_what_the_wait_answers_with::UNSTATED_BOUND;
 use crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name;
 use crate::test_process_owner::{
     own_group,
     spawn_owned,
-};
-/// The harness's own reading of the bound one command's line states,
-/// and the bound it keeps for a command whose line states none.
-use super::support_observation_bound::{
-    UNSTATED_BOUND,
-    line_bound_of,
 };
 use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
