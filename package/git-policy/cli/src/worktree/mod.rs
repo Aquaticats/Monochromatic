@@ -549,6 +549,10 @@
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
+//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
+//!   whether another worktree this repository registers stands inside the one a removal names,
+//!   the reading that finds those registrations,
+//!   and the two sentences a person reads when one does.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
@@ -565,9 +569,6 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
-//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
-//!   whether another worktree this repository registers stands inside the one a removal names,
-//!   and the sentence a person reads when one does.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.

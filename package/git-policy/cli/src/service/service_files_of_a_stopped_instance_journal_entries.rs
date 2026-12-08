@@ -24,7 +24,7 @@ use crate::landing::service_claim_watch_watched_repositories::{
     watched_repositories,
 };
 use crate::landing::service_rules_precompile::is_the_remembered_repository;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::service::service_journal_file_names::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,

@@ -100,13 +100,13 @@ pub fn submit_traced(
     //  through, go with the request that asks for the push.
     // Why:  The service takes the environment the user manager started it with, which the person cannot see or change; only
     //  this process knows the shell's, and a push must not fail where the same push typed in the same shell would succeed
-    //  (`service_push_programs_held_in_memory`). They travel in the request and live in the service's memory alone: the two
+    //  (`push_record_waiting_for_its_programs`). They travel in the request and live in the service's memory alone: the two
     //  command lines can hold a password, so nothing of them is written anywhere.
     //  A request that already carries a list keeps it, so a caller that gave one is not overruled by this process's environment.
     let mut carried: CommitRequest = request.clone();
     if carried.programs.is_none() {
         carried.programs =
-            Some(crate::service::service_push_programs_held_in_memory::of_this_process());
+            Some(crate::service::service_protocol_programs_of_a_request::of_this_process());
     }
     // The signals a waiting commit answers are watched only while it waits: a Ctrl-C before the commit exists, or after it
     //  landed, keeps the ending it has, and the actions that were in place come back with the watch.

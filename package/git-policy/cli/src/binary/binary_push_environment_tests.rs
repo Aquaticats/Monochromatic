@@ -10,6 +10,7 @@ use super::support::{
     bounded_for,
     wrapper_first_path,
 };
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
@@ -26,12 +27,14 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
+use std::time::Duration;
 
 /// The bound of one wrapped command under host load,
 /// in seconds.
@@ -402,11 +405,14 @@ fn git_head_of(
     repo: &Path,
     reference: &str,
 ) -> String {
-    let output = crate::support_native_git_command::direct(fixture)
+    let mut command: Command = crate::support_native_git_command::direct(fixture);
+    command
         .current_dir(repo)
-        .args(["rev-parse", "--verify", "--quiet", reference])
-        .output()
-        .expect("rev-parse starts");
+        .args(["rev-parse", "--verify", "--quiet", reference]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();

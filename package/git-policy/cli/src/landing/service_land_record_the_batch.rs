@@ -145,7 +145,7 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
         commits: commits.to_vec(),
         holders: holders_of(batch),
         // Whether each commit's command chose the transport its push speaks through; the values themselves live only in this
-        //  service's memory (`service_push_programs_held_in_memory`).
+        //  service's memory (`push_record_waiting_for_its_programs`).
         transports: transports_of(batch),
         paths,
         derived,

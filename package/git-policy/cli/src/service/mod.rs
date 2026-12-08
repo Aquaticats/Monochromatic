@@ -74,12 +74,12 @@
 //! - `service_plans_of_a_gone_repository.rs`:
 //!   the pushes a service owes a repository that no longer exists:
 //!   the retry plan of each branch whose Git directory is proven gone ends.
-//! - `service_push_programs_held_in_memory.rs`:
-//!   the program search list and the transport settings of the command that asked for a push,
-//!   held only in the memory of the service that runs it.
 //! - `service_protocol_programs_of_a_request.rs`:
 //!   the programs and transport settings one request or wake carries,
-//!   read from the socket.
+//!   read from the socket,
+//!   and the value those checks build:
+//!   the variables a push's children find their programs through,
+//!   the marks a refusal reads and the list a child's environment takes.
 //! - `service_queue_received_on_the_runtime.rs`:
 //!   the wait of a thread on a queue the runtime owns:
 //!   an item,
@@ -877,12 +877,11 @@ pub mod service_client;
 pub mod service_client_wake;
 
 /// The programs and transport settings one request or wake carries,
-/// read from the socket.
+/// read from the socket,
+/// and the value those checks build:
+/// the variables a push's children find their programs through,
+/// the marks a refusal reads and the list a child's environment takes.
 pub mod service_protocol_programs_of_a_request;
-
-/// The program search list and the transport settings of the command that asked for a push,
-/// held only in the memory of the service that runs it.
-pub mod service_push_programs_held_in_memory;
 
 /// The words a waiting command is told about its own wait.
 pub mod service_client_waiting_words;

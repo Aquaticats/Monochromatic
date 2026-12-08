@@ -59,14 +59,14 @@ use std::time::{
 /// and nothing else here would give the values up:
 /// one of them can hold a password,
 /// a plan queues the very same record id,
-/// and a record nothing will run keeps nothing (`service_push_programs_held_in_memory`).
+/// and a record nothing will run keeps nothing (`push_record_waiting_for_its_programs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const forgetTheProgramsOf = (due) => forget(due.gitDir, due.item.id());
 /// ```
 fn forget_the_programs_of(due: &Due) {
-    crate::service::service_push_programs_held_in_memory::forget(
+    crate::landing::push_record_waiting_for_its_programs::forget(
         due.git_dir.as_path(),
         due.item.id().as_str(),
     );

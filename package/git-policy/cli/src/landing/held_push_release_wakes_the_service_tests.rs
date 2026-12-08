@@ -68,7 +68,7 @@ fn a_caller_with_no_service_asks_nobody() {
 /// Why:
 ///   The values live in the service's memory alone,
 /// and a record a command removes here leaves nothing it could learn the ids from
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 #[test]
 fn a_caller_tells_the_service_which_records_can_no_longer_run() {
     let forgotten: RefCell<Vec<(PathBuf, Vec<String>)>> = RefCell::new(Vec::new());
@@ -196,7 +196,7 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
 ///  and a command with nothing to forget reaches no service at all.
 /// Why:
 ///   The values a settled record was given live in the service's process alone
-///   (`service_push_programs_held_in_memory`),
+///   (`push_record_waiting_for_its_programs`),
 ///   so the message is the only way they go,
 ///   and a command that reaches the service it does not hold a record for asks another worktree's memory to give
 ///   up what it never had.

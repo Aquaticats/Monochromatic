@@ -413,7 +413,13 @@ pub fn dead_copy_owner() -> git_policy_cli::transaction::transaction_owner::Copy
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
-    child.wait().expect("child is reaped");
+    // What: `wait_within` reaps the child this control killed under `REAPING`, the window a killed command gets.
+    // Why:  a child that is not reaped in that window fails this control by name instead of holding it.
+    let _reaped = git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        crate::support_observation_bound::REAPING,
+    )
+    .expect("child is reaped");
     return git_policy_cli::transaction::transaction_owner::CopyOwner {
         pid,
         birth_identity: birth,

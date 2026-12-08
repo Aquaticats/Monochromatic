@@ -9,6 +9,12 @@ use super::*;
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -2158,7 +2164,11 @@ fn a_creation_copies_only_into_the_destination_it_named() {
 
 /// A process that lives until the control ends,
 /// killed and reaped however the control ends.
-struct LiveProcess(std::process::Child);
+/// Why the child stands inside an `Option`:
+///  a bounded wait takes the child by value,
+/// and a `Drop` may not move a field out of itself,
+/// so the ending this `Drop` makes is the one place the child leaves the struct.
+struct LiveProcess(Option<std::process::Child>);
 
 impl LiveProcess {
     /// Start a `sleep` that outlives the call the control makes,
@@ -2173,21 +2183,54 @@ impl LiveProcess {
         let child: std::process::Child =
             crate::testing::test_process_owner::spawn_owned(&mut command)
                 .expect("the owner starts");
-        return LiveProcess(child);
+        // What: `Some(child)` is the present variant of `Option`, holding the started process.
+        // Why:  the struct keeps the child until its own `Drop` hands it to a bounded wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new LiveProcess(child);
+        // ```
+        return LiveProcess(Some(child));
     }
 }
 
 impl Drop for LiveProcess {
+    /// Kill the process and reap it under `CHILD_TEST_DEADLINE`.
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _reaped = self.0.wait();
+        // What: `take` moves the child out of the struct and leaves `None` behind.
+        // Why:  the bounded wait owns the child it ends, and a `Drop` may not move a field out of `self`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; this.child = undefined; if (child === undefined) return;
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        // What: `wait_within` collects the ending of the child this `Drop` killed, under `CHILD_TEST_DEADLINE`.
+        // Why:  a process that never ends must not hold the control's own ending, and a `Drop` has nowhere to report
+        //  a failure, so its answer is let go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(child, CHILD_TEST_DEADLINE);
+        // ```
+        let _waited = wait_within(child, CHILD_TEST_DEADLINE);
     }
 }
 
 /// The owner a live process names,
 /// as a journal of the copy that process is making would.
 fn owner_named_by(child: &LiveProcess) -> crate::transaction::transaction_owner::CopyOwner {
-    let pid: i64 = i64::from(child.0.id());
+    // What: `as_ref` lends the child the struct still holds, and `expect` answers it or fails the control.
+    // Why:  the owner is read while the process runs, which is the state the journal records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = child.child!.id;
+    // ```
+    let pid: i64 = i64::from(child.0.as_ref().expect("the owner still runs").id());
     return crate::transaction::transaction_owner::CopyOwner {
         pid,
         birth_identity: crate::process::process_identity::process_birth_identity(pid)

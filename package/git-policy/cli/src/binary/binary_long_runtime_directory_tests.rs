@@ -51,6 +51,39 @@ use std::path::{
 use std::process::Output;
 use std::time::Duration;
 
+/// What:
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): number { return Number(COMMIT_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the wait below takes a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
 /// The subject of the newest commit,
 /// which is what says the commit was made.
 const SUBJECT: &str = "through a long runtime directory";
@@ -143,7 +176,26 @@ fn commit_through(
         &["commit", "--message", SUBJECT, "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", runtime.as_path());
-    return command.output().expect("the wrapped commit runs");
+    // What: `output_of_within_bound` waits for the wrapped commit and ends it at the bound its own command line states.
+    // Why:  `Command::output` waits with no end, and a commit that never answers must fail this control
+    //  rather than hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, aCommitCeiling());
+    // ```
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    return output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
 }
 
 /// What:
@@ -248,7 +300,18 @@ fn a_commit_with_a_short_runtime_directory_is_made_as_it_is_today() {
         &["commit", "--message", SUBJECT, "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", service.runtime.as_path());
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     assert_eq!(

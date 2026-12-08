@@ -20,6 +20,7 @@
 
 use super::zfs_step_21_guest_fixture::Fixture;
 use super::zfs_step_21_guest_layout::WRAPPER;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_path,
@@ -150,7 +151,9 @@ impl TheService {
     pub(super) fn stop(self) {
         let mut child: Child = self.child;
         let _signalled: std::io::Result<()> = child.kill();
-        let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+        // What: `wait_within` reaps the service this arm killed under `DRAIN_WAIT`, this file's own bound.
+        // Why:  a service that does not go after `SIGKILL` fails here by name instead of holding the arm.
+        let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, DRAIN_WAIT);
         let _gone: std::io::Result<()> = std::fs::remove_file(self.socket.as_path());
     }
 }

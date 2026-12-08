@@ -27,6 +27,8 @@ use super::support::wrapped;
 /// The bounded wait for a command whose standard error goes nowhere,
 /// which the shared reading cannot make because it captures both streams.
 use super::support_a_full_standard_error::wait_bounded;
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
@@ -49,6 +51,7 @@ use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_failure_notice_record_text::{
     ORPHAN_NOTICE_DIRECTORY,
     notice_directory,
@@ -194,7 +197,11 @@ fn commit_through_service_in(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`), read by the harness's own reader of
+    //  that line: the wait ends the commit where its line's `timeout` does, and its work goes on in the service.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
     assert!(
         output.status.success(),
         "{}",

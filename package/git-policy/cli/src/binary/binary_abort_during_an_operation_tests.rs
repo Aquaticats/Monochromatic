@@ -46,11 +46,73 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use crate::test_process_owner::spawn_owned;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Child,
+    Command,
+    Output,
+};
+/// A span of time,
+/// which is what bounds every wait of this file.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long one real-Git command this file starts may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and every command below is one such step:
+/// `init`,
+/// `add`,
+/// `commit`,
+/// `switch` and one `mkfifo`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+
+/// What:
+///  The bound one command this file starts through the wrapper runs under,
+///  read as a span from the text the command line states.
+/// Why:
+///  `bounded_for` gives every command it builds the crate's own `timeout`,
+///  `TIME_BOUND_SECONDS`,
+///  and the pause controls below give theirs `PAUSED_COMMAND_SECONDS`;
+///  a wait on such a command must name the same bound the line carries,
+///  and the line is text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aBoundFrom(stated: string): number { return Number(stated) * 1000; }   // throws when it is no number
+/// ```
+fn a_bound_from(stated: &str) -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(stated);
+    // ```
+    let seconds: u64 = stated.parse().expect("a bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
 
 /// Runs real Git and accepts any status,
 ///  because an operation that stops with a conflict exits nonzero.
@@ -65,7 +127,8 @@ fn attempt(
         .args(arguments)
         .env("GIT_EDITOR", "true")
         .env("GIT_PAGER", "cat");
-    let _output = command.output().expect("native Git starts");
+    let _output: Output = output_of_within_bound(&mut command, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
 }
 
 /// The fixture's `bin/git` link,
@@ -77,7 +140,8 @@ fn plain(
 ) -> String {
     let mut command: Command = direct(fixture);
     command.current_dir(directory).args(arguments);
-    let output = command.output().expect("native Git starts");
+    let output: Output = output_of_within_bound(&mut command, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
     return String::from_utf8_lossy(output.stdout.as_slice()).into_owned()
         + &String::from_utf8_lossy(output.stderr.as_slice());
 }
@@ -1304,6 +1368,68 @@ fn wrapper_paused_at_real_git(
     );
 }
 
+/// What:
+///  Wait for a paused wrapper this file started to end within `bound`,
+///  and answer what it left:
+///  its status and the bytes its two pipes held.
+/// Why:
+///  `Child::wait_with_output` waits with no end,
+///  and the two controls of the pause release a command that a stand-in Git and the wrapper both hold,
+///  so a release that never reaches it would hold the whole suite;
+///  the bound ends the child and fails the control with what it said.
+///  The child is looked at under the bound,
+///  and its pipes are read once it has ended, which is when nothing of its own can still arrive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishedWithin(child: Child, bound: number): Output;   // throws when the child outlives the bound
+/// ```
+fn finished_within(
+    mut child: Child,
+    bound: Duration,
+) -> Output {
+    // What: the instant this wait began, so the bound counts from the wait.
+    // Why:  what this bound measures is the wait's own patience and not the command's start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = Date.now();
+    // ```
+    let began: Instant = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().expect("the wrapper's state") {
+            // What: the two pipes' bytes, read without blocking because the child has ended.
+            // Why:  the control asserts on what the wrapper said, and the pipes are where it said it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { status, stdout: whatThePipeHolds(child.stdout), stderr: whatThePipeHolds(child.stderr) };
+            // ```
+            return Output {
+                status,
+                stdout: super::child_test_process::what_the_pipe_holds(child.stdout.take()),
+                stderr: super::child_test_process::what_the_pipe_holds(child.stderr.take()),
+            };
+        }
+        // What: the bound is spent, so the child is ended and the control fails with what it said.
+        // Why:  a wrapper that never answers must fail this control by name instead of holding the run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Date.now() - began >= bound) { child.kill(); throw new Error('the wrapper did not end'); }
+        // ```
+        if began.elapsed() >= bound {
+            let _killed: std::io::Result<()> = child.kill();
+            let said: Vec<u8> = super::child_test_process::what_the_pipe_holds(child.stderr.take());
+            panic!(
+                "the wrapper did not end within {bound:?} and was killed; it said: {}",
+                String::from_utf8_lossy(said.as_slice())
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// Starts the paused wrapper for `git merge --abort` in `linked`
 ///  and hands back the child once its stand-in for real Git has paused.
 ///  `&Path` borrows the marker,
@@ -1335,7 +1461,7 @@ fn start_at_the_pause(
     }
     if !paused.exists() {
         let _killed = child.kill();
-        let told: std::process::Output = child.wait_with_output().expect("the wrapper finishes");
+        let told: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
         panic!(
             "the wrapper reached no second measurement (exit {:?}); said: {}",
             told.status.code(),
@@ -1369,7 +1495,7 @@ fn an_edit_written_between_the_measurement_and_git_s_start_is_refused() {
     )
     .expect("the later resolution");
     std::fs::write(release.as_path(), b"go").expect("the release");
-    let output: std::process::Output = child.wait_with_output().expect("the wrapper finishes");
+    let output: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         output.status.code(),
@@ -1426,7 +1552,7 @@ fn the_same_pause_with_no_edit_lets_the_abort_run() {
         release.as_path(),
     );
     std::fs::write(release.as_path(), b"go").expect("the release");
-    let output: std::process::Output = child.wait_with_output().expect("the wrapper finishes");
+    let output: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(output.status.code(), Some(0), "the abort ran: {said}");
     assert!(
@@ -1487,7 +1613,8 @@ fn worktree_stopped_at_an_edit_step(
         "--allow-empty",
         "--message=T0",
     ]);
-    let _made = first.output().expect("native Git starts");
+    let _made: Output = output_of_within_bound(&mut first, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
     // A commit the stop never applies: its tree is the one `rebase-merge/orig-head` records.
     if local_env {
         std::fs::write(linked.join("local.env"), b"tracked\n").expect("the tracked local.env");
@@ -1502,7 +1629,8 @@ fn worktree_stopped_at_an_edit_step(
     let mut side: Command = direct(fixture);
     side.current_dir(repo.as_path())
         .args(["switch", "--quiet", "side"]);
-    let _switched = side.output().expect("native Git starts");
+    let _switched: Output = output_of_within_bound(&mut side, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
     std::fs::write(repo.join("a.txt"), b"side change\n").expect("side edit");
     git(
         fixture,
@@ -1512,14 +1640,16 @@ fn worktree_stopped_at_an_edit_step(
     let mut back: Command = direct(fixture);
     back.current_dir(repo.as_path())
         .args(["switch", "--quiet", "main"]);
-    let _back = back.output().expect("native Git starts");
+    let _back: Output = output_of_within_bound(&mut back, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
     let mut stopped: Command = direct(fixture);
     stopped
         .current_dir(linked.as_path())
         .args(["rebase", "--interactive", "main"])
         .env("GIT_SEQUENCE_EDITOR", editor.as_os_str())
         .env("GIT_EDITOR", "true");
-    let _ran = stopped.output().expect("native Git starts");
+    let _ran: Output = output_of_within_bound(&mut stopped, A_QUERY_CEILING)
+        .expect("native Git answers within the crate's ceiling for one command");
     return linked;
 }
 
@@ -2027,10 +2157,18 @@ fn a_rebase_abort_whose_record_is_a_pipe_answers_and_the_advice_ends_it() {
         .trim(),
     );
     std::fs::remove_file(record.as_path()).expect("the record goes");
-    let made: std::process::ExitStatus = std::process::Command::new("mkfifo")
-        .arg(record.as_path())
-        .status()
-        .expect("mkfifo runs");
+    let mut mkfifo: Command = Command::new("mkfifo");
+    mkfifo.arg(record.as_path());
+    // What: `output_of_within_bound` waits for `mkfifo` and ends it at `A_QUERY_CEILING`.
+    // Why:  `.status()` waits with no end, and a control of a hang may not hang itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(mkfifo, A_QUERY_CEILING).status;
+    // ```
+    let made: std::process::ExitStatus = output_of_within_bound(&mut mkfifo, A_QUERY_CEILING)
+        .expect("mkfifo runs and ends within the crate's ceiling for one command")
+        .status;
     assert!(made.success(), "mkfifo must create {}", record.display());
     // The shared bound of every fixture command ends a command that waits, so an answer is the only way to pass.
     let observed: Observed = run_wrapped(&fixture, linked.as_path(), &["rebase", "--abort"]);

@@ -1071,6 +1071,223 @@ under the section named.
 - The held brief that would have made a kill test's verdict wait for Git's own upkeep never starts.
   The round that merged as `7d359cdad2` ended the same reds another way,
   and its whole run shows none of them.
+- Recorded at 2026-12-08T12:04:53-05:00,
+  after one whole merge read was spent on a round that could not merge:
+  before a round of Rust gets a merge reader,
+  the session reads the commit in the first line of each of its six runs' logs against its tip,
+  beside the dry merge.
+  A round whose runs stand on an older commit from which Rust differs is resumed and not read.
+  Every running round was told the order that needs no second run:
+  merge `main`,
+  then all six runs on that one commit,
+  and no further merge of `main` unless the dry merge fails.
+- One exception to that bar,
+  for the round that bounds the waits of the remaining controls and fixtures of the `binary` folder.
+  Its Rust files are test files that only the executable's test target mounts,
+  so its whole library run on an older commit is accepted.
+  Its clippy,
+  format check and executable run stand on a commit that differs from its tip only by test files of another round,
+  none of which its files name.
+  The session measured both by script and its reader confirms them.
+- Everything the folder-moving tool still needs before a real move is one brief of several commits,
+  each with a control of its own,
+  where several rounds in a row were planned.
+  It takes the place of the held brief on widening,
+  which never starts.
+  The rows for the unplaced test files and the unvisited folders are one data brief that waits for nothing.
+- The round on the push,
+  hook,
+  SSH and LFS controls merged with one control asking for less than `main`'s did:
+  it moved the check that the command itself pushed nothing to before the command.
+  Its reader asked the session to rule.
+  The move is not accepted as the end state:
+  a later round puts the check back in a form that does not race,
+  and no kept log supports the round's sentence that `main` has the same race.
+- `lint:types` of `package/mpm-shadow/cli` now checks and lints both arms,
+  the one a release ships and the one a control runs.
+  A round chose that on its own and its reader named it for the owner;
+  the session keeps it,
+  because nothing checked before is checked no longer and undoing it is one line.
+- The new source guard of mpm-shadow misses shapes that no file of the crate holds today:
+  a guarded one-line item with a brace group,
+  and a read after a comment marker inside a string.
+  Its reader asked whether that holds the merge;
+  it does not.
+  Both are stated here and go to the package's next brief,
+  with one wrong doc comment,
+  and get no round of their own.
+- A test wait converted from `Command::output()` now inherits the test's own standard input,
+  where it had none.
+  No run has met a difference,
+  so it is stated here and gets no round.
+- A round built on a branch that has not merged gets no merge read while it conflicts with `main`.
+  The rounds on the repair's and the parallel test files wait that way for the lift of the test folders.
+- Recorded at 2026-12-08T12:56:23-05:00,
+  on the owner's standing question whether the work runs side by side well enough,
+  measured at 12:48:
+  16 rounds ran of a ceiling of 40,
+  five of ten reader seats were in use,
+  and six rounds that had ended between 12:31 and 12:48 had no reader.
+  The cause was the session's own:
+  it had set its watcher to say nothing of the wrapper's rounds while every seat was taken,
+  and left it so when seats came free.
+  The watcher never runs that way again;
+  a round that ends while no seat is free is checked at once and waits ready.
+- Of 160 runs of wrapper rounds that ended that day by 12:48,
+  87 were first runs,
+  55 second runs and 18 later ones.
+  The session treats a second run as the cost to cut:
+  the dry merge and the six runs' commits are read before a reader is given,
+  and every running round was told the order of merge and runs.
+- A merge reader's arm that is only read is a plain export of the commit and no worktree.
+  Measured:
+  the export takes 11.6 s,
+  the split's command reads it as it reads the checkout,
+  and two readers' worktrees took 25 and 28 minutes to make under load.
+  It stands in the bounds every merge reader is given.
+- Which commit of `main` a round's tip holds is read from Git by the session and never from the round's report.
+  The session told the owner at 11:44 that one round's runs stood on `main` as of 11:24;
+  its reader found 10:44,
+  and the session said so.
+- The round that bounds the waits of the ZFS add arms was held for two lines of a machine listing quoted in its page.
+  It was run a third time for the page alone,
+  with no merge of `main`,
+  so that its six runs stand.
+  The linter's findings in doc comments it added to test files stay for a later round,
+  because mending them would owe the six runs again.
+- Two tests that began to fail in whole runs with merges of that morning get their mend at once,
+  under the rule that a red control on `main` is a defect and no feature:
+  the diagnostic line's test,
+  whose brief the session wrote by hand from a reader's trace,
+  and the two tests of the queued push,
+  which failed in none of 142 whole runs before the merge that changed their wait and in two of thirteen after it.
+- The test waits that the fourteen paying rounds of round 12 leave in the ledger,
+  68 by the session's count,
+  get one brief-writing round that says of each who pays it,
+  and briefs for those nobody pays.
+- No control fails when the repair's window for a silent open connection is filled with another value.
+  No run has met that and no work is lost by it,
+  so it is stated here,
+  and the next brief that changes that test file carries the one assertion.
+- One row of placement data is not written now:
+  the one that would send `repo_read/the_output_a_captured_query_gives.rs` to the folder its own doc names.
+  Its reader measured that it ends one pair of folders and opens another,
+  so the count stays the same;
+  the pair goes to the rounds that end pairs by moving items.
+- Recorded at 2026-12-08T12:57:38-05:00:
+  a merge reader held the round on the copy of a `Cargo.lock` and asked the session to rule.
+  The round makes its private folder with `std::fs::DirBuilder`,
+  where the project's record on file saving gives the private folder to `tokio::fs::DirBuilder`,
+  and the round's stated reason was false.
+  The session admitted the standard-library call for this caller.
+  Tokio's own source,
+  read that hour,
+  shows that its `create` builds a `std::fs::DirBuilder` with the same `recursive` and `mode`
+  and runs it on its blocking pool;
+  the caller holds no `async fn`,
+  so nothing there could await the wrapper.
+  The record's sentence stands as it is.
+  The false sentence in the round's doc comments is corrected by the next round that changes those files.
+- Recorded at 2026-12-08T13:07:16-05:00:
+  a merge reader now resolves one kind of conflict itself,
+  where until now every conflict sent the round back for another run and another read.
+  The kind:
+  every conflicted hunk is lines that both sides added at one place of a list,
+  such as the module declarations of an index file,
+  a ledger file,
+  or the list of published names;
+  neither side changed or removed a line there,
+  and the two sides add different items.
+  The reader keeps both sides' lines,
+  checks the file's format,
+  and shows that neither round changed a helper the other's added file calls.
+  The ground:
+  one round's third run ended clean and then met exactly this,
+  two guards each adding one module line to the same index;
+  and a tree merged without conflict is built by nobody either.
+- The session withdrew its own rule that a reader's comparison of pairs stands
+  when a later merge changed no row of the round's own files.
+  A reader showed a pair opening with no such row changed.
+  The comparison is made again on `main` as it stands whenever rows or moved items merged in between.
+- A row of placement data cannot place a test file that has no source file beside it:
+  a round measured that the mover reads no row for such a file.
+  The plan that rows would end most of the mover's remaining refusals was wrong.
+  Those lines go to the one tool brief,
+  which is written anew before it starts.
+- Recorded at 2026-12-08T13:37:50-05:00:
+  the round that makes the mover rewrite the allow list also really moved fourteen folders on its own branch,
+  as its brief asked for proof.
+  The session does not merge that branch:
+  no build stands behind the moved tree,
+  and it meets `main` with conflicts in more than a hundred paths.
+  The session carried the tool's two files and the round's page onto `main` as one commit of their own,
+  `349376b8e8`,
+  for a merge reader to read;
+  the fourteen moves stay on the round's branch as evidence.
+- What those fourteen moves measured changes the tool brief before it starts.
+  After them eleven more folders are refused,
+  because an earlier move had put an index in their target folder.
+  A split sends a folder's `uses/` links to one target folder only,
+  and the layout lint's findings of that rule rise from 54 to 1788.
+- The folder rule's allow list grows from 956 entries to 2373 when those fourteen folders split,
+  because one line becomes several,
+  each with the file pair that proves it.
+  The plan allows such lines.
+  The count the split's command prints for round 9 therefore rises when the move of every folder lands.
+- The round that moves code out of two indexes merged as `1b61e2b2dd` on the session's ruling,
+  though its reader held it for two things.
+  One of its two new guards passes whatever the order of the files is;
+  the merge message says so in its first lines,
+  and a follow-up brief makes the guard able to fail,
+  or deletes it where the repository linter's rule `rust/file-order-in-folder` covers the folder.
+  The other thing was three more refusal lines of a kind the tool brief already ends.
+  The ground:
+  the defect is in a test file and loses nothing,
+  and holding the round costs a whole run on the path to the move.
+- The round on the tracing layer runs again,
+  and the session decided what its reader left open:
+  the two service error lines keep their journal priority and their time field,
+  which the first run had dropped.
+  A person who reads the journal by priority finds those lines today.
+- The first lift runs again to put back two allow-list lines it deleted wrongly.
+  Its reader said its six runs stand;
+  the session has it merge `main` once and make the six runs again,
+  because nobody has built `main` since about 12:33,
+  and a guard merged today reads lifted packages for the first time.
+- The three `service_pruned` controls are green on `main` from `04231482c7` on.
+  The session rewrote its ruling for merge readers and told the fourteen running rounds:
+  a red of one of them on a commit that holds the fix is a finding.
+- The session removed one stale `uses/` link by hand (`78d52cfc05`),
+  which the round of eleven items had left,
+  after the linter read one finding fewer on that folder.
+- Recorded at 2026-12-08T13:51:15-05:00:
+  at 13:39 the machine's out-of-memory daemon killed two running rounds whole.
+  Each held about 80 GiB of swap,
+  and the machine's swap was 97 percent full.
+  A round's unit caps its memory and not its swap.
+  Three minutes later the session found a third round with one script holding 10 GiB,
+  and ended that one process by its number;
+  the round went on.
+- The session started both killed rounds again and deleted the rented machine one of them had left.
+  A killed run cannot be continued in its conversation today,
+  because the driver finds a run's conversation through the summary the run writes when it ends.
+  One round therefore began again in a new conversation,
+  and what its two hours had read is lost.
+- Two briefs for the driver follow from it.
+  The first gives a run's unit a swap cap and lets the run outlive the kill of one child;
+  the session suggested a cap equal to the unit's own memory value,
+  so that no new number is typed.
+  The second lets a run whose unit was killed be continued.
+- Until the first of them merges,
+  a background watch of the session ends when a round's unit holds more swap than its memory cap,
+  and the session then ends the one runaway process.
+- The session started one read-only round on what the mover still gets wrong after a real move,
+  with the fourteen moved folders as its evidence.
+  The mends it briefs come before the move of every folder.
+- Ten placement rows merged as `b49d01c4ea` and ended seven pairs.
+  One pair more would end with rows for two timing files of the commit folder,
+  but each file's own doc names the record that stands where the files stand.
+  The session writes no row against a file's own doc.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

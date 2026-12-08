@@ -47,6 +47,8 @@ use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
@@ -149,15 +151,23 @@ fn query(
 }
 
 struct Service {
-    child: Child,
+    /// The service's process,
+    /// until `stop` or this value's own end takes it to reap it
+    /// (`Option<Child>` and not `Child`:
+    /// a reap takes the child itself,
+    /// and a `Drop` cannot move a plain field out).
+    child: Option<Child>,
 }
 
 /// A service a control started never outlives it,
 /// whether the control ended or a failed assertion unwound it.
 impl Drop for Service {
     fn drop(&mut self) {
-        let _killed = self.child.kill();
-        let _waited = self.child.wait();
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
     }
 }
 
@@ -216,7 +226,7 @@ fn start_service(
         command.env(FAULT_VARIABLE, point);
     }
     return Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
 }
 
@@ -237,8 +247,18 @@ fn wait_until_reachable(name: &str) {
 }
 
 fn stop(mut service: Service) {
-    let _killed = service.child.kill();
-    let _waited = service.child.wait();
+    // What: the child taken out of the service, so the reap below can own it.
+    // Why:  `wait_within` ends the child at `PATIENCE` and reaps it, and a borrow cannot be reaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = service.child; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
+    // ```
+    let Some(mut child) = service.child.take() else {
+        return;
+    };
+    let _killed = child.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
 }
 
 /// Waits at most `PATIENCE` for a service started with a fault point to end there by itself.
@@ -252,7 +272,20 @@ fn ended_at_fault(
 ) -> std::process::ExitStatus {
     let started: Instant = Instant::now();
     loop {
-        if let Some(status) = service.child.try_wait().expect("the service's exit state") {
+        // What: `try_wait` on the service this control still holds, asked through `as_mut` since the field may be given away.
+        // Why:  this wait asks whether the service ended at its fault point, and reaps it in the moment it did.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = service.child?.tryWait(); if (state !== undefined) return state;
+        // ```
+        let held: Option<std::process::ExitStatus> = service
+            .child
+            .as_mut()
+            .expect("the service is this control's until it ends")
+            .try_wait()
+            .expect("the service's exit state");
+        if let Some(status) = held {
             return status;
         }
         assert!(
@@ -406,11 +439,21 @@ fn assert_healthy(
         "",
         "{what}: the index agrees with the branch"
     );
-    let checked = Command::new("/usr/bin/git")
+    // What: the `git fsck`, run under the bound the shared backstop names, which one native Git command of this
+    //       harness carries in its own `timeout` line.
+    // Why:  a fsck that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checked = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
         .current_dir(repo)
-        .args(["fsck", "--strict", "--no-dangling"])
-        .output()
-        .expect("fsck");
+        .args(["fsck", "--strict", "--no-dangling"]);
+    let checked: std::process::Output =
+        output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+            .expect("fsck");
     assert!(
         checked.status.success() && checked.stderr.is_empty(),
         "{what}: fsck: {}",
@@ -564,7 +607,7 @@ fn an_instance_removes_the_old_finished_batches_of_the_earlier_shared_journal() 
         .stdout(Stdio::null())
         .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     let service: Service = Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
     wait_until_reachable(name.as_str());
     // The first answer comes after the service has started serving, so the pruning at its start has been done.
@@ -629,7 +672,7 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         .stdout(Stdio::null())
         .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     let mut service: Service = Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
     let status: std::process::ExitStatus =
         ended_at_fault(&mut service, "a service of a gone worktree");
@@ -744,7 +787,17 @@ fn a_service_a_control_starts_is_never_handed_the_manager_of_its_parent() {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let output: std::process::Output = command.output().expect("the service starts and ends");
+    // What: the service's own run, waited for under the bound the shared backstop names: one command of this harness
+    //       that carries its own `timeout` line.
+    // Why:  a service that never ends fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+            .expect("the service starts and ends");
     assert!(
         output.status.success(),
         "serving nothing is not a failure: {} {}",
@@ -782,7 +835,7 @@ fn start_instance_service(
         .stdout(Stdio::null())
         .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
     return Service {
-        child: spawn_owned(&mut command).expect("the service starts"),
+        child: Some(spawn_owned(&mut command).expect("the service starts")),
     };
 }
 
@@ -1231,7 +1284,14 @@ fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_i
     let stdout: String = String::from_utf8_lossy(settled.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(settled.stderr.as_slice()).into_owned();
     drop(unrelated.stdin.take());
-    let _ended = unrelated.wait();
+    // What: the unrelated program, reaped under this control's own `PATIENCE`.
+    // Why:  a program that ignores the end of its input fails this control by name instead of holding it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = waitWithin(unrelated, PATIENCE);
+    // ```
+    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(unrelated, PATIENCE);
     assert_eq!(settled.code, Some(0), "{stdout}{stderr}");
     assert!(
         stdout.contains("finished batch 1"),
@@ -1349,9 +1409,18 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::from(write_owned));
-        let mut child: Child = spawn_owned(&mut command).expect("the wrapper starts");
+        let child: Child = spawn_owned(&mut command).expect("the wrapper starts");
         drop(command);
-        let status = child.wait().expect("the wrapper ends");
+        // What: the wrapper's end, reaped under this file's `PATIENCE`.
+        // Why:  a command whose standard error is a closed pipe fails the wrapper; one that never ends must fail this
+        //       control by name instead of holding the test binary.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = waitWithin(child, PATIENCE);
+        // ```
+        let status: std::process::ExitStatus =
+            wait_within(child, PATIENCE).expect("the wrapper ends");
         assert_ne!(status.code(), Some(0), "attempt {attempt}: {status:?}");
         assert!(open.exists(), "attempt {attempt}: the batch is still open");
         assert!(
@@ -2108,8 +2177,17 @@ fn a_service_killed_at_arbitrary_moments_under_load_loses_and_duplicates_nothing
             })
             .collect();
         std::thread::sleep(Duration::from_millis(delay));
-        let _killed = doomed.child.kill();
-        let _waited = doomed.child.wait();
+        let _killed = doomed
+            .child
+            .as_mut()
+            .expect("the doomed service is this control's until it ends")
+            .kill();
+        let doomed_child = doomed
+            .child
+            .take()
+            .expect("the doomed service is this control's until it ends");
+        let _waited: std::io::Result<std::process::ExitStatus> =
+            wait_within(doomed_child, PATIENCE);
         let restarted: Service = start_service(&fixture, name.as_str(), None);
         for (n, handle) in handles.into_iter().enumerate() {
             let answered = handle
@@ -2426,7 +2504,7 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
             .stdout(Stdio::null())
             .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
         services.push(Service {
-            child: spawn_owned(&mut command).expect("the service starts"),
+            child: Some(spawn_owned(&mut command).expect("the service starts")),
         });
         names.push(name);
     }

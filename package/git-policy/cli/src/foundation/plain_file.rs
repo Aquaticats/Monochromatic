@@ -59,6 +59,9 @@ use std::path::Path;
 ///  (`worktree_convert_inspection.rs`).
 pub const SMALL_FILE_LIMIT: u64 = 1 << 20;
 
+/// The most bytes of a `.git` pointer or a registration file that are read.
+pub const GIT_FILE_LIMIT: u64 = 1 << 16;
+
 /// What:
 ///  The words that refuse everything but a plain file,
 ///  shared by both opens so the two read alike.
