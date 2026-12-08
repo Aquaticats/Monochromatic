@@ -1172,11 +1172,14 @@ await describe({
         expect(sidecar?.target,).toBe('native/decided_target/both_declared_tests.rs',);
         expect(sidecar?.rule,).toContain('follows a_declaring_module (its `#[path]` line in native/both_declared_folder/a_declaring_module.rs)',);
         /**
-         The index, which no row and no rule places, so a reading that followed it would refuse the sidecar too.
+         The index, which takes the one target the folder's one decided row names, so a reading that followed it would
+         place the sidecar there rather than refuse it.
          */
-        expect(answer.refused.map(function source(refused): string {
-          return refused.source;
-        },),).toEqual(['native/both_declared_folder/mod.rs',],);
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.module === 'mod';
+        },);
+        expect(index?.target,).toBe('native/decided_target/mod.rs',);
+        expect(answer.refused,).toEqual([],);
       },
     },),
 

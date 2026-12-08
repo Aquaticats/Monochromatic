@@ -1298,9 +1298,9 @@ function refusalSentence({ source, }: {
  Places every file of one source folder by the data and the rules, in the order the README gives them.
 
  The order is the one `layout-placement/README.md` writes: a row of the data, then the rule for a module split from a
- placed one (the longest module name the file begins, on an underscore boundary), then the one target of its source
- folder, then a row of `layout-placement/decided/`. A sidecar follows its subject, found from its `#[path]` line or from
- its name, and the folder's own index goes to the folder's one target, or is split into one index for each target folder
+ placed one (the longest module name the file begins, on an underscore boundary), then the one target of the folder the
+ file stands in, then a row of `layout-placement/decided/`. A sidecar follows its subject, found from its `#[path]` line or
+ from its name, and a folder's own index goes to the folder's one target, or is split into one index for each target folder
  its declared modules go to.
 
  The folder's files are placed in two passes, because an index may stand before the files it declares and reads the
@@ -1328,14 +1328,6 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
   readonly sourceFolder: string;
 },): PlacementAnswer {
   /**
-   The one target the data gives this folder, or nothing when it gives it none or several.
-   */
-  const folderTargets: readonly FolderTarget[] = folderTargetsOf({
-    data,
-    folder,
-  },);
-  const oneTarget: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
-  /**
    The placement of each file but the folder's own index, keyed by the file's path under `src/`, or the sentence that
    refuses it.
    */
@@ -1353,7 +1345,6 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
           files,
           declarations,
           file,
-          oneTarget,
           group,
           programCrate,
           sourceFolder,
@@ -1408,10 +1399,10 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
      */
     const answer = placeIndexFile({
       data,
+      decided,
       folder,
       files,
       placements: placedFiles,
-      oneTarget,
       group,
       programCrate,
       sourceFolder,
@@ -1470,28 +1461,40 @@ function targetFoldersOf({ placements, }: {
 /**
  One file's placement, or the sentence that refuses it.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the file, its one target, the
+ @param options - the data, the decided rows, the folder, its files, its declarations, the file, the group file, the
  program crate's name and the source root
 
  @returns the file's placement, or the refusal sentence
 
  @example
  ```ts
- placeOne({ data, decided, folder, files, declarations, file, oneTarget, programCrate: 'cli', sourceFolder: 'native' });
+ placeOne({ data, decided, folder, files, declarations, file, group, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-function placeOne({ data, decided, folder, files, declarations, file, oneTarget, group, programCrate, sourceFolder, }: {
+function placeOne({ data, decided, folder, files, declarations, file, group, programCrate, sourceFolder, }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
   readonly files: readonly SourceFile[];
   readonly declarations: ReadonlyMap<string, string>;
   readonly file: SourceFile;
-  readonly oneTarget: FolderTarget | undefined;
   readonly group: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
 },): FilePlacement | string {
+  /**
+   The folder the file immediately stands in, and the targets the data gives that folder: a file of a nested folder takes
+   its own folder's one target, whatever folder the walk was handed.
+   */
+  const own = theFolderTheFileStandsIn({
+    data,
+    file,
+    folder,
+  },);
+  /**
+   The one target the data gives the folder the file stands in, and nothing when it gives that folder none or several.
+   */
+  const oneTarget: FolderTarget | undefined = own.targets.length === 1 ? own.targets[0] : undefined;
   /**
    The folder's own index, which a sidecar of the folder follows.
 
@@ -1505,8 +1508,9 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
      */
     const index = indexTargetOf({
       data,
+      decided,
       files,
-      folderTargets: oneTarget === undefined ? [] : [oneTarget,],
+      folderTargets: own.targets,
     },);
     if (!index.found) {
       if (index.rows.length > 1) {
@@ -1526,7 +1530,7 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
         file: file.module,
       },
       rule: index.fromTheRow
-        ? `its source folder's one target ${folder}`
+        ? `its source folder's one target ${own.folder}`
         : 'the one target folder its own rows name',
       group,
       programCrate,
@@ -1573,7 +1577,6 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
       files,
       declarations,
       file,
-      oneTarget,
       group,
       programCrate,
       sourceFolder,
@@ -1635,7 +1638,7 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
         folder: one.folder,
         file: file.module,
       },
-      rule: `the one target of its source folder ${folder}`,
+      rule: `the one target of its source folder ${own.folder}`,
       group,
       programCrate,
       sourceFolder,
@@ -1680,11 +1683,11 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
 
  @param folder - the folder's path under `src/`
 
+ @param decided - every row under `layout-placement/decided/`, keyed by the path its round wrote
+
  @param files - the folder's files
 
  @param placements - each file of the folder that a row or a rule places
-
- @param oneTarget - the one target the data gives the folder, and nothing when it gives it none or several
 
  @param group - the group file, which names the shelf of each target folder
 
@@ -1699,25 +1702,25 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
 
  @example
  ```ts
- const answer = placeIndexFile({ data, folder: 'command', files, placements, oneTarget, group, programCrate: 'cli', sourceFolder: 'native', file });
+ const answer = placeIndexFile({ data, decided, folder: 'command', files, placements, group, programCrate: 'cli', sourceFolder: 'native', file });
  ```
  */
 function placeIndexFile({
   data,
+  decided,
   folder,
   files,
   placements,
-  oneTarget,
   group,
   programCrate,
   sourceFolder,
   file,
 }: {
   readonly data: PlacementData;
+  readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly folder: string;
   readonly files: readonly SourceFile[];
   readonly placements: readonly FilePlacement[];
-  readonly oneTarget?: FolderTarget | undefined;
   readonly group: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
@@ -1730,13 +1733,23 @@ function placeIndexFile({
   }
   | { readonly refusals: readonly string[]; } {
   /**
-   The one target the index goes to, and nothing when the data gives the folder none or several, with the rows and the
-   targets the refusal sentence names.
+   The folder the index stands in, and the targets the data gives that folder: an index of a nested folder takes that
+   folder's one target, whatever folder the walk was handed.
+   */
+  const own = theFolderTheFileStandsIn({
+    data,
+    file,
+    folder,
+  },);
+  /**
+   The one target the index goes to, and nothing when the data gives the folder it stands in none or several, with the
+   rows and the targets the refusal sentence names.
    */
   const index = indexTargetOf({
     data,
+    decided,
     files,
-    folderTargets: oneTarget === undefined ? [] : [oneTarget,],
+    folderTargets: own.targets,
   },);
   if (!index.found) {
     if (index.rows.length > 1) {
@@ -1765,7 +1778,7 @@ function placeIndexFile({
       file: file.module,
     },
     rule: index.fromTheRow
-      ? `its source folder's one target ${folder}`
+      ? `its source folder's one target ${own.folder}`
       : 'the one target folder its own rows name',
     group,
     programCrate,
@@ -1779,9 +1792,12 @@ function placeIndexFile({
  Where one folder's own index goes, and what names the folders when it goes nowhere.
 
  A folder the data gives one target in `folder_placement` keeps its index there; a folder whose own rows all name one
- target folder keeps it there too; and a folder whose rows name several has no one folder its index could become.
+ target folder keeps it there too, whether the row is the planning data's or one under `layout-placement/decided/`; and a
+ folder whose rows name several has no one folder its index could become.
 
  @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`, keyed by the path its round wrote
 
  @param files - the folder's files
 
@@ -1792,23 +1808,33 @@ function placeIndexFile({
 
  @example
  ```ts
- indexTargetOf({ data, files, folderTargets });
+ indexTargetOf({ data, decided, files, folderTargets });
  ```
  */
 function indexTargetOf({
   data,
+  decided,
   files,
   folderTargets,
 }: {
   readonly data: PlacementData;
+  readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly files: readonly SourceFile[];
   readonly folderTargets: readonly FolderTarget[];
 },): IndexTargetChoice {
   /**
    Each `crate/folder` the folder's own rows name, which the index's own target is read from when the data gives the
-   folder no entry of its own in `folder_placement`.
+   folder no entry of its own in `folder_placement`: a row of the planning data, and a row under
+   `layout-placement/decided/`, which is the only row the files of a folder the data's table leaves out have.
    */
-  const rows: readonly string[] = rowTargetsOf({ data, files, },);
+  const rows: readonly string[] = [...new Set([
+    ...rowTargetsOf({ data, files, },),
+    ...decidedTargetsOf({
+      data,
+      decided,
+      files,
+    },),
+  ],),].toSorted();
   /**
    The one target the data gives the folder in its own `folder_placement` row, and nothing when it gives it none or
    several.
@@ -2102,6 +2128,53 @@ function rowTargetsOf({ data, files, }: {
 }
 
 /**
+ Every `crate/folder` the rows under `layout-placement/decided/` name for a folder's files, which an index's target is read
+ from when the planning data's rows name none.
+
+ A decided row is keyed by the path the file came from, which spells the level the data's paths carry (`native/`): a file
+ standing one level up is the row the key with the level in front of its path names. A row naming the crate's own root
+ rather than a folder is written as the crate alone, as `rowTargetsOf` writes it.
+
+ @param options - the data, every decided row and the folder's own files
+
+ @returns each target folder once, in code unit order
+
+ @example
+ ```ts
+ decidedTargetsOf({ data, decided, files }); // ['cli/the_notes']
+ ```
+ */
+function decidedTargetsOf({ data, decided, files, }: {
+  readonly data: PlacementData;
+  readonly decided: ReadonlyMap<string, PlacementRow>;
+  readonly files: readonly SourceFile[];
+},): readonly string[] {
+  /**
+   The level the data's path keys carry, which a decided row is looked up by.
+   */
+  const level: string = levelOfDataPaths({
+    data: levelDataOf({
+      data,
+      decided,
+    },),
+  },);
+  /**
+   Each target a decided row names, written the way the row writes it.
+   */
+  const targets: Set<string> = new Set();
+  for (const file of files) {
+    const row: PlacementRow | undefined = decided.get(file.path,)
+      ?? decided.get(keyOfStandingPath({
+        pathUnderSource: file.path,
+        level,
+      },),);
+    if (row === undefined) continue;
+    targets.add(row.folder === '' ? row.crate : `${row.crate}/${row.folder}`,);
+  }
+  return [...targets,].toSorted();
+}
+
+/**
  The decided row that places one file, read from both of its ends.
 
  A decided row is keyed by the path the file came from, so a file a move already placed stands nowhere its own row's key
@@ -2191,6 +2264,44 @@ function folderTargetsOf({ data, folder, }: {
     level: levelOfDataPaths({ data: levelDataOf({ data, decided: new Map(), },), },),
   },);
   return data.folderPlacement.get(key,) ?? [];
+}
+
+/**
+ The folder one file of a walk immediately stands in, and the targets the data gives that folder.
+
+ A walk is handed a folder and reads every file under it, so a file of a nested folder stands in a folder the walk was not
+ handed, and its one target is that folder's: `health` places its own files into two target folders and
+ `health/doctor_zfs_route` places its own into one. A file that stands directly in the folder of the walk is its own
+ folder's file, and a file at the source root's own level stands in the folder the walk was given, which `dirname` answers
+ `.` for.
+
+ @param options - the data, the file and the folder the walk was handed
+
+ @returns the folder the file stands in and the targets the data gives that folder, empty when it gives it none
+
+ @example
+ ```ts
+ theFolderTheFileStandsIn({ data, file: { path: 'health/doctor_zfs_route/a_check.rs' }, folder: 'health' });
+ // { folder: 'health/doctor_zfs_route', targets: [{ target: 'cli/the_doctor_report_of_the_zfs_route', files: 23 }] }
+ ```
+ */
+function theFolderTheFileStandsIn({ data, file, folder, }: {
+  readonly data: PlacementData;
+  readonly file: SourceFile;
+  readonly folder: string;
+},): { readonly folder: string; readonly targets: readonly FolderTarget[]; } {
+  /**
+   The folder the file's path names, which is `.` for a file that stands at the source root's own level.
+   */
+  const named: string = dirname(file.path,);
+  const ownFolder: string = named === '.' ? folder : named;
+  return {
+    folder: ownFolder,
+    targets: folderTargetsOf({
+      data,
+      folder: ownFolder,
+    },),
+  };
 }
 
 /**
@@ -2294,10 +2405,6 @@ type SidecarPlacement = {
    */
   readonly file: SourceFile;
   /**
-   The one target the data gives the folder, and none when it gives it none or several.
-   */
-  readonly oneTarget: FolderTarget | undefined;
-  /**
    The group file, which names the shelf of each target folder.
    */
   readonly group: TheGroupOfEachTargetFolder;
@@ -2322,14 +2429,14 @@ type SidecarPlacement = {
 /**
  A placed sidecar, which goes wherever its subject goes and takes the subject's new name with `_tests` on it.
 
- @param options - the data, the decided rows, the folder and its files, the sidecar, its one target, the group file, the
- program crate's name, the source root, and the sidecars its chain has followed so far
+ @param options - the data, the decided rows, the folder and its files, the sidecar, the group file, the program crate's
+ name, the source root, and the sidecars its chain has followed so far
 
  @returns the sidecar's placement, or the refusal sentence
 
  @example
  ```ts
- placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, group, programCrate: 'cli', sourceFolder: 'native' });
+ placeSidecar({ data, decided, folder, files, declarations, file, group, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
 function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
@@ -2343,7 +2450,6 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
     files,
     declarations,
     file,
-    oneTarget,
     group,
     programCrate,
     sourceFolder,
@@ -2396,7 +2502,6 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
         ...subjectFile,
         sidecar: false,
       },
-      oneTarget,
       group,
       programCrate,
       sourceFolder,
