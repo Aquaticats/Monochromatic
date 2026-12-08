@@ -76,8 +76,8 @@ pub(super) fn output_within_patience(mut child: Child) -> Output {
     // ```ts
     // const held = { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
     // ```
-    let stdout: Vec<u8> = crate::child_test_process::what_the_pipe_holds(out);
-    let stderr: Vec<u8> = crate::child_test_process::what_the_pipe_holds(err);
+    let stdout: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(out);
+    let stderr: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(err);
     return Output {
         status,
         stdout,

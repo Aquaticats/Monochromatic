@@ -8,7 +8,7 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The point several threads of a control must all reach,
 /// which gives up after its own patience instead of waiting
 /// for ever.

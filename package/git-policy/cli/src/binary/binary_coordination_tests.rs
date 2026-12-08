@@ -147,8 +147,8 @@ fn finish(mut child: Child) -> Output {
             // ```
             return Output {
                 status,
-                stdout: super::child_test_process::what_the_pipe_holds(child.stdout.take()),
-                stderr: super::child_test_process::what_the_pipe_holds(child.stderr.take()),
+                stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stdout.take()),
+                stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stderr.take()),
             };
         }
         // What: the bound is spent, so the child is killed and named rather than waited for.
@@ -160,7 +160,7 @@ fn finish(mut child: Child) -> Output {
         // ```
         if began.elapsed() >= bound {
             let _killed: std::io::Result<()> = child.kill();
-            let said: Vec<u8> = super::child_test_process::what_the_pipe_holds(child.stderr.take());
+            let said: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stderr.take());
             panic!(
                 "the command did not end within {bound:?} and was killed; it said: {}",
                 String::from_utf8_lossy(said.as_slice())

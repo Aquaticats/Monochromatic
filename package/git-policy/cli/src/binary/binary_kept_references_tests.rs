@@ -394,8 +394,8 @@ impl Paused {
         };
         return Output {
             status,
-            stdout: super::child_test_process::what_the_pipe_holds(child.stdout.take()),
-            stderr: super::child_test_process::what_the_pipe_holds(child.stderr.take()),
+            stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stdout.take()),
+            stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(child.stderr.take()),
         };
     }
 }

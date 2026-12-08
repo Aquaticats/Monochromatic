@@ -41,7 +41,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
@@ -1031,7 +1031,7 @@ fn a_trailer_subsection_holding_an_equals_sign_keeps_its_configuration() {
 fn a_configuration_value_longer_than_one_argument_does_not_stop_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-long-value");
     let repo: PathBuf = prepared_repository(root.as_path());
-    let value: String = "x".repeat(crate::testing::argument_limit::one_argument_limit() * 2);
+    let value: String = "x".repeat(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::argument_limit::one_argument_limit() * 2);
     append_to(
         repo.join(".git").join("config").as_path(),
         format!("[trailer \"unused\"]\n\tkey = {value}\n").as_bytes(),

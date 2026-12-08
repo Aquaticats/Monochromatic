@@ -1976,8 +1976,8 @@ fn two_commands_meeting_one_dead_lock_clear_it_once_and_both_end_correctly() {
             .expect("the command ends within this file's own ceiling for one command");
         let output: Output = Output {
             status,
-            stdout: super::child_test_process::what_the_pipe_holds(stdout_pipe),
-            stderr: super::child_test_process::what_the_pipe_holds(stderr_pipe),
+            stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(stdout_pipe),
+            stderr: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(stderr_pipe),
         };
         codes.push(output.status.code());
         said.push_str(String::from_utf8_lossy(output.stderr.as_slice()).as_ref());
