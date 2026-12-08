@@ -18,10 +18,10 @@
     "why": "Writes a copy's pending journal through `worktree_copy_journal` and the owner `worktree_copy_owner` that `copying_ignored_files_into_a_stage` holds, so it goes beside them."
   },
   "native/testing/a_fixture_configuration_only_this_account_may_write.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "cli",
+    "folder": "the_settings_file_cli_git_config_jsonc",
     "file": "a_fixture_configuration_only_this_account_may_write",
-    "why": "Writes a fixture's configuration file with the mode its reader requires whatever the umask: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+    "why": "It is test-only support that uses the program's check of a file only root may write, so it stays with the program."
   },
   "native/testing/a_journal_socket_of_a_control.rs": {
     "crate": "cli",
@@ -162,10 +162,10 @@
     "why": "Writes a fixture file under a new inode and reads whether two names reach one object: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/fixture_notice_sinks.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
     "file": "fixture_notice_sinks",
-    "why": "Holds the output sinks a control shows a notice to: it names no Git command, no program module and no wrapper type, only the stderr door of the line library, so the test-folders library holds it."
+    "why": "It is test-only support that stands in for this library's writers of diagnostic lines, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/fixture_repository_copy.rs": {
     "crate": "disposable-test-folders",
@@ -222,10 +222,10 @@
     "why": "Runs a control's body in a child that is refused every thread it starts: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/parallel_test_support.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
     "file": "parallel_test_support",
-    "why": "Rendezvous threads at a point and waits for them with a patience bound: it names no Git command and no wrapper type, and the one program module it reaches, `room_for_blocking_jobs_in_a_control`, belongs to the job budget this file serves."
+    "why": "It is test-only support that uses this library's runtime and its budget of blocking jobs, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/pid_namespace_controls_that_ran_elsewhere.rs": {
     "crate": "disposable-test-folders",
@@ -234,10 +234,10 @@
     "why": "Records where a control that cannot mount a procfs ran instead: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/process_wide_state_child_test_support.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
     "file": "process_wide_state_child_test_support",
-    "why": "Runs a control's body in the one child that may set process-wide state: it names no Git command and no wrapper type, only the job-budget library, so the test-folders library holds it."
+    "why": "It is test-only support that uses this library's budget of blocking jobs, and three files of this library call it; the test-folders library stands below every library and may use none of them."
   },
   "native/testing/real_git_lfs_the_run_requires.rs": {
     "crate": "cli",
@@ -282,22 +282,22 @@
     "why": "Holds the totals one look gathers over the tasks it found: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/run_progress_one_look.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_one_look",
-    "why": "Reads this process and the processes it started through the progress reader of the watching library, naming no Git command and no wrapper type, so the test-folders library holds it."
+    "why": "It is test-only support that reads this library's progress of a push, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_readers.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_readers",
-    "why": "Reads the task table and the quiet window a look stands on through the watching library, naming no Git command and no wrapper type, so the test-folders library holds it."
+    "why": "It is test-only support that reads this library's quiet thread, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_watchdog.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
     "file": "run_progress_watchdog",
-    "why": "Watches a run and ends it when it stops moving, through the progress reader and the thread quiet check of the watching library, naming no Git command and no wrapper type, so the test-folders library holds it."
+    "why": "It is test-only support that reads this library's progress of a push and its quiet thread, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/runtime_directory_folders.rs": {
     "crate": "cli",
