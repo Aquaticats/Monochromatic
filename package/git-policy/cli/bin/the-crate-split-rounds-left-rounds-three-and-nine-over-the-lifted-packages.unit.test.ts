@@ -462,7 +462,7 @@ const UNUSABLE_LIFTED_LISTS: readonly UnusableLiftedList[] = [
     said: `${DECISION} names no lifted library`,
   },
   {
-    what: 'is a JSON array rather than an object',
+    what: 'is a JSON array with no list in it',
     name: 'array',
     state: {
       files: [
@@ -473,7 +473,7 @@ const UNUSABLE_LIFTED_LISTS: readonly UnusableLiftedList[] = [
         },
       ],
     },
-    said: `${DECISION} is not a JSON object`,
+    said: `${DECISION} names no lifted library`,
   },
   {
     what: 'is a directory',

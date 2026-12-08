@@ -138,7 +138,10 @@ export async function standingLiftedPackagesOf(
   /**
    The libraries the plan lifts, in the order it lifts them, and why no library is known when that list cannot be used.
    */
-  const { lifted, problem, } = await liftedLibrariesReadingOf(context,);
+  const {
+    lifted,
+    problem,
+  } = await liftedLibrariesReadingOf(context,);
   /**
    Each library with the folder its crate would stand in, and whether a manifest that declares a package stands there.
    */

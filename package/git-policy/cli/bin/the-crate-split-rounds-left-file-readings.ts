@@ -103,7 +103,10 @@ async function packageListsOf({
    The packages the plan lifts whose manifest stands, which is every package this rule owes a list for, and why no
    package is known when the plan's list cannot be used.
    */
-  const { packages, problem, } = await standingLiftedPackagesOf({ root, },);
+  const {
+    packages,
+    problem,
+  } = await standingLiftedPackagesOf({ root, },);
   /**
    One reading per package, of the list this rule owes for it.
    */
@@ -384,7 +387,9 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
   return {
     number: 3,
     round: 'split-loop-breaks',
-    done: (everyLoop === 0) && (missing.length === 0) && (packageLists.problem === undefined),
+    done: (everyLoop === 0)
+      && (missing.length === 0)
+      && (packageLists.problem === undefined),
     read: {
       count: 1 + read.length,
       noun: 'file',
@@ -475,7 +480,9 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
   return {
     number: 9,
     round: 'split-folder-lists-and-links',
-    done: (everyFinding === 0) && (missing.length === 0) && (packageLists.problem === undefined),
+    done: (everyFinding === 0)
+      && (missing.length === 0)
+      && (packageLists.problem === undefined),
     read: {
       count: 1 + read.length,
       noun: 'file',
