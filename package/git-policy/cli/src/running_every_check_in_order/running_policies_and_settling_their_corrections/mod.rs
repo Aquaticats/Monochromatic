@@ -15,11 +15,12 @@
 //!   a pathname as events report it:
 //!   text,
 //!   plus base64 `pathBytes` when it is not UTF-8.
+//! - `messages_as_json_lines.rs`:
+//!   JSONL event rendering for wrapper-made diagnostics,
+//!   and the hint the line of an engine failure or a configuration warning carries.
 //! - `hints_after_a_finding.rs`:
 //!   the intent-guessing hint that follows a finding,
 //!   an engine failure or a notice.
-//! - `messages_as_json_lines.rs`:
-//!   JSONL event rendering for wrapper-made diagnostics.
 //! - `points_at_which_policies_run.rs`:
 //!   lifecycle triggers and the trigger set of every shipped policy.
 //! - `policy_events_kinds.rs`:
@@ -58,12 +59,13 @@
 ///  plus base64 `pathBytes` when it is not UTF-8.
 pub mod repository_path_in_an_event;
 
+/// JSONL event rendering for wrapper-made diagnostics,
+///  and the hint the line of an engine failure or a configuration warning carries.
+pub mod messages_as_json_lines;
+
 /// The intent-guessing hint that follows a finding,
 /// an engine failure or a notice.
 pub mod hints_after_a_finding;
-
-/// JSONL event rendering for wrapper-made diagnostics.
-pub mod messages_as_json_lines;
 
 /// Lifecycle triggers and the trigger set of every shipped policy.
 pub mod points_at_which_policies_run;
