@@ -42,7 +42,7 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'a name that is not UTF-8 keeps no exact bytes',
-    file: 'package/git-policy/cli/src/native/policy/event_path.rs',
+    file: 'package/git-policy/cli/src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs',
     edits: [{
       from: 'exact: Some(bytes.to_vec()),',
       to: 'exact: None,'
@@ -50,7 +50,7 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'base64 fills the padding of a two-byte group',
-    file: 'package/git-policy/cli/src/native/policy/event_path.rs',
+    file: 'package/git-policy/cli/src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs',
     edits: [{
       from: 'if group.len() > 2 {',
       to: 'if group.len() > 1 {'
