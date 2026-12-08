@@ -97,9 +97,10 @@ and `invocation/entry.rs` keeps the four writes it has to the other two files of
 
 ## The reading after
 
-The reading below is of the round's tip with `origin/main`'s `644f3ac218` merged,
+The reading below is of the round's tip `80f1325e58` with `origin/main`'s `a04a59f34c` merged,
 which holds the first lift of the crate split,
-and of `origin/main`'s own `644f3ac218` beside it,
+the reads of a library root and the tracing layer,
+and of `origin/main`'s own `a04a59f34c` beside it,
 read twice from the same commit's command.
 
 `mise run //package/git-policy/cli:split:loops` exits 1 on both,
@@ -118,23 +119,23 @@ the 4-file one holds the same four files on both,
 and no loop appears on the round's tip that `main` does not hold.
 
 The rest of the reading is equal on the two trees:
-`4561` source files read,
+`4564` source files read,
 one loop between target folders,
-holding 111 of the 125 folders the placement data gives the release files;
+holding 109 of the 125 folders the placement data gives the release files;
 one loop between groups,
 holding 35 groups of that data;
-73 pairs of target folders that use each other;
+71 pairs of target folders that use each other;
 78 release files no placement row covers;
-and `24543` uses followed.
+and `24515` uses followed.
 The one count that differs is `pathsWritten`,
-`29720` on `main` and `29722` on the round's tip,
+`29700` on `main` and `29702` on the round's tip,
 which is the `ThePersonsEnding` name the step now writes.
 
 The word that ends a pair moves for eighteen pairs,
 and each of the eighteen holds `cli/what_happens_when_you_type_a_command`:
 `CODE` on `main` and `ROW` on the round's tip,
-so the round's tip reads `CODE ends 1` and `ROW ends 72`,
-where `main` reads `CODE ends 19` and `ROW ends 54`.
+so the round's tip reads `CODE ends 1` and `ROW ends 70`,
+where `main` reads `CODE ends 19` and `ROW ends 52`.
 The command reads a pair `CODE` when two of its files stand in one loop between files
 (the rule `pairsOf` of `bin/the-crate-split-loops-folder-pairs.ts`),
 so every mutual pair of that folder read `CODE` while this loop stood inside it,
