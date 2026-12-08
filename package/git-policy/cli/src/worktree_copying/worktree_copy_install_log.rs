@@ -12,6 +12,14 @@
 //! await opened.log.appendIntents(paths);
 //! ```
 
+// What:
+//  Whether a byte is a line feed.
+// Why:
+//   A line of the log counts only once its line feed was written.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::foundation::json_record::quote;
 use crate::foundation::path_bytes_in_records::{
     list_fragment,
@@ -129,19 +137,6 @@ fn corrupt_install_log(path: &Path) -> WorktreeCopyError {
 }
 
 /// What:
-///  Whether a byte is a line feed.
-/// Why:
-///   A line of the log counts only once its line feed was written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0x0a
-/// ```
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
 ///  One line's records.
 /// Why:
 ///   A line carries either intents or creations,
@@ -217,7 +212,7 @@ fn read_complete_records(path: &Path) -> Result<(InstallLogRecords, u64, u64), W
         crate::foundation::plain_file::open_plain_file(path).map_err(raw_failure_of)?;
     let mut content: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut opened, &mut content).map_err(raw_failure_of)?;
-    let complete_length: usize = match content.iter().rposition(is_line_feed) {
+    let complete_length: usize = match content.iter().rposition(is_line_feed_byte) {
         Some(index) => index + 1,
         None => 0,
     };

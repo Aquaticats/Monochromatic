@@ -16,6 +16,15 @@
 //! // git status --porcelain=v1 --untracked-files=no  => dirty when it prints anything
 //! ```
 
+// What:
+//  Whether a byte of a `-z` answer ends a path.
+// Why:
+//   The NUL-terminated form separates paths with zero bytes,
+// and a named function keeps that pass free of closures.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::ffi::{
     OsStr,
@@ -438,26 +447,12 @@ pub fn ignored_paths_from_answer(answer: &MetadataOutput) -> Result<Vec<Vec<u8>>
 /// ```
 pub fn nul_separated_paths(answer: &[u8]) -> Vec<Vec<u8>> {
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for path in answer.split(is_nul) {
+    for path in answer.split(is_nul_byte) {
         if !path.is_empty() {
             paths.push(path.to_vec());
         }
     }
     return paths;
-}
-
-/// What:
-///  Whether a byte of a `-z` answer ends a path.
-/// Why:
-///   The NUL-terminated form separates paths with zero bytes,
-/// and a named function keeps that pass free of closures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (byte: number) => byte === 0
-/// ```
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

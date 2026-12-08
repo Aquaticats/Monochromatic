@@ -40,6 +40,8 @@ const FIXTURE_DATA = {
   after_the_reformat: {
     placements: {
       placed_module: ['cli', 'target_folder', 'placed_module',],
+      split_alpha: ['cli', 'target_folder', 'split_alpha',],
+      split_beta: ['cli', 'other_target', 'split_beta',],
       renamed_module: ['cli', 'target_folder', 'the_new_name',],
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
       grouped_module: ['cli', 'a_group_folder', 'grouped_module',],
@@ -95,8 +97,8 @@ const FIXTURE_GROUP = {
     a_folded_shelf: { kind: 'group', purpose: "The fixture's shelf that holds a folded library's folder.", children: ['a_folded_folder',], },
   },
   target_folders: {
-    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
-    'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/target_folder': { crate: 'cli', folder: 'target_folder', stands_under: 'target_folder', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The first target folder of the fixture\'s split index.', },
+    'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The second target folder of the fixture\'s split index.', },
     'cli/decided_target': { crate: 'cli', folder: 'decided_target', stands_under: 'decided_target', why: "The fixture keeps the decided row's folder as an entry of one folder.", },
     'cli/a_group_folder': { crate: 'cli', folder: 'a_group_folder', stands_under: 'a_group_of_two_folders', why: 'The fixture puts this folder in its group of two folders.', },
     'a_lifted_crate/a_lifted_folder': { crate: 'a_lifted_crate', folder: 'a_lifted_folder', stands_under: 'a_lifted_crate', why: "The lifted library's folders stand under its own spelled folder.", },
@@ -214,6 +216,7 @@ async function makeFixture(): Promise<{
     'native/two_declarers_folder',
     'native/both_declared_folder',
     'native/test_target_folder',
+    'native/split_index_folder',
   ]) {
     await mkdir(
       join(
@@ -326,6 +329,47 @@ async function makeFixture(): Promise<{
       'an_index_declared_tests.rs',
     ),
     '// The sidecar the folder\'s index declares, and no `#[path]` line does.\n',
+  );
+  /**
+   The folder whose own index declares two modules that go to two target folders, which no one index can hold.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'split_alpha.rs',
+    ),
+    '//! The alpha module of the folder whose index goes to two targets.\npub fn alpha() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'split_beta.rs',
+    ),
+    '//! The beta module of the folder whose index goes to two targets.\npub fn beta() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'split_index_folder',
+      'mod.rs',
+    ),
+    [
+      '//! The folder whose index goes to two target folders.',
+      '',
+      'pub mod split_alpha;',
+      'pub mod split_beta;',
+      '',
+      'pub use split_beta::beta;',
+      '',
+    ].join('\n',),
   );
   /**
    The folder whose index names a sidecar in a block comment, in a text literal and inside a body of its own text, and the
@@ -851,6 +895,63 @@ await describe({
         },);
         expect(declared?.target,).toBe('native/target_folder/a_module_of_the_target_tests.rs',);
         expect(declared?.rule,).toContain('follows test_target_folder_tests (its `#[path]` line in native/test_target_folder/test_target_folder_tests.rs)',);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'answers one index for each target folder a folder\'s declared modules go to, and names the old index as removed',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/split_index_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/split_index_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The two indexes the one old index became, each with the text the splitting module answered and the folder that
+         carries it.
+         */
+        expect(answer.splitIndexes.map(function line(split): string {
+          return `${split.source} -> ${split.target}`;
+        },),).toEqual([
+          'native/split_index_folder/mod.rs -> native/other_target/mod.rs',
+          'native/split_index_folder/mod.rs -> native/target_folder/mod.rs',
+        ],);
+        expect(answer.splitIndexes.map(function folder(split): string {
+          return split.targetFolder;
+        },),).toEqual(['other_target', 'target_folder',],);
+        /**
+         The old index, which no placement names and the move removes.
+         */
+        expect(answer.removedIndexes,).toEqual(['native/split_index_folder/mod.rs',],);
+        expect(answer.placements.some(function isTheIndex(placement): boolean {
+          return placement.source.endsWith('/mod.rs',);
+        },),).toBe(false,);
+        /**
+         Each new index's text, which opens with its folder's own sentence and carries the line and the re-export that
+         folder receives.
+         */
+        const first = answer.splitIndexes[0];
+        expect(first?.text,).toContain('//! The second target folder of the fixture\'s split index.',);
+        expect(first?.text,).toContain('pub mod split_beta;');
+        expect(first?.text,).toContain('pub use split_beta::beta;');
+        expect(first?.text,).not.toContain('pub mod split_alpha;');
+        expect(first?.reexportedNames,).toEqual(['beta',],);
+        const second = answer.splitIndexes[1];
+        expect(second?.text,).toContain('//! The first target folder of the fixture\'s split index.',);
+        expect(second?.text,).toContain('pub mod split_alpha;');
+        expect(second?.reexportedNames,).toEqual([],);
         expect(answer.refused,).toEqual([],);
       },
     },),

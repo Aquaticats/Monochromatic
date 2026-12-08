@@ -4,6 +4,7 @@
 //! and what it never replaces.
 
 use super::*;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_prewarm_job::names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::target_of;
@@ -13,6 +14,20 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// How long one real Cargo run of a fixture workspace here is given.
+/// Why 240 s:
+///  measured on the rented machine on 2026-12-08,
+/// three cold-target `cargo build --offline --quiet` runs of a
+///  one-member fixture workspace with one dependency took 1,291,
+/// 1,342 and 1,303 ms,
+/// and the warm one took 20 ms
+///  (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`);
+///  a fixture workspace compiles its dependency from a cold target directory every time,
+/// so this is more than 170 times the longest of them,
+///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
+const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
 
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 /// Import the program a filling runs and its bounds.
@@ -733,7 +748,8 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         .expect("the crate");
         let source_build: PathBuf = root.join("source-build");
         let cargo: PathBuf = cargo_on_the_search_path();
-        let built: std::process::Output = std::process::Command::new(cargo)
+        let mut command: std::process::Command = std::process::Command::new(cargo);
+        command
             .args(["build", "--offline", "--quiet"])
             .current_dir(workspace.as_path())
             .env(BUILD_DIRECTORY_VARIABLE, source_build.as_os_str())
@@ -741,9 +757,12 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
                 TARGET_DIRECTORY_VARIABLE,
                 root.join("source-target").as_os_str(),
             )
-            .env("CARGO_INCREMENTAL", incremental)
-            .output()
-            .expect("cargo runs");
+            .env("CARGO_INCREMENTAL", incremental);
+        // The fixture's build is waited for within `A_CARGO_RUN_IS_GIVEN_UP_AT`, so a Cargo that never answers costs this
+        //  control one failure instead of the whole run.
+        let built: std::process::Output =
+            output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+                .expect("cargo runs within the bound this file gives it");
         assert!(
             built.status.success(),
             "the fixture builds with CARGO_INCREMENTAL={incremental}: {}",
@@ -827,7 +846,8 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
     )
     .expect("the crate");
     let cargo: PathBuf = cargo_on_the_search_path();
-    let built: std::process::Output = std::process::Command::new(cargo)
+    let mut command: std::process::Command = std::process::Command::new(cargo);
+    command
         .args(["build", "--offline", "--quiet"])
         .current_dir(entry.root.as_path())
         .env(
@@ -841,9 +861,12 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
         .env(
             TARGET_DIRECTORY_VARIABLE,
             root.join("source-target").as_os_str(),
-        )
-        .output()
-        .expect("cargo runs");
+        );
+    // The workspace's build is waited for within `A_CARGO_RUN_IS_GIVEN_UP_AT`, so a Cargo that never answers costs this
+    //  fixture one failure instead of the whole run.
+    let built: std::process::Output =
+        output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+            .expect("cargo runs within the bound this file gives it");
     assert!(
         built.status.success(),
         "the fixture builds: {}",
