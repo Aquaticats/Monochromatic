@@ -175,26 +175,30 @@ export function moduleChainOf({
 /**
  The crate a file stands in and its path inside that crate, read from its path under the crate's `src` folder.
 
- A library's files stand under a folder named for the library, as the plan's move writes them while the libraries still
- live inside the program; every other path under `src` is the program's own.
+ A library's files stand under a folder named for the library as the project's own file spells it, and that spelling is a
+ module name where the library's crate name carries hyphens: `linux-file-and-disk-calls` is the folder
+ `linux_file_and_disk_calls`, and a reading that looked for the crate name itself would take every file of that library
+ for a file of the program. A library whose files fold into the program stands under no folder of its own, so its files
+ are the program's.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @param crates - every crate the plan names
+ @param crateOfSpelledFolder - the crate each library's spelled folder names, and no entry for a crate that folds into the
+ program
 
  @returns the crate the path puts the file in, and the file's path inside that crate
 
  @example
  ```ts
- const placed = crateAndPathOf({ pathUnderSource: 'parallel-work-within-a-budget/running_jobs/shared.rs', crates: ['cli', 'parallel-work-within-a-budget'] });
+ const placed = crateAndPathOf({ pathUnderSource: 'parallel_work_within_a_budget/running_jobs/shared.rs', crateOfSpelledFolder: new Map([['parallel_work_within_a_budget', 'parallel-work-within-a-budget']]) });
  ```
  */
 export function crateAndPathOf({
   pathUnderSource,
-  crates,
+  crateOfSpelledFolder,
 }: {
   readonly pathUnderSource: string;
-  readonly crates: readonly string[];
+  readonly crateOfSpelledFolder: ReadonlyMap<string, string>;
 },): {
   readonly crate: string;
   readonly path: string;
@@ -203,10 +207,13 @@ export function crateAndPathOf({
    The first folder the file stands under, and everything after it.
    */
   const [first, ...rest] = pathUnderSource.split('/',);
-  if ((first !== undefined) && crates.includes(first,)
-    && (first !== PROGRAM_CRATE))
+  /**
+   The crate that folder names, and nothing when no library the split lifts stands under it.
+   */
+  const crate = first === undefined ? undefined : crateOfSpelledFolder.get(first,);
+  if (crate !== undefined)
     return {
-      crate: first,
+      crate,
       path: rest.join('/',),
     };
   return {

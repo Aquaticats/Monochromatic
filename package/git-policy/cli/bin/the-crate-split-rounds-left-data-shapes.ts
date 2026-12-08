@@ -15,8 +15,41 @@ export type PlacementRow = {
 };
 
 /**
- The plan's placement data, as the three maps a reading of one file's placement needs, and the two lists that say which
- crate names become libraries of their own and which fold into the program.
+ Where one target folder stands inside its crate: its path under that crate's `src` folder, and the folder's key when the
+ file holds no row for it.
+ */
+export type TargetFolderStanding =
+  | {
+    /** the folder's path inside its crate, and the empty text for a file the row puts at the crate's root */
+    readonly folder: string
+  }
+  | {
+    /** the `crate/folder` key the file holds no row for */
+    readonly missing: string
+  };
+
+/**
+ Where every target folder of the plan's data stands, read from the file that names each one's shelf.
+ */
+export type WhereEachTargetFolderStands = {
+  /**
+   Where one row's target folder stands inside its crate, and the key the file holds no row for.
+   */
+  readonly standingOf: (row: PlacementRow,) => TargetFolderStanding;
+  /**
+   The crate each spelled folder names, for the libraries the split lifts: a crate name with hyphens is no folder name of
+   a Rust module tree, so a library's files stand under the folder its own row spells.
+   */
+  readonly crateOfSpelledFolder: ReadonlyMap<string, string>;
+  /**
+   How many target folders the file holds, which the line prints so a reader sees what the reading covers.
+   */
+  readonly rows: number;
+};
+
+/**
+ The plan's placement data, as the maps a reading of one file's placement needs, and the two lists that say which crate
+ names become libraries of their own and which fold into the program.
  */
 export type PlacementData = {
   /**
@@ -28,10 +61,16 @@ export type PlacementData = {
    */
   readonly folderTargets: ReadonlyMap<string, readonly string[]>;
   /**
-   The group each target folder of the program stands under, with the empty text for a folder the data puts directly
-   under the program's `src`: a folder with no entry here has no group the data gives it.
+   Where each target folder stands after the move, read from the file the project decides it in: absent when that file
+   could not be read, and then `standsProblem` says what it lacked.
    */
-  readonly groups: ReadonlyMap<string, string>;
+  readonly stands?: WhereEachTargetFolderStands;
+  /**
+   Why the file that names each target folder's shelf could not be read, absent when it was. A round that compares a file
+   with the whole path its placement names refuses on this rather than comparing the tree with a place no decision gives
+   it.
+   */
+  readonly standsProblem?: string;
   /**
    Each decided row, keyed by the file's path under `src`.
    */
