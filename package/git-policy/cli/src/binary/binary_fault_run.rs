@@ -398,7 +398,7 @@ pub(super) fn is_running(pid: i32) -> bool {
 
 /// Runs one wrapped command to its end and reports what it showed its caller,
 /// without waiting for the service's after-commit work
-///  (see `verify_recovery_with`).
+///  (see `verify_recovery_with_the_packs_before`).
 pub(super) fn run_unsettled(
     fixture: &Fixture,
     directory: &Path,

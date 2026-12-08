@@ -16,6 +16,16 @@
 //! const roots = await readIgnoredRoots({ sourceRoot, gitPath, excludedRoots });
 //! ```
 
+// What:
+//  Whether a byte is NUL,
+// the end of each name in Git's `-z` output.
+// Why:
+//   Git's listings are split on it,
+// and a path may hold any other byte.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{
     os_from_path_bytes,
     path_bytes_of,
@@ -119,21 +129,6 @@ fn is_ignored_special_path(
             )));
         }
     }
-}
-
-/// What:
-///  Whether a byte is NUL,
-/// the end of each name in Git's `-z` output.
-/// Why:
-///   Git's listings are split on it,
-/// and a path may hold any other byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:
