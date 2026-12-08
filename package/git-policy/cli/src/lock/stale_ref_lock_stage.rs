@@ -22,12 +22,12 @@
 // The fixture starts real Git and reads its lock files, which only Unix children offer here.
 #![cfg(unix)]
 
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository_without_automatic_maintenance,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository_without_automatic_maintenance;
 /// `PathBuf` is an owned filesystem path,
 /// and not the borrowed `Path`.
 use std::path::PathBuf;

@@ -21,10 +21,7 @@ use super::{
     OpenFailure,
     Store,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
 use crate::conflict::discarded_store_records::{
     Identity,
     MAX_DEPTH,
@@ -45,7 +42,7 @@ use crate::conflict::discarded_store_records::{
 /// ```ts
 /// const held = waitUntil(() => arrived.load(SeqCst) >= SHARED_WALKS);
 /// ```
-use crate::testing::test_support::wait_until;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::ffi::OsStr;
 use std::path::{
     Path,

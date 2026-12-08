@@ -67,7 +67,7 @@ use super::{
     parse_progress,
     progress_text,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

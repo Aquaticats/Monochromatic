@@ -21,16 +21,20 @@
 //! // with the key set anywhere: expect(lineOfTheAdd).not.toContain('checkout.workers=0');
 //! ```
 
-/// Import the shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    bounded,
-    executable,
+use super::support::bounded;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
     remove,
+};
+/// Import the shared fixtures and the bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };

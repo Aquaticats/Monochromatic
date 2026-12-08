@@ -16,6 +16,10 @@ use crate::repo_read::repo_read_query::tests::{
     mine,
     text,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 /// What:
 ///  `real_git_within` owns the start,
@@ -31,14 +35,12 @@ use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_chi
 /// ```ts
 /// const answer = realGitWithin(git, dir, [], ['update-index', '-z', '--index-info'], bytes, FIXTURE_GIT_BOUND);
 /// ```
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
-    fixture,
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    real_git_within,
-    remove,
 };
 use std::path::{
     Path,

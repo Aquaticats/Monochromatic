@@ -26,9 +26,9 @@ use crate::command::command_test_support::{
     git,
     git_status,
     parse_synthetic,
-    remove,
-    repository,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

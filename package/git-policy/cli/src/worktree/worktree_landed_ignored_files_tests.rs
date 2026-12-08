@@ -16,13 +16,13 @@ use super::{
     AloneHere,
     ignored_entries_alone_here,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     age,
     fixture,
-    git,
-    git_context,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::{
     Path,
     PathBuf,

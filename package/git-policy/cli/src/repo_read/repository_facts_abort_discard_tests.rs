@@ -56,7 +56,7 @@ use crate::repo_read::repository_facts_abort_discard_record::{
 };
 use crate::repo_read::repository_facts_abort_discard_worktree_entries::holds_an_entry;
 use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     FIXTURE_GIT_BOUND,
     fixture,
     remove,

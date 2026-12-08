@@ -1,17 +1,17 @@
 //! Controls for the raw difference reader and the worktree states.
 
 use super::*;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    git_text,
-    real_git_within,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_text;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 
 /// Two NUL-separated entries read into their sides.
 #[test]

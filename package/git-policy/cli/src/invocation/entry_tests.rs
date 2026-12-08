@@ -34,13 +34,13 @@ use crate::invocation::real_git::{
     Platform,
     ResolutionInputs,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    repository,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 use std::ffi::OsString;
 use std::path::{
@@ -631,13 +631,16 @@ fn repository_with_rules_file(root: &Path) -> (PathBuf, PathBuf) {
         "{ \"policies\": { \"security/forbidden-strings\": [\"error\", { \"rulesFile\": \".cache/forbidden-strings.rules.txt\" }] } }\n",
     )
     .expect("configuration");
-    crate::testing::test_support::git(repo.as_path(), &["add", "--", CONFIG_FILE_NAME]);
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "--", CONFIG_FILE_NAME],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=configure"],
     );
     let linked: PathBuf = root.join("linked");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["worktree", "add", "--quiet", "-b", "topic", "../linked"],
     );

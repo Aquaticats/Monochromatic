@@ -26,12 +26,12 @@ use super::*;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::{
     Path,
     PathBuf,

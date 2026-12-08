@@ -17,12 +17,10 @@
 //! const ok = gitResetStatus(repo, commit, names);
 //! ```
 
+use crate::testing::test_process_owner::spawn_owned;
 /// The Git binary the fixtures run,
 /// and the child owner every start goes through.
-use crate::testing::test_support::{
-    REAL_GIT,
-    spawn_owned,
-};
+use crate::testing::test_support::REAL_GIT;
 /// The variables one run adds,
 /// and the directory it runs in.
 use std::ffi::OsString;

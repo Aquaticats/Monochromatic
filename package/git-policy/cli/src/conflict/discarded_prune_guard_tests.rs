@@ -36,7 +36,6 @@ use super::{
 use crate::command::command_test_support::{
     audit_records,
     fixture,
-    remove,
 };
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::conflict::discarded_prune_limits::Limits;
@@ -83,7 +82,7 @@ use crate::foundation::iso_time::format_iso_milliseconds;
 /// ```ts
 /// const held = waitUntil(() => arrived.load(SeqCst) >= SHARED_PASSES);
 /// ```
-use crate::testing::test_support::wait_until;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 /// `MetadataExt` reads an entry's device,
 /// inode and change time as the system reports them.
 use std::os::unix::fs::MetadataExt;

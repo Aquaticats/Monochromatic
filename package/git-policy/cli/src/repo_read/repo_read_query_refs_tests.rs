@@ -26,13 +26,15 @@ use crate::repo_read::repo_read_query::tests::{
     scope,
 };
 use crate::repo_read::repo_read_query_request_answer_and_context::Query;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
 };
 use std::ffi::OsString;
 use std::path::{
@@ -889,7 +891,8 @@ fn refs_git_refuses_stay_declined() {
 #[test]
 fn a_listing_past_the_ref_limit_is_left_to_git() {
     let root = fixture("repo-read-refs-limit");
-    let repo = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let tip = String::from_utf8(git_output(repo.as_path(), &["rev-parse", "HEAD"]).stdout)
         .expect("UTF-8")
         .trim_end()

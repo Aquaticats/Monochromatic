@@ -36,13 +36,13 @@ use crate::foundation::wrapper_names_old_and_new::PROGRAM;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  How long one command of this control may run before the wait ends it.

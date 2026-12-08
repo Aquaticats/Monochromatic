@@ -38,15 +38,15 @@ use crate::candidate::candidate_version::{
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

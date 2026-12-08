@@ -25,14 +25,16 @@ use crate::invocation::alias_value::split_alias_command;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    isolated_overlay,
-    remove,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.

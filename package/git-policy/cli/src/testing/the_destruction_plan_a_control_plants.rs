@@ -30,16 +30,16 @@
 //! const path = plant(plan); // <common>/monochromatic-git-policy-cli/clone-destruction-plans/<guid>
 //! ```
 
-use super::the_destruction_plans_writer::{
-    DatasetGuid,
+use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
+use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::{
     DestructionPlan,
-    HeadWord,
     PlanAttempt,
     PlanFacts,
-    PlanFolder,
-    RequestNonce,
-    now_with_offset,
 };
+use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+use git_policy_cli::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
 use std::path::{
     Path,
     PathBuf,

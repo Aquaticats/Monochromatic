@@ -4,7 +4,7 @@
 //! and the kernel's own switch is read without changing it.
 
 use crate::subvolume::fs_kind::FilesystemKind;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

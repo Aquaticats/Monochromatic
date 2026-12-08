@@ -50,15 +50,15 @@ use crate::commit::commit_transaction::staged_at_base;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the conversion of a repository path to the operating system's own text.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

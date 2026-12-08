@@ -22,10 +22,10 @@ use crate::command::command_test_support::{
     git,
     git_output,
     os_arguments,
-    remove,
-    repository,
 };
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

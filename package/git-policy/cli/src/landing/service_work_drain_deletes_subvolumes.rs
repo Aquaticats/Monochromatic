@@ -21,7 +21,7 @@ use crate::landing::service_work_handlers_and_verdicts::{
     WorkHandlers,
 };
 use crate::landing::service_work_settling_with_words::settle_with_the_words;
-use crate::landing::service_work_storage_awaited::still_held_awaiting;
+use crate::landing::service_work_storage_claims_awaited::still_held_awaiting;
 use crate::landing::work_item_record::Claimed;
 use std::path::Path;
 

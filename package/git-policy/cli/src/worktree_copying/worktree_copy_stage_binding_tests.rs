@@ -2,16 +2,16 @@
 //! and of the check every installation makes against it.
 
 use super::*;
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_add_binding::bind_registration;
 
 /// A repository with a linked worktree beside it,

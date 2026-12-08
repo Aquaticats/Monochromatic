@@ -49,7 +49,7 @@ pub(crate) fn take_what_the_batch_owes(
                 return request.programs.clone();
             })
             .collect();
-    crate::service::service_server_land_group::what_a_batch_owes(
+    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(
         &built.intent,
         programs.as_slice(),
     );

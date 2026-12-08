@@ -15,11 +15,11 @@ use crate::push::push_failure_notice::{
     record_push_failure,
 };
 use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree::worktree_removal_snapshot_promotion::{
     NOTICES,
     WORK,

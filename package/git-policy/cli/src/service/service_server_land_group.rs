@@ -29,18 +29,9 @@
 //! ```ts
 //! await landGroup(context, instance, seq, group, landed, captures);
 //! ```
-
-/// What a batch of landings owes,
-/// named here so every caller of the group keeps one path.
-pub(crate) use crate::service::service_server_land_group_owed_pushes::*;
 /// What one landed batch tells its requests.
 use crate::service::service_server_land_group_the_answers_to_a_batch::TheAnswersToABatch;
-/// The batches an earlier service left open,
-/// and the word a settled batch is logged with.
-pub(crate) use crate::service::service_server_land_group_the_batches_left_open::{
-    decision_word,
-    settle_open_batches,
-};
+use crate::service::service_server_land_group_the_batches_left_open::settle_open_batches;
 /// The words a client of one batch waits with.
 use crate::service::service_server_land_group_the_words_a_client_waits_with::{
     AnnounceToStreams,

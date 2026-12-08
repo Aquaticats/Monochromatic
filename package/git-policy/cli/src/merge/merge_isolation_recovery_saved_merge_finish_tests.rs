@@ -57,12 +57,10 @@ use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::{
-    git,
-    git_text,
-    remove,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use std::path::PathBuf;
 
 /// What:

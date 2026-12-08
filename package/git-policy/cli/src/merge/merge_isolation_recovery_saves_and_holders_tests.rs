@@ -42,10 +42,8 @@ use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::transaction::transaction_owner::{
     TransactionOwner,
     current_transaction_owner,
@@ -478,7 +476,7 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
                 std::fs::File::open(aside.as_path()).expect("the copy's descriptor"),
             ));
             let mut holder: std::process::Child =
-                crate::testing::test_support::spawn_owned(&mut holder_command)
+                crate::testing::test_process_owner::spawn_owned(&mut holder_command)
                     .expect("a program holding the copy open");
             let holder_id: u32 = holder.id();
             let mut said: Vec<u8> = Vec::new();
@@ -513,17 +511,18 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             //  a cell because every look at it needs a borrow of it and the wait takes a closure that only reads.
             let the_program: std::cell::RefCell<std::process::Child> =
                 std::cell::RefCell::new(holder);
-            let ended: bool = crate::testing::test_support::wait_until(&|| {
-                return the_program
-                    .borrow_mut()
-                    .try_wait()
-                    .is_ok_and(|status| return status.is_some());
-            });
+            let ended: bool =
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                    return the_program
+                        .borrow_mut()
+                        .try_wait()
+                        .is_ok_and(|status| return status.is_some());
+                });
             assert!(
                 ended,
                 "the program holding the copy (process {holder_id}) ended, which this control waited for through \
                  {:?} of the run showing no work; the copy it held is {}",
-                crate::testing::test_support::STILL_WORKING_WINDOW,
+                crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW,
                 aside.display()
             );
             let mut later: Vec<u8> = Vec::new();
