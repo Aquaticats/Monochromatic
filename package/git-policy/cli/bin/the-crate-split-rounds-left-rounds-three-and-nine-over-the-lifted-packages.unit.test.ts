@@ -19,6 +19,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -258,6 +259,14 @@ type PlantedState = {
    The files the case writes over the fixture, or beside it.
    */
   readonly files: readonly PlantedFile[];
+  /**
+   The paths of the fixture the case takes away before it writes anything, each written out in full.
+   */
+  readonly removed?: readonly string[];
+  /**
+   The folders the case makes, which is how a state plants a directory where a file is expected.
+   */
+  readonly folders?: readonly string[];
 };
 
 /**
@@ -289,6 +298,18 @@ async function makeTree({
         text: file.text,
       },);
     },),);
+  await Promise.all((state.removed ?? []).map(async function taken(path) {
+    await rm(join(
+      where,
+      path,
+    ),);
+  },),);
+  await Promise.all((state.folders ?? []).map(async function made(path) {
+    await mkdir(join(
+      where,
+      path,
+    ), { recursive: true, },);
+  },),);
   await Promise.all(state.files.map(async function planted(file) {
     await writeTreeFile({
       root: where,
@@ -350,6 +371,121 @@ async function withTree<Answer>({
   },);
   return await read(root,);
 }
+
+/**
+ The files of a package that stands with one file loop in its file-loop list and one finding in its folder-rule list, which
+ both rounds count.
+ */
+const FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING: readonly PlantedFile[] = [
+  {
+    path: LIBRARY_MANIFEST,
+    text: MANIFEST_OF_A_PACKAGE,
+  },
+  {
+    path: LIBRARY_FILE_RULE,
+    text: `# The file loops this package's list tolerates.\n${FILE_USES_ENTRY}\n`,
+  },
+  {
+    path: LIBRARY_FOLDER_RULE,
+    text: `# The findings this package's folder-rule list tolerates.\n${USES_ENTRY}\n`,
+  },
+];
+
+/**
+ One state of the plan's list of the lifted libraries that a reading cannot use.
+ */
+type UnusableLiftedList = {
+  /**
+   The state, in the case's own name and in its fixture folder's name.
+   */
+  readonly what: string;
+  /**
+   The state, in one word the folder's name can carry.
+   */
+  readonly name: string;
+  /**
+   The tree the case reads: the package that tolerates a loop and a finding, and the list as the state leaves it.
+   */
+  readonly state: PlantedState;
+  /**
+   The reader's own words for what is wrong with the list, which the line names.
+   */
+  readonly said: string;
+};
+
+/**
+ The plan's list in the state each of these leaves it, with what the reader answers for that state.
+ */
+const UNUSABLE_LIFTED_LISTS: readonly UnusableLiftedList[] = [
+  {
+    what: 'is missing',
+    name: 'missing',
+    state: {
+      files: FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING,
+      removed: [DECISION,],
+    },
+    said: `no list of lifted libraries stands at ${DECISION}`,
+  },
+  {
+    what: 'is not JSON',
+    name: 'not-json',
+    state: {
+      files: [
+        ...FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING,
+        {
+          path: DECISION,
+          text: '{"lifted, in the order of the lifts": [}\n',
+        },
+      ],
+    },
+    said: `${DECISION} is not valid JSON`,
+  },
+  {
+    what: 'names no lifted library',
+    name: 'empty-list',
+    state: {
+      files: [
+        ...FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING,
+        {
+          path: DECISION,
+          text: `${JSON.stringify(
+            {
+              'lifted, in the order of the lifts': [],
+              'folded into the program': [],
+            },
+            undefined,
+            2,
+          )}\n`,
+        },
+      ],
+    },
+    said: `${DECISION} names no lifted library`,
+  },
+  {
+    what: 'is a JSON array rather than an object',
+    name: 'array',
+    state: {
+      files: [
+        ...FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING,
+        {
+          path: DECISION,
+          text: '[]\n',
+        },
+      ],
+    },
+    said: `${DECISION} is not a JSON object`,
+  },
+  {
+    what: 'is a directory',
+    name: 'directory',
+    state: {
+      files: FILES_OF_A_PACKAGE_WITH_A_LOOP_AND_A_FINDING,
+      removed: [DECISION,],
+      folders: [DECISION,],
+    },
+    said: `no list of lifted libraries stands at ${DECISION}`,
+  },
+];
 
 await describe({
   name: '',
@@ -584,5 +720,77 @@ await describe({
     },),
 
     //endregion A tree with no standing package
+
+    //region The plan's list of the lifted libraries cannot be used
+
+    it({
+      name: 'both lines read not done when no package stands and the plan\'s list is missing, and name the list',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         A tree with no package at all whose plan's list is taken away: a line that cannot learn which packages to read has
+         not read them, so it cannot read done even when no package stands in the tree it was pointed at.
+         */
+        const [three, nine,] = await withTree({
+          name: 'split-rounds-three-and-nine-no-package-no-list-',
+          state: {
+            files: [],
+            removed: [DECISION,],
+          },
+          read: async function read(root) {
+            return await Promise.all([
+              roundThree({ root, },),
+              roundNine({ root, },),
+            ],);
+          },
+        },);
+        expect(three.toolFailure,).toBeUndefined();
+        expect(three.done,).toBe(false,);
+        expect(three.reason,).toContain('no lift is known: ',);
+        expect(three.reason,).toContain(`no list of lifted libraries stands at ${DECISION}`,);
+        expect(three.read.count,).toBe(1,);
+        expect(nine.toolFailure,).toBeUndefined();
+        expect(nine.done,).toBe(false,);
+        expect(nine.reason,).toContain('no lift is known: ',);
+        expect(nine.reason,).toContain(`no list of lifted libraries stands at ${DECISION}`,);
+        expect(nine.read.count,).toBe(1,);
+      },
+    },),
+
+    ...UNUSABLE_LIFTED_LISTS.map(function caseOf(state) {
+      return it({
+        name: `both lines read not done when the plan's list ${state.what} and a lifted package tolerates a loop and a `
+          + 'finding, and name the list',
+        timeout: CASE_TIMEOUT_MS,
+        async fn() {
+          /**
+           Both rounds' readings of a tree whose package holds one file loop and one folder finding and whose plan's list
+           cannot be used.
+           */
+          const [three, nine,] = await withTree({
+            name: `split-rounds-three-and-nine-unusable-${state.name}-`,
+            state: state.state,
+            read: async function read(root) {
+              return await Promise.all([
+                roundThree({ root, },),
+                roundNine({ root, },),
+              ],);
+            },
+          },);
+          expect(three.toolFailure,).toBeUndefined();
+          expect(three.done,).toBe(false,);
+          expect(three.reason,).toContain('no lift is known: ',);
+          expect(three.reason,).toContain(state.said,);
+          expect(three.read.count,).toBe(1,);
+          expect(nine.toolFailure,).toBeUndefined();
+          expect(nine.done,).toBe(false,);
+          expect(nine.reason,).toContain('no lift is known: ',);
+          expect(nine.reason,).toContain(state.said,);
+          expect(nine.read.count,).toBe(1,);
+        },
+      },);
+    },),
+
+    //endregion The plan's list of the lifted libraries cannot be used
   ],
 },);
