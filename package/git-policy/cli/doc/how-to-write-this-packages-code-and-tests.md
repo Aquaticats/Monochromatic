@@ -91,6 +91,22 @@ the only call that would make one
 a file of 17 bytes named `add_route` that a round of 2026-11-28 met and could not trace;
 read against `main` on 2026-12-07).
 
+The file creation mask is one of those facts,
+so a fixture that writes a file a reader judges must state that file's mode itself.
+`std::fs::write` takes a new file's mode from the mask and from nothing else:
+a record came out `0644` on a runner whose mask is `022`,
+and `0664` on one whose mask is `002`,
+so one control proved the reader's ordinary refusal on one machine,
+its group-writable refusal on the next,
+and named neither (issue 6904).
+`testing/a_fixture_configuration_only_this_account_may_write.rs` states a configuration's mode,
+and the two unreadable record fixtures state a binding record's with the crate's own routine,
+`protect_path(path, PRIVATE_FILE_MODE)`,
+in `invocation/entry_slot_refusals_read_every_spelling_tests.rs` and
+`worktree_copying/worktree_removal_of_a_bound_clone_tests.rs`:
+the crate's rule for a record is `0600`,
+`src/native/worktree_clone_binding_record/registration_home.rs`.
+
 A signal's disposition is one of those facts,
 and the standard library hands the test process its first one:
 it sets `SIGPIPE` to its ignore at the start of every Rust program
