@@ -53,6 +53,7 @@ use crate::repair::package_repair_cargo::{
     repair_cargo,
     repair_cargo_awaiting,
 };
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the pnpm repair,
 /// both faces of it.
 use crate::repair::package_repair_pnpm::repair_pnpm;
@@ -130,6 +131,9 @@ struct OwnedRequest<'a> {
     switch: RepairSwitch,
     /// What the repairs read from the process.
     environment: Arc<RepairEnvironment>,
+    /// The one exclusive,
+    /// synced write of a private file the program handed the repairs.
+    exclusive_write: ExclusiveWrite,
 }
 
 impl<'a> OwnedRequest<'a> {
@@ -149,6 +153,7 @@ impl<'a> OwnedRequest<'a> {
             destination: request.destination.to_path_buf(),
             switch: request.switch,
             environment: Arc::new(request.environment.clone()),
+            exclusive_write: request.exclusive_write,
         };
     }
 
@@ -165,6 +170,7 @@ impl<'a> OwnedRequest<'a> {
             destination: self.destination.as_path(),
             switch: self.switch,
             environment: self.environment.as_ref(),
+            exclusive_write: self.exclusive_write,
         };
     }
 }

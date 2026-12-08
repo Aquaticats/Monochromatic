@@ -286,6 +286,8 @@ pub async fn repair_cargo_awaiting(
         kept_in: common_dir.clone(),
         // A lane's own share of the one list, for the same reason as the read's.
         steps: steps.clone(),
+        // The write the program handed the repair, which the lock's copies are made with.
+        write: request.exclusive_write,
     };
     let repaired: Vec<Result<Done, String>> = map_concurrent_awaiting(
         Arc::clone(&workspaces),
