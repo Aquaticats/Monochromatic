@@ -39,6 +39,8 @@ use crate::test_scratch::probe_test_in_a_child::{
 };
 // Imports `crate::test_scratch::scratch`.
 use crate::test_scratch::scratch;
+// Imports `crate::constants::WARNING_LEAD`, the lead of every line this crate marks as a warning.
+use crate::constants::WARNING_LEAD;
 
 /// The system git,
 /// not the `git` on PATH:
@@ -280,6 +282,166 @@ fn the_reader_reads_a_lockfile_at_the_commit_and_an_absent_one_as_empty() {
     assert!(read("package/a/one").starts_with("pushed lock"));
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(read("package/a/two"), "");
+}
+
+/// The variable that names the folder the stand-in `git` of the control below lives in,
+/// for the child half of that control.
+/// Why:
+/// `git_lock_reader_at` starts `git` by name,
+/// so the stand-in reaches it through the search path,
+/// and the child half is the one that sets that path for itself.
+const STAND_IN_FOLDER_VARIABLE: &str = "CARGO_SHADOW_GIT_BASE_STAND_IN_FOLDER";
+
+/// The variable that names the fixture repository of the second control below,
+/// and the one that names the commit it reads at.
+/// Why:
+/// The child half reads a real repository,
+/// and the outer half made it,
+/// so the two name it through the variables one process hands the other.
+const FIXTURE_FOLDER_VARIABLE: &str = "CARGO_SHADOW_GIT_BASE_FIXTURE_FOLDER";
+const BASE_COMMIT_VARIABLE: &str = "CARGO_SHADOW_GIT_BASE_COMMIT";
+
+/// What:
+/// A stand-in for a `git` that cannot read the object it is asked about,
+/// and not a capture of any program:
+/// every call it is given ends with status 128 and one line on standard error,
+/// which is the shape of a read that did not answer.
+/// Why:
+/// The bound of a read is a wait of a minute,
+/// so a read that fails at once is the only way to reach the other failures of that read in a test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE = '#!/bin/sh\nprintf \'fatal: unable to read the object store of the stand-in\\n\' >&2\nexit 128\n';
+/// ```
+const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE: &str = "#!/bin/sh\nprintf 'fatal: unable to read the object store of the stand-in\\n' >&2\nexit 128\n";
+
+/// Issue 6555:
+/// a lockfile the verification base could not be read for was read as an absent one there,
+/// so every version in it counted as new since the base,
+/// and the check refused a build whose own package had not changed.
+/// The child reads a stand-in `git` whose `show` ends nonzero with a message and reaches no bound,
+/// and the outer half reads what the run printed.
+#[test]
+fn a_base_lockfile_the_read_did_not_answer_for_is_not_read_as_an_absent_one() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child does the read and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        // What: `std::env::var(name)` reads one variable of this process as text, and `expect` ends this control when it is absent.
+        // Why: the outer half made the folder and its stand-in, and the child names both through this variable.
+        let root: PathBuf =
+            PathBuf::from(std::env::var(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"));
+        // Borrow `&root`: lends the value without copying or giving it away.
+        let read = git_lock_reader_at(&root, "the-base");
+        // `.is_empty()`: says whether the text has no characters, which is the reading an absent lockfile gave on `main`.
+        let answer: String = read("package/a/one");
+        // Macro `assert!`: builds or prints text (or a list) from a template.
+        assert!(
+            !answer.is_empty(),
+            "a read that did not answer was read as an absent lockfile at the base: {answer:?}"
+        );
+        return;
+    }
+    let root = scratch();
+    // What: `program` is the stand-in's own path inside the folder this control owns.
+    // Why: the search path below names that folder, and the stand-in has to be reachable under the name `git`.
+    let program: PathBuf = root.path().join("git");
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::write(&program, A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE).expect("stand-in");
+    // Borrow `&program`: lends the value without copying or giving it away.
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    // What: `path` is the search path the child gets: the stand-in's folder first, then this process's own list.
+    // Why: the reader starts `git` by name, so the first match is the stand-in, and every other program the read starts still has to be found.
+    let path: String = format!(
+        "{}:{}",
+        root.path().display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    // What: `the_same_test_in_a_child(limit, environment)` runs this test again with the variables given and hands back what it wrote.
+    // Why: the line is on the child's standard error, which this half cannot read from inside itself.
+    let heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            ("PATH", path.as_str()),
+            (
+                STAND_IN_FOLDER_VARIABLE,
+                root.path().to_str().expect("utf8"),
+            ),
+        ],
+    );
+    // What: `unreadable_line` is the head of the line the run printed for that read, built from the lead the crate itself prints.
+    // Why: a line typed here in full could drift from the one the crate prints, and this control would then judge words nothing prints.
+    let unreadable_line: String = format!(
+        "{WARNING_LEAD}the lockfile of the verification base could not be read for `the-base:package/a/one/Cargo.lock`"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains(&unreadable_line),
+        "the run does not say that the base's lockfile could not be read: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains("unable to read the object store of the stand-in"),
+        "the line does not carry git's own words: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains("not treated as absent"),
+        "the line does not say that the lockfile is not an absent one: {heard}"
+    );
+}
+
+/// Issue 6555,
+/// the other half of the pair the round above reads:
+/// a lockfile the base does not hold is still an absent one and still leaves no line,
+/// because a crate root the base has no lockfile for is not a failure.
+/// The child reads a real repository at a commit that does not hold `package/a/two`,
+/// and the outer half holds that the run printed nothing about that read.
+#[test]
+fn a_lockfile_the_base_does_not_hold_is_still_read_as_absent_and_leaves_no_line() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child does the read and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        // What: `std::env::var(name)` reads one variable of this process as text.
+        // Why: the outer half made the fixture and resolved its base, and the child reads both from these two variables.
+        let work: PathBuf =
+            PathBuf::from(std::env::var(FIXTURE_FOLDER_VARIABLE).expect("the fixture folder"));
+        let commit: String = std::env::var(BASE_COMMIT_VARIABLE).expect("the base commit");
+        // Borrow `&work`: lends the value without copying or giving it away.
+        let read = git_lock_reader_at(&work, &commit);
+        // `.is_empty()`: says whether the text has no characters, which is the reading an absent lockfile gives.
+        let answer: String = read("package/a/two");
+        // Macro `assert!`: builds or prints text (or a list) from a template.
+        assert!(
+            answer.is_empty(),
+            "a lockfile the base does not hold is not read as an absent one: {answer:?}"
+        );
+        return;
+    }
+    let (_root, work, pushed, _local) = repository_ahead_of_its_upstream();
+    // What: `the_same_test_in_a_child(limit, environment)` runs this test again with the variables given and hands back what it wrote.
+    // Why: the child reads the fixture this half made, and a line about that read would be on the child's standard error.
+    let heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            (FIXTURE_FOLDER_VARIABLE, work.to_str().expect("utf8")),
+            (BASE_COMMIT_VARIABLE, pushed.as_str()),
+        ],
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        !heard.contains("the lockfile of the verification base could not be read"),
+        "a lockfile the base does not hold was reported as one that could not be read: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        !heard.contains("not treated as absent"),
+        "a lockfile the base does not hold was reported as one that is not an absence: {heard}"
+    );
 }
 
 /// A base that names no commit is an error naming it,
