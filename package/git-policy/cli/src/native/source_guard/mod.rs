@@ -520,6 +520,14 @@ mod the_removals_moment_comes_through_its_own_reader_tests;
 #[path = "the_policy_folder_stands_no_more_tests.rs"]
 pub(crate) mod the_policy_folder_stands_no_more_tests;
 
+/// The ban on a release file the placement data puts in a lifted library naming the program's text helpers,
+/// `js_text` and `json_record`,
+/// which round 11's lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
+
 /// The scan a ban over part of the release tree reads:
 /// which sources it covers,
 /// which of their code lines hold the text it forbids,
