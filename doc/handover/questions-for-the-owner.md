@@ -959,6 +959,41 @@ under the section named.
   The package's own test,
   clippy and format tasks run once each on this workstation,
   in a scope with a cap on memory and on processor time.
+- Recorded at 2026-12-08T10:27:49-05:00:
+  the ground of round 9's bar,
+  dated.
+  The plan's own sentence for round 9,
+  first written 2026-11-26T02:32:42-05:00,
+  has the tolerated links and entries "deleted as they go";
+  the rule that two source folders never use each other was first written 2026-11-04T18:49:47-05:00.
+  An empty allow list is the plain reading of both.
+- The moves of single items that end a pair are bundled:
+  each slice of the untangling writes at most two briefs that change Rust,
+  each move a commit of its own with its own control,
+  the six runs made once.
+  The first slice came back with eleven briefs of one item each;
+  every round of Rust costs a merge read,
+  and the merge reads are the scarce thing.
+- The rules for a pair that no clean row ends gained three things.
+  A file with no top doc is placed by what its items do,
+  and the brief that places it writes that sentence into the file.
+  Functions that do work and that several folders call move together into a folder of their own,
+  when that folder then uses neither folder of the pair.
+  Each brief names the files that other running rounds also change,
+  from a map the session keeps.
+- The round that makes the mover split an index merged with 145 findings of the package's `oxlint` on lines it added,
+  named and not held.
+  They are style findings in five files that hold 1,175 more on `main`;
+  a round that mends the tool further is built on that branch and runs,
+  so one round clears those files after the tool's last round merges.
+- The round of nine placement rows merges with one wrong sentence on its page,
+  named and not held:
+  every row and count is right,
+  and the session corrects the sentence by hand after the merge.
+- The number of uses inside a pair that a row ends is no bar for a merge.
+  One round raised such a pair from 41 uses to 45 by reading four values through their owner;
+  the pair is still ended by its row,
+  and no pair or loop is new.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
