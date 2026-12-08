@@ -110,7 +110,8 @@ on starting:
 So `enable --no-reload --now` writes the symlink (the file operation `enable` is),
 starts the unit (the `--now`),
 and reloads nothing.
-The symlink is what a later login reads with every other unit file,
+The symlink is what a manager starting at a login reads with every other unit file,
+and a lingering account's manager starts at a boot instead,
 so skipping the reload costs the running manager's *knowledge* of the symlink and nothing else;
 `--now` is what starts the watch for this session.
 
@@ -379,7 +380,8 @@ Every measurement above was taken where the account's manager started **without*
 and the install's `enable` came afterwards.
 The account this package serves is the other shape:
 its manager starts with the unit enabled,
-because a login reads the symlink an earlier install wrote.
+because a login reads the symlink an earlier install wrote
+(a boot on an account that lingers).
 That shape behaves differently,
 and on 2026-12-08 it cost a merge to a plugin:
 from 14:45 until 14:47:22 nothing watched `main`.
@@ -463,7 +465,8 @@ unlike the arms above.
 #### Arm A: the manager starts with the path unit enabled
 
 The symlink was written before the manager started,
-as a login leaves it.
+as a login leaves it
+(and as a boot leaves it on an account that lingers).
 The manager came up with the path unit `loaded active waiting`,
 and `paths.target` answered this:
 
@@ -626,15 +629,16 @@ No step of the task runs it.
 
 Nothing a command may run makes this manager read a unit file it already holds,
 so what makes it read the files is the manager's own next read of them,
-which happens at a login or a boot,
-or a reload a person runs.
+which is a boot or a reload a person runs on an account that lingers,
+as this workstation's account does,
+and on an account that does not linger a boot or a login after every session of it has ended.
 Three steps stand,
 and each is a person's own:
 
 - Do nothing.
   The watch runs on the older words,
   which is the state it was in before the install,
-  and the file the install wrote is read at the next login or boot.
+  and the file the install wrote is read at the next boot.
   A move of `main` reaches a rebuild in the meantime.
 - Run `systemctl --user daemon-reload` yourself,
   with [the record](plasma-session-ended-after-service-manager-timeouts.md) of what a reload did on
@@ -643,6 +647,10 @@ and each is a person's own:
   so every other pending change of it lands at that moment too.
 - Log out and in again,
   which starts a manager that reads every unit file as it finds it.
+  This reads the files on an account that does not linger,
+  whose manager ends with its last session;
+  on a lingering account the manager survives the logout and reads nothing again,
+  so there the boot is what reads them.
 
 ## What the task does now
 
@@ -666,8 +674,10 @@ and:
   which runs the words the manager holds,
   report one sentence saying that the watch runs on those older words,
   and that the file this install wrote is read at the manager's next read of its files,
-  which is a login or a boot,
-  or after a reload a person runs,
+  whose moment depends on whether the account lingers:
+  the next boot on an account that lingers,
+  and the next login after every session of it has ended on one that does not,
+  or after a reload a person runs either way,
   and end one.
 
   Two states end here,
@@ -716,7 +726,7 @@ So it says one of three things:
   naming each setting the manager holds differently,
   and says when the file counts:
   the manager's next read of its files,
-  which is a login or a boot,
+  which is the next boot on an account that lingers and the next login after every session of it has ended on one that does not,
   or a reload a person runs;
 - the watch does not run,
   naming `--install` as the mend.
