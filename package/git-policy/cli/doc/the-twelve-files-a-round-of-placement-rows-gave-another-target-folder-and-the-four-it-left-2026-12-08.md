@@ -267,7 +267,7 @@ which owns them.
   and not the running of policies;
   and `note_span`,
   one of the three items the row would have moved,
-  is used by five files of the commit command beside the two policy files,
+  is used by six files of the commit command and three of the timing folder beside the two policy files,
   so the brief's ground that its three items are used only by the policy pass holds for two of the three.
 - `landing/landing_location.rs`:
   its row names `cli/what_the_wrapper_asks_git_about_a_repository`.
