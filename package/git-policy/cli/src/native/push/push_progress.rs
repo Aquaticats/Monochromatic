@@ -546,15 +546,19 @@ impl Clock {
 /// Why:
 ///  A run stopped at a fixed limit decides *when* it is stopped by the clock alone,
 ///  and a control that needs the run to have reached some state first would otherwise bet that the state arrives
-///  inside the limit:
-///  on a loaded host a `strace`-wrapped Git took 2.9 s to take its lock against a 2.5 s limit,
+///  inside the limit.
+///  On a loaded host a `strace`-wrapped Git took 2.9 s to take its lock against a 2.5 s limit,
 ///  so the run was stopped before the state the control was about to check ever existed
 ///  (`doc/troubleshooting/git-policy-cli-stop-lock-controls-wait-on-order-not-time.md`).
-///  A control installs an ordering, and the limit is held until it holds,
-///  so the stop is decided by the ordering and then by the time the control asked for,
+///  A control installs an ordering,
+///  and the limit is held until it holds,
+///  so the stop is decided by the ordering,
+///  and then by the time the control asked for,
 ///  never by time alone.
-///  The hold belongs to this file and not to the program, because a library that read the program's own file for
-///  it could not stand beside another program; nothing of it is in the release executable,
+///  The hold belongs to this file and not to the program,
+///  because a library that read the program's own file for it could not stand beside another program,
+///  and this file names none of them.
+///  Nothing of it is in the release executable,
 ///  and the thread-local that carries the hold is compiled out.
 ///
 /// In TS you'd write (pseudocode):
