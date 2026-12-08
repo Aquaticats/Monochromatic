@@ -20,7 +20,7 @@ use super::{
 use crate::command::rule_add_explicit::BULK_ADD_CODE;
 /// The hint of one engine-failure code,
 /// which the missing-content cause answers with.
-use crate::config::invocation_config::engine_failure_hint;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint;
 use crate::dependent_version::dependent_version_policy::{
     DEPENDENT_VERSION_STALE_CODE,
     DEPENDENT_VERSION_UNSUPPORTED_CODE,
