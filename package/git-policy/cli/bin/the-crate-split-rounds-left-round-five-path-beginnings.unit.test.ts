@@ -238,7 +238,7 @@ function moduleNameOf({ under, }: {
     ?? '').slice(
     0,
     -RUST_ENDING.length,
-  );
+    );
 }
 
 /**
