@@ -2525,10 +2525,12 @@ await describe({
               placements: {
                 parent_module: ['cli', 'target_folder', 'parent_module',],
                 child_module: ['cli', 'target_folder', 'child_module',],
+                other_module: ['cli', 'target_two', 'other_module',],
               },
               folder_placement: {
                 'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
                 'native/parent_folder/child_folder': [{ target: 'cli/target_folder', files: 1, },],
+                'native/parent_folder/other_folder': [{ target: 'cli/target_two', files: 1, },],
               },
               new_target_folders: {},
               rows_whose_file_is_gone: [],
@@ -2611,10 +2613,11 @@ await describe({
             'child_module.rs',
           ),
           [
-            '//! The nested folder\'s one module, which uses the reader folder.',
+            '//! The nested folder\'s one module, which uses the reader folder and its sibling folder.',
+            'use crate::parent_folder::other_folder::other_module::other;',
             'use crate::reader_folder::reader::read;',
-            '/// Uses the reader folder, so the line that tolerates the pair has its proof.',
-            'pub fn child() { read(); }',
+            '/// Uses the reader folder and the sibling folder, so both lines that tolerate the pairs have their proof.',
+            'pub fn child() { read(); other(); }',
             '',
           ].join('\n',),
         );
@@ -2623,8 +2626,51 @@ await describe({
          */
         await appendAllowLines({
           fixture,
-          lines: ['missing-link src/native/parent_folder/child_folder -> src/native/reader_folder',],
+          lines: [
+            'missing-link src/native/parent_folder/child_folder -> src/native/reader_folder',
+            'missing-link src/native/parent_folder/child_folder -> src/native/parent_folder/other_folder',
+          ],
         },);
+        /**
+         The second nested folder, whose one module lands in another target folder than the first nested folder's files.
+         */
+        await mkdir(
+          join(
+            root,
+            'other_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            root,
+            'other_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The second folder inside the parent folder.',
+            '//! Why:',
+            '//!  A nested folder whose one module lands in another target folder than its sibling folder does.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `other_module.rs`:',
+            '//!   the second nested folder\'s one module.',
+            '',
+            'pub mod other_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'other_folder',
+            'other_module.rs',
+          ),
+          '//! The second nested folder\'s one module.\npub fn other() {}\n',
+        );
         /**
          The refusal the move gave, which is the empty text when it moved.
          */
@@ -2652,6 +2698,7 @@ await describe({
         );
         expect(refusal,).toBe('',);
         expect(allowList,).toContain('missing-link src/native/target_folder -> src/native/reader_folder',);
+        expect(allowList,).toContain('missing-link src/native/target_folder -> src/native/target_two',);
         expect(allowList,).not.toContain('src/native/parent_folder/child_folder',);
       },
     },),
