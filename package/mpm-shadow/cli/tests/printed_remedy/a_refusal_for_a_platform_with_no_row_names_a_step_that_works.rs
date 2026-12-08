@@ -178,14 +178,34 @@ fn assert_the_shared_parts(
         sentence.contains("`options.asset` narrows the names the chooser may pick from"),
         "the refusal names what the asset glob narrows: {sentence}"
     );
-    assert!(
-        sentence.contains("it can let a GPU build's name through"),
-        "the refusal says a glob can let a GPU build through: {sentence}"
-    );
-    assert!(
-        sentence.contains("cannot give this platform a name the release does not carry"),
-        "the refusal says a glob adds no name: {sentence}"
-    );
+    // What: the arms differ here, so only the first clause is shared.
+    // Why: a platform no lock records is answered by no name at all, and that arm says so instead of promising a GPU
+    //  build (point 2 of the resumed round).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (LINUX_PLATFORMS.includes(platform)) expect(sentence).toContain("it can let a GPU build's name through");
+    // else expect(sentence).toContain(`and no name it matches gives ${platform} a row`);
+    // ```
+    if LINUX_PLATFORMS.contains(&platform) {
+        assert!(
+            sentence.contains("it can let a GPU build's name through"),
+            "the refusal says a glob can let a GPU build through on a recorded platform: {sentence}"
+        );
+        assert!(
+            sentence.contains("cannot give this platform a name the release does not carry"),
+            "the refusal says a glob adds no name: {sentence}"
+        );
+    } else {
+        assert!(
+            sentence.contains(&format!("and no name it matches gives {platform} a row")),
+            "the refusal says no name gives this platform a row: {sentence}"
+        );
+        assert!(
+            !sentence.contains("it can let a GPU build's name through"),
+            "the refusal promises no GPU build on a platform no lock records: {sentence}"
+        );
+    }
     // What: the plan edit that ends the refusal, on this entry, with both fields.
     // Why: an entry whose `request` moved while its `route` stayed `archive` is the edit that leaves the entry refused
     //  on every later run (M-2's second part).
@@ -278,8 +298,13 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
     let (_repo_home, repo_scope) = a_scope(ScopeKind::Repo);
     let (_global_home, global_scope) = a_scope(ScopeKind::Global);
     let repo: String = message(
-        &artifact_for_host(&repo_scope, &tool, "linux-x64-musl")
-            .expect_err("the release names no musl build, so the lock holds no musl row"),
+        &artifact_for_host(
+            &repo_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "linux-x64-musl",
+        )
+        .expect_err("the release names no musl build, so the lock holds no musl row"),
     );
     assert_the_shared_parts(&repo, "linux-x64-musl");
     // What: the whole `-musl` line, from its first clause to the platform it answers, in the words the source prints.
@@ -333,8 +358,13 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
         "the refusal names the update twice: once with no plan edit and once after the version is written: {repo}"
     );
     let global: String = message(
-        &artifact_for_host(&global_scope, &tool, "linux-x64-musl")
-            .expect_err("the release names no musl build, so the lock holds no musl row"),
+        &artifact_for_host(
+            &global_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "linux-x64-musl",
+        )
+        .expect_err("the release names no musl build, so the lock holds no musl row"),
     );
     assert!(
         global.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
@@ -359,7 +389,7 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
     let tool: LockedTool = the_one_tool(LOCK);
     let (_home, scope) = a_scope(ScopeKind::Repo);
     let repo: String = message(
-        &artifact_for_host(&scope, &tool, "macos-arm64")
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "macos-arm64")
             .expect_err("a lock records the four Linux platforms only"),
     );
     assert_the_shared_parts(&repo, "macos-arm64");
@@ -383,8 +413,13 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
     );
     let (_global_home, global_scope) = a_scope(ScopeKind::Global);
     let global: String = message(
-        &artifact_for_host(&global_scope, &tool, "macos-arm64")
-            .expect_err("a lock records the four Linux platforms only"),
+        &artifact_for_host(
+            &global_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "macos-arm64",
+        )
+        .expect_err("a lock records the four Linux platforms only"),
     );
     // What: every scoped command this arm prints is the add form, which is a command reported as one that ends
     //  nothing rather than a repair.
@@ -549,7 +584,7 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     let tool: LockedTool = the_one_tool(LOCK_WITH_MUSL_ROWS_ONLY);
     let (_home, scope) = a_scope(ScopeKind::Repo);
     let repo: String = message(
-        &artifact_for_host(&scope, &tool, "linux-arm64")
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "linux-arm64")
             .expect_err("the lock holds musl rows only, so linux-arm64 has none"),
     );
     assert_the_shared_parts(&repo, "linux-arm64");

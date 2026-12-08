@@ -32,6 +32,9 @@ use super::super::error::ToolchainError;
 /// Imports the rustc target a platform id names,
 /// which is the target the build from a checkout is given.
 use super::super::layout::the_rust_target_of;
+/// Imports the route a plan row names,
+/// which decides whether its install reads an artifact row at all.
+use super::super::model::Route;
 /// Imports `Artifact` and `LockedTool` from the toolchain model,
 /// the record of a tool the lock names and the one row of it this host installs from.
 use super::super::model::{
@@ -50,6 +53,9 @@ use super::super::update_resolve::{
     LINUX_PLATFORMS,
     is_musl,
 };
+/// Imports the lookup of one plan row by its id,
+/// which is how the sentence asks whether a registry form's manager can install here.
+use super::super::util::find_tool;
 
 /// What:
 /// The artifact row of the host's platform for a tool,
@@ -60,7 +66,10 @@ use super::super::update_resolve::{
 /// the message says so rather than failing later on an empty URL,
 /// and every step it prints is one a control carries out on a fixture plan and lock
 /// (`install_support/the_steps_the_refusal_prints_tests`),
-/// because three wordings of it named steps that could not work:
+/// which is why it reads the whole plan and not only this tool:
+/// a registry form is a step here only where the manager row it starts can install on this platform,
+/// and the sentence says which rows those are.
+/// Three wordings of it named steps that could not work:
 /// no machine writes a row a release does not name,
 /// the plan has no field that adds a platform,
 /// and a placement outside this toolchain's own version directory is invisible to `install`.
@@ -71,6 +80,7 @@ use super::super::update_resolve::{
 /// ```
 pub fn artifact_for_host<'a>(
     scope: &super::super::scope::Scope,
+    tools: &[LockedTool],
     tool: &'a LockedTool,
     platform: &str,
 ) -> Result<&'a Artifact, ToolchainError> {
@@ -86,7 +96,152 @@ pub fn artifact_for_host<'a>(
     // ```ts
     // throw noRowRefusal(scope, tool, platform);
     // ```
-    return Err(the_no_row_refusal(scope, tool, platform));
+    return Err(the_no_row_refusal(scope, tools, tool, platform));
+}
+
+/// What:
+/// One form of the plan edit that installs a tool without an artifact row of its own:
+/// the request prefix a plan writes,
+/// the placeholder the sentence spells under it,
+/// the route that reads the request,
+/// and the plan row that route starts.
+/// Why:
+/// A form is a step on a platform only when the manager it starts can install there,
+/// and the three managers read that answer from the plan itself,
+/// so the forms and the reasons the remaining ones are no steps come from one table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ARegistryForm = { prefix: string; placeholder: string; route: string; manager: string };
+/// const REGISTRY_FORMS: ARegistryForm[] = [...];
+/// ```
+struct ARegistryForm {
+    /// What the request starts with (`npm:`).
+    prefix: &'static str,
+    /// What the sentence spells between the prefix and the version (`<package>`).
+    placeholder: &'static str,
+    /// The route the request is read by (`mpm-pnpm`).
+    route: &'static str,
+    /// The plan row that route runs (`pnpm`).
+    manager: &'static str,
+}
+
+/// The three forms of the plan edit that start a package manager,
+/// in the order the sentence lists them.
+const REGISTRY_FORMS: [ARegistryForm; 3] = [
+    ARegistryForm {
+        prefix: "npm:",
+        placeholder: "<package>",
+        route: "mpm-pnpm",
+        manager: "pnpm",
+    },
+    ARegistryForm {
+        prefix: "pipx:",
+        placeholder: "<package>",
+        route: "mpm-uvx",
+        manager: "uv",
+    },
+    ARegistryForm {
+        prefix: "go:",
+        placeholder: "<module>",
+        route: "go-install",
+        manager: "go",
+    },
+];
+
+/// What:
+/// Whether a plan row's install reads an artifact row of the lock.
+/// Why:
+/// A row whose route reads one can be installed here only where the lock holds its row for this platform,
+/// and a row of the compiling routes installs without one,
+/// so this is the question the sentence asks of a manager before it names the form that starts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readsAnArtifactRow = (row) => ['archive', 'bin-sourced', 'android-sdk'].includes(row.route);
+/// ```
+fn reads_an_artifact_row(row: &LockedTool) -> bool {
+    return matches!(
+        row.declaration.route,
+        Route::Archive | Route::BinSourced | Route::AndroidSdk
+    );
+}
+
+/// What:
+/// What the plan and this platform make of the row one form starts.
+/// Why:
+/// Three answers are three different sentences:
+/// the form is a step,
+/// the plan declares no such row,
+/// or the row is there and its own install is refused here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AManagerRowState = 'ready' | 'not-declared' | 'no-artifact-here';
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum AManagerRowState {
+    /// The row is declared and can install on this platform, so the form is a step.
+    Ready,
+    /// The plan declares no such row at all.
+    NotDeclared,
+    /// The row is declared and its route reads an artifact row this platform has none of.
+    NoArtifactHere,
+}
+
+/// What:
+/// The state of the row one form starts.
+/// Why:
+/// A person reads the sentence before the second refusal,
+/// so a form is named only where the manager row it starts can install here;
+/// every other form is named with the row it needs and what is missing from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRowState(tools, form, platform): AManagerRowState {
+///   const row = tools.find((one) => one.id === form.manager);
+///   if (row === undefined) return 'not-declared';
+///   if (!readsAnArtifactRow(row)) return 'ready';
+///   return row.artifacts.some(([key]) => key === platform) ? 'ready' : 'no-artifact-here';
+/// }
+/// ```
+fn the_row_state(
+    tools: &[LockedTool],
+    form: &ARegistryForm,
+    platform: &str,
+) -> AManagerRowState {
+    let Some(row): Option<&LockedTool> = find_tool(tools, form.manager) else {
+        return AManagerRowState::NotDeclared;
+    };
+    if !reads_an_artifact_row(row) {
+        return AManagerRowState::Ready;
+    }
+    if row.artifacts.iter().any(|(key, _)| return key == platform) {
+        return AManagerRowState::Ready;
+    }
+    return AManagerRowState::NoArtifactHere;
+}
+
+/// What:
+/// The OS family a platform id names (`linux-x64-musl` is `linux`),
+/// and one family it is not,
+/// in the order a person reads them.
+/// Why:
+/// The arm no lock records can only be left out of an entry's install,
+/// and the `os` field is written as families,
+/// so the sentence shows the list with the host's own family taken out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFamiliesOf(platform: string): { itsOwn: string; another: string }
+/// ```
+fn the_families_of(platform: &str) -> (&'static str, &'static str) {
+    let own: &str = platform.split('-').next().unwrap_or("");
+    return match own {
+        "macos" => ("macos", "linux"),
+        "windows" => ("windows", "linux"),
+        _ => ("linux", "macos"),
+    };
 }
 
 /// What:
@@ -122,6 +277,7 @@ pub fn artifact_for_host<'a>(
 /// ```
 fn the_no_row_refusal(
     scope: &super::super::scope::Scope,
+    tools: &[LockedTool],
     tool: &LockedTool,
     platform: &str,
 ) -> ToolchainError {
@@ -217,12 +373,29 @@ fn the_no_row_refusal(
     // ```ts
     // parts.push('`options.asset` narrows the names the chooser may pick from: ... cannot give this platform a name the release does not carry.');
     // ```
-    lines.push(
-        "`options.asset` narrows the names the chooser may pick from: it can let a GPU build's name through, and a \
-         pattern of your own that matches none of the release's names takes every name away, so it cannot give this \
-         platform a name the release does not carry."
-            .to_string(),
-    );
+    // What: the arm's own glob clause, because a platform no lock records is answered by no name at all.
+    // Why: promising that a GPU build's name gets through, or that widening a pattern helps, is a promise about
+    //  platforms the four rows are keyed by, and this arm has none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(isRecorded
+    //   ? '`options.asset` narrows ... cannot give this platform a name the release does not carry.'
+    //   : '`options.asset` narrows ... and no name it matches gives this platform a row: the lock records the four Linux platforms only.');
+    // ```
+    if is_recorded {
+        lines.push(
+            "`options.asset` narrows the names the chooser may pick from: it can let a GPU build's name through, and a \
+             pattern of your own that matches none of the release's names takes every name away, so it cannot give \
+             this platform a name the release does not carry."
+                .to_string(),
+        );
+    } else {
+        lines.push(format!(
+            "`options.asset` narrows the names the chooser may pick from, and no name it matches gives {platform} a \
+             row: the lock records the four Linux platforms only."
+        ));
+    }
     // What: the plan file this run reads, shown the way every printed path is.
     // Why: every edit the sentence names is one line of one file, and the file's name alone leaves a person to work out
     //  which scope's plan their run reads.
@@ -293,8 +466,9 @@ fn the_no_row_refusal(
              never compiles, so the program comes from a build. Run `cargo build --release --target {target}` in the \
              crate's own folder of a checkout, which writes `target/{target}/release/{first_bin}`. A release carries a \
              `musl` archive only where one of this repository's build jobs in {workflow} lists a `musl` target: where \
-             no job does, this build is the step and the version step above is not, and where one does, that version \
-             step is."
+             no job does, this build is how the machine gets the program and the version step above is not, and where \
+             one does, that version step is. The entry stays refused until it is edited or deleted, so this build \
+             gives the machine the program and does not end the refusal by itself."
         ));
     }
     // What: the plan edits that do end this entry's refusal, the fields each one sets, and what a registry request
@@ -308,18 +482,108 @@ fn the_no_row_refusal(
     // parts.push('- A package-registry request ends this entry\'s refusal only when it is set on this entry: ...');
     // ```
     let install: String = the_command(scope.kind, "install", "");
+    // What: the forms that are steps here, each with the manager row it starts, and the reason every other form is not.
+    // Why: a registry form starts a plan row of its own, and that row's install is refused on a platform the lock
+    //  records no artifact for, so a form named without that answer is the second refusal this sentence exists to
+    //  remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const forms = ['`cargo:<crate>@<version>` with `cargo-binstall`'];
+    // const noSteps: string[] = [];
+    // for (const form of REGISTRY_FORMS) {
+    //   const why = whyAFormIsNoStep(tools, form, platform);
+    //   if (why === undefined) forms.push(`\`${form.prefix}${form.placeholder}@<version>\` with \`${form.route}\``);
+    //   else noSteps.push(`\`${form.prefix}\` needs the plan's \`${form.manager}\` row installed, and ${why}, so its own install is refused here`);
+    // }
+    // ```
+    let mut forms: Vec<String> =
+        vec!["`cargo:<crate>@<version>` with `cargo-binstall`".to_string()];
+    let mut managers: Vec<String> = Vec::new();
+    let mut no_steps: Vec<String> = Vec::new();
+    for form in REGISTRY_FORMS {
+        match the_row_state(tools, &form, platform) {
+            AManagerRowState::Ready => {
+                forms.push(format!(
+                    "`{prefix}{placeholder}@<version>` with `{route}`",
+                    prefix = form.prefix,
+                    placeholder = form.placeholder,
+                    route = form.route
+                ));
+                managers.push(format!(
+                    "`{prefix}` starts the plan's own `{manager}` row.",
+                    prefix = form.prefix,
+                    manager = form.manager
+                ));
+            }
+            AManagerRowState::NotDeclared => no_steps.push(format!(
+                "`{prefix}` needs a `{manager}` row the plan does not declare",
+                prefix = form.prefix,
+                manager = form.manager
+            )),
+            AManagerRowState::NoArtifactHere => no_steps.push(format!(
+                "`{prefix}` needs the plan's `{manager}` row installed, and that row has no artifact for \
+                 {platform}, so its own install is refused here",
+                prefix = form.prefix,
+                manager = form.manager
+            )),
+        }
+    }
+    // What: the forms as one English list, with `or` before the last of them.
+    // Why: the list is the object of a sentence, so three comma-separated forms would read as a run-on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theForms = forms.length === 1 ? forms[0] : `${forms.slice(0, -1).join(', ')}, or ${forms.at(-1)}`;
+    // ```
+    let the_forms: String = match forms.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{}, or {last}", rest.join(", ")),
+        _ => forms.join(""),
+    };
     lines.push(format!(
         "- A package-registry request ends this entry's refusal only when it is set on this entry in {plan_file}: set \
          its `request` and its `route` together, and its `bins` to the programs that request's package holds, to \
-         `cargo:<crate>@<version>` with `cargo-binstall`, to `npm:<package>@<version>` with `mpm-pnpm`, to \
-         `pipx:<package>@<version>` with `mpm-uvx`, or to `go:<module>@<version>` with `go-install`, then run \
-         `{install}`. Deleting this entry from that file ends it too, and the next install writes the lock without it."
+         {the_forms}, then run `{install}`."
     ));
-    lines.push(
-        "- A `cargo:` request starts `cargo binstall`, so it needs `cargo` and `cargo-binstall` on `PATH`; `npm:`, \
-         `pipx:` and `go:` start the plan's own `pnpm`, `uv` or `go` row, which a plan that declares none cannot."
-            .to_string(),
-    );
+    // What: the requirement line, with the managers' own sentences only when there is one of them.
+    // Why: an empty tail would print a line ending in a space, and a person copying a command out of it gets the space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const needs = ['A `cargo:` request starts `cargo binstall`, so it needs `cargo` and `cargo-binstall` on `PATH`.'];
+    // needs.push(...managers);
+    // parts.push(`- ${needs.join(' ')}`);
+    // ```
+    let mut needs: Vec<String> = vec![
+        "A `cargo:` request starts `cargo binstall`, so it needs `cargo` and `cargo-binstall` on `PATH`.".to_string(),
+    ];
+    needs.extend(managers.iter().cloned());
+    lines.push(format!("- {}", needs.join(" ")));
+    if !no_steps.is_empty() {
+        lines.push(format!("- Not a step here: {}.", no_steps.join("; ")));
+    }
+    if !is_recorded {
+        // What: the two edits that leave this platform out of the entry, which is the only way this arm ends.
+        // Why: no plan and no release gives a platform the lock never records a row, so the entry has to be told it is
+        //  for other machines or taken out of the plan; the `os` field is written as families and is a
+        //  resolution-affecting field, so the install after it writes the lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { itsOwn, another } = theFamiliesOf(platform);
+        // parts.push(`- Leave this platform out of the entry ... a ${itsOwn} host is left out by \`"os": ["${another}"]\` ... or delete the entry ...`);
+        // ```
+        let (its_own, another): (&str, &str) = the_families_of(platform);
+        lines.push(format!(
+            "- Leave this platform out of the entry, which keeps it for the machines it is for: set its `os` to a \
+             family list this platform is not in (a {its_own} host is left out by `\"os\": [\"{another}\"]`), or delete \
+             the entry from {plan_file}; the next install writes the lock without it."
+        ));
+    } else {
+        lines.push(format!(
+            "- Deleting this entry from that file ends it too, and the next install writes the lock without it."
+        ));
+    }
     // What: the two edits the sentence used to offer and that end nothing, and why each leaves this entry refused.
     // Why: a program placed by its own installer or by the system package manager is invisible to `install`, and an
     //  entry added beside this one is a second entry rather than this one's repair, so both are said rather than

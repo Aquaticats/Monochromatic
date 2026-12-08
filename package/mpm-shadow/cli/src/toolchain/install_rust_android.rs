@@ -181,7 +181,7 @@ pub fn install_android_sdk(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
-    let artifact = artifact_for_host(ctx.scope, tool, &ctx.host.platform)?;
+    let artifact = artifact_for_host(ctx.scope, ctx.tools, tool, &ctx.host.platform)?;
     let download_path: PathBuf = ctx.scope.toolchain_root.join("downloads").join(format!(
         "android-sdk-{}-{}",
         tool.version,

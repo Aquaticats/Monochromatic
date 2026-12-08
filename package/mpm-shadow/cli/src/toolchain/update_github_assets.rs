@@ -122,6 +122,10 @@ const FOREIGN_FRAGMENTS: [&str; 22] = [
     "illumos",
 ];
 
+/// The controls that every entry of the two tables above has a kind the sentence can name.
+#[cfg(test)]
+mod the_kinds_of_names_the_chooser_drops_tests;
+
 /// Whether the name says Linux (`ubuntu` builds count).
 fn says_linux(lower: &str) -> bool {
     return lower.contains("linux") || lower.contains("ubuntu");

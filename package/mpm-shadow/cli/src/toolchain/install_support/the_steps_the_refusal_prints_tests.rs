@@ -116,6 +116,25 @@ const MUSL_PLATFORM: &str = "linux-x64-musl";
 const GLOB_PLATFORM: &str = "linux-arm64";
 
 /// What:
+/// The OS family a platform id names,
+/// which is the filter an entry's `os` field is compared with.
+/// Why:
+/// A run whose host family is always `linux` would keep installing an entry on a `macos` platform,
+/// so the fixture's machine follows the platform it pretends to be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theFamilyOf = (platform: string): OsFamily => ({ macos: OsFamily.Macos, windows: OsFamily.Windows }[platform.split('-')[0]] ?? OsFamily.Linux);
+/// ```
+fn the_family_of(platform: &str) -> OsFamily {
+    return match platform.split('-').next().unwrap_or("") {
+        "macos" => OsFamily::Macos,
+        "windows" => OsFamily::Windows,
+        _ => OsFamily::Linux,
+    };
+}
+
+/// What:
 /// One throwaway account:
 /// a worktree with its own plan and lock,
 /// a fake home,
@@ -184,7 +203,7 @@ impl Fixture {
             http: FakeHttp::new(),
             host: Host {
                 platform: platform.to_string(),
-                family: Some(OsFamily::Linux),
+                family: Some(the_family_of(platform)),
                 rustup_host: std::cell::RefCell::new(None),
             },
         };
@@ -255,8 +274,9 @@ impl Fixture {
         &self,
         platform: &str,
     ) -> String {
-        let tool: LockedTool = self.tool();
-        let error: ToolchainError = artifact_for_host(&self.scope, &tool, platform)
+        let tools: Vec<LockedTool> = self.lock().tools;
+        let tool: &LockedTool = tools.first().expect("the lock holds one tool");
+        let error: ToolchainError = artifact_for_host(&self.scope, &tools, tool, platform)
             .expect_err("the lock holds no row for this platform");
         return error.text();
     }
@@ -656,6 +676,52 @@ fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_i
         observed.as_deref(),
         Some("1.1.0"),
         "the tool is installed at the version the step named"
+    );
+}
+
+#[test]
+fn the_version_step_carries_the_tag_written_without_its_leading_v_too() {
+    let fixture: Fixture = fixture_of_the_version_step();
+    let printed: String = fixture.refusal(MUSL_PLATFORM);
+    // What: both writings of the tag the step allows, so a person whose release is tagged `v1.1.0` may write either.
+    // Why: a request other than `latest` is looked up as a tag, as it is written and then with a leading `v`, and a
+    //  step that named both while a control carried one would be a step half proven.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('as its tag is written or with a leading `v`');
+    // fixture.writePlan(planWith('github:example/tool@1.1.0', '{}'));
+    // fixture.updateNamed(TOOL_ID);
+    // expect(fixture.rowUrl('linux-x64-musl')).toBe(theOlderMuslAsset);
+    // ```
+    assert!(
+        printed.contains("as its tag is written or with a leading `v`"),
+        "the version step names both writings of the tag: {printed}"
+    );
+    // What: the edit, carried out with the tag written without its `v`.
+    // Why: the release this fixture stages is tagged `v1.1.0`, so this writing is found only by the lookup that tries
+    //  the leading `v`, which is the half the first control does not exercise.
+    fixture.write_plan(&plan_with(&format!("{TOOL_ID}@1.1.0"), "{}"));
+    fixture.update_named(TOOL_ID);
+    assert_eq!(
+        fixture.row_url(MUSL_PLATFORM).as_deref(),
+        Some(asset_url(OLDER_TAG, "tool-1.1.0-x86_64-unknown-linux-musl.tar.gz").as_str()),
+        "the tag written without its `v` finds the release tagged with one"
+    );
+    assert!(
+        fixture
+            .http
+            .requests()
+            .iter()
+            .any(|url| return url.ends_with("/releases/tags/1.1.0")),
+        "the lookup asked for the tag as it was written first: {:?}",
+        fixture.http.requests()
+    );
+    let report: SyncReport = fixture.install();
+    assert!(
+        report.failed.is_empty(),
+        "the install after that step does not refuse: {:?}",
+        report.failed
     );
 }
 
@@ -1283,6 +1349,23 @@ fn a_tool_this_repository_publishes_is_told_that_its_musl_build_is_a_build_from_
         printed.contains("where one does, that version step is"),
         "the refusal says what becomes true once a release carries a `musl` build: {printed}"
     );
+    // What: what the build is for, which the step did not say.
+    // Why: the entry stays refused until it is edited or deleted, so a step that read as one ending the refusal would
+    //  be the second refusal this round exists to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('The entry stays refused until it is edited or deleted');
+    // expect(printed).toContain('does not end the refusal by itself');
+    // ```
+    assert!(
+        printed.contains("The entry stays refused until it is edited or deleted"),
+        "the refusal says the entry stays refused after the build: {printed}"
+    );
+    assert!(
+        printed.contains("does not end the refusal by itself"),
+        "the refusal says the build does not end the refusal: {printed}"
+    );
     // What: the arm64 platform's own target, so the command is not written for one CPU only.
     let arm: String = fixture.refusal("linux-arm64-musl");
     assert!(
@@ -1306,6 +1389,656 @@ fn a_tool_of_another_repository_is_not_told_to_build_a_checkout() {
     assert!(
         !printed.contains("this repository publishes"),
         "a third-party tool is not called one of this repository's: {printed}"
+    );
+}
+
+//endregion
+
+//region the registry forms, arm by arm
+
+/// What:
+/// One package manager a plan declares as a row of its own,
+/// which one form of the plan edit starts.
+/// Why:
+/// The sentence names a form only where the plan's own manager row can install here,
+/// so a control needs that row in its fixture to carry the form out and needs it absent (or without a row for this
+/// platform) to hold what the sentence says instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AManagerRow = { id: string; version: string; bin: string };
+/// ```
+struct AManagerRow {
+    /// The tool id the plan declares the manager under (`pnpm`).
+    id: &'static str,
+    /// The version its lock row names.
+    version: &'static str,
+    /// The program the row declares.
+    bin: &'static str,
+}
+
+/// The `pnpm` row a plan declares for `npm:` requests.
+const PNPM_ROW: AManagerRow = AManagerRow {
+    id: "pnpm",
+    version: "10.0.0",
+    bin: "pnpm",
+};
+
+/// The `uv` row a plan declares for `pipx:` requests.
+const UV_ROW: AManagerRow = AManagerRow {
+    id: "uv",
+    version: "0.9.0",
+    bin: "uv",
+};
+
+/// The `go` row a plan declares for `go:` requests.
+const GO_ROW: AManagerRow = AManagerRow {
+    id: "go",
+    version: "1.23.0",
+    bin: "go",
+};
+
+/// One plan entry, as the plan file writes it.
+fn a_plan_entry(
+    id: &str,
+    request: &str,
+    route: &str,
+    bins: &[&str],
+    extra: &str,
+) -> String {
+    let declared: Vec<String> = bins.iter().map(|bin| return format!("\"{bin}\"")).collect();
+    return format!(
+        "\"{id}\": {{\n      \"request\": \"{request}\",\n      \"route\": \"{route}\",\n      \"bins\": [{}]{extra}\n    }}",
+        declared.join(", ")
+    );
+}
+
+/// One lock row, as the lock file writes it.
+fn a_lock_row(
+    id: &str,
+    request: &str,
+    version: &str,
+    route: &str,
+    bins: &[&str],
+    artifacts: &[(&str, &str)],
+) -> String {
+    return a_lock_row_with_options(id, request, version, route, bins, artifacts, "{}");
+}
+
+/// The same lock row, with the `options` object given as text.
+fn a_lock_row_with_options(
+    id: &str,
+    request: &str,
+    version: &str,
+    route: &str,
+    bins: &[&str],
+    artifacts: &[(&str, &str)],
+    options: &str,
+) -> String {
+    let declared: Vec<String> = bins.iter().map(|bin| return format!("\"{bin}\"")).collect();
+    let mut rows: Vec<String> = Vec::new();
+    for (platform, url) in artifacts {
+        rows.push(format!(
+            "\"{platform}\":{{\"url\":\"{url}\",\"sha256\":\"{sha}\"}}",
+            sha = crate::toolchain::hash::sha256_hex(url.as_bytes())
+        ));
+    }
+    return format!(
+        "\"{id}\":{{\"request\":\"{request}\",\"version\":\"{version}\",\"route\":\"{route}\",\"bins\":[{}],\"env\":{{}},\"options\":{options},\"artifacts\":{{{}}}}}",
+        declared.join(","),
+        rows.join(",")
+    );
+}
+
+/// A plan file holding these entries.
+fn a_plan_of(entries: &[String]) -> String {
+    return format!(
+        "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    {}\n  }}\n}}\n",
+        entries.join(",\n    ")
+    );
+}
+
+/// A lock file holding these rows.
+fn a_lock_of(rows: &[String]) -> String {
+    return format!("{{\"schemaVersion\":1,\"tools\":{{{}}}}}", rows.join(","));
+}
+
+/// What:
+/// The refused tool's own plan entry and lock row, at `linux-x64` only,
+/// so every other platform is refused.
+/// Why:
+/// Each control below needs the same state and adds only the manager row its form needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusedEntry = aPlanEntry(TOOL_ID, 'github:example/tool@latest', 'archive', ['tool'], '');
+/// const refusedRow = aLockRow(TOOL_ID, 'github:example/tool@latest', '1.2.0', 'archive', ['tool'], [['linux-x64', GLIBC_ASSET]]);
+/// ```
+fn the_refused_entry() -> String {
+    return a_plan_entry(
+        TOOL_ID,
+        &format!("{TOOL_ID}@latest"),
+        "archive",
+        &[TOOL_BIN],
+        "",
+    );
+}
+
+/// The refused tool's lock row, with one `linux-x64` artifact and no row for any other platform.
+fn the_refused_row() -> String {
+    return a_lock_row(
+        TOOL_ID,
+        &format!("{TOOL_ID}@latest"),
+        "1.2.0",
+        "archive",
+        &[TOOL_BIN],
+        &[(
+            "linux-x64",
+            "https://example.invalid/tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz",
+        )],
+    );
+}
+
+/// The manager's plan entry, requesting its own release.
+fn a_manager_entry(manager: &AManagerRow) -> String {
+    return a_plan_entry(
+        manager.id,
+        &format!("github:example/{}@{}", manager.id, manager.version),
+        "archive",
+        &[manager.bin],
+        "",
+    );
+}
+
+/// What:
+/// The manager's lock row, with one artifact when `platform` is given.
+/// Why:
+/// A row with an artifact for this platform is what makes its form a step here, and a row without one is what the
+/// sentence says instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aManagerRow(manager: AManagerRow, platform?: string): string
+/// ```
+fn a_manager_row(
+    manager: &AManagerRow,
+    platform: Option<&str>,
+) -> String {
+    let url: String = format!(
+        "https://example.invalid/{}-{}.tar.gz",
+        manager.id, manager.version
+    );
+    let artifacts: Vec<(&str, &str)> = match platform {
+        Some(one) => vec![(one, url.as_str())],
+        None => Vec::new(),
+    };
+    return a_lock_row(
+        manager.id,
+        &format!("github:example/{}@{}", manager.id, manager.version),
+        manager.version,
+        "archive",
+        &[manager.bin],
+        &artifacts,
+    );
+}
+
+/// What:
+/// A fixture whose plan declares the refused tool and one manager row,
+/// and whose lock holds a row for the manager on `platform` when `with_a_row` is set.
+/// Why:
+/// The two states a control needs are one manager row this platform can install and one it cannot,
+/// and both differ from the refused tool only in that row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fixture_with_a_manager(platform: string, manager: AManagerRow, withARow: boolean): Fixture
+/// ```
+fn fixture_with_a_manager(
+    platform: &str,
+    manager: &AManagerRow,
+    with_a_row: bool,
+) -> Fixture {
+    let plan: String = a_plan_of(&[the_refused_entry(), a_manager_entry(manager)]);
+    let lock: String = a_lock_of(&[
+        the_refused_row(),
+        a_manager_row(manager, with_a_row.then_some(platform)),
+    ]);
+    return Fixture::repo(&plan, &lock, platform);
+}
+
+/// What:
+/// Places the manager's own program where its row's install puts it,
+/// so the run finds the manager installed and does not try to install it.
+/// Why:
+/// A control of a form is about the form, so the manager is the state a machine that already holds it has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeExecutable(join(fixture.scope.toolchainRoot, manager.id, manager.version, manager.bin));
+/// ```
+fn the_manager_is_installed(
+    fixture: &Fixture,
+    manager: &AManagerRow,
+) {
+    super::super::fakes::write_executable(
+        &fixture
+            .scope
+            .toolchain_root
+            .join(manager.id)
+            .join(manager.version)
+            .join(manager.bin),
+    );
+}
+
+/// What:
+/// Writes the plan with the refused entry's three fields replaced by one registry form,
+/// keeping the entries `others` names.
+/// Why:
+/// That is the edit the sentence tells a person to make,
+/// and the manager row the form starts is a plan entry of its own that the edit does not touch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fixture.writePlan(aPlanOf([aPlanEntry(TOOL_ID, request, route, bins, extra), ...others]));
+/// ```
+fn write_the_edited_entry(
+    fixture: &Fixture,
+    others: &[String],
+    request: &str,
+    route: &str,
+    bins: &[&str],
+    extra: &str,
+) {
+    let mut entries: Vec<String> = vec![a_plan_entry(TOOL_ID, request, route, bins, extra)];
+    entries.extend(others.iter().cloned());
+    fixture.write_plan(&a_plan_of(&entries));
+}
+
+/// The report line a form's install left for the refused tool,
+/// or `None` when the tool installed.
+/// The report line a form's install left for the refused tool,
+/// or `None` when the tool installed.
+fn the_tools_failure(report: &SyncReport) -> Option<String> {
+    for (id, message) in &report.failed {
+        if id == TOOL_ID {
+            return Some(message.clone());
+        }
+    }
+    return None;
+}
+
+#[test]
+fn the_npm_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_install_after_it_does_not_refuse()
+ {
+    let fixture: Fixture = fixture_with_a_manager(GLOB_PLATFORM, &PNPM_ROW, true);
+    the_manager_is_installed(&fixture, &PNPM_ROW);
+    fixture.runner.answer("pnpm add --global", "", 0);
+    fixture.runner.answer_after(
+        "pnpm add",
+        "pnpm list --global",
+        "[{\"dependencies\": {\"is-odd\": {\"version\": \"3.0.1\"}}}]",
+        0,
+    );
+    let printed: String = fixture.refusal(GLOB_PLATFORM);
+    // What: the form, and the row it starts, which the plan declares and this platform has a row for.
+    // Why: a form is a step here only when the manager it starts can install here, and this arm's sentence says which.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('`npm:<package>@<version>` with `mpm-pnpm`');
+    // expect(printed).toContain('`npm:` starts the plan's own `pnpm` row');
+    // ```
+    assert!(
+        printed.contains("`npm:<package>@<version>` with `mpm-pnpm`"),
+        "the refusal prints the npm form where its manager can install here: {printed}"
+    );
+    assert!(
+        printed.contains("`npm:` starts the plan's own `pnpm` row"),
+        "the refusal names the row the npm form starts: {printed}"
+    );
+    // What: a form whose manager the plan does not declare is not printed, and the sentence says why.
+    // Why: this fixture declares no `go` row, so `go:` is exactly that state.
+    assert!(
+        !printed.contains("`go:<module>@<version>` with `go-install`"),
+        "the refusal prints no form whose manager row the plan does not declare: {printed}"
+    );
+    assert!(
+        printed.contains("`go:` needs a `go` row the plan does not declare"),
+        "the refusal names the row a go form would need: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&PNPM_ROW)],
+        "npm:is-odd@3.0.1",
+        "mpm-pnpm",
+        &["is-odd"],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the npm edit does not refuse: {:?}",
+        report.failed
+    );
+    assert!(
+        report.installed.iter().any(|id| return id == TOOL_ID),
+        "the install after the npm edit places the tool: {:?}",
+        report.installed
+    );
+}
+
+#[test]
+fn the_npm_form_on_a_musl_platform_gives_the_platform_the_tool_and_the_install_after_it_does_not_refuse()
+ {
+    let fixture: Fixture = fixture_with_a_manager(MUSL_PLATFORM, &PNPM_ROW, true);
+    the_manager_is_installed(&fixture, &PNPM_ROW);
+    fixture.runner.answer("pnpm add --global", "", 0);
+    fixture.runner.answer_after(
+        "pnpm add",
+        "pnpm list --global",
+        "[{\"dependencies\": {\"is-odd\": {\"version\": \"3.0.1\"}}}]",
+        0,
+    );
+    let printed: String = fixture.refusal(MUSL_PLATFORM);
+    assert!(
+        printed.contains("`npm:<package>@<version>` with `mpm-pnpm`"),
+        "the refusal prints the npm form on a musl platform whose plan holds the row: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&PNPM_ROW)],
+        "npm:is-odd@3.0.1",
+        "mpm-pnpm",
+        &["is-odd"],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the npm edit does not refuse on a musl platform: {:?}",
+        report.failed
+    );
+}
+
+#[test]
+fn the_pipx_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_install_after_it_does_not_refuse()
+ {
+    let fixture: Fixture = fixture_with_a_manager(GLOB_PLATFORM, &UV_ROW, true);
+    the_manager_is_installed(&fixture, &UV_ROW);
+    fixture.runner.answer("uv tool install", "", 0);
+    fixture.runner.answer_after(
+        "uv tool install",
+        "uv tool list",
+        "black v24.10.0\n- black\n- blackd\n",
+        0,
+    );
+    let printed: String = fixture.refusal(GLOB_PLATFORM);
+    assert!(
+        printed.contains("`pipx:<package>@<version>` with `mpm-uvx`"),
+        "the refusal prints the pipx form where its manager can install here: {printed}"
+    );
+    assert!(
+        printed.contains("`pipx:` starts the plan's own `uv` row"),
+        "the refusal names the row the pipx form starts: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&UV_ROW)],
+        "pipx:black@24.10.0",
+        "mpm-uvx",
+        &["black"],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the pipx edit does not refuse: {:?}",
+        report.failed
+    );
+    assert!(
+        report.installed.iter().any(|id| return id == TOOL_ID),
+        "the install after the pipx edit places the tool: {:?}",
+        report.installed
+    );
+}
+
+#[test]
+fn the_pipx_form_on_a_musl_platform_gives_the_platform_the_tool_and_the_install_after_it_does_not_refuse()
+ {
+    let fixture: Fixture = fixture_with_a_manager(MUSL_PLATFORM, &UV_ROW, true);
+    the_manager_is_installed(&fixture, &UV_ROW);
+    fixture.runner.answer("uv tool install", "", 0);
+    fixture.runner.answer_after(
+        "uv tool install",
+        "uv tool list",
+        "black v24.10.0\n- black\n- blackd\n",
+        0,
+    );
+    let printed: String = fixture.refusal(MUSL_PLATFORM);
+    assert!(
+        printed.contains("`pipx:<package>@<version>` with `mpm-uvx`"),
+        "the refusal prints the pipx form on a musl platform whose plan holds the row: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&UV_ROW)],
+        "pipx:black@24.10.0",
+        "mpm-uvx",
+        &["black"],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the pipx edit does not refuse on a musl platform: {:?}",
+        report.failed
+    );
+}
+
+#[test]
+fn the_go_form_gives_the_platform_the_tool_where_the_plan_declares_a_go_row() {
+    let fixture: Fixture = fixture_with_a_manager(GLOB_PLATFORM, &GO_ROW, true);
+    the_manager_is_installed(&fixture, &GO_ROW);
+    fixture.runner.on(
+        "go install",
+        Box::new(|request: &RunRequest| {
+            let env = request.env.as_ref().expect("an explicit environment");
+            let gobin = env.get("GOBIN").expect("`go install` is given a GOBIN");
+            super::super::fakes::write_executable(&Path::new(gobin).join("aaa"));
+        }),
+    );
+    let printed: String = fixture.refusal(GLOB_PLATFORM);
+    assert!(
+        printed.contains("`go:<module>@<version>` with `go-install`"),
+        "the refusal prints the go form where the plan declares a go row: {printed}"
+    );
+    assert!(
+        printed.contains("`go:` starts the plan's own `go` row"),
+        "the refusal names the row the go form starts: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&GO_ROW)],
+        "go:example.com/fd@1.0.0",
+        "go-install",
+        &["aaa"],
+        ",\n      \"packageId\": \"example.com/fd\"",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the go edit does not refuse: {:?}",
+        report.failed
+    );
+}
+
+#[test]
+fn the_cargo_form_on_a_platform_no_lock_records_gives_the_machine_the_tool() {
+    let plan: String = a_plan_of(&[the_refused_entry()]);
+    let lock: String = a_lock_of(&[the_refused_row()]);
+    let fixture: Fixture = Fixture::repo(&plan, &lock, "macos-arm64");
+    fixture
+        .runner
+        .on("cargo binstall", fake_binstall(&[CARGO_BIN]));
+    let printed: String = fixture.refusal("macos-arm64");
+    // What: the one registry form that reads no artifact row, printed on the arm no lock records.
+    // Why: `cargo binstall` places the crate itself, so this platform needs no row for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('`cargo:<crate>@<version>` with `cargo-binstall`');
+    // expect(printed).not.toContain('with `mpm-pnpm`');
+    // ```
+    assert!(
+        printed.contains("`cargo:<crate>@<version>` with `cargo-binstall`"),
+        "the refusal prints the cargo form where no lock records the platform: {printed}"
+    );
+    assert!(
+        !printed.contains("with `mpm-pnpm`"),
+        "the refusal prints no manager form whose row this platform has none of: {printed}"
+    );
+    write_the_edited_entry(
+        &fixture,
+        &[],
+        &format!("cargo:{CARGO_CRATE}@{CARGO_VERSION}"),
+        "cargo-binstall",
+        &[CARGO_BIN],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    assert_eq!(
+        the_tools_failure(&report),
+        None,
+        "the install after the cargo edit does not refuse on a platform no lock records: {:?}",
+        report.failed
+    );
+}
+
+#[test]
+fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_is_refused_there() {
+    let fixture: Fixture = fixture_with_a_manager("macos-arm64", &PNPM_ROW, false);
+    let printed: String = fixture.refusal("macos-arm64");
+    // What: the reason the arm prints no manager form, in the sentence's own words.
+    // Why: the lock has no row for the plan's `pnpm` row on this platform, so installing that row is itself refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).not.toContain('with `mpm-pnpm`');
+    // expect(printed).toContain("`npm:` needs the plan's `pnpm` row installed");
+    // expect(printed).toContain('that row has no artifact for macos-arm64');
+    // ```
+    assert!(
+        !printed.contains("with `mpm-pnpm`"),
+        "the refusal prints no manager form on a platform no lock records: {printed}"
+    );
+    assert!(
+        printed.contains("`npm:` needs the plan's `pnpm` row installed"),
+        "the refusal names the row an npm form needs: {printed}"
+    );
+    assert!(
+        printed.contains("that row has no artifact for macos-arm64"),
+        "the refusal says why that row cannot install here: {printed}"
+    );
+    // What: the form carried out anyway, so the reason is not only words.
+    // Why: the manager is absent and its own install is refused, which is the second refusal the sentence warns of.
+    write_the_edited_entry(
+        &fixture,
+        &[a_manager_entry(&PNPM_ROW)],
+        "npm:is-odd@3.0.1",
+        "mpm-pnpm",
+        &["is-odd"],
+        "",
+    );
+    let report: SyncReport = fixture.install();
+    let failure: Option<String> = the_tools_failure(&report);
+    assert!(
+        failure.as_deref().is_some_and(|message| return message
+            .contains("pnpm is not installed in the toolchain; the pnpm stage must run first")),
+        "the npm edit meets the second refusal the sentence names: {failure:?}"
+    );
+    assert!(
+        report.failed.iter().any(|(id, _)| return id == PNPM_ROW.id),
+        "and the plan's pnpm row is refused on this platform as the sentence says: {:?}",
+        report.failed
+    );
+}
+
+#[test]
+fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_the_two_edits_that_end_it()
+ {
+    let plan: String = plan_with(&format!("{TOOL_ID}@latest"), "{\"asset\": \"tool-*\"}");
+    let lock: String = a_lock_of(&[a_lock_row_with_options(
+        TOOL_ID,
+        &format!("{TOOL_ID}@latest"),
+        "1.2.0",
+        "archive",
+        &[TOOL_BIN],
+        &[(
+            "linux-x64",
+            "https://example.invalid/tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz",
+        )],
+        "{\"asset\": \"tool-*\"}",
+    )]);
+    let fixture: Fixture = Fixture::repo(&plan, &lock, "macos-arm64");
+    // What: the release the `os` edit's resolution asks for.
+    // Why: `os` is a resolution-affecting field, so the non-frozen install after that edit looks the entry up, and a
+    //  lookup nothing serves would fail for a reason that is not the edit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noGithubToken(fixture); serveRelease(fixture, 'v1.2.0', NEWEST_RELEASE, true);
+    // ```
+    no_github_token(&fixture);
+    serve_release(&fixture, "v1.2.0", &NEWEST_RELEASE, true);
+    let printed: String = fixture.refusal("macos-arm64");
+    // What: the glob clause of this arm, which may promise nothing a name could give.
+    // Why: no name gives a platform the lock never records a row, so the GPU and pattern clauses of the other arm are
+    //  not true here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('and no name it matches gives macos-arm64 a row');
+    // expect(printed).not.toContain("it can let a GPU build's name through");
+    // ```
+    assert!(
+        printed.contains("and no name it matches gives macos-arm64 a row"),
+        "the refusal says what a glob cannot do on this arm: {printed}"
+    );
+    assert!(
+        !printed.contains("it can let a GPU build's name through"),
+        "the refusal promises no GPU build on an arm no name answers: {printed}"
+    );
+    // What: the glob carried out, so the clause is not only words.
+    // Why: the pattern matches the release's own names and the run still refuses, which is what the clause says.
+    let report: SyncReport = fixture.install();
+    assert!(
+        the_tools_failure(&report).is_some(),
+        "a glob that matches the release's names leaves this arm refused: {:?}",
+        report.failed
+    );
+    // What: the step that does end it, carried out: the entry is told which families it is for.
+    // Why: no release gives this platform a row, so the entry has to leave this platform out of its install.
+    assert!(
+        printed.contains("set its `os` to a family list this platform is not in"),
+        "the refusal names the os edit that ends it here: {printed}"
+    );
+    assert!(
+        printed.contains("a macos host is left out by `\"os\": [\"linux\"]`"),
+        "the refusal shows the os edit for this host's family: {printed}"
+    );
+    fixture.write_plan(&a_plan_of(&[format!(
+        "\"{TOOL_ID}\": {{\n      \"request\": \"{TOOL_ID}@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"{TOOL_BIN}\"],\n      \"os\": [\"linux\"],\n      \"options\": {{\"asset\": \"tool-*\"}}\n    }}"
+    )]));
+    let after_the_edit: SyncReport = fixture.install();
+    assert!(
+        after_the_edit.failed.is_empty(),
+        "the install after the os edit does not refuse: {:?}",
+        after_the_edit.failed
     );
 }
 
