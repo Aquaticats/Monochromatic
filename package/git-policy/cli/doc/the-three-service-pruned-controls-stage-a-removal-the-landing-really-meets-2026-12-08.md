@@ -1,5 +1,5 @@
-This tip holds `main`'s `7c71cbd5b0`,
-which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and five rounds after it.
+This tip holds `main`'s `8f97f65042`,
+which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and six rounds after it.
 
 # The three `service_pruned` controls stage a removal the landing really meets
 
@@ -18,7 +18,8 @@ this round checked what is written below and nothing beyond it.
   which brought no file of `package/git-policy/cli/src` at all,
   `f5cf8010d9` of `891e22984d`,
   which carries `9741d0e94d` and the level lift,
-  and `116715f77b` of `7c71cbd5b0` (§10).
+  `116715f77b` of `7c71cbd5b0`,
+  and `6033f56a66` of `8f97f65042` (§10).
 - The rented machines of the round stood under its own prefix,
   they are destroyed (§9),
   and no file of this branch names any of them:
@@ -519,7 +520,7 @@ which this branch holds through its merge of `origin/main`'s `7c71cbd5b0`.
 They now read:
 they now carry the same claim as `service_pruned.rs`:
 `The wrapper does not prepare the commit again` (the first passage),
-and `the wrapper does not prepare the commit again` (the second).
+and `the wrapper does not prepare the commit again.` (the second).
 So the specification,
 the code and the controls agree now,
 and nothing of that question is left open.
@@ -774,9 +775,15 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
 
 ### `split:left` and `split:loops`, once on each arm, each alone in its own capped scope
 
-The tip is `08bebd4ee9`;
-the other arm is `origin/main`'s `7c71cbd5b0` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
+The tip is `6033f56a66`;
+the other arm is `origin/main`'s `8f97f65042` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
 each command run in its own checkout so that both print their paths the same way.
+Each command ran once more against the earlier `origin/main`,
+`7c71cbd5b0`,
+and the tip that held it,
+and the two readings agree line for line:
+`main`'s three placement-data files that arrived after it (`8f97f65042`) move no line of either command,
+so the numbers below stand on both readings.
 
 `split:left` exits 1 on both arms ("thirteen rounds:
 3 read done,
@@ -818,7 +825,8 @@ and none rises:
 771 unbounded waits,
 5 and 6 entries read,
 3 read done and 10 not done.
-The whole outputs are `split-left-tip-08bebd4ee9.out` and `split-left-main-arm-7c71cbd5b0.out` in the round's scratch folder.
+The whole outputs are `split-left-tip-6033f56a66.out` and `split-left-main-arm-8f97f65042.out` in the round's scratch folder,
+with the earlier pair `split-left-tip-08bebd4ee9.out` and `split-left-main-arm-7c71cbd5b0.out` beside them.
 
 `split:loops` exits 1 on both arms and its two outputs are 2830 lines each,
 of which exactly one differs:
@@ -838,7 +846,8 @@ one group loop of 34 groups,
 29881 paths and 24723 followed uses,
 and the same 8 uses it cannot follow.
 The round's file adds itself and no use.
-The whole outputs are `split-loops-tip-08bebd4ee9.out` and `split-loops-main-arm-7c71cbd5b0.out`.
+The whole outputs are `split-loops-tip-6033f56a66.out` and `split-loops-main-arm-8f97f65042.out`,
+with the earlier pair beside them.
 
 ### What this resume did not verify
 
@@ -852,5 +861,5 @@ The whole outputs are `split-loops-tip-08bebd4ee9.out` and `split-loops-main-arm
   this round changes no TypeScript,
   and `split:left`,
   `split:loops` and the planted-control tables it reads are the checks of the command it uses;
-- the tree the runs were taken on differs from the tip by `116715f77b`'s merge,
-  which changes no file of `package/git-policy/cli/src` (`git diff --name-only 08b8452558..116715f77b -- package/git-policy/cli/src` prints nothing) and no toolchain row the crate's compiler or linter comes from (the lock's diff moves only the two shadow tools and the workspace digest).
+- the tree the runs were taken on differs from the tip by the merges after it,
+  which change no file of `package/git-policy/cli/src` (`git diff --name-only 08b8452558..HEAD -- package/git-policy/cli/src` prints nothing) and no toolchain row the crate's compiler or linter comes from (the lock's diff moves only the two shadow tools and the workspace digest).
