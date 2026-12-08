@@ -69,12 +69,14 @@ use crate::conflict::discarded_store::Store;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 use crate::foundation::iso_time::format_iso_milliseconds;
 /// What:
-///  `wait_until` waits for a condition a control states, for as long as the run keeps working,
+///  `wait_until` waits for a condition a control states,
+///  for as long as the run keeps working,
 ///  and answers whether the condition held.
 /// Why:
 ///  A `Barrier::wait` between a control's own threads has no end at all:
 ///  a pass that panicked before it reached the start left every other pass waiting for ever,
-///  and this wait ends when the run has shown no work for its window, so the control fails instead.
+///  and this wait ends when the run has shown no work for its window,
+///  so the control fails instead.
 ///  `test_support_wait_bounds.rs` says why that window is a bound.
 ///
 /// In TS you'd write (pseudocode):

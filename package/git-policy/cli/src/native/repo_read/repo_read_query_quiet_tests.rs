@@ -9,11 +9,14 @@ use crate::repo_read::repo_read_query::tests::{
     mine,
 };
 /// What:
-///  `real_git_within` owns the start, the input, the two pipes and the wait of one query of real Git,
+///  `real_git_within` owns the start,
+///  the input,
+///  the two pipes and the wait of one query of real Git,
 ///  and ends that query at the ceiling it is given instead of waiting on it for ever.
 /// Why:
 ///  Two of this file's controls fed Git on standard input and read the answer with `wait_with_output`,
-///  a wait with no ceiling of its own, and a Git that never answered held the whole suite (issue 6436).
+///  a wait with no ceiling of its own,
+///  and a Git that never answered held the whole suite (issue 6436).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

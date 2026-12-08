@@ -44,7 +44,8 @@ use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
 /// What:
-///  `wait_within` waits for a child this control started itself, for no longer than the ceiling it is given,
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
 ///  and at that ceiling kills the child and answers an error naming what was left running.
 /// Why:
 ///  A control that waited on a child with no ceiling held the whole suite when the child never ended

@@ -18,11 +18,14 @@ use crate::repo_read::repo_read_query::tests::{
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 /// What:
-///  `real_git_within` owns the start, the input, the two pipes and the wait of one query of real Git,
+///  `real_git_within` owns the start,
+///  the input,
+///  the two pipes and the wait of one query of real Git,
 ///  and ends that query at the ceiling it is given instead of waiting on it for ever.
 /// Why:
 ///  This file's `without_cache_tree` fed Git on standard input and read nothing but its status with `wait`,
-///  a wait with no ceiling of its own, and a Git that never answered held the whole suite (issue 6436).
+///  a wait with no ceiling of its own,
+///  and a Git that never answered held the whole suite (issue 6436).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

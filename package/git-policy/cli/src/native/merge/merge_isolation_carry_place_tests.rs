@@ -19,7 +19,8 @@ use crate::merge::merge_isolation_carry_write_forms::FileWrite;
 use crate::merge::merge_isolation_changes::file_identity;
 use crate::merge::merge_isolation_take_aside_names::ASIDE_PREFIX;
 /// What:
-///  `wait_within` waits for a child this control started itself, for no longer than the ceiling it is given,
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
 ///  and at that ceiling kills the child and answers an error naming what was left running.
 /// Why:
 ///  A control that waited on a child with no ceiling held the whole suite when the child never ended

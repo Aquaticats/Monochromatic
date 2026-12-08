@@ -48,7 +48,8 @@ const MESSAGE: &str = "MESSAGE";
 ///  The crate gives one command of a control sixty seconds
 ///  (`FIXTURE_GIT_BOUND`,
 ///  `testing/fixture_git_query_bounds.rs`),
-///  sized from the longest disk stall one `fsync` of a trivial command showed on this host, 4.74 s;
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
 ///  a shell that prints a few words answers in milliseconds,
 ///  and a shell that has not answered in this long is a child the control would otherwise hold.
 ///

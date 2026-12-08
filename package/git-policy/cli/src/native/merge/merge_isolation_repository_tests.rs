@@ -43,7 +43,8 @@ use crate::merge::merge_second_pass::tests::{
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
-///  `wait_within` waits for a child this control started itself, for no longer than the ceiling it is given,
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
 ///  and at that ceiling kills the child and answers an error naming what was left running.
 /// Why:
 ///  A control that waited on Git with no ceiling held the whole suite when Git never ended
@@ -78,7 +79,8 @@ use std::path::PathBuf;
 ///  The crate gives one command of a control sixty seconds
 ///  (`FIXTURE_GIT_BOUND`,
 ///  `testing/fixture_git_query_bounds.rs`),
-///  sized from the longest disk stall one `fsync` of a trivial command showed on this host, 4.74 s;
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
 ///  `mkfifo` writes one directory entry and answers in milliseconds,
 ///  and a program that has not answered in this long is a child the control would otherwise hold.
 ///

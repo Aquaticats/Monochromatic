@@ -78,9 +78,11 @@ use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bou
 ///  Sixty seconds is the bound this crate gives one native Git command
 ///  (`NATIVE_GIT_BOUND_SECONDS` in `binary/binary_support_program_names_and_time_bound.rs`,
 ///  which is the supervisor's shared backstop),
-///  and it rests on a measurement: the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  and it rests on a measurement:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`).
-///  This target reaches only the library's public interface, so the value is written here.
+///  This target reaches only the library's public interface,
+///  so the value is written here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

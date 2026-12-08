@@ -34,11 +34,13 @@ use super::{
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
-///  `FIXTURE_GIT_BOUND` is the crate's own ceiling for one query of real Git a control makes: sixty seconds,
-///  sized from the longest disk stall one `fsync` of a trivial command showed on this host, 4.74 s
-///  (`testing/fixture_git_query_bounds.rs` names the measurement).
+///  `FIXTURE_GIT_BOUND` is the crate's own ceiling for one query of real Git a control makes:
+///  sixty seconds,
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s (`testing/fixture_git_query_bounds.rs` names the measurement).
 /// Why:
-///  A bound this control picked would be a number of its own, and the crate already states this one.
+///  A bound this control picked would be a number of its own,
+///  and the crate already states this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
