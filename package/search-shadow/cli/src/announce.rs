@@ -45,8 +45,8 @@ use std::process::{
 /// which the announcement reports after adding its own line or section.
 use crate::child_exit::shell_exit_code;
 
-/// Imports the line a refused start prints,
-/// and the reason it describes.
+/// Imports the parts a refused start prints,
+/// and the reason they describe.
 use crate::refused_start::{
     RefusedStart,
     StartFault,

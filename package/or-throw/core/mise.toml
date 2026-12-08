@@ -29,8 +29,8 @@ extends = "lint:types"
 # it is asked about: with a copy built from the package's entry at 592d78b14301eb1939e879e568f1dbc3c058dfd6 it reported
 # `src/size.unit.test.ts(13,10): error TS2305: Module '"@monochromatic-dev/or-throw-core"' has no exported member 'getSize'.`
 # (issue 6707). `build:js:browser` is the task that writes that folder, since the neutral bundle comes from
-# `rolldown.browser.config.ts`.
-depends = ["build:js:browser"]
+# `rolldown.browser.config.ts`. A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches
+# `build:js:browser` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

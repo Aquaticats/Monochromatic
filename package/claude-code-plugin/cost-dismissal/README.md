@@ -243,7 +243,8 @@ rg --line-number --no-heading \
 ```
 
 Every hit finds a writer's `mkdir` of the folder and its `appendFile` of one line,
-and each trim writes a temporary file with `writeFile` and puts it in place with `rename`;
+and each trim writes a temporary file with `writeFile` and puts it in place with `rename`,
+or removes it with `unlink` when the log changed under the trim;
 the two lock modules only make and remove `<log>.lock`.
 The bound is in `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`:
 
@@ -268,6 +269,11 @@ a line the writer never finished goes too,
 and the file is replaced by a rename of a whole temporary file.
 It runs under the lock the appends take,
 so an append beside a trim is serialized with it and neither loses the other's record.
+Should that lock time out,
+so that an append or another trim can still land beside this one,
+the trim asks the path what it holds immediately before its rename
+and stands down,
+leaving the log exactly as the other writer left it.
 What it gives up is the log's history past 14 to 15 days:
 the intent,
 completion and residual views of a hit older than the bound are gone,
