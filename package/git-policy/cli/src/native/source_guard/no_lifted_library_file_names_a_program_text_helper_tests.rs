@@ -360,6 +360,27 @@ pub(crate) fn count(
     sources: &[(String, String)],
     plan: &ThePlan,
 ) -> TheCount {
+    return count_naming(sources, plan, TEXT_HELPERS);
+}
+
+/// What:
+///  `pub(crate) fn count_naming(sources, plan, names) -> TheCount` is the same measurement for any set of program module
+///  names: every code line of a release file the plan places in a lifted library that names one of `names`.
+///  `&[&str]` borrows the names a guard bans,
+///  which every guard over a lifted library's uses writes once.
+/// Why:
+///  Two guards of this folder ask one question of the tree and differ only in the modules they ban,
+///  so one body answers both and a reading that reached nothing is reported the same way by both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const countNaming = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => ...), placed, unplaced });
+/// ```
+pub(crate) fn count_naming(
+    sources: &[(String, String)],
+    plan: &ThePlan,
+    names: &[&str],
+) -> TheCount {
     let mut lines: Vec<String> = Vec::<String>::new();
     let mut placed: usize = 0;
     let mut unplaced: usize = 0;
@@ -372,7 +393,7 @@ pub(crate) fn count(
             continue;
         }
         placed += 1;
-        lines.extend(findings_in(relative.as_str(), text.as_str()));
+        lines.extend(findings_naming_in(relative.as_str(), text.as_str(), names));
     }
     return TheCount {
         lines,
@@ -395,16 +416,36 @@ pub(crate) fn findings_in(
     relative: &str,
     text: &str,
 ) -> Vec<String> {
+    return findings_naming_in(relative, text, TEXT_HELPERS);
+}
+
+/// What:
+///  `pub(crate) fn findings_naming_in(relative, text, names) -> Vec<String>` is each code line of one file that names one of
+///  the modules `names`.
+/// Why:
+///  The line number a reader can open is the same finding whichever module a guard bans,
+///  and a comment line that names one is a file's own words about it and never a use,
+///  so both guards cut them the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.split('\n').flatMap((line, i) => line.trimStart().startsWith('//') ? [] : names.filter((m) => line.includes(m)).map((m) => `${relative}:${i + 1} names ${m}`))
+/// ```
+pub(crate) fn findings_naming_in(
+    relative: &str,
+    text: &str,
+    names: &[&str],
+) -> Vec<String> {
     let mut found: Vec<String> = Vec::<String>::new();
     for (index, line) in text.lines().enumerate() {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        for helper in TEXT_HELPERS {
-            if !line.contains(helper) {
+        for name in names {
+            if !line.contains(name) {
                 continue;
             }
-            found.push(format!("{relative}:{} names `{helper}`", index + 1));
+            found.push(format!("{relative}:{} names `{name}`", index + 1));
         }
     }
     return found;
