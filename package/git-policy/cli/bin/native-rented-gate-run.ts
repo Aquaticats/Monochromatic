@@ -59,9 +59,6 @@ import {
 import {
   GATE_SNAPSHOT_ARCHIVE,
 } from './native-rented-gate-snapshot.ts';
-import {
-  recipe as runRecipeStep,
-} from './mvm-guest-host-command.ts';
 
 /**
  Milliseconds the gate's own pieces may be installed in, which is the shared preparation's own half hour: the same
@@ -226,34 +223,6 @@ export async function runTheChecks({
     },),
     log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
-  },);
-}
-
-/**
- Take one machine away, through the recipe that made it.
-
- @param chosen - the machine the call names and its host-side log folder
-
- @param backend - the backend this call drives, which the recipe's own command line is given
-
- @throws RentedMachineError when the recipe's removal exited nonzero, or its line says the machine may still stand
-
- @example
- ```ts
- await runDestroy({ chosen, backend });
- ```
- */
-export async function runDestroy({
-  chosen,
-  backend,
-}: {
-  readonly chosen: GuestFacts;
-  readonly backend: GuestBackend;
-},): Promise<void> {
-  await runRecipeStep({
-    chosen,
-    step: 'destroy',
-    backend,
   },);
 }
 

@@ -74,6 +74,16 @@ export const standInMvmCallsVariable = 'MVM_STAND_IN_CALLS';
 export const standInRecipeCallsVariable = 'MVM_STAND_IN_RECIPE_CALLS';
 
 /**
+ Environment variable naming the file that says which recipe steps answer a failure instead of zero.
+
+ The file holds one JSON object, whose keys are a step and a machine's name separated by a space (`"destroy zh-r2"`) and
+ whose values are the status that step exits with. A step the file does not name ends zero, and a case whose file names
+ none leaves the variable out: the stand-in then answers every step the way a recipe that worked does. It is how a case
+ reaches a destroy whose second name's step failed without a recipe, a provider or a machine.
+ */
+export const standInRecipeFailuresVariable = 'MVM_STAND_IN_RECIPE_FAILURES';
+
+/**
  Environment variable naming the folder that stands in for the machine's own files.
 
  A folder named here answers the two ways a call reads a file off the machine, by the file's own base name: `mvm pull`
@@ -178,12 +188,23 @@ if (verb === 'pull') {
 `;
 
 /**
- The program written as `<programs>/node`: it records the recipe step's own words and ends zero, so a call that reached
- the recipe's `create` step is read from the record and no real recipe runs.
+ The program written as `<programs>/node`: it records the recipe step's own words, then ends with the status the fixture's
+ failures file names for that step and machine, so a call that reached the recipe's `create` step is read from the record
+ and no real recipe runs.
  */
 const standInNodeProgram = `
 const fs = require('node:fs')
-fs.appendFileSync(process.env.${standInRecipeCallsVariable}, JSON.stringify(process.argv.slice(2)) + String.fromCharCode(10))
+const words = process.argv.slice(2)
+fs.appendFileSync(process.env.${standInRecipeCallsVariable}, JSON.stringify(words) + String.fromCharCode(10))
+const failuresPath = process.env.${standInRecipeFailuresVariable} ?? ''
+if (failuresPath !== '' && fs.existsSync(failuresPath)) {
+  const failures = JSON.parse(fs.readFileSync(failuresPath, 'utf8'))
+  const step = words[1] ?? ''
+  const at = words.indexOf('--name')
+  const name = at === -1 ? '' : (words[at + 1] ?? '')
+  const status = failures[step + ' ' + name]
+  if (typeof status === 'number') process.exitCode = status
+}
 `;
 
 /**
@@ -211,6 +232,10 @@ export type MvmStandIn = AsyncDisposable & {
    */
   readonly recipeCallsPath: string;
   /**
+   The file that says which recipe steps answer a failure instead of zero, which a case that wants none never rewrites.
+   */
+  readonly recipeFailuresPath: string;
+  /**
    The folder that stands in for the machine's own files, which this fixture makes unless a case names its own.
    */
   readonly machineFiles: string;
@@ -230,6 +255,9 @@ export type MvmStandIn = AsyncDisposable & {
  @param machineFiles - a folder a case keeps the machine's own files in, whose base names are what the stand-in answers
    a read with; absent, this fixture makes an empty one
 
+ @param recipeFailures - one status per recipe step and machine, keyed `<step> <name>` such as `destroy zh-r2`; absent,
+   every recipe step the stand-in `node` answers ends zero
+
  @returns the fixture; declare it with `await using`
 
  @example
@@ -240,9 +268,11 @@ export type MvmStandIn = AsyncDisposable & {
 export async function createMvmStandIn({
   answers = {},
   machineFiles,
+  recipeFailures = {},
 }: {
   readonly answers?: Readonly<Record<string, readonly StandInAnswer[]>>;
   readonly machineFiles?: string;
+  readonly recipeFailures?: Readonly<Record<string, number>>;
 } = {},): Promise<MvmStandIn> {
   await mkdir(
     scratchParent,
@@ -299,6 +329,18 @@ export async function createMvmStandIn({
     'recipe-calls.jsonl',
   );
   /**
+   The file that says which recipe steps answer a failure instead of zero.
+   */
+  const recipeFailuresPath = join(
+    directory,
+    'recipe-failures.json',
+  );
+  await writeFile(
+    recipeFailuresPath,
+    `${JSON.stringify(recipeFailures,)}\n`,
+    { mode: ownerOnlyMode, },
+  );
+  /**
    The folder that stands in for the machine's own files, which a case that named its own keeps.
    */
   const machineFilesPath = machineFiles ?? join(
@@ -318,6 +360,7 @@ export async function createMvmStandIn({
     answersPath,
     callsPath,
     recipeCallsPath,
+    recipeFailuresPath,
     machineFiles: machineFilesPath,
     environment: {
       ...environmentAFixtureChildMayInherit(),
@@ -326,6 +369,7 @@ export async function createMvmStandIn({
       [standInMvmAnswersVariable]: answersPath,
       [standInMvmCallsVariable]: callsPath,
       [standInRecipeCallsVariable]: recipeCallsPath,
+      [standInRecipeFailuresVariable]: recipeFailuresPath,
       [standInMachineFilesVariable]: machineFilesPath,
     } as Readonly<Record<string, string>>,
     async [Symbol.asyncDispose](): Promise<void> {

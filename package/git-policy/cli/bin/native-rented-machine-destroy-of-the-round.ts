@@ -7,45 +7,69 @@
  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Rented machines
  that share a name (`mvm`, OVHcloud)"), and a round that typed two names accumulated two machines. So the round's destroy
  reads the machines of the round's prefix, ends one name at a time, and answers what the listing says after them: the
- prefix holds no machine, or the machines it still holds, with the count and the line that ends them.
+ prefix holds no machine, or the machines it still holds, each with the command that ends it.
+
+ A name whose own destroy step fails does not stop the call: the names after it stand as much as it does, and a stop would
+ leave them billing with nothing said about them. The call says which machine failed and what its step said, goes on, and
+ ends nonzero, so a person reads both the failures and what the listing still holds.
 
  Unapproved and non-final: the owner declares completion.
  */
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import type { GuestBackend, } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { runGuestRecipeStep, } from './mvm-guest-recipe-step.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import {
   machinesOfThePrefixListed,
-  refusalOfAListingThatCouldNotBeRead,
+  refusalOfADestroysListingThatCouldNotBeRead,
 } from './native-rented-machine-listing.ts';
 import {
+  lineOfAMachineThatFailedToEnd,
   lineOfEndingAMachine,
   lineOfMachinesStillStanding,
   lineOfNothingOfThePrefixLeft,
+  lineOfStepsThatFailed,
   prefixOfTheMachinesName,
 } from './native-rented-machine-machines-of-a-round.ts';
 
 /**
- The status a destroy ends with while a machine of the round's prefix still stands after its destroys, which is nonzero
- because the machine bills by the second and the call did not do what it was asked.
+ The status a destroy ends with while a machine of the round's prefix still stands after its destroys, or while one of its
+ own destroy steps failed, which is nonzero because the machine bills by the second and the call did not do what it was
+ asked.
  */
 const MACHINES_STILL_STANDING_STATUS = 1;
+
+/**
+ One machine of the round's prefix whose own destroy step failed, with what that step said.
+ */
+type FailedDestroy = {
+  /**
+   The machine whose destroy step failed.
+   */
+  readonly name: string;
+  /**
+   What the failed step's error carried, which names the recipe or the provider rather than a value to look up.
+   */
+  readonly reason: string;
+};
 
 /**
  End every machine of one round's prefix, and answer what the listing says once they are gone.
 
  The listing is asked before anything is ended, so a round that typed two names leaves neither behind, and it is asked
- again afterwards, so the call's claim that nothing is left rests on a listing that named no machine. While a name
- remains the call ends nonzero and its line names the prefix, the count left and the line that ends them.
+ again afterwards, so the call's claim that nothing is left rests on a listing that named no machine. A destroy step that
+ fails is said where it failed and the call goes on to the names after it; while a name remains, or while a step failed,
+ the call ends nonzero.
 
  @param chosen - the machine the call names, whose first three characters are the round's prefix, and its host-side log
- folder
+   folder
 
  @param backend - the backend whose listing answers and whose recipe step destroys
 
- @returns zero when the listing read after the destroys named no machine of the prefix, and
- {@link MACHINES_STILL_STANDING_STATUS} while one stands
+ @returns zero when the listing read after the destroys named no machine of the prefix and every destroy step answered
+   done, and {@link MACHINES_STILL_STANDING_STATUS} while one stands or one step failed
 
  @throws RentedMachineError when the machine's name begins with no round's prefix, which is thrown before anything reaches
  a provider, and when either listing could not be read
@@ -74,8 +98,8 @@ export async function destroyTheMachinesOfTheRound({
     backend,
   },);
   if (before.kind === 'unreadable') {
-    throw new RentedMachineError(refusalOfAListingThatCouldNotBeRead({
-      name: chosen.name,
+    throw new RentedMachineError(refusalOfADestroysListingThatCouldNotBeRead({
+      prefix,
       listing: before,
     },),);
   }
@@ -83,20 +107,39 @@ export async function destroyTheMachinesOfTheRound({
    The names the prefix held before this call ended any of them, which `mvm destroy <name>` ends one at a time.
    */
   const { names } = before;
+  /**
+   Every machine whose own destroy step failed, in the listing's own order.
+   */
+  const failed: FailedDestroy[] = [];
   for (const name of names) {
     console.error(lineOfEndingAMachine({
       name,
       prefix,
     },),);
     // One recipe step per distinct name: `mvm destroy <name>` ends every machine of that name, and the listing gives
-    // each name once.
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the destroys run one at a time so a failure names the machine it stopped at, and so no destroy outlives the call that would have reported it
-    await runGuestRecipeStep({
-      name,
-      logDirectory: chosen.logDir,
-      step: 'destroy',
-      backend,
-    },);
+    // each name once. The steps run one at a time so a failure names the machine it happened at, and so no destroy
+    // outlives the call that would have reported it.
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one destroy at a time, so a failed step is named by its own machine and no destroy outlives the call that reports it
+      await runGuestRecipeStep({
+        name,
+        logDirectory: chosen.logDir,
+        step: 'destroy',
+        backend,
+      },);
+    }
+    catch (error) {
+      failed.push({
+        name,
+        reason: caughtValueText(error,),
+      },);
+      console.error(lineOfAMachineThatFailedToEnd({
+        name,
+        prefix,
+        reason: caughtValueText(error,),
+        removeWords: backend.mvmArgumentWords,
+      },),);
+    }
   }
   /**
    The machines the prefix holds once this call's destroys have ended.
@@ -106,8 +149,8 @@ export async function destroyTheMachinesOfTheRound({
     backend,
   },);
   if (after.kind === 'unreadable') {
-    throw new RentedMachineError(refusalOfAListingThatCouldNotBeRead({
-      name: chosen.name,
+    throw new RentedMachineError(refusalOfADestroysListingThatCouldNotBeRead({
+      prefix,
       listing: after,
     },),);
   }
@@ -116,23 +159,29 @@ export async function destroyTheMachinesOfTheRound({
    */
   const { names: namesAfter } = after;
   /**
-   How many machines of the prefix that listing held.
+   How many machines of the prefix this call's own destroy steps ended, which is the names whose step answered done.
    */
-  const standing = namesAfter.length;
-  /**
-   How many machines of the prefix this call's own destroys ended.
-   */
-  const ended = names.length;
-  if (standing > 0) {
-    console.error(lineOfMachinesStillStanding({
-      name: chosen.name,
+  const ended = names.length - failed.length;
+  if (failed.length > 0) {
+    console.error(lineOfStepsThatFailed({
       prefix,
-      standing,
+      names: failed.map(function failedName(one: FailedDestroy,): string {
+        return one.name;
+      },),
+      removeWords: backend.mvmArgumentWords,
+    },),);
+  }
+  if (namesAfter.length > 0) {
+    console.error(lineOfMachinesStillStanding({
+      prefix,
+      standing: namesAfter,
       ended,
       removeWords: backend.mvmArgumentWords,
     },),);
     return MACHINES_STILL_STANDING_STATUS;
   }
+  if (failed.length > 0)
+    return MACHINES_STILL_STANDING_STATUS;
   console.error(lineOfNothingOfThePrefixLeft({
     prefix,
     ended,
