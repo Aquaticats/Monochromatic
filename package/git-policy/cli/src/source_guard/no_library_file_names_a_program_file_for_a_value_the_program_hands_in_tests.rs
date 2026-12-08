@@ -369,11 +369,17 @@ fn findings_in(file: &str) -> Vec<Finding> {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        let Some(word) = THE_NINE_PROGRAM_FILES
-            .iter()
-            .copied()
-            .find(|word| return names(line, word))
-        else {
+        // What: the program's file is named by a path segment, so its name is searched with the `::` that precedes it.
+        // Why:  a variable a control names after the program's file (`child_environment`) is no path to it, and a whole
+        //       word alone counted it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const word = THE_NINE_PROGRAM_FILES.find((word) => names(line, `::${word}`));
+        // ```
+        let Some(word) = THE_NINE_PROGRAM_FILES.iter().copied().find(|word| {
+            return names(line, format!("::{word}").as_str());
+        }) else {
             continue;
         };
         found.push(Finding {
