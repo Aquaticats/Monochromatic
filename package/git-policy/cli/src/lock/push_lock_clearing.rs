@@ -22,6 +22,11 @@
 //! const attempt = await runBoundedPushOnce(command);
 //! if (attempt.exitCode !== 0) attempt.output += outcome.notice();
 //! ```
+//!
+//! The faces a caller starts the wrapper's own fetch and push with stand here too:
+//! one that adds the judge of a stale reference lock and one that adds the server a stop names.
+//! The bounded run itself stays in `bounded_push.rs`,
+//! so this file is the one a caller names for a push and the only one that names the run.
 
 use crate::foundation::diagnostic_log::warn;
 use crate::lock::stale_ref_lock_judge::Judge;
@@ -99,6 +104,59 @@ pub fn run_clearing_locks_naming(
         warn(TAG, notice.trim_end());
     }
     return Ok(attempt);
+}
+
+/// What:
+///  Run a push command to its end or its deadline and capture its interleaved output,
+/// after the reference locks that a
+///  killed Git left in its repository have been cleared when their holder is proven gone.
+/// Why:
+///   Every start of the wrapper's own fetch and push,
+/// the repetitions of a push included,
+/// goes through here,
+///  so a caller that knows nothing of locks still gets a push that can take the lock it needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runBoundedPush({ command, patience, grace, environment }): Promise<PushAttempt>;
+/// ```
+pub fn run_bounded_push(
+    command: Command,
+    patience: Patience,
+    grace: Duration,
+    environment: &[(OsString, OsString)],
+) -> Result<PushAttempt, SingleFlightError> {
+    // The server a stop names is unknown here, so the naming face is given none.
+    return run_bounded_push_naming(command, patience, grace, environment, None);
+}
+
+/// What:
+///  The same run,
+/// with the server a stop names when the caller already knows it.
+/// Why:
+///   An upload's plan knows the LFS server from the configuration,
+///  and a stop of the upload must name that server and not the push's destination.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runClearingLocksNamed({ command, patience, grace, environment, server })
+/// ```
+pub fn run_bounded_push_naming(
+    command: Command,
+    patience: Patience,
+    grace: Duration,
+    environment: &[(OsString, OsString)],
+    server: Option<&str>,
+) -> Result<PushAttempt, SingleFlightError> {
+    // The judge of a stale reference lock is read from the repository the command runs in.
+    return run_clearing_locks_naming(
+        command,
+        patience,
+        grace,
+        environment,
+        &Judge::here(),
+        server,
+    );
 }
 
 /// Controls for the clearing before the wrapper's own fetch and push.
