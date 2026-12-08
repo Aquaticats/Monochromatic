@@ -15,11 +15,11 @@ use super::{
     GIT_BUILTIN_COMMANDS,
     is_git_builtin,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git_output,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use std::path::PathBuf;
 use std::process::Output;
 

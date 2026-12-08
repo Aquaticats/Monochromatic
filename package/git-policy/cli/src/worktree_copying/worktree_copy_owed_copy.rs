@@ -61,24 +61,8 @@ use std::path::{
 };
 
 //region The pieces this pass reads from their own modules
-pub(crate) use super::worktree_copy_owed_taking::remove_dead_taking_marks;
 use crate::worktree_copying::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice;
-
-// The sidecar reads this name through `use super::*`, and the making of one copy now lives in
-// `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
-#[cfg(test)]
-pub(super) use crate::worktree_copying::worktree_copy_owed_copy_settling::settle_unfilled;
-
-// The sidecar reads this name through `use super::*`, and the making of one copy now lives in
-// `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
-#[cfg(test)]
-#[cfg(test)]
-pub(super) use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
-
-// The sidecar reads this name through `use super::*`, and the check that needs it now lives in
-// `worktree_copy_owed_copy_proofs.rs`, so the name stays here for the test build alone.
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
+use crate::worktree_copying::worktree_copy_owed_taking::remove_dead_taking_marks;
 
 //endregion
 

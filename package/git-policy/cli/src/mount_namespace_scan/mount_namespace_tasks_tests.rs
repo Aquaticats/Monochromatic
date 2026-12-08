@@ -34,7 +34,7 @@ use super::{
     task_link,
     threads_by_mount_namespace,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

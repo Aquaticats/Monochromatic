@@ -30,7 +30,7 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::foundation::random_id::random_uuid;
-use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::landing::service_commit_args_editor_opening::opens_editor;
 use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,

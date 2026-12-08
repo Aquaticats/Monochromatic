@@ -19,7 +19,7 @@ use super::{
     TheSelfCancellingAnswer,
     where_it_stopped,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_removal_cancel::the_cancelled_removal::WhereItStopped;
 use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::{
     TheRemovalCancelling,

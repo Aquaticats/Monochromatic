@@ -4,7 +4,7 @@
 //! and a manifest the thaw renamed aside covers nothing.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -45,7 +45,7 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
 /// The fixture ignores the polite stop and sleeps far past the control's ceiling.
 #[test]
 fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
-    let child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec sleep 20"),
@@ -89,7 +89,7 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
 /// so the handle is kept and a later round takes the exit with a non-blocking wait.
 #[test]
 fn a_child_left_behind_is_collected_by_a_later_round() {
-    let child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec sleep 0.2"),

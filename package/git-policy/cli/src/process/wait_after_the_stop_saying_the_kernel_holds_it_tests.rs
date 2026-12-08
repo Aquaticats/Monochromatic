@@ -41,7 +41,7 @@ use crate::push::child_watch_step_bounds_and_errors::{
     TheLinesAboutAStep,
 };
 use crate::push::wait_progress::Cadence;
-use crate::testing::test_support::SharedSink;
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use std::ffi::OsString;
 use std::io::Write;
 use std::sync::Arc;
@@ -61,7 +61,7 @@ fn words(text: &[&str]) -> Vec<OsString> {
 /// standing in for the one the commit runs in its scratch repository,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::testing::test_support::spawn_owned(
+    return crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("120"),
     )
     .expect("a long-running child");
@@ -574,7 +574,8 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(std::process::Stdio::piped());
     let mut step: std::process::Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_process_owner::spawn_owned(&mut command)
+            .expect("a step with a helper");
     let helper_number: i32 = {
         use std::io::{
             BufRead,

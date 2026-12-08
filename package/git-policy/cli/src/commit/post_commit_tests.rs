@@ -23,11 +23,8 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     Severity,
 };
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::PathBuf;
 
 /// Final-newline content of the landed file:

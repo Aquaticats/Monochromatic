@@ -225,20 +225,6 @@ fn a_thread_is_refused_now() -> Option<std::io::Error> {
     return None;
 }
 
-/// What:
-///  A control's window on the notice:
-///  the ceiling it plants,
-///  the stretch it states between two looks of one step,
-///  and the looks that found the step it waits for.
-/// Why:
-///  It is the watching thread's own state,
-///  so it lives beside that thread (`native_commit_waiting_notice_watch.rs`),
-///  and this is the path every control already reads it at.
-///  Test-only,
-/// so a release build reads no atomic here.
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) use crate::commit::native_commit_waiting_notice_watch::the_controls_window;
-
 /// What a started notice is given.
 pub struct NoticeStart<'a> {
     /// The configuration the commit is built under.

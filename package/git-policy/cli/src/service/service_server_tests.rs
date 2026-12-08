@@ -254,12 +254,15 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::service::service_journal::write_intent;
     use crate::service::service_journal_intent_text_and_parse::Intent;
     use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-    let root = crate::testing::test_support::fixture("server-settled");
+    let root = crate::testing::disposable_test_folders::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
     //  Git cannot read gives no answer, and the batch then stays open with an error entry instead.)
-    let worktree = crate::testing::test_support::repository(root.as_path(), "worktree");
+    let worktree = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "worktree",
+    );
     let git_dir = worktree.join(".git");
     let head = crate::testing::test_support::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
     // The batch's commit, which the intent names because the objects are written before it: nothing points at it while the
@@ -345,7 +348,7 @@ fn a_restart_says_each_batch_it_settled() {
         "{:?}",
         entries[1].fields
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// The batch cap is the size the measured landing cost had not yet doubled at,

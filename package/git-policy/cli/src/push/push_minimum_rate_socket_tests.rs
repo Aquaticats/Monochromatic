@@ -53,7 +53,7 @@ use crate::push::stop_cause_and_words::{
     StopCause,
     StopWindow,
 };
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use std::io::{
     ErrorKind,
     Read,

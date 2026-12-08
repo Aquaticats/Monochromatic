@@ -7,6 +7,7 @@
 //! Outside that mode `helper_entry` returns at once.
 
 use super::*;
+use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 
 use crate::process::signal_relay_child_published_to_the_handler::{
     CHILD_PUBLISHED,
@@ -17,12 +18,12 @@ use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
 };
-use crate::testing::test_support::{
-    executable,
+use crate::testing::disposable_test_folders::{
     fixture,
-    isolated_overlay,
     remove,
 };
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,
@@ -640,7 +641,7 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
     command.arg("30");
     // Owned, so a control that failed before it ended its child does not leave it running.
     let mut child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("sleep starts");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("sleep starts");
     let published: bool = publish(child.id());
     assert!(published, "the child is published");
     assert!(
@@ -837,7 +838,8 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
 #[test]
 fn term_during_a_held_pre_commit_ends_git_and_reports_143() {
     let root: PathBuf = fixture("signal-commit");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     executable(
         repo.join(".git").join("hooks").join("pre-commit").as_path(),
         format!("#!/bin/sh\ntouch '{}/started'\nsleep 5\n", root.display()).as_bytes(),
