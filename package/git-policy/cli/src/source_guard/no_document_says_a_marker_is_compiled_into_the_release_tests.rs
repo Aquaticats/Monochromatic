@@ -84,17 +84,14 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const thePlacesThatSayWhatTheBuildDoes = [
-///   ['../../../parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs', 1],
 ///   ['service/service_warm_request_control_window.rs', 1],
 ///   ['transaction/transaction_phase.rs', 2],
 ///   ['transaction/mod.rs', 2],
 /// ];
 /// ```
+/// The runtime's build said the same thing until round 11 lifted its file out of this crate: that sentence is the
+/// library's now, and this list holds the places this crate builds.
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
-    (
-        "../../../parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
-        1,
-    ),
     ("service/service_warm_request_control_window.rs", 1),
     ("transaction/transaction_phase.rs", 2),
     ("transaction/mod.rs", 2),
