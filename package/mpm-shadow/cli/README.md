@@ -3408,6 +3408,37 @@ A version kept for a running process is judged again by the next pass:
 nothing marks it as kept,
 so it goes once no process holds it and no other rule keeps it.
 
+**A run that could not read a process of this account says so.**
+The pass reads this account's own processes once,
+and a process whose own record this account may not read,
+or whose start record this run cannot read,
+leaves the copies it may be using unjudged.
+Until that line existed,
+such a run printed the sentence for a run that found nothing to delete and named no process:
+the four reasons that sentence lists are not this one,
+so a person was told something false about why nothing was deleted,
+which is what a real run met on 2026-12-08.
+The run now says one line on standard error,
+before the first deletion and in a dry run as well,
+naming the toolchain root,
+how many processes of this account it could not read,
+how many of those it could tell the start of and how many it could not,
+and what a person can do:
+a copy left unjudged is judged again by the next pass,
+which deletes it once no process holds it and no other rule keeps it;
+a process that hides what it runs,
+through `prctl(PR_SET_DUMPABLE, 0)`,
+holds the copies it may be using until it ends or stops hiding them;
+and a start record this run cannot read comes from how the process table is mounted,
+which this machine's owner changes.
+The count in that line is the processes and nothing else:
+a store this run cannot place,
+an account number it cannot read and a process table it cannot list keep every copy as well,
+and none of those three is a process.
+The line is said whether or not the store holds a copy this run would judge,
+because the processes are read before this run knows what it would delete,
+and a run silent about them reads like a run that could read them all.
+
 **The known locks are read again immediately before each deletion,
 and a version a lock names by then stays.**
 That is the owner's answer of 2026-11-15,

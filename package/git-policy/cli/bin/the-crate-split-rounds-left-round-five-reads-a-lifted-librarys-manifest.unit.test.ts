@@ -841,5 +841,87 @@ await describe({
     },),
 
     //endregion The three forms of an alias, each with the manifest line it needs
+
+    //region An entry whose inline table does not close on its line
+
+    it({
+      name: 'round 5 does not read done when a lifted library\'s manifest spreads the entry that renames the program over several lines',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a tree whose one library names the program under another key, in an inline table that closes three
+         lines below the key, so the entry's own line holds no `package` key.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-manifest-spans-lines-',
+          decision: oneLibraryLifted(),
+          files: [
+            theProgramsModule(),
+            aLibraryManifest({
+              library: FIRST_LIBRARY,
+              tables: `[dependencies]\nprogram = {\n  package = "${PROGRAM_PACKAGE}",\n  path = "../../git-policy/cli",\n}\n`,
+            },),
+            aCrateRoot({ library: FIRST_LIBRARY, },),
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::0, self::0, a crate name::0, a manifest entry::1)',);
+        expect(reading.reason,).toContain(`${manifestPathOf({ library: FIRST_LIBRARY, },)}: [dependencies] program`,);
+      },
+    },),
+
+    it({
+      name: 'round 5 does not read done when the shared entry a `workspace = true` key points at is spread over several lines',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a tree whose one library hands the key `program` to its shared table, where the entry of that key
+         opens an inline table it closes two lines below.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-manifest-shared-spans-lines-',
+          decision: oneLibraryLifted(),
+          files: [
+            theProgramsModule(),
+            aLibraryManifest({
+              library: FIRST_LIBRARY,
+              tables: `[dependencies]\nprogram.workspace = true\n\n[workspace.dependencies]\nprogram = {\n  package = "${PROGRAM_PACKAGE}",\n}\n`,
+            },),
+            aCrateRoot({ library: FIRST_LIBRARY, },),
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 cannot be placed (crate::0, super::0, self::0, a crate name::0, a manifest entry::1)',);
+        expect(reading.reason,).toContain(`${manifestPathOf({ library: FIRST_LIBRARY, },)}: [dependencies] program`,);
+      },
+    },),
+
+    it({
+      name: 'round 5 reads done when an entry of another crate closes its inline table on its line or lists its features over several lines in a table of its own',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a tree whose one library depends on two crates that are none of the split's: one written with an
+         inline table that closes on its line before a comment holding a brace, one written as a table of its own whose
+         list of features closes two lines below.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-manifest-closes-on-its-line-',
+          decision: oneLibraryLifted(),
+          files: [
+            theProgramsModule(),
+            aLibraryManifest({
+              library: FIRST_LIBRARY,
+              tables: '[dependencies]\nsysinfo = { version = "1" } # {\n\n[dependencies.serde]\nversion = "1"\nfeatures = [\n  "derive",\n]\n',
+            },),
+            aCrateRoot({ library: FIRST_LIBRARY, },),
+          ],
+        },);
+        expect(reading.done,).toBe(true,);
+        expect(reading.reason,).not.toContain('a manifest entry',);
+      },
+    },),
+
+    //endregion An entry whose inline table does not close on its line
   ],
 },);
