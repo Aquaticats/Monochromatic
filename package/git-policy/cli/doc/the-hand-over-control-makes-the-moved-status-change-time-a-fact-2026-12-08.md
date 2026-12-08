@@ -233,8 +233,11 @@ and its control passes in the module run and in the whole library run named belo
 ## The six runs
 
 All six were made on the same commit,
-`2202847713`,
-which is the mend merged with `origin/main` `644f3ac218`;
+`c61f4304ba`,
+which is the mend merged with `origin/main` `7b5ee81f0b`
+(and through it with `644f3ac218`,
+`5098a88e07`,
+`5cc8c4b5e1` and `a04a59f34c`);
 each log's first line names that commit and its last line the run's exit status,
 and each is one run:
 no whole run and no control was repeated to look for a red that comes once in two hundred,
@@ -243,11 +246,11 @@ which this package forbids as load.
 - check for every target (`native:rented:check`,
   `cargo check --locked --offline --all-targets` and the fuzz sidecar's own check):
   exit 0,
-  `Finished dev profile ... in 14.89s`.
+  `Finished dev profile ... in 17.41s`.
 - clippy with warnings denied (`native:rented:clippy`,
   `cargo clippy --locked --offline --all-targets -- -D warnings`):
   exit 0,
-  `Finished dev profile ... in 58.90s`,
+  `Finished dev profile ... in 1m 05s`,
   and no line of the log carries `warning`.
 - the format check (`mise run //package/git-policy/cli:format:rust -- --check`):
   exit 0 and no file named.
@@ -258,7 +261,7 @@ which this package forbids as load.
   exit 0 and
 
   ```text
-       Summary [ 272.255s] 12564 tests run: 12564 passed (1 slow), 61 skipped
+       Summary [ 274.116s] 12574 tests run: 12574 passed (1 slow), 61 skipped
   ```
 
   with no `FAIL` line and 36 `PASS` lines under `worktree_remove_hand_over::tests::`,
@@ -266,26 +269,26 @@ which this package forbids as load.
   The four by name:
 
   ```text
-        PASS [   0.137s] ( 9505/12564) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree
-        PASS [   0.009s] ( 9508/12564) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has
-        PASS [   0.116s] ( 9517/12564) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal
-        PASS [   0.067s] ( 9534/12564) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::two_landings_with_nothing_between_them_are_one_removal
+        PASS [   0.158s] ( 9515/12574) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree
+        PASS [   0.010s] ( 9518/12574) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_status_change_time_that_reads_the_same_has_not_moved_and_one_that_differs_has
+        PASS [   0.132s] ( 9527/12574) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal
+        PASS [   0.057s] ( 9546/12574) monochromatic-git-policy-cli worktree::worktree_remove_hand_over::tests::two_landings_with_nothing_between_them_are_one_removal
   ```
 
 - the whole `source_guard` module (`native:rented:test -- source_guard::`):
   exit 0 and
 
   ```text
-       Summary [  24.650s] 312 tests run: 312 passed, 12313 skipped
+       Summary [  24.382s] 315 tests run: 315 passed, 12320 skipped
   ```
 
-  with `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` passing by name at 4.884 s.
+  with `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` passing by name at 4.806 s.
 - the executable's whole test target (`native:rented:test:binary`,
   no filter):
   exit 0 and
 
   ```text
-       Summary [ 340.143s] 1567 tests run: 1567 passed (4 slow), 4 skipped
+       Summary [ 341.388s] 1567 tests run: 1567 passed (5 slow), 4 skipped
   ```
 
 The module run this file's own module sits in,
@@ -294,17 +297,41 @@ is the whole `worktree::` filter:
 exit 0 and
 
 ```text
-     Summary [  27.769s] 1183 tests run: 1183 passed, 11442 skipped
+     Summary [  28.391s] 1183 tests run: 1183 passed, 11452 skipped
 ```
 
-with the mended control PASS at 0.126 s,
-the deterministic control PASS at 0.010 s,
+with the mended control PASS at 0.122 s,
+the deterministic control PASS at 0.012 s,
 and both sibling controls PASS.
 
 One whole run cannot show a red that comes once in two hundred:
 the evidence for this mend is the measured cause (the 200 writes and the kernel's coarse clock) and the deterministic
 control,
 never a green whole run.
+
+## The merges of `origin/main`, and what each brought into this round's places
+
+The branch merged `origin/main` six times,
+and none of them changed a line of this round's file or of `removal_key`:
+
+- `6a88d78713`,
+  before the first edit,
+  brought one handover page;
+- `ba58a14d1e` brought the dependent-version lift (`50f3eba596`),
+  whose moved files all left `src/dependent_version` for the new package;
+- `2202847713` brought `644f3ac218`,
+  sixteen items moved between files;
+- `4538b4fe84` brought `5098a88e07`,
+  whose one file of this crate is `src/lfs/lfs_upload_child_run.rs`;
+- `81bbbc3997` brought `5cc8c4b5e1`,
+  whose two files of this crate are test files of `src/binary` and `src/push`;
+- `c61f4304ba` brought the tracing layer (`a04a59f34c`) and `7b5ee81f0b`:
+  `Cargo.toml` gains `tracing`,
+  `src/main.rs` installs the output layer,
+  and the library's own log lines go through `tracing`.
+  The six runs named above are on this last merge,
+  and the check and clippy of the earlier merges were made there too,
+  so no merge stands without a build of this crate on it.
 
 ## The files this round touched, and why
 
