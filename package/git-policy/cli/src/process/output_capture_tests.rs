@@ -2,12 +2,16 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (siblings:
-///  `Child::wait`, which waits for ever;
-///  `output_of_within_bound`, which waits for a whole command's output).
+///  `Child::wait`,
+///  which waits for ever;
+///  `output_of_within_bound`,
+///  which waits for a whole command's output).
 /// Why:
-///  The child this file tells to go on ends by itself, and its reap needs an end too.
+///  The child this file tells to go on ends by itself,
+///  and its reap needs an end too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -17,10 +21,13 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (siblings:
-///  `STOP_GRACE`, which bounds only the reap after a kill;
-///  the harness's five minutes, which is not the crate's bound).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill;
+///  the harness's five minutes,
+///  which is not the crate's bound).
 /// Why:
-///  Every command and child here ends by itself, so the deadline the crate gives a test child is the one they take.
+///  Every command and child here ends by itself,
+///  so the deadline the crate gives a test child is the one they take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

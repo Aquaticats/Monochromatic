@@ -8,11 +8,13 @@ use super::*;
 ///  `output_of_within_bound` runs a command this control built to its end under a ceiling of this crate's own and answers
 ///  its status and captured streams
 ///  (the siblings a reader might expect:
-///  `Command::output`, which waits for ever;
-///  `real_git_within`, which is for a query of real Git).
+///  `Command::output`,
+///  which waits for ever;
+///  `real_git_within`,
+///  which is for a query of real Git).
 /// Why:
-///  The probe below asks whether this host lets an unprivileged process make a mount namespace, so a probe that never
-///  answers is the host refusing and has a path of the file's own rather than a panic.
+///  The probe below asks whether this host lets an unprivileged process make a mount namespace,
+///  so a probe that never answers is the host refusing and has a path of the file's own rather than a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,9 +31,11 @@ use crate::subvolume::fs_beneath_open::open_root;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (sibling a reader might expect:
-///  the harness's five minutes, which is the harness's bound and not the crate's).
+///  the harness's five minutes,
+///  which is the harness's bound and not the crate's).
 /// Why:
-///  The `unshare` probe is a child of this control, so the deadline the crate gives a test child is the one it takes.
+///  The `unshare` probe is a child of this control,
+///  so the deadline the crate gives a test child is the one it takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,7 +217,8 @@ const NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_MOUNT_N
 /// What:
 ///  The path this control takes when this host lets no unprivileged process make a mount namespace,
 ///  said either as the probe's own refused status or as the bound running out before the probe answered:
-///  it fails unless the run acknowledged that this host has none, and prints the line that says the control did not run.
+///  it fails unless the run acknowledged that this host has none,
+///  and prints the line that says the control did not run.
 /// Why:
 ///  A control that quietly returns passes a run in which it never ran,
 ///  so the acknowledgement is what lets it skip,

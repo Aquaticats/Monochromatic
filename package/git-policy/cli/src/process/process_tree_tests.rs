@@ -2,13 +2,16 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `try_wait`, which only looks).
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
 /// Why:
-///  Every reap in this file follows the control's own kill or its own group's kill, so each takes a bound of the crate's
-///  own.
+///  Every reap in this file follows the control's own kill or its own group's kill,
+///  so each takes a bound of the crate's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,9 +29,11 @@ use crate::process::process_tree_thread_child_lists::read_proc_text_at;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (sibling a reader might expect:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work).
 /// Why:
-///  The shell and the sleepers here are killed before they are reaped, which is the state that constant's doc sizes.
+///  The shell and the sleepers here are killed before they are reaped,
+///  which is the state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

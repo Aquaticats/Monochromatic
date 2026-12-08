@@ -12,12 +12,16 @@
 use super::*;
 use crate::lock::stopped_git_locks::LockLedger;
 /// What:
-///  `wait_within` collects a child this measurement owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this measurement owns,
+///  ending it at the ceiling it is given
 ///  (siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `try_wait`, which only looks).
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
 /// Why:
-///  The measurement kills its own child and then reaps it, so the reap takes a bound of the crate's own.
+///  The measurement kills its own child and then reaps it,
+///  so the reap takes a bound of the crate's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,9 +31,11 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (sibling a reader might expect:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work).
 /// Why:
-///  The reap below follows this measurement's own `kill`, which is the one state that constant's doc sizes.
+///  The reap below follows this measurement's own `kill`,
+///  which is the one state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -18,11 +18,13 @@ use crate::foundation::lazy_runtime::run_on_runtime;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (the siblings a reader might expect:
-///  a `Duration` written in this file, which would be a second guess at the same window;
-///  the harness's five minutes, which is the harness's bound and not the crate's).
+///  a `Duration` written in this file,
+///  which would be a second guess at the same window;
+///  the harness's five minutes,
+///  which is the harness's bound and not the crate's).
 /// Why:
-///  The wait inside `run_on_runtime` needs a deadline the crate owes rather than one this file picks, and that file's
-///  own doc sizes it from the window the run's watchdog reads.
+///  The wait inside `run_on_runtime` needs a deadline the crate owes rather than one this file picks,
+///  and that file's own doc sizes it from the window the run's watchdog reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

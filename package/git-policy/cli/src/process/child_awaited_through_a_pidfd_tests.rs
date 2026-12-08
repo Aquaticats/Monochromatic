@@ -8,13 +8,17 @@
 use super::*;
 use crate::foundation::lazy_runtime::run_on_runtime;
 /// What:
-///  `wait_within` waits for a child this control started and owns, under a ceiling, and ends the child at that ceiling
+///  `wait_within` waits for a child this control started and owns,
+///  under a ceiling,
+///  and ends the child at that ceiling
 ///  (the siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  a `Duration` this file typed, which would be a second guess at the same bound).
+///  `Child::wait`,
+///  which waits for ever;
+///  a `Duration` this file typed,
+///  which would be a second guess at the same bound).
 /// Why:
-///  The handed-over child is a plain `std::process::Child`, so its wait is this thread's and needs the crate's own
-///  ceiling rather than no end at all.
+///  The handed-over child is a plain `std::process::Child`,
+///  so its wait is this thread's and needs the crate's own ceiling rather than no end at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,10 +28,13 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (siblings:
-///  `STOP_GRACE`, which bounds only the reap after a kill;
-///  the harness's five minutes, which is not the crate's bound).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill;
+///  the harness's five minutes,
+///  which is not the crate's bound).
 /// Why:
-///  The child that ends by itself is awaited under the deadline the crate gives a test child, so a child that never
+///  The child that ends by itself is awaited under the deadline the crate gives a test child,
+///  so a child that never
 ///  answers fails this control by name instead of holding the module.
 ///
 /// In TS you'd write (pseudocode):

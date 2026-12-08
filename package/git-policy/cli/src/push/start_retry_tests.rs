@@ -2,12 +2,16 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `try_wait`, which only looks).
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
 /// Why:
-///  Both controls here wait on the `true` their retrying call started, so that wait takes a bound of the crate's own.
+///  Both controls here wait on the `true` their retrying call started,
+///  so that wait takes a bound of the crate's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -17,9 +21,11 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (sibling a reader might expect:
-///  `STOP_GRACE`, which bounds only the reap after a kill).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill).
 /// Why:
-///  A `true` ends by itself, so the deadline the crate gives a test child is the one its reap takes.
+///  A `true` ends by itself,
+///  so the deadline the crate gives a test child is the one its reap takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

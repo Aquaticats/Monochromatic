@@ -5,12 +5,16 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `finished_within_at`, which bounds work on a thread).
+///  `Child::wait`,
+///  which waits for ever;
+///  `finished_within_at`,
+///  which bounds work on a thread).
 /// Why:
-///  The `Drop` below reaps a child it just killed, and a `Drop` cannot leave that reap without an end.
+///  The `Drop` below reaps a child it just killed,
+///  and a `Drop` cannot leave that reap without an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -20,10 +24,13 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (siblings:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
-///  `PATIENCE`, this file's window for the holder to open its descriptor).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work;
+///  `PATIENCE`,
+///  this file's window for the holder to open its descriptor).
 /// Why:
-///  The holder is killed by this control and then reaped, which is the one state that constant's doc sizes.
+///  The holder is killed by this control and then reaped,
+///  which is the one state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

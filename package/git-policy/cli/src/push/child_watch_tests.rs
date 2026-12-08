@@ -7,13 +7,16 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (the siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `try_wait`, which only looks).
+///  `Child::wait`,
+///  which waits for ever;
+///  `try_wait`,
+///  which only looks).
 /// Why:
-///  Every wait of this file that is not the watcher's own is a wait on a child this file started, so each takes a bound of
-///  the crate's own instead of none.
+///  Every wait of this file that is not the watcher's own is a wait on a child this file started,
+///  so each takes a bound of the crate's own instead of none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,9 +31,11 @@ use crate::push::child_class::{
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (sibling a reader might expect:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work).
 /// Why:
-///  Most reaps here follow the control's own `kill`, which is the one state that constant's doc sizes.
+///  Most reaps here follow the control's own `kill`,
+///  which is the one state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,9 +60,11 @@ use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (sibling:
-///  `STOP_GRACE`, which bounds only the reap after a kill).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill).
 /// Why:
-///  The child the watcher stops and the `sh` this file runs end by themselves, so their waits take the deadline the crate
+///  The child the watcher stops and the `sh` this file runs end by themselves,
+///  so their waits take the deadline the crate
 ///  gives a test child.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,7 +142,8 @@ fn terms(
 ///  A notice begins with the word the caller stated for the program,
 ///  and not with this program's own.
 /// Why:
-///  The prefix is the program's, so it arrives in `WatchTerms` since this round,
+///  The prefix is the program's,
+///  so it arrives in `WatchTerms` since this round,
 ///  and a control that states another word is what shows the field is read:
 ///  a library line that wrote the program's name itself would fail here.
 ///
@@ -178,12 +186,15 @@ fn a_notice_begins_with_the_word_the_caller_stated() {
     }
 }
 
-/// The bound this control gives the child it stops, which only keeps a hang from holding the run.
+/// The bound this control gives the child it stops,
+/// which only keeps a hang from holding the run.
 const A_BOUND_OF_THIS_CONTROL: Duration = Duration::from_secs(30);
 
-/// What a control changes of another's terms: the word the notices begin with.
+/// What a control changes of another's terms:
+/// the word the notices begin with.
 /// Why:
-///  `WatchTerms` is a value with a sink in it, which a control cannot clone,
+///  `WatchTerms` is a value with a sink in it,
+/// which a control cannot clone,
 ///  so the one field this control states is written where the value is its own.
 ///
 /// In TS you'd write (pseudocode):

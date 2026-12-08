@@ -5,13 +5,17 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
+///  `wait_within` collects a child this control owns,
+///  ending it at the ceiling it is given
 ///  (siblings a reader might expect:
-///  `Child::wait`, which waits for ever;
-///  `finished_within_at`, which bounds work on a thread).
+///  `Child::wait`,
+///  which waits for ever;
+///  `finished_within_at`,
+///  which bounds work on a thread).
 /// Why:
-///  The `Drop` below reaps a child it just killed, and the control reaps the `true` it started, so both take the crate's
-///  own end rather than none.
+///  The `Drop` below reaps a child it just killed,
+///  and the control reaps the `true` it started,
+///  so both take the crate's own end rather than none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,10 +26,13 @@ use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (siblings:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
-///  `PATIENCE`, this file's window for the holder to open its descriptor).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work;
+///  `PATIENCE`,
+///  this file's window for the holder to open its descriptor).
 /// Why:
-///  The holder is killed by this control and then reaped, which is the one state that constant's doc sizes.
+///  The holder is killed by this control and then reaped,
+///  which is the one state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,10 +42,13 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (siblings:
-///  `STOP_GRACE`, which bounds only the reap after a kill;
-///  the harness's five minutes, which is not the crate's bound).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill;
+///  the harness's five minutes,
+///  which is not the crate's bound).
 /// Why:
-///  The `true` this file starts ends by itself, so its reap is the deadline the crate gives a test child.
+///  The `true` this file starts ends by itself,
+///  so its reap is the deadline the crate gives a test child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

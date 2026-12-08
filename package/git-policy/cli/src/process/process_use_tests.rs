@@ -12,10 +12,13 @@ use crate::process::process_use_targets_and_answers::UseTarget;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (siblings:
-///  `CHILD_TEST_DEADLINE`, which bounds a child that is expected to work;
-///  `PROCESS_SCAN_CEILING`, this module's bound on a scan of the process table).
+///  `CHILD_TEST_DEADLINE`,
+///  which bounds a child that is expected to work;
+///  `PROCESS_SCAN_CEILING`,
+///  this module's bound on a scan of the process table).
 /// Why:
-///  Both `Drop`s here kill their holder and then reap it, which is the one state that constant's doc sizes.
+///  Both `Drop`s here kill their holder and then reap it,
+///  which is the one state that constant's doc sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -25,9 +28,11 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (sibling:
-///  `STOP_GRACE`, which bounds only the reap after a kill).
+///  `STOP_GRACE`,
+///  which bounds only the reap after a kill).
 /// Why:
-///  The `true` this file starts ends by itself, so its reap is the deadline the crate gives a test child.
+///  The `true` this file starts ends by itself,
+///  so its reap is the deadline the crate gives a test child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,11 +60,14 @@ use std::process::Command;
 /// await using sleeper = spawnSleeper({ cwd, stdin });
 /// ```
 /// What:
-///  `Sleeper` holds the child it started, or nothing once its `Drop` took the child to end and reap it
+///  `Sleeper` holds the child it started,
+///  or nothing once its `Drop` took the child to end and reap it
 ///  (sibling a reader might expect:
-///  a bare `std::process::Child`, which a `Drop` cannot move out of `self`).
+///  a bare `std::process::Child`,
+///  which a `Drop` cannot move out of `self`).
 /// Why:
-///  The bounded reap consumes the child, and the struct owns it until then.
+///  The bounded reap consumes the child,
+///  and the struct owns it until then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -710,7 +718,8 @@ fn hold_watches(
 ///   A watch's record is built by the kernel from a live descriptor,
 ///  so the fixture is a process and never a directory of files.
 ///  `Option<...>` is the field the bounded reap needs (sibling a reader might expect:
-///  a bare `std::process::Child`, which a `Drop` cannot move out of `self`).
+///  a bare `std::process::Child`,
+///  which a `Drop` cannot move out of `self`).
 struct Watches(Option<std::process::Child>);
 
 impl Watches {
