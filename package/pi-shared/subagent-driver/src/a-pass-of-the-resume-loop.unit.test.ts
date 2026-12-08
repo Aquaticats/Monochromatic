@@ -54,6 +54,30 @@ const LINE_AGE_SECONDS = 420;
 //region Reading a line the way the gate reads it
 
 /**
+ Wraps a folder of this test's own so the test throws it away when it ends, however the test ends.
+
+ @param path - the folder the test made
+
+ @returns the folder, which disposes of itself
+
+ @example
+ ```ts
+ await using folder = await throwingAway(await mkdtemp(join(scratchRoot(), 'pi-a-',),),);
+ ```
+ */
+async function throwingAway(path: string,): Promise<{
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  return {
+    path,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { recursive: true, force: true, },);
+    },
+  };
+}
+
+/**
  Reads what the gate of held batches takes out of one line this module wrote.
 
  @param line - the line
@@ -316,22 +340,21 @@ await describe({
             /**
              A folder of this test's own.
              */
-            const path = await mkdtemp(join(scratchRoot(), 'pi-resume-batch-list-',),);
-            try {
-              /**
-               A list written on another day than the one this test names.
-               */
-              const file = join(path, 'batch-of-2026-12-01-a-round.json',);
-              await writeFile(file, `${JSON.stringify([{ name: 'a', branch: 'feat/a', }, { name: 'b', branch: 'feat/b', },],)}\n`,);
-              expect(await batchFileOf({
-                runsFolder: path,
-                batch: 'a-round',
-              },),).toEqual({ file, },);
-              expect(await roundsInAList({ file, },),).toEqual({ rounds: 2, },);
-            }
-            finally {
-              await rm(path, { recursive: true, force: true, },);
-            }
+            /**
+             The folder the test made, which it throws away.
+             */
+            const made = await mkdtemp(join(scratchRoot(), 'pi-resume-batch-list-',),);
+            await using folder = await throwingAway(made,);
+            /**
+             A list written on another day than the one this test names.
+             */
+            const file = join(folder.path, 'batch-of-2026-12-01-a-round.json',);
+            await writeFile(file, `${JSON.stringify([{ name: 'a', branch: 'feat/a', }, { name: 'b', branch: 'feat/b', },],)}\n`,);
+            expect(await batchFileOf({
+              runsFolder: folder.path,
+              batch: 'a-round',
+            },),).toEqual({ file, },);
+            expect(await roundsInAList({ file, },),).toEqual({ rounds: 2, },);
           },
         },),
         it({
@@ -340,25 +363,24 @@ await describe({
             /**
              A folder of this test's own.
              */
-            const path = await mkdtemp(join(scratchRoot(), 'pi-resume-batch-names-',),);
-            try {
-              expect(await batchFileOf({
-                runsFolder: path,
-                batch: 'a-round',
-              },),).toEqual({ said: `no batch list in ${path} carries the name a-round`, },);
-              await writeFile(join(path, 'batch-of-2026-12-01-a-round.json',), '[]\n',);
-              await writeFile(join(path, 'batch-of-2026-12-02-a-round.json',), '[]\n',);
-              expect(await batchFileOf({
-                runsFolder: path,
-                batch: 'a-round',
-              },),).toEqual({
-                said: 'batch-of-2026-12-01-a-round.json and batch-of-2026-12-02-a-round.json all carry the name a-round, and one batch name names one list',
-              },);
-              expect(await roundsInAList({ file: join(path, 'no-such-list.json',), },),).toHaveProperty('said',);
-            }
-            finally {
-              await rm(path, { recursive: true, force: true, },);
-            }
+            /**
+             The folder the test made, which it throws away.
+             */
+            const made = await mkdtemp(join(scratchRoot(), 'pi-resume-batch-names-',),);
+            await using folder = await throwingAway(made,);
+            expect(await batchFileOf({
+              runsFolder: folder.path,
+              batch: 'a-round',
+            },),).toEqual({ said: `no batch list in ${folder.path} carries the name a-round`, },);
+            await writeFile(join(folder.path, 'batch-of-2026-12-01-a-round.json',), '[]\n',);
+            await writeFile(join(folder.path, 'batch-of-2026-12-02-a-round.json',), '[]\n',);
+            expect(await batchFileOf({
+              runsFolder: folder.path,
+              batch: 'a-round',
+            },),).toEqual({
+              said: 'batch-of-2026-12-01-a-round.json and batch-of-2026-12-02-a-round.json all carry the name a-round, and one batch name names one list',
+            },);
+            expect(await roundsInAList({ file: join(folder.path, 'no-such-list.json',), },),).toHaveProperty('said',);
           },
         },),
       ],

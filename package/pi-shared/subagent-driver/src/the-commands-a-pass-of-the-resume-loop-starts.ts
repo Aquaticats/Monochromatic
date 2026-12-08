@@ -211,7 +211,11 @@ export async function askTheResumeCommand({ settings, }: { readonly settings: Pa
   if (answer.batch === undefined) {
     // A command that answered nothing at all leaves a reader unable to tell a pass that found no round from a pass that never ran,
     // so this pass says which it was. The command's own `nothing to resume` is printed above like any other line of it.
-    if (linesOf({ printed: asked.stdout, },).length === 0) {
+    /**
+     The lines the command printed, which is none for a command that answered nothing at all.
+     */
+    const printed = linesOf({ printed: asked.stdout, },);
+    if (printed.length === 0) {
       settings.write(resumeCommandSaidNothingLineOf({ at: new Date(), },),);
     }
     return {};

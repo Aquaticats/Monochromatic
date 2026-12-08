@@ -191,8 +191,10 @@ async function writeSystemctl({
   await writeFile(file, [
     '#!/usr/bin/env bash',
     'case "$*" in',
-    `  *list-units*) printf '%s\\n' ${JSON.stringify(listed,)} ;;`,
-    '  *) printf \'%s\\n\' active ;;',
+    // The listing is one line per running unit, each ending in a newline the shell's `printf` writes, which is what
+    // `systemctl list-units --no-legend --plain` prints.
+    String.raw`  *list-units*) printf '%s\n' ${JSON.stringify(listed,)} ;;`,
+    String.raw`  *) printf 'active\n' ;;`,
     'esac',
     '',
   ].join('\n',),);
@@ -680,7 +682,12 @@ async function fileTextOrNothing({ file, }: { readonly file: string },): Promise
       'utf8',
     );
   }
-  catch {
+  catch (error) {
+    // The one answer this reads as "the file is not there yet": a file no pass has written is no record, and anything else is the
+    // test's to see rather than to read as silence.
+    if (!((error as { readonly code?: unknown }).code === 'ENOENT')) {
+      throw error;
+    }
     return '';
   }
 }
@@ -935,7 +942,11 @@ await describe({
               return line.includes('starting rounds-resumed-at-175045',);
             },);
             expect(launcherLine,).toBeGreaterThanOrEqual(0,);
-            expect(printed.indexOf(cutLineIn({ text: ran.stdout, },),),).toBeLessThan(launcherLine,);
+            /**
+             Where the line about the cut rounds stands.
+             */
+            const cutLinePlace = printed.indexOf(cutLineIn({ text: ran.stdout, },),);
+            expect(cutLinePlace,).toBeLessThan(launcherLine,);
           },
         },),
         //endregion The line the gate reads
