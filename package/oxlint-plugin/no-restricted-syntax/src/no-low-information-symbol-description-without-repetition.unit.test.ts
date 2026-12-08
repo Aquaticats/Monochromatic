@@ -29,7 +29,7 @@ import {
  */
 const AGREEMENT_TABLE = resolve(
   import.meta.dirname,
-  '../../../git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv',
+  '../../../git-policy/cli/src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv',
 );
 
 /**
