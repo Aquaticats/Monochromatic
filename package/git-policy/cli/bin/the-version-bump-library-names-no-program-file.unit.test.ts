@@ -11,6 +11,13 @@
  path is read from the module the file stands inside, so this file cannot disagree with
  `mise run //package/git-policy/cli:split:left` about what a use is.
 
+ The lift took the version-bump library's files out of the program crate and into `package/<job>/core-rust/src`
+ (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`), so this file reads that place for a library the plan
+ lifts: `readLiftedLibrarySources`, `liftedLibraryFilesOf` and `liftedCratesOf` gather it, and `countedPathsOfALiftedFile`
+ counts each of its files. Inside a lifted crate `crate::` names one of the library's own modules, so a file there names
+ the program by the program crate's name, `monochromatic_git_policy_cli::`, which is what round 5 counts as a use of the
+ program for a lifted library.
+
  The placement data keys a row's path with the level the crate's sources stood under (`native/`), and a file standing one
  level up is placed by the same row (`the-crate-split-rounds-left-level-a-data-path-carries.ts`). So the fixture below
  holds one row set and is read twice: once with its files under the level and once with them one level up, which is the
@@ -33,8 +40,16 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { countedPathsOfACrateFile, } from './the-crate-split-rounds-left-library-file-uses.ts';
-import { orderOf, } from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  countedPathsOfACrateFile,
+  countedPathsOfALiftedFile,
+  type LiftedCrate,
+} from './the-crate-split-rounds-left-library-file-uses.ts';
+import {
+  isTheProgram,
+  orderOf,
+  writtenNameOf,
+} from './the-crate-split-rounds-left-library-uses.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
@@ -43,15 +58,21 @@ import {
   placementTreeOf,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
+import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
 import {
   isPlacedByItsOwnRow,
   moduleChainOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
+  liftedLibraryFilesOf,
+  readLiftedLibrarySources,
+} from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
+import {
   readCrateSources,
   sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
+import { liftedCratesOf, } from './the-crate-split-rounds-left-the-crates-the-lifted-packages-hold.ts';
 
 /**
  The library this control is about: the crate name the plan gives the version-bump check's own files.
@@ -62,6 +83,17 @@ const THE_LIBRARY = 'dependent-version-bump-check';
  The program's folder the three differential fixtures build the policy of the version-bump check from.
  */
 const THE_PROGRAM_FOLDER = 'checking_version_bumps_in_a_commit';
+
+/**
+ The group of program folders the fixture's own program module stands in, which a path to it from the crate's root begins
+ with.
+ */
+const THE_PROGRAM_GROUP = 'running_every_check_in_order';
+
+/**
+ The program crate's name as a Rust file writes it, which is how a file of a lifted library names the program.
+ */
+const PROGRAM_CRATE_NAME = writtenNameOf({ crate: PROGRAM_CRATE, },);
 
 /**
  The fixture's own library file, which its decided row keyed with the level places in both shapes of the tree.
@@ -101,9 +133,9 @@ const SCRATCH_PARENT = join(
  One path a library file writes that names a module of the program.
  */
 type ProgramPath = {
-  /** The file that writes the path, by its path under the crate's `src` folder. */
+  /** The file that writes the path, by its path under the tree's root. */
   readonly file: string;
-  /** The path as the file writes it, from the crate root. */
+  /** The path as the file writes it, from the root of the crate that file stands in. */
   readonly path: string;
 };
 
@@ -111,18 +143,23 @@ type ProgramPath = {
  What one reading of a tree answered.
  */
 type LibraryReading = {
-  /** How many files the placement data places in the library, which is what keeps the reading from passing unrun. */
+  /** How many files the reading found the library holding, which is what keeps the reading from passing unrun. */
   readonly libraryFiles: number;
   /** Every path of those files that names a module of the program. */
   readonly programPaths: readonly ProgramPath[];
 };
 
 /**
- Every file the placement data places in one library, and every path of theirs that names the program.
+ Every file one library holds wherever the lift has put it, and every path of theirs that names the program.
 
  The four maps this builds are the ones round 5 builds for the whole crate: each module the plan places by the run of
  names its file stands inside and by its own name, and every module the tree holds. A file with no row is left out, which
  is what round 5 does and what lets it read a crate whose placement is not finished.
+
+ A library the plan lifts is read in its own package, as round 5 reads it: the package's files are the library's crate, so
+ a `crate::` path of one names a module of the library and a use of the program is written by the program crate's name. A
+ library whose files still stand in the program crate is read there, and one whose files stand in both places is read in
+ both, which is the state round 5 counts while a lift is in flight.
 
  @param root - repository root to read
 
@@ -185,7 +222,8 @@ async function programPathsOfALibrary({
    */
   const treeChains = new Set<string>();
   /**
-   The files the plan places in the library, with the run of names each stands inside and its text.
+   The files the plan places in the library inside the program crate, with the run of names each stands inside and its
+   text.
    */
   const libraryFiles: {
     readonly under: string;
@@ -232,6 +270,51 @@ async function programPathsOfALibrary({
     }
   }
   /**
+   The names a path names a module of the program's crate by at that crate's root, which is what a lifted file's `crate::`
+   path names when the library it stands in holds no module of that name.
+   */
+  const programRoots = new Set<string>();
+  for (const [chain, crate] of moduleChains) {
+    if (!isTheProgram({
+      crate,
+      folded: data.folded,
+    },))
+      continue;
+    /**
+     The first module of that chain, which is the name a path from the crate root begins with.
+     */
+    const [first] = chain.split(CHAIN_SEPARATOR,);
+    if (first !== undefined)
+      programRoots.add(first,);
+  }
+  /**
+   Every lifted library's own sources, read in the packages the plan's decision names and in no folder of the crate.
+   */
+  const libraries = await readLiftedLibrarySources({ root, },);
+  /**
+   Each lifted library's own crate, as its files declare it, and the modules each of its files stands inside.
+   */
+  const held = liftedCratesOf({
+    libraries,
+    programRoots,
+  },);
+  /**
+   The files this library's package holds, which is none when the plan does not lift it or its package does not stand yet.
+   */
+  const filesOfThePackage = liftedLibraryFilesOf({ libraries, },)
+    .filter(function ofThisLibrary(file) {
+      return file.library === library;
+    },);
+  /**
+   This library's own crate, as the files of its package declare it.
+   */
+  const liftedCrate: LiftedCrate = held.crates.get(library,)
+    ?? {
+      chains: new Set<string>(),
+      items: new Set<string>(),
+      programRoots,
+    };
+  /**
    The paths that name the program, counted by the command's own reading of one file.
    */
   const programPaths: ProgramPath[] = [];
@@ -254,8 +337,29 @@ async function programPathsOfALibrary({
       }
     }
   }
+  for (const file of filesOfThePackage) {
+    for (const path of countedPathsOfALiftedFile({
+      text: file.text,
+      ownChain: held.chainsOfFiles.get(file.file,)
+        ?? [],
+      crate: liftedCrate,
+      own: library,
+      order,
+      folded: data.folded,
+    },)) {
+      if (path.use === 'program') {
+        programPaths.push({
+          file: nameInTree({
+            root,
+            path: file.file,
+          },),
+          path: path.written,
+        },);
+      }
+    }
+  }
   return {
-    libraryFiles: libraryFiles.length,
+    libraryFiles: libraryFiles.length + filesOfThePackage.length,
     programPaths,
   };
 }
@@ -416,7 +520,7 @@ const FIXTURE_DECIDED_ROWS: string = `${JSON.stringify(
       file: 'another_library_module',
       why: 'The fixture places this file by one decided row keyed with the level the crate\'s sources stood under.',
     },
-    [`native/running_every_check_in_order/${THE_PROGRAM_FOLDER}/a_program_module.rs`]: {
+    [`native/${THE_PROGRAM_GROUP}/${THE_PROGRAM_FOLDER}/a_program_module.rs`]: {
       crate: 'cli',
       folder: THE_PROGRAM_FOLDER,
       file: 'a_program_module',
@@ -441,6 +545,29 @@ const FIXTURE_LIFTED_LIBRARIES: string = `${JSON.stringify(
   undefined,
   2,
 )}
+`;
+
+/**
+ The decision about which libraries the plan lifts for a tree whose version-bump library the lift has taken into its own
+ package: that one library is lifted, in the only place the order has, and no crate name folds into the program.
+ */
+const FIXTURE_THE_LIBRARY_IS_LIFTED: string = `${JSON.stringify(
+  {
+    'lifted, in the order of the lifts': [THE_LIBRARY,],
+    'folded into the program': [],
+    decided: 'the fixture\'s own decision',
+  },
+  undefined,
+  2,
+)}
+`;
+
+/**
+ The manifest a lifted library's package publishes itself with, which is what makes its folder a package: the command
+ reads a package only where a manifest declares one, and no file of a folder no manifest declares is compiled by anything.
+ */
+const FIXTURE_LIFTED_PACKAGE_MANIFEST = `[package]
+name = "monochromatic-${THE_LIBRARY}"
 `;
 
 /**
@@ -479,6 +606,22 @@ pub struct AThing;
 `;
 
 /**
+ The library file a lifted tree holds in the library's own package: a module the plan places in the program, which a file
+ of a lifted crate names by the program crate's name, and a module of its own crate, which `crate::` names there.
+ */
+const FIXTURE_LIFTED_NAMES_THE_PROGRAM = `//! A library file, standing in the library's own package, that names a program module and one of its own crate.
+
+use crate::another_library_module::AnotherThing;
+use ${PROGRAM_CRATE_NAME}::${THE_PROGRAM_GROUP}::${THE_PROGRAM_FOLDER}::a_program_module::AThing;
+`;
+
+/**
+ The path that library file writes to the program's module, as this control reads it out of the file.
+ */
+const THE_PROGRAM_PATH_IN_A_LIFTED_FILE =
+  `${PROGRAM_CRATE_NAME}::${THE_PROGRAM_GROUP}::${THE_PROGRAM_FOLDER}::a_program_module::AThing`;
+
+/**
  The folder one shape of the fixture tree keeps its source files under: the level, or nothing when the tree stands one
  level up.
  */
@@ -514,9 +657,11 @@ const ONE_LEVEL_UP: ShapeOfTheTree = { level: '', };
 function fixtureFiles({
   libraryFile,
   shape,
+  liftedLibraries = FIXTURE_LIFTED_LIBRARIES,
 }: {
   readonly libraryFile?: string;
   readonly shape: ShapeOfTheTree;
+  readonly liftedLibraries?: string;
 },): readonly FixtureFile[] {
   /**
    The files every shape of the tree holds.
@@ -528,7 +673,7 @@ function fixtureFiles({
     },
     {
       path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
-      text: FIXTURE_LIFTED_LIBRARIES,
+      text: liftedLibraries,
     },
     {
       path: 'package/git-policy/cli/layout-placement/decided/native__reading_a_version.json',
@@ -549,6 +694,42 @@ function fixtureFiles({
     },
     {
       path: `package/git-policy/cli/src/${shape.level}reading_a_version/another_library_module.rs`,
+      text: FIXTURE_ANOTHER_LIBRARY_MODULE,
+    },
+  ];
+}
+
+/**
+ The files a fixture tree holds whose library the lift has taken into its own package: the crate's own sources, the
+ decision that lifts the library, and the library's package with its manifest and its two source files.
+
+ @param shape - the level the tree's source files stand under
+
+ @returns every file of the fixture tree
+
+ @example
+ ```ts
+ const files = liftedFixtureFiles({ shape: ONE_LEVEL_UP });
+ ```
+ */
+function liftedFixtureFiles({ shape, }: {
+  readonly shape: ShapeOfTheTree;
+},): readonly FixtureFile[] {
+  return [
+    ...fixtureFiles({
+      shape,
+      liftedLibraries: FIXTURE_THE_LIBRARY_IS_LIFTED,
+    },),
+    {
+      path: `package/${THE_LIBRARY}/core-rust/Cargo.toml`,
+      text: FIXTURE_LIFTED_PACKAGE_MANIFEST,
+    },
+    {
+      path: `package/${THE_LIBRARY}/core-rust/src/${THE_LIBRARY_READER}`,
+      text: FIXTURE_LIFTED_NAMES_THE_PROGRAM,
+    },
+    {
+      path: `package/${THE_LIBRARY}/core-rust/src/another_library_module.rs`,
       text: FIXTURE_ANOTHER_LIBRARY_MODULE,
     },
   ];
@@ -772,5 +953,31 @@ await describe({
     },),
 
     //endregion A fixture tree, in the two shapes the level leaves
+
+    //region A tree whose library the lift has taken into its own package
+
+    it({
+      name: 'reports a lifted library file that names a program module by the program crate\'s name',
+      fn: async () => {
+        const files = liftedFixtureFiles({ shape: ONE_LEVEL_UP, },);
+        await using fixture = await fixtureTree({ files, },);
+        const reading = await programPathsOfALibrary({
+          root: fixture.path,
+          library: THE_LIBRARY,
+        },);
+        const packageSources = files.filter(function inThePackage(file) {
+          return file.path.startsWith(`package/${THE_LIBRARY}/core-rust/src/`,);
+        },);
+        expect(reading.libraryFiles,).toBe(packageSources.length,);
+        expect(reading.programPaths,).toEqual([
+          {
+            file: `package/${THE_LIBRARY}/core-rust/src/${THE_LIBRARY_READER}`,
+            path: THE_PROGRAM_PATH_IN_A_LIFTED_FILE,
+          },
+        ],);
+      },
+    },),
+
+    //endregion A tree whose library the lift has taken into its own package
   ],
 },);
