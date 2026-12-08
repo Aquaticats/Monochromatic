@@ -662,12 +662,11 @@ fn start_task(
             task.namespace = link.to_string_lossy().into_owned();
             return Some(task);
         }
-        // What: the launcher is asked whether it ended, and a launcher that ended is a task this arm cannot use.
-        // Why:  `let ... else` keeps one binding here rather than a second `launcher` shadowing the one above,
-        //  and the `if` stands on one level because clippy refuses a collapsible pair.
-        let Some(waiting_launcher) = task.launcher.as_mut() else {
-            return None;
-        };
+        // What: `?` hands the caller `None` when the task's launcher has already been taken, and otherwise the
+        //  launcher the poll asks about.
+        // Why:  one binding rather than a second `launcher` shadowing the one above, and clippy's own rewrite of
+        //  a `let ... else` that only returns `None`.
+        let waiting_launcher: &mut Child = task.launcher.as_mut()?;
         if let Ok(Some(_status)) = waiting_launcher.try_wait() {
             return None;
         }
