@@ -1,0 +1,225 @@
+/**
+ The two folder readings the loops command asks of a use: the folder a file stands in after the move, and the group of
+ each target folder the round beside this one writes as data.
+
+ A folder is written `crate/folder`, which is how the placement data writes a target, and the crate's own root folder is
+ the crate's name alone. The group data is read tolerantly, because the file did not stand when this reading was written:
+ a member naming a folder takes a group as its text, or as the text of its own `group` member, and a member that holds only
+ such members is read one level deeper.
+
+ @module
+ */
+
+import type { Use, } from './the-crate-split-loops-uses.ts';
+
+/**
+ The name a group member may carry its group under, besides a folder that takes the group's text directly.
+ */
+const GROUP_MEMBER_NAMES: ReadonlySet<string> = new Set([
+  'group',
+  'the group',
+  'in the group',
+]);
+
+/**
+ The folder of one file after the move, written `crate/folder`, and just the crate's name for its root folder.
+
+ @param crate - the crate the placement row names
+
+ @param folder - the target folder the placement row names
+
+ @returns the folder the file stands in after the move
+
+ @example
+ ```ts
+ const folder = folderIdOf({ crate: 'cli', folder: 'reading_a_command' });
+ ```
+ */
+export function folderIdOf({
+  crate,
+  folder,
+}: {
+  readonly crate: string;
+  readonly folder: string;
+},): string {
+  return folder === '' ? crate : `${crate}/${folder}`;
+}
+
+/**
+ The crate a folder id names, which is its first segment.
+
+ @param folder - the folder id the reading built
+
+ @returns the crate's name
+
+ @example
+ ```ts
+ const crate = crateOfFolder({ folder: 'cli/reading_a_command' });
+ ```
+ */
+export function crateOfFolder({ folder, }: {
+  readonly folder: string;
+},): string {
+  /**
+   Where the crate's name ends.
+   */
+  const cut = folder.indexOf('/',);
+  return cut === (-1) ? folder : folder.slice(
+    0,
+    cut,
+  );
+}
+
+/**
+ Read the group of each target folder from the data the other round writes.
+
+ The shape is read tolerantly, because the file did not stand when this reading was written: a member naming a folder
+ takes a group as its text, or as the text of its own `group` member, and a member that holds only such members is read
+ one level deeper.
+
+ @param written - what the file parsed to
+
+ @returns each folder's group, keyed by the folder id a member names
+
+ @example
+ ```ts
+ const groupOfFolder = groupsIn({ written: JSON.parse('{"cli/a": "reading"}' )});
+ ```
+ */
+export function groupsIn({ written, }: {
+  readonly written: unknown;
+},): ReadonlyMap<string, string> {
+  /**
+   The groups found so far.
+   */
+  const groups = new Map<string, string>();
+  /**
+   The members still to read, each with what it holds.
+   */
+  const pending: unknown[] = [written,];
+  for (let at = 0; at < pending.length; at += 1) {
+    /**
+     The value being read.
+     */
+    const one = pending[at];
+    if ((typeof one) !== 'object')
+      continue;
+    if (one === null)
+      continue;
+    for (const [name, value] of Object.entries(one,)) {
+      if ((typeof value) === 'string') {
+        groups.set(
+          name,
+          value,
+        );
+        continue;
+      }
+      if ((typeof value) !== 'object')
+        continue;
+      if (value === null)
+        continue;
+      /**
+       The group this member names, when it names one.
+       */
+      const named = Object.entries(value,)
+        .find(function isTheGroup(entry) {
+          return (entry[0] === 'group') || (entry[0] === 'the group')
+            || (entry[0] === 'in the group');
+        },);
+      if ((named !== undefined) && ((typeof named[1]) === 'string')) {
+        groups.set(
+          name,
+          named[1],
+        );
+        continue;
+      }
+      pending.push(value,);
+    }
+  }
+  return groups;
+}
+
+/**
+ The group one folder id stands in, when the data names it under any of the spellings a writer may choose.
+
+ @param groups - each folder's group, as the data writes it
+
+ @param folder - the folder id the reading built
+
+ @returns the folder's group, and nothing when the data names none for it
+
+ @example
+ ```ts
+ const group = groupOf({ groups, folder: 'cli/reading_a_command' });
+ ```
+ */
+export function groupOf({
+  groups,
+  folder,
+}: {
+  readonly groups: ReadonlyMap<string, string>;
+  readonly folder: string;
+},): string | undefined {
+  /**
+   The folder's own name without its crate, which a writer may key the data by.
+   */
+  const bare = folder.slice(folder.indexOf('/',) + 1,);
+  return groups.get(folder,)
+    ?? groups.get(bare,)
+    ?? groups.get(`cli/${bare}`,);
+}
+
+/**
+ The uses between the files of one pair of folders, in each direction.
+
+ @param uses - every use of the reading
+
+ @param folderOfFile - the folder each file stands in
+
+ @param pair - the pair of folders
+
+ @returns the two directions' uses
+
+ @example
+ ```ts
+ const both = usesBetween({ uses, folderOfFile, pair: ['cli/a', 'cli/b'] });
+ ```
+ */
+export function usesBetween({
+  uses,
+  folderOfFile,
+  pair,
+}: {
+  readonly uses: readonly Use[];
+  readonly folderOfFile: ReadonlyMap<string, string>;
+  readonly pair: readonly [
+    string,
+    string
+  ];
+},): {
+  readonly firstToSecond: readonly Use[];
+  readonly secondToFirst: readonly Use[]
+} {
+  /**
+   The uses of each direction.
+   */
+  const firstToSecond: Use[] = [];
+  const secondToFirst: Use[] = [];
+  for (const use of uses) {
+    /**
+     The folder each end of the use stands in.
+     */
+    const from = folderOfFile.get(use.from,);
+    const to = folderOfFile.get(use.to,);
+    if ((from === pair[0]) && (to === pair[1])) {
+      firstToSecond.push(use,);
+      continue;
+    }
+    if ((from === pair[1]) && (to === pair[0]))
+      secondToFirst.push(use,);
+  }
+  return {
+    firstToSecond,
+    secondToFirst,
+  };
+}

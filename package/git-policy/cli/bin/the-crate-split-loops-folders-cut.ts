@@ -1,0 +1,348 @@
+/**
+ The fewest files whose move to the other folder of a pair ends that pair of folders that use each other.
+
+ A pair of folders that use each other is ended either by moving files or by changing code, and this reading answers the
+ first: the smallest set of files whose move leaves no use running both ways. That is a cut of the pair's own file graph,
+ because a file of one folder pays one when its label changes and a use that would still run from the other folder's new
+ side into this one's costs more than every file together, so the cut never keeps it.
+
+ @module
+ */
+
+import type { Edge, } from './the-crate-split-loops-graph-sets.ts';
+
+/**
+ The capacity a use carries in the cut, which is larger than every file of a pair together, so the cut never keeps one.
+
+ @param files - how many files the pair holds
+
+ @returns that count plus one
+
+ @example
+ ```ts
+ const weight = unusableWeight({ files: 12 });
+ ```
+ */
+function unusableWeight({ files, }: {
+  readonly files: number;
+},): number {
+  return files + 1;
+}
+
+/**
+ The fewest files whose move to the other folder of a pair ends that pair.
+
+ The pair's own file graph decides it: a file of the first folder that stays costs nothing while a file of the second
+ folder that stays costs nothing either, and a use that would run from the second folder's own side into the first
+ folder's own side after the move costs more than every file of the pair together. The cut that pays least is therefore
+ the smallest set of moves that leaves no use running both ways.
+
+ @param first - the files of the pair's first folder
+
+ @param second - the files of the pair's second folder
+
+ @param uses - every use between two files of the pair, both folders and each folder's own files included
+
+ @returns the files to move, one to the other folder of the pair, and whether a cut of that size was found
+
+ @example
+ ```ts
+ const cut = fewestFilesToMove({ first: ['a/one.rs'], second: ['b/two.rs'], uses: [{ from: 'a/one.rs', to: 'b/two.rs' }] });
+ ```
+ */
+export function fewestFilesToMove({
+  first,
+  second,
+  uses,
+}: {
+  readonly first: readonly string[];
+  readonly second: readonly string[];
+  readonly uses: readonly Edge[];
+},): {
+  readonly moved: readonly string[];
+  readonly found: boolean
+} {
+  /* The IIFE keeps the cut's own tables out of this function's own scope: a `let` at a function's root is what
+     `no-function-root-let` refuses. */
+  return (function cutThePair(): {
+    readonly moved: readonly string[];
+    readonly found: boolean
+  } {
+  /**
+   Every file of the pair, in one order the cut is indexed by.
+   */
+    const files = [
+      ...first,
+      ...second,
+    ].toSorted();
+  /**
+   Each file's own number.
+   */
+    const numberOf = new Map(files.map(function numbered(
+      file,
+      at
+    ) {
+      return [
+        file,
+        at,
+      ] as const;
+    },),);
+  /**
+   The place the first folder's side of the cut stands for.
+   */
+    const source = files.length;
+  /**
+   The place the second folder's side stands for.
+   */
+    const sink = files.length + 1;
+  /**
+   The capacity left on each edge of the residual graph.
+   */
+    const capacity = new Map<number, Map<number, number>>();
+  /**
+   The nodes each place has an edge to, which every reverse edge makes two-way.
+   */
+    const reached = new Map<number, Set<number>>();
+  /**
+   Add one edge of the residual graph.
+   */
+    function addEdge(
+      from: number,
+      to: number,
+      weight: number,
+    ): void {
+      if (!capacity.has(from,))
+        capacity.set(
+          from,
+          new Map<number, number>(),
+        );
+      if (!capacity.has(to,))
+        capacity.set(
+          to,
+          new Map<number, number>(),
+        );
+      capacity.get(from,)
+        ?.set(
+        to,
+        (capacity.get(from,)
+          ?.get(to,)
+          ?? 0) + weight,
+        );
+      if (!reached.has(from,))
+        reached.set(
+          from,
+          new Set<number>(),
+        );
+      reached.get(from,)
+        ?.add(to,);
+      if (!reached.has(to,))
+        reached.set(
+          to,
+          new Set<number>(),
+        );
+      reached.get(to,)
+        ?.add(from,);
+    }
+  /**
+   The weight a use carries, which no cut may pay.
+   */
+    const unusable = unusableWeight({ files: files.length, },);
+    for (const file of first) {
+    /**
+     This file's own number.
+     */
+      const number = numberOf.get(file,);
+      if (number !== undefined)
+        addEdge(
+          source,
+          number,
+          1,
+        );
+    }
+    for (const file of second) {
+    /**
+     This file's own number.
+     */
+      const number = numberOf.get(file,);
+      if (number !== undefined)
+        addEdge(
+          number,
+          sink,
+          1,
+        );
+    }
+    for (const use of uses) {
+    /**
+     The numbers of the use's two files.
+     */
+      const from = numberOf.get(use.from,);
+      const to = numberOf.get(use.to,);
+      if ((from === undefined) || (to === undefined)
+        || (from === to))
+        continue;
+      addEdge(
+        to,
+        from,
+        unusable,
+      );
+    }
+  /**
+   What walks from the source to the sink, one path per turn.
+   */
+    let flow = 0;
+    for (;;) {
+    /**
+     The node each place was reached from on this turn.
+     */
+      const cameFrom = new Map<number, number>();
+    /**
+     The places still to look at.
+     */
+      const queue: number[] = [source,];
+      cameFrom.set(
+        source,
+        source,
+      );
+      for (let at = 0; (at < queue.length) && (!cameFrom.has(sink,)); at += 1) {
+      /**
+       The place being looked at.
+       */
+        const place = queue[at];
+        if (place === undefined)
+          break;
+        for (const next of reached.get(place,)
+          ?? new Set<number>()) {
+          if (cameFrom.has(next,))
+            continue;
+          if ((capacity.get(place,)
+            ?.get(next,)
+            ?? 0) <= 0)
+            continue;
+          cameFrom.set(
+            next,
+            place,
+          );
+          queue.push(next,);
+        }
+      }
+      if (!cameFrom.has(sink,))
+        break;
+    /**
+     The path found, from the sink back to the source.
+     */
+      const path: number[] = [sink,];
+      for (;;) {
+      /**
+       The place the path stands on.
+       */
+        const place = path.at(-1,);
+        if ((place === undefined) || (place === source))
+          break;
+      /**
+       Where it was reached from.
+       */
+        const previous = cameFrom.get(place,);
+        if (previous === undefined)
+          break;
+        path.push(previous,);
+      }
+      for (let at = path.length - 1; at > 0; at -= 1) {
+      /**
+       One edge of the path, from where it starts to where it ends.
+       */
+        const from = path[at];
+        const to = path[at - 1];
+        if ((from === undefined) || (to === undefined))
+          continue;
+        capacity.get(from,)
+          ?.set(
+          to,
+          (capacity.get(from,)
+            ?.get(to,)
+            ?? 0) - 1,
+          );
+        capacity.get(to,)
+          ?.set(
+          from,
+          (capacity.get(to,)
+            ?.get(from,)
+            ?? 0) + 1,
+          );
+      }
+      flow += 1;
+      if (flow > files.length)
+        break;
+    }
+  /**
+   Every place the source still reaches, which is the first folder's side of the cut.
+   */
+    const reaches = new Set<number>([source,]);
+  /**
+   The places to walk on from.
+   */
+    const walk: number[] = [source,];
+    for (let at = 0; at < walk.length; at += 1) {
+    /**
+     The place being walked on from.
+     */
+      const place = walk[at];
+      if (place === undefined)
+        break;
+      for (const next of reached.get(place,)
+        ?? new Set<number>()) {
+        if (reaches.has(next,))
+          continue;
+        if ((capacity.get(place,)
+          ?.get(next,)
+          ?? 0) <= 0)
+          continue;
+        reaches.add(next,);
+        walk.push(next,);
+      }
+    }
+  /**
+   The files whose label changes: a first-folder file the source no longer reaches, and a second-folder file it does.
+   */
+    const moved = files.filter(function changesSide(file) {
+    /**
+     This file's own number.
+     */
+      const number = numberOf.get(file,);
+      if (number === undefined)
+        return false;
+      if (first.includes(file,))
+        return !reaches.has(number,);
+      return reaches.has(number,);
+    },);
+  /**
+   The folder each file stands in once the moves are made, `true` for the first folder's.
+   */
+    const onFirstSide = new Map<string, boolean>();
+    for (const file of first)
+      onFirstSide.set(
+        file,
+        !moved.includes(file,),
+      );
+    for (const file of second)
+      onFirstSide.set(
+        file,
+        moved.includes(file,),
+      );
+    for (const use of uses) {
+    /**
+     The side each end of the use stands on after the moves.
+     */
+      const toSide = onFirstSide.get(use.to,);
+      const fromSide = onFirstSide.get(use.from,);
+      if ((toSide === true) && (fromSide === false))
+        return {
+          moved: [],
+          found: false,
+        };
+    }
+    return {
+      moved,
+      found: true,
+    };
+  })();
+}
