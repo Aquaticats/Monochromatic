@@ -23,6 +23,10 @@ use super::{
     intent_property,
     nudge_property,
 };
+use crate::the_zfs_kernel_gate::gate_verdict::{
+    BeforeRequests,
+    Verdict,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,
     MountOperation,
@@ -32,10 +36,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
     SWEEP_NONCE_PROPERTY,
 };
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::zfs_compatibility_gate::gate_verdict::{
-    BeforeRequests,
-    Verdict,
-};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal,
     CompatibilityStep,

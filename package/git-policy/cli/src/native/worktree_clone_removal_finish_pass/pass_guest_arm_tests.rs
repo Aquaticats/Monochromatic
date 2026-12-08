@@ -25,6 +25,11 @@
 //! const lines = finishTheRemovalPlans({ commonDir, folder, gate, probe, settle });
 //! ```
 
+use crate::the_zfs_kernel_gate::{
+    BeforeRequests,
+    Facts,
+    Verdict,
+};
 use crate::worktree_clone_binding_record::registration_home::{
     binding_name,
     claim_prefix,
@@ -63,11 +68,6 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
 };
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice;
-use crate::zfs_compatibility_gate::{
-    BeforeRequests,
-    Facts,
-    Verdict,
-};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     NvList,

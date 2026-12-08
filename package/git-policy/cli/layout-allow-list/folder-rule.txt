@@ -324,7 +324,6 @@ missing-link src/native/standards_review -> src/native/foundation
 missing-link src/native/standards_review -> src/native/process
 missing-link src/native/standards_review -> src/native/service
 missing-link src/native/standards_review -> src/native/transaction
-missing-link src/native/start_probe -> src/native/zfs_compatibility_gate
 missing-link src/native/subvolume -> src/native/foundation
 missing-link src/native/subvolume -> src/native/lock
 missing-link src/native/subvolume -> src/native/policy
@@ -377,9 +376,7 @@ missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_mo
 missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_cancel
 missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_proof_and_plan
 missing-link src/native/worktree_clone_add_route -> src/native/worktree_copying
-missing-link src/native/worktree_clone_add_route -> src/native/zfs_compatibility_gate
 missing-link src/native/worktree_clone_add_route -> src/native/zfs_mounted_dataset
-missing-link src/native/worktree_clone_link_repair -> src/native/zfs_compatibility_gate
 missing-link src/native/worktree_clone_mount_handler -> src/native/lock
 missing-link src/native/worktree_clone_record_settling -> src/native/subvolume
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/clone_holder_scan
@@ -390,7 +387,6 @@ missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/work
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_origin_cleanup
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_snapshot_batch
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_unmount
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/zfs_compatibility_gate
 missing-link src/native/worktree_copying -> src/native/foundation
 missing-link src/native/worktree_copying -> src/native/invocation/typed_network_command_relay
 missing-link src/native/worktree_copying -> src/native/lock
@@ -406,7 +402,6 @@ missing-link src/native/worktree_copying -> src/native/worktree_clone_binding_re
 missing-link src/native/worktree_copying -> src/native/worktree_clone_link_repair
 missing-link src/native/worktree_copying -> src/native/worktree_clone_removal_proof_and_plan
 missing-link src/native/worktree_copying -> src/native/worktree_clone_slot_state
-missing-link src/native/worktree_copying -> src/native/zfs_compatibility_gate
 missing-link src/native/worktree_copying -> src/native/zfs_mounted_dataset
 names-group src/native/candidate src/native/invocation
 names-group src/native/command src/native/invocation
