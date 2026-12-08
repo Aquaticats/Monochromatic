@@ -61,25 +61,27 @@ and its doc states which shapes of a dependency entry it reads.
 Its own words,
 which are the rule this line stands on:
 
-> a key in one of the four dependency tables,
+> a key in one of the dependency tables:
 > `[dependencies]`,
-> `[dev-dependencies]`,
-> `[build-dependencies]` and `[target.<target>.dependencies]`:
+> `[dev-dependencies]` and `[build-dependencies]` at the top level of the manifest,
+> and the same three under each target,
+> as `[target.'cfg(unix)'.dev-dependencies]`;
 > `sysinfo = "0.30"`,
 > `serde_json = { workspace = true }`,
 > and a key written without spaces around its `=`;
-> a table of the crate's own under one of those four,
+> a table of the crate's own under one of those six,
 > whose keys stand on the lines after it:
 > `[dependencies.sysinfo]` with `version = "0.30"` below,
-> and the same under a target;
-> a dotted key inside one of those tables:
+> and the same under a target,
+> as `[target.'cfg(unix)'.build-dependencies.sysinfo]`;
+> a dotted key inside one of those six:
 > `sysinfo.workspace = true` and `sysinfo.version = "0.30"`;
 > a quoted key:
 > `"sysinfo" = "0.30"` and `'sysinfo' = "0.30"`.
 
 A crate is one entry per table however many of those lines write it,
 so a table of the crate's own and a deeper table below it (`[dependencies.sysinfo.features]`) name it once.
-Three things are left out by design:
+Six things are left out by design:
 
 - a table that is no dependency of this package,
   `[workspace.dependencies]` and a `[package.metadata]` table among them;
@@ -87,7 +89,17 @@ Three things are left out by design:
   never the package a key renames:
   `sys = { package = "sysinfo" }` is `sys`;
 - a comment names nothing,
-  whether it spells a whole line or stands after a line's value.
+  whether it spells a whole line or stands after a line's value;
+- a dependency table reached by a key path with no header of its own,
+  `dependencies.sysinfo = "0.30"` or `dependencies = { sysinfo = "0.30" }`,
+  at the top level or under `[target.<target>]`,
+  which no manifest of this repository writes and no run has met;
+- a double-quoted target whose name holds an escaped quote and a dot,
+  which no manifest of this repository writes and no run has met;
+- a `[patch]` or `[replace]` entry,
+  which names no dependency of the program:
+  the plan's step 11 has the manifest lose "the dependencies the libraries took",
+  and a patch or a replacement says where a crate comes from rather than that the program depends on it.
 
 `dependencyOn` answers through the same reader,
 so rounds 10 and 11 read a library's own line in those shapes too and keep every other answer they read.

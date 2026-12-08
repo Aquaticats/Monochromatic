@@ -6,18 +6,18 @@
  leftovers can never disagree about what a line is. A crate is named by any of the shapes `Cargo.toml` writes a dependency
  in, and each is read here:
 
- - a key in one of the four dependency tables, `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and
-   `[target.<target>.dependencies]`: `sysinfo = "0.30"`, `serde_json = { workspace = true }`, and a key written without
-   spaces around its `=`;
- - a table of the crate's own under one of those four, whose keys stand on the lines after it: `[dependencies.sysinfo]`
-   with `version = "0.30"` below, and the same under a target;
- - a dotted key inside one of those tables: `sysinfo.workspace = true` and `sysinfo.version = "0.30"`;
+ - a key in one of the dependency tables: `[dependencies]`, `[dev-dependencies]` and `[build-dependencies]` at the top
+   level of the manifest, and the same three under each target, as `[target.'cfg(unix)'.dev-dependencies]`;
+   `sysinfo = "0.30"`, `serde_json = { workspace = true }`, and a key written without spaces around its `=`;
+ - a table of the crate's own under one of those six, whose keys stand on the lines after it: `[dependencies.sysinfo]`
+   with `version = "0.30"` below, and the same under a target, as `[target.'cfg(unix)'.build-dependencies.sysinfo]`;
+ - a dotted key inside one of those six: `sysinfo.workspace = true` and `sysinfo.version = "0.30"`;
  - a quoted key: `"sysinfo" = "0.30"` and `'sysinfo' = "0.30"`.
 
  A crate is one entry per table however many of those lines write it, so a table of the crate's own and a deeper table
  below it (`[dependencies.sysinfo.features]`) name it once.
 
- Three things are left out by design, and each for a reason a reader can check:
+ Six things are left out by design, and each for a reason a reader can check:
 
  - a table that is no dependency of this package, `[workspace.dependencies]` and a `[package.metadata]` table among them,
    names no dependency of the program: a workspace's shared version is not a crate the program builds against, and a
@@ -25,6 +25,14 @@
  - the key is the crate a file of the crate writes, never the package a key renames: `sys = { package = "sysinfo" }` is
    `sys`, because a Rust file writes `sys::`, and a manifest that named `sysinfo` there would hold a line no file needs.
  - a comment names nothing, whether it spells a whole line or stands after a line's value.
+ - a dependency table reached by a key path with no header of its own is left out of scope, because no manifest of this
+   repository writes one and no run has met one: `dependencies.sysinfo = "0.30"` or
+   `dependencies = { sysinfo = "0.30" }`, at the top level or under `[target.<target>]`.
+ - a double-quoted target whose name holds an escaped quote and a dot is left out of scope, because no manifest of this
+   repository writes one and no run has met one.
+ - a `[patch]` or `[replace]` entry is left out, because it names no dependency of the program that step 11 reads: the
+   plan's step 11 has the manifest lose "the dependencies the libraries took", and a patch or a replacement says where a
+   crate comes from rather than that the program depends on it.
 
  A line is read here in two ways, and one reader answers both: `crateOfDependencyLine` names the crate any entry of a
  dependency table is written under, and `dependencyOn` answers which of the libraries the plan lifts that crate is, which is
@@ -247,18 +255,47 @@ type DependencyTable =
     };
 
 /**
- How many names a target's dependency table is written with: `target`, the target's own name, and `dependencies`.
+ How many names a target's dependency table is written with: `target`, the target's own name, and the table's name.
  */
 const NAMES_IN_A_TARGET_TABLE = 3;
 
 /**
- The table one section header opens, when it opens one of the four dependency tables or a crate's own table under one.
+ The three names a crate's dependency table is written under, at the top level of the manifest and under each target:
+ `dependencies`, `dev-dependencies` and `build-dependencies`.
+ */
+const DEPENDENCY_TABLE_NAMES: ReadonlySet<string> = new Set([
+  'dependencies',
+  'dev-dependencies',
+  'build-dependencies',
+],);
 
- The four are `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and `[target.<target>.dependencies]`, and a
- header that extends one of them by one or more names is the own table of the crate the first of those names is:
- `[dependencies.sysinfo]` and `[dependencies.sysinfo.features]` both name `sysinfo`. A header of another shape is no
- dependency table, which is how `[workspace.dependencies]`, `[package.metadata.a_reader.dependencies.sysinfo]` and
- `[lints.clippy]` name nothing.
+/**
+ Whether one name of a table's path names a dependency table.
+
+ @param name - one name of the path, with its quotes taken off
+
+ @returns true when a crate's dependencies are written in a table of that name
+
+ @example
+ ```ts
+ const holds = isDependencyTableName({ name: 'dev-dependencies' });
+ ```
+ */
+function isDependencyTableName({ name, }: {
+  readonly name: string;
+},): boolean {
+  return DEPENDENCY_TABLE_NAMES.has(name,);
+}
+
+/**
+ The table one section header opens, when it opens one of the dependency tables or a crate's own table under one.
+
+ A crate's dependencies stand in `[dependencies]`, `[dev-dependencies]` and `[build-dependencies]`, at the top level of
+ its manifest and under each target (`[target.<target>.dev-dependencies]` among them), and a header that extends one of
+ those by one or more names is the own table of the crate the first of those names is: `[dependencies.sysinfo]` and
+ `[dependencies.sysinfo.features]` both name `sysinfo`, and so do `[target.'cfg(unix)'.dev-dependencies.sysinfo]` and its
+ deeper tables. A header of another shape is no dependency table, which is how `[workspace.dependencies]`,
+ `[package.metadata.a_reader.dependencies.sysinfo]` and `[lints.clippy]` name nothing.
 
  @param name - the section's own name, from `sectionOf`
 
@@ -289,15 +326,15 @@ function dependencyTableOf({ name, }: {
    */
   const longEnoughForATarget = names.length >= NAMES_IN_A_TARGET_TABLE;
   /**
-   Whether the header opens a table under a target, whose third name is `dependencies`.
+   Whether the header opens a table under a target, whose third name is one of the three a crate's dependencies stand in.
    */
   const underATarget = (first === 'target') && longEnoughForATarget
-    && (names.at(2,) === 'dependencies');
+    && isDependencyTableName({ name: names.at(2,)
+      ?? '', },);
   /**
    Whether the header opens one of the three tables a crate writes directly under its own.
    */
-  const ofTheCratesOwn = (first === 'dependencies') || (first === 'dev-dependencies')
-    || (first === 'build-dependencies');
+  const ofTheCratesOwn = isDependencyTableName({ name: first, },);
   if ((!underATarget) && (!ofTheCratesOwn))
     return {};
   /**
