@@ -208,9 +208,12 @@ A finished name without its pair is decided by the pack directory as it stood be
 `commit_objects_pack.rs` renames `tmp-pack-<checksum>.pack` onto `pack-<checksum>.pack` and only then its index,
 so a kill between those two renames leaves a pack with no `.idx`,
 under a name that is exactly the one a repack's own rename window leaves.
-The two are told apart by what stood there before the command the fault hit began,
-which each caller reads as `packs_a_directory_holds_complete`
-(`binary_commit_tests.rs`):
+The name itself cannot tell them apart:
+measured 2026-12-08 with Git 2.56.1,
+a lone `pack-<hex>.pack` is counted whatever length its hex part has,
+40 or 50 or 64 characters alike,
+so the two are told apart by what stood there before the command the fault hit began,
+which each caller reads as `packs_a_directory_holds_complete` (`binary_commit_tests.rs`):
 
 - a pack that stood complete before the fault and lost its index after it is a pack Git's own removal or rename
   was cut in,
