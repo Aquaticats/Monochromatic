@@ -698,5 +698,90 @@ await describe({
         expect(written,).toBe(expected,);
       },
     },),
+
+    it({
+      name: 'keeps every line of a use item it refuses, not only the line the item starts on',
+      fn: async () => {
+        /**
+         The old index, whose one `use` item is private, takes four lines, and is refused as code in the index.
+         */
+        const fixture = await makeFixture({
+          name: 'refused-use-item',
+          index: [
+            'use private_module::{',
+            '    FirstName,',
+            '    SecondName,',
+            '};',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the module gives, with nothing placed at all.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text: fixture.text,
+          folder: 'native/refused-use-item',
+          placements: new Map(),
+          preambles: new Map(),
+        },);
+        expect(answer.unsplit,).toHaveLength(1,);
+        /**
+         The finding the private item gave.
+         */
+        const [finding,] = answer.unsplit;
+        if (finding === undefined) throw new Error('the fixture owes a finding for its private item',);
+        expect(finding.line,).toBe(1,);
+        expect(finding.reason,).toBe('code in the index',);
+        expect(finding.text,).toBe([
+          'use private_module::{',
+          '    FirstName,',
+          '    SecondName,',
+          '};',
+        ].join('\n',),);
+      },
+    },),
+
+    it({
+      name: 'keeps every line of a list entry it refuses, continuation lines included',
+      fn: async () => {
+        /**
+         The old index, whose one entry names a file nothing places and takes three lines.
+         */
+        const fixture = await makeFixture({
+          name: 'refused-list-entry',
+          index: [
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `unplaced_entry.rs`:',
+            '//!   the entry\'s first continuation line,',
+            '//!   and its second continuation line.',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the module gives, with nothing placed at all.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text: fixture.text,
+          folder: 'native/refused-list-entry',
+          placements: new Map(),
+          preambles: new Map(),
+        },);
+        expect(answer.unsplit,).toHaveLength(1,);
+        /**
+         The finding the entry gave.
+         */
+        const [finding,] = answer.unsplit;
+        if (finding === undefined) throw new Error('the fixture owes a finding for its entry',);
+        expect(finding.line,).toBe(4,);
+        expect(finding.reason,).toBe('names no placed module',);
+        expect(finding.text,).toBe([
+          '//! - `unplaced_entry.rs`:',
+          '//!   the entry\'s first continuation line,',
+          '//!   and its second continuation line.',
+        ].join('\n',),);
+      },
+    },),
   ],
 },);
