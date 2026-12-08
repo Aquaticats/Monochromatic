@@ -9,7 +9,7 @@ and every choice it records is open to the owner's veto.
 The round is `test/git-policy-cli-no-wait-in-the-binary-folders-test-support-files-is-given-no-bound`,
 in the worktree of that name,
 made from `main` at `f657094719` and merged to `origin/main` at `81782cdcf0`.
-Its tip when the last run below was made was `378b13935b`.
+Its tip when the last run below was made was `efb00995d7`.
 Its scratch folder is
 `~/temp/agent/git-policy-cli-no-wait-in-the-binary-folders-test-support-files-is-given-no-bound-scratch/`,
 whose `keep/` holds every log named below.
@@ -448,6 +448,23 @@ so their commit and their status stand in the round's own record of the call rat
   the same classes as above,
   every one of them with a `garbage` or a `size-garbage` count over Git's own temporary pack files,
   or a status of `0` where the control expects `1`.
+- The round's last runs,
+  at the tip `efb00995d7` after the fifth merge of `origin/main`,
+  whose 45 commits changed no Rust file of this crate
+  (`git diff 378b13935b efb00995d7 -- package/git-policy/cli/src` printed nothing):
+  `keep/rented-check-67-at-final-tip.log` (exit 0),
+  `keep/rented-clippy-68-at-final-tip.log` (exit 0),
+  `keep/rented-test-69-source-guard-at-final-tip.log` (`292 tests run: 292 passed`),
+  `keep/rented-test-binary-70-whole-target-at-final-tip.log`
+  (`1557 tests run: 1550 passed (5 slow), 7 failed, 4 skipped`),
+  `keep/rented-test-71-whole-library-at-final-tip.log`
+  (`12587 tests run: 12587 passed (1 slow), 61 skipped`),
+  `keep/format-check-72-at-final-tip.log` (exit 0) and `keep/split-left-73-at-final-tip.log`.
+  The seven reds are `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`,
+  `fault_limits::a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`,
+  two `fault_trace::` members (`a_service_killed_at_each_openat`,
+  `storage_that_fails_during_a_commit`) and the three `service_pruned` controls,
+  the classes above again.
 - The modules of the files this round changed are all inside the executable's target,
   which the whole-target runs cover.
   The three test files beside changed files,
@@ -632,12 +649,17 @@ The ledger is data rather than code:
 
 ## Nothing of the round stands
 
-The round's one machine,
-named with the `hd-` prefix its brief gives,
-was destroyed with `native:rented:destroy`,
-exit 0 (`keep/rented-destroy-36-round-machine.log`,
+The round's machines,
+each named with the `hd-` prefix its brief gives,
+were destroyed with `native:rented:destroy`,
+exit 0 in two calls,
+the last of them `keep/rented-destroy-74-final.log`,
 whose line before the status ends with `is destroyed and nothing of it is left`,
-after the program's own name and the machine's label).
+after the program's own name and the machine's label.
+Two machines were made under that one name,
+because a rented action makes the machine its name does not find;
+both were destroyed,
+and the listing below is the one taken after the last of them.
 A listing of the provider for that prefix,
 taken after the destroy,
 printed one line,
@@ -672,8 +694,9 @@ scope that ended with its command.
 - `378b13935b`:
   `LineBound::kept_for`,
   and `output_of_the_wait` back inside the 300-code-line budget.
-- `920272ecb8`:
-  this page.
+- `920272ecb8` and `8dae6482f2`:
+  this page,
+  and the page brought up to the tip its last runs were made at.
 - `c3f0a79619`,
   `8ba550ef72`,
   `88129e68c5`,
