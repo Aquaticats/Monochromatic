@@ -82,11 +82,13 @@ const FIXTURE_GROUP = {
     first_target: { kind: 'entry', purpose: 'The fixture\'s first entry of one folder.', children: ['first_target',], },
     second_target: { kind: 'entry', purpose: 'The fixture\'s second entry of one folder.', children: ['second_target',], },
     kept_folder: { kind: 'entry', purpose: 'The fixture\'s entry of the folder a first sweep already moved.', children: ['kept_folder',], },
+    decided_target: { kind: 'entry', purpose: 'The fixture\'s entry of the folder a decided row places a file in.', children: ['decided_target',], },
   },
   target_folders: {
     'cli/first_target': { crate: 'cli', folder: 'first_target', stands_under: 'first_target', why: 'The fixture keeps this folder as an entry of one folder.', },
     'cli/second_target': { crate: 'cli', folder: 'second_target', stands_under: 'second_target', why: 'The fixture keeps this folder as an entry of one folder.', },
     'cli/kept_folder': { crate: 'cli', folder: 'kept_folder', stands_under: 'kept_folder', why: 'The fixture keeps this folder as an entry of one folder.', },
+    'cli/decided_target': { crate: 'cli', folder: 'decided_target', stands_under: 'decided_target', why: 'The fixture keeps the folder a decided row sends its file to as an entry of one folder.', },
   },
   libraries: {},
 };
@@ -666,6 +668,62 @@ await describe({
           ),
           'utf8',
         ),).toContain('pub fn unplaced() {}',);
+      },
+    },),
+
+    it({
+      name: 'queues a folder whose files only a decided row places, and prints no UNNAMED for it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The folder no row of the planning data and no `folder_placement` entry names, and the decided row that places its
+         one module: the folder the sweep must visit all the same.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'a_decided_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'a_decided_folder',
+            'a_module.rs',
+          ),
+          '//! A module only a decided row places.\n/// The module.\npub fn decided() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'decided',
+            'native__a_decided_folder.json',
+          ),
+          `${JSON.stringify({
+            'native/a_decided_folder/a_module.rs': {
+              crate: 'cli',
+              folder: 'decided_target',
+              file: 'a_module',
+              why: 'The fixture places this module by a decided row alone.',
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The dry run, which reads the folder the rows under `decided/` place as one the order visits.
+         */
+        const dry: { readonly output: string; readonly status: number; } = await runCommand({
+          fixture,
+          words: ['--dry-run',],
+        },);
+        expect(dry.output,).toContain('would move native/a_decided_folder: 1 placed, 0 refused',);
+        expect(dry.output,).not.toContain('UNNAMED native/a_decided_folder',);
+        expect(dry.output,).toContain('folders: 3 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left, 0 unnamed',);
+        expect(dry.status,).toBe(0,);
       },
     },),
 
