@@ -138,20 +138,20 @@
     "why": "Stands in for Git and logs each start, reading the step record `CurrentStepRecord`, the run `GitContext` describes and the `switch_off` hook a repository configures, so it stays with the program."
   },
   "native/testing/run_progress_one_look.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_one_look",
     "why": "One look at the run, moved here from round 10 on 2026-12-08: the module tree the rows cut is one tree. `run_progress.rs` declares this file, `run_progress_readers.rs` and `run_progress_watchdog.rs`, and `disposable_test_folders.rs` and the test-folders library's wait bounds reach the run's judgment through them, so a library that may use no crate of ours cannot hold half of this tree."
   },
   "native/testing/run_progress_readers.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_readers",
     "why": "The threads that read this run, moved here from round 10 on 2026-12-08: `run_progress.rs` declares it beside `one_look` and `watchdog`, and the test-folders library's own `arm_watchdog` and wait bounds reach the run's judgment through that tree, so the tree moves as one."
   },
   "native/testing/run_progress_watchdog.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_watchdog",
     "why": "The watchdog thread a stuck run ends itself with, moved here from round 10 on 2026-12-08: it is declared by `run_progress.rs` beside `one_look` and `readers`, and the test-folders library's `arm_watchdog` reaches it, so the tree moves as one rather than being cut in half."
   },
