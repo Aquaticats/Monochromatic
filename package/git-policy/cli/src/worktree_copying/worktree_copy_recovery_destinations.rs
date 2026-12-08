@@ -16,8 +16,8 @@
 //! const registration = destinationRegistration({ commonDir, destinationRoot });
 //! ```
 
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use crate::worktree_copying::worktree_copy_registration_naming::{
     NamedRegistration,
     absent_path,

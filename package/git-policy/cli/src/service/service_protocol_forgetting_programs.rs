@@ -2,7 +2,7 @@
 //!  Reads the message that names the push records which can no longer run,
 //!  so the service gives up the programs and transport settings it holds against them.
 //! Why:
-//!  The values live only in the service's memory (`service_push_programs_held_in_memory`),
+//!  The values live only in the service's memory (`push_record_waiting_for_its_programs`),
 //! and a record a committing wrapper
 //!  settles or removes leaves nothing else for the service to learn the ids by.
 //! The reader trusts nothing from a socket:

@@ -1,0 +1,336 @@
+//! What:
+//!  The relay a typed network command gets when ssh carries its remote:
+//!  read the remote,
+//!  install the signal relay,
+//!  start Git as this process's child with its error stream on a pseudo-terminal or a pipe,
+//!  read that stream to the child's end,
+//!  and print the sentence that names the next step after a refusal.
+//! Why:
+//!  Every caller asks this before it replaces the process or starts a child,
+//!  so one decision serves the plain forward,
+//!  the coordinated run,
+//!  the settled copy and the wrapper's own steps:
+//!  a command ssh does not carry,
+//!  a remote Git cannot name,
+//!  or a URL this wrapper cannot word all keep the process replacement they have.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // relayWhenSshCarries(git, argv, overlay, owner) : { outcome, code } | undefined  // undefined = keep the process replacement
+//! ```
+
+// What: `OsString` is owned operating-system text of raw bytes
+//       (its sibling `String` must hold UTF-8, and `&OsStr` is the borrowed view of the same bytes).
+// Why:  The person's arguments and the overlay are passed to Git without being decoded,
+//       because Git compares them byte for byte.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // process.argv entries, byte-preserving.
+// ```
+use std::ffi::OsString;
+// What: `Path` is a borrowed filesystem path of raw bytes
+//       (its owned sibling is `PathBuf`, and `&str` is text that cannot hold a non-UTF-8 name).
+// Why:  The real Git and a probe's folder are read exactly as the caller found them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a filesystem path, compared byte for byte.
+// ```
+use std::path::Path;
+// What: `StartOwner` says who a real-Git start runs for, the wrapper's own work or the person's typed command.
+// Why:  The owner decides the `core.fsmonitor` setting the child gets, so a relayed command is the same command.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type StartOwner = 'wrapper' | 'person';
+// ```
+use crate::invocation::hooks_off::StartOwner;
+// What: `git_command` builds the child exactly as the process replacement would have:
+//       the arguments, the hooks-off prefix and the marker.
+// Why:  A relayed command must be the same command, with one stream connected differently.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const command = gitCommand(git, argv, overlay, owner);
+// ```
+use crate::invocation::forwarding::git_command;
+// What: `ChildOutcome` is how Git ended: a code, or the signal that ended it.
+// Why:  The relay answers the ending in the shape its callers end by.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ChildOutcome = { exited: number } | { signaled: number };
+// ```
+use crate::invocation::forwarding::ChildOutcome;
+// What: `SignalGuard` owns this process's relaying handlers and puts them back when it drops.
+// Why:  A signal sent to the wrapper must reach the child, or the person's Ctrl-C stops the wrapper and leaves Git.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const guard = SignalGuard.install(); // throws when a handler cannot be installed
+// ```
+use crate::process::signal_relay::SignalGuard;
+// What: `Target` is the host the person's remote names, and `target_of` builds it from the URL's own grammar.
+// Why:  The sentence printed after a refusal names the host, and a sentence without one names no next step.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type Target, targetOf } from './a-target-the-sentence-may-name';
+// ```
+use super::a_target_the_sentence_may_name::{
+    Target,
+    target_of,
+};
+// What: The two halves of the error-stream relay, and the shape K2 decides between.
+// Why:  The child's stream is a terminal or a pipe, decided once before it starts, and the same reading serves both.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ErrorStreamShape, RelayedErrorStream, readToTheChildSEnd, shapeOfThisProcess, startRelaying } from './git-error-stream-relayed-as-it-arrives';
+// ```
+use super::git_error_stream_relayed_as_it_arrives::{
+    ErrorStreamShape,
+    RelayedErrorStream,
+    read_to_the_child_s_end,
+    shape_of_this_process,
+    start_relaying,
+};
+// What: `TypedNetworkCommandEnding` says how the relayed command ended.
+// Why:  A code passes through and a signal is this process's to end by, in the file that holds that answer.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TypedNetworkCommandEnding = { ran: number } | { signalled: number };
+// ```
+use super::the_ending_of_a_typed_network_command::TypedNetworkCommandEnding;
+// What: `TypedNetworkCommand` is one of the four commands ssh may carry a remote for.
+// Why:  Only those four are relayed, and the relay reads its words from this value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TypedNetworkCommand = 'clone' | 'fetch' | 'pull' | 'push';
+// ```
+use super::the_options_before_the_remote::TypedNetworkCommand;
+// What: The command, its remote read and the host the sentence names, plus whether ssh carries the remote.
+// Why:  The relay asks Git for the URL in the repository the command names, and only an ssh remote is relayed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { RemoteRead, remoteReadFor, remoteUrl, sshCarries, typedCommand } from './the-remote-a-typed-command-names';
+// ```
+use super::the_remote_a_typed_command_names::{
+    RemoteRead,
+    remote_read_for,
+    remote_url,
+    ssh_carries,
+    typed_command,
+};
+// What: `print_after_a_refusal` reads Git's tail and writes the next step's sentence when it holds a refusal.
+// Why:  The person reads one sentence after OpenSSH's own words, and only when the end was non-zero.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// printAfterARefusal(keptTail, endedWith, target);
+// ```
+use super::the_sentence_after_the_refusal::print_after_a_refusal;
+
+/// What:
+///  The relay for a typed network command whose remote ssh carries,
+///  or nothing when this command keeps its process replacement.
+/// Why:
+///  Every caller asks this before it replaces the process or starts a child,
+///  so one decision serves the plain forward,
+///  the coordinated run,
+///  the settled copy and the wrapper's own steps:
+///  a command ssh does not carry,
+///  a remote Git cannot name,
+///  or a URL this wrapper cannot word all keep today's behaviour.
+///  An `Err` says Git could not be started,
+///  which each caller reports in its own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function relayWhenSshCarries(git, argv, overlay, owner): Result<TypedNetworkCommandEnding> | undefined
+/// ```
+pub fn relay_when_ssh_carries(
+    real_git: &Path,
+    arguments: &[OsString],
+    overlay: &[(OsString, OsString)],
+    owner: StartOwner,
+) -> Option<std::io::Result<TypedNetworkCommandEnding>> {
+    // What: `(command, region, prefix)` names the typed command, its own words, and Git's global options before it.
+    // Why:   Only the four network commands are relayed, and the remote is read in the repository those options name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const typed = typedCommand(argv); if (!typed) return undefined;
+    // ```
+    let (command, region, prefix): (TypedNetworkCommand, &[OsString], &[OsString]) =
+        match typed_command(arguments) {
+            Some(named) => named,
+            // What: `None` ends this function with no relay, and the line says which command word was read.
+            // Why:   A decision that nothing relays must be readable when a person asks why a command named no next step.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // debug('typedNetworkCommandRelay', 'not one of the four network commands'); return undefined;
+            // ```
+            None => {
+                crate::foundation::diagnostic_log::debug(
+                    "typedNetworkCommandRelay",
+                    "not one of the four typed network commands, so the process replacement it has stays",
+                );
+                return None;
+            }
+        };
+    // What: `RemoteRead` says where the URL comes from: a clone's own word, or a remote the repository knows.
+    // Why:   The two need different questions to Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = remoteReadFor(command, region); if (!read) return undefined;
+    // ```
+    let read: RemoteRead<'_> = match remote_read_for(command, region) {
+        Some(named) => named,
+        None => {
+            crate::foundation::diagnostic_log::debug(
+                "typedNetworkCommandRelay",
+                "the command's remote could not be read from its words, so the process replacement it has stays",
+            );
+            return None;
+        }
+    };
+    // What: `String` is the URL Git answers with; `None` means Git refused the question.
+    // Why:   An unknown remote keeps today's behaviour instead of a relay over a transport nobody read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const url = remoteUrl(command, read, git, overlay); if (!url) return undefined;
+    // ```
+    let url: String = match remote_url(command, &read, prefix, real_git, overlay) {
+        Some(read_url) => read_url,
+        None => {
+            crate::foundation::diagnostic_log::debug(
+                "typedNetworkCommandRelay",
+                "Git answered no URL for this command's remote, so the process replacement it has stays",
+            );
+            return None;
+        }
+    };
+    crate::foundation::diagnostic_log::debug(
+        "typedNetworkCommandRelay",
+        format!("the remote is {url}").as_str(),
+    );
+    if !ssh_carries(url.as_str()) {
+        crate::foundation::diagnostic_log::debug(
+            "typedNetworkCommandRelay",
+            "ssh does not carry this remote, so the process replacement it has stays",
+        );
+        return None;
+    }
+    // What: `Target` is the host as the person's remote names it, and the words an `ssh` command needs.
+    // Why:   The sentence cannot name a next step without a host it may print.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = targetOf(url); if (!target) return undefined;
+    // ```
+    let target: Target = match target_of(url.as_str()) {
+        Some(named) => named,
+        None => {
+            crate::foundation::diagnostic_log::debug(
+                "typedNetworkCommandRelay",
+                "the remote names no host a sentence may print, so the process replacement it has stays",
+            );
+            return None;
+        }
+    };
+    // What: `Ok(guard)` owns this process's relaying handlers; the sibling answer is a system call that failed.
+    // Why:   A signal sent to the wrapper must reach Git, and where no handler can be installed the command keeps the
+    //        process replacement it has today, which lets the signal reach Git as it always did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let guard; try { guard = SignalGuard.install(); } catch (error) { warn(...); return undefined; }
+    // ```
+    let guard: SignalGuard = match SignalGuard::install() {
+        Ok(installed) => installed,
+        Err(error) => {
+            crate::foundation::diagnostic_log::warn(
+                "typedNetworkCommandRelay",
+                format!("no signal relay could be installed ({error}), so this command keeps the process replacement it had").as_str(),
+            );
+            return None;
+        }
+    };
+    // What: `shape` is K2's one answer, from one `isatty` call on this process's standard error.
+    // Why:   The child's stream is decided before it starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shape = isatty(2) ? 'terminal' : 'pipe';
+    // ```
+    let shape: ErrorStreamShape = shape_of_this_process();
+    // What: `git_command` builds the child exactly as the process replacement would have, so the arguments, the hooks-off
+    //       prefix and the marker are the same in both shapes.
+    // Why:   A relayed command must be the same command, with one stream connected differently, and the relay takes it by
+    //        value so this process's own handle on that stream is closed once the child runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = gitCommand(git, argv, overlay, owner);
+    // ```
+    let git_to_run: std::process::Command = git_command(real_git, arguments, overlay, owner);
+    // What: `Err(io::Error)` is the failure variant: the operating system refused the start, which the caller reports.
+    // Why:   A refused start is an engine failure and not a Git answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let start; try { start = startRelaying(shape, guard, command); } catch (error) { return { error }; }
+    // ```
+    let started: super::git_error_stream_relayed_as_it_arrives::RelayedStart =
+        match start_relaying(shape, Some(&guard), git_to_run) {
+            Ok(running) => running,
+            Err(error) => return Some(Err(error)),
+        };
+    // What: `RelayedErrorStream` is the child's end and the tail of what it wrote.
+    // Why:   The sentence reads that tail, and the end is Git's answer to the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relayed = readToTheChildSEnd(start);
+    // ```
+    let relayed: RelayedErrorStream = match read_to_the_child_s_end(started, &mut std::io::stderr())
+    {
+        Ok(finished) => finished,
+        Err(error) => return Some(Err(error)),
+    };
+    // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
+    crate::lock::lock_holder_records::note_child_started(relayed.child_number);
+    // What: `match` picks by variant: a code passes through and a signal is kept for the caller to end by.
+    // Why:   The sentence is printed for every non-zero end before the caller decides how to end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const code = 'exited' in relayed.outcome ? relayed.outcome.exited : 128 + relayed.outcome.signaled;
+    // printAfterARefusal(relayed.kept, code, target);
+    // return 'exited' in relayed.outcome ? { ran: code } : { signalled: relayed.outcome.signaled };
+    // ```
+    let (ended_with, ending): (i32, TypedNetworkCommandEnding) = match relayed.outcome {
+        ChildOutcome::Exited(code) => (code, TypedNetworkCommandEnding::Ran(code)),
+        ChildOutcome::Signaled(signal) => (
+            crate::invocation::forwarding::SIGNAL_EXIT_BASE.saturating_add(signal),
+            TypedNetworkCommandEnding::Signalled(signal),
+        ),
+    };
+    print_after_a_refusal(relayed.kept.as_slice(), ended_with, &target);
+    // What: `Some(Ok(..))` says the command ran the relayed way; the ending says how it ended.
+    // Why:   A caller that reads nothing keeps the process replacement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { outcome: ending };
+    // ```
+    return Some(Ok(ending));
+}

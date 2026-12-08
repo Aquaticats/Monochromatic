@@ -184,7 +184,7 @@ fn a_sent_commit_carries_the_programs_of_this_command() {
     };
     assert_eq!(
         sent.programs,
-        Some(crate::service::service_push_programs_held_in_memory::of_this_process()),
+        Some(crate::service::service_protocol_programs_of_a_request::of_this_process()),
         "the request carries this command's programs"
     );
 }

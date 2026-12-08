@@ -21,9 +21,10 @@ import { realProbe, } from './real-probe.ts';
 import { parseBinOptions, } from './run-options.ts';
 
 /**
- The default mount point of the 860, the plan's `/var/mnt/encrypted`.
+ The default mount point of the 860: `/mnt/encrypted` since 2026-12-08, when `mount-860.service` moved it from the plan's
+ `/var/mnt/encrypted`, which stays as a link to it.
  */
-const DEFAULT_MOUNT_POINT = '/var/mnt/encrypted';
+const DEFAULT_MOUNT_POINT = '/mnt/encrypted';
 
 /**
  The leading options of this call.

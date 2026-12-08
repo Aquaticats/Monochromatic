@@ -33,10 +33,7 @@ use super::service_server_work_loop_awaiting_storage_steps::{
     retry_awaiting,
 };
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::{
-    ClaimWatch,
-    LOOK_AGAIN_AFTER,
-};
+use crate::landing::service_claim_watch::ClaimWatch;
 use crate::landing::service_retry::RetrySchedule;
 use crate::landing::service_work_git_handlers::GitHandlers;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
@@ -48,6 +45,7 @@ use crate::service::service_queue_received_on_the_runtime::{
     Received,
     receive_for_at_most_awaiting,
 };
+use crate::service::wait_ceilings::LOOK_AGAIN_AFTER;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{

@@ -781,6 +781,55 @@ pub const LANDING_STATE_CEILING: Duration = START_CEILING;
 /// which costs a commit a fifth of that slack and never the commit.
 pub const LANDING_WATCH_NOTE_CEILING: Duration = Duration::from_secs(1);
 
+/// How long a serving service waits between two looks at these notes.
+/// Why:
+///   A record that exists and is due is found whether or not anything woke the service:
+/// a wrapper killed between writing a record and
+///  the wake that would run it,
+/// a wake lost on a socket that was full or a service that was starting,
+/// and a wake that a
+///  command never sent all leave a record nothing told the running service about.
+/// The look is what finds it,
+/// and
+///  this is the longest it can wait.
+/// Five seconds rather than a minute because the record is a person's backup of a commit they
+///  just made,
+/// and rather than a second because an idle service should not be made to work.
+/// It is also the interval the
+///  client's own silence window has (`HEARTBEAT_SILENCE`),
+/// which is as long as this service lets anything wait without a word;
+/// a round that deferred housekeeping asks for its own wake at its own
+///  `LOOK_AGAIN_AFTER_DEFERRING` (`housekeeping_of_one_round.rs`),
+/// which is the same five seconds for the same reason.
+///  Measured on this host on 2026-11-13
+/// (`measure-idle.ts` in
+/// `${HOME}/temp/agent/pending-push-wake-scratch/measurements`,
+/// its log in
+///  `keep/measurements/idle-ten-minutes.log`):
+/// two services of the same repository shape,
+/// one built from `main` (9376f1722e) with no
+///  look and one from this change,
+/// ran side by side for ten minutes with nothing to do,
+/// each with one note in its journal and an
+///  empty `pending` (debug builds).
+/// Over its 120 looks the service with the look used four clock ticks more than the one without
+/// it,
+/// 0.040 s of processor,
+/// which is 0.0067 % of one,
+/// and 897 more context switches.
+/// That is at most 333
+///  microseconds of processor and 7.5 wake-ups for each look,
+/// so 355 services running together would cost 0.024 % of one processor and
+///  about 500 wake-ups a second between them.
+/// One look is one listing of the notes,
+/// one read for each note,
+/// one `stat` of the work directory it names and one listing of that
+///  directory's `pending` (`look_again`,
+/// traced with `strace` in the same folder).
+/// The bound the words of a queued push name is this one
+/// (`queued_push_line` in `service_handoff.rs`).
+pub const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(5);
+
 /// The longest the route decision reads the file system for:
 ///  the walk up from the start directory and the files it reads,
 ///  which `landing/service_route.rs` reads as a job of the blocking pool.

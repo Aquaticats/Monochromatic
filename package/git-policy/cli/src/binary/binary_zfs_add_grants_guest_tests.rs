@@ -38,6 +38,20 @@
 //! expect((await asUbuntu().add(slot)).clone.mountpoint).toEqual({ value: 'legacy', source: 'inherited from the container' })
 //! ```
 
+/// What:
+///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
+///  and `Answer` and `LineBound` are what it takes and answers.
+/// Why:
+///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
+///  of a command's line states none, so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  come from the file that defines them and the wait from the file that holds it.
+use crate::support_observation_bound::wait_under_bound;
+use crate::support_observation_bound_what_the_wait_answers_with::{
+    Answer,
+    LineBound,
+};
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 use std::process::{
@@ -46,6 +60,7 @@ use std::process::{
     Output,
     Stdio,
 };
+use std::time::Duration;
 
 use super::{
     Fixture,
@@ -55,6 +70,63 @@ use super::{
 /// The account the design delegates the route to,
 /// which the guest's image creates.
 const ACCOUNT_NAME: &str = "ubuntu";
+
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and the add it runs as the delegated account, or a `zfs` the pool holds answering, would otherwise hold a whole
+///  guest run;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+
+/// What:
+///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
+///  its status and both streams.
+/// Why:
+///  the whole add runs as the delegated account while the arm mounts its clone,
+///  so the add's wait cannot be the one `output_of_within_bound` makes;
+///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  and at the bound ends the child and says so rather than waiting for ever.
+///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  `refuse_a_second_ending` is the crate's own reading of the answer, so an add that reached the ceiling fails by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// answer.refuseASecondEnding(); return answer.output;
+/// ```
+fn output_of_the_started_child(child: Child) -> Output {
+    let answer: Answer = wait_under_bound(
+        child,
+        None,
+        LineBound {
+            kept: COMMAND_CEILING,
+            stated: None,
+        },
+        // What: no input, because the add is given its words on its own command line.
+        // Why:  an empty slice leaves the child's standard input as the caller set it.
+        b"",
+    );
+    answer.refuse_a_second_ending("the add this arm started as the account", None);
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
+}
 
 /// That account's user id,
 /// which every `zfs allow` and every finding names.
@@ -476,7 +548,10 @@ fn zfs_as_the_account(
     ));
     command.arg(format!("{}/zfs", fixture.sbin));
     command.args(arguments);
-    return command.output().expect("the account's zfs starts");
+    // What: the pool command as the delegated account, given to the bounded wait.
+    // Why:  `Command::output` waits with no end, and a `zfs` a busy dataset holds would hold the guest run.
+    return output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the account's zfs runs and answers within the arm's ceiling");
 }
 
 /// Grant one decided permission to the delegated account.
@@ -533,14 +608,16 @@ fn mount_a_snapshot_as_the_account(
 ) -> Output {
     let folder: PathBuf = PathBuf::from(ACCOUNT_MOUNT_POINT);
     std::fs::create_dir_all(folder.as_path()).expect("the mount point");
-    let handed: Output = Command::new("/usr/bin/chown")
-        .args([
-            "--recursive",
-            format!("{ACCOUNT_NAME}:{ACCOUNT_NAME}").as_str(),
-        ])
-        .arg(folder.as_path())
-        .output()
-        .expect("chown starts");
+    // What: the `chown` of the mount point, built as the command the bounded wait takes.
+    // Why:  a `chown` over a tree the guest's disk holds would hold the guest run.
+    let mut hand: Command = Command::new("/usr/bin/chown");
+    hand.args([
+        "--recursive",
+        format!("{ACCOUNT_NAME}:{ACCOUNT_NAME}").as_str(),
+    ])
+    .arg(folder.as_path());
+    let handed: Output = output_of_within_bound(&mut hand, COMMAND_CEILING)
+        .expect("chown runs and answers within the arm's ceiling");
     assert!(
         handed.status.success(),
         "the mount point cannot be handed to {ACCOUNT_NAME}: {}",
@@ -550,7 +627,10 @@ fn mount_a_snapshot_as_the_account(
     command
         .args(["-u", ACCOUNT_NAME, "--", "/usr/bin/mount"])
         .args(["-t", "zfs", snapshot, ACCOUNT_MOUNT_POINT]);
-    return command.output().expect("the account's mount starts");
+    // What: the account's own mount of one snapshot, given to the bounded wait.
+    // Why:  a `mount` the kernel holds answering would hold the guest run, and the ceiling ends it.
+    return output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the account's mount runs and answers within the arm's ceiling");
 }
 
 /// One of the three the add never needs,
@@ -681,10 +761,12 @@ fn the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld
         // Root puts the probe back, whatever the account could not do.
         let _destroyed: Output = fixture.zfs(&["destroy", bare.as_str()]);
         let _snapshot_destroyed: Output = fixture.zfs(&["destroy", snapshot.as_str()]);
-        let _unmounted: Output = Command::new("/usr/bin/umount")
-            .arg(ACCOUNT_MOUNT_POINT)
-            .output()
-            .expect("umount starts");
+        // What: the unmount of the arm's own mount point, built as the command the bounded wait takes.
+        // Why:  a `umount` the kernel holds answering would hold the guest run.
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(ACCOUNT_MOUNT_POINT);
+        let _unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+            .expect("umount runs and answers within the arm's ceiling");
         grant_to_the_account(&fixture, &withheld.grant);
     }
     // What:
@@ -785,14 +867,16 @@ const COMPANION_DISABLED: &str = "disabled";
 
 /// Run one `chown --recursive` and refuse when it failed.
 fn hand_to_the_account(path: &std::path::Path) {
-    let handed: Output = Command::new("/usr/bin/chown")
-        .args([
-            "--recursive",
-            format!("{ACCOUNT_NAME}:{ACCOUNT_NAME}").as_str(),
-        ])
-        .arg(path)
-        .output()
-        .expect("chown starts");
+    // What: the `chown` of one path, built as the command the bounded wait takes.
+    // Why:  a `chown` over the fixture's tree would hold the guest run if the disk stalled.
+    let mut hand: Command = Command::new("/usr/bin/chown");
+    hand.args([
+        "--recursive",
+        format!("{ACCOUNT_NAME}:{ACCOUNT_NAME}").as_str(),
+    ])
+    .arg(path);
+    let handed: Output = output_of_within_bound(&mut hand, COMMAND_CEILING)
+        .expect("chown runs and answers within the arm's ceiling");
     assert!(
         handed.status.success(),
         "{} cannot be handed to {ACCOUNT_NAME}: {}",
@@ -882,11 +966,13 @@ fn run_add_as_the_account(
     fixture: &Fixture,
     name: &str,
 ) -> Output {
-    let mut child: Child = add_command_as_the_account(fixture, name, &[])
+    let child: Child = add_command_as_the_account(fixture, name, &[])
         .spawn()
         .expect("the account's add starts");
-    fixture.mount_when_the_clone_appears(name, &mut child);
-    return child.wait_with_output().expect("the account's add ends");
+    fixture.mount_when_the_clone_appears(name, &child);
+    // What: the add's own status and streams, from the bounded wait for a child this arm started.
+    // Why:  `Child::wait_with_output` waits with no end, and the add runs while the arm mounts its clone.
+    return output_of_the_started_child(child);
 }
 
 /// What:
@@ -908,15 +994,18 @@ fn start_the_arm_from_nothing(fixture: &Fixture) {
             vec!["worktree", "remove", "--force", "--force", slot],
         ];
         for words in attempts {
-            let _answered: Output = Command::new("/usr/sbin/runuser")
+            // What: one cleanup attempt with the account's own Git, built as the command the bounded wait takes.
+            // Why:  a Git that waits for a lock the account left would hold the guest run.
+            let mut cleanup: Command = Command::new("/usr/sbin/runuser");
+            cleanup
                 .args(["--user", ACCOUNT_NAME, "--", "/usr/bin/env"])
                 .arg(format!("HOME={ACCOUNT_HOME}/zfs-add-home"))
                 .arg("GIT_CONFIG_NOSYSTEM=1")
                 .arg("/usr/bin/git")
-                .args(words)
-                .current_dir(fixture.root.as_path())
-                .output()
-                .expect("the account's git starts");
+                .args(words.as_slice())
+                .current_dir(fixture.root.as_path());
+            let _answered: Output = output_of_within_bound(&mut cleanup, COMMAND_CEILING)
+                .expect("the account's git runs and answers within the arm's ceiling");
         }
         // What: a clone the previous run made at this slot is unmounted and destroyed.
         // Why: the run after it must find the slot empty, and a standing clone dataset would refuse the add.
@@ -929,7 +1018,10 @@ fn start_the_arm_from_nothing(fixture: &Fixture) {
 /// Run the doctor as the delegated account,
 /// which is the user whose user namespace the companion asks for.
 fn doctor_as_the_account(fixture: &Fixture) -> Output {
-    return Command::new("/usr/sbin/runuser")
+    // What: the account's own `doctor`, built as the command the bounded wait takes.
+    // Why:  the doctor reads the pool and the user namespace, and an answer that never came would hold the guest run.
+    let mut command: Command = Command::new("/usr/sbin/runuser");
+    command
         .args(["--user", ACCOUNT_NAME, "--", "/usr/bin/env"])
         .arg(format!("HOME={ACCOUNT_HOME}/zfs-add-home"))
         .arg(format!("XDG_RUNTIME_DIR={ACCOUNT_HOME}/zfs-add-runtime"))
@@ -946,9 +1038,9 @@ fn doctor_as_the_account(fixture: &Fixture) -> Output {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .expect("the account's doctor starts");
+        .stderr(Stdio::piped());
+    return output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the account's doctor runs and answers within the arm's ceiling");
 }
 
 /// Run one whole add as the delegated account with the companion's own check
@@ -960,11 +1052,13 @@ fn run_add_as_the_account_without_the_companion(
 ) -> Output {
     let switch: String = format!("{COMPANION_SWITCH_VARIABLE}={COMPANION_DISABLED}");
     let extra: [String; 1] = [switch];
-    let mut child: Child = add_command_as_the_account(fixture, name, &extra)
+    let child: Child = add_command_as_the_account(fixture, name, &extra)
         .spawn()
         .expect("the account's add starts");
-    fixture.mount_when_the_clone_appears(name, &mut child);
-    return child.wait_with_output().expect("the account's add ends");
+    fixture.mount_when_the_clone_appears(name, &child);
+    // What: the add's own status and streams, from the bounded wait for a child this arm started.
+    // Why:  `Child::wait_with_output` waits with no end, and the add runs while the arm mounts its clone.
+    return output_of_the_started_child(child);
 }
 
 /// The `mountpoint` one dataset reads,
@@ -1222,11 +1316,12 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
 /// Hand one path back to root,
 /// which is the owner the driver's pool step leaves every fixture path under.
 fn hand_to_the_account_from_root(path: &std::path::Path) {
-    let handed: Output = Command::new("/usr/bin/chown")
-        .args(["--recursive", "root:root"])
-        .arg(path)
-        .output()
-        .expect("chown starts");
+    // What: the `chown` that hands one path back to root, built as the command the bounded wait takes.
+    // Why:  a `chown` over the fixture's tree would hold the guest run if the disk stalled.
+    let mut hand: Command = Command::new("/usr/bin/chown");
+    hand.args(["--recursive", "root:root"]).arg(path);
+    let handed: Output = output_of_within_bound(&mut hand, COMMAND_CEILING)
+        .expect("chown runs and answers within the arm's ceiling");
     assert!(
         handed.status.success(),
         "{} cannot be handed back to root: {}",

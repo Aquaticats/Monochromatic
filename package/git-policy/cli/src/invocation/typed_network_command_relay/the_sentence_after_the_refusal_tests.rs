@@ -9,6 +9,50 @@ use super::{
     refusal_in,
 };
 use crate::invocation::typed_network_command_relay::a_target_the_sentence_may_name::Target;
+// What: The sentence the wrapper's own probe of a typed push answers, reached at the folder's door.
+// Why:  the probe runs in this process, which is the one that can name the next step.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { sentenceAfterARefusedProbeOfAPush } from './typed-network-command-relay';
+// ```
+use crate::invocation::typed_network_command_relay::sentence_after_a_refused_probe_of_a_push;
+// What: `source_text` reads one of this crate's own source files, by its path under `src`.
+// Why:  the control reads the folder's door to show the probe's declaration left it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const index = sourceText('invocation/typed_network_command_relay/mod.rs');
+// ```
+use crate::source_guard::source_scan_tests::source_text;
+// What: `Path` is a borrowed filesystem path of raw bytes (its owned sibling is `PathBuf`).
+// Why:  the probe's Git and its folder are named exactly as the caller found them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a filesystem path, compared byte for byte.
+// ```
+use std::path::Path;
+
+/// A transcript that is OpenSSH's own line for something else, and so holds no refusal.
+///
+/// Why:
+///  the probe's face answers a sentence only for a refusal, and this text is the arm it answers nothing for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TRANSCRIPT_THAT_HOLDS_NO_REFUSAL = 'ssh: connect to host 127.0.0.1 port 2299: Connection refused';
+/// ```
+const A_TRANSCRIPT_THAT_HOLDS_NO_REFUSAL: &str =
+    "ssh: connect to host 127.0.0.1 port 2299: Connection refused";
+
+/// The declaration of the probe's face, which the folder's door may hold only if the declaration never left it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PROBE_S_DECLARATION = 'pub fn sentence_after_a_refused_probe_of_a_push(';
+/// ```
+const THE_PROBE_S_DECLARATION: &str = "pub fn sentence_after_a_refused_probe_of_a_push(";
 
 /// What:
 ///  The host the proposal's fixture names,
@@ -139,4 +183,40 @@ fn the_passphrase_sentence_is_the_kept_file_byte_for_byte() {
     let sentence: String = super::sentence_for(Refusal::KeyNotUsable, &the_fixture_s_host());
     assert_eq!(sentence, expected);
     assert_eq!(sentence.len(), 547);
+}
+
+/// The probe's own face of the sentence answers nothing for a transcript that holds no refusal,
+/// and the folder's door no longer declares it.
+#[test]
+fn the_probe_s_face_of_the_sentence_answers_through_the_folders_door() {
+    // What: `answered` is the sentence the probe answers, or nothing when the transcript holds no refusal.
+    // Why:  the person reads a sentence only when OpenSSH refused the connection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = sentenceAfterARefusedProbeOfAPush(git, '/', [], [], A_TRANSCRIPT_THAT_HOLDS_NO_REFUSAL);
+    // ```
+    let answered: Option<String> = sentence_after_a_refused_probe_of_a_push(
+        Path::new("/usr/bin/git"),
+        Path::new("/"),
+        &[],
+        &[],
+        A_TRANSCRIPT_THAT_HOLDS_NO_REFUSAL,
+    );
+    assert!(
+        answered.is_none(),
+        "a transcript that holds no refusal answers no sentence"
+    );
+    // What: `index` is the folder's door, which may hold only its top doc, `mod` lines and public re-exports.
+    // Why:  the probe's declaration belongs in a file of its own, and this is what says it left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const index = sourceText('invocation/typed_network_command_relay/mod.rs');
+    // ```
+    let index: String = source_text("invocation/typed_network_command_relay/mod.rs");
+    assert!(
+        !index.contains(THE_PROBE_S_DECLARATION),
+        "the index still holds `{THE_PROBE_S_DECLARATION}`, which belongs in a file of its own"
+    );
 }

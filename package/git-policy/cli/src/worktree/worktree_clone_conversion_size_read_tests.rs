@@ -5,8 +5,12 @@
 //! and the cost an add states for a read it never used.
 
 use super::*;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -1477,7 +1481,15 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
                 "the probe finds a running fake Git, so the search can see one"
             );
             let _killed = held.kill();
-            let _reaped = held.wait();
+            // What: `wait_within` collects the ending of the fake Git this control killed, under `FIXTURE_GIT_BOUND`.
+            // Why:  the fake has to be gone before its marker is removed, and a stand-in that never ends must fail
+            //  here instead of holding the run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped = waitWithin(held, FIXTURE_GIT_BOUND);   // throws at the ceiling
+            // ```
+            let _reaped = wait_within(held, FIXTURE_GIT_BOUND);
             std::fs::remove_file(wrote.as_path()).expect("the positive control's marker is gone");
             let started: SizeReadBesideTheCheck = start_beside_the_check(
                 &a_context_whose_git_holds_the_read(fake.as_path()),

@@ -11,6 +11,7 @@
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
 
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
@@ -47,6 +48,23 @@ fn a_short_window() -> TimeoutWindow {
 
 /// The bit of a process's ignored-signal mask that `SIGTERM` (15) occupies.
 const TERM_IGNORED_BIT: u64 = 1 << (15 - 1);
+
+/// What:
+///  How long a control waits for a child the stage ended,
+///  as a `Duration` (the sibling a reader might expect is a plain count of seconds,
+///  `u64`).
+/// Why:
+///  A child the stage asked or killed ends at once on this machine,
+///  and the window the stage itself keeps is 120 ms to leave on the ask and 10 ms after the kill
+///  (`a_short_window`),
+///  so this bound is far past the work it waits for while a child the kernel holds still fails the control
+///  rather than holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TWO_SECONDS = 2_000; // ms
+/// ```
+const TWO_SECONDS: Duration = Duration::from_secs(2);
 
 /// Wait until a child has installed its own dispositions,
 /// bounded,
@@ -105,7 +123,7 @@ fn start_child(body: &str) -> (Blocker, std::process::Child) {
 /// and no `SIGKILL` is sent.
 #[test]
 fn a_task_that_leaves_on_the_ask_is_not_killed() {
-    let (blocker, mut child) = start_child("exec sleep 30");
+    let (blocker, child) = start_child("exec sleep 30");
     let stage: SignalStage =
         end_the_blockers(&[blocker], a_short_window(), std::thread::sleep, || {
             return true;
@@ -114,7 +132,7 @@ fn a_task_that_leaves_on_the_ask_is_not_killed() {
     assert_eq!(stage.endings[0].1, EndResult::ExitedAfterTheAsk);
     assert_eq!(stage.killed(), 0);
     assert!(!stage.caller_gone);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A task that ignores `SIGTERM` is killed after the window,
@@ -123,7 +141,7 @@ fn a_task_that_leaves_on_the_ask_is_not_killed() {
 /// which would put the ignored signal's handler out of the process the pin names.
 #[test]
 fn a_task_that_ignores_the_ask_is_killed() {
-    let (blocker, mut child) = start_child("trap '' TERM; /bin/sleep 5; :");
+    let (blocker, child) = start_child("trap '' TERM; /bin/sleep 5; :");
     let stage: SignalStage =
         end_the_blockers(&[blocker], a_short_window(), std::thread::sleep, || {
             return true;
@@ -131,7 +149,7 @@ fn a_task_that_ignores_the_ask_is_killed() {
     assert_eq!(stage.endings.len(), 1);
     assert_eq!(stage.endings[0].1, EndResult::Killed);
     assert_eq!(stage.killed(), 1);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A wrapper that ended during the wait sends no kill,
@@ -149,7 +167,7 @@ fn a_dead_wrapper_sends_no_kill() {
     assert_eq!(stage.unproven(), 1);
     // The child is still there, which is what "no kill was sent" means; the control ends it itself.
     let _killed = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// A number no task has is gone,
@@ -200,7 +218,7 @@ fn the_endability_read_tells_the_states_apart() {
         other => panic!("a live task is endable, not {other:?}"),
     }
     let _killed = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
     assert!(matches!(
         endability_of(std::path::Path::new("/proc"), 2_000_000_000),
         Endability::Gone
@@ -278,7 +296,7 @@ fn a_holder_of(
 ///  so the mechanism reads no account.
 #[test]
 fn a_request_ends_a_task_of_another_account() {
-    let (holder, mut child) = start_child("exec sleep 30");
+    let (holder, child) = start_child("exec sleep 30");
     let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::OtherAccountTask, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
         requester: the_one_that_asks(),
@@ -290,7 +308,7 @@ fn a_request_ends_a_task_of_another_account() {
     assert_eq!(stage.endings, vec![(holder, EndResult::ExitedAfterTheAsk)]);
     assert_eq!(stage.killed(), 0);
     assert!(!stage.caller_gone);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -305,7 +323,7 @@ fn a_request_ends_a_task_of_another_account() {
 ///  and nothing here reads a control group or a unit.
 #[test]
 fn a_request_kills_a_task_of_a_unit_that_ignores_the_ask() {
-    let (holder, mut child) = start_child("trap '' TERM; /bin/sleep 5; :");
+    let (holder, child) = start_child("trap '' TERM; /bin/sleep 5; :");
     let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::UnitTask, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
         requester: the_one_that_asks(),
@@ -316,7 +334,7 @@ fn a_request_kills_a_task_of_a_unit_that_ignores_the_ask() {
             .expect("the request names one holder of a kind the stage ends");
     assert_eq!(stage.endings, vec![(holder, EndResult::Killed)]);
     assert_eq!(stage.killed(), 1);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -354,7 +372,7 @@ fn a_request_of_a_kind_the_stage_does_not_end_is_refused_whole() {
         "nothing signalled the holder"
     );
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -482,7 +500,7 @@ fn wait_for_the_holders_own_user_namespace(pid: i32) -> NamespaceOwner {
 ///  and it is the guest arm's `locked-holder-refused` phase's to show.
 #[test]
 fn a_request_ends_a_locked_namespaces_tasks() {
-    let (holder, mut child) = start_a_child_in_a_user_namespace_of_its_own();
+    let (holder, child) = start_a_child_in_a_user_namespace_of_its_own();
     let owner: NamespaceOwner = wait_for_the_holders_own_user_namespace(holder.pid);
     assert!(
         owner.locked(),
@@ -519,7 +537,7 @@ fn a_request_ends_a_locked_namespaces_tasks() {
     assert_eq!(stage.endings, vec![(holder, EndResult::ExitedAfterTheAsk)]);
     assert_eq!(stage.killed(), 0);
     assert!(!stage.caller_gone);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -552,7 +570,7 @@ fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
         .arg("sh")
         .arg("-c")
         .arg("trap '' TERM; /bin/sleep 30; :");
-    let mut child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+    let child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
         .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     wait_for_the_holders_own_user_namespace(pid);
@@ -568,7 +586,7 @@ fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
             .expect("the request names one holder of a kind the stage ends");
     assert_eq!(stage.endings, vec![(holder, EndResult::Killed)]);
     assert_eq!(stage.killed(), 1);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -581,7 +599,8 @@ fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
 fn a_request_whose_process_has_gone_sends_nothing() {
     let (requester, mut requester_child) = start_child("exec sleep 30");
     let _killed: std::io::Result<()> = requester_child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = requester_child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> =
+        wait_within(requester_child, TWO_SECONDS);
     let (holder, mut child) = start_child("exec sleep 30");
     let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::OtherAccountTask, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
@@ -599,7 +618,7 @@ fn a_request_whose_process_has_gone_sends_nothing() {
         "nothing signalled the holder"
     );
     let _killed_holder: std::io::Result<()> = child.kill();
-    let _reaped_holder: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped_holder: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -612,7 +631,7 @@ fn a_request_whose_process_has_gone_sends_nothing() {
 fn a_request_names_a_task_that_has_gone_and_answers_gone() {
     let (holder, mut child) = start_child("exec sleep 30");
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
     let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::OtherAccountTask, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
         requester: the_one_that_asks(),
@@ -637,7 +656,7 @@ fn a_request_names_a_task_that_has_gone_and_answers_gone() {
 ///  and no run of this crate may hold a task in uninterruptible sleep).
 #[test]
 fn a_task_that_is_still_there_at_the_wait_s_end_is_survived() {
-    let (holder, mut child) = start_child("trap '' TERM; /bin/sleep 5; :");
+    let (holder, child) = start_child("trap '' TERM; /bin/sleep 5; :");
     let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::UnitTask, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
         requester: the_one_that_asks(),
@@ -648,7 +667,7 @@ fn a_task_that_is_still_there_at_the_wait_s_end_is_survived() {
     crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
     let stage: SignalStage = served.expect("the request is served");
     assert_eq!(stage.endings, vec![(holder, EndResult::Survived)]);
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(child, TWO_SECONDS);
 }
 
 /// What:
@@ -797,7 +816,7 @@ fn a_pinned_childs_number_is_taken() {
         _other => panic!("the kernel makes a descriptor for a live child"),
     };
     let _killed: std::io::Result<()> = pinned_child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = pinned_child.wait();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(pinned_child, TWO_SECONDS);
     println!("the pinned child has ended: number={pinned_number}");
     let mut taker: Option<ATaskOfANumber> = None;
     let mut taker_record: Option<Blocker> = None;
@@ -979,7 +998,8 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
                 return;
             };
             let _killed: std::io::Result<()> = running.kill();
-            let _reaped: std::io::Result<std::process::ExitStatus> = running.wait();
+            let _reaped: std::io::Result<std::process::ExitStatus> =
+                wait_within(running, TWO_SECONDS);
             drop(held);
             println!(
                 "the pinned task=asked and still there: number={}",
