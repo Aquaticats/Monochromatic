@@ -61,8 +61,6 @@
 //!   the bytes of one repository path,
 //!   how its components are joined and compared,
 //!   and the validation every one passes.
-//! - `worktree_copy_stage_prefix.rs`:
-//!   the prefix every private stage container's name begins with.
 //! - `worktree_copy_prune.rs`:
 //!   what a copy from a main checkout leaves out:
 //!   caches,
@@ -445,7 +443,6 @@ pub mod worktree_copy_other_file_systems;
 pub mod worktree_copy_selection;
 
 /// The prefix every private stage container's name begins with.
-pub mod worktree_copy_stage_prefix;
 
 /// What a copy from a main checkout leaves out:
 /// caches,

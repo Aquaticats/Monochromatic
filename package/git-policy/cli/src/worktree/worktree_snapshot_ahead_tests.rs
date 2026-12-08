@@ -108,7 +108,7 @@ fn stage_of(
 ) -> PathBuf {
     return fixture.repo.join(format!(
         "{}{name}",
-        crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX
+        crate::worktree::worktree_kept_folders::STAGE_PREFIX
     ));
 }
 

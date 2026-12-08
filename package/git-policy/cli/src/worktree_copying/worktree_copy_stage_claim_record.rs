@@ -20,6 +20,7 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::path_bytes_in_records::path_of_the_two_fields;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -29,7 +30,6 @@ use crate::worktree_copying::worktree_copy_private_path::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,

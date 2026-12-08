@@ -14,8 +14,8 @@
 //! if (namesPrivateStage(repositoryPath) || liesWithinAny(path, exclusions)) skip(path);
 //! ```
 
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_repository_path::is_separator_byte;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,

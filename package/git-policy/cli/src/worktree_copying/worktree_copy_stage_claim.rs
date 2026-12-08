@@ -33,6 +33,7 @@ use crate::worktree::worktree_add_binding_record::{
     OwedCopy,
     planned_record_with,
 };
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_atomic_write::{
     write_atomic,
     write_atomic_unsynced,
@@ -58,7 +59,6 @@ use crate::worktree_copying::worktree_copy_stage_claim_record::{
     OWNER_LINE_PREFIX,
 };
 use crate::worktree_copying::worktree_copy_stage_maker_record::record_stage_maker;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,

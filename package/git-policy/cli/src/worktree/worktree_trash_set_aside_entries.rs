@@ -34,6 +34,7 @@ use crate::subvolume::fs_beneath_names::plain_components;
 use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree::worktree_path_failure_message::path_failure;
 use crate::worktree::worktree_trash_manifest::{
     entry_name,
@@ -41,7 +42,6 @@ use crate::worktree::worktree_trash_manifest::{
 };
 use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use crate::worktree::worktree_trash_set_aside::Trash;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::ffi::{
     OsStr,
     OsString,

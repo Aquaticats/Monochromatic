@@ -28,6 +28,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -63,7 +64,6 @@ use crate::worktree_copying::worktree_copy_stage_claim_record::{
     claim_file_reading,
 };
 use crate::worktree_copying::worktree_copy_stage_made_object::read_made;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_unreadable_record_aside::move_aside;
 use crate::worktree_copying::worktree_copy_unreadable_record_words::{
     settled_notice,

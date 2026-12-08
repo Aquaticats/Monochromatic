@@ -773,7 +773,8 @@
 //!   written before the rung that published the worktree returns.
 //! - `worktree_kept_folders.rs`:
 //!   the folder a taken worktree folder is kept in when the name it came from is taken,
-//!   and the cleanup that must leave it alone.
+//!   the cleanup that must leave it alone,
+//!   and the prefix every private stage container's name begins with.
 //! - `worktree_ladder_run_rung_and_refusal.rs`:
 //!   the rung the ladder chose before real Git ran,
 //!   and the log line and abandoned read every refused rung leaves.

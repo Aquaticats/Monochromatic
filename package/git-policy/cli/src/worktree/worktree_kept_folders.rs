@@ -41,6 +41,19 @@ use std::path::{
 };
 
 /// What:
+///  The prefix of the name of every stage container a copy makes beside its destination.
+/// Why:
+///   The copy reserves these names:
+/// a selected path that holds one would copy the copy into itself,
+/// and every sweep tells this copy's stage from an unrelated folder by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STAGE_PREFIX = '.cli-git-worktree-copy-';
+/// ```
+pub const STAGE_PREFIX: &str = ".cli-git-worktree-copy-";
+
+/// What:
 ///  The prefix of a folder this command keeps when the name it came from is taken.
 /// Why:
 ///   The name says which command made the folder,

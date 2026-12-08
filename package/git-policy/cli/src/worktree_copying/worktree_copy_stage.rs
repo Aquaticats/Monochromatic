@@ -18,6 +18,7 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::json_record::quote;
 use crate::foundation::random_id::random_uuid;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -60,7 +61,6 @@ use crate::worktree_copying::worktree_copy_stage_left_out_paths::{
     nested_under,
     source_exclusions,
 };
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,

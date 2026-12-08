@@ -761,7 +761,7 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
     use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-    use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+    use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;
     };

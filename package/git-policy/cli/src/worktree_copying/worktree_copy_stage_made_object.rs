@@ -39,6 +39,7 @@ use crate::foundation::path_bytes_in_records::{
     path_of_hex,
 };
 use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::{
@@ -46,7 +47,6 @@ use crate::worktree_copying::worktree_copy_journal::{
     journal_root,
 };
 use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_stage_snapshot_origin::SnapshotOrigin;
 use std::path::{
     Path,

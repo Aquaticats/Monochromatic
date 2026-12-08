@@ -2987,8 +2987,7 @@ fn assert_nothing_left(
                 .into_owned();
         })
         .filter(|name| {
-            return name
-                .starts_with(crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX);
+            return name.starts_with(crate::worktree::worktree_kept_folders::STAGE_PREFIX);
         })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");

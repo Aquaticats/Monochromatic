@@ -25,6 +25,7 @@ use crate::foundation::path_bytes_in_records::{
     read_path_list,
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+use crate::worktree::worktree_kept_folders::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -33,7 +34,6 @@ use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Journal;
 use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Phase;
 use crate::worktree_copying::worktree_copy_repository_path::assert_safe_repository_path;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::Path;
 
 /// What:

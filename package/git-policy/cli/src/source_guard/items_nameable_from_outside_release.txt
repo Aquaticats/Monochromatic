@@ -9295,6 +9295,7 @@ worktree::worktree_identity fn git_directory
 worktree::worktree_identity fn parse_identity_output
 worktree::worktree_identity fn resolve_worktree_identity
 worktree::worktree_identity fn worktree_root
+worktree::worktree_kept_folders const STAGE_PREFIX
 worktree::worktree_kept_notices const KEPT_NOTICE_DIRECTORY
 worktree::worktree_kept_notices fn kept_notice_directory
 worktree::worktree_kept_notices fn kept_worktree_notices
@@ -12741,7 +12742,6 @@ worktree_copying::worktree_copy_stage_made_object fn record_made_at
 worktree_copying::worktree_copy_stage_made_object fn remove_made
 worktree_copying::worktree_copy_stage_made_object fn the_made_object_stands_at
 worktree_copying::worktree_copy_stage_made_object struct MadeObject
-worktree_copying::worktree_copy_stage_prefix const STAGE_PREFIX
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::entries
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::selected_roots
 worktree_copying::worktree_copy_stage_snapshot field StagedSnapshot::source_root
