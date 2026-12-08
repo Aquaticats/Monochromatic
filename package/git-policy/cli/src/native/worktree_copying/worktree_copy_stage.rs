@@ -13,11 +13,11 @@
 //! const snapshot = await stageIgnoredSnapshot({ sourceRoot, destinationRoot, registeredRoots, gitPath });
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::json_record::quote;
-use crate::foundation::private_storage::create_private_directory;
 use crate::foundation::random_id::random_uuid;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -32,25 +32,27 @@ use crate::worktree_copying::worktree_copy_manifest::{
     collect_pruned_manifest,
 };
 use crate::worktree_copying::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_repository_path::{
+    filesystem_path,
+    shown_repository_path,
+};
 use crate::worktree_copying::worktree_copy_selection::{
     CopySelection,
-    STAGE_PREFIX,
-    filesystem_path,
     select_roots,
-    shown_repository_path,
 };
 use crate::worktree_copying::worktree_copy_settling::{
     Settled,
     SettlingRequest,
     settle_the_copy,
 };
-pub use crate::worktree_copying::worktree_copy_stage_leaf_copying::copy_file_exclusive;
+use crate::worktree_copying::worktree_copy_stage_file_copying::{
+    create_private_tree,
+    try_clone,
+};
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedManifest,
     copy_manifest_entries_with,
     copy_worker_count,
-    create_private_tree,
-    try_clone,
 };
 use crate::worktree_copying::worktree_copy_stage_left_out_paths::{
     lies_within_any,
@@ -58,7 +60,8 @@ use crate::worktree_copying::worktree_copy_stage_left_out_paths::{
     nested_under,
     source_exclusions,
 };
-pub use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,
     PathBuf,
@@ -163,7 +166,7 @@ pub fn stage_ignored_snapshot_for(
     stage_container: &Path,
     registered_roots: &[PathBuf],
     selection: &CopySelection,
-    binding: Option<&crate::worktree::worktree_add_binding::Binding>,
+    binding: Option<&crate::worktree::worktree_add_binding_record::Binding>,
     ceiling: &CopyCeiling,
 ) -> Result<StagedSnapshot, WorktreeCopyError> {
     let selecting: std::time::Instant = std::time::Instant::now();

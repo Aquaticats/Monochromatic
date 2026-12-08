@@ -18,11 +18,9 @@
 //! const end = theAnswer(wait, reader); // { answered } | 'wentSilent' | 'closed'
 //! ```
 
-use crate::commit::commit_timing::{
-    SubmitTrace,
-    holder_kind_after,
-};
-use crate::landing::service_messages::ClientFailure;
+use crate::commit::commit_reach_trace::holder_kind_after;
+use crate::commit::commit_timing_submit::SubmitTrace;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_interrupted::waking_the_read_of;
 use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
@@ -40,7 +38,7 @@ use crate::service::service_client_waiting_words::{
 use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_client_why_withdrawn::WhyWithdrawn;
 use crate::service::service_client_withdraw_a_request::withdraw;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     ServiceMessage,

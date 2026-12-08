@@ -205,7 +205,8 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
         "a missing file is no file, not a refusal"
     );
     let pipe: PathBuf = root.join("piped.config");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("a named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("a named pipe");
     let inside: PathBuf = pipe.clone();
     let read = crate::testing::test_support::finished_within(move || {
         return read_following(inside.as_path());

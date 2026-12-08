@@ -46,7 +46,6 @@ use super::super::origin_mark::{
     OriginMark,
     UserHolds,
 };
-use super::super::origin_refusal::OriginRefusal;
 use super::super::origin_refusals::{
     JudgedObject,
     RefusalForm,
@@ -58,6 +57,7 @@ use super::{
     check_planned_origin,
     judge_the_look,
 };
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 //region The planned case and the mark

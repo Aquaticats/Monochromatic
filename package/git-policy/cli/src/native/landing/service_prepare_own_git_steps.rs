@@ -30,12 +30,12 @@ use crate::commit::private_index_request::{
     indexed_request,
 };
 use crate::landing::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git_checked,
 };
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::path::Path;
 
 /// What:

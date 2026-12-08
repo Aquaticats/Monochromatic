@@ -22,18 +22,14 @@
 //! ```ts
 //! const outcomes = await landBatch(context, seq, requests);
 //! ```
-
-pub use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_outcomes::{
     IgnoreAnnouncements,
     any_landed,
 };
 #[cfg(test)]
 use std::path::PathBuf;
-
-/// What became of one request of a batch,
-/// named here so every caller of a landing keeps one path.
-pub use crate::landing::service_land_outcomes::Outcome;
 
 use crate::landing::service_built_checks::history_is_plain;
 #[cfg(test)]
@@ -42,48 +38,40 @@ use crate::landing::service_head::{
     still_checked_out,
 };
 #[cfg(test)]
-use crate::landing::service_index_lock::try_acquire;
+#[cfg(test)]
+use crate::landing::service_index_lock_without_a_wait::try_acquire;
 use crate::landing::service_land_batch_body::land_batch_body;
 #[cfg(test)]
-use crate::landing::service_land_finish::follow_up;
-pub use crate::landing::service_land_finish::{
-    Handled,
-    RecoveryReport,
-    recover,
-    recover_instance,
-    recover_instance_without_drops,
-};
+#[cfg(test)]
+use crate::landing::service_land_finish_after_the_move::follow_up;
 use crate::landing::service_land_settings::Settings;
 use crate::landing::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
-use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
-};
 #[cfg(test)]
-use crate::service::service_journal::{
-    Recovery,
-    list_intents,
-};
+use crate::service::service_journal::Recovery;
 #[cfg(test)]
-use crate::transaction::transaction_git::GitContext;
+use crate::service::service_journal_file_names::OPEN_EXTENSION;
+#[cfg(test)]
+#[cfg(test)]
+use crate::service::service_journal_intent_text_and_parse::Intent;
+#[cfg(test)]
+use crate::service::service_journal_records_read_from_the_journal::list_intents;
+#[cfg(test)]
+#[cfg(test)]
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 use std::path::Path;
-
-/// How many times a batch is built again when the branch moved under it before the failure is reported,
-/// named here so the service client keeps one path.
-pub use crate::landing::service_land_settings::LANDING_ATTEMPTS;
 
 use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-use crate::landing::service_index_lock::Announcer;
-use crate::service::service_protocol::{
+use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing::LandTiming;
+use crate::service::service_timing_records::LandTiming;
 use std::time::Instant;
 
 /// What:

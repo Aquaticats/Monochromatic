@@ -19,22 +19,22 @@
 //! cloneOneEntry({ entry, source, sourceRoot, directories, heldSource, seams }, { created, stats }); // throws a reason
 //! ```
 
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::{
     create_file_at,
     entry_metadata_at,
-    open_file_at,
     read_link_at,
     set_times_at,
     symlink_at,
 };
+use crate::subvolume::fs_beneath_open::open_file_at;
 use crate::subvolume::fs_clone_exchange::clone_file;
-use crate::subvolume::subvolume_index::StatFields;
 use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::add_timing::{
     begin_work,
     note_work,
 };
-use crate::worktree::worktree_clean::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     StatEntry,
     metadata_differs_from_entry,
 };

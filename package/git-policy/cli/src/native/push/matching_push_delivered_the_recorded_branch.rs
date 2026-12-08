@@ -57,9 +57,9 @@ use crate::push::auto_push_single_flight::run_query;
 /// with the queries that ask it.
 use crate::push::auto_push_single_flight::{
     PushGit,
-    SingleFlightError,
     run_query_awaiting,
 };
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Owned OS strings for the query's arguments.
 use std::ffi::OsString;
 

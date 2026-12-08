@@ -18,7 +18,7 @@
 //! ```
 
 use super::*;
-use crate::foundation::private_storage::remove_tree;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 use crate::testing::test_support::fixture;
 use crate::worktree::worktree_snapshot_ahead::pool_folder;
 

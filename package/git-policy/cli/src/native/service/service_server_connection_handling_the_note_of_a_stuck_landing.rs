@@ -17,7 +17,7 @@
 
 use crate::foundation::blocking_job::run_blocking_job;
 use crate::service::service_busy::LandingBoard;
-use crate::service::service_protocol::ServiceMessage;
+use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::service::service_reply::NoteSource;
 use std::sync::Arc;
 /// What:

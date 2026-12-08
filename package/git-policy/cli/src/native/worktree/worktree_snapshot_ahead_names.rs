@@ -31,10 +31,8 @@
 use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::foundation::random_id::random_uuid;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::subvolume::fs_beneath::{
-    handle_path,
-    open_root,
-};
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_sha::sha256;
 use std::ffi::{
     OsStr,

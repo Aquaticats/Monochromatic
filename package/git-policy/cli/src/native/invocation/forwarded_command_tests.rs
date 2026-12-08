@@ -9,6 +9,8 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::invocation::alias_value::lookup_alias;
+use crate::invocation::alias_value::split_alias_command;
 use crate::testing::test_support::{
     executable,
     fixture,
@@ -17,7 +19,7 @@ use crate::testing::test_support::{
     isolated_overlay,
     remove,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 use std::path::{

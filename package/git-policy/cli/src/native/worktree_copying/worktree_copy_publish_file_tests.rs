@@ -9,6 +9,7 @@ use crate::testing::test_support::{
     remove,
 };
 use crate::worktree_copying::worktree_copy_publish_file_temporary_name::TEMPORARY_PREFIX;
+use crate::worktree_copying::worktree_copy_publish_file_temporary_name::temporary_name_of;
 use std::ffi::CString;
 use std::fs::OpenOptions;
 use std::os::unix::ffi::OsStrExt;

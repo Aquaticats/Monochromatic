@@ -35,12 +35,12 @@ use crate::push::auto_push_refspec_judging::{
 /// Import the probe's Git runner and its two faces of one query.
 use crate::push::auto_push_single_flight::{
     PushGit,
-    SingleFlightError,
     run_query,
     run_query_awaiting,
 };
 /// Import the finished answer of a bounded query.
-use crate::push::bounded_query::QueryOutput;
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 
 ///  The one `for-each-ref` question the configured refspecs ask,
 /// for the local refs they can name.

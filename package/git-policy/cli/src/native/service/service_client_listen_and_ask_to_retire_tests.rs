@@ -22,7 +22,7 @@
 //! so the comparison is held at both answers and the read is proven to give this account's own id for a live connection.
 
 use super::*;
-use crate::service::service_protocol_encode_messages_to_lines::encode_service;
+use crate::service::service_protocol_encode_service_messages::encode_service;
 
 /// How long a control waits for anything a healthy step does in microseconds,
 /// so a bound that is lost fails the control instead of holding it.

@@ -12,7 +12,6 @@
 //! expect(refused.text).toContain(record); expect(notices).toEqual([line]);
 //! ```
 
-use super::super::*;
 use super::fixtures::{
     World,
     dead_owner,
@@ -21,6 +20,7 @@ use super::fixtures::{
     world,
 };
 use super::readings::snapshot;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::testing::test_support::{
     git,
     git_text,

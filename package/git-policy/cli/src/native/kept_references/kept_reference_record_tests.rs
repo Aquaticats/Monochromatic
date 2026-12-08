@@ -134,7 +134,7 @@ fn removing_the_record_leaves_the_folder_empty() {
 fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("kept-reference-named-pipe");
     std::fs::create_dir_all(record_folder(root.as_path()).as_path()).expect("the record folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
         record_folder(root.as_path()).join("a-record").as_path(),
         0o600,
     )

@@ -36,7 +36,7 @@ pub(crate) fn ask_git_var_explaining(
     //  the wrapper's own reading: nothing of the person's runs under it.
     crate::invocation::started_as_git::mark_real_git_start(
         &mut command,
-        crate::invocation::started_as_git::StartMode::Query,
+        crate::invocation::start_marker::StartMode::Query,
     );
     // What: `Ok` is the captured run and `Err` the refusal or the ceiling, whose text names the program and the wait.
     // Why: `Command::output` would block a thread with no end, and its failure would say nothing about why.

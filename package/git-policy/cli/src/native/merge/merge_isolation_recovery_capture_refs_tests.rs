@@ -30,6 +30,8 @@ use crate::merge::merge_isolation_journal::{
     parse_merge_intent,
     write_merge_intent,
 };
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::testing::test_support::{
     REAL_GIT,
     executable,

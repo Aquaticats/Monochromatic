@@ -17,9 +17,20 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
+use crate::worktree_copying::worktree_copy_atomic_write::temporary_path;
+use crate::worktree_copying::worktree_copy_atomic_write::temporary_writer_token;
+use crate::worktree_copying::worktree_copy_atomic_write::write_atomic;
 use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::*;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::JOURNAL_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Journal;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Phase;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::owner_token_of;
 use crate::worktree_copying::worktree_copy_journal_removal::*;
+use crate::worktree_copying::worktree_copy_private_path::Role;
+use crate::worktree_copying::worktree_copy_private_path::assert_private_path;
 use std::os::unix::fs::PermissionsExt;
 
 /// A valid staged journal whose paths live under one fixture root.
@@ -1374,7 +1385,8 @@ fn the_journal_and_its_removal_flush_nothing() {
     let control: PathBuf = root.join("durable-control");
     crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
         .expect("control");
-    crate::foundation::private_storage::sync_directory(root.as_path()).expect("control directory");
+    crate::foundation::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
+        .expect("control directory");
     assert!(
         !take_file_syncs().is_empty() && !take_directory_syncs().is_empty(),
         "the recorders see a durable write"

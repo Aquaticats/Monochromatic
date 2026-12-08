@@ -28,7 +28,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     FileStamp,
     WorktreeCopyEntry,
 };
-use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
 use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
 use crate::worktree_copying::worktree_copy_symlink_target::target_for_the_new_place;
 use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;

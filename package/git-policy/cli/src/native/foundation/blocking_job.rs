@@ -116,7 +116,7 @@ where
     // `spawn_blocking` panics where no thread can start, and the pool has already queued the closure at that point
     //  (`tokio-1.54.1/src/runtime/blocking/pool.rs`, `spawn_task`), so a refused job is still queued to run later. Nothing here
     //  can stop it, so the answer says it may still run and claims no state of the step's work.
-    let started = crate::invocation::panic_notice::while_panics_are_expected(
+    let started = crate::foundation::call_catching_panics::while_panics_are_expected(
         job,
         tokio::task::spawn_blocking::<J, T>,
     );

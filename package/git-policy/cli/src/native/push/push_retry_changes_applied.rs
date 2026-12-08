@@ -31,7 +31,7 @@ use super::push_retry_waiting_branches::{
     without_branch,
 };
 /// Import the push item a planned try pushes again.
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 /// Import the borrowed and owned path types a plan names its Git directory with.
 use std::path::{
     Path,

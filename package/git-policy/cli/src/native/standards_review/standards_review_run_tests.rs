@@ -3,6 +3,17 @@
 //! against the loopback mock and a fixed clock.
 
 use super::*;
+use crate::standards_review::standards_review_run_containment::Contained;
+use crate::standards_review::standards_review_run_containment::Containment;
+use crate::standards_review::standards_review_run_options::ALLOW_VARIABLE;
+use crate::standards_review::standards_review_run_options::EnvironmentVariables;
+use crate::standards_review::standards_review_run_options::KEY_VARIABLES;
+use crate::standards_review::standards_review_run_options::LOG_VARIABLE;
+use crate::standards_review::standards_review_run_options::LandedCommitReader;
+use crate::standards_review::standards_review_run_options::NO_KEY_MESSAGE;
+use crate::standards_review::standards_review_run_options::ReviewOptions;
+use crate::standards_review::standards_review_run_options::full_review_requested;
+use crate::standards_review::standards_review_run_options::options_from_environment;
 
 /// A function-like value with the right shape is a lookup in these controls:
 /// the shipped caller writes a small struct that holds the key.

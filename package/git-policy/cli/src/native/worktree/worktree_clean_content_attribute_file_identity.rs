@@ -75,8 +75,10 @@ pub(super) fn identity_beneath(
     directory: &std::fs::File,
     _label: &str,
 ) -> Result<(u64, u64), String> {
-    let examined: std::fs::Metadata =
-        crate::subvolume::fs_beneath::entry_metadata_at(directory, OsStr::new(".gitattributes"))
-            .map_err(error_text)?;
+    let examined: std::fs::Metadata = crate::subvolume::fs_beneath_entries::entry_metadata_at(
+        directory,
+        OsStr::new(".gitattributes"),
+    )
+    .map_err(error_text)?;
     return Ok((examined.dev(), examined.ino()));
 }

@@ -3,18 +3,29 @@
  Move one source folder of the Git wrapper into the target folders the placement data names, and print every step.
 
  A dry run prints what a real move would do and changes nothing: each file with the rule that placed it, the target it
- would take, and every file nothing places. A real move writes the files, the rewritten paths, the target folders'
- indexes and the two lists, runs the check command it was given, and makes the folder's one commit.
+ would take, and every file nothing places. A real move is whole or undone: it refuses before its first write when a path
+ it will write holds an uncommitted change, it writes the files, the rewritten paths, the target folders' indexes and the
+ two lists, formats every Rust file it wrote, runs the check command it was given, and makes the folder's one commit; a
+ stop after its first write puts every path it wrote back to the commit it started from and says which paths those were.
 
- The words are `--source-folder <path under src/>`, `--dry-run`, `--message <text>` or `--message-file <path>` for the
- commit, `--check-command <words>` for the check that must pass before it, and the four paths a fixture names:
- `--crate-root`, `--repository-root`, `--data`, `--decided` and `--target-tree-files`. `--beside-the-crate <path>` names
- a folder beside the crate whose TypeScript and `mise.toml` name source paths, and may be given more than once.
+ The commit message is `--message <text>` or `--message-file <path>`, and a good one is
+ `refactor(cli): the source folder '<path under native/>' moves into the folders the placement data names`.
+ The other words are `--source-folder <path under src/>`, `--dry-run`, `--check-command <words>` for the check that must
+ pass before it, and the paths a fixture names: `--crate-root`, `--repository-root`, `--data`, `--decided`,
+ `--target-tree-files` and `--lifts`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and
+ `mise.toml` name source paths, and may be given more than once.
 
  Every refusal is printed with the file or the line it names, and the command exits 1: a file no row and no rule places,
  a target path that already holds a file, two source files that would end at one target name, a folder whose files go to
  several target folders while it holds an index, an allow-list line the move would add without a proof, and a check
  command that failed, which stops the move before the commit.
+
+ The two `mise` tasks that start it are `native:move:source-folder` for one folder and
+ `native:move:every-source-folder` for every folder the data places, in the plan's "Move order"
+ (`bin/native-move-every-source-folder.ts`). A move is whole or undone: it refuses before its first write when a path it
+ will write holds an uncommitted change, it puts every path it wrote back to the commit it started from when it stops,
+ and it formats every Rust file it rewrote with `rustfmt` before the check command runs. The program crate's name and
+ the crate's source root are read from the data and from `Cargo.toml` (`bin/native-source-layout.ts`), never typed.
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -30,9 +41,12 @@ import {
 } from 'node:util';
 
 import {
+  type MoveOptions,
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
+  readLayout,
+  refuseDirtyTree,
 } from './native-source-folder-move.ts';
 import { PlacementDataError, } from './native-source-folder-placement.ts';
 
@@ -92,6 +106,7 @@ const options = parseArgs({
         'cli-git-source-layout-target-tree-files.md',
       ),
     },
+    'lifts': { type: 'string', },
     'beside-the-crate': { type: 'string', multiple: true, default: [], },
     'dry-run': { type: 'boolean', default: false, },
     'check-command': { type: 'string', },
@@ -119,7 +134,10 @@ try {
       options.values['message-file'],
       'utf8',
     )).trim();
-  const report: MoveReport = await moveSourceFolder({
+  /**
+   What this move is told to do, which its tree guard and the move itself both read.
+   */
+  const moveOptions: MoveOptions = {
     crateRoot: options.values['crate-root'],
     repositoryRoot: options.values['repository-root'],
     sourceFolder,
@@ -129,8 +147,22 @@ try {
     dryRun: options.values['dry-run'],
     checkCommand: options.values['check-command'],
     message,
+    liftsPath: options.values.lifts,
     besideTheCrate: options.values['beside-the-crate'],
+  };
+  /**
+   The tree this move reads, which holds nothing of its own: a move killed between its renames and its commit leaves a
+   folder a later run would read as finished, so this command refuses before it reads one.
+   */
+  await refuseDirtyTree({
+    options: moveOptions,
+    sourceRoot: (await readLayout({
+      crateRoot: options.values['crate-root'],
+      dataPath: options.values.data,
+      liftsPath: options.values.lifts,
+    },)).sourceFolder,
   },);
+  const report: MoveReport = await moveSourceFolder(moveOptions,);
   printReport({ report, },);
   if (report.refused.length > 0) process.exitCode = 1;
 }
@@ -167,6 +199,7 @@ function printReport({ report, }: {
   }
   for (const moved of report.moved) console.log(`renamed ${moved.from} -> ${moved.to}`,);
   for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines.join(', ',)}`,);
+  if (report.formatted.length > 0) console.log(`formatted ${String(report.formatted.length,)} Rust files: ${report.formatted.join(', ')}`,);
   if (report.allowList !== undefined) {
     console.log(`allow list ${report.allowList.path}: ${String(report.allowList.beforeLines,)} -> ${String(report.allowList.afterLines,)} lines`,);
     for (const line of report.allowList.renamed) console.log(`  renamed ${line.from} -> ${line.to.join(' | ',)}`,);
@@ -176,5 +209,5 @@ function printReport({ report, }: {
   if (report.itemList !== undefined) console.log(`published-name list ${report.itemList.path}: ${String(report.itemList.lines,)} lines, ${String(report.itemList.renamed,)} keys renamed`,);
   for (const index of report.index) console.log(`index ${index.path}: block order ${index.blockOrder.join(', ')}; written order ${index.writtenOrder.join(', ')}; wrote the list: ${String(index.wroteList,)}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow?.join(', ') ?? 'none'}`,);
   if (report.check !== undefined) console.log(`check '${report.check.command}' exited ${String(report.check.exitCode,)}`,);
-  if (report.commit !== undefined) console.log(`committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths, message '${report.commit.message.split('\n',)[0]}'`,);
+  if (report.commit !== undefined) console.log(`committed ${report.commit.hash} on top of ${report.startCommit ?? 'nothing'}: ${String(report.commit.paths.length,)} paths, message '${report.commit.message.split('\n',)[0]}'`,);
 }

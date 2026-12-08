@@ -30,23 +30,6 @@
 //! ```
 
 #![cfg(unix)]
-
-/// Publish the checks this file's hand-over decides with,
-/// under the names a caller already reads them by.
-pub use super::auto_push_trigger_ahead_of_upstream::{
-    WALK_BUDGET,
-    reaches,
-    tip_to_push,
-    tip_to_push_or_why,
-};
-/// Publish the watch a caller starts before its command runs,
-/// under the names it already reads them by.
-pub use super::auto_push_trigger_watched_branch::{
-    Declined,
-    TipWatch,
-    try_watch_tip,
-    watch_tip,
-};
 use crate::landing::push_record_of_a_moved_branch::{
     hand_over_push,
     write_push_record,
@@ -58,6 +41,9 @@ use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
+use crate::push::auto_push_trigger_ahead_of_upstream::tip_to_push_or_why;
+use crate::push::auto_push_trigger_watched_branch::Declined;
+use crate::push::auto_push_trigger_watched_branch::TipWatch;
 /// Import the push record's shape,
 /// how a hand-over ended,
 /// and the log it is written to.
@@ -72,13 +58,13 @@ use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// Import the client a hand-over is made with,
 /// and the hand-over of the commit service,
 /// which writes the record and wakes the service.
-use crate::service::service_client::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
 /// Import the silence a heartbeat may leave,
 /// and the route to the service.
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// Import the one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.

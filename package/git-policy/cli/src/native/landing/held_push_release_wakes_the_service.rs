@@ -34,12 +34,12 @@ use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::service::service_client::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    wake,
 };
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_client_wake::wake;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::service::wait_ceilings::{
@@ -49,7 +49,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:
@@ -164,8 +164,10 @@ fn forget_programs_through(
         return;
     }
     // The service asked above is the one told, so nothing here waits for a start or reports one.
-    let _forgotten: Result<(), crate::landing::service_messages::ClientFailure> =
-        crate::service::service_client_wake::forget_programs(&config, git_dir, records);
+    let _forgotten: Result<
+        (),
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = crate::service::service_client_wake::forget_programs(&config, git_dir, records);
 }
 
 impl WakeTheService for AskTheService<'_> {
@@ -184,8 +186,10 @@ impl WakeTheService for AskTheService<'_> {
         let config: ClientConfig = client_config(&route);
         // The wake's own lines are not the command's report, and a service that cannot be reached is not its failure.
         let mut silent: std::io::Sink = std::io::sink();
-        let _woken: Result<(), crate::landing::service_messages::ClientFailure> =
-            wake(&config, git_dir, None, &[], &mut silent);
+        let _woken: Result<
+            (),
+            crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        > = wake(&config, git_dir, None, &[], &mut silent);
     }
 
     fn forget_programs(

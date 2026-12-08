@@ -27,7 +27,7 @@ use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_refs::{
     RefValue,
@@ -36,14 +36,14 @@ use crate::repo_read::repo_read_refs::{
 use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
-    parse_commit,
 };
+use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
 use crate::subvolume::subvolume_index::{
-    StoredStat,
     be32,
     walk_entries,
 };
-use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,

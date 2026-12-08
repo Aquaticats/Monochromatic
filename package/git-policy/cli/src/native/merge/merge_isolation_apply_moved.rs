@@ -33,11 +33,7 @@ use crate::foundation::lazy_runtime::run_on_runtime;
 /// The words a carry that could not write now prints,
 /// and the line a step of the merge that stopped prints.
 use crate::merge::merge_isolation_apply_findings::a_carry_that_stopped;
-/// The writes of the carry itself.
-use crate::merge::merge_isolation_carry_apply::{
-    LockWait,
-    carry,
-};
+use crate::merge::merge_isolation_carry_apply::carry;
 /// What Git's own update left at each path the merge changes.
 use crate::merge::merge_isolation_carry_landed::LandedFile;
 /// The lines a carry prints about the paths it carried,
@@ -49,6 +45,8 @@ use crate::merge::merge_isolation_carry_notice::{
 /// The person's work as the capture recorded it.
 use crate::merge::merge_isolation_carry_parts::Capture;
 use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+/// The writes of the carry itself.
+use crate::merge::merge_isolation_carry_writes::LockWait;
 /// The paths the merge changes,
 /// and what Git's own update left at each of them.
 use crate::merge::merge_isolation_changes::Change;
@@ -60,10 +58,10 @@ use crate::merge::merge_isolation_journal::MergeIntent;
 use crate::merge::merge_isolation_recovery::is_ancestor_awaiting;
 /// The person's work carried onto the branch as it is now.
 use crate::merge::merge_isolation_recovery_carry::carry_onto_awaiting;
+/// The place a recovery step runs in.
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The commit the branch names now.
 use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
-/// The place a recovery step runs in.
-use crate::merge::merge_isolation_recovery_steps::RecoveryPlace;
 /// The merge as one round resolved it.
 use crate::merge::merge_isolation_run_types::Plan;
 /// `Path` is a borrowed filesystem path.

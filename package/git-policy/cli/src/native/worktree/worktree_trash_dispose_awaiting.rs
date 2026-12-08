@@ -25,8 +25,8 @@
 //! await emptyTrashAwaiting(item) // 'done' | { failed: reason }
 //! ```
 
-use crate::landing::service_work::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_trash_dispose::delete_trash_awaiting;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 

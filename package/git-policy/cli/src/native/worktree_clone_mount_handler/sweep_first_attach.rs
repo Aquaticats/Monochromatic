@@ -43,8 +43,10 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::start_probe::first_attach_record::{
     FirstAttachClaim,
-    FirstAttachOutcome,
     FirstAttachPlace,
+};
+use crate::start_probe::first_attach_record_text::{
+    FirstAttachOutcome,
     outcome_record,
 };
 use crate::start_probe::probe_fingerprint::{

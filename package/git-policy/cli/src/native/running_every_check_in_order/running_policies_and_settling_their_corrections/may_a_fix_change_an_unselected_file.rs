@@ -41,13 +41,13 @@ use crate::repo_read::git_metadata::path_from_git_bytes;
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The exact path bytes a Git command is given.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
+use crate::transaction::transaction_git::run_git_checked;
 /// The Git context and request the real index is listed in.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 /// The worktree top the listing runs in.
 use crate::worktree::worktree_identity::worktree_root;

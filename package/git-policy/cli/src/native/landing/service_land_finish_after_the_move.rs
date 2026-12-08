@@ -17,20 +17,16 @@
 //! ```
 
 use crate::conflict::autostash_carry::carry_stages;
-use crate::landing::service_index_lock::{
+use crate::landing::service_index_hold::{
     IndexLock,
     Record,
 };
-use crate::landing::service_land_follow::{
-    IndexPaths,
-    build_index,
-};
-use crate::service::service_journal::{
-    Intent,
-    mark_indexed,
-};
-use crate::service::service_protocol::FailureCode;
-use crate::transaction::transaction_git::GitContext;
+use crate::landing::service_land_follow::build_index;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::service::service_journal::mark_indexed;
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// The index entries a batch's intent names.
@@ -171,7 +167,7 @@ pub fn finish_after_move(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing::in_the_repository_at(repository)
+                crate::service::service_timing_life_lines::in_the_repository_at(repository)
             );
             false
         }

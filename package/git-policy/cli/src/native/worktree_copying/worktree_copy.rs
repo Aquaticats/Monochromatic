@@ -20,8 +20,9 @@
 use crate::foundation::json_record::quote;
 use crate::invocation::forwarding::ChildStarted;
 #[cfg(target_os = "linux")]
-use crate::repair::package_repair::RepairSwitch;
-use crate::transaction::transaction_git::GitContext;
+#[cfg(target_os = "linux")]
+use crate::repair::package_repair_request::RepairSwitch;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;

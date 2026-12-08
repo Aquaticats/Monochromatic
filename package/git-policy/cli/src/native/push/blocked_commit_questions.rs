@@ -22,7 +22,7 @@
 //! ```
 
 /// The verdicts the post-commit gates kept.
-use crate::landing::work_item_holding::BlockedVerdict;
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 /// The unchanged ancestry question a reconcile asks the same Git.
 use crate::push::auto_push_reconcile_basics_and_limits::{
     argv,
@@ -44,12 +44,12 @@ use crate::push::push_held_back_by_a_blocked_commit::{
     WhereThePushStops,
     where_the_push_stops,
 };
+use crate::transaction::transaction_git::run_git;
 /// The repository-wide questions a command asks with its own Git context.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 
 /// The questions the queue asks the synchronous Git it pushes with.
@@ -313,7 +313,8 @@ pub fn held_back_lines(
     history: &ContextHistory<'_>,
 ) -> Vec<String> {
     let verdicts: Vec<BlockedVerdict> = crate::landing::work_item_holding::blocked_verdicts(
-        crate::landing::service_work::work_directory(git_dir).as_path(),
+        crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir)
+            .as_path(),
     );
     if verdicts.is_empty() {
         return Vec::new();

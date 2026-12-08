@@ -30,26 +30,6 @@ use super::attach_the_clones_calls::{
     open_context,
     set_source,
 };
-// What:     every word and shape of this module's attach, re-exported where
-//           they were declared before the split, so a caller that names this
-//           module still finds them.
-// Why:      the route's other files name these through this module's path,
-//           and a split that moved them silently would break every one of them.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { AttachCall, AttachRefusal, AttachedMount, Placement, ZFS_FILE_SYSTEM_TYPE } from './attachTheClonesWords.js';
-// ```
-pub use super::attach_the_clones_words::{
-    ATTACH_CLOSE_ON_EXEC,
-    ATTACH_FSMOUNT_ATTRIBUTES,
-    AttachCall,
-    AttachRefusal,
-    AttachedMount,
-    Placement,
-    SOURCE_OPTION,
-    ZFS_FILE_SYSTEM_TYPE,
-};
 use super::attach_the_clones_words::{
     TAG,
     refused,
@@ -59,6 +39,12 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::worktree_clone_mount::attach_the_clones_words::ATTACH_FSMOUNT_ATTRIBUTES;
+use crate::worktree_clone_mount::attach_the_clones_words::AttachCall;
+use crate::worktree_clone_mount::attach_the_clones_words::AttachRefusal;
+use crate::worktree_clone_mount::attach_the_clones_words::AttachedMount;
+use crate::worktree_clone_mount::attach_the_clones_words::Placement;
+use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use std::ffi::{
     CString,
     c_int,

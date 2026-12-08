@@ -36,7 +36,7 @@ use super::support::{
 use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use git_policy_cli::subvolume::fs_kind::is_subvolume_root;
 use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;
-use git_policy_cli::worktree::worktree_remove::DESTROY_NOTICE;
+use git_policy_cli::worktree::worktree_remove_notices::DESTROY_NOTICE;
 use std::ffi::OsStr;
 use std::path::{
     Path,

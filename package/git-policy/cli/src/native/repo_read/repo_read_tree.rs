@@ -22,20 +22,14 @@
 #![cfg(unix)]
 
 use crate::index::index_byte_search::first_index_of_byte;
-use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,
 };
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use std::cell::RefCell;
 use std::rc::Rc;
-
-pub use crate::repo_read::the_fields_and_subject_of_a_commit::{
-    CommitFields,
-    parse_commit,
-    subject_of,
-};
 
 /// The deepest tree nesting the flattener follows.
 const TREE_DEPTH_LIMIT: usize = 256;

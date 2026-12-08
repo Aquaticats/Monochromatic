@@ -4,7 +4,7 @@
 //! and the length those keep inside a file name.
 
 use super::*;
-use crate::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
+use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use crate::landing::work_item::MAX_OBJECT_NAME_LENGTH;
 
 /// A push's id carries a digest of its branch,

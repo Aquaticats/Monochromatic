@@ -5,7 +5,22 @@
 //! and which commands show it.
 
 use super::*;
+use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures;
+use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
+use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::push::push_failure_notice_record_text::NO_REASON;
+use crate::push::push_failure_notice_record_text::NOTICE_DIRECTORY;
+use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
+use crate::push::push_failure_notice_record_text::clean_reason;
+use crate::push::push_failure_notice_record_text::notice_directory;
+use crate::push::push_failure_notice_record_text::record_name;
+use crate::push::push_failure_notice_shown_then_removed::Notice;
+use crate::push::push_failure_notice_words::PushOutcome;
+use crate::push::push_failure_notice_words::push_failure_text;
+use crate::push::push_failure_notice_worktrees::CommitNamer;
+use crate::push::push_failure_notice_worktrees::Worktrees;
+use crate::push::push_failure_notice_worktrees::branch_of_head;
+use crate::push::push_failure_notice_worktrees::checked_out_branches;
 use std::ffi::OsString;
 
 /// A function-like value with the right shape is a namer in these controls:
@@ -1466,8 +1481,11 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("push-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
-        .expect("a named pipe where a notice goes");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+        directory.join("notice").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered = crate::testing::test_support::finished_within(move || {
         return take_push_failures(inside.as_path());

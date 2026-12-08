@@ -18,8 +18,8 @@ use super::*;
 use crate::subvolume::subvolume_remove_walk::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
-    Boundary,
 };
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::testing::a_printed_command_and_its_words::{
     command_of,
     every_value,
@@ -31,6 +31,16 @@ use crate::testing::test_support::{
     remove,
     shown_notices,
 };
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_directory;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::BesideAVolume;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::add_beside_a_volume_line;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::landed_around_line;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::refused_beside_a_volume_report;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::stopped_around_report;
 use crate::worktree::worktree_removal_only_deletions::Reported;
 use std::path::PathBuf;
 
@@ -661,7 +671,7 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("left-in-place-named-pipe");
     let directory: PathBuf = left_in_place_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the left-in-place folder");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
         directory.join("left-0123456789abcdef.txt").as_path(),
         0o600,
     )

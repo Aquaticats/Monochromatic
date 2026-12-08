@@ -39,14 +39,14 @@ use super::support::{
     ticks_per_second,
 };
 use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
+use git_policy_cli::landing::work_item_enqueue::enqueue;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,
-    WorkItem,
-    enqueue,
     state_directory,
 };
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;
@@ -162,7 +162,7 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
     let instance: String = git_policy_cli::service::service_instance::instance_of(real.as_path());
-    git_policy_cli::service::service_units_of_removed_worktrees::record_worktree(
+    git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),
         real.as_path(),

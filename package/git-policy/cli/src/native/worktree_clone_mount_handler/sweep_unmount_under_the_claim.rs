@@ -40,19 +40,19 @@ use crate::worktree_clone_mount_protocol::MountIntent;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_unmount::slot_walk_calls::LiveSlotWalk;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount;
+use crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount;
 use crate::worktree_clone_unmount::staging_calls::LiveStagingCalls;
 use crate::worktree_clone_unmount::unmount_checks::ExpectedMount;
-use crate::worktree_clone_unmount::unmount_turn::{
-    UnmountOutcome,
-    UnmountRequest,
-    unmount_the_clone,
-};
-use crate::worktree_clone_unmount::user_cache_pin::{
-    USER_CACHE_PIN_PATH,
-    UserCachePin,
+use crate::worktree_clone_unmount::unmount_turn::unmount_the_clone;
+use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
+use crate::worktree_clone_unmount::unmount_turn_request::UnmountRequest;
+use crate::worktree_clone_unmount::user_cache_pin_home_and_cache::{
     open_cache,
     passwd_home_of,
+};
+use crate::worktree_clone_unmount::user_cache_pin_record::{
+    USER_CACHE_PIN_PATH,
+    UserCachePin,
     read_pin,
 };
 use std::os::unix::fs::MetadataExt;
@@ -173,7 +173,7 @@ fn answer_unmount_under_the_claim(
     let calls = LiveStagingCalls;
     let cache_path = home.join(".cache");
     let recovery = recover_a_staged_unmount(
-        &crate::worktree_clone_unmount::staged_unmount::StagedSweep {
+        &crate::worktree_clone_unmount::staged_unmount_recovery_outcome::StagedSweep {
             cache: &cache,
             cache_path: cache_path.as_path(),
             guid: verified.dataset,
@@ -185,7 +185,7 @@ fn answer_unmount_under_the_claim(
         0,
     );
     match recovery {
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
             return super::sweep_unmount_answers::answer_the_unmount(
@@ -199,9 +199,9 @@ fn answer_unmount_under_the_claim(
                 },
             );
         }
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::BindRemoved
-        | crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::NotStaged => {}
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Refused {
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::BindRemoved
+        | crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::NotStaged => {}
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Refused {
             step,
             said,
         } => {

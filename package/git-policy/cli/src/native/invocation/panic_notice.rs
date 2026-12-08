@@ -21,16 +21,7 @@
 //! ```ts
 //! // process.on('uncaughtException', () => process.stderr.write('monochromatic-git-policy-cli: internal error ...\n'));
 //! ```
-
-/// The count of calls whose panic their caller reports itself,
-/// kept by the library that makes the call,
-/// so this hook prints nothing for a panic a caller expects,
-/// and the two calls that guard one,
-/// which the program's callers keep naming through this file.
-pub use crate::foundation::call_catching_panics::{
-    panics_are_expected_here,
-    while_panics_are_expected,
-};
+use crate::foundation::call_catching_panics::panics_are_expected_here;
 
 /// What:
 ///  `Write` adds `write_all` to the standard error stream.

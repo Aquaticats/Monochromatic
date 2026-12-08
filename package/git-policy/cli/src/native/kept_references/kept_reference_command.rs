@@ -37,8 +37,8 @@ use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::invocation::real_git::{
-    ResolutionInputs,
+use crate::invocation::real_git::ResolutionInputs;
+use crate::invocation::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };
@@ -49,7 +49,7 @@ use crate::kept_references::kept_reference_listing::{
 };
 use crate::kept_references::kept_reference_log::log_path;
 use crate::kept_references::kept_reference_pass::run_the_pass;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

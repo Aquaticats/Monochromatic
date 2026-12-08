@@ -28,11 +28,9 @@ use crate::landing::held_commit_replay::{
     onto,
 };
 use crate::landing::held_commit_settle_outcomes::Settled;
-use crate::service::service_journal::{
-    Intent,
-    write_intent,
-};
-use crate::transaction::transaction_git::GitContext;
+use crate::service::service_journal::write_intent;
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
 ///  Carries the batch onto the branch as it is now,
@@ -55,7 +53,9 @@ pub(crate) fn carry(
     intent: &Intent,
     current: &str,
 ) -> Result<(Intent, String), Settled> {
-    if crate::service::service_protocol::is_zero_object(intent.old.as_str()) {
+    if crate::service::service_protocol_messages_and_name_checks::is_zero_object(
+        intent.old.as_str(),
+    ) {
         return Err(Settled::Cannot {
             commit: held.new.clone(),
             because: String::from(

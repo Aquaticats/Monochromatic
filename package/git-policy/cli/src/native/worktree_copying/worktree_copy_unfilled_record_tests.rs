@@ -16,11 +16,16 @@ use crate::testing::test_support::{
 };
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copying::worktree_copy_recovery::recover_pending_worktree_copies;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::UnfilledFile;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::unfilled_records_exist;
 use crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::{
     SecondAttempt,
     records_of,
     second_attempt_of,
 };
+use crate::worktree_copying::worktree_copy_unfilled_record_words::UnfilledCopy;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::decode_unfilled;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::unfilled_path_of;
 use crate::worktree_copying::worktree_copy_unfilled_record_words::{
     Ended,
     encode_unfilled,
@@ -52,12 +57,14 @@ fn journal_of(
 
 /// A directory a record can name,
 /// with the identity it has now.
-fn worktree(root: &Path) -> (PathBuf, crate::subvolume::fs_beneath::ObjectId) {
+fn worktree(root: &Path) -> (PathBuf, crate::subvolume::fs_beneath_identity::ObjectId) {
     let destination: PathBuf = root.join("worktree");
     std::fs::create_dir_all(destination.as_path()).expect("destination");
-    let identity: crate::subvolume::fs_beneath::ObjectId =
-        crate::worktree::worktree_add_binding::path_identity(destination.as_path())
-            .expect("identity");
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(
+            destination.as_path(),
+        )
+        .expect("identity");
     return (destination, identity);
 }
 
@@ -194,12 +201,12 @@ fn a_standing_worktree_is_named_on_every_pass() {
     .expect("remembered");
     let first: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported");
     let again: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported again");
     assert_eq!(first.len(), 1, "{first:?}");
@@ -255,9 +262,11 @@ fn a_moved_worktree_is_named_where_it_stands_and_keeps_its_record() {
         ],
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
-    let identity: crate::subvolume::fs_beneath::ObjectId =
-        crate::worktree::worktree_add_binding::path_identity(source_root.as_path())
-            .expect("identity");
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(
+            source_root.as_path(),
+        )
+        .expect("identity");
     let journal: PathBuf = journal_of(common.as_path(), dead_copy_owner().token().as_str());
     remember_unfilled(
         journal.as_path(),
@@ -280,7 +289,7 @@ fn a_moved_worktree_is_named_where_it_stands_and_keeps_its_record() {
     let moved_root: PathBuf = std::fs::canonicalize(moved).expect("canonical moved");
     let named: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported");
     assert_eq!(
@@ -328,9 +337,11 @@ fn a_record_of_an_unreadable_registration_is_kept() {
         ],
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
-    let identity: crate::subvolume::fs_beneath::ObjectId =
-        crate::worktree::worktree_add_binding::path_identity(source_root.as_path())
-            .expect("identity");
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(
+            source_root.as_path(),
+        )
+        .expect("identity");
     let journal: PathBuf = journal_of(common.as_path(), dead_copy_owner().token().as_str());
     remember_unfilled(
         journal.as_path(),
@@ -362,7 +373,7 @@ fn a_record_of_an_unreadable_registration_is_kept() {
         .expect("the registration's gitdir is gone while it is written again");
     let named: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported");
     assert_eq!(
@@ -397,7 +408,7 @@ fn a_gone_or_replaced_worktree_settles_its_record() {
     assert_eq!(
         report_unfilled_records(
             common.as_path(),
-            &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+            &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination
         )
         .expect("reported"),
         Vec::<String>::new()
@@ -420,7 +431,7 @@ fn a_gone_or_replaced_worktree_settles_its_record() {
     assert_eq!(
         report_unfilled_records(
             common.as_path(),
-            &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+            &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination
         )
         .expect("reported"),
         Vec::<String>::new()
@@ -452,7 +463,7 @@ fn a_record_of_a_running_copy_is_left_alone() {
     assert_eq!(
         report_unfilled_records(
             common.as_path(),
-            &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+            &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination
         )
         .expect("reported"),
         Vec::<String>::new(),
@@ -470,7 +481,7 @@ fn a_record_of_a_running_copy_is_left_alone() {
     assert_eq!(
         report_unfilled_records(
             common.as_path(),
-            &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+            &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination
         )
         .expect("reported")
         .len(),
@@ -506,7 +517,7 @@ fn a_record_this_release_does_not_write_is_named_and_left_to_the_command_that_se
     assert_eq!(
         report_unfilled_records(
             common.as_path(),
-            &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+            &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination
         )
         .expect("reported"),
         Vec::<String>::new(),
@@ -551,7 +562,7 @@ fn a_pass_that_runs_in_no_worktree_names_no_worktree() {
     let mut told: Vec<u8> = Vec::new();
     recover_pending_worktree_copies(
         common.as_path(),
-        crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::NoWorktree,
+        crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::NoWorktree,
         &crate::testing::test_support::git_context(),
         &mut told,
     )
@@ -627,7 +638,7 @@ fn the_records_ended_line_answers_three_ways() {
 fn the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose() {
     let copy: UnfilledCopy = UnfilledCopy {
         destination: PathBuf::from("/worktree"),
-        destination_identity: crate::subvolume::fs_beneath::ObjectId {
+        destination_identity: crate::subvolume::fs_beneath_identity::ObjectId {
             device: 59,
             inode: 1,
             birth: Some((2, 3)),
@@ -690,7 +701,7 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
     );
     let notices: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported");
     let naming: Vec<&String> = notices
@@ -726,7 +737,7 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
     }
     let line: String = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported")
     .into_iter()
@@ -790,7 +801,7 @@ fn an_earlier_releases_record_says_no_command_finishes_the_copy_it_names() {
         .expect("private record");
     let line: String = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported")
     .into_iter()
@@ -930,7 +941,7 @@ fn the_line_says_whether_a_second_attempt_comes_whatever_order_the_record_names_
     .expect("remembered");
     let notices: Vec<String> = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported");
     let naming: Vec<&String> = notices
@@ -1017,7 +1028,7 @@ fn an_earlier_releases_record_does_not_hide_the_attempt_this_release_makes() {
     .expect("remembered");
     let line: String = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported")
     .into_iter()
@@ -1099,7 +1110,7 @@ fn the_reason_a_line_shows_is_the_one_the_record_written_first_holds() {
     );
     let line: String = report_unfilled_records(
         common.as_path(),
-        &crate::worktree_copying::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+        &crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations::EveryDestination,
     )
     .expect("reported")
     .into_iter()

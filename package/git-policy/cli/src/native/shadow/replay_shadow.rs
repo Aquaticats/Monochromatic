@@ -16,12 +16,12 @@
 
 /// Shadow selection and the transaction Git runner.
 use crate::shadow::shadow_git::shadow_request;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 /// `OsString` names environment entries and arguments.
 use std::ffi::OsString;

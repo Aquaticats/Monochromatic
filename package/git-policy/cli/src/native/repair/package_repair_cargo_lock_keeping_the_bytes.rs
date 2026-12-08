@@ -18,14 +18,12 @@
 //! const stageTheCheckout = (directory: string, lock: string, checkout: Uint8Array) => string;
 //! ```
 
+use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 /// Import exclusive,
 /// synced,
 /// private files and directories.
-use crate::foundation::private_storage::{
-    create_private_directory_all,
-    sync_directory,
-    write_exclusive_synced,
-};
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::private_storage::write_exclusive_synced;
 /// Import the names a copy of one lock is written under.
 use crate::repair::package_repair_cargo_lock_names::{
     LOCK_FILE,

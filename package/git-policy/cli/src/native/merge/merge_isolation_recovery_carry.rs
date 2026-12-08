@@ -18,15 +18,13 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::merge::merge_isolation_carry_apply::{
-    LandedFile,
-    LockWait,
-    carry_awaiting,
-    changes_between_awaiting,
-    restore_awaiting,
-};
+use crate::merge::merge_isolation_carry_apply::carry_awaiting;
+use crate::merge::merge_isolation_carry_apply_clear_and_restore::restore_awaiting;
+use crate::merge::merge_isolation_carry_landed::LandedFile;
 use crate::merge::merge_isolation_carry_notice::report_lines;
+use crate::merge::merge_isolation_carry_reads::changes_between_awaiting;
 use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_writes::LockWait;
 use crate::merge::merge_isolation_changes::Change;
 use crate::merge::merge_isolation_journal::MergeIntent;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;

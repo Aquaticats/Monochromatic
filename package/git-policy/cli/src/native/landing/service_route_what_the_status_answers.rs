@@ -19,14 +19,14 @@
 //! export const serviceStatus = (report: StatusReport): string => ...;
 //! ```
 
-use crate::landing::service_messages::STOP_THE_SERVICE_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
 use crate::service::service_address_of_a_worktree::socket_address_of;
 use crate::service::service_client_listen_and_ask_to_retire::Reached;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     try_instance_of,
 };
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use std::path::{
     Path,
@@ -226,7 +226,9 @@ pub fn service_status(
     let where_it_listens: String = match (runtime_dir, instance.as_deref()) {
         (Some(runtime), Some(found)) => format!(
             " Its address is {}.",
-            crate::service::service_server::address_text(&socket_address_of(runtime, found))
+            crate::service::service_server_socket_binding::address_text(&socket_address_of(
+                runtime, found
+            ))
         ),
         _ => String::new(),
     };

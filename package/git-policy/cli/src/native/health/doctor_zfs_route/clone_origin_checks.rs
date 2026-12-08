@@ -40,7 +40,7 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-use super::zfs_checks::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_removal_deferred_origin_check::origin_mark::{
     DEFER_DESTROY_PROPERTY,
     MARK_OFF,

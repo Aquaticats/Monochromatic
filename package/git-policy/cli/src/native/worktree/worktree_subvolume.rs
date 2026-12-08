@@ -38,14 +38,14 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
-    handle_path,
     identity_at,
     identity_of,
-    open_directory_at,
-    remove_at,
 };
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_kind::{
     FilesystemKind,

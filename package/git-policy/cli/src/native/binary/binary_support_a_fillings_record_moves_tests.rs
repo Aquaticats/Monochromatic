@@ -31,7 +31,7 @@ use crate::support::{
 };
 /// The states a record is moved between,
 /// which are the queue's own words for them.
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     DONE,
     HELD,
     PENDING,
@@ -62,7 +62,10 @@ fn a_work_directory(label: &str) -> (Fixture, PathBuf) {
     let made: Fixture = fixture(label);
     let git_dir: PathBuf = made.root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    let work: PathBuf = git_policy_cli::landing::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf =
+        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
+            git_dir.as_path(),
+        );
     for &state in STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH {
         std::fs::create_dir_all(work.join(state)).expect("a state folder");
     }

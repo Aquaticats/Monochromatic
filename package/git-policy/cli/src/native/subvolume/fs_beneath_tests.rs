@@ -6,11 +6,30 @@
 //! and entries are created,
 //! timed and removed below a held handle.
 
-use super::*;
+use crate::subvolume::fs_beneath_entries::create_file_at;
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_entries::exchange_at;
+use crate::subvolume::fs_beneath_entries::make_directory_at;
+use crate::subvolume::fs_beneath_entries::read_link_at;
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_entries::rename_at;
+use crate::subvolume::fs_beneath_entries::set_times_at;
+use crate::subvolume::fs_beneath_entries::symlink_at;
+use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath_identity::device_of;
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::subvolume::fs_beneath_open::open_file_at;
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath_owned_removal::Owned;
+use crate::subvolume::fs_beneath_owned_removal::link_open_file_at;
+use crate::subvolume::fs_beneath_owned_removal::remove_if_identical;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;

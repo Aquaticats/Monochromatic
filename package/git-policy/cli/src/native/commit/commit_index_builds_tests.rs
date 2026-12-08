@@ -19,12 +19,10 @@
 //! ```
 
 use super::*;
-use crate::commit::commit_index::{
-    IndexSelection,
-    initialize_commit_index,
-    initialize_retry_index,
-    write_private_tree,
-};
+use crate::commit::commit_index::initialize_commit_index;
+use crate::commit::commit_index_listings::write_private_tree;
+use crate::commit::commit_index_retry::initialize_retry_index;
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::testing::test_support::{
     REAL_GIT,

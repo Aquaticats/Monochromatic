@@ -184,7 +184,7 @@ fn without_cache_tree(repo: &Path) {
 /// Whether the repository's index file holds a cache-tree.
 fn has_cache_tree(
     repo: &Path,
-    format: crate::repo_read::repo_read_layout::ObjectFormat,
+    format: crate::repo_read::repo_read_object_format::ObjectFormat,
 ) -> bool {
     let bytes = std::fs::read(repo.join(".git/index")).expect("index");
     return parse_index_with_tree(bytes.as_slice(), format)
@@ -199,9 +199,9 @@ fn the_answers_equal_git_in_every_state_of_the_cache_tree() {
     let root = fixture("repo-read-cached-states");
     for format in ["sha1", "sha256"] {
         let object_format = if format == "sha256" {
-            crate::repo_read::repo_read_layout::ObjectFormat::Sha256
+            crate::repo_read::repo_read_object_format::ObjectFormat::Sha256
         } else {
-            crate::repo_read::repo_read_layout::ObjectFormat::Sha1
+            crate::repo_read::repo_read_object_format::ObjectFormat::Sha1
         };
         let repo = committed_repository(root.as_path(), format, format, 6);
         assert!(
@@ -471,7 +471,7 @@ fn the_directories_the_cache_tree_proves_equal_are_not_read() {
 fn a_count_that_does_not_match_the_index_declines_the_walk() {
     let root = fixture("repo-read-cached-count");
     let repo = committed_repository(root.as_path(), "count", "sha1", 5);
-    let format = crate::repo_read::repo_read_layout::ObjectFormat::Sha1;
+    let format = crate::repo_read::repo_read_object_format::ObjectFormat::Sha1;
     let bytes = std::fs::read(repo.join(".git/index")).expect("index");
     let parsed = parse_index_with_tree(bytes.as_slice(), format).expect("index");
     let mut cache = parsed.tree.expect("a committed index has a cache-tree");

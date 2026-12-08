@@ -17,7 +17,6 @@
 //! const the = TheAttempt.of({ context, seq, requests, announce, timing, settings });
 //! ```
 
-use crate::landing::service_index_lock::Announcer;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::{
@@ -25,13 +24,14 @@ use crate::landing::service_land_settings::{
     Settings,
 };
 use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
-use crate::service::service_protocol::{
+use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,
 };
-use crate::service::service_timing::LandTiming;
-use crate::transaction::transaction_git::GitContext;
+use crate::service::service_timing_records::LandTiming;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,

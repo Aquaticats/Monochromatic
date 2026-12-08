@@ -411,13 +411,14 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
         return;
     };
     let base: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
-    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath::ObjectId) {
+    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath_identity::ObjectId) {
         let stage: PathBuf = base.join(name);
         crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(stage.as_path()).expect("stage");
         std::fs::write(stage.join("file"), b"x").expect("content");
-        let parent = crate::subvolume::fs_beneath::open_root(base.as_path()).expect("parent");
-        let id = crate::subvolume::fs_beneath::identity_at(&parent, std::ffi::OsStr::new(name))
-            .expect("identity");
+        let parent = crate::subvolume::fs_beneath_open::open_root(base.as_path()).expect("parent");
+        let id =
+            crate::subvolume::fs_beneath_identity::identity_at(&parent, std::ffi::OsStr::new(name))
+                .expect("identity");
         return (stage, id);
     };
     let (stage, id) = made("stage-one");
@@ -463,7 +464,7 @@ fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
         b"*.txt text eol=crlf\n",
     );
     // One path past the floor and more than a quarter of the tracked files.
-    for index in 0..=crate::worktree::worktree_clone_conversion_fence::DECLINE_PATHS_FLOOR {
+    for index in 0..=crate::worktree::worktree_clone_conversion_decline::DECLINE_PATHS_FLOOR {
         crate::worktree::worktree_ladder_test_support::tracked(
             repo.as_path(),
             format!("file-{index}.txt").as_str(),
@@ -482,7 +483,8 @@ fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
     let identity = main_identity(repo.as_path());
     // The fence is only reached where a fast rung applies: a destination whose filesystem cannot clone refuses the clone
     // rung before the fence runs, and the gate image's fixture root is a tmpfs, so this control names its own skip there.
-    if let Some(reason) = crate::worktree::worktree_snapshot_source::clone_refusal(&identity, &plan)
+    if let Some(reason) =
+        crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal(&identity, &plan)
     {
         eprintln!(
             "CLONE RUNG NOT RUN: a_converting_source_is_declined_before_anything_is_claimed_or_copied ({reason})"
@@ -544,7 +546,7 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
         crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             + 1_000,
     );
-    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -645,7 +647,8 @@ fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claime
     let identity = main_identity(repo.as_path());
     // A destination whose filesystem cannot clone refuses the clone rung before the fence runs, so this control names its
     // own skip there, as the decline control beside it does.
-    if let Some(reason) = crate::worktree::worktree_snapshot_source::clone_refusal(&identity, &plan)
+    if let Some(reason) =
+        crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal(&identity, &plan)
     {
         eprintln!(
             "CLONE RUNG NOT RUN: a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied ({reason})"
@@ -735,7 +738,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
     tracked(repo.as_path(), "kept.txt", b"the commit's bytes\n");
     tracked(repo.as_path(), "edited.txt", b"the commit's bytes\n");
     // Enough tracked paths that the changed-file cut does not take this one change, so the size is the reason.
-    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -853,7 +856,7 @@ fn a_source_below_the_size_limit_is_cloned_where_the_filesystem_has_no_whole_tre
     tracked(repo.as_path(), "kept.txt", b"the commit's bytes\n");
     tracked(repo.as_path(), "edited.txt", b"the commit's bytes\n");
     // Many more tracked paths than changed ones, so the changed-file cut takes none of this one change.
-    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),

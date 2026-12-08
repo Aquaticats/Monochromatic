@@ -59,7 +59,7 @@ pub(super) fn store_with(
     return CandidateStore::new(
         program,
         &[OsString::from("-C"), directory.as_os_str().to_os_string()],
-        &crate::repo_read::repo_read_hook::switch_off(),
+        &crate::repo_read::the_switch_that_turns_the_answers_off::switch_off(),
     );
 }
 

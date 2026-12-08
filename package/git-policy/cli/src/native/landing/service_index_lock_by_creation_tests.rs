@@ -6,8 +6,13 @@
 
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_lock::*;
+use crate::landing::service_index_lock_without_a_wait::try_acquire_on;
 use crate::landing::service_index_marker::marker_text;
-use crate::service::service_protocol::FailureCode;
+use crate::landing::service_index_placement::Platform;
+use crate::landing::service_index_placement::SYSTEM;
+use crate::landing::the_names_of_the_index_lock::Announce;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::test_support::{
     fixture,
     remove,

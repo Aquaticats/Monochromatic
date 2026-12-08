@@ -19,15 +19,7 @@
 //! ```
 
 use crate::subvolume::subvolume_file_write_steps::write_all_then_sync;
-use crate::subvolume::subvolume_index::{
-    IndexOutcome,
-    RewriteContext,
-    StatFields,
-    StatLookup,
-    StatTrust,
-    StoredStat,
-    rewrite_index_stat_with,
-};
+use crate::subvolume::subvolume_index::rewrite_index_stat_with;
 use crate::subvolume::subvolume_index_file_options::{
     RefreshOptions,
     RefreshStatus,
@@ -35,6 +27,14 @@ use crate::subvolume::subvolume_index_file_options::{
 use crate::subvolume::subvolume_index_file_stat_fields::{
     matches_stored_exactly,
     stat_fields,
+};
+use crate::subvolume::subvolume_index_rewrite_contract::{
+    IndexOutcome,
+    RewriteContext,
+    StatFields,
+    StatLookup,
+    StatTrust,
+    StoredStat,
 };
 use std::os::unix::fs::MetadataExt;
 use std::path::{

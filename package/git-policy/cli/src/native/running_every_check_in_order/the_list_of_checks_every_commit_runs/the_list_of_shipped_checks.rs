@@ -93,13 +93,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::the_built_in_policies::policy_final_newline::check_final_newline;
 /// The forbidden-strings check,
 ///  its settings and its scanner.
-use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::{
-    ScannerSettings,
-    ScannerState,
-    check_forbidden_strings,
-    default_scanner_settings,
-    unloaded_scanner,
-};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::{ScannerSettings, ScannerState, default_scanner_settings, unloaded_scanner};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::check_forbidden_strings;
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
@@ -117,7 +112,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Where a command runs,
 ///  and the directory Git works in.
 use crate::repo_read::repository_location::{
@@ -186,7 +181,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
     /// The limits of the folder of saved copies,
     /// from `discardedCopies` in `monochromatic-git-policy-cli.config.jsonc`.
-    pub discarded_limits: crate::conflict::discarded_prune::Limits,
+    pub discarded_limits: crate::conflict::discarded_prune_limits::Limits,
     /// The candidates once a content policy prepared them,
     ///  shared by every later one.
     pub content: ContentState,
@@ -261,7 +256,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         arguments,
         candidates,
         allowed_worktree_dirs,
-        discarded_limits: crate::conflict::discarded_prune::Limits::default(),
+        discarded_limits: crate::conflict::discarded_prune_limits::Limits::default(),
         content: ContentState::new(),
         scanner_settings: default_scanner_settings(),
         scanner: unloaded_scanner(),

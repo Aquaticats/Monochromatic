@@ -14,7 +14,7 @@
 //! await proveRestored({ context, target, workTree, carried }); // throws the first thing that is not as Git's checkout leaves it
 //! ```
 
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_dirty_restore_stage_git_questions::{
     ask,
     is_nonempty_name,
@@ -204,7 +204,7 @@ pub fn prove_restored(
     if let Some(name) = first_untracked {
         return Err(format!(
             "{} is still untracked in the restored worktree",
-            crate::worktree::worktree_snapshot_source::plain(
+            crate::worktree::worktree_snapshot_source_changed_paths::plain(
                 String::from_utf8_lossy(name.as_slice()).as_ref()
             )
         ));

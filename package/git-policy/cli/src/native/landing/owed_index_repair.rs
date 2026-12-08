@@ -75,11 +75,11 @@ use crate::landing::owed_index_entries::{
 use crate::landing::service_land_start::IndexWitness;
 use crate::landing::the_record_of_an_owed_index_update::Owed;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
-use crate::service::service_protocol::FailureCode;
-use crate::transaction::transaction_git::{
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::collections::BTreeMap;
 use std::ffi::OsString;

@@ -22,12 +22,10 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    open_root,
-    plain_components,
-};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,
@@ -38,22 +36,6 @@ use crate::worktree::worktree_clean_tree_walk_held_paths::directory_of;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
-
-/// The walks that judge a tracked file by its content,
-/// and what the content decision needs besides the entries.
-pub use crate::worktree::worktree_clean_tree_walk_by_content::{
-    ContentTarget,
-    paths_whose_content_differs,
-    tree_differs_from_index_by_content,
-    tree_fields_by_content,
-};
-/// The directory chain a walk keeps,
-/// the cursor that reads one file's stat fields,
-/// and the single read of one path's fields.
-pub use crate::worktree::worktree_clean_tree_walk_held_paths::{
-    StatCursor,
-    stat_fields_beneath,
-};
 
 /// What:
 ///  The first reason a tracked file of `root` differs from its index entry,

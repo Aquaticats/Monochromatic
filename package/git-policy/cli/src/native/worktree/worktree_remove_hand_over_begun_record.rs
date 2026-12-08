@@ -76,7 +76,7 @@ pub(crate) fn record_begun(
 ) {
     let folder: PathBuf = common_dir.join(BEGUN_FOLDER);
     if let Err(error) =
-        crate::foundation::private_storage::create_private_directory_all(folder.as_path())
+        crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
     {
         warn(TAG, format!("the removal of {id} is not recorded as begun, so a service killed in it leaves a worktree Git refuses: {error}").as_str());
         return;

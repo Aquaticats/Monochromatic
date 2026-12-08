@@ -31,7 +31,7 @@ use crate::markdown::policy_markdown::{
 };
 use crate::push::manual_push_cause::ManualPushCause;
 use crate::running_every_check_in_order::the_built_in_policies::policy_final_newline::FINAL_NEWLINE_CODE;
-use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::FORBIDDEN_STRING_CODE;
 use crate::running_every_check_in_order::the_built_in_policies::policy_root_context::ROOT_CONTEXT_CODE;
 
 /// Every finding code of every policy has a hint,

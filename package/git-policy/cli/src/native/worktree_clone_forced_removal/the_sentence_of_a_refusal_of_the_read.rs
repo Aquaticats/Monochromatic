@@ -38,7 +38,7 @@ use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::worktree_clone_unmount::unmount_turn::UnmountOutcome;
+use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
 use crate::worktree_clone_unmount::unmount_turn_preflight::TheSlotTheBindIsAbout;
 use std::path::Path;
 

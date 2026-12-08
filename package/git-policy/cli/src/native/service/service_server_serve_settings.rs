@@ -18,7 +18,7 @@
 //! ```ts
 //! const settings = new ServeSettings(IDLE_EXIT); settings.stuck_after = 5000;
 //! ```
-use crate::service::service_protocol::RELEASE;
+use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 use crate::service::service_server_batch_and_idle_limits::OWN_WORKTREE_CHECK;
 use crate::service::wait_ceilings::{
     NEVER_ENDED_STEP_SLOW_AFTER,

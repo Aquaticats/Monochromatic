@@ -10,7 +10,7 @@
 use super::*;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
-use crate::foundation::private_storage::{
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_FILE_MODE,
     protect_path,
 };
@@ -28,7 +28,7 @@ use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree::worktree_clean::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };
@@ -1508,7 +1508,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     .iter()
     .map(|word| return OsString::from(word))
     .collect();
-    let run: crate::worktree_copying::worktree_copy_forward::ForwardedRun =
+    let run: crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun =
         crate::worktree_copying::worktree_copy_forward::run_forwarded_git(
             Path::new(crate::testing::test_support::REAL_GIT),
             words.as_slice(),
@@ -1518,7 +1518,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
         );
     assert_eq!(
         run,
-        crate::worktree_copying::worktree_copy_forward::ForwardedRun::Ran(0),
+        crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun::Ran(0),
         "Git's own removal ends well once no record proves the slot"
     );
     assert!(!bound.slot.exists(), "Git removed the slot folder");

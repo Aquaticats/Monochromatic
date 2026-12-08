@@ -15,7 +15,7 @@
 /// Shadow runs for the two listings.
 use crate::shadow::replay_shadow::run_shadow_checked;
 /// The shadow runner's context and failure.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

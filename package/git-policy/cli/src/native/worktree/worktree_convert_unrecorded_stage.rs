@@ -17,7 +17,7 @@
 
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_inspection::converting_path;
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_journal_text::{
     Journal,
     Phase,
 };

@@ -21,7 +21,7 @@ use super::{
     parse_push_region,
     stackable_option_tokens,
 };
-use crate::command::command_options::{
+use crate::command::command_options_types::{
     OptionErrorKind,
     WrapperOccurrence,
 };

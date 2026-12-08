@@ -40,17 +40,19 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::service::service_instance::try_instance_of;
-use crate::service::service_units_of_removed_worktrees::{
-    JournalAfterStop,
-    UnitFolders,
-    forget_stopped_instance,
-    has_units,
+use crate::service::service_files_a_gone_instance_left::forget_stopped_instance;
+use crate::service::service_files_of_a_stopped_instance::{
     journal_of_the_instance,
     remove_journal_of_a_stopped_instance,
-    stop_units,
+};
+use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
+use crate::service::service_instance::try_instance_of;
+use crate::service::service_instances_with_units_and_their_survey::has_units;
+use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
+    UnitFolders,
     worktree_is_gone,
 };
+use crate::service::service_units_of_removed_worktrees::stop_units;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
