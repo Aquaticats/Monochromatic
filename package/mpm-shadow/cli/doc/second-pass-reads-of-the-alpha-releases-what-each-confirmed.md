@@ -5651,3 +5651,127 @@ The two `musl` keys this release's lock step took out pointed at the `gnu` archi
 so a `musl` machine was handed a build made for glibc before,
 and is refused now.
 The way to give those platforms a row is a `musl` target in the release workflow's build of this tool.
+
+## The rounds `0.2.7-alpha.43` carries: every step the refusal prints is carried out by a control, and the documents say what the code does about `musl` (written 2026-12-08T02:54:25-05:00)
+
+First shipped:
+`0.2.7-alpha.43`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.42` is the release before it,
+whose release commit is `8f1d8dfd68`;
+its read is `doc/second-pass-read-of-0.2.7-alpha.42-of-2026-12-07.md`,
+with no High,
+five Medium and nine Low findings.
+The two rounds of this release answer four of the Medium findings and two of the Low.
+The fifth Medium was a sentence of the record,
+corrected by hand in `88da1eb2e2`.
+The release carries no round on the other seven Low findings.
+
+Status:
+**unapproved and non-final**.
+Each round here was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### Every step the refusal prints is carried out by a control
+
+Merged as `9fcaf690cb` at 2026-12-08T01:27:23-05:00
+(fifteen files under this package,
+3081 lines added and 99 removed),
+after two runs of its round.
+It answers M-1,
+M-2 and M-3 of the read.
+Who is refused is unchanged:
+the loop of `artifact_for_host` that looks the platform's row up is the one `0.2.7-alpha.42` ships.
+What changed is the text a refused platform is told.
+A step is printed only where a control carries it out,
+and a step no control can carry out is not printed.
+
+- On a platform the lock records,
+  the `cargo:`,
+  `npm:` and `pipx:` forms are printed and a control carries each out;
+  `go:` is printed only where the plan declares a `go` row.
+- On a platform no lock records,
+  only the `cargo:` form is printed.
+  The other three are named as no step there,
+  each with the row it needs,
+  and a new step is printed and carried out:
+  the entry's `os` set to a family list the platform is not in.
+- The line about a build from a checkout says the build gives the machine the program
+  and does not end the refusal by itself.
+- A tag is carried in both of its spellings.
+
+The whole suite of the crate ran on the round's last commit with 1551 passed and 8 skipped.
+
+What the round and its reader say is not shown,
+each stated with no round opened:
+on a recorded `musl` platform the `go:` form is printed where the plan declares a `go` row with a `musl` artifact,
+and the control that carries it out runs on `linux-arm64`,
+the same code path;
+and `kind_of_a_dropped_name` still stops the program for a table entry with no kind,
+which no person can meet,
+because both tables are the crate's own constants and a control walks them.
+
+### The documents say what the code does about `musl`, and the READMEs state the glibc the Linux archive needs
+
+Merged as `9d9c8710a6` at 2026-12-08T02:47:26-05:00
+(seven files under this package,
+698 lines added and 41 removed,
+and one section in the README of each of the three sibling tools),
+after one run of its round.
+It answers M-4,
+L-6 and L-8 of the read.
+
+- The README and `doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md` no longer say that the next lock step
+  leaves every `musl` key out.
+  An exact request the lock already holds keeps every row it holds,
+  so a pinned request keeps its `musl` keys while its text is unchanged,
+  and a floating request's keys go on the next `update` that resolves it.
+  On the lock of `main` the page's own count answers two keys of one tool.
+- The README,
+  three comments of `src/toolchain/update_github_assets.rs` and a test's doc say what the rule rests on:
+  the loader a dynamically linked glibc build asks for,
+  which a `musl` machine lacks.
+  No asset name says which C library a program was built against.
+- The record page states the refusal's text on each of its three arms as the code prints it since `9fcaf690cb`.
+- This page's section on `0.2.7-alpha.42` says a person on a `musl` machine meets the refusal of
+  `mise run toolchain:install` first.
+- The README's new section "The C library the Linux archive needs" says the Linux archive is linked against
+  glibc 2.39 and starts on a host with glibc 2.39 or newer,
+  and that no archive runs on a `musl` machine.
+  The reader checked that against the newest published Linux archives of the four shadow tools,
+  eight in all:
+  each asks for `GLIBC_2.39` as its highest symbol version,
+  and no release publishes a `musl` archive.
+
+Two new controls hold these documents:
+`tests/the_readme_and_the_record_page_state_which_musl_keys_stay.rs`
+and `tests/the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs.rs`.
+Each was red by name before the documents changed.
+`08ee6dfd7d` gave both files the formatter's layout,
+and `88ae7c73fe` mended one clause of the record page by hand:
+for a Linux host whose CPU the lock never records the printed `os` example names `macos`,
+and the page now says the entry stays only for the hosts whose family that list names.
+
+On `main` at `08ee6dfd7d` the reader ran the crate's format check,
+clippy for every target and the whole test task,
+each once.
+All three ended 0,
+with 1553 tests passed and 8 skipped.
+
+What the round and its reader say is not shown:
+the two controls hold the documents to fixed sentences and read neither the lock nor `src/toolchain`,
+so they do not hold the documents to what the tool does;
+the counts of refusals the page gives for a host the lock never records are counts of the lock's rows,
+and no install was run on such a host;
+and the printed sentence itself still says an `os` step keeps the entry for the machines it is for,
+which the next read of this crate weighs.
+
+### The dependency lock moved
+
+`635bdf0b00`,
+the daily update of 2026-12-08,
+changed `Cargo.toml` and `Cargo.lock`.
+It is another session's commit and carries no round of this package.

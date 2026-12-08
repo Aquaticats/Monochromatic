@@ -16,6 +16,75 @@
 
 /// The holder record type the parsers produce.
 use crate::lock::holder_scan_evidence::Holder;
+/// The largest whole number a double holds exactly,
+/// which every PID these records name must stay under.
+use crate::process::process_start::SAFE_INTEGER_LIMIT;
+
+/// What:
+///  `fn positive_safe_integer(text: &str) -> Option<i64>` is the positive whole number an all-digit text spells,
+///  or nothing.
+///  `Option<i64>` is "a number,
+///  or nothing";
+///  `i64` is the signed 64-bit integer whose sibling `u64` could not hold
+///  the negative answers this reader refuses anyway,
+///  and whose other sibling `i32` is narrower than a PID on this platform can be.
+/// Why:
+///  A scan prints its process numbers as decimal text,
+///  and a text that is not one,
+///  a zero,
+///  or a number past the largest a double holds exactly is no PID any record of ours can name.
+/// Gotcha:
+///  This is not `str::parse` alone:
+///  leading zeros are read as a number as they were,
+///  and only ASCII digits count,
+///  where `parse` would refuse a leading `+` as well but accept nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const positiveSafeInteger = (text: string): number | undefined => {
+///   if (!/^[0-9]+$/.test(text)) return undefined;
+///   const value = Number(text);
+///   return Number.isSafeInteger(value) && value > 0 ? value : undefined;
+/// };
+/// ```
+fn positive_safe_integer(text: &str) -> Option<i64> {
+    // What: `bytes().all(..)` answers whether every byte is an ASCII digit, and `!` flips that answer.
+    // Why:  `parse::<i64>` would also accept a leading `+` or `-` and trailing whitespace, which no PID text holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!/^[0-9]+$/.test(text)) return undefined;
+    // ```
+    if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+        return None;
+    }
+    // What: `parse::<i64>()` gives the number or the overflow `Err`, and `ok()?` turns that into nothing.
+    // Why:  a text longer than a number of this type could hold is no number either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = Number(text);
+    // ```
+    let value: i64 = text.parse::<i64>().ok()?;
+    // What: `(1..=SAFE_INTEGER_LIMIT)` is the inclusive range of the numbers this reader accepts.
+    // Why:  a zero names no process, and a number past the limit was refused by the incumbent's own check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!(value >= 1 && value <= Number.MAX_SAFE_INTEGER)) return undefined;
+    // ```
+    if !(1..=SAFE_INTEGER_LIMIT).contains(&value) {
+        return None;
+    }
+    // What: `Some(value)` wraps the accepted number in the present variant of `Option`.
+    // Why:  the caller reads a PID only when the text spelled one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value;
+    // ```
+    return Some(value);
+}
 
 /// What:
 ///  One `lsof -F pcDi` process record:
@@ -54,7 +123,15 @@ pub struct LsofProcess {
 /// BigInt(text)
 /// ```
 pub fn parse_lsof_number(text: &str) -> Option<u128> {
-    let trimmed: &str = crate::foundation::js_text::trim_javascript(text);
+    // What: `.trim()` cuts the spaces `lsof` pads its fields with; the record is a number either way.
+    // Why:  Rust's own whitespace set covers the space and the newline `lsof` writes,
+    //       and no digit text of a scan carries U+FEFF or U+0085.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = text.trim();
+    // ```
+    let trimmed: &str = text.trim();
     if trimmed.is_empty() {
         return Some(0);
     }
@@ -145,7 +222,7 @@ pub fn parse_lsof_fields(output: &str) -> Vec<LsofProcess> {
             ));
         }
         processes.push(LsofProcess {
-            pid: crate::foundation::js_text::decimal_attempt(&group[0][1..]),
+            pid: positive_safe_integer(&group[0][1..]),
             command,
             files,
         });
@@ -196,7 +273,19 @@ pub fn matching_holders(
 pub fn parse_restart_manager_output(output: &str) -> Vec<Holder> {
     let mut holders: Vec<Holder> = Vec::new();
     for raw in output.split('\n') {
-        let line: &str = crate::foundation::js_text::trim_javascript(raw);
+        // What: `.trim()` cuts the carriage return and the spaces a Restart Manager line carries.
+        // Why:  the script separates a number from a name with a tab and pads a missing name with spaces,
+        //       and Rust's own whitespace set covers a `\r\n` end of line.
+        // Limit: until 2026-12-08 this line cut JavaScript's whitespace set, which holds U+FEFF and lacks U+0085;
+        //       Rust's set lacks the first and holds the second, so an application name that ends in either reads
+        //       differently now. The only caller is `cfg(windows)` and this crate does not build there, so no run
+        //       has met it; the Windows port decides which set a name keeps.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const line = raw.trim();
+        // ```
+        let line: &str = raw.trim();
         if line.is_empty() {
             continue;
         }
@@ -204,9 +293,15 @@ pub fn parse_restart_manager_output(output: &str) -> Vec<Holder> {
             Some((pid, name)) => (pid, name),
             None => (line, ""),
         };
-        let Some(pid) = crate::foundation::js_text::decimal_attempt(
-            crate::foundation::js_text::trim_javascript(pid_text),
-        ) else {
+        // What: `positive_safe_integer(pid_text.trim())` reads the number before the tab, and `let ... else` skips
+        //       a line whose number is not one.
+        // Why:  a Restart Manager line without a number names no holder this record can carry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = positiveSafeInteger(pidText.trim()); if (pid === undefined) continue;
+        // ```
+        let Some(pid) = positive_safe_integer(pid_text.trim()) else {
             continue;
         };
         holders.push(Holder {

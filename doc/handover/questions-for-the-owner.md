@@ -330,6 +330,15 @@ under the section named.
   (section "The `native` level leaves the tree with the tool's third round,
   and its merge waits for the commands to read that").
   On that round's branch the command read 494 files as having no placement.
+- Round 12 runs now
+  (section "Round 12 runs now:
+  the test waits do not wait for the move of every folder nor for the lifts").
+  Its fifteen briefs were set to start after the move of every folder and two lifts,
+  seven of them one after another.
+  The brief that cuts the ledger by folder runs now;
+  the fourteen that pay the waits start side by side when it has merged,
+  on the helpers at the paths they have today;
+  each lift rewrites those callers as it does every other.
 - What the split's command reads once a library has left the crate
   (section "What the split's command reads once a library has left the crate").
   As built the command could not reach exit 0 after the lifts,
