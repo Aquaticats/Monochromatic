@@ -34,6 +34,15 @@
  file's own, which the plan lets a library have, and the uses that name the file's own crate, which keep a library
  standing alone. Every count is printed for each beginning a path may carry, so a reader sees what the count covers.
 
+ A lifted library's manifest is read beside its files: a dependency entry whose package is the program's, or a library the
+ plan's order puts below the library's own, is one use, whatever key the entry is written under and whatever alias a file
+ hides the crate behind. The manifest is the reading that covers every alias at once, because every one of those forms
+ needs the manifest to name the package first, and no line of a file can be trusted to: a line
+ `extern crate monochromatic_git_policy_cli as program;` and a line `use monochromatic_git_policy_cli as program;` are
+ lines no reading of a path follows, and a manifest that renames the dependency as `program` leaves no line of Rust naming
+ the crate at all. A file of the program crate's own `src` needs no such reading, because there the program is `crate`,
+ so a path reaches it with no alias between and no manifest entry to ask about.
+
  The plan's dependency order is the one its section "Next" states for the lifts: the test-folders library first, then
  `text-time-and-log-line-formats`, `dependent-version-bump-check` and `talking-to-the-systemd-user-manager`, then
  `parallel-work-within-a-budget`, then `safe-file-saving`, then `starting-and-watching-programs`, then
@@ -54,6 +63,7 @@ import {
   noUsesFound,
   totalOf,
 } from './the-crate-split-rounds-left-library-file-uses.ts';
+import { libraryManifestUsesOf, } from './the-crate-split-rounds-left-library-manifest-uses.ts';
 import {
   type Placements,
   placementTreeOf,
@@ -291,6 +301,30 @@ export async function roundFive({
       };
     },);
   /**
+   Every entry of every standing lifted library's manifest that names the program's package or a library the order puts
+   below the library's own.
+
+   An entry is read because no alias of a crate in a file can hide it: `extern crate … as program;`, a bare
+   `use monochromatic_git_policy_cli;` and a manifest's own `package = "…"` rename all leave the file writing a path this
+   reading cannot follow, and every one of them needs the manifest to name the package first.
+   */
+  const manifestUses = await libraryManifestUsesOf({
+    root,
+    lifted: data.lifted,
+    folded: data.folded,
+    order,
+  },);
+  /**
+   Every entry is one use, counted under the beginning a manifest entry carries and named by the manifest's path, the table
+   and the key, so a reader opens the file at the line that holds it.
+   */
+  for (const use of manifestUses) {
+    found.uses[use.use]
+      .manifestEntry += 1;
+    found[use.use]
+      .push(`${use.manifest}: [${use.table}] ${use.key}`,);
+  }
+  /**
    Every library file the placing gives a library, wherever it stands, counted for the uses of every path it writes.
    */
   for (const file of [
@@ -360,7 +394,9 @@ export async function roundFive({
     reason: found.libraryFiles
       .length
       === 0
-      ? `no library file stands in ${SOURCE_PLACES}, so no use of a library file was counted`
+      ? `no library file stands in ${SOURCE_PLACES}, so no use of a library file was counted${
+        forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`
+      }`
       : `${String(totals.all,)} paths in library files (${
         countedBy({ counts: found.uses
           .all, },)
