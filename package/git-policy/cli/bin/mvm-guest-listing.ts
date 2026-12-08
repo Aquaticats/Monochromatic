@@ -48,7 +48,7 @@ export function holdsGuestName({
 
  @param listing - what `mvm list --prefix <prefix>` printed, one machine per row
 
- @param prefix - the round's own prefix, two letters and a hyphen
+ @param prefix - the round's own prefix, two lowercase Latin letters and a hyphen
 
  @returns each distinct name the listing holds under that prefix, in the listing's own order
 
