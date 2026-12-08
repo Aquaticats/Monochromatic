@@ -9,16 +9,20 @@
 use super::support::in_a_fixture_root_taking_any_name;
 use super::support::{
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     Observed,
     bounded_for,
     direct,
+    direct_held,
     fixture,
     git,
+    git_within,
     observe,
     porcelain,
     remove,
     repository,
     run_direct,
+    spawn_owned,
     stderr_of,
     stderr_without_wait_notices,
     wrapper_first_path,
@@ -31,11 +35,20 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+/// The child a repack is started as and the two streams it writes to,
+/// for the control that ends one with a `SIGKILL`.
+use std::process::{
+    Child,
+    Command,
+    Output,
+    Stdio,
+};
 /// A stretch of seconds,
-/// and the absolute instant one fixture file is stamped with.
+/// the absolute instant one fixture file is stamped with,
+/// and the instant a bounded wait counts from.
 use std::time::{
     Duration,
+    Instant,
     SystemTime,
 };
 
@@ -189,11 +202,327 @@ fn pack_entries(pack_directory: &Path) -> Vec<String> {
     return names;
 }
 
+/// What:
+///  One name Git's own packing writes while it works,
+///  and the line of Git's source that writes it.
+/// Why:
+///  `git count-objects -v` counts such a name as garbage,
+///  so a read that judged it a leftover would report Git's own unfinished work as the wrapper's.
+///  Every name here comes from the source of the Git this crate tests against, 2.56.1,
+///  and never from a pattern guessed in this file;
+///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md` holds each shape,
+///  the commands measured against it, and what clears none of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitPackingFile = { what: string; writtenAt: string };
+/// ```
+struct GitPackingFile {
+    /// What the file is, in the line a red prints for it.
+    what: &'static str,
+    /// Where Git's source writes that name.
+    written_at: &'static str,
+}
+
+/// What:
+///  The temporary names `pack-write.c` gives the files of one pack,
+///  each with the words a red prints for it and the line that writes it.
+/// Why:
+///  One table decides both what the read sets aside and what its failure says about a file,
+///  so the two cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const packWriteTemporaries = [['tmp_pack_', "Git's temporary pack file", 'pack-write.c']];
+/// ```
+const PACK_WRITE_TEMPORARIES: &[(&str, &str, &str)] = &[
+    (
+        "tmp_pack_",
+        "Git's temporary pack file",
+        "pack-write.c's create_tmp_packfile, `odb_mkstemp(..., \"pack/tmp_pack_XXXXXX\")`",
+    ),
+    (
+        "tmp_idx_",
+        "Git's temporary index of the pack it is writing",
+        "pack-write.c's write_idx_file, `odb_mkstemp(..., \"pack/tmp_idx_XXXXXX\")`",
+    ),
+    (
+        "tmp_rev_",
+        "Git's temporary reverse index of the pack it is writing",
+        "pack-write.c's write_rev_file, `odb_mkstemp(..., \"pack/tmp_rev_XXXXXX\")`",
+    ),
+    (
+        "tmp_mtimes_",
+        "Git's temporary mtimes file of the pack it is writing",
+        "pack-write.c's write_mtimes_file, `odb_mkstemp(..., \"pack/tmp_mtimes_XXXXXX\")`",
+    ),
+];
+
+/// What:
+///  How many characters `odb_mkstemp` puts where a template holds six `X`s.
+/// Why:
+///  A name of Git's own is the template's text plus those six,
+///  so a prefix alone would set aside a name Git never writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mkstempRandomCharacters = 6;
+/// ```
+const MKSTEMP_RANDOM_CHARACTERS: usize = 6;
+
+/// What:
+///  The two names a multi-pack-index write holds while it works.
+/// Why:
+///  `midx-write.c` takes the lock with `repo_hold_lock_file_for_update`,
+///  and `lockfile.c` spells the lock's name and the pid file beside it,
+///  so both are Git's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const multiPackIndexLocks = ['multi-pack-index.lock', 'multi-pack-index~pid.lock'];
+/// ```
+const MULTI_PACK_INDEX_LOCKS: &[(&str, &str, &str)] = &[
+    (
+        "multi-pack-index.lock",
+        "the lock a multi-pack-index write holds",
+        "midx-write.c's repo_hold_lock_file_for_update, with lockfile.c's LOCK_SUFFIX",
+    ),
+    (
+        "multi-pack-index~pid.lock",
+        "the pid file beside a multi-pack-index write's lock",
+        "lockfile.c's LOCK_PID_INFIX and LOCK_SUFFIX",
+    ),
+];
+
+/// What:
+///  The extensions a repack's own pack carries before the repack installs it,
+///  as `exts` in `repack.c` lists them.
+/// Why:
+///  `generated_pack_populate` adds `-%s%s`, the pack's checksum and one of these, to `packtmp`,
+///  so a name of this shape is one Git's own packing wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repackPackExtensions = ['.bitmap', '.idx', '.mtimes', '.pack', '.promisor', '.rev'];
+/// ```
+const REPACK_PACK_EXTENSIONS: &[&str] =
+    &[".bitmap", ".idx", ".mtimes", ".pack", ".promisor", ".rev"];
+
+/// What:
+///  The class of a file name Git's own packing writes,
+///  or `None` for a name Git never writes.
+/// Why:
+///  The read sets aside what `git count-objects -v` counted under one of these names,
+///  and a failure prints the class of each file it found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitPackingFile(name: string): GitPackingFile | undefined
+/// ```
+fn git_packing_file(name: &str) -> Option<GitPackingFile> {
+    for &(prefix, what, written_at) in PACK_WRITE_TEMPORARIES {
+        let temporary: bool = name
+            .strip_prefix(prefix)
+            .is_some_and(|rest| return rest.len() == MKSTEMP_RANDOM_CHARACTERS);
+        if temporary {
+            // `Some` here is `Option`'s present variant: the name is one Git's own packing wrote.
+            return Some(GitPackingFile {
+                what,
+                written_at,
+            });
+        }
+    }
+    if is_a_repacks_uninstalled_pack(name) {
+        return Some(GitPackingFile {
+            what: "the pack a repack wrote before it installed it",
+            written_at: "builtin/repack.c's `.tmp-%d-pack` and generated_pack_populate's `-%s%s`",
+        });
+    }
+    for &(lock, what, written_at) in MULTI_PACK_INDEX_LOCKS {
+        if name == lock {
+            return Some(GitPackingFile {
+                what,
+                written_at,
+            });
+        }
+    }
+    return None;
+}
+
+/// What:
+///  Whether a name is the pack a repack wrote before it installed it:
+///  `.tmp-<pid>-pack-<checksum>` with one of `REPACK_PACK_EXTENSIONS`.
+/// Why:
+///  Setting this shape aside needs its whole shape,
+///  the repack's own number and the pack's checksum,
+///  so that no name this wrapper writes is mistaken for Git's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isARepacksUninstalledPack(name: string): boolean
+/// ```
+fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix(".tmp-") else {
+        return false;
+    };
+    let Some((pid, named)) = rest.split_once("-pack-") else {
+        return false;
+    };
+    if pid.is_empty() || !pid.bytes().all(|digit| return digit.is_ascii_digit()) {
+        return false;
+    }
+    for extension in REPACK_PACK_EXTENSIONS {
+        let Some(checksum) = named.strip_suffix(extension) else {
+            continue;
+        };
+        return !checksum.is_empty()
+            && checksum
+                .bytes()
+                .all(|digit| return digit.is_ascii_hexdigit());
+    }
+    return false;
+}
+
+/// What:
+///  The number `git count-objects -v` prints for the files it counts as garbage.
+/// Why:
+///  Git's own answer is the count this read starts from, and every name it counted is judged against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function garbageCount(counts: string): number | undefined
+/// ```
+fn garbage_count(counts: &str) -> Option<usize> {
+    for line in counts.lines() {
+        let Some(number) = line.strip_prefix("garbage: ") else {
+            continue;
+        };
+        return number.trim().parse::<usize>().ok();
+    }
+    return None;
+}
+
+/// What:
+///  The paths of the files `git count-objects -v` counted, as the warnings on its standard error name them.
+/// Why:
+///  The count says how many there are and nothing about which,
+///  and this read judges each name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countedFiles(said: string): string[]; // every `warning: <why>: <path>`
+/// ```
+fn counted_files(said: &str) -> Vec<String> {
+    let mut paths: Vec<String> = Vec::new();
+    for line in said.lines() {
+        let Some(warning) = line.strip_prefix("warning: ") else {
+            continue;
+        };
+        let Some((_, path)) = warning.split_once(": ") else {
+            continue;
+        };
+        paths.push(String::from(path));
+    }
+    return paths;
+}
+
+/// What:
+///  The last name of a path Git printed.
+/// Why:
+///  Git names a counted file by its path from the repository, and the classes above are decided by its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nameOf(path: string): string; // path.split('/').at(-1)
+/// ```
+fn name_of(path: &str) -> &str {
+    return path.rsplit('/').next().unwrap_or(path);
+}
+
+/// What:
+///  The words a red prints for one file the pack read found:
+///  its class, or which writer of the wrapper left it.
+/// Why:
+///  A reader of a red must know which state it met without opening a log,
+///  and this wrapper's own commit writer names a pack in a way no Git does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function classOfACountedFile(name: string): string
+/// ```
+fn class_of_a_counted_file(name: &str) -> String {
+    if let Some(file) = git_packing_file(name) {
+        return format!(
+            "{}, which Git's own packing wrote at {}",
+            file.what, file.written_at
+        );
+    }
+    if name.starts_with("tmp-pack-") {
+        return String::from(
+            "the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs`), which no Git writes",
+        );
+    }
+    if name.starts_with("pack-") && name.ends_with(".pack") {
+        return String::from(
+            "a pack its index never arrived for, which either a repack or this wrapper's own commit writer leaves",
+        );
+    }
+    return String::from("no name Git's own packing writes");
+}
+
+/// What:
+///  The failure a pack read prints:
+///  how many files Git counted,
+///  the name and class of each,
+///  and the whole count beside the pack directory.
+/// Why:
+///  A red of this shape must say which state it met,
+///  and a count that named fewer files than it counted is a fact about the read itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatThePackReadFound(counts, named, garbage, packDirectory): string
+/// ```
+fn what_the_pack_read_found(
+    counts: &str,
+    named: &[String],
+    garbage: usize,
+    pack_directory: &Path,
+) -> String {
+    let mut lines: Vec<String> = vec![format!(
+        "Git counted {garbage} files as garbage, and its warnings name {} of them:",
+        named.len()
+    )];
+    for path in named {
+        lines.push(format!(
+            "  {path}: {}",
+            class_of_a_counted_file(name_of(path))
+        ));
+    }
+    if named.len() != garbage {
+        lines.push(format!(
+            "Git counted {garbage} files and named {}, so this read cannot say which files they are",
+            named.len()
+        ));
+    }
+    lines.push(counts.trim_end().to_string());
+    lines.push(format!(
+        "pack directory: {:?}",
+        pack_entries(pack_directory)
+    ));
+    return lines.join("\n");
+}
+
 /// What a finished transaction must leave:
 /// no transaction directory,
 /// no lock,
 /// no shadow repository,
-/// no `.keep`.
+/// no `.keep`,
+///  and no file of the pack directory that Git's own packing does not write.
+///  Git's temporary pack, index, reverse index and mtimes files and the two locks of a multi-pack-index write
+///  are what a repack or a midx write leaves when a kill or a failing write ends it,
+///  and they are Git's, not the wrapper's:
+///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md`.
 pub(super) fn assert_nothing_left(
     fixture: &Fixture,
     repo: &Path,
@@ -231,11 +560,32 @@ pub(super) fn assert_nothing_left(
             .unwrap_or_default();
     assert_eq!(shadows, Vec::<String>::new(), "no shadow repository stays");
     let pack_directory: PathBuf = git_dir.join("objects/pack");
-    let keeps: String = git_text(fixture, repo, &["count-objects", "-v"]);
+    // Both streams: the count stands on standard output, and a warning on standard error names each file it counted.
+    let counted: Output = git_within(
+        fixture,
+        repo,
+        &["count-objects", "-v"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
+    let counts: String = String::from_utf8_lossy(counted.stdout.as_slice()).into_owned();
+    let said: String = String::from_utf8_lossy(counted.stderr.as_slice()).into_owned();
+    let garbage: usize = garbage_count(counts.as_str())
+        .expect("git count-objects -v prints the number of files it counts as garbage");
+    let named: Vec<String> = counted_files(said.as_str());
+    // Every counted file except the names Git's own packing writes is a file the wrapper left behind.
+    let leftovers: Vec<&String> = named
+        .iter()
+        .filter(|path| return git_packing_file(name_of(path)).is_none())
+        .collect();
     assert!(
-        keeps.contains("garbage: 0"),
-        "{keeps}pack directory: {:?}",
-        pack_entries(pack_directory.as_path())
+        garbage == 0 || (leftovers.is_empty() && named.len() == garbage),
+        "{}",
+        what_the_pack_read_found(
+            counts.as_str(),
+            named.as_slice(),
+            garbage,
+            pack_directory.as_path()
+        )
     );
     let kept: Vec<String> = std::fs::read_dir(pack_directory)
         .map(|entries| {
@@ -255,6 +605,292 @@ pub(super) fn assert_nothing_left(
         Vec::<String>::new(),
         "no pack keeps the commit's objects alive"
     );
+}
+
+/// What:
+///  The prefix of the name Git's own pack writer gives the pack file while it is still writing it.
+/// Why:
+///  The control below waits for exactly that file,
+///  and the read sets it aside by the same text,
+///  so the two can never mean different files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePackFileGitIsWriting = 'tmp_pack_';
+/// ```
+const THE_PACK_FILE_GIT_IS_WRITING: &str = "tmp_pack_";
+
+/// What:
+///  How many zero bytes the one blob of the repository a repack is killed in holds.
+/// Why:
+///  A repack of a small repository writes its temporary pack in a few milliseconds,
+///  which a wait that reads the directory once a millisecond can miss altogether;
+///  sixteen mebibytes take that write past a look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const blobBytes = 16 * 1024 * 1024;
+/// ```
+const BLOB_BYTES: usize = 16 * 1024 * 1024;
+
+/// What:
+///  The multiplier, the addend and the first value of the generator the blob's bytes come from,
+///  a linear congruential generator whose step is written here so a reader can reproduce the file.
+/// Why:
+///  A blob of zeros compresses to a few kilobytes, and a pack of it is written before a look can catch it,
+///  while bytes that do not repeat keep the write this control kills in the middle of in flight.
+///  The constants are the ones `pcg32` publishes; its state is only a number, so any 64-bit mixture does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const streamMultiplier = 6364136223846793005n, streamAddend = 1442695040888963407n, streamSeed = 0x2545f4914f6cdd1dn;
+/// ```
+const STREAM_MULTIPLIER: u64 = 6_364_136_223_846_793_005;
+const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
+const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
+
+/// What:
+///  How long the control waits, bounded, for the repack it started to write its temporary pack file.
+/// Why:
+///  The wait must end at the state the control needs or at a failure that says what it waited for,
+///  and sixty seconds is far past that write even on a loaded host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temporaryPackPatience = 60_000; // ms
+/// ```
+const TEMPORARY_PACK_PATIENCE: Duration = Duration::from_secs(60);
+
+/// What:
+///  How long the control waits, bounded, for the group it killed to end.
+/// Why:
+///  The pack directory is read after the writer is gone,
+///  so a repack that outlives this window fails the control by name rather than colouring the read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const killedGroupPatience = 15_000; // ms
+/// ```
+const KILLED_GROUP_PATIENCE: Duration = Duration::from_secs(15);
+
+/// What:
+///  One big blob committed, so a repack's temporary pack file is there for a moment a look can catch.
+/// Why:
+///  The control kills the repack in the middle of that write, and a repository this small is packed before a look sees it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(repo, 'big.bin'), bytesOfTheStream()); run('git', ['add', 'big.bin']); run('git', ['commit', '-m', 'blob']);
+/// ```
+fn commit_one_big_blob(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let mut content: Vec<u8> = Vec::with_capacity(BLOB_BYTES);
+    let mut state: u64 = STREAM_SEED;
+    while content.len() < BLOB_BYTES {
+        // Each byte is one step of the generator, taken from the middle of its word.
+        state = state
+            .wrapping_mul(STREAM_MULTIPLIER)
+            .wrapping_add(STREAM_ADDEND);
+        content.push((state >> 33) as u8);
+    }
+    std::fs::write(repo.join("big.bin"), content).expect("the big blob");
+    git(fixture, repo, &["add", "--", "big.bin"]);
+    git(fixture, repo, &["commit", "--quiet", "--message=blob"]);
+}
+
+/// What:
+///  A repack this control starts and ends itself,
+///  killed with a `SIGKILL` once its temporary pack file is in the pack directory.
+/// Why:
+///  That state is what `git count-objects -v` calls garbage,
+///  and it is Git's own unfinished work rather than a leftover of the wrapper,
+///  so the read must not report it while it still reports every leftover the wrapper owns (the control below).
+///  Measured 2026-12-07 against Git 2.56.1: the temporary pack file stays after `git repack -a -d`, `git gc`,
+///  `git maintenance run --task=gc`, `git maintenance run --auto --no-detach`,
+///  `git fsck --strict --no-dangling` and `git status --porcelain`,
+///  and every one of those commands exits 0 over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repack = spawnOwned(realGit(['repack', '-a', '-d', '--write-midx']));
+/// await until(() => packDirectory().some((name) => name.startsWith(thePackFileGitIsWriting)));
+/// killpg(repack.pid, 'SIGKILL'); await reap(repack);
+/// expect(readTheRepository()).not.toThrow();
+/// ```
+#[test]
+fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper() {
+    let fixture: Fixture = fixture("repack-killed");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    commit_one_big_blob(&fixture, repo.as_path());
+    let pack_directory: PathBuf = repo.join(".git/objects/pack");
+    // Real Git as this control starts it, with no `timeout` in front, so the group this start leads is Git itself.
+    let mut command: Command = direct_held(&fixture);
+    command
+        .current_dir(repo.as_path())
+        .args(["repack", "-a", "-d", "--write-midx"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut repack: Child = spawn_owned(&mut command).expect("the repack starts");
+    // The number of the group the repack leads, which is the number this control's own start answered.
+    let group: libc::pid_t = libc::pid_t::try_from(repack.id()).expect("a process ID fits");
+    let began: Instant = Instant::now();
+    let mut written: Option<String> = None;
+    while began.elapsed() < TEMPORARY_PACK_PATIENCE {
+        written = pack_entries(pack_directory.as_path())
+            .into_iter()
+            .find(|name| return name.starts_with(THE_PACK_FILE_GIT_IS_WRITING));
+        if written.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let temporary: String = written.unwrap_or_else(|| {
+        panic!(
+            "the repack wrote no temporary pack file within {TEMPORARY_PACK_PATIENCE:?}: {:?}",
+            pack_entries(pack_directory.as_path())
+        )
+    });
+    // SAFETY: `killpg` takes a group number and a signal and touches no memory; the group is the one this control's own start answered.
+    unsafe { libc::killpg(group, libc::SIGKILL) };
+    // The leader is waited for under a ceiling of its own on every path, so nothing of this control outlives it;
+    // a ceiling that was reached is the failure below, and the helper has ended the child by then.
+    let ended: Option<std::process::ExitStatus> =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(
+            repack,
+            KILLED_GROUP_PATIENCE,
+        )
+        .ok();
+    assert!(
+        ended.is_some(),
+        "the group this control killed is still running {KILLED_GROUP_PATIENCE:?} later"
+    );
+    assert!(
+        pack_directory.join(temporary.as_str()).exists(),
+        "the kill must leave the temporary pack file {temporary} behind: {:?}",
+        pack_entries(pack_directory.as_path())
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The message a failed check left, whichever spelling its payload holds.
+/// Why:
+///  The control below reads what the pack read said and not only that it failed,
+///  so a read that failed for another reason does not pass as its green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMessageOf(aFailure: unknown): string; // String(aFailure)
+/// ```
+fn the_message_of(a_failure: &(dyn std::any::Any + Send)) -> String {
+    if let Some(text) = a_failure.downcast_ref::<String>() {
+        return text.clone();
+    }
+    if let Some(text) = a_failure.downcast_ref::<&str>() {
+        return String::from(*text);
+    }
+    return String::from("a check failed without a message");
+}
+
+/// What:
+///  One file the wrapper left behind is planted in a repository, the read is asked,
+///  and what the read said is held to the words that name that file's state.
+/// Why:
+///  A read that failed for another reason, or that stopped reporting this state, must not pass for a green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theReadReports(fixture, repo, planted: string, expected: string): void
+/// ```
+fn the_read_reports(
+    fixture: &Fixture,
+    repo: &Path,
+    planted: &Path,
+    expected: &str,
+) {
+    std::fs::create_dir_all(planted.parent().expect("a planted file has a folder"))
+        .expect("the planted file's folder");
+    std::fs::write(planted, b"").expect("the planted file");
+    let read: std::thread::Result<()> =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            assert_nothing_left(fixture, repo);
+        }));
+    let said: String = the_message_of(
+        read.expect_err("the read must report the planted leftover")
+            .as_ref(),
+    );
+    assert!(
+        said.contains(expected),
+        "the read must name {planted:?} for what it is, and it said: {said}"
+    );
+    std::fs::remove_file(planted).expect("the planted file goes");
+}
+
+/// What:
+///  The read still reports every leftover the wrapper owns,
+///  one shape at a time:
+///  an entry in the transaction registry,
+///  an index lock,
+///  a `.keep`,
+///  and the temporary pack of the wrapper's own commit writer.
+/// Why:
+///  The change sets Git's own temporary names aside,
+///  and a read that had simply stopped asking would pass a repository that holds one of these shapes alone;
+///  the fourth is the shape this wrapper itself leaves in a pack directory when a kill ends its own pack write,
+///  and the `no corresponding .idx` warning of `git count-objects -v` is what reports it.
+///  The wrapper's writer writes `tmp-<the file's name>` before it renames it (`commit_objects_pack.rs`),
+///  so the name planted here is the one a kill in the middle of that write leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plant('index.lock'); expect(read()).toThrow('the real index lock is released'); unplant('index.lock');
+/// ```
+#[test]
+fn a_leftover_the_wrapper_owns_is_still_reported() {
+    let fixture: Fixture = fixture("pack-read-positive");
+    let repo: PathBuf = edited_repository(&fixture, "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    let pack_directory: PathBuf = git_dir.join("objects/pack");
+    the_read_reports(
+        &fixture,
+        repo.as_path(),
+        git_dir
+            .join("cli-git-transactions/left-by-a-control")
+            .as_path(),
+        "no transaction or lock stays in the registry",
+    );
+    the_read_reports(
+        &fixture,
+        repo.as_path(),
+        git_dir.join("index.lock").as_path(),
+        "the real index lock is released",
+    );
+    // The `.keep` stands beside the pack it keeps, so the read reaches its own check rather than the count.
+    git(&fixture, repo.as_path(), &["gc", "--quiet"]);
+    let packed: String = pack_entries(pack_directory.as_path())
+        .into_iter()
+        .find(|name| return name.ends_with(".pack"))
+        .expect("the gc left one pack to keep");
+    let keep: PathBuf = pack_directory.join(format!("{}.keep", packed.trim_end_matches(".pack")));
+    the_read_reports(
+        &fixture,
+        repo.as_path(),
+        keep.as_path(),
+        "no pack keeps the commit's objects alive",
+    );
+    the_read_reports(
+        &fixture,
+        repo.as_path(),
+        pack_directory
+            .join("tmp-pack-0123456789abcdef0123456789abcdef01234567.pack")
+            .as_path(),
+        "the temporary pack of this wrapper's own commit writer",
+    );
+    remove_settled(&fixture);
 }
 
 /// How many small files the maintenance control stages,

@@ -550,9 +550,14 @@ fn service_case(
     if output.status.code() == Some(0) {
         found.landed.fetch_add(1, Ordering::SeqCst);
     }
-    let verdict: Result<(), String> = check_limited_run(label, &output, false).and_then(|()| {
-        return recover(&fixture, repo.as_path(), label, said.as_str());
-    });
+    let verdict: Result<(), String> = check_limited_run(label, &output, false)
+        .and_then(|()| {
+            return recover(&fixture, repo.as_path(), label, said.as_str());
+        })
+        .map_err(|message| {
+            // The fault this case armed, so a red says which calls its kill or break plan hit as well as what it left.
+            return format!("{message}\nthe fault: {}", fault.specification());
+        });
     remove_settled(&fixture);
     return verdict;
 }
@@ -1243,7 +1248,8 @@ fn sweep_wrapper_kill(
         }
         let verdict: Result<(), String> = (flow.recovered)(&fixture, repo.as_path(), &output)
             .map_err(|message| {
-                return format!("{label}: {message}");
+                // The fault this case armed, so a red says which call its kill plan hit as well as what it left.
+                return format!("{label}: {message}\nthe fault: {}", fault.specification());
             });
         remove_settled(&fixture);
         return verdict;
