@@ -50,7 +50,8 @@ use std::path::PathBuf;
 /// Why:
 ///   A child started on any other name would run nothing and pass,
 /// and a control that proves nothing must not read as green.
-///   The name is the path libtest prints, which carries no crate name,
+///   The name is the path libtest prints,
+///  which carries no crate name,
 /// and it moved with this file when the crate split lifted it out of the program:
 /// a copy of the old path would start a child that ran nothing,
 /// which `passed_after_being_told` and the assertions below both refuse.

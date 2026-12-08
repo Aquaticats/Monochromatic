@@ -31,9 +31,7 @@
 /// ```ts
 /// const result = await finishedWithin(() => readPlainText(path)); // undefined when five seconds passed
 /// ```
-pub fn finished_within<T: Send + 'static>(
-    work: impl FnOnce() -> T + Send + 'static
-) -> Option<T> {
+pub fn finished_within<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     return finished_within_at(std::time::Duration::from_secs(5), work);
 }
 
@@ -150,10 +148,8 @@ pub fn wait_until_for(waiting: WaitingFor<'_>) -> bool {
     } = waiting;
     // This thread reads the run at every look: registered for the whole wait, so no look taken meanwhile counts its readings,
     //  while the work its predicate does on this thread is still counted (`run_progress::look`).
-    let _reading: Option<super::run_progress::Reading> =
-        super::run_progress::Reading::begin();
-    let mut judge: super::run_progress::Judge =
-        super::run_progress::Judge::new(window);
+    let _reading: Option<super::run_progress::Reading> = super::run_progress::Reading::begin();
+    let mut judge: super::run_progress::Judge = super::run_progress::Judge::new(window);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         if done() {
@@ -161,9 +157,7 @@ pub fn wait_until_for(waiting: WaitingFor<'_>) -> bool {
         }
         std::thread::sleep(WAIT_LOOK_EVERY);
         // The look is taken after the wait for the event, so a run that stopped working while the event was checked is still seen to have moved.
-        if let Some(ending) =
-            judge.observe(began.elapsed(), super::run_progress::look_now())
-        {
+        if let Some(ending) = judge.observe(began.elapsed(), super::run_progress::look_now()) {
             eprintln!(
                 "a control's wait gave up after {:.1} s because the run {ending}",
                 began.elapsed().as_secs_f64()

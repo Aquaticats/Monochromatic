@@ -43,7 +43,8 @@ use crate::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nest
 
 /// The inner half of `lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone`,
 /// which runs in a PID namespace of its own:
-/// the body is the library's, and these two lines are what every crate's own inner half writes,
+/// the body is the library's,
+/// and these two lines are what every crate's own inner half writes,
 /// because the half must be a test of the binary that starts it.
 /// Why:
 ///  It is `#[ignore]`d because the outer half starts it and nothing else may:

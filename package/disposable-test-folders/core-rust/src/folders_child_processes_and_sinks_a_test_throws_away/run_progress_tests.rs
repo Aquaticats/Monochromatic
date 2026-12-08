@@ -1329,13 +1329,12 @@ fn child_that_waits_under_the_watchdog() {
     let _armed: std::thread::JoinHandle<()> =
         watch(Duration::from_secs(1)).expect("the watchdog thread starts");
     // The wait reads the run itself at every look, and those reads are not the run's work.
-    let _held: bool =
-        wait_until_for(WaitingFor {
-            window: Duration::from_secs(600),
-            done: &|| {
-                return false;
-            },
-        });
+    let _held: bool = wait_until_for(WaitingFor {
+        window: Duration::from_secs(600),
+        done: &|| {
+            return false;
+        },
+    });
 }
 
 /// How long the child of the control below leaves a process holding its output open.

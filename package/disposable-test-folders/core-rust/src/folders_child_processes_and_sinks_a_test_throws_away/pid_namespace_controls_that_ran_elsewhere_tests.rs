@@ -51,8 +51,7 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
 /// ```ts
 /// const THIS_CONTROL = 'folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged';
 /// ```
-const THIS_CONTROL: &str =
-    "folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged";
+const THIS_CONTROL: &str = "folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged";
 
 /// What:
 ///  The value a gate's suite container sets,

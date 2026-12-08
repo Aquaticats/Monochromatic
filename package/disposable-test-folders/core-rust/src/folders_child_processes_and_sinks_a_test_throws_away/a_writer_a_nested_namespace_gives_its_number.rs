@@ -75,6 +75,18 @@ use super::a_child_that_reports_itself::{
     passed_after_being_told,
     wait_until_a_child_reports,
 };
+/// The task of a number the kernel is asked for,
+/// whose `start` is the writer this half starts,
+/// and the one way a control mounts the procfs of the namespace it made.
+/// Why:
+///  This half is what uses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
+/// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
+/// ```
+use super::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
 /// What:
 ///  The one place a child of this test binary is started,
 ///  with the program that wraps it in a namespace of its own,
@@ -93,6 +105,7 @@ use super::child_test_process::{
     ProgramRunningTheTest,
     started,
 };
+use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 /// What:
 ///  The one answer to "does this host let an unprivileged process make a namespace at all",
 ///  which fails the control unless the run states that it does not.
@@ -106,25 +119,14 @@ use super::child_test_process::{
 /// // import { thisHostMakesUserNamespaces } from './root_namespace_test_support';
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
-/// The task of a number the kernel is asked for,
-/// whose `start` is the writer this half starts,
-/// and the one way a control mounts the procfs of the namespace it made.
-/// Why:
-///  This half is what uses them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
-/// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
-/// ```
-use super::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
-use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 /// What:
 ///  `Read` gives `read_to_string`,
 ///  which reads the inner half's input to its end.
-///  Its sibling `read_line` stops at the first line, which is not what ends the half.
+///  Its sibling `read_line` stops at the first line,
+///  which is not what ends the half.
 /// Why:
-///  The outer half ends its input by closing the pipe, so reading to the end is how the half waits for that.
+///  The outer half ends its input by closing the pipe,
+///  so reading to the end is how the half waits for that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,7 +193,6 @@ const THE_SWITCHES_FOR_A_PID_NAMESPACE: &[&str] = &[
     "--propagation",
     "private",
 ];
-
 
 /// What:
 ///  The start of the line the inner half writes once the writer holds the number,
@@ -327,8 +328,7 @@ impl AWriterInANamespaceOfItsOwn {
             // The child said nothing this file accepts: it is killed so nothing it started holds its pipe, and its
             // own words are the answer the failure carries.
             let _killed: std::io::Result<()> = child.kill();
-            let output: std::process::Output =
-                passed_after_being_told(child, report, inner_half);
+            let output: std::process::Output = passed_after_being_told(child, report, inner_half);
             panic!(
                 "the inner half of {control} did not report a writer of the number {number}, and it said: {}",
                 String::from_utf8_lossy(output.stdout.as_slice())
@@ -384,7 +384,8 @@ impl AWriterInANamespaceOfItsOwn {
         // child.stdin.end();
         // ```
         drop(child.stdin.take());
-        let _checked: std::process::Output = passed_after_being_told(child, report, self.inner_half);
+        let _checked: std::process::Output =
+            passed_after_being_told(child, report, self.inner_half);
     }
 }
 

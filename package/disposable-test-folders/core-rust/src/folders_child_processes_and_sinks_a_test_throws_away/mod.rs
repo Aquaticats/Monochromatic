@@ -9,14 +9,21 @@
 //!  and one watchdog that ends a run which stops making work of any kind;
 //!  every file of this folder is one of those jobs and names no part of any program.
 //!
-//! The files are listed in the order one may use the next,
-//! so a reader meets a file after everything it is built from:
+//! Files in this folder,
+//! each using only files listed before it:
 //! - `argument_limit.rs`
 //! - `child_ended_with_its_whole_group.rs`
 //! - `fixture_inode.rs`
 //! - `fixture_repository_copy.rs`
 //! - `mounting_the_proc_of_this_pid_namespace.rs`
 //! - `pid_namespace_controls_that_ran_elsewhere.rs`
+//! - `signal_disposition_of_the_process.rs`
+//! - `run_progress_look_figures.rs`
+//! - `run_progress_ending.rs`
+//! - `run_progress_judge.rs`
+//! - `run_progress_readers.rs`
+//! - `run_progress_one_look.rs`
+//! - `run_progress_watchdog.rs`
 //! - `run_progress.rs`
 //! - `test_process_owner.rs`
 //! - `child_test_process.rs`
@@ -59,7 +66,8 @@ pub mod child_ended_with_its_whole_group;
 #[cfg(unix)]
 pub mod fixture_inode;
 
-/// The one way a control copies a fixture's repository, entry by entry.
+/// The one way a control copies a fixture's repository,
+/// entry by entry.
 #[cfg(unix)]
 pub mod fixture_repository_copy;
 
@@ -71,7 +79,8 @@ pub mod mounting_the_proc_of_this_pid_namespace;
 #[cfg(target_os = "linux")]
 pub mod pid_namespace_controls_that_ran_elsewhere;
 
-/// The controls of the file above, which this crate's index declares because that file is not
+/// The controls of the file above,
+/// which this crate's index declares because that file is not
 /// the one the program's folder index named them from.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
@@ -82,7 +91,9 @@ mod pid_namespace_controls_that_ran_elsewhere_tests;
 #[cfg(unix)]
 pub mod signal_disposition_of_the_process;
 
-/// The watchdog, the look a control takes now, and the judgment they share,
+/// The watchdog,
+/// the look a control takes now,
+/// and the judgment they share,
 /// with the seven files it declares in its own body.
 pub mod run_progress;
 
@@ -145,7 +156,8 @@ pub mod umask_child_test_support;
 #[cfg(unix)]
 pub mod test_alive;
 
-/// The folder of one test, its removal when the test ends,
+/// The folder of one test,
+/// its removal when the test ends,
 /// and the watchdog the first fixture arms.
 pub mod disposable_test_folders;
 
@@ -157,7 +169,8 @@ pub mod helper_process_test_support;
 /// and the command a traced control runs.
 pub mod strace_the_controls_run_under;
 
-/// The controls of the tracer rule, which this crate's index declares because the file above is
+/// The controls of the tracer rule,
+/// which this crate's index declares because the file above is
 /// not the one the program's folder index named them from.
 #[cfg(test)]
 #[path = "strace_the_controls_run_under_tests.rs"]
