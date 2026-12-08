@@ -1099,6 +1099,18 @@ export function rewriteText({ text, folder, placements, paths, superRewrites = [
   if (first !== undefined && placements.every(function oneFolder(placement): boolean {
     return placement.targetFolder === first.targetFolder;
   },)) {
+    /**
+     The folder itself, named as a path with its items in a brace group under it (`use crate::<folder>::{ A, B };`):
+     the path stands on one line and the items on the lines below, so no `folder::module` pair is there to rewrite, and a
+     path left as it was names a folder the crate no longer holds.
+     */
+    next = next.replaceAll(
+      new RegExp(
+        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::(?![A-Za-z0-9_])`,
+        'gu',
+      ),
+      `${first.targetFolder}::`,
+    );
     next = next.split(`pub mod ${folder};`,).join(`pub mod ${first.targetFolder};`,);
     if (bareFolder) next = next.replaceAll(
       `\`${folder}\``,

@@ -379,6 +379,25 @@ path = "src/native/main.rs"
       'src',
       'native',
       'reader_folder',
+      'reader_three.rs',
+    ),
+    [
+      '//! The folder that names the moved folder\'s own items in a brace group.',
+      'use crate::source_folder::{',
+      '    first_module::first,',
+      '    second_module::Second,',
+      '};',
+      '/// Reads both items of the moved folder through its own name.',
+      'pub fn read_three() { first(); let _ = Second; }',
+      '',
+    ].join('\n',),
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'reader_folder',
       'reader_two.rs',
     ),
     [
@@ -799,6 +818,29 @@ await describe({
           ),
           'utf8',
         ),).toContain('crate::target_folder::first_module::first',);
+        /**
+         The brace group's path, which names the folder itself and no `folder::module` pair on its own line.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_three.rs',
+          ),
+          'utf8',
+        ),).toContain('crate::target_folder::',);
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_three.rs',
+          ),
+          'utf8',
+        ),).not.toContain('crate::source_folder::',);
         expect(await readFile(
           join(
             fixture.root,
