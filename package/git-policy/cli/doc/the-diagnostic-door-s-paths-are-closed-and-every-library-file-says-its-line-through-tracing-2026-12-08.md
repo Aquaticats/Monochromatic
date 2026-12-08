@@ -110,12 +110,27 @@ which is the tagged logger of `AGENTS.md` rule `LG1`.
 
 One thing:
 the two `service_error!` uses in `repair/package_repair_toolchain_copy_removal.rs` are `tracing::error!` events now.
-Before,
-a wrapper run took `service_timing_log_entry::log_entry`'s last branch and printed
-`monochromatic-git-policy-cli-service: <words> at_ms=<epoch milliseconds>` through the service log's own queue.
-Now the same call prints `[error] [<ISO time>] [monochromatic-git-policy-cli] [packageRepairToolchain] <words>`
+`service_timing_log_entry::log_entry` has two arms,
+at `src/service/service_timing_log_entry.rs:160` and `:174`.
+In a wrapper run the old call took the second,
+and printed `monochromatic-git-policy-cli-service: <words> at_ms=<epoch milliseconds>` through the service log's own
+queue.
+The same call now prints `[error] [<ISO time>] [monochromatic-git-policy-cli] [packageRepairToolchain] <words>`
 through the diagnostics' queue,
 with the URL masking the builder has always done.
-Only the resident service would have gone to the journal with a priority and `CLI_GIT_*` fields,
-and no code of the service calls the repair (`rg 'crate::repair::' src/service/` finds one test constant),
-so no real run these two lines met was a journal entry.
+In the resident service the old call took the first arm,
+a journal entry with the `err` priority and `CLI_GIT_AT_MS`,
+and the service does reach these two lines:
+`landing/service_work_drain_waves_of_one_kind.rs:49` calls `relink_awaiting`,
+which reaches `repair_toolchain_awaiting`
+and then the toolchain removal that says them.
+The line still reaches the journal there,
+because the service's standard error is the journal's stream,
+but as a plain stream line:
+it loses that priority and those two fields.
+Keeping them would take the output layer delegating an event to `log_entry` when the event carries a field that asks
+for the service log's route,
+and the repair's two events carrying such a field.
+This round states the limit and builds no delegation:
+the decision that closes round 5 names no route but `tracing`,
+and no run these lines met reaches them with the service's context stated.
