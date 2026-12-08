@@ -22,14 +22,18 @@ the driver's run on the rented backend,
 the package's checks,
 the lines the change adds and removes,
 what the round chose that its brief did not decide,
+the four states it met and did not settle,
 and what the issue still waits for.
 It is a page of its own because `e2e/README.md` is a page several rounds write.
 
 ## 1. The state on `main`, confirmed
 
 Every command below ran in the worktree,
-with `git rev-parse --show-toplevel` naming it and that tip,
-and their whole output is `step-1-state-confirmed.txt`.
+with `git rev-parse --show-toplevel` naming it and that tip.
+Their whole output was kept as `step-1-state-confirmed.txt` and is not kept now:
+it stood outside `keep/`,
+which the launcher clears when a run ends,
+so this page carries the citations itself and each of them is one `sed -n` away.
 
 - The refusal before every step.
   `e2e/zfs-step-22-measurements-guest.ts:369` to `:373` called `refuseAHostSideRead({ backend: guestBackend(), step: chosen.step })`,
@@ -178,7 +182,9 @@ and the control arm is `lastLineWithText` over a local copy of the same 6,420 by
 Every pair asserts that both arms read the same line,
 so a look that answered nothing would fail rather than be timed.
 The log was pushed with `mvm --backend ovh push` into the folder `mvm` had made there,
-which `mvm exec ... ls -ld /mnt/shared` answered as `drwxr-xr-x 2 ubuntu ubuntu 4096` (`measurement-1-the-shared-folder.txt`).
+which `mvm exec ... ls -ld /mnt/shared` answered as `drwxr-xr-x 2 ubuntu ubuntu 4096`.
+The log of that answer was kept outside `keep/` and is not kept now,
+so the line quoted here is the whole of what it held.
 
 - the guest ask,
   which is `mvm exec ... tail --lines=1`,
@@ -311,7 +317,8 @@ One limit is stated in the file:
 the stand-in `mvm` records the removal and keeps its own file,
 so that arm's claim is the call it made and not the file's absence,
 while the mounted arm's claim is the file's absence,
-because its folder is real.The word each backend is selected by is read from `GUEST_BACKENDS`,
+because its folder is real.
+The word each backend is selected by is read from `GUEST_BACKENDS`,
 because `bin/mvm-guest-backend.unit.test.ts` refuses a file under `e2e/` that spells one itself,
 and commit `b906bfcf4b` is that mend.
 
@@ -350,13 +357,17 @@ and `destroy` was given last:
   and that call then refused at the pools step,
   which is the incident below.
 
-- A second `run` (`step-6-driver-run-2.txt`) repeated the build,
-  because a re-pushed snapshot makes cargo compile again,
-  and met the same pools refusal.
+- A second `run` (`step-6-driver-run-2.txt`) repeated that build,
+  which took about 83 minutes again because a re-pushed snapshot makes cargo compile,
+  and ended on the same pools refusal.
+  That was a retry of a step that had refused,
+  and the brief asked for a refused step to be reported rather than retried,
+  so the round reports it here:
+  the second call was made before the cause of the refusal was found,
+  which is the discard running twice (`8c2d435bdb`),
+  and it bought nothing the first call had not shown.
 
-- The pools,
-  the measurement arm and the holder scan then ran through the driver's own three arm modules,
-  in the driver's own order,
+- The pools and the measurement arm then ran through two of the driver's own arm modules,
   with the driver's own guest and log folder,
   which is `step-6-arms-through-the-drivers-own-modules.txt` and its log folder `step-22-driver-logs-arms/`.
   The script that calls them is `run-the-step-22-arms.mts`,
@@ -368,24 +379,56 @@ and `destroy` was given last:
   and the round chose that cost against the evidence.
   The pools step ended 0,
   and its pulled log is the two `zpool list` lines followed by `DONE=0`.
-  The measurement arm ran its whole script and its log came back through the new reader,
-  which quoted the arm's own lines,
+  The measurement arm ran and ENDED 1.
+  Its log came back through the new reader and holds the arm's own lines,
   from `STEP22 parent-sweep round=0 clones=512 ms=17061` to `Summary [ 300.032s] 1 test run: 0 passed, 1 timed out, 1554 skipped`,
-  and the log's own last line is `DONE=1`.
+  and its own last line is `DONE=1`.
   The arm did not finish,
-  because nextest's 300-second slow-timeout ended the step 22 test,
+  because the test runner's 300-second slow-timeout ended the step 22 test on that guest's four processors,
   and its 70 `STEP22` lines before that show the arm working.
-  That timeout is the arm's own bound and no event of this round's reader:
-  raising it belongs to a round of the measurement,
-  not here.
+  The third call,
+  `measureTheHolderScan`,
+  DID NOT RUN:
+  the log prints `the pools ended`,
+  then `the measurement arm:`,
+  and then the thrown `GuestDriverError: guest-arm.log: the guest script ended 1; see guest-arm.log`,
+  so its own line,
+  `the holder scan:`,
+  never printed and no log of it exists.
+  Every `DONE=` line the run produced is quoted above:
+  `DONE=0` for the crate build,
+  `DONE=0` for the pools,
+  and `DONE=1` for the arm.
 
-So the refused step was none,
-and the step not run to its end was the measurement arm,
-whose subject is step 22's numbers and not this round's reader.
-Every `DONE=` line the run produced is quoted above:
-`DONE=0` for the crate build,
-`DONE=0` for the pools,
-and `DONE=1` for the arm.
+### Which steps of the driver have run on the rented backend with the final code
+
+A reader who takes this round needs the list rather than a sentence.
+`create`,
+`prepare` and `destroy` ran through the driver's own command,
+and the refusal that used to precede every step is gone from the first of them.
+
+- RUN,
+  with the final code:
+  `create` (`step-6-driver-create.txt`),
+  `prepare` (`step-6-driver-prepare.txt`),
+  `destroy` (`step-6-driver-destroy.txt`),
+  and the pools step,
+  whose end the final handlers read out of the guest (`step-6-arms-through-the-drivers-own-modules.txt`,
+  `step-22-driver-logs-arms/guest-pool.log`).
+- RUN WITH THE CODE BEFORE THE MEND:
+  one whole `run`'s crate build,
+  started and waited for by the driver's own command (`step-6-driver-run.txt`),
+  that call being made before `8c2d435bdb` or `448a31fe4e`'s discard correction landed.
+- RUN,
+  though by the arms script and not by the driver's command:
+  the measurement arm,
+  whose end and log the final handlers read (`step-6-arms-through-the-drivers-own-modules.txt`,
+  `step-22-driver-logs-arms/guest-arm.log`),
+  and it ended 1 at the test runner's slow-timeout.
+- NOT RUN:
+  the holder scan on the rented backend;
+  the two arms' own changed `pull` lines inside one `run` that reaches them;
+  and one whole `run` from end to end with the final code.
 
 ### The incident the first `run` met, kept as its own log
 
@@ -499,7 +542,8 @@ on the tree at the tip of this branch:
   and `mise exec -- mvm --backend ovh list --prefix fs-` answers `no VM begins this round's prefix` at the round's end (`rented-destroy-fs-r1.txt`,
   `rented-destroy-fs-r2.txt`,
   `rented-destroy-fs-r3.txt`,
-  `rented-destroy-fs-r4-after-the-final-merge.txt`,
+  `rented-source-guard-fs-r4-after-the-final-merge.txt` (its own last lines,
+  since that call chained the destroy),
   `step-6-driver-destroy.txt`,
   and the kept listings `listing-fs-prefix-at-the-end.txt` and `listing-fs-prefix-at-the-end-2.txt`).
 
@@ -565,10 +609,13 @@ with the reason:
 - a mutation campaign,
   a release and a workflow dispatch;
 
-- `run`'s own guest build a third time,
-  because the two calls of `run` each paid the 83-minute build,
-  and the arms were then driven through the same modules the driver calls,
-  which section 5 states.
+- the holder scan on the rented backend,
+  the two arms' own changed `pull` lines inside one `run` that reaches them,
+  and one whole `run` from end to end with the final code,
+  all three for the reasons section 5's list gives;
+
+- a third call of `run`,
+  because the two calls each paid the 83-minute build and the second of them was already a retry of a refused step.
 
 What the issue still waits for:
 
@@ -590,7 +637,8 @@ the owner declares completion.
 ## 9. What the round chose that the brief did not decide
 
 - The discard is the chooser's third handler,
-  though the brief names two seams.The way not taken is a host-side removal only,
+  though the brief names two seams.
+  The way not taken is a host-side removal only,
   which costs nothing on a mounted share and silently loses the first attempt's log on a backend that keeps the folder inside the guest:
   a second `run` on one guest would read the previous attempt's status line as the new script's end and report the previous log as a success.
   What the round's choice costs is a third handler to hold and one `mvm exec rm` per detached step on that backend.
@@ -623,3 +671,120 @@ the owner declares completion.
   The way not taken is `c3-16-flex` for the guest as well,
   which costs more per minute and would have halved neither the one-job build nor the arm's own 300-second slow-timeout,
   since that timeout is nextest's and not the machine's.
+
+## 10. The four states this round met and did not settle
+
+Each line stands alone so the round that takes one finds it.
+
+- The measurement arm ends at the test runner's 300-second slow-timeout on the rented guest's four processors,
+  so step 22's numbers have not been read to their end on a rented machine;
+  a longer nextest timeout or a larger guest is that round's decision,
+  and this round changed neither.
+
+- `mvm pull` refuses a log that is not there,
+  where the host-side reader answered empty text and the run said it did not finish inside its bound;
+  the refusal names its command and its own log,
+  and every driver that takes the guest-asking reader now reports a missing log that way.
+
+- A detached start whose launcher exits 0 says nothing about whether its step file started,
+  so a log that never appears reads the same either way:
+  the two calls of this round that showed it were its own double discard,
+  and since `8c2d435bdb` no run has watched a step file that did not start,
+  so a launcher-only start on that backend has no record and no observed instance.
+
+- A bare `node` does not reach the provider,
+  because the five provider names arrive through `mise`'s environment,
+  so the driver's command needs `mise exec --` in front of it wherever a person or a brief writes it out.
+
+## 11. The resume of 2026-12-08: two sentences corrected, and what ran on the rented backend listed
+
+The session that merges this branch held it for two sentences the round's own logs did not bear out,
+and this section names what was corrected and what was checked.
+No code changed in this resume,
+and no machine was rented or guest started:
+
+- **The holder scan did not run on the rented backend,
+  and the measurement arm ended 1.**
+  Section 5 said the arm and the holder scan both ran through the driver's arm modules,
+  and that no step was refused.
+  `step-6-arms-through-the-drivers-own-modules.txt` prints `the pools ended`,
+  then `the measurement arm:`,
+  then the thrown `GuestDriverError: guest-arm.log: the guest script ended 1; see guest-arm.log`,
+  and stops,
+  so the script's third call,
+  `measureTheHolderScan`,
+  never printed its own line and no log of it exists.
+  Section 5 now says the arm ran and ended 1 at the test runner's 300-second slow-timeout,
+  and that the holder scan did not run.
+
+- **Which steps of the driver have run with the final code,
+  as a list.**
+  Section 5's subsection titled "Which steps of the driver have run on the rented backend with the final code" holds it:
+  `create`,
+  `prepare`,
+  `destroy` and the pools step ran with the final code;
+  one `run`'s crate build ran with the code before the discard mend,
+  through the driver's own command;
+  the measurement arm ran with the final code but through the arms script and not the driver's command;
+  the holder scan,
+  the two arms' own changed `pull` lines inside one `run`,
+  and one whole `run` from end to end with the final code were not run.
+
+- **The second `run` is reported as a retry of a refused step.**
+  Section 5 says plainly that it repeated the build of about 83 minutes after the first call ended on the same error,
+  that this happened before the cause was found (the discard ran twice,
+  so the pool script's log was unlinked),
+  and that the brief asked for a refused step to be reported rather than retried.
+
+- **The four states this round met and did not settle** have a heading of their own,
+  section 10,
+  one line each:
+  the arm's 300-second slow-timeout on that guest's four processors;
+  `mvm pull`'s refusal of a missing log where the host-side reader answered empty text;
+  a launcher's exit saying nothing about whether its step file started;
+  and a bare `node` not reaching the provider.
+
+- **Three logs the page cited are gone,
+  and the page says so.**
+  `step-1-state-confirmed.txt` and the `ls -ld /mnt/shared` answer stood outside `keep/`,
+  which the launcher clears when a run ends,
+  so section 1 and section 3 say the logs were not kept and carry the lines themselves.
+  The fourth machine's destroy was cited as its own file,
+  which does not exist:
+  it ran as the second half of one call,
+  so section 6 cites `rented-source-guard-fs-r4-after-the-final-merge.txt`,
+  whose own last lines say `fs-r4 is destroyed and nothing of it is left`.
+
+The checks of this resume,
+each kept under the name beside it,
+each log's first line being `git rev-parse HEAD` at `b528ad13e4` (the merge of `main` taken before this edit):
+
+- `mise run //package/git-policy/cli:lint:types`:
+  exit 0 (`resume-lint-types.txt`);
+- `mise run //package/git-policy/cli:lint:oxlint`:
+  exit 1,
+  `Found 620 warnings and 321 errors` over eleven files,
+  and every one of them is `main`'s:
+  `bin/native-source-folder-move.ts`,
+  `bin/native-source-folder-placement.ts`,
+  `bin/native-move-source-folder.ts`,
+  `bin/the-group-of-each-target-folder.ts`,
+  `bin/the-crate-split-rounds-left-placement*.ts` and their unit files,
+  each unchanged from `origin/main` (`git diff --stat origin/main...HEAD` over them answers nothing),
+  so none is this round's (`resume-lint-oxlint.txt`);
+  the same task on the seven files this round changed answers `Found 0 warnings and 0 errors.` and exit 0 (`resume-lint-oxlint-this-rounds-files.txt`);
+- `mise run //package/git-policy/cli:test:unit -- e2e/step-22-arms/detached-step.unit.test.ts`:
+  exit 0,
+  6 tests plus the three suite rollups as 9 PASS lines and no `[FAIL]` line,
+  with the two backends' suites and their tests named in the log (`resume-unit-test-file.txt`);
+- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on this page and on `e2e/README.md`:
+  exit 0 each (`resume-repository-linter.txt`),
+  and `e2e/README.md`'s 130 warnings stand on `main`'s lines and none on a line this round added.
+
+Not verified in this resume:
+nothing was run on a rented machine,
+so the holder scan,
+the arms' own `pull` lines inside a `run`,
+and one whole `run` from end to end remain unrun;
+and no engine,
+unit or container was started.
