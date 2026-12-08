@@ -69,10 +69,7 @@ use std::time::{
     Duration,
     SystemTime,
 };
-
-/// The file system types a lock may sit on,
-/// which the abandoned-lock proof reads as well.
-pub(crate) use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 use crate::lock::stale_ref_lock_judge_limits::MARGIN;
 
 /// The evidence a judgement may use,
