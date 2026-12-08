@@ -29,7 +29,6 @@ use crate::support_fixture_service::{
     FixtureService,
 };
 use crate::support_fixture_service_start::start_fixture_service;
-use crate::support_native_git_command::direct;
 /// A read of real Git under the bound of one fixture command.
 use crate::support_native_git_command::native_git_within;
 use crate::support_observation::{
