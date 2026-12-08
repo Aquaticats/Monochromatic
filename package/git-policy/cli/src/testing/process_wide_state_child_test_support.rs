@@ -58,7 +58,10 @@ use std::ffi::OsStr;
 /// The variable whose value marks the child this file started,
 /// and names the control that child runs,
 /// which is the only process a control may give this process room or a bound in.
-const CHILD_VARIABLE: &str = "CLI_GIT_PROCESS_WIDE_STATE_CHILD";
+/// It names the job and no program:
+/// this file is placed in a library, and a library that spelled a program's own name
+/// could not stand beside another program.
+const CHILD_VARIABLE: &str = "TEST_ONLY_PROCESS_WIDE_STATE_CHILD";
 
 /// What:
 ///  Whether this process is a child this file started,

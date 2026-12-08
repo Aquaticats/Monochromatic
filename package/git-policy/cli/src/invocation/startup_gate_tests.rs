@@ -1,13 +1,45 @@
 //! Controls for the startup step of a command.
 
 use super::*;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran a shell with no ceiling held the whole suite when that shell never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_context;
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  the removal command `rmdir`s one directory and answers in milliseconds,
+///  and a shell that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// A canonical transaction name an earlier release gave its commit directories.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";
@@ -119,11 +151,14 @@ fn the_removal_command_in_the_note_removes_exactly_the_registry() {
         let note: String = registry_note(registry.as_path()).expect("a note");
         assert!(note.starts_with("monochromatic-git-policy-cli: "), "{note}");
         let command: String = removal_command(note.as_str());
-        let status = std::process::Command::new("sh")
-            .arg("-c")
-            .arg(command.as_str())
-            .status()
-            .expect("sh runs");
+        let mut shell: std::process::Command = std::process::Command::new("sh");
+        shell.arg("-c").arg(command.as_str());
+        // What: the removal command runs under this control's own ceiling,
+        //       so a shell that never answers fails this control here.
+        let status: std::process::ExitStatus =
+            output_of_within_bound(&mut shell, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+                .expect("sh runs")
+                .status;
         assert!(status.success(), "{name:?}: {command}");
         assert!(
             !registry.exists(),
@@ -162,11 +197,13 @@ fn the_removal_command_names_a_registry_that_is_not_utf8_by_its_bytes() {
         command.contains("\"$(printf '"),
         "bytes that are not UTF-8 go in the escaped run: {command}"
     );
-    let status = std::process::Command::new("bash")
-        .arg("-c")
-        .arg(command.as_str())
-        .status()
-        .expect("bash runs");
+    let mut shell: std::process::Command = std::process::Command::new("bash");
+    shell.arg("-c").arg(command.as_str());
+    // What: the removal command runs under the same ceiling as the `sh` above, so a `bash` that never answers fails here.
+    let status: std::process::ExitStatus =
+        output_of_within_bound(&mut shell, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN)
+            .expect("bash runs")
+            .status;
     assert!(status.success(), "{command}");
     assert!(
         !registry.exists(),

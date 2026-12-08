@@ -1,22 +1,19 @@
 //! What:
-//!  The rename that exchanges two names in a single step,
-//! the same rename made as a job of the blocking pool,
-//!  and the test for a filesystem that cannot do either.
+//!  The rename that never replaces a name,
+//!  made as a job of the blocking pool,
+//!  and the test for a filesystem that cannot do it.
 //! Why:
 //!  A name is moved to its current name by one step that is as exclusive as `create_new`,
 //!  which lives with the private-file primitives in `private_storage.rs`:
 //!  when the target exists the call fails and both names stay,
 //! so no data is written over.
-//!  A file a caller read a moment ago is replaced without a window by the exchange:
-//!  each name holds afterwards what the other held,
-//! so whatever stood at the target is handed back instead of being overwritten unseen
-//!  (`package_repair_cargo_lock.rs`,
-//!  `replace_the_clean_s_own`).
+//!  The step that replaces a name a caller read a moment ago is the lift's own now,
+//!  `rustix::fs::renameat_with` with `RENAME_EXCHANGE` in `package_repair_cargo_lock_never_replacing.rs`,
+//!  so no file of this one exchanges two names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await renameNoReplace(from, to); // no Node API; the kernel call is renameat2(RENAME_NOREPLACE)
-//! await exchange(from, to); // no Node API; the kernel call is renameat2(RENAME_EXCHANGE)
 //! const moved = await renameNoReplaceOnTheBlockingPool(from, to); // the same rename, off a worker of the runtime
 //! ```
 
@@ -35,57 +32,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Renames `from` to `to` and `to` to `from` in one step:
-/// afterwards each name holds what the other held,
-/// and neither file is ever without a name.
-/// Why:
-///   A caller that read the target a moment ago cannot check and then rename:
-/// a write that lands between the two would be replaced without a copy,
-/// and a comparison and a rename are two steps whatever order they are in.
-/// The exchange is the one step that answers what it displaced,
-/// so the caller judges the file it found instead of trusting the reading
-/// (`package_repair_cargo_lock.rs`,
-/// `replace_the_clean_s_own`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await exchange(from, to); // no Node API; the kernel call is renameat2(RENAME_EXCHANGE)
-/// ```
-#[cfg(target_os = "linux")]
-pub fn exchange(
-    from: &Path,
-    to: &Path,
-) -> std::io::Result<()> {
-    use std::os::unix::ffi::OsStrExt;
-    let source =
-        std::ffi::CString::new(from.as_os_str().as_bytes()).map_err(std::io::Error::other)?;
-    let target =
-        std::ffi::CString::new(to.as_os_str().as_bytes()).map_err(std::io::Error::other)?;
-    // SAFETY: both strings are valid NUL-terminated paths for the call.
-    let done: i32 = unsafe {
-        libc::renameat2(
-            libc::AT_FDCWD,
-            source.as_ptr(),
-            libc::AT_FDCWD,
-            target.as_ptr(),
-            libc::RENAME_EXCHANGE,
-        )
-    };
-    return if done == 0 {
-        Ok(())
-    } else {
-        Err(std::io::Error::last_os_error())
-    };
-}
-
-#[cfg(not(target_os = "linux"))]
-pub fn exchange(
-    _from: &Path,
-    _to: &Path,
-) -> std::io::Result<()> {
-    return Err(std::io::Error::from(std::io::ErrorKind::Unsupported));
-}
 
 /// What:
 ///  What one rename that never replaces a name came to,
@@ -166,7 +112,8 @@ pub async fn rename_noreplace_on_the_blocking_pool(
 /// Whether a failed rename without replacing means the filesystem cannot do one (renameat2(2):
 /// `EINVAL`),
 /// not that the lock exists or storage failed.
-/// It is the answer for a refused exchange too (`ENOSYS`,
+/// It is the answer for a refused exchange too,
+/// where a caller asks it of a step that swaps two names (`ENOSYS`,
 /// `EOPNOTSUPP`).
 pub fn rename_unsupported(error: &std::io::Error) -> bool {
     if error.kind() == std::io::ErrorKind::Unsupported {
