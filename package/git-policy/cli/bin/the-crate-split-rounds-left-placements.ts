@@ -22,7 +22,9 @@
 
  The modules a source folder holds are a fact of the tree and not of the plan's data, which keys its rows by a module's own
  name: `the-crate-split-rounds-left-modules-standing-in-each-folder.ts` reads them, and a caller that hands the reading no
- tree gets the reading of a file whose folder it does not know.
+ tree gets the reading of a file whose folder it does not know. A sidecar's subject is read by
+ `the-crate-split-rounds-left-subjects-of-sidecars.ts`, which round 7 asks as well, so the command finds a subject one way
+ and not two.
  */
 import {
   basename,
@@ -53,7 +55,7 @@ import {
 import {
   MOST_SUBJECTS_IN_A_CHAIN,
   subjectsOfSidecars,
-} from './the-crate-split-rounds-left-the-subject-a-sidecar-follows.ts';
+} from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 
 /**
  The rule a file's placement came from: one of the plan's data, or the rule of a sidecar that follows its subject.
@@ -131,10 +133,14 @@ export function placementTreeOf({
     );
   }
   /**
-   Each sidecar's subject, keyed by the path under `src` a reading names both of them with.
+   Each sidecar's subject, by the same reading round 7 asks, keyed by the path under `src` a placement names both of them
+   with.
    */
   const subjects = new Map<string, string>();
-  for (const [sidecar, subject] of subjectsOfSidecars({ sources, },)) {
+  for (const [sidecar, subject] of subjectsOfSidecars({
+    sources,
+    underOf,
+  },)) {
     /**
      The sidecar's own path under `src`.
      */
@@ -296,7 +302,9 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
     },
     crates: [...crates,].toSorted(),
   };
-}/**
+}
+
+/**
  Where one file's placement puts it: the folder path inside its crate, and the file name the move gives it.
 
  The path is the whole one the plan's own step 7 writes

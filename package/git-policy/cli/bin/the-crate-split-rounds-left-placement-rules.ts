@@ -57,6 +57,24 @@ export type PlacementIndex = {
 };
 
 /**
+ The own name of a folder, which a row names and which a file's path holds below the group above it.
+
+ @param folder - the row's target folder, or the folder path a file stands in
+
+ @returns the last segment of that path
+
+ @example
+ ```ts
+ const name = folderNameOf('running_every_check_in_order/running_policies_and_settling_their_corrections');
+ ```
+ */
+export function folderNameOf(folder: string,): string {
+  return folder.split('/',)
+    .at(-1,)
+    ?? '';
+}
+
+/**
  The key a row's destination is found by, and the key a file's own place is looked up with.
 
  A row names a folder's own name and a file's name, and a file stands at `<group>/<folder>/<file>.rs` in the program or
@@ -81,9 +99,7 @@ export function standingKeyOf({
   readonly folder: string;
   readonly file: string;
 },): string {
-  return `${folder.split('/',)
-    .at(-1,)
-    ?? ''}/${file}`;
+  return `${folderNameOf(folder,)}/${file}`;
 }
 
 /**
@@ -141,7 +157,8 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
    */
   const plannedAt = new Map<string, PlacementRow>();
   /**
-   Each planning row's key, by the target folder it names.
+   Each planning row's key, by the own name of the target folder it names: a folder may stand under a group, and a row
+   names the folder and never the group above it.
    */
   const plannedInFolder = new Map<string, string[]>();
   for (const [key, row] of data.placements) {
@@ -159,13 +176,13 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
       doubled,
     },);
     /**
-     The keys already read of this row's folder.
+     The keys already read of this row's folder, by the folder's own name.
      */
-    const inFolder = plannedInFolder.get(row.folder,)
+    const inFolder = plannedInFolder.get(folderNameOf(row.folder,),)
       ?? [];
     inFolder.push(key,);
     plannedInFolder.set(
-      row.folder,
+      folderNameOf(row.folder,),
       inFolder,
     );
   }
@@ -279,7 +296,7 @@ function splitFrom({
     ? [...data.placements.keys(),]
     : [
       ...standing,
-      ...index.plannedInFolder.get(folder,)
+      ...index.plannedInFolder.get(folderNameOf(folder,),)
         ?? [],
     ];
   /**

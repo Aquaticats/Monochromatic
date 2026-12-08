@@ -79,8 +79,24 @@ export async function roundFive({
    The plan's placement data.
    */
   const data = await placementDataOf({ root, },);
-  if (data.liftedLibrariesProblem !== undefined)
-    throw new Error(data.liftedLibrariesProblem,);
+  if (data.liftedLibrariesProblem !== undefined) {
+    /**
+     The order the crates stand in cannot be read, so no file can be counted in a library and no use of one can be ranked:
+     the line names the list that refused, as rounds 10, 11 and 13 name it, rather than only that the predicate threw.
+     */
+    return {
+      number: 5,
+      round: 'split-libraries-stand-alone',
+      done: false,
+      read: {
+        count: 0,
+        noun: 'library files',
+      },
+      reason: `no library file can be counted, because the order the libraries stand in could not be read: ${
+        data.liftedLibrariesProblem
+      }`,
+    };
+  }
   /**
    The folder the crate's sources sit in, which is where every path starts.
    */

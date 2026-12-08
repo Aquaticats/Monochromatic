@@ -30,12 +30,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
+import type { CrateSources, } from './the-crate-split-rounds-left-reading.ts';
+import { roundFive, } from './the-crate-split-rounds-left-round-five.ts';
 import {
   type Placements,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
 import {
-  type CrateSources,
   readCrateSources,
   sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
@@ -523,12 +524,12 @@ async function placedIn({
   readonly root: string;
   readonly pathUnderSource: string;
 },): Promise<CaseTree & {
-  readonly row?: {
+  readonly row: {
     readonly crate: string;
     readonly folder: string;
     readonly file: string
-  };
-  readonly rule?: string
+  } | undefined;
+  readonly rule: string | undefined
 }> {
   /**
    The crate's sources, walked once for this case.
@@ -549,9 +550,7 @@ async function placedIn({
    then fails by its own name on the placement it expected and got, which is what a planted case is for, instead of
    taking the whole file down before any case runs.
    */
-  const reading: typeof import('./the-crate-split-rounds-left-placements.ts',) = await import(
-    './the-crate-split-rounds-left-placements.ts',
-  );
+  const reading = await import('./the-crate-split-rounds-left-placements.ts',);
   /**
    The placing of one file, told the tree when the reading can be told it, and read without one otherwise.
    */
@@ -576,6 +575,43 @@ async function placedIn({
     row: answer.row,
     rule: answer.rule,
   };
+}
+
+/**
+ Make a copy of the fixture tree whose list of lifted libraries holds no JSON.
+
+ The copy stands in a folder of its own under the same place as the fixture, and this file's scope leaves it to the
+ account's cleanup of `~/temp`, which expires a day after its last change (`AGENTS.md` rule `SXD`).
+
+ @returns the copy's root
+
+ @example
+ ```ts
+ const root = await aTreeWithABrokenListOfLiftedLibraries();
+ ```
+ */
+async function aTreeWithABrokenListOfLiftedLibraries(): Promise<string> {
+  /**
+   The copy's root, named for what it holds.
+   */
+  const root = join(
+    scratchParent,
+    'split-left-placement-tree-with-a-broken-list-of-lifted-libraries',
+  );
+  await Promise.all(fixtureFiles()
+    .map(async function written(file) {
+      await writeFixtureFile({
+        root,
+        path: file.path,
+        text: file.text,
+      },);
+    },),);
+  await writeFixtureFile({
+    root,
+    path: 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json',
+    text: '# a list of lifted libraries that no reading can parse\n',
+  },);
+  return root;
 }
 
 /**
@@ -842,5 +878,30 @@ await describe({
     },),
 
     //endregion The rows of the plan's data
+
+    //region The list of lifted libraries
+
+    it({
+      name: 'round 5 names the list of lifted libraries it could not read, and counts no library file',
+      async fn() {
+        /**
+         A copy of the fixture tree whose list of lifted libraries is not JSON.
+         */
+        const root = await aTreeWithABrokenListOfLiftedLibraries();
+        /**
+         Round 5's reading of that tree.
+         */
+        const reading = await roundFive({
+          root,
+          sources: await readCrateSources({ root, },),
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(0,);
+        expect(reading.reason,).toContain('the-libraries-the-split-lifts.json',);
+        expect(reading.reason,).toContain('is not valid JSON',);
+      },
+    },),
+
+    //endregion The list of lifted libraries
   ],
 },);
