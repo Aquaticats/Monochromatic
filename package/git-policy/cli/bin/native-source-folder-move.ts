@@ -1858,6 +1858,14 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
         from: `${sourceRoot}/`,
         to: '',
       },
+      {
+        from: `"src/${sourceRoot}"`,
+        to: '"src"',
+      },
+      {
+        from: `'src/${sourceRoot}'`,
+        to: "'src'",
+      },
     );
   }
   return paths.toSorted(function longestFirst(left, right): number {
