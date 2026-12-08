@@ -26,6 +26,7 @@ use crate::foundation::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
+use crate::invocation::child_environment::non_empty_path_variable;
 use crate::landing::service_amend::{
     AmendSource,
     amended_author,
@@ -43,7 +44,6 @@ use crate::landing::service_route::{
     Route,
     RouteInputs,
     choose_route_or_reason,
-    non_empty_path_variable,
     remembered_own_executable,
     worktree_git_dir,
 };
