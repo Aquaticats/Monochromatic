@@ -459,3 +459,8 @@ fn name_what_a_killed_pass_kept(
         );
     }
 }
+
+/// The controls of the two lines about a record a killed pass kept aside stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_toolchain_copy_removal_tests.rs"]
+mod tests;
