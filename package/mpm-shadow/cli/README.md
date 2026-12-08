@@ -702,7 +702,7 @@ so it is not an answer of the owner.
 A `github:` request resolves the four Linux platforms to the same files,
 except that a `musl` platform gets a row only where the release names a `musl` build,
 so a release naming none leaves both `musl` keys out;
-the Zig, Android SDK and conda resolvers give a `musl` platform the glibc platform's file,
+the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file,
 so their `musl` rows are written by those resolvers and no `update` takes them out.
 The `musl` rows today's lock still holds for a `github:` request whose asset name says no `musl`
 were resolved before the guard,

@@ -185,7 +185,7 @@ because the `musl` guard is the `github:` resolver's own.
 A `github:` request resolves the four Linux platforms to the same files,
 except that a `musl` platform gets a row only where the release names a `musl` build,
 so a release naming none leaves both `musl` keys out;
-the Zig, Android SDK and conda resolvers give a `musl` platform the glibc platform's file
+the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file
 (`src/toolchain/update_go_zig.rs`,
 `src/toolchain/update_android_conda.rs`),
 so their rows are written by those resolvers and no `update` takes them out.
@@ -200,23 +200,27 @@ which the section "What is not measured" says of the same choice.
 ### The keys the `github:` scope does not count
 
 The command in "The keys this state has already taken out of the lock" counts the `github:` requests alone,
-so it does not count the rows the Zig, Android SDK and conda resolvers write.
+so it does not count the rows the Zig resolver and the Android SDK and conda resolvers write.
 The same test over every origin answers `12 keys of 6 tools` at `76f7e7f956`:
 
 ```sh
 python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));r=[(t,p) for t,x in l["tools"].items() for p,a in (x.get("artifacts") or {}).items() if p.endswith("-musl") and "musl" not in str(a.get("url","")).rsplit("/",1)[-1].lower()];print(len(r),"keys of",len({t for t,_ in r}),"tools")'
 ```
 
-- `llama.cpp`'s two, which an exact request the lock already holds keeps.
-- `zig`,
-  `android-sdk` and `conda:bubblewrap`, two each,
+- `llama.cpp`'s two,
+  which an exact request the lock already holds keeps.
+- Two each of `zig`,
+  `android-sdk` and `conda:bubblewrap`,
   which their own resolvers write and no `update` takes out.
-- `mpm`'s two, which both point at one `py3-none-any` wheel
-  (`src/toolchain/update_registry.rs`),
-  and `java`'s two, which point at `alpine-linux` builds
+- `mpm`'s two,
+  which point at one `py3-none-any` wheel
+  (`src/toolchain/update_registry.rs`).
+- `java`'s two,
+  which point at `alpine-linux` builds
   (`src/toolchain/update_java_aws.rs`).
-  Neither is a glibc archive under a `musl` key,
-  so neither the exception nor the floating rule is about them.
+
+Neither the `mpm` rows nor the `java` rows are a glibc archive under a `musl` key,
+so neither the exception nor the floating rule is about them.
 
 Whether the program inside any archive those twelve keys name starts on a `musl` machine is what no run measured;
 the section "What is not measured" says which archives were measured and what the rule rests on.

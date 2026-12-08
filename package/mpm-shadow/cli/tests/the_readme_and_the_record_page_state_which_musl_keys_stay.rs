@@ -15,7 +15,7 @@
 //! Both texts also had to say which resolver the guard belongs to:
 //! only the `github:` resolver reaches the chooser's guard
 //! (`src/toolchain/update_github_assets.rs`),
-//! while the Zig, Android SDK and conda resolvers key a `musl` platform to the glibc platform's file
+//! while the Zig resolver and the Android SDK and conda resolvers key a `musl` platform to the glibc platform's file
 //! (`src/toolchain/update_go_zig.rs`,
 //! `src/toolchain/update_android_conda.rs`),
 //! so their rows are written by those resolvers and no `update` takes them out.
@@ -63,17 +63,16 @@ const THE_SCOPED_RULE: &str =
 /// The clause both documents carry for what the other three resolvers do with a `musl` platform.
 /// Why:
 /// A reader who is told the rule belongs to the `github:` resolver alone has to be told where
-/// the `musl` keys of the Zig,
-/// Android SDK and conda entries then come from,
+/// the `musl` keys of the Zig resolver and of the Android SDK and conda entries then come from,
 /// or the rule reads as leaving them out too,
 /// which no `update` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_OTHER_RESOLVERS = "the Zig, Android SDK and conda resolvers give a `musl` platform the glibc platform's file"
+/// const THE_OTHER_RESOLVERS = "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file"
 /// ```
 const THE_OTHER_RESOLVERS: &str =
-    "the Zig, Android SDK and conda resolvers give a `musl` platform the glibc platform's file";
+    "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file";
 
 /// What:
 /// The wording both documents carried while the rule named no resolver.
