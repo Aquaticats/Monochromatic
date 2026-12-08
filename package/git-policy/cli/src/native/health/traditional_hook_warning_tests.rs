@@ -4,6 +4,16 @@
 //! and that it never blocks.
 
 use super::*;
+/// The answer whether a value of the key is the wrapper's own,
+/// which its own controls ask directly.
+use crate::health::hooks_path_values::is_wrapper_hooks_path;
+/// The absent hooks directory the wrapper's own overrides use.
+use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+/// The two names the wrapper's shadow hooks-off path spells.
+use crate::shadow::shadow_git::{
+    SHADOW_NO_HOOKS_NAME,
+    SHADOW_ROOT_NAME,
+};
 use crate::testing::test_support::SharedSink;
 
 /// A transaction identifier in the registry's spelling.
