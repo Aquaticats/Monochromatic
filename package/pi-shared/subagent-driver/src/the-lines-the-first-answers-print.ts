@@ -218,6 +218,6 @@ export function firstAnswersSummaryLineOf({
  ```
  */
 export function otherHalfLineOf(): string {
-  return 'the other half of the criterion, whether a run ended and why, is list-runs-that-ended-since\'s reading of each '
-    + 'run\'s summary.json, and no part of it is said here';
+  return 'the other half of the criterion, whether a run ended on a disk error, is list-runs-that-ended-since\'s reading of '
+    + 'each run\'s summary.json';
 }
