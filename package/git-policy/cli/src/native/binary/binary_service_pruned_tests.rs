@@ -34,6 +34,7 @@ use super::support::{
     Observed,
     fixture,
     git,
+    native_git,
     observe,
     start_fixture_service,
 };
@@ -247,6 +248,28 @@ fn crash_reports(case: &Case) -> Vec<String> {
         .collect();
 }
 
+/// What:
+///  Whether the repository's object store still holds the named object,
+///  asked of Git,
+/// which answers for a packed object as well as for a loose file.
+/// Why:
+///  A control's premise is that the content the commit prepared is gone when the landing meets it,
+///  and a removal that names only the loose file stages no loss where the preparation wrote the object into a pack:
+///  the landing then meets content that is there, and lands the commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contentIsStored = (c: Case, name: string) => run('git', ['cat-file', '-e', name], { cwd: c.repo }).status === 0;
+/// ```
+fn content_is_stored(
+    case: &Case,
+    name: &str,
+) -> bool {
+    let asked: std::process::Output =
+        native_git(&case.fixture, case.repo.as_path(), &["cat-file", "-e", name]);
+    return asked.status.success();
+}
+
 /// What a person must be able to read when the content stays gone:
 /// no machine event,
 /// no internal failure,
@@ -321,6 +344,11 @@ fn content_removed_while_staged_fails_plainly_without_reading_the_worktree_again
     );
     let (seen, removed) = commit_paused(&case, "service-staged", THE_PLAIN_COMMIT, answer);
     assert_eq!(removed, vec![true], "the commit was not prepared again");
+    assert!(
+        !content_is_stored(&case, case.blob.as_str()),
+        "the content the commit prepared, {}, is still in the repository, so this control staged no loss",
+        case.blob
+    );
     assert_plain_failure(&case, &seen);
     remove_settled(&case.fixture);
 }
@@ -346,6 +374,11 @@ fn content_removed_before_landing_fails_plainly_without_reading_the_worktree_aga
     );
     let (seen, removed) = commit_paused(&case, "service-prepared", THE_PLAIN_COMMIT, answer);
     assert_eq!(removed, vec![true], "the commit was not prepared again");
+    assert!(
+        !content_is_stored(&case, case.blob.as_str()),
+        "the content the commit prepared, {}, is still in the repository, so this control staged no loss",
+        case.blob
+    );
     assert_plain_failure(&case, &seen);
     remove_settled(&case.fixture);
 }
@@ -401,6 +434,11 @@ fn content_removed_before_landing_fails_plainly_beside_a_replace_ref() {
     );
     let (seen, removed) = commit_paused(&case, "service-prepared", THE_PLAIN_COMMIT, answer);
     assert_eq!(removed, vec![true], "the commit was not prepared again");
+    assert!(
+        !content_is_stored(&case, case.blob.as_str()),
+        "the content the commit prepared, {}, is still in the repository, so this control staged no loss",
+        case.blob
+    );
     assert_plain_failure(&case, &seen);
     remove_settled(&case.fixture);
 }
