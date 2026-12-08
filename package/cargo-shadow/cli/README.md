@@ -1004,7 +1004,9 @@ Or the kernel refuses the start:
 the file went between the lookup and the start,
 a script's interpreter is not there,
 a compiled program's loader is not there,
-a mode,
+the file's own mode,
+a folder on the way to it,
+a `noexec` mount,
 or a file another process holds open for writing.
 
 A start that did not happen prints three parts on standard error,
@@ -1020,11 +1022,17 @@ in that order:
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
+The three parts have one shape in the four shadows,
+and their words are close rather than the same.
 The second part follows `pnpm-shadow`'s for the same states,
 and the status part is that program's words with its own name in them
 (`package/pnpm-shadow/cli/README.md`,
-section "The three parts of a refused start"),
-so a person meets the same three parts whichever shadow refuses.
+section "The three parts of a refused start").
+`search-shadow` names the tool in backticks in the cause and names the program as well
+(`package/search-shadow/cli/src/refused_start.rs`),
+and `mpm-shadow`'s status sentence ends before this crate's last clause,
+"and nothing of cargo ran"
+(`package/mpm-shadow/cli/src/start_failure.rs`).
 Where the kernel's words cannot say which file is missing,
 this crate keeps the kernel's cause and names the file in the repair,
 where `pnpm-shadow` names it in the cause instead.
@@ -1032,9 +1040,19 @@ where `pnpm-shadow` names it in the cause instead.
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one
 (`src/refused_start.rs`).
-A message that is not a start's keeps its own words and its own status:
-the install step's own start failure says `could not start <the real cargo>: ...` and ends `1`
-(`src/cargo_run.rs`).
+A message that is not a start's keeps its own words and its own status.
+The install step's own start failure is an operational failure of that step,
+so the shadow prints `could not start <the real cargo>: ...`,
+warns that `--locked` is added to your command,
+and runs it with that option,
+and the run ends with a status of your command's own and not `1`
+(`src/install_step.rs`,
+`src/shim.rs`).
+The commands whose install step is followed by no cargo command of yours print the step's text and end `1` on it:
+`cargo update`,
+`cargo-shadow install` and `cargo-shadow update`
+(`src/commands.rs`,
+`src/shadow_update.rs`).
 
 The repair is chosen by the state,
 and the arms are these:
