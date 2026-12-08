@@ -43,6 +43,7 @@ use git_policy_cli::foundation::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     PARENT_RECORD_NAME,
@@ -70,6 +71,24 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
+
+/// How long the handler's adoption mode is given to answer.
+/// Why the crate's own backstop:
+///  the mode opens the store folder under root control and writes one record there,
+///  which is one `openat`, one `linkat`, one `unlink` and the folder's `fsync`,
+///  and the longest a command of this crate may run is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  which is ten minutes.
+///  That figure is a bound of the crate and not a number this control picks,
+///  so a host that takes long to write the record still lands inside it,
+///  and a mode that never answers ends the arm by name instead of holding the whole guest run.
+/// Gotcha:
+///  a record write waits for the store dataset's transaction-group sync,
+///  which is what `doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`
+///  measured as slow when a pool is busy.
+const A_STORE_WRITE_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The variable the guest recipe sets.
 ///
@@ -150,7 +169,8 @@ fn adopt(
     inode: u64,
 ) -> Arm {
     let binary: PathBuf = crate::support_installed_name::installed_name("adoption");
-    let output: Output = Command::new(binary)
+    let mut command: Command = Command::new(binary);
+    command
         .args(crate::support_installed_name::root_mode_words())
         .arg("adopt-worktree-parent")
         .arg("--checkout")
@@ -158,9 +178,11 @@ fn adopt(
         .arg("--device")
         .arg(device.to_string())
         .arg("--inode")
-        .arg(inode.to_string())
-        .output()
-        .expect("the handler starts");
+        .arg(inode.to_string());
+    // The handler is waited for within `A_STORE_WRITE_CEILING`, so a mode that never answers fails this arm by name
+    //  rather than holding the guest run.
+    let output: Output =
+        output_of_within_bound(&mut command, A_STORE_WRITE_CEILING).expect("the handler starts");
     return Arm {
         status: output.status.code(),
         said: format!(

@@ -66,8 +66,13 @@ use git_policy_cli::health::sanoid_coverage::{
     render_sections,
     sections_of,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::fs;
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
+use std::time::Duration;
 
 /// The variable the guest driver sets.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SANOID_GUEST";
@@ -121,14 +126,30 @@ const SUBTREES: &[(&str, bool)] = &[
 
 //region Commands
 
+/// How long one program this arm runs is given to answer.
+/// Why the crate's own backstop:
+///  each call is one `zfs`, `zpool`, `truncate` or `perl` of the fixture,
+///  and the crate's bound for one command is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  ten minutes, which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  A Sanoid run reads and writes a handful of datasets of a `1G` image, so it lands far inside that,
+///  and the driver gives the whole arm twenty minutes
+///  (`e2e/sanoid-coverage-guest.ts:130`, `ARM_TIMEOUT_MS = 1_200_000`),
+///  so one command of it that spends this window is hung rather than slow.
+const A_COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
+
 /// Run one program and print what it said when it fails.
 fn run(
     program: &str,
     arguments: &[&str],
 ) -> String {
-    let output = Command::new(program)
-        .args(arguments)
-        .output()
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    // The command is waited for within `A_COMMAND_CEILING`, so one that never answers fails this arm by name instead of
+    //  holding the guest run.
+    let output: Output = output_of_within_bound(&mut command, A_COMMAND_CEILING)
         .unwrap_or_else(|error| panic!("{program} could not be started: {error}"));
     if !output.status.success() {
         panic!(
@@ -146,10 +167,10 @@ fn zfs(arguments: &[&str]) -> String {
 
 /// Whether one dataset exists.
 fn exists(dataset: &str) -> bool {
-    let output = Command::new("zfs")
-        .args(["list", "-H", "-o", "name", dataset])
-        .output()
-        .expect("zfs runs");
+    let mut command: Command = Command::new("zfs");
+    command.args(["list", "-H", "-o", "name", dataset]);
+    // The query is waited for within `A_COMMAND_CEILING`; a dataset that does not answer the pool is the status below.
+    let output: Output = output_of_within_bound(&mut command, A_COMMAND_CEILING).expect("zfs runs");
     return output.status.success();
 }
 

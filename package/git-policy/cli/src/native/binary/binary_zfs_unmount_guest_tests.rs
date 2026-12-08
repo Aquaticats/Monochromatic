@@ -42,6 +42,8 @@ use super::zfs_sweep_guest::{
     zfs_ignored,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
 use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
@@ -63,6 +65,8 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    ExitStatus,
+    Output,
 };
 use std::time::{
     Duration,
@@ -89,6 +93,28 @@ const PIN: &str = "/var/lib/monochromatic-git-policy-cli/user-cache-pin";
 
 /// The receipts folder.
 const RECEIPTS: &str = "/run/git-worktree-clone-mount-results";
+
+/// How long a holder this arm killed may take to be reaped.
+/// Why the crate's stop grace:
+///  the holder is a `sh` this arm killed one line before,
+///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
+///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
+///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  five seconds.
+///  A `SIGKILL`ed child is reaped at once, so the window covers the kernel and the scheduler alone.
+const A_STOPPED_HOLDERS_END_CEILING: Duration =
+    git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+
+/// How long one handler of this arm is given to answer.
+/// Why the crate's own backstop:
+///  a handler is one sweep of the slots and the staging folders of the fixture,
+///  and the crate's bound for one command is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  ten minutes, which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  A handler that never answers then fails this arm by name instead of holding the guest run.
+const A_HANDLERS_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// Whether this run is inside the guest.
 fn guest() -> bool {
@@ -234,7 +260,8 @@ fn hold_inside(folder: &Path) -> Child {
         std::thread::sleep(Duration::from_millis(20));
     }
     let _ = holder.kill();
-    let _ = holder.wait();
+    // The holder is this arm's own child, so its reap is waited for within `A_STOPPED_HOLDERS_END_CEILING`.
+    let _waited: std::io::Result<ExitStatus> = wait_within(holder, A_STOPPED_HOLDERS_END_CEILING);
     panic!("the holder never reached {}", folder.display());
 }
 
@@ -383,7 +410,8 @@ fn zfs_unmount_guest() {
         "the answer names the bind gone: {cancelled}"
     );
     let _ = holder.kill();
-    let _ = holder.wait();
+    // The holder is this arm's own child, so its reap is waited for within `A_STOPPED_HOLDERS_END_CEILING`.
+    let _waited: std::io::Result<ExitStatus> = wait_within(holder, A_STOPPED_HOLDERS_END_CEILING);
     println!("UNMOUNT busy=reattached holder=ended");
     ask_to_unmount(
         sbin.as_str(),
@@ -449,18 +477,21 @@ fn zfs_unmount_guest() {
     let binary: PathBuf = crate::support_installed_name::installed_name("unmount");
     let first_link: PathBuf = binary.clone();
     let second_link: PathBuf = binary.clone();
-    let first: std::thread::JoinHandle<std::process::Output> = std::thread::spawn(move || {
-        return Command::new(first_link)
-            .output()
+    let first: std::thread::JoinHandle<Output> = std::thread::spawn(move || {
+        let mut command: Command = Command::new(first_link);
+        // Each concurrent handler is waited for within `A_HANDLERS_CEILING`, so one that never answers ends this arm
+        //  by name instead of holding the guest run.
+        return output_of_within_bound(&mut command, A_HANDLERS_CEILING)
             .expect("the first concurrent handler starts");
     });
-    let second: std::thread::JoinHandle<std::process::Output> = std::thread::spawn(move || {
-        return Command::new(second_link)
-            .output()
+    let second: std::thread::JoinHandle<Output> = std::thread::spawn(move || {
+        let mut command: Command = Command::new(second_link);
+        // The second concurrent handler runs under the same window as the first.
+        return output_of_within_bound(&mut command, A_HANDLERS_CEILING)
             .expect("the second concurrent handler starts");
     });
-    let first_output: std::process::Output = first.join().expect("the first handler ends");
-    let second_output: std::process::Output = second.join().expect("the second handler ends");
+    let first_output: Output = first.join().expect("the first handler ends");
+    let second_output: Output = second.join().expect("the second handler ends");
     let said: String = format!(
         "{}{}{}{}",
         String::from_utf8_lossy(first_output.stdout.as_slice()),
@@ -694,8 +725,13 @@ fn zfs_unmount_guest_kill_points() {
             }
             // A folder can carry several stacked binds, so each is taken down until nothing is left at the path.
             for _attempt in 0..8 {
-                let done = Command::new("umount").arg(path.as_path()).status();
-                if done.is_err() || !done.is_ok_and(|status| return status.success()) {
+                let mut command: Command = Command::new("umount");
+                command.arg(path.as_path());
+                // The unmount is waited for within `A_HANDLERS_CEILING`; a refusal ends the loop, and a mount the kernel
+                //  will not let go still names the window rather than holding the arm.
+                let done: std::io::Result<Output> =
+                    output_of_within_bound(&mut command, A_HANDLERS_CEILING);
+                if done.is_err() || !done.is_ok_and(|answer| return answer.status.success()) {
                     break;
                 }
             }
@@ -729,7 +765,11 @@ fn zfs_unmount_guest_kill_points() {
         let folder_path: PathBuf = _wall.join(staging_name(guid.file_name().as_str()));
         // A folder an earlier run left a bind on cannot be removed, so its mounts go first.
         for _attempt in 0..3 {
-            let _ = Command::new("umount").arg(folder_path.as_path()).status();
+            let mut command: Command = Command::new("umount");
+            command.arg(folder_path.as_path());
+            // Each unmount is waited for within `A_HANDLERS_CEILING`, and a refusal is this arm's to ignore.
+            let _unmounted: std::io::Result<Output> =
+                output_of_within_bound(&mut command, A_HANDLERS_CEILING);
         }
         let _ = std::fs::remove_dir_all(folder_path.as_path());
         std::fs::create_dir_all(folder_path.as_path()).expect("the staging folder is made");

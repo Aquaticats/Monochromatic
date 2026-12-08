@@ -46,6 +46,7 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_add_route::add_zfs::OpenedDevice;
 use git_policy_cli::worktree_clone_binding_record::{
     BindingRecord,
@@ -81,7 +82,11 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
+use std::time::Duration;
 
 /// The variable the guest driver sets for these arms.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_LOCK_GUEST";
@@ -109,6 +114,18 @@ const ORIGIN: &str = "lock-arm";
 /// The one person's lock this arm plants.
 const A_PERSONS_WORDS: &str = "held by a person";
 
+/// How long one Git query of this arm is given to answer.
+/// Why the crate's own backstop:
+///  each is one Git command in the guest's own checkout,
+///  and the crate's bound for one such command is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  ten minutes, which is the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  So the figure is the crate's own and not a number this arm picks,
+///  and a Git that never answers fails the arm by name instead of holding the guest run.
+const A_GIT_QUERY_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
+
 /// Whether this run is inside the guest.
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
@@ -135,7 +152,8 @@ fn git_ok(
     checkout: &Path,
     arguments: &[&str],
 ) {
-    let output: std::process::Output = Command::new("git")
+    let mut command: Command = Command::new("git");
+    command
         .current_dir(checkout)
         .args([
             "-c",
@@ -145,8 +163,9 @@ fn git_ok(
             "-c",
             "commit.gpgsign=false",
         ])
-        .args(arguments)
-        .output()
+        .args(arguments);
+    // One Git query, waited for within `A_GIT_QUERY_CEILING`.
+    let output: Output = output_of_within_bound(&mut command, A_GIT_QUERY_CEILING)
         .unwrap_or_else(|error| panic!("git {arguments:?} could not start: {error}"));
     assert!(
         output.status.success(),
@@ -161,7 +180,8 @@ fn git_refused(
     checkout: &Path,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output = Command::new("git")
+    let mut command: Command = Command::new("git");
+    command
         .current_dir(checkout)
         .args([
             "-c",
@@ -171,8 +191,9 @@ fn git_refused(
             "-c",
             "commit.gpgsign=false",
         ])
-        .args(arguments)
-        .output()
+        .args(arguments);
+    // One Git query, waited for within `A_GIT_QUERY_CEILING`; the refusal this arm reads is the status below.
+    let output: Output = output_of_within_bound(&mut command, A_GIT_QUERY_CEILING)
         .unwrap_or_else(|error| panic!("git {arguments:?} could not start: {error}"));
     assert!(
         !output.status.success(),

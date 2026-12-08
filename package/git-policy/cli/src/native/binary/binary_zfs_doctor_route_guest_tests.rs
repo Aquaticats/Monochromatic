@@ -78,6 +78,7 @@ use git_policy_cli::machine_route_facts::{
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::subvolume::fs_mount_options::parse_mount_table;
 use git_policy_cli::the_zfs_kernel_gate::{
     BeforeRequests,
@@ -131,7 +132,22 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
+use std::time::Duration;
+
+/// How long one program this arm installs with is given to answer.
+/// Why the crate's own backstop:
+///  each call is one `zfs`, `zpool`, `truncate`, `chown`, `mount` or `mv` that answers at once once the pool is made,
+///  and ten minutes is the longest a command of this crate may run
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`).
+///  The figure is the crate's rather than a number this control picks,
+///  so a pool that is slow to answer still lands inside it,
+///  and a command that never answers ends the arm by name instead of holding the whole guest run.
+const AN_INSTALLING_COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The variable the guest driver sets.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_DOCTOR_GUEST";
@@ -203,9 +219,11 @@ fn run(
     program: &str,
     arguments: &[&str],
 ) {
-    let output = Command::new(program)
-        .args(arguments)
-        .output()
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    // The command is waited for within `AN_INSTALLING_COMMAND_CEILING`, so one that never answers fails this arm by
+    //  name instead of holding the guest run.
+    let output: Output = output_of_within_bound(&mut command, AN_INSTALLING_COMMAND_CEILING)
         .unwrap_or_else(|error| panic!("{program} could not be started: {error}"));
     if !output.status.success() {
         panic!(
@@ -396,19 +414,28 @@ fn clear_what_a_killed_arm_left() {
     under.sort();
     under.reverse();
     for point in &under {
-        let _ = Command::new("umount").arg(point).output();
+        let mut command: Command = Command::new("umount");
+        command.arg(point);
+        // The mount is asked to go within `AN_INSTALLING_COMMAND_CEILING`; this cleanup ignores a refusal below, and
+        //  a command that never answers must still not hold the arm.
+        let _unmounted: std::io::Result<Output> =
+            output_of_within_bound(&mut command, AN_INSTALLING_COMMAND_CEILING);
     }
     // `zpool` takes no long options: `-f` is the only spelling of force it has.
-    let listed = Command::new("zpool")
-        .args(["list", "-H", "-o", "name"])
-        .output()
-        .expect("zpool lists");
+    let mut listing: Command = Command::new("zpool");
+    listing.args(["list", "-H", "-o", "name"]);
+    let listed: Output =
+        output_of_within_bound(&mut listing, AN_INSTALLING_COMMAND_CEILING).expect("zpool lists");
     for name in String::from_utf8_lossy(listed.stdout.as_slice()).split_whitespace() {
-        let _ = Command::new("zfs").args(["unmount", "-a"]).output();
-        let destroyed = Command::new("zpool")
-            .args(["destroy", "-f", name])
-            .output()
-            .expect("zpool answers");
+        let mut unmounting: Command = Command::new("zfs");
+        unmounting.args(["unmount", "-a"]);
+        let _unmounted: std::io::Result<Output> =
+            output_of_within_bound(&mut unmounting, AN_INSTALLING_COMMAND_CEILING);
+        let mut destroying: Command = Command::new("zpool");
+        destroying.args(["destroy", "-f", name]);
+        let destroyed: Output =
+            output_of_within_bound(&mut destroying, AN_INSTALLING_COMMAND_CEILING)
+                .expect("zpool answers");
         assert!(
             destroyed.status.success(),
             "the pool {name} could not be destroyed: {}{}",
