@@ -12,14 +12,16 @@ use super::lfs_pre_push::{
     world,
     wrapped,
 };
-use super::support::{
-    Fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    REAL_GIT,
-    executable,
-    fixture,
-    git,
     observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     stderr_of,
 };
 /// The harness's own reading of the bound one command's line states.
@@ -106,7 +108,7 @@ fn the_ways_to_set_an_upstream_publish_and_set_it() {
         &["config", "push.autoSetupRemote", "false"],
     );
     let upstream_of = |repo: &Path, branch: &str| -> String {
-        let mut command: std::process::Command = super::support::direct(&fixture);
+        let mut command: std::process::Command = crate::support_native_git_command::direct(&fixture);
         command.current_dir(repo).args([
             "rev-parse",
             "--abbrev-ref",

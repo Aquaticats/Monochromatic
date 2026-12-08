@@ -36,6 +36,7 @@ import {
   isDirectory,
   manifestStands,
   readText,
+  SOURCE_FOLDER,
 } from './the-crate-split-rounds-left-sources.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
@@ -139,7 +140,7 @@ export async function readLiftedLibrarySources(context: ReadingContext,): Promis
      */
     const sourceFolder = join(
       packageFolder,
-      'src',
+      SOURCE_FOLDER,
     );
     /**
      The manifest this library's package publishes itself with, which is what makes the folder a package at all: a

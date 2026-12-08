@@ -46,11 +46,6 @@ use crate::worktree::worktree_snapshot_source_changed_paths::ChangedPaths;
 use crate::worktree::worktree_snapshot_source_changed_paths::changed_paths;
 use crate::worktree::worktree_snapshot_source_cheap_refusals::snapshot_refusal;
 use crate::worktree::worktree_snapshot_source_cheap_refusals::worktree_of;
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_snapshot_source_cheap_refusals::{
-    CloneRungQuestions,
-    clone_refusal_asked,
-};
 use crate::worktree::worktree_snapshot_source_reads::{
     clean_check_of_source,
     configuration_refusal,

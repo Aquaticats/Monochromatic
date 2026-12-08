@@ -1,6 +1,8 @@
 //! Controls for the commit an amend makes when the branch moved under it.
 
 use super::*;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
 
 #[test]
 fn a_stored_amend_keeps_its_identities_its_message_and_its_extra_headers() {

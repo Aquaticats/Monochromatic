@@ -26,15 +26,17 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    Observed,
-    fixture,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
     run_wrapped,
-    start_fixture_service,
 };
 /// The harness's own reading of the bound one command's line states.
 use super::support_observation_bound::line_bound_of;
@@ -174,12 +176,10 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let mut asking: Command = super::support::direct(&setup.fixture);
-    asking.current_dir(setup.remote.as_path()).args([
-        "cat-file",
-        "-e",
-        format!("{commit}^{{commit}}").as_str(),
-    ]);
+    let mut asking: Command = crate::support_native_git_command::direct(&setup.fixture);
+    asking
+        .current_dir(setup.remote.as_path())
+        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
     let within: Duration = line_bound_of(&asking).kept;

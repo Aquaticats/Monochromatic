@@ -1,0 +1,23 @@
+# The child waits of this crate's test sources under `invocation/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `invocation/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+invocation/child_environment_count_tests.rs | native_git_agrees_on_count_validity | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/child_environment_tests.rs | native_git_reads_the_overlay_and_explicit_configuration_wins | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/external_git_command_tests.rs | git_runs_external_with_globals | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/forwarded_command_tests.rs | an_alias_shadowed_by_an_external_command_is_left_to_git | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/forwarded_command_tests.rs | real_git_stdout | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/hooks_off_tests.rs | run_as | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/hooks_off_tests.rs | events_from_manual | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/real_git_candidate_tests.rs | unusable_candidates_are_skipped | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/startup_gate_tests.rs | the_removal_command_in_the_note_removes_exactly_the_registry | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+invocation/startup_gate_tests.rs | the_removal_command_names_a_registry_that_is_not_utf8_by_its_bytes | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

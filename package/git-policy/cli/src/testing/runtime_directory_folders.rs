@@ -16,7 +16,7 @@ use std::path::{
 
 /// The cleanup a folder made here is handed to,
 /// which runs when the test thread ends however its test ended.
-use crate::testing::test_support::track_for_this_thread;
+use crate::testing::disposable_test_folders::track_for_this_thread;
 
 /// The bytes a digest of a tag takes in a runtime directory's name.
 const DIGEST_NAME_BYTES: usize = 8;

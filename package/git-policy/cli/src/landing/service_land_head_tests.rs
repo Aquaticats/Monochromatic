@@ -23,12 +23,14 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
 };
 
 /// A context whose Git is pointed at a Git directory that does not exist,
@@ -264,13 +266,16 @@ fn a_restart_that_cannot_read_the_head_leaves_the_batch_open() {
     intent.git_dir = world.root.join("no-git-dir");
     intent.index = intent.git_dir.join("index");
     intent.repository = world.root.clone();
-    let settled = crate::landing::service_land_finish::settle(
+    let settled = crate::landing::service_land_finish_replay_gate::settle(
         &blind_context(world.root.as_path()),
         &intent,
         world.context.journal.as_path(),
     );
     assert!(
-        matches!(settled, crate::landing::service_land_finish::Settled::Open),
+        matches!(
+            settled,
+            crate::landing::service_land_finish_replay_gate::Settled::Open
+        ),
         "the batch stays open"
     );
     assert!(

@@ -28,18 +28,24 @@ use super::commit::{
     wrapped_commit,
 };
 use super::support::{
+    decline_in_process_lfs_scan,
+    give_service_environment,
+    wrapper_first_path,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
+};
+use crate::support_observation::{
     Observed,
-    decline_in_process_lfs_scan,
-    executable,
-    fixture,
-    git,
-    give_service_environment,
     observe_raw,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
-    wrapper_first_path,
 };
 /// The harness's own reading of the bound one command's line states.
 use super::support_observation_bound::line_bound_of;
@@ -93,7 +99,7 @@ const FAKE_PROXY: &str = "nc -x fakeuser:FAKE_PROXY_PASSWORD_2a6f proxy.invalid 
 /// so two runs never share it either,
 /// and a control removes its own folder when it ends.
 fn stand_in_folder(name: &str) -> PathBuf {
-    return super::support::fixture_root().join(format!(
+    return crate::fixture_support_shared_by_both_test_targets::fixture_root().join(format!(
         "lfs-push-programs-held-in-memory-stand-in-git-lfs-{}-{name}",
         std::process::id()
     ));
@@ -403,13 +409,10 @@ fn files_holding(
 /// What the bare origin's `main` names,
 /// or the empty text when it names nothing.
 fn origin_main(world: &World) -> String {
-    let mut asking: Command = super::support::direct(&world.fixture);
-    asking.current_dir(world.origin.as_path()).args([
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        "refs/heads/main",
-    ]);
+    let mut asking: Command = crate::support_native_git_command::direct(&world.fixture);
+    asking
+        .current_dir(world.origin.as_path())
+        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
     // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
     //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
     let within: Duration = line_bound_of(&asking).kept;
@@ -466,7 +469,9 @@ fn a_commit_and_a_typed_push_write_neither_command_line_anywhere() {
     let commit_oid: String = head_of(&world);
     wait_until("the service settles the commit's push record", &|| {
         let listing: String =
-            super::support::work_listing(work_directory(git_dir(&world).as_path()).as_path());
+            crate::support_observation_waiting_for_the_after_commit_work::work_listing(
+                work_directory(git_dir(&world).as_path()).as_path(),
+            );
         return listing.contains("push-")
             && listing.contains("pending=[]")
             && listing.contains("claimed=[]");

@@ -128,3 +128,9 @@ Two defects on `main` at `3247ad8457` stopped the crate compiling and its `sourc
 
 Both mends keep the claims they touch:
  no control's sentence or wait changed.
+
+The ledger is a folder of files since 2026-12-08,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so the file named above stood where the folder stands
+(see `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).

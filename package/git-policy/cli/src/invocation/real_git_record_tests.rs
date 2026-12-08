@@ -23,7 +23,7 @@ use super::{
     write_recorded_git,
 };
 use crate::invocation::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

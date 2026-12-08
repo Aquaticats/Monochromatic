@@ -18,16 +18,20 @@ use super::commit::{
     wrapped_commit,
 };
 use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
     decline_in_process_lfs_scan,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
     path_of_a_folder_that_links_only,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };
@@ -662,7 +666,9 @@ fn the_auto_push_after_a_commit_runs_the_upload_before_any_ref_moves() {
     assert_eq!(landed.code, Some(0), "{stderr}");
     assert!(!stderr.contains("auto-push to origin failed"), "{stderr}");
     // The push is the service's work after the command returned; the control reads the origin once that work settled.
-    super::support::settle_service_work(world.repo.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
+        world.repo.as_path(),
+    );
     let head: String = ref_of(&fixture, world.repo.as_path(), "refs/heads/main");
     let recorded: Vec<Run> = runs(&world);
     assert_eq!(recorded.len(), 1, "{recorded:?}");
@@ -839,7 +845,9 @@ fn the_reconcile_push_of_an_auto_push_runs_the_upload_before_the_ref_moves() {
     let stderr: String = stderr_of(&landed);
     assert_eq!(landed.code, Some(0), "{stderr}");
     // The reconcile is the service's work after the command returned; the control reads the origin once that work settled.
-    super::support::settle_service_work(world.repo.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
+        world.repo.as_path(),
+    );
     let tip: String = ref_of(&fixture, world.origin.as_path(), "refs/heads/main");
     let report: String = super::support::push_report(world.repo.as_path(), &stderr);
     assert_ne!(tip, rival_tip, "the merge was published: {report}");
@@ -869,7 +877,9 @@ fn a_failing_upload_blocks_the_reconcile_push_of_an_auto_push() {
         &["commit", "--quiet", "--message=two", "--", "a.txt"],
     );
     assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
-    super::support::settle_service_work(world.repo.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
+        world.repo.as_path(),
+    );
     assert_eq!(
         ref_of(&fixture, world.origin.as_path(), "refs/heads/main"),
         rival_tip

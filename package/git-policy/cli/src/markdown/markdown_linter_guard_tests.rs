@@ -23,7 +23,7 @@ use super::{
     run_guarded,
 };
 use crate::push::wait_progress::Cadence;
-use crate::testing::test_support::{
+use crate::testing::test_support::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
 };
@@ -391,7 +391,8 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
     let marker: Arc<AtomicBool> = Arc::clone(&release);
     let stopped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopping: Arc<AtomicBool> = Arc::clone(&stopped);
-    let scratch: std::path::PathBuf = crate::testing::test_support::fixture("guard-ceiling");
+    let scratch: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("guard-ceiling");
     let progress: std::path::PathBuf = scratch.join("progress");
     let began: std::time::Instant = std::time::Instant::now();
     let outcome: Result<(), GuardFailure> = run_guarded(
@@ -425,10 +426,12 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
     //  so the fixture is removed only after the job stopped writing:
     // a removal that raced that write failed with "Directory not empty".
     assert!(
-        crate::testing::test_support::wait_until(&|| return stopped.load(Ordering::SeqCst)),
+        crate::testing::test_support::test_support_wait_bounds::wait_until(
+            &|| return stopped.load(Ordering::SeqCst)
+        ),
         "the released job stopped writing"
     );
-    crate::testing::test_support::remove(scratch.as_path());
+    crate::testing::disposable_test_folders::remove(scratch.as_path());
 }
 
 /// What:

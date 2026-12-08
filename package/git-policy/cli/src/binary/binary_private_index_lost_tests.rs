@@ -36,15 +36,17 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    Observed,
-    fixture,
-    git,
-    observe,
-    start_fixture_service,
 };
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{

@@ -17,12 +17,10 @@ use super::{
     describe_rename_failure,
     set_nested_repositories_aside,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
 use crate::conflict::conflict_sides::SavedCopy;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

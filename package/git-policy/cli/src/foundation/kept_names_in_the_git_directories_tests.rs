@@ -45,30 +45,31 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-kept-names", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-kept-names", name);
 }
 
 /// What:
 ///  Settle a fixture's names with surroundings of its own.
 /// Why:
 ///   The fold defers while an earlier release's service may be running,
-/// and the look reads a process table and a state folder.
+/// and the look reads a process table and the folder an earlier release kept its journals in.
 /// Reading the host's made four of these controls defer a fold
 /// whenever this machine's own services were met (2026-11-08),
-/// so the control gives an empty process table and no state folder instead.
+/// so the control gives an empty process table and no earlier journals folder instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// settleWithin(fixture, fixture, { procRoot: emptyDir, stateDir: null });
+/// settleWithin(fixture, fixture, { procRoot: emptyDir, earlierJournalsFolder: null });
 /// ```
 fn settle_within(
     git_dir: &Path,
     common_dir: &Path,
 ) {
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
-    let proc_root: PathBuf = crate::testing::test_support::fixture_root();
+    let proc_root: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
-        state_dir: None,
+        earlier_journals_folder: None,
         proc_root,
     };
     settle_kept_names_within(git_dir, common_dir, &surroundings, &mut NeverStopped);

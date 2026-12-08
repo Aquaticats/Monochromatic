@@ -50,9 +50,9 @@ use super::service_commit::{
     start,
     through_service,
 };
-use super::support::{
-    Fixture,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
@@ -214,7 +214,7 @@ fn git_expecting(
     arguments: &[&str],
     expected: i32,
 ) {
-    let output: std::process::Output = super::support::direct(fixture)
+    let output: std::process::Output = crate::support_native_git_command::direct(fixture)
         .current_dir(repo)
         .args(arguments)
         .output()

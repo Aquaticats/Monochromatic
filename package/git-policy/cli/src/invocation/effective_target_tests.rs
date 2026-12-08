@@ -23,7 +23,7 @@ use super::{
     mise_data_dir,
     uv_cache_dir,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

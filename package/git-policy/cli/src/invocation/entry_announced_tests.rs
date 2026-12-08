@@ -26,11 +26,11 @@ use super::tests::{
 };
 use crate::invocation::action::Action;
 use crate::invocation::real_git::ResolutionInputs;
-use crate::testing::test_support::{
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

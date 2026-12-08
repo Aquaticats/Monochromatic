@@ -27,6 +27,13 @@
 #       `worktree::worktree_clone_conversion_fence_measurement_routes fn fence_of_the_measurement_route`.
 # A member of a type a `pub use` publishes at a facade path is listed at that facade's path and under the name the
 #       facade gives it, because the type's own declaration sits in a module no `pub mod` chain reaches.
+#
+# What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
+#       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
+#       the landing location an index writer waits on, and it was the only use one of those two files made of the
+#       other, so it left `repo_read::repo_read_adapter` for `landing::landing_location`, which is the file that
+#       asks the question and the only writer of the name. Nothing outside this crate reads it and it was published
+#       before, so it keeps its reach and moves its line; the commit that moved the code is `5f6825f4b1`.
 # What changed on 2026-11-27: this list keys every entry by its module path and member, and covers the shapes the
 #       first version of the reading could not see: a qualified function, a field, a method or an associated
 #       constant of a published type, a member whose declaration opens its body on a later line, and a re-export
@@ -2001,10 +2008,8 @@ config::config_snapshot_value_conversions fn canonical_bool
 config::config_snapshot_value_conversions fn canonical_bool_or_int
 config::config_snapshot_value_conversions fn plain_path
 config::invocation_config fn config_invalid_event
-config::invocation_config fn engine_failure_hint
 config::invocation_config fn legacy_warning_events
 config::invocation_config fn load_identity_config
-config::invocation_config fn push_hint_field
 conflict::abort_discard_guard enum AbortVerdict
 conflict::abort_discard_guard fn judge_abort_discard
 conflict::abort_recheck const LATE_WORK
@@ -2649,8 +2654,8 @@ foundation::what_a_fold_is_given_and_what_it_answers enum KeptKind
 foundation::what_a_fold_is_given_and_what_it_answers enum Outcome
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::held
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::outcomes
+foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::earlier_journals_folder
 foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::proc_root
-foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::state_dir
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::kind
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::name
 foundation::what_a_fold_is_given_and_what_it_answers fn FoldSurroundings::of_this_process
@@ -3109,6 +3114,7 @@ health::external_hooks fn explain_external_hooks
 health::external_hooks fn external_hooks_warning
 health::external_hooks fn warn_external_hooks
 health::external_hooks struct ConfiguredHook
+health::hooks_path_values fn is_wrapper_hooks_path
 health::lfs_shims fn is_lfs_shim
 health::lfs_shims fn lfs_shim_text
 health::lfs_shims fn render_lfs_shims
@@ -3246,7 +3252,6 @@ health::sanoid_coverage::space_guard_scope struct ScopeAnswer
 health::sanoid_coverage::space_guard_scope struct SpaceGuardFacts
 health::traditional_hook_warning const TRADITIONAL_HOOKS_UNSUPPORTED_CODE
 health::traditional_hook_warning fn configured_hooks_path
-health::traditional_hook_warning fn is_wrapper_hooks_path
 health::traditional_hook_warning fn traditional_hooks_warning
 health::traditional_hook_warning fn warn_traditional_hooks
 index::index_byte_search fn common_prefix_length
@@ -3591,6 +3596,8 @@ invocation::real_git field RealGitNotFound::path
 invocation::real_git field RealGitNotFound::recorded
 invocation::real_git field RealGitNotFound::searched
 invocation::real_git field RealGitNotFound::skipped_wrapper_count
+invocation::real_git field RecordedGit::candidate
+invocation::real_git field RecordedGit::record_file
 invocation::real_git field ResolutionInputs::common_paths
 invocation::real_git field ResolutionInputs::current_directory
 invocation::real_git field ResolutionInputs::own_executable
@@ -3607,6 +3614,7 @@ invocation::real_git fn host_platform
 invocation::real_git fn process_resolution_inputs
 invocation::real_git fn search_path_for_real_git
 invocation::real_git struct RealGitNotFound
+invocation::real_git struct RecordedGit
 invocation::real_git struct ResolutionInputs
 invocation::real_git struct SearchedCandidate
 invocation::real_git_candidate const LAUNCH_RECORD_SUFFIX
@@ -3621,12 +3629,9 @@ invocation::real_git_candidate fn is_wrapper_launcher
 invocation::real_git_candidate fn record_names_this_wrapper
 invocation::real_git_candidate fn same_file
 invocation::real_git_record fn read_recorded_git
-invocation::real_git_resolution field RecordedGit::candidate
-invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
 invocation::real_git_resolution field ResolvedGit::path
 invocation::real_git_resolution fn resolve_real_git
-invocation::real_git_resolution struct RecordedGit
 invocation::real_git_resolution struct ResolvedGit
 invocation::repository_selection fn from_global_options
 invocation::repository_selection fn of_identity
@@ -3997,6 +4002,7 @@ landing::landing_location field LandingLocation::git_dir
 landing::landing_location field LandingLocation::index_path
 landing::landing_location field LandingLocation::real_index_path
 landing::landing_location fn landing_location_of
+landing::landing_location fn landing_of
 landing::landing_location fn resolve_landing_location
 landing::landing_location struct LandingLocation
 landing::landing_state_carried_by_its_task fn in_a_landing
@@ -5015,6 +5021,8 @@ lock::proc_fd_holder_scan fn scan_proc_fd_holders_stopping_with
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_until
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_with
 lock::proc_fd_holder_scan struct ScanLimit
+lock::push_lock_clearing fn run_bounded_push
+lock::push_lock_clearing fn run_bounded_push_naming
 lock::push_lock_clearing fn run_clearing_locks
 lock::push_lock_clearing fn run_clearing_locks_naming
 lock::single_owner_claim enum ClaimOutcome
@@ -5665,7 +5673,9 @@ running_every_check_in_order::running_policies_and_settling_their_corrections::m
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines const SCHEMA_VERSION
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines enum EngineFailureCode
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_code_name
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_hint
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn json_string
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn push_hint_field
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_configuration_warning
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure_with_hint
@@ -6191,10 +6201,8 @@ push::blocked_commit_questions fn upstream_of_a_branch
 push::blocked_commit_questions struct ContextHistory
 push::blocked_commit_questions struct QueueHistory
 push::bounded_push fn command_label
-push::bounded_push fn run_bounded_push
 push::bounded_push fn run_bounded_push_awaiting
 push::bounded_push fn run_bounded_push_awaiting_naming
-push::bounded_push fn run_bounded_push_naming
 push::bounded_push fn run_bounded_push_once
 push::bounded_push fn run_bounded_push_once_naming
 push::bounded_query fn query_window
@@ -6847,7 +6855,6 @@ repo_read::repo_read_adapter field InvocationReport::object_format
 repo_read::repo_read_adapter field InvocationReport::registry_root
 repo_read::repo_read_adapter field InvocationReport::top_level
 repo_read::repo_read_adapter fn invocation_report
-repo_read::repo_read_adapter fn landing_of
 repo_read::repo_read_adapter fn location_of
 repo_read::repo_read_adapter fn sequencer_of
 repo_read::repo_read_adapter struct InvocationReport

@@ -9,14 +9,15 @@
 //! No hook of the pushing repository is used:
 //! the wrapper runs no configured hook.
 
-use super::support::{
-    Fixture,
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_wrapped,
-    spawn_owned,
     stderr_of,
 };
 /// The harness's own reading of the bound one command's line states,
@@ -26,6 +27,7 @@ use super::support_observation_bound::{
     line_bound_of,
     wait_under_bound,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
@@ -169,7 +171,7 @@ fn reachable(
     ancestor: &str,
     descendant: &str,
 ) -> bool {
-    let mut command: std::process::Command = super::support::direct(fixture);
+    let mut command: std::process::Command = crate::support_native_git_command::direct(fixture);
     command
         .current_dir(&race.origin)
         .args(["merge-base", "--is-ancestor", ancestor, descendant]);
