@@ -157,7 +157,7 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
 ///  and a removal keeps the worktree then because nothing proves the process is elsewhere.
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so this control accepts exactly that decision and no other reason to keep a worktree.
-const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: [&str; 2] = [
+const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
     "belongs to this account, and hides its working folder",
     "belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open",
 ];
