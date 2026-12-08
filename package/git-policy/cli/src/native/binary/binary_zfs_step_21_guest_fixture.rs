@@ -103,6 +103,10 @@ impl Fixture {
         };
         fixture.make_the_repository();
         fixture.make_the_worktrees_folder();
+        // Every arm of this run but the queued half of the pair times a tool's own run, and an add hands that work to a
+        // commit service wherever one can answer, so the fixture's session is where no service can be bound. The arm that
+        // starts its own service opens the address for the rounds it measures.
+        fixture.close_the_service_address();
         fixture.publish_the_readiness();
         write_passing_probe_record();
         prepare_the_store(fixture.root.as_path());

@@ -200,9 +200,6 @@ pub(super) fn the_pnpm_arm(fixture: &Fixture) {
     fixture.forget(&[], "nothing to remove before the node project");
     the_node_project(fixture);
     fixture.assert_clean();
-    // The arm times pnpm's own run, so its adds run where no commit service can answer: the add hands the relinking over
-    // wherever one can, and the queued arm beside this one is where that shape is measured.
-    fixture.close_the_service_address();
     let mut controls: Vec<u128> = Vec::new();
     let mut measured: Vec<u128> = Vec::new();
     for round in 0..ROUNDS {
@@ -214,7 +211,6 @@ pub(super) fn the_pnpm_arm(fixture: &Fixture) {
             controls.push(pnpm_in_a_control_folder(fixture, round));
         }
     }
-    fixture.open_the_service_address();
     report("pnpm", controls.as_slice(), measured.as_slice());
 }
 

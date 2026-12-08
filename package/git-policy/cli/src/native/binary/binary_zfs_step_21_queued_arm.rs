@@ -248,22 +248,21 @@ pub(super) fn the_queued_and_inline_arms(fixture: &Fixture) {
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
-            // The inline half is the add meeting no service that can answer, so a folder stands where the address would.
+            // The inline half is the add meeting no service that can answer, which is the fixture's own session.
             fixture.close_the_service_address();
             inline.push(inline_after_an_add(fixture, round));
         } else {
-            fixture.close_the_service_address();
             inline.push(inline_after_an_add(fixture, round));
             fixture.open_the_service_address();
             let service: TheService = TheService::start(fixture);
             queued.push(queued_after_an_add(fixture, round));
             service.stop();
+            fixture.close_the_service_address();
         }
         assert!(
             !mounted_at(fixture.slot(format!("queued-{round}").as_str()).as_path()),
             "a slot of round {round} still holds a mount"
         );
     }
-    fixture.open_the_service_address();
     report("queued-vs-inline", inline.as_slice(), queued.as_slice());
 }
