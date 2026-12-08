@@ -7306,8 +7306,16 @@ and it takes no closure.
   moves into `parallel-work-within-a-budget`,
   where the panics are caught.
   The program's panic hook calls it there.
-- The repair's request carries the start directory the program reads once.
+- The repair's request carries the start directory the program reads.
   The repair reads no directory itself.
+  Until 2026-12-08T05:30:08-05:00 this line said the program reads it once.
+  The round that built it kept what `main` did:
+  the program reads the directory where it builds a repair's request,
+  at four call sites.
+  The session accepted that,
+  with the owner's veto open,
+  because the library reading none is what the lift needs,
+  and handing one value through four callers changes more than the lift asks.
 - The repair's three ceilings arrive on its request,
   so each ceiling keeps one owner,
   in the program.
@@ -7816,6 +7824,29 @@ so whichever merges second merges `main` first.
 The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
 this one uses none.
 
+### The earlier journals folder keeps its home, and a control holds its two spellings equal
+
+Decided by the coordinating session at 2026-12-08T05:30:08-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+This plan's scan of 2026-11-07 names a move:
+`earlier_journals_in_state` and `EarlierJournals` go from `earlier_service_journal_adopted` to `wrapper_names_old_and_new`.
+No step and no round owns that move,
+and the split's command reads nothing from it.
+The round that ended the loop of 47 files took another way:
+the fold is handed the folder,
+and the program derives it where it builds what the fold is given.
+So the folder's shape is spelled in two places.
+
+The session keeps that.
+The round adds one control that holds the two spellings equal,
+shown red by a plant,
+and the move is not made.
+A fold that read another folder than the earlier helper wrote would miss a live earlier service;
+nobody has met that,
+and the control is what keeps it from being met.
+
 ### The repair is handed the program's copy of one file, so the clone is kept
 
 Decided by the coordinating session at 2026-12-08T05:01:25-05:00,
@@ -7855,6 +7886,26 @@ Why:
 The library's own controls hand in a plain copy of their own,
 and one control shows that the tree placing calls the function it was handed and no other.
 The lift's brief (`git-policy-cli-split-lift-fix-packages-after-copying-a-folder`) carries this in place of the older step.
+
+Amended by the coordinating session at 2026-12-08T06:22:58-05:00,
+with the owner's veto open:
+the repair is handed the program's exclusive write the same way.
+
+The lock repair writes two files through the program's `write_exclusive_synced`,
+and behind that call stands a fallback the owner chose to keep on 2026-11-07,
+for a disk that has neither a rename that refuses to replace nor hard links
+("Keep the fallback (Recommended)",
+recorded above `settle_exclusive_publish` in `foundation/private_storage.rs`).
+A round that took the program's file-saving names out of the repair's files replaced those two writes with a write of the library's own,
+which refuses on such a disk.
+A first read found it.
+The owner's answer stands,
+so the round puts the fallback back:
+the program hands the repair its exclusive write on the request,
+a function that takes the target and the bytes and answers the operating system's own error,
+and the two writes call what they were handed.
+The library names no function of the program,
+and its own controls hand in a plain write and one that refuses.
 
 ### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
 
@@ -8109,9 +8160,42 @@ When the cut has not,
 it ends saying so and is run once more for that merge alone.
 Each round got this as a note at its start.
 
-The six rounds that share the file of the executable's test folder still wait,
-for the cut and for the round on that folder's test-support files,
-as before.
+At that hour the six rounds that share the file of the executable's test folder still waited,
+for the cut and for the round on that folder's test-support files.
+
+Amended by the coordinating session at 2026-12-08T05:30:08-05:00,
+on the same standing question,
+with the owner's veto open:
+the six start too,
+and the ledger's cut gives that folder seven files.
+
+Those six pay 424 of the ledger's 771 entries,
+and each waited for the one before it,
+so they would have run one after another.
+The session read why.
+Each brief gives one reason:
+it shares the ledger file `binary.txt` with the round before it.
+No brief names a file of another,
+that ledger file aside.
+In the cut file the entries of the seven rounds change owner at 49 places,
+and two deletions that abut do not merge
+(`git merge-file` on two such deletions ends 1),
+so the wait was right for one shared file.
+
+The reason is answered by a second cut.
+The round that cuts the ledger gives the entries of the executable's test folder one file for each round that pays them:
+`binary.txt` keeps the entries of the folder's test-support files,
+which is what the round already running was told,
+and each of the six others gets a file named for its own set.
+The guard and the split's command read every `.txt` file of the folder by its lines and never by its name,
+so the cut changes no reading.
+
+Each of the six got a note at its start.
+It edits only the files its brief names as its own and no test-support file.
+The round on the test-support files runs beside it and changes helpers a control calls;
+each of the six writes against the helpers as they stand at its base,
+follows the change when its merge of `main` brings it,
+and names in its report a helper only a support file could hold.
 
 ### What the split's command reads once a library has left the crate
 

@@ -10,13 +10,20 @@
  stands in place. The plan's own sentence is
  "The old folder `mod.rs` files and the old `lib.rs` are replaced by the new index files." A folder that still holds a
  file in place holds the index file the move wrote there, and a folder the move has emptied holds one it left behind.
+
+ A file a row places is compared with the whole path that row and the project's own file give it, whether or not the
+ program's manifest names the file's root as a test target. The manifest decides only for a file no row places: it names
+ where such a target stands, so a target root no row places stands where the manifest says, and a sidecar of it stands
+ beside it. A target root a row places stands where that row sends it, and so do the sidecars that follow it.
  */
 import type {
   PlacementData,
   PlacementRow,
+  WhereEachTargetFolderStands,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import {
   type Placements,
+  crateOfRow,
   targetPathOf,
 } from './the-crate-split-rounds-left-placements.ts';
 import {
@@ -28,6 +35,7 @@ import {
   folderOf,
   isOldIndexFile,
   isSidecar,
+  type Declaration,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
   MOST_SUBJECTS_IN_A_CHAIN,
@@ -47,7 +55,8 @@ export type LeftoversReading = {
    */
   readonly sidecars: number;
   /**
-   The sidecars whose subject the reading found and which stand at another folder than its placement names.
+   The sidecars whose placement the reading found and which stand at another folder than the one it names: the placement
+   of a subject, or the row that places the sidecar itself.
    */
   readonly sidecarsElsewhere: readonly string[];
   /**
@@ -87,7 +96,9 @@ type Place = {
 type SidecarPlaces = {
   readonly data: PlacementData;
   readonly placements: Placements;
-  readonly subjects: ReadonlyMap<string, string>;
+  readonly stands: WhereEachTargetFolderStands;
+  readonly folded: ReadonlySet<string>;
+  readonly subjects: ReadonlyMap<string, Declaration>;
   readonly underOf: ReadonlyMap<string, string>;
   readonly foldersInPlace: ReadonlySet<string>;
   readonly testTargets: ReadonlySet<string>;
@@ -98,10 +109,11 @@ type SidecarPlaces = {
 
  The subject is the file a sidecar follows. Its placement decides the crate and the folder the sidecar must stand in:
 
- - a release file, by the row that places it, with the group the data gives its folder;
+ - a release file, by the row that places it, with the shelf the project's own file gives its folder;
  - an old index file, by the file that stands in its folder, because the plan's new index file is the one the move wrote
    there and a folder with no file in place is one the move has emptied;
- - a test target root, by the path the program's manifest names it at, which is where it stands;
+ - a test target root a row places, by that row, like any other file the move places;
+ - a test target root no row places, by the path the program's manifest names it at, which is where it stands;
  - another sidecar, by that sidecar's own subject, which the chain follows.
 
  @param places - what the reading found, and the maps a chain is followed through
@@ -144,13 +156,28 @@ function placeOfSidecar({
    */
   const own = crateAndPathOf({
     pathUnderSource: under,
-    crates: places.placements
-      .crates,
+    crateOfSpelledFolder: places.stands
+      .crateOfSpelledFolder,
   },);
   /**
    The folder the subject's placement names, inside the subject's own crate.
    */
   const folder = folderOf({ pathUnderSource: own.path, },);
+  /**
+   The row that places the subject standing where it stands, whatever its name ends in.
+   */
+  const { row: itsRow, } = places.placements
+    .rowOfTheFileStandingHere(under,);
+  if (itsRow !== undefined) {
+    return {
+      inPlace: standsAtRow({
+        own: sidecar,
+        row: itsRow,
+        stands: places.stands,
+        folded: places.folded,
+      },),
+    };
+  }
   if (isOldIndexFile({ pathUnderSource: under, },)) {
     return {
       inPlace: (sidecar.crate === PROGRAM_CRATE)
@@ -173,54 +200,53 @@ function placeOfSidecar({
       subject,
       chain,
     },);
-  /**
-   Where the plan puts the subject.
-   */
-  const { row, } = places.placements
-    .rowOf(under,);
-  if (row === undefined)
-    return { countedApart: 'its subject stands where no source of the placement data places a file', };
-  return { inPlace: standsAtRow({
-    sidecar,
-    row,
-    data: places.data,
-  },), };
+  return { countedApart: 'its subject stands where no source of the placement data places a file', };
 }
 
 /**
- Whether a sidecar stands where the row that places its subject puts the whole path.
+ Whether a file or a sidecar stands where the row that places its subject puts the whole path.
 
- @param sidecar - the sidecar's own place inside its crate
+ @param own - the file's or sidecar's own place inside its crate
 
- @param row - the row that places the sidecar's subject
+ @param row - the row that places it, or the sidecar's subject
 
- @param data - the plan's placement data, whose group map puts a program folder under its group
+ @param stands - where each target folder of the plan's data stands after the move
 
- @returns true when the sidecar's crate is the row's crate and its folder is the row's target folder
+ @param folded - the crate names the plan folds into the program
+
+ @returns true when the file's crate is the crate the row's file belongs to after the move and its folder is the row's
+ target folder
 
  @example
  ```ts
- const stands = standsAtRow({ sidecar, row: { crate: 'cli', folder: 'a', file: 'b' }, data });
+ const stands = standsAtRow({ own: { crate: 'cli', path: 'a/b_tests.rs' }, row: { crate: 'cli', folder: 'a', file: 'b' }, stands, folded });
  ```
  */
 function standsAtRow({
-  sidecar,
+  own,
   row,
-  data,
+  stands,
+  folded,
 }: {
-  readonly sidecar: Place;
+  readonly own: Place;
   readonly row: PlacementRow;
-  readonly data: PlacementData;
+  readonly stands: WhereEachTargetFolderStands;
+  readonly folded: ReadonlySet<string>;
 },): boolean {
   /**
-   The folder and file name the placement names, inside the row's crate.
+   The folder and file name the placement names, and the folder's key when the project's own file holds no row for it.
    */
   const target = targetPathOf({
     row,
-    groups: data.groups,
+    stands,
   },);
-  return (sidecar.crate === row.crate)
-    && (folderOf({ pathUnderSource: sidecar.path, },) === target.folder);
+  if (target.missing !== undefined)
+    return false;
+  return (own.crate === crateOfRow({
+    row,
+    folded,
+  },))
+    && (folderOf({ pathUnderSource: own.path, },) === target.folder);
 }
 
 /**
@@ -261,7 +287,8 @@ function placeOfSidecarChain({
    The subject of that sidecar, which is the next file of the chain.
    */
   const next = places.subjects
-    .get(subject,);
+    .get(subject,)
+    ?.declaringFile;
   if (next === undefined)
     return { countedApart: 'the subject it follows has no subject of its own', };
   if (chain.has(next,))
@@ -288,6 +315,10 @@ function placeOfSidecarChain({
 
  @param placements - the placing of one file, in the order the placement README gives
 
+ @param stands - where each target folder of the plan's data stands after the move
+
+ @param folded - the crate names the plan folds into the program
+
  @param underOf - each source's path under the crate's `src` folder
 
  @param inPlace - the release files that stand at their placement, as paths under the crate's `src` folder
@@ -297,7 +328,7 @@ function placeOfSidecarChain({
 
  @example
  ```ts
- const leftovers = await leftoversRead({ root: '/repo', sources, data, placements, underOf, inPlace });
+ const leftovers = await leftoversRead({ root: '/repo', sources, data, placements, stands, folded, underOf, inPlace });
  ```
  */
 export async function leftoversRead({
@@ -305,6 +336,8 @@ export async function leftoversRead({
   sources,
   data,
   placements,
+  stands,
+  folded,
   underOf,
   inPlace,
 }: {
@@ -312,6 +345,8 @@ export async function leftoversRead({
   readonly sources: CrateSources;
   readonly data: PlacementData;
   readonly placements: Placements;
+  readonly stands: WhereEachTargetFolderStands;
+  readonly folded: ReadonlySet<string>;
   readonly underOf: ReadonlyMap<string, string>;
   readonly inPlace: ReadonlySet<string>;
 },): Promise<LeftoversReading> {
@@ -325,6 +360,8 @@ export async function leftoversRead({
   const places: SidecarPlaces = {
     data,
     placements,
+    stands,
+    folded,
     subjects: subjectsOfSidecars({
       sources,
       underOf,
@@ -364,10 +401,33 @@ export async function leftoversRead({
     if (!isSidecar({ pathUnderSource: under, },))
       continue;
     found.sidecars += 1;
+    /**
+     The row that places this sidecar standing where it stands, when one does: a file a row places is compared with that
+     row whether or not the manifest names its root as a test target.
+     */
+    const { row: itsOwnRow, } = placements.rowOfTheFileStandingHere(under,);
+    if (itsOwnRow !== undefined) {
+      /**
+       Whether the sidecar stands at the whole path its row names.
+       */
+      const atItsRow = standsAtRow({
+        own: crateAndPathOf({
+          pathUnderSource: under,
+          crateOfSpelledFolder: stands.crateOfSpelledFolder,
+        },),
+        row: itsOwnRow,
+        stands,
+        folded,
+      },);
+      if (!atItsRow)
+        found.sidecarsElsewhere
+          .push(under,);
+      continue;
+    }
     if (testTargets.has(under,)) {
       /**
-       A test target root is read where the program's manifest names it, which is its own path: nothing stands between it
-       and that path, and the sidecars that follow it are read here against the folder it stands in.
+       A test target root no row places is read where the program's manifest names it, which is its own path, and the
+       sidecars that follow it are read beside it.
        */
       found.testTargets += 1;
       continue;
@@ -376,7 +436,8 @@ export async function leftoversRead({
      The subject this sidecar's own folder names, and nothing when no file of the folder names one.
      */
     const subject = places.subjects
-      .get(file,);
+      .get(file,)
+      ?.declaringFile;
     if (subject === undefined) {
       found.sidecarsWithoutSubject
         .push(under,);
@@ -389,7 +450,7 @@ export async function leftoversRead({
       places,
       sidecar: crateAndPathOf({
         pathUnderSource: under,
-        crates: placements.crates,
+        crateOfSpelledFolder: stands.crateOfSpelledFolder,
       },),
       subject,
       chain: new Set([subject,],),
