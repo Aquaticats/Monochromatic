@@ -644,8 +644,7 @@ pub enum RemovalStop {
         said: String,
     },
     /// The caller property and the force property this removal's intent travels with
-    /// could not be named,
-    /// so the removal wrote no intent and asked for nothing.
+    /// could not be named, so the removal wrote no intent and asked for nothing.
     TheIntentValuesCouldNotBeNamed {
         /// The whole sentence,
         /// naming what could not be read and the state the clone is left in.
