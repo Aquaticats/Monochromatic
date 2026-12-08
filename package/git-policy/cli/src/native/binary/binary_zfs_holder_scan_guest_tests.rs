@@ -61,7 +61,6 @@ use git_policy_cli::worktree_clone_mount::{
 };
 use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -641,8 +640,10 @@ fn start_task(
     // ```
     let launcher: Child = crate::test_process_owner::spawn_owned(&mut launcher_command)
         .unwrap_or_else(|error| panic!("the task's unshare could not start: {error}"));
+    // What: `Some(launcher)` puts the started child in the task, which `end` takes out again to reap it bounded.
+    // Why:  the field is an `Option` so the bounded wait can take the child by value at the arm's end.
     let mut task: Task = Task {
-        launcher,
+        launcher: Some(launcher),
         pid: 0,
         namespace: String::new(),
     };
@@ -734,8 +735,7 @@ fn pid_of(child: &Child) -> u32 {
 
 /// Stop one child this arm started,
 /// and wait for it.
-fn stop(child: Child) {
-    let mut child: Child = child;
+fn stop(mut child: Child) {
     let _killed = child.kill();
     // What: `wait_within` reaps the child this arm killed, and hands one the signal could not end to the crate's own
     //  reaper once the ceiling has passed.
