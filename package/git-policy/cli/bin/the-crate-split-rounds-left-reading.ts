@@ -136,15 +136,18 @@ export const FOLDER_RULE_ALLOW_LIST: string = `${PACKAGE_FOLDER}/layout-allow-li
 export const FILE_USES_ENTRY: string = 'file-uses';
 
 /**
- The name of the ledger that counts the test waits still given no bound, which round 12 empties.
+ The folder holding the ledger that counts the test waits still given no bound, which round 12 empties.
+
+ The ledger is one file for each source folder of the crate, named after that folder, so a round that pays one folder's
+ lines touches no file another such round touches. The folder's own files are read by their lines and never by their
+ names: the wait guard reads every file of it.
  */
-export const UNBOUNDED_WAIT_LEDGER: string = 'test_waits_not_yet_bounded.txt';
+export const UNBOUNDED_WAIT_LEDGER_FOLDER: string = 'test_waits_not_yet_bounded';
 
 /**
  The guard that reads that ledger, whose presence is what makes an empty ledger a reading rather than a missing file.
  */
 export const WAIT_GUARD: string = 'every_test_wait_is_bounded_tests.rs';
-
 /**
  The repository linter's own configuration, which round 2 hands it so the exemptions are the project's.
  */

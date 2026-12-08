@@ -1,0 +1,27 @@
+# The child waits of this crate's test sources under `native/merge/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/merge/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+merge/merge_isolation_a_special_file_the_merge_changes_tests.rs | a_named_pipe_is_named_and_a_plain_file_a_link_and_a_directory_are_not | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_carry_apply_tests.rs | a_save_through_a_descriptor_opened_before_the_take_is_kept_beside_the_carried_file | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_carry_apply_tests.rs | a_save_through_the_descriptor_of_a_process_nobody_can_read_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_carry_apply_tests.rs | a_save_through_a_descriptor_opened_before_the_take_of_a_deleted_file_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_carry_place_tests.rs | a_file_a_process_holds_open_is_kept_when_a_carry_replaces_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_carry_place_tests.rs | a_file_a_process_holds_open_is_kept_when_a_carry_deletes_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_changes_tests.rs | a_worktree_path_is_hashed_the_way_git_records_it | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_editor_words_tests.rs | a_shell_s_word | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_editor_words_tests.rs | these_words | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_recovery_saved_merge_finish_tests.rs | a_file_a_process_holds_open_is_kept_and_a_file_nothing_holds_is_removed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_recovery_saved_merge_finish_tests.rs | a_saved_merge_that_is_partly_installed_stops_the_command | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_recovery_saves_and_holders_tests.rs | a_pipe_beside_a_path_does_not_hold_the_command | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_repository_tests.rs | unmerge | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+merge/merge_isolation_repository_tests.rs | a_named_pipe | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

@@ -1,0 +1,42 @@
+# The child waits of this crate's test sources under `native/worktree_clone_forced_removal/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/worktree_clone_forced_removal/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+worktree_clone_forced_removal/blocker_end_tests.rs | a_task_that_leaves_on_the_ask_is_not_killed | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_task_that_ignores_the_ask_is_killed | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_dead_wrapper_sends_no_kill | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | the_endability_read_tells_the_states_apart | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_ends_a_task_of_another_account | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_kills_a_task_of_a_unit_that_ignores_the_ask | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_of_a_kind_the_stage_does_not_end_is_refused_whole | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_ends_a_locked_namespaces_tasks | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_kills_a_locked_namespaces_task_that_ignores_the_ask | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_whose_process_has_gone_sends_nothing | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_whose_process_has_gone_sends_nothing | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_request_names_a_task_that_has_gone_and_answers_gone | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_task_that_is_still_there_at_the_wait_s_end_is_survived | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | a_pinned_childs_number_is_taken | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/blocker_end_tests.rs | the_stage_ends_nothing_whose_number_another_task_took | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_act_the_removal_asks_for_tests.rs | a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps_its_line | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_fallback_tests.rs | a_session_command | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_tests.rs | a_session_command | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs | the_system_units_task | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs | the_unit_is_active | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_fixture_tests.rs | from_environment | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_forced_act_guest_fixture_tests.rs | ask | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | a_stop_that_was_refused_ends_the_units_task | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | a_task_that_stayed_past_the_stop_is_ended_by_the_kill | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | a_unit_that_came_back_has_the_task_it_holds_ended | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | the_units_read_is_taken_once_after_the_stage | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | an_ending_of_another_kind_is_refused_and_nothing_is_signalled | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | a_request_still_refuses_a_locked_units_holders_task | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs | the_tasks_the_unit_holds_are_the_numbers_the_kernel_lists | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file

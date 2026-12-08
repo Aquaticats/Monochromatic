@@ -1,0 +1,28 @@
+# The child waits of this crate's test sources under `native/worktree_copying/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/worktree_copying/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+worktree_copying/worktree_copy_forward_tests.rs | a_stopped_step_is_named_as_the_shell_reads_it | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_interrupted_checkout_tests.rs | a_lock_a_process_holds_open_stops_the_checkout | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_lifecycle_tests.rs | drop | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_manifest_tests.rs | fifo_is_left_out_and_named_without_being_opened | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_recovery_tests.rs | racing_commands_take_a_dead_journal_exactly_once | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_selection_tests.rs | make_fifo | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_settling_tests.rs | make_pipe | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_claim_tests.rs | shell_reads | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_claim_tests.rs | the_lock_removal_instruction_clears_only_the_lock_it_names | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_claim_tests.rs | a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_reaping_of_a_filled_stage_tests.rs | a_stage_another_live_process_is_filling_is_kept | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_tests.rs | a_fifo_is_left_out_of_the_stage_and_the_rest_is_staged | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_tests.rs | a_copy_stopped_at_the_ceiling_removes_its_stage | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_stage_tests.rs | clone_after_replacing_b | .status( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree_copying/worktree_copy_unreadable_records_tests.rs | dead_owner | .wait( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file

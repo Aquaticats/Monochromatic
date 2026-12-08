@@ -1,0 +1,15 @@
+# The child waits of this crate's test sources under `native/standards_review/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/standards_review/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+standards_review/standards_review_append_tests.rs | concurrent_appends_land_whole | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+standards_review/standards_review_run_tests.rs | two_callers_that_arrive_together_are_never_admitted_at_once | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

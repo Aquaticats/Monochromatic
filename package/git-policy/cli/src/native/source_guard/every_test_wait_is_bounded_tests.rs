@@ -59,8 +59,11 @@
 //!
 //! Excuses and the ledger:
 //!  a site whose bound is the harness's own is one line of `BOUNDED_BY_THE_HARNESS` with the record that decided it,
-//!  and a site not moved yet is one line of `test_waits_not_yet_bounded.txt` with its own reason,
+//!  and a site not moved yet is one line of a file of `test_waits_not_yet_bounded/` with its own reason,
 //!  the way `test_children_not_yet_owned.txt` holds its own.
+//!  The ledger is one file for each source folder under `src/native` that still holds a site,
+//!  so a round pays one folder's file and touches no file of another round;
+//!  this guard reads every file of the folder at run time, and a file's name is nothing it reads.
 //!  Both name a site by the function it stands in and the call it makes,
 //!  never by the number of the line it happens to sit on,
 //!  because a line number moves with every line an edit writes above it,
@@ -69,7 +72,7 @@
 //!  a wait written into a function the ledger already counts is a finding,
 //!  where a count of the whole file would have covered it with a line naming another function.
 //!  An entry whose function holds no such wait is a finding,
-//!  and an entry that would excuse two waits at once is one too,
+//!  an entry that would excuse two waits at once is one too,
 //!  so an entry covers one site and the list can only shrink.
 //!
 //! What it does not cover:
@@ -108,24 +111,33 @@ use crate::source_guard::source_scan_tests::{
     write_tree,
 };
 
-/// The ledger file of the child waits that are given no bound yet,
+/// The folder of ledger files beside this guard,
 /// `/`-separated and relative to the crate's source root.
-/// One line per site with the file it is written in,
+/// One file for each source folder under `src/native` that still holds a site,
+/// each named after that folder and holding one line per site with the file it is written in,
 /// the function it stands in,
 /// the call that waits,
 /// and why it is not moved yet.
-const LEDGER: &str = "source_guard/test_waits_not_yet_bounded.txt";
+/// A file's name is how the rounds that pay the ledger stay out of one another's way,
+/// and it is nothing this guard reads:
+/// every `.txt` file of the folder is read, and only their lines are compared with the tree.
+/// The folder's `README.md` says what its files hold, and it is a file of the folder this guard passes over:
+/// its lines are prose and no entry.
+const LEDGER_FOLDER: &str = "source_guard/test_waits_not_yet_bounded";
 
 /// What:
 ///  `fn ledger_texts(root) -> Result<Vec<(String, String)>, String>` is every ledger file this guard reads under `root`:
 ///  the name the ledger gives it, and its own text.
-///  `Vec<(String, String)>` is a list of pairs (TS:
+///  `Vec<(String, String)>` is a list of pairs, in the order of their file names (TS:
 ///  `[string, string][]`).
 /// Why:
-///  The ledger is data beside the code,
+///  The ledger is data beside the code and one file for each source folder,
 ///  so it is read at run time rather than folded in by `include_str!`:
-///  a round that pays a site's line then changes a file of the tree and no source of this guard.
-///  A ledger file that is not there is no ledger rather than a failure,
+///  a round that pays a site's line then changes one file of the tree and no source of this guard,
+///  and two rounds that pay two folders touch no file of one another.
+///  A line is compared with the tree by its three names and never by the file it was read from,
+///  so a file whose name no longer matches the folder its lines name costs nothing.
+///  A folder that holds no ledger file is no ledger rather than a failure,
 ///  because the round that pays the last line of a file deletes the file it emptied.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,13 +145,43 @@ const LEDGER: &str = "source_guard/test_waits_not_yet_bounded.txt";
 /// function ledgerTexts(root: string): [string, string][]   // throws Error
 /// ```
 fn ledger_texts(root: &Path) -> Result<Vec<(String, String)>, String> {
-    let path: PathBuf = root.join(LEDGER);
-    if !path.is_file() {
+    let folder: PathBuf = root.join(LEDGER_FOLDER);
+    if !folder.is_dir() {
         return Ok(Vec::new());
     }
-    let text: String = std::fs::read_to_string(path.as_path())
-        .map_err(|error| return format!("cannot read {LEDGER}: {error}"))?;
-    return Ok(vec![(String::from(LEDGER), text)]);
+    // What: `names` is every `.txt` entry of the folder that is a file, by its own name, in name order.
+    // Why:  a ledger file is a `.txt` file, so the folder's README is no ledger;
+    //       and a fixed order is what makes a message about two files of one folder read the same twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = (await readdir(folder)).filter((name) => name.endsWith('.txt')).sort();
+    // ```
+    let read: std::fs::ReadDir = std::fs::read_dir(folder.as_path())
+        .map_err(|error| return format!("cannot read the folder {LEDGER_FOLDER}: {error}"))?;
+    let mut names: Vec<String> = Vec::new();
+    for entry in read {
+        let found = entry
+            .map_err(|error| return format!("cannot read an entry of {LEDGER_FOLDER}: {error}"))?;
+        if !found.path().is_file() {
+            continue;
+        }
+        let name: String = found.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".txt") {
+            continue;
+        }
+        names.push(name);
+    }
+    names.sort();
+    let mut read: Vec<(String, String)> = Vec::new();
+    for name in names {
+        let path: PathBuf = folder.join(name.as_str());
+        let ledger: String = format!("{LEDGER_FOLDER}/{name}");
+        let text: String = std::fs::read_to_string(path.as_path())
+            .map_err(|error| return format!("cannot read {ledger}: {error}"))?;
+        read.push((ledger, text));
+    }
+    return Ok(read);
 }
 
 /// The repair every message names,

@@ -470,6 +470,23 @@ const FIXTURE_FOLDER_RULE = `# The folder, link and file-list findings the allow
 const LEDGER_FOLDER_PATH = `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded`;
 
 /**
+ The fixture's ledger folder's page, which says what its files hold and is no ledger file itself.
+ */
+const FIXTURE_WAIT_LEDGER_README = `# The unbounded test waits, one file for each source folder
+\nThe guard reads every \`.txt\` file of this folder, and round 12 counts their entries.
+`;
+
+/**
+ The names of the fixture's ledger files, one for each source folder it plants a site in, and the folder each names.
+
+ Two of them, because a round that reads one file of the folder cannot tell a ledger of two files from a ledger of one.
+ */
+const FIXTURE_WAIT_LEDGERS: readonly string[] = [
+  'one_folder.txt',
+  'another_folder.txt',
+];
+
+/**
  The fixture's ledger of unbounded waits: notes and no entry, which is round 12 read done.
  */
 const FIXTURE_WAIT_LEDGER = `# The child waits of this crate's test sources that are given no bound yet.
@@ -551,9 +568,15 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_WAIT_GUARD,
     },
     {
-      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
-      text: FIXTURE_WAIT_LEDGER,
+      path: `${LEDGER_FOLDER_PATH}/README.md`,
+      text: FIXTURE_WAIT_LEDGER_README,
     },
+    ...FIXTURE_WAIT_LEDGERS.map(function ledger(name) {
+      return {
+        path: `${LEDGER_FOLDER_PATH}/${name}`,
+        text: FIXTURE_WAIT_LEDGER,
+      };
+    },),
     {
       path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/another_module.rs`,
       text: FIXTURE_ANOTHER_MODULE,
@@ -953,7 +976,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
+        path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[0]}`,
         text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
       },);
     },
@@ -1391,12 +1414,12 @@ await describe({
           plant: async function twoLedgers(root) {
             await writeFixtureFile({
               root,
-              path: `${LEDGER_FOLDER_PATH}/one_folder.txt`,
+              path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[0]}`,
               text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
             },);
             await writeFixtureFile({
               root,
-              path: `${LEDGER_FOLDER_PATH}/another_folder.txt`,
+              path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[1]}`,
               text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
             },);
           },
@@ -1411,8 +1434,26 @@ await describe({
         expect(readings[11]?.done,).toBe(false,);
         expect(reason,).toContain('2 waits are given no bound in',);
         expect(reason,).toContain(LEDGER_FOLDER_PATH,);
-        expect(reason,).toContain('one_folder.txt',);
-        expect(reason,).toContain('another_folder.txt',);
+        for (const name of FIXTURE_WAIT_LEDGERS)
+          expect(reason,).toContain(name,);
+      },
+    },),
+
+    it({
+      name: 'round 12 reads done when every file of the ledger folder holds no entry',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose two ledger files hold notes and no entry, which is the state the last paying round
+         leaves behind when it deletes its own file and the folder's page stays.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-12-empty-ledger-',
+          read: readRounds,
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[11]?.done,).toBe(true,);
+        expect(readings[11]?.reason,).toBe('the ledger of unbounded waits is empty and its guard stands',);
       },
     },),
 
