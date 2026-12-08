@@ -3,16 +3,13 @@
  folder, so a start after a kill can continue the conversation.
 
  It stands in a file of its own because the steps of taking a first prompt had outgrown the lines a file is allowed, and because it
- is the one step of a start that writes into the run folder before the run does any work.
+ is the one step of a start that writes into the run folder before the run does any work. The writing itself, and the one line a
+ record that cannot be written leaves, are `./the-record-of-a-runs-session-file.ts`'s.
 
  @module
  */
 
-import { join, } from 'node:path';
-import {
-  SESSION_FILE_RECORD_NAME,
-  writeTheRecordOfASessionFile,
-} from './the-record-of-a-runs-session-file.ts';
+import { writeTheRecordOrNoteTheProblem, } from './the-record-of-a-runs-session-file.ts';
 import type { WatchRequest, } from './watch-request.ts';
 
 /**
@@ -41,33 +38,9 @@ export async function noteTheSessionFileRecorded({
   if (sessionFile === undefined) {
     return;
   }
-  /**
-   The folder this run writes into, which every path of this step is read from.
-   */
-  const { runFolder, } = watch.options;
-  /**
-   Where the record stands in the run folder, which the feed names when it cannot be written.
-   */
-  const recordFile = join(
-    runFolder,
-    SESSION_FILE_RECORD_NAME,
-  );
-  try {
-    await writeTheRecordOfASessionFile({
-      runFolder,
-      sessionFile,
-    },);
-    watch.record
-      .note({
-        kind: 'session_recorded',
-        sessionFile,
-      },);
-  }
-  catch (error) {
-    watch.record
-      .note({
-        kind: 'problem',
-        problem: `the session file of this run could not be recorded in ${recordFile}, so a start after a kill would not find the conversation: ${String(error,)}`,
-      },);
-  }
+  await writeTheRecordOrNoteTheProblem({
+    runFolder: watch.options.runFolder,
+    sessionFile,
+    note: watch.record.note,
+  },);
 }

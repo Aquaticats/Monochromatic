@@ -30,9 +30,10 @@ import {
   PI_PLUGINS_REFRESH_FILE_NAME,
   SESSION_FILE_RECORD_NAME,
   SessionFileUnreadableError,
-  sessionFileOfRun,
   sessionFileInTheRecordOf,
+  sessionFileOfRun,
   writeTheRecordOfASessionFile,
+  writeTheRecordOrNoteTheProblem,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -227,6 +228,11 @@ await describe({
             ),);
             // The operating system's own words for a missing file are no sentence a reader acts on.
             expect(said,).not.toContain('ENOENT',);
+            // And it says what the person reading it can do: a round started before this change left no record, so it is started
+            // again without `--session-of`, and a run started now leaves one.
+            expect(said,).toContain('start the round again without --session-of',);
+            expect(said,).toContain('in a new conversation',);
+            expect(said,).toContain('before its first prompt',);
             // One sentence: no second full stop, and no line feed, so a start's one line is one line.
             expect(said.split('. ',),).toHaveLength(1,);
             expect(said,).not.toContain('\n',);
@@ -333,6 +339,49 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a summary that is no JSON in one sentence naming the file, where the parser\'s own error carries no stack',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             A run folder whose summary is not JSON at all, which the driver never writes: it writes a summary whole by a link.
+             */
+            const runFolder = join(
+              folder.path,
+              'a-round-1',
+            );
+            await mkdir(runFolder, { recursive: true, },);
+            /**
+             The summary's path, which the sentence names.
+             */
+            const summaryFile = join(
+              runFolder,
+              'summary.json',
+            );
+            await writeFile(summaryFile, '{"endReason":"idle",',);
+            /**
+             What the start answered.
+             */
+            let caught: unknown;
+            try {
+              await sessionFileOfRun({
+                runsFolder: folder.path,
+                runFolder: 'a-round-1',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            // What a start's one line carries is this package's own error, and never the `SyntaxError` the parser raised with a
+            // stack above it: before this round the wrapping stood, and the split of the read out of the reading lost it.
+            expect(caught,).toBeInstanceOf(SessionFileUnreadableError,);
+            expect(String(caught,),).toContain(summaryFile,);
+            expect(String(caught,),).toContain('a-round-1',);
+            expect(String(caught,),).toContain('is not a summary this start can read',);
+            expect(String(caught,),).not.toContain('\n',);
+            expect(String(caught),).not.toContain('    at ',);
+          },
+        },),
+        it({
           name: 'refuses a record that names no absolute path, rather than reading it against the folder the command runs in',
           fn: async () => {
             await using folder = await makeFolder();
@@ -427,6 +476,34 @@ await describe({
           },
         },),
         it({
+          name: 'answers one problem line and writes nothing when the folder is not there, so a run whose record cannot be written still goes on',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             Every line the run's feed would take.
+             */
+            const lines: { readonly kind?: unknown; readonly problem?: unknown }[] = [];
+            await writeTheRecordOrNoteTheProblem({
+              runFolder: join(
+                folder.path,
+                'no-such-folder',
+              ),
+              sessionFile: join(
+                folder.path,
+                'a-session.jsonl',
+              ),
+              note: function note(line: { readonly kind?: unknown },) {
+                lines.push(line,);
+              },
+            },);
+            // One line, which is the problem, and no throw: the run goes on past a record it could not write.
+            expect(lines,).toHaveLength(1,);
+            expect(lines[0]?.kind,).toBe('problem',);
+            expect(String(lines[0]?.problem,),).toContain('could not be recorded',);
+            expect(await readdir(folder.path,),).toEqual([],);
+          },
+        },),
+        it({
           name: 'leaves no unfinished file behind when the record cannot be written',
           fn: async () => {
             await using folder = await makeFolder();
@@ -437,9 +514,6 @@ await describe({
               folder.path,
               'no-such-folder',
             );
-            /**
-             Whether the write failed.
-             */
             /**
              What the write failed with, when it failed.
              */

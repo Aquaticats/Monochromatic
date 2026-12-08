@@ -6,11 +6,19 @@
  - a line the writer had not finished, which is no record at all, and which Pi skips when it reads a session
    (`@earendil-works/pi-coding-agent` 1.8.0, `dist/core/session-manager.js:93`);
  - or a whole assistant message that asked for a tool whose result no entry answers. Pi keeps that message and puts it in the
-   transcript it builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:166`), and nothing in Pi repairs it, so the
-   continued run would meet a transcript that ends with a call nothing answered.
+   transcript it builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:166`).
 
- Both are left behind by this module, which cuts the copy at the last whole entry and says what it cut. Nothing of the file the run
- was given is changed: the cut lands on the copy the run masks the session into.
+ This module cuts both shapes, and that is this package's choice rather than a need: the request builder of `pi-ai` 1.8.0 repairs the
+ second one by itself, inserting a result reading "No result provided" for every call nothing answered, at the next user message and
+ at the end of the conversation, and skipping an errored or aborted assistant message whole
+ (`@earendil-works/pi-ai`, `dist/api/transform-messages.js:138-210`, the words at `:155` and the skip at `:178`; the installed
+ copy sits beside `pi-coding-agent` in the package store, which `readlink -f` on this package's `pi-coding-agent` folder names).
+
+ What the cut buys is a transcript Pi hands the provider that ends on a whole turn by this package's own decision, so the continued
+ agent makes that step again rather than being told, by a result no tool of this machine produced, that no result came; and it buys
+ that from this package's side alone, whatever a later Pi does with such a turn. What it costs is that message's text and the calls
+ it asked for, which the continued conversation does not see. Nothing is lost from the record: the session file the run was given is
+ left exactly as it was, and the run's own feed says what the cut took.
 
  @module
  */

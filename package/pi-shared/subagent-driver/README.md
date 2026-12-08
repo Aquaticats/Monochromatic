@@ -2461,8 +2461,19 @@ and what it drops:
 - Not the turn the kill landed in.
   A session file can end with an assistant message whose tool call no result answers,
   or with a line the writer had not finished.
-  Pi skips a line it cannot parse but keeps an unanswered call,
-  so the copy is cut at the last whole entry
+  Pi skips a line it cannot parse.
+  For the unanswered call Pi's own request builder would do the repair itself,
+  by inserting a result reading `No result provided` at the next user message and at the end of the conversation
+  (`@earendil-works/pi-ai` 1.8.0,
+  `dist/api/transform-messages.js:138-210`,
+  an installed copy that sits beside `pi-coding-agent` in the package store),
+  so the cut of that message is this package's choice and not a need.
+  What it buys is a transcript that ends on a whole turn by this package's own decision,
+  so the continued agent makes that step again rather than being told by a result no tool produced that no result came.
+  What it costs is that message's text and the calls it asked for,
+  which the continued conversation does not see,
+  while the killed run's own session file keeps them.
+  The copy is cut at the last whole entry
   (`src/the-tail-of-a-session-a-run-resumes.ts`),
   and the run's own `feed.jsonl` says what the cut left behind,
   in the `dropped` field of its `session_resumed` line.

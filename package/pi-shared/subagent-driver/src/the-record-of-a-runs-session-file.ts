@@ -31,6 +31,7 @@ import {
   join,
 } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
+import type { PiRecord, } from './driver-types.ts';
 import {
   isRecord,
   textOf,
@@ -258,3 +259,58 @@ export async function writeTheRecordOfASessionFile({
 }
 
 //endregion Writing the record
+
+//region Writing it from a run
+
+/**
+ Writes the record of a run's session file, and answers one line about it instead of throwing when it cannot be written.
+
+ A run whose record cannot be written is still a run worth making: the work goes on, and the one line this leaves on the run's own
+ feed says what a kill would cost, which is what a reader of a run that left no record needs.
+
+ @param runFolder - the folder of the run whose session this is
+
+ @param sessionFile - the session file Pi named in its own state
+
+ @param note - where the run's feed takes the line this answers
+
+ @example
+ ```ts
+ await writeTheRecordOrNoteTheProblem({ runFolder, sessionFile, note: record.note, },);
+ ```
+ */
+export async function writeTheRecordOrNoteTheProblem({
+  runFolder,
+  sessionFile,
+  note,
+}: {
+  readonly runFolder: string;
+  readonly sessionFile: string;
+  readonly note: (entry: PiRecord,) => void;
+},): Promise<void> {
+  /**
+   Where the record stands in the run folder, which the line names when it cannot be written.
+   */
+  const recordFile = join(
+    runFolder,
+    SESSION_FILE_RECORD_NAME,
+  );
+  try {
+    await writeTheRecordOfASessionFile({
+      runFolder,
+      sessionFile,
+    },);
+    note({
+      kind: 'session_recorded',
+      sessionFile,
+    },);
+  }
+  catch (error) {
+    note({
+      kind: 'problem',
+      problem: `the session file of this run could not be recorded in ${recordFile}, so a start after a kill would not find the conversation: ${String(error,)}`,
+    },);
+  }
+}
+
+//endregion Writing it from a run

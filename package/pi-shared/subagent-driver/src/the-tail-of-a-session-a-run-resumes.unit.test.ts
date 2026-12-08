@@ -3,9 +3,11 @@
  entry: no line the writer had not finished, and no assistant message whose tool calls nothing answered.
 
  Pi reads a session line by line and skips a line it cannot parse (`@earendil-works/pi-coding-agent` 1.8.0,
- `dist/core/session-manager.js:93`), but it keeps an assistant message whose calls have no result and puts it into the transcript it
- builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:160`). Nothing in Pi repairs that, so the copy this package
- hands Pi is cut before Pi reads it, and the run's own log says what was cut.
+ `dist/core/session-manager.js:93`), and it keeps an assistant message whose calls have no result and puts it into the transcript it
+ builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:166`). Pi does repair that second shape: its request builder
+ inserts a result reading "No result provided" for every call nothing answered, at the next user message and at the end of the
+ conversation (`@earendil-works/pi-ai` 1.8.0, `dist/api/transform-messages.js:138-210`). The cut is therefore this package's choice,
+ and it is held here: the control below cuts the trailing assistant message, and says by its name what that buys and what it costs.
 
  @module
  */
@@ -150,7 +152,7 @@ await describe({
           },
         },),
         it({
-          name: 'cuts an assistant message that asked for a tool no result answers, so the copy starts at the last whole entry',
+          name: 'cuts the assistant message of a turn nothing answered, which this package chooses so the continued run makes that step again, and at the price of that message\'s text',
           fn: async () => {
             await using folder = await makeFolder();
             /**

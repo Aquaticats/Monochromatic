@@ -59,6 +59,7 @@ export {
   type RecordedSessionFile,
   sessionFileInTheRecordOf,
   writeTheRecordOfASessionFile,
+  writeTheRecordOrNoteTheProblem,
 } from './the-record-of-a-runs-session-file.ts';
 
 /**

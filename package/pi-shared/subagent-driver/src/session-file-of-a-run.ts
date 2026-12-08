@@ -45,8 +45,8 @@ export class SessionFileUnreadableError extends Error {
 }
 
 /**
- Says what a start answers about a run it cannot continue, in the one sentence a reader acts on: the run, and the path it looked
- for.
+ Says what a start answers about a run it cannot continue, in the one sentence a reader acts on: the run, the path it looked for, and
+ what the reader can do instead.
 
  @param runFolder - the run, as its folder names it
 
@@ -62,11 +62,34 @@ export class SessionFileUnreadableError extends Error {
 function cannotBeContinuedOf({
   runFolder,
   reason,
+  next,
 }: {
   readonly runFolder: string;
   readonly reason: string;
+
+  /**
+   What a reader can do instead, for the states a person meets, which is absent for the ones only a damaged file makes.
+   */
+  readonly next?: string;
 },): string {
-  return `The run ${runFolder} cannot be continued: ${reason}.`;
+  // One sentence, whatever it carries: a reader of a start's one line reads one line, and the semicolon is where the reason ends and
+  // what to do instead begins.
+  return `The run ${runFolder} cannot be continued: ${reason}${(next === undefined) ? '' : `; ${next}`}.`;
+}
+
+/**
+ Says what a person does about a run that left no session file at all, which is every run started before this package wrote a record
+ of the path: the round is started again without `--session-of`, and a run started after this change leaves the record.
+
+ @returns the words after the reason, which begin with what a person does and end before the sentence's full stop
+
+ @example
+ ```ts
+ const next = whatAPersonCanDoInstead();
+ ```
+ */
+function whatAPersonCanDoInstead(): string {
+  return 'start the round again without --session-of, in a new conversation, and a run started after this change leaves that record before its first prompt';
 }
 
 /**
@@ -167,8 +190,32 @@ async function sessionFileOfAFinishedRun({
     if (error instanceof SessionFileUnreadableError) {
       return {};
     }
-    throw error;
+    // Anything else a summary's text raises is a summary this start cannot read, which is one sentence naming the file and never the
+    // stack of the parser that met it: the driver writes a summary whole by a link, so this is a file something else wrote.
+    throw new SessionFileUnreadableError(cannotBeContinuedOf({
+      runFolder,
+      reason: `${summaryFile} is not a summary this start can read: ${firstLineOf({ error, },)}`,
+    },),);
   }
+}
+
+/**
+ Reads the one line of an error this package prints, which is the first line of what it says.
+
+ @param error - the value a read or a parse threw
+
+ @returns its first line, with nothing of a stack
+
+ @example
+ ```ts
+ const said = firstLineOf({ error: new SyntaxError('Unterminated string in JSON'), },);
+ ```
+ */
+function firstLineOf({ error, }: { readonly error: unknown },): string {
+  return String(error,)
+    .split(
+    '\n',
+    )[0] ?? '';
 }
 
 /**
@@ -334,8 +381,11 @@ export async function sessionFileOfRun({
   }
   throw new SessionFileUnreadableError(cannotBeContinuedOf({
     runFolder,
-    reason: 'problem' in recorded
-      ? recorded.problem
-      : `neither ${summaryFile} nor ${recordFile} names a session file this start can continue`,
+    ...(('problem' in recorded)
+      ? { reason: recorded.problem, }
+      : {
+        reason: `neither ${summaryFile} nor ${recordFile} names a session file this start can continue`,
+        next: whatAPersonCanDoInstead(),
+      }),
   },),);
 }

@@ -154,8 +154,9 @@ export type MaskedSessionToResume =
  stated limit of this masking, not a window this code pretends to close.
 
  The copy is cut at the last whole entry the session holds, and what the cut left behind is answered with it: a session file a
- killed run leaves can end in the middle of a turn, which Pi would otherwise hand on as a transcript ending in a call nothing
- answered (`./the-tail-of-a-session-a-run-resumes.ts`).
+ killed run leaves can end in the middle of a turn. Pi would repair the second shape of that itself, with a result reading "No result
+ provided" (`@earendil-works/pi-ai` 1.8.0, `dist/api/transform-messages.js:138-210`), so the cut is this package's choice, and the
+ reasons it buys and the text it costs are in `./the-tail-of-a-session-a-run-resumes.ts`.
 
  @param sessionFile - the session the run was told to resume
 

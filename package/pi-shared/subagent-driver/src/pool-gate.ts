@@ -259,6 +259,43 @@ export type GateOutcome =
     };
 
 /**
+ Says whether one of the runs going now holds the unit of a given name.
+
+ A run is counted two ways, and the two spell one round differently: from its launcher while the launcher lives, by the launcher's own
+ `--name=` value, which carries a round's name exactly as the start was given it; and from `systemctl list-units` once the launcher
+ has gone, where `unitRunNamesIn` cuts one `pi-` off the unit's name. A round called `pi-X` runs as `pi-X.service`, so that list
+ reads it as `X`, and `X` is not `pi-X`. Comparing the two as run names was therefore blind for every round of this package and of
+ the Pi plugins once its launcher had gone, and two runs that spell one unit name are two runs systemd cannot tell apart: comparing
+ the unit names themselves is what both readings agree on.
+
+ @param runs - the runs going now, each counted from its launcher or from the unit list
+
+ @param name - the run name or the round name to look for
+
+ @returns whether one of them holds that name's unit
+
+ @example
+ ```ts
+ const going = holdsTheUnitOf({ runs, name: 'pi-copy-route', },);
+ ```
+ */
+function holdsTheUnitOf({
+  runs,
+  name,
+}: {
+  readonly runs: readonly GoingRun[];
+  readonly name: string;
+},): boolean {
+  /**
+   The unit the name is run as, which both of the two readings normalises to.
+   */
+  const unit = unitNameOfGiven({ name, },);
+  return runs.some(function isThatUnit(run,) {
+    return unitNameOfGiven({ name: run.name, },) === unit;
+  },);
+}
+
+/**
  Says what the gate answers, given the runs going now and what it was asked for.
 
  @param options - what the gate was asked for
@@ -317,8 +354,9 @@ export async function gateOutcomeOf({
      The round the run folder named belongs to, whose unit carries the same name.
      */
     const round = roundNameOfRunFolder({ runFolder: options.sessionOfRunFolder, },);
-    if (runs.some(function isThatRoundsUnitGoing(run,) {
-      return run.name === round;
+    if (holdsTheUnitOf({
+      runs,
+      name: round,
     },)) {
       return {
         action: 'already-running',
@@ -332,8 +370,9 @@ export async function gateOutcomeOf({
   // An audit runs on another account and holds no slot, so a second run of the same audit name is no conflict.
   if (
     (!runName.startsWith(AUDIT_RUN_PREFIX,))
-      && runs.some(function isNamed(run,) {
-        return run.name === runName;
+      && holdsTheUnitOf({
+        runs,
+        name: runName,
       },)
   ) {
     return {

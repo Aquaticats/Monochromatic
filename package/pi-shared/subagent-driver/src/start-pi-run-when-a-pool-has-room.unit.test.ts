@@ -1188,6 +1188,9 @@ await describe({
         expect(said,).toContain('earlier-run-1',);
         expect(said,).toContain(join(killedRun, 'summary.json',),);
         expect(said,).toContain(join(killedRun, 'session.json',),);
+        // And it says what the person reading it can do, which the one line of a start has room for.
+        expect(said,).toContain('start the round again without --session-of',);
+        expect(said,).toContain('in a new conversation',);
         // No stack: the state the session met on 2026-12-08 at 13:43 and 13:44 was this error's trace, not a sentence.
         expect(said,).not.toContain('    at ',);
         expect(said,).not.toContain('SessionFileUnreadableError',);
