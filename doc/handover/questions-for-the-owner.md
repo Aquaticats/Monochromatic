@@ -1765,6 +1765,65 @@ under the section named.
 - Two rounds that ended on top of the unmerged lift got no reader:
   the lift of the parallel-work library and the last round of test waits.
   Each runs once more after the lift merges.
+- Recorded at 2026-12-08T18:32:29-05:00:
+  four more rounds of round 9 merged between 18:08 and 18:25:
+  `0d2a126db6`,
+  `e7563d1ada`,
+  `13b567d2aa`,
+  and `9d312c7e01`.
+  The command prints 52 pairs on `main`,
+  one of them the reader's own;
+  one pair is left that only a change of code ends,
+  where there were 19 in the morning;
+  one loop between files is left,
+  of four files;
+  the loop of target folders still holds 108 of 125 folders,
+  and the folder rule's allow list holds 950 lines where it held 952.
+- A rise of uses in a standing pair is a hold only in the direction the pair's own cut ends.
+  The session's earlier rule,
+  no standing pair with more uses in either direction,
+  was too coarse:
+  moving shared items down makes more uses in the direction that stays.
+  The corrected rule was written into the readers' bounds and sent to the readers at work.
+- The round on the work item's own words was held and runs again:
+  it conflicts with `main` in two test files.
+  Its two rises are no hold by the corrected rule.
+- The second round of eight rows was held and runs again with three of its rows.
+  Four rows sent a file to a folder whose own sentence does not cover it,
+  and one of them took a file out of a library the split lifts.
+  The rows had been measured for pairs and never judged against the sentences.
+  The four files went to the round that computes the placement.
+- The driver's lint round merged as `900324a270` after the session lifted a hold.
+  Its reader had held it on the letter of one instruction:
+  one condition differs for an input nobody has met and that loses nothing.
+  That reading is kept on purpose;
+  four refusals of the check have no test,
+  as on `main` before,
+  and get no round.
+- The fix of the branch scan's listing rule was held a second time and runs a third.
+  It now refuses every row the tools print,
+  where the rule on `main` refuses about a third of them,
+  but three more shapes that `main` refuses pass it.
+  The third run proves one property by a control built from the printers:
+  no line `main` refuses passes,
+  but for two named kinds of false positive.
+- Two test fixes merged with the program found right both times:
+  `df8083739e` and `25b59a1a95`.
+  Each test had raced its own fixture.
+  One state of the first was sized as a sentence and no round:
+  a lock's pid file replaced within one tick of its own write,
+  on a reused inode and with the same size,
+  cannot be told apart.
+- The sentences of the two conversion folders were held and run again:
+  two phrases were untrue of what the folders hold.
+- A defect of the wrapper was briefed as a round of its own:
+  a landed worktree's removal left its folder standing,
+  and later commands of other worktrees print lines about it.
+  No work was lost.
+- The session once changed into that folder by a bare `cd`,
+  which moved its working directory there,
+  and moved back at the next command;
+  nothing was written.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
