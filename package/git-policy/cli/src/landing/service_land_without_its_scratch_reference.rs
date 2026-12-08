@@ -27,10 +27,6 @@
 //! rememberWhyTheReferenceWasNotProven('Git refused it'); /* the batch lands */ sayOnceWhatTheWindowWas(); // and, for a held batch: keepTheCommitOnItsKeptName()
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_scratch_ref_names_and_values::{
@@ -46,6 +42,10 @@ use crate::landing::the_side_references_a_commit_is_kept_on::keep_the_batches_co
 use crate::landing::the_write_of_a_side_reference::the_batch_reference_names;
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
+};
 use std::path::Path;
 
 /// What:

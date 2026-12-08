@@ -43,7 +43,8 @@
 //!   running real Git for transaction,
 //!   recovery and landing work.
 //! - `transaction_journal.rs`:
-//!   the schema-version-2 journal records of one commit transaction and their filenames.
+//!   the schema-version-2 journal records of one commit transaction and their filenames,
+//!   and the state a landing keeps for the task that runs it.
 //! - `transaction_owner.rs`:
 //!   the owner record of one commit-transaction directory and its liveness rule.
 //! - `transaction_phase.rs`:

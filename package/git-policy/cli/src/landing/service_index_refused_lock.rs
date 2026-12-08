@@ -21,12 +21,12 @@
 //! remember(lock, waited); const earlier = recall(lock); // Duration | undefined
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
+use crate::lock::index_lock_evidence::read_lock_metadata;
+use crate::transaction::transaction_journal::{
     LandingState,
     Refused,
     on_the_landing_state,
 };
-use crate::lock::index_lock_evidence::read_lock_metadata;
 use std::path::Path;
 use std::time::Duration;
 

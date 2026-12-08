@@ -26,10 +26,6 @@
 //! const kept = keepAnUnlandedCommit(git, repository, seq, held, tip, announce);
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_scratch_ref_names_and_values::kept_ref;
 use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
@@ -54,6 +50,10 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitRequest,
 };
 use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
+};
 use std::path::Path;
 
 /// What became of keeping the commit a batch built on the reference a commit that did not land is kept on,

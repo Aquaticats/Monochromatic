@@ -19,7 +19,7 @@
 //! const ownership = await inspectOwnership(lockPath, heldHandle, marker) // 'owned' | 'replaced' | Error
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
+use crate::transaction::transaction_journal::{
     LandingState,
     on_the_landing_state,
 };

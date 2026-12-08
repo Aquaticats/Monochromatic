@@ -127,8 +127,9 @@
 //!   what each was for and how long it took,
 //!   and the words its answer gives for them.
 //! - `landing_state_carried_by_its_task.rs`:
-//!   the state one landing keeps,
-//!   carried by the task that runs the landing and not by a thread.
+//!   the scope that runs one landing,
+//!   which carries the state `transaction/transaction_journal.rs` holds
+//!   in the task that runs the landing and not in a thread.
 //! - `service_durable.rs`:
 //!   where the landing's own syncs wait:
 //!   queued for a background thread when the landing publishes,

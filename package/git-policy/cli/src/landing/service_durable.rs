@@ -53,15 +53,15 @@
 //! landing.settle(published); // true: hand the queue to the background task; false: sync it now
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::landing::service_durable_syncs::SyncFigure;
 use crate::landing::service_durable_the_background_sync_thread::Pending;
 use crate::landing::service_durable_the_background_sync_thread::{
     hand_to_the_background,
     sync_all_at_once,
+};
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
 };
 use std::fs::File;
 use std::time::{

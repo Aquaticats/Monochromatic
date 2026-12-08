@@ -23,10 +23,6 @@
 //! const answer: StepAnswer = answering(git, request);
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::push::child_watch_step_bounds_and_errors::{
     is_ceiling,
     is_ended_by_stop,
@@ -39,6 +35,10 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
+};
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
 };
 
 /// Keeps the sentence of a step that was ended at its ceiling,

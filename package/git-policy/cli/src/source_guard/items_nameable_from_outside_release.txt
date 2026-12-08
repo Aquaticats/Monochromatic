@@ -4007,8 +4007,6 @@ landing::landing_state_carried_by_its_task fn in_a_landing
 landing::landing_state_carried_by_its_task fn in_a_landing_task
 landing::landing_state_carried_by_its_task fn in_a_landing_with
 landing::landing_state_carried_by_its_task fn inside_a_landing
-landing::landing_state_carried_by_its_task fn on_the_landing_state
-landing::landing_state_carried_by_its_task struct LandingState
 landing::maintenance_decision const MAINTENANCE_CONFIG_PATTERN
 landing::maintenance_decision enum MaintenanceDecision
 landing::maintenance_decision enum MaintenanceError
@@ -8765,7 +8763,9 @@ transaction::transaction_journal field AddedPath::intended
 transaction::transaction_journal field AddedPath::original
 transaction::transaction_journal field AddedPath::original_oid
 transaction::transaction_journal field AddedPath::path
+transaction::transaction_journal fn on_the_landing_state
 transaction::transaction_journal struct AddedPath
+transaction::transaction_journal struct LandingState
 transaction::transaction_owner const TRANSACTION_OWNER_SCHEMA_VERSION
 transaction::transaction_owner enum OwnerLiveness
 transaction::transaction_owner enum OwnerLivenessError

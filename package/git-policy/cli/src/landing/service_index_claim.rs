@@ -40,10 +40,6 @@
 //! takeClaim(platform, lock, staleFile, marked) // 'held' | 'busy' | { foreign: { file, marked } } | { unavailable: error }
 //! ```
 
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::landing::service_index_claim_files::{
     Slot,
     look_at,
@@ -58,6 +54,10 @@ use crate::landing::service_index_placement::{
     place_marked,
 };
 use crate::landing::service_index_staging::stage_marker;
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

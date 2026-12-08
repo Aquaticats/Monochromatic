@@ -39,13 +39,8 @@
 //! ```ts
 //! prestage.start(index, seq + 1); /* idle */ const ready = await prestage.take(index, seq); // undefined: stage cold
 //! ```
-
 use crate::foundation::blocking_job::run_blocking_job;
 use crate::foundation::lazy_runtime::spawn_on_runtime;
-use crate::landing::landing_state_carried_by_its_task::{
-    LandingState,
-    on_the_landing_state,
-};
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_placement::sync_file;
@@ -67,6 +62,10 @@ use crate::landing::service_index_prestage_the_markers_made_ahead::{
 use crate::landing::service_index_staging::stage_marker;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::process::process_identity::ProcessIdentityError;
+use crate::transaction::transaction_journal::{
+    LandingState,
+    on_the_landing_state,
+};
 use std::path::{
     Path,
     PathBuf,
