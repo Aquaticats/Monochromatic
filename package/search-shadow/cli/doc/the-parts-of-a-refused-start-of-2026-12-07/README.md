@@ -35,9 +35,16 @@ and the owner took the choice that read left open on 2026-12-07
 - `a-real-invocation-at-both-start-paths.txt`:
   the built program started through a link named `rg`,
   with a corrupt ELF program named `rg` behind the shadow link on `PATH`,
-  once as a search (the path that replaces the process) and once as `--version`
-  (the path that starts a child).
+  once as a search and once as `--version`.
   Both print the same three parts and end with status 126.
+  Both of its streams were captured into a file,
+  so the search arm of that reading took the capped child path too,
+  and not the path that replaces the process:
+  the control that reaches the replacing start,
+  with a terminal on both streams,
+  is `a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writes`
+  in `tests/shim.rs` (added 2026-12-07,
+  `doc/the-parts-of-a-refused-start-pinned-on-every-start-path-of-2026-12-07.md`).
 - `the-crates-whole-suite-after-the-change.txt`:
   `mise run //package/search-shadow/cli:test` over the whole crate,
   run after the merge of `origin/main` and after the last change to `src`,
