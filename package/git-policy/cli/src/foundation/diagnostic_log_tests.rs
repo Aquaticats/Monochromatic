@@ -51,6 +51,10 @@ const MANY_LINES_CHILD_VARIABLE: &str = "CLI_GIT_DIAGNOSTIC_MANY_LINES_CHILD";
 
 /// What the many-line child says on its standard output once it has said every line of its own:
 /// the report this control waits for before it reads that child's standard error.
+/// Gotcha:
+///  libtest writes the line naming the test it runs on standard output before it runs it,
+///  and that line carries no newline of its own,
+///  so the report is found in a line and never at its start.
 const MANY_LINES_REPORT_TAG: &str = "manyLinesSaid";
 
 /// What:
@@ -221,7 +225,7 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
         crate::testing::a_child_that_reports_itself::wait_until_a_child_reports(
             &mut child,
             &mut reports,
-            |line| return line.starts_with(MANY_LINES_REPORT_TAG),
+            |line| return line.contains(MANY_LINES_REPORT_TAG),
             crate::testing::child_test_process::CHILD_TEST_DEADLINE,
             std::time::Instant::now(),
         );
