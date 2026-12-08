@@ -131,7 +131,7 @@ fn is_index_file(file: &str) -> bool {
 
 /// What:
 ///  `fn module_chain(file: &str) -> Vec<String>` is the module path a file's own place spells:
-///  `a/b.rs` is `a::b` and `a/mod.rs` is `a`.
+///  `x/y.rs` is `x::y` and `x/mod.rs` is `x`.
 /// Why:
 ///  A statement's path is resolved from the module it stands in,
 ///  and its own file's place is where that module begins.

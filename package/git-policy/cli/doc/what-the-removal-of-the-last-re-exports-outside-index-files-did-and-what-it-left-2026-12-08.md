@@ -34,7 +34,7 @@ and every use names the module that defines the name.
   and the commits after it write documents only.
 - Two rented machines under the round's `im-` prefix,
   one at a time:
-  `im-r2` for every reading and `im-r3` for the plant run at the tip.
+  a rented machine of the round for every reading and a rented machine of the round for the plant run at the tip.
   Both are destroyed before the run ends,
   `keep/rented-destroy-final.log` and `keep/rented-destroy-after-the-plant.log`,
   and the listing the `im-` prefix returns reads `no VM begins this round's prefix`.
