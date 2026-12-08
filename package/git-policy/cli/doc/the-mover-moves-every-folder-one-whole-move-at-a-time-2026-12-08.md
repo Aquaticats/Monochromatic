@@ -125,11 +125,32 @@ A move is whole or undone.
   asks Git to unstage the paths the starting commit holds,
   and says how many it put back and which.
 - The commit the move started from is `git rev-parse HEAD` before its first write.
+- The walk ends at the first folder that refuses or whose check fails.
+  The first wording left a `return` inside the closure that printed the stop,
+  so a real run said `stopped at` and then moved and committed the folders after it;
+  the walk now records the stop,
+  breaks,
+  and prints one summary.
+  The control that holds it puts the refusal in the first folder the order takes:
+  `bin/native-move-every-source-folder.unit.test.ts`,
+  "ends at a folder that refuses first,
+  and moves and commits nothing after it".
+- No move reads a tree that holds a path of its own:
+  `refuseDirtyTree` refuses when the source root or the two allow lists hold a path differing from `HEAD` or standing
+  untracked,
+  names the first five paths and the count,
+  and prints the `git restore` and `git clean` that put the tree back.
+  The walk calls it before its first folder and before each one,
+  and the one-folder command calls it before it reads a placement.
+  The control is "refuses a tree a kill left half moved,
+  names how to put it back,
+  and moves nothing".
 - A folder already at its targets is read as such:
   every placement whose target is its source path,
   or whose source is gone and whose target holds a file,
   means a sweep that ran before already moved that folder.
-  So a second sweep starts from a clean state and goes past it.
+  So a second sweep starts from a clean state and goes past it,
+  and that reading is taken only from a tree `refuseDirtyTree` accepted.
 
 Two controls hold that:
 
@@ -420,6 +441,31 @@ and what a round running the sweep will meet:
   A sweep that moved all three would write that one `pub mod` line three times,
   and that is the group level's work,
   not this round's.
+
+## The folders the order does not name
+
+The order names 50 folders and the crate holds 70 that hold a Rust file of their own,
+so 23 stood that no walk visits:
+the tests' own folders (`binary`,
+`source_guard`,
+`testing`),
+seven folders the rescan never listed (`checkout_propagation`,
+`group_drop_report`,
+`machine_route_facts`,
+`worktree_clone_cancel_and_settle_commands`,
+`worktree_clone_mount_event_filter`,
+`worktree_clone_mount_sweep_merge`,
+`worktree_clone_shutdown_unmount_pass`),
+and the target and group folders other rounds had already made (`safe_file_saving/…`,
+`understanding_the_git_command_you_typed/…`,
+`reading_what_a_commit_would_save/…`,
+`running_every_check_in_order/…`,
+`the_dataset_the_checkout_sits_on`,
+`the_zfs_kernel_gate`).
+The walk now prints each as `UNNAMED <path>` and ends with a status that is not 0 while one stands,
+so no sweep can end "nothing left" with folders it never looked at.
+Its control is "lists every folder standing that the order does not name,
+and ends with a status that is not 0".
 
 ## The dry run over every folder
 
