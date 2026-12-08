@@ -5,7 +5,8 @@
 //! A real run reads `/proc`,
 //! and it is the only table this machine gives:
 //! a process that hides what it runs is made by that process alone
-//! (`prctl(PR_SET_DUMPABLE, 0)`, which needs no privilege),
+//! (`prctl(PR_SET_DUMPABLE, 0)`,
+//! which needs no privilege),
 //! and a process whose start record cannot be read is a `hidepid` mount that is this machine's to decide,
 //! so a control that drives the built program can pose neither state here.
 //! Such a control names a directory of its own instead,
@@ -18,8 +19,10 @@
 //! every read below is compiled out of a build without the `test-seams` feature,
 //! the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches,
 //! and the tests' own task builds with the feature on
-//! (`package/mpm-shadow/cli/mise.toml`, the `test` task).
-//! The feature decides what is compiled, never a check after the read.
+//! (`package/mpm-shadow/cli/mise.toml`,
+//! the `test` task).
+//! The feature decides what is compiled,
+//! never a check after the read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -74,7 +77,8 @@ pub(in crate::toolchain) const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_
 /// or nothing when this build reads this machine's own.
 /// Why:
 /// Two readers take it:
-/// the walk lists it, and the start of a process that hides what it runs is read below it,
+/// the walk lists it,
+/// and the start of a process that hides what it runs is read below it,
 /// so one read answers both and the two can never name different directories.
 ///
 /// In TS you'd write (pseudocode):

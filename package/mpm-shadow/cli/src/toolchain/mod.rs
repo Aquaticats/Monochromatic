@@ -120,7 +120,8 @@ pub mod install_support;
 /// Why:
 /// The staging of an archive and the cleanup of a version directory both read a process's record,
 /// and a control that drives the built program poses a process this machine has none of through this one seam
-/// (`test-seams`; `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
+/// (`test-seams`;
+/// `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

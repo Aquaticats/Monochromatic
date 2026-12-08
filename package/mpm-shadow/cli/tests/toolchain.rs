@@ -49,9 +49,11 @@ use std::process::{
 /// The prune keeps every copy a process that hides what it runs may hold,
 /// and this machine's own table decides that answer,
 /// so a control of the built binary hands the run a table it owns through this variable
-/// (the crate's `test-seams` feature, `src/toolchain/the_process_table_this_run_reads.rs`).
+/// (the crate's `test-seams` feature,
+/// `src/toolchain/the_process_table_this_run_reads.rs`).
 /// The name is spelled here as well as in that file because an integration test links the library without its
-/// test-only items, and a name that came adrift would fail the run this file holds.
+/// test-only items,
+/// and a name that came adrift would fail the run this file holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +184,8 @@ impl Fixture {
     /// Why:
     /// A run of this binary reads the table of the machine it is started on,
     /// and a control that proves what the prune does with a process of that table has to hand the run a table it owns
-    /// (`MPM_SHADOW_TEST_PROCESS_TABLE`, which a build without the crate's `test-seams` feature never reads).
+    /// (`MPM_SHADOW_TEST_PROCESS_TABLE`,
+    /// which a build without the crate's `test-seams` feature never reads).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -2286,7 +2289,9 @@ const THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING: &str = "4242";
 const THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS: &str = "4243";
 
 /// What:
-/// A process table a control owns, in the fixture's own folder, holding no process yet.
+/// A process table a control owns,
+/// in the fixture's own folder,
+/// holding no process yet.
 /// Why:
 /// The prune walks this account's process table before it deletes,
 /// so a control of what it does with such a process needs a table whose entries it wrote.
