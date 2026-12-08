@@ -276,6 +276,24 @@ export interface MoveOptions {
 }
 
 /**
+ One file of a target folder after the move: its name, the module it declares and its rewritten text.
+ */
+type TargetFolderFile = {
+  /**
+   The file's own name, as the folder's list spells it.
+   */
+  readonly name: string;
+  /**
+   The module the file declares after the move.
+   */
+  readonly module: string;
+  /**
+   The file's text after the move, which the dependency order reads.
+   */
+  readonly text: string;
+};
+
+/**
  One target folder's block in `cli-git-source-layout-target-tree-files.md`.
  */
 interface TargetBlock {
@@ -3025,7 +3043,13 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
  const indexes = await planIndexes({ crateRoot, placements, blocks, newSourceText, splitIndexes });
  ```
  */
-async function planIndexes({ crateRoot, placements, blocks, newSourceText, splitIndexes, }: {
+async function planIndexes({
+  crateRoot,
+  placements,
+  blocks,
+  newSourceText,
+  splitIndexes,
+}: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
   readonly blocks: ReadonlyMap<string, TargetBlock>;
@@ -3045,7 +3069,7 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, split
     /**
      The files of the target folder, each with the module it declares after the move.
      */
-    const files: readonly { readonly name: string; readonly module: string; readonly text: string; }[] = filesOfTargetFolder({
+    const files: readonly TargetFolderFile[] = filesOfTargetFolder({
       placements,
       newSourceText,
       target,
@@ -3092,56 +3116,71 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, split
      The new index's path under the crate's root, and the block the target tree's page gives its folder.
      */
     const path: string = `src/${split.target}`;
-    const block: TargetBlock | undefined = blocks.get(split.targetFolder,);
+    /**
+     The block the target tree's page gives this folder, and the sentence and `uses/` row a report prints.
+     */
+    const block = blocks.get(split.targetFolder,);
     /**
      The file the target folder already holds for its index, and nothing when the folder holds none.
      */
-    const standing: string | null = await textOrNothing({ path: join(
+    const standing = await textOrNothing({ path: join(
       crateRoot,
       path,
     ), },);
     /**
      The files of the target folder after the move, each with the module it declares then.
      */
-    const files: readonly { readonly name: string; readonly module: string; readonly text: string; }[] = filesOfTargetFolder({
+    const files: readonly TargetFolderFile[] = filesOfTargetFolder({
       placements,
       newSourceText,
       target: split.targetFolder,
     },);
     /**
+     The names this move writes into the folder, which a list entry it already holds names too.
+     */
+    const writing: ReadonlySet<string> = new Set(files.map(function nameOf(file): string {
+      return file.name;
+    },),);
+    /**
      The files the standing index lists that still stand beside it, which the list of a merged index must name too.
      */
-    const beside: readonly { readonly name: string; readonly module: string; readonly text: string; }[] = standing === null
+    const beside: readonly TargetFolderFile[] = standing === null
       ? []
       : await filesStandingBeside({
         crateRoot,
         folderPath: dirname(path,),
         listed: indexListOf({ text: standing, },),
-        writing: new Set(files.map(function nameOf(file): string {
-          return file.name;
-        },),),
+        writing,
       },);
     /**
      The entry lines the standing index already carries, and the ones the split carries, each keyed by its file.
      */
-    const own: ReadonlyMap<string, readonly string[]> = standing === null ? new Map() : docEntriesOf({ text: standing, },);
+    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing ?? '', },);
+    /**
+     The entry lines the new index's own text carries, keyed by the file each names.
+     */
     const carried: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: split.text, },);
     /**
      The list the written index holds: the dependency order of every file the folder holds after the move.
      */
-    const writtenOrder: readonly string[] = dependencyOrder({ files: [...files, ...beside,], },);
+    const writtenOrder: readonly string[] = dependencyOrder({ files: [
+      ...files,
+      ...beside,
+    ], },);
     /**
      The entry each file's own list line, which an entry the standing index already carries keeps as it stands.
      */
     const entries: readonly (readonly string[])[] = writtenOrder.map(function entry(name): readonly string[] {
-      return own.get(name,)
-        ?? carried.get(name,)
-        ?? [entryLine({
-          name,
-          sentence: block?.files.find(function named(row): boolean {
-            return row.name === name;
-          },)?.sentence ?? '',
-        },),];
+      /**
+       The entry the standing index or the split already carries for this file.
+       */
+      const held: readonly string[] | undefined = own.get(name,)
+        ?? carried.get(name,);
+      if (held !== undefined) return held;
+      return [entryLine({
+        name,
+        sentence: sentenceOfBlock({ block, name, },),
+      },),];
     },);
     /**
      The index the move writes: the splitting module's own text where the folder holds no index, and the standing index
@@ -3156,12 +3195,13 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, split
         },),
         carried: split.carried,
       },);
-    texts.set(path, written,);
+    texts.set(
+      path,
+      written,
+    );
     reports.push({
       path,
-      blockOrder: block === undefined ? [] : block.files.map(function nameOf(row): string {
-        return row.name;
-      },),
+      blockOrder: namesOfBlock({ block, },),
       writtenOrder,
       wroteList: standing !== null,
       jobSentence: block?.jobSentence,
@@ -3188,24 +3228,30 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, split
  filesOfTargetFolder({ placements, newSourceText, target: 'the_lock' });
  ```
  */
-function filesOfTargetFolder({ placements, newSourceText, target, }: {
+function filesOfTargetFolder({
+  placements,
+  newSourceText,
+  target,
+}: {
   readonly placements: readonly FilePlacement[];
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly target: string;
-},): readonly { readonly name: string; readonly module: string; readonly text: string; }[] {
-  return placements
-    .filter(function landsHere(placement): boolean {
-      return placement.targetFolder === target
-        && !placement.target.endsWith('/mod.rs',)
-        && !placement.targetModule.endsWith('_tests',);
-    },)
-    .map(function one(placement): { name: string; module: string; text: string; } {
-      return {
-        name: lastSegment({ path: placement.target, },),
-        module: placement.targetModule,
-        text: newSourceText.get(`src/${placement.source}`,) ?? '',
-      };
-    },);
+},): readonly TargetFolderFile[] {
+  /**
+   Each file of the folder this move writes, and no index and no test file.
+   */
+  const here: readonly FilePlacement[] = placements.filter(function landsHere(placement): boolean {
+    if (placement.targetFolder !== target) return false;
+    if (placement.target.endsWith('/mod.rs',)) return false;
+    return !placement.targetModule.endsWith('_tests',);
+  },);
+  return here.map(function one(placement): TargetFolderFile {
+    return {
+      name: lastSegment({ path: placement.target, },),
+      module: placement.targetModule,
+      text: newSourceText.get(`src/${placement.source}`,) ?? '',
+    };
+  },);
 }
 
 /**
@@ -3224,34 +3270,136 @@ function filesOfTargetFolder({ placements, newSourceText, target, }: {
  await filesStandingBeside({ crateRoot, folderPath: 'src/the_lock', listed, writing });
  ```
  */
-async function filesStandingBeside({ crateRoot, folderPath, listed, writing, }: {
+async function filesStandingBeside({
+  crateRoot,
+  folderPath,
+  listed,
+  writing,
+}: {
   readonly crateRoot: string;
   readonly folderPath: string;
   readonly listed: readonly string[];
   readonly writing: ReadonlySet<string>;
-},): Promise<readonly { readonly name: string; readonly module: string; readonly text: string; }[]> {
-  const files: { name: string; module: string; text: string; }[] = [];
-  for (const name of listed) {
-    if (writing.has(name,)) continue;
-    /**
-     The file's own path, which a list entry of a folder this move does not touch names.
-     */
-    const path: string = join(
+},): Promise<readonly TargetFolderFile[]> {
+  /**
+   The names this move does not write, each read beside the standing index.
+   */
+  const names: readonly string[] = listed.filter(function notWritten(name): boolean {
+    return !writing.has(name,);
+  },);
+  /**
+   Each file's text, and nothing for a name the folder no longer holds.
+   */
+  const texts: readonly (string | null)[] = await Promise.all(names.map(function readOne(name): Promise<string | null> {
+    return textOrNothing({ path: join(
       crateRoot,
       folderPath,
       name,
-    );
-    if (!existsSync(path,)) continue;
+    ), },);
+  },),);
+  /**
+   Each file that stands there, with the module it declares.
+   */
+  const files: TargetFolderFile[] = [];
+  for (const [at, name,] of names.entries()) {
+    /**
+     The file's own text, and nothing when the folder no longer holds it.
+     */
+    const text = texts[at];
+    if (text === null || text === undefined) continue;
     files.push({
       name,
-      module: name.endsWith('.rs',) ? name.slice(0, -'.rs'.length) : name,
-      text: await readFile(
-        path,
-        'utf8',
-      ),
+      module: stripRustExtension({ name, },),
+      text,
     },);
   }
   return files;
+}
+
+/**
+ The names one target tree block lists, in the order it lists them, and none when the page gives the folder no block.
+
+ @param block - the folder's block, and nothing when the page holds none
+
+ @returns each file name the block lists
+
+ @example
+ ```ts
+ namesOfBlock({ block }); // ['alpha.rs', 'beta.rs']
+ ```
+ */
+function namesOfBlock({ block, }: {
+  readonly block?: TargetBlock | undefined;
+},): readonly string[] {
+  if (block === undefined) return [];
+  return block.files.map(function nameOf(row): string {
+    return row.name;
+  },);
+}
+
+/**
+ The sentence the target tree's block gives one file, and empty when no block gives it one.
+
+ @param block - the folder's block, and nothing when the page holds none
+
+ @param name - the file's name
+
+ @returns the block's sentence for the file
+
+ @example
+ ```ts
+ sentenceOfBlock({ block, name: 'alpha.rs' }); // 'The alpha module of the fixture.'
+ ```
+ */
+function sentenceOfBlock({ block, name, }: {
+  readonly block?: TargetBlock | undefined;
+  readonly name: string;
+},): string {
+  if (block === undefined) return '';
+  return block.files.find(function named(row): boolean {
+    return row.name === name;
+  },)?.sentence ?? '';
+}
+
+/**
+ One text without the newlines it ends with.
+
+ @param text - the text to cut
+
+ @returns the text up to its last line that holds a character, and empty when it holds none
+
+ @example
+ ```ts
+ withoutTrailingNewlines({ text: 'a\n\n' }); // 'a'
+ ```
+ */
+function withoutTrailingNewlines({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The position after the text's last character that is no newline.
+   */
+  let end: number = text.length;
+  while (end > 0 && (text[end - 1] === '\n' || text[end - 1] === '\r')) end -= 1;
+  return text.slice(0, end,);
+}
+
+/**
+ One file's name without `.rs`, which is the module it declares.
+
+ @param name - the file's name
+
+ @returns the name without the extension, and the name as it stands when it ends otherwise
+
+ @example
+ ```ts
+ stripRustExtension({ name: 'alpha.rs' }); // 'alpha'
+ ```
+ */
+function stripRustExtension({ name, }: {
+  readonly name: string;
+},): string {
+  return name.endsWith('.rs',) ? name.slice(0, -'.rs'.length) : name;
 }
 
 /**
@@ -3274,7 +3422,11 @@ function mergedIndex({ standing, carried, }: {
   readonly carried: readonly string[];
 },): string {
   if (carried.length === 0) return standing;
-  return `${standing.replaceAll(/\n+$/gu, '',)}\n\n${carried.join('\n',)}\n`;
+  /**
+   The standing index's text without the newlines it ends with, which the carried lines follow after one blank line.
+   */
+  const head: string = withoutTrailingNewlines({ text: standing, },);
+  return `${head}\n\n${carried.join('\n',)}\n`;
 }
 
 /**
@@ -3679,25 +3831,99 @@ function entryLine({ name, sentence, }: {
 function docEntriesOf({ text, }: {
   readonly text: string;
 },): ReadonlyMap<string, readonly string[]> {
+  /**
+   Each entry's own lines, keyed by the file it names.
+   */
   const entries: Map<string, readonly string[]> = new Map();
   /**
    The lines of the entry being read, and the name it gives.
    */
   let current: string[] = [];
+  /**
+   The name the entry being read gives, and the empty text while no entry stands open.
+   */
   let name = '';
   for (const line of text.split('\n',)) {
-    const head: string | undefined = /^\/\/! - `([^`]+)`/u.exec(line.trim(),)?.[1];
-    if (head !== undefined) {
+    /**
+     The file name this line gives as a list entry, and empty when the line is no entry.
+     */
+    const head: string = entryNameIn({ line, },);
+    if (head !== '') {
       if (name !== '') entries.set(name, current,);
       current = [line,];
       name = head;
       continue;
     }
     if (!line.startsWith('//!',)) break;
-    if (name !== '' && /^\/\/! {3,}\S/u.test(line,)) current.push(line,);
+    if (name === '') continue;
+    if (isAnIndentedDocLine({ line, },)) current.push(line,);
   }
   if (name !== '') entries.set(name, current,);
   return entries;
+}
+
+/**
+ The file name one line gives as a list entry of an index's top doc, and empty when the line is no entry.
+
+ A list entry is `//! - \`<name>\``, which is what the top-doc rule reads.
+
+ @param line - one line of an index
+
+ @returns the name between the line's backticks, and empty when the line is no entry
+
+ @example
+ ```ts
+ entryNameIn({ line: '//! - `alpha.rs`: the alpha module.' }); // 'alpha.rs'
+ ```
+ */
+function entryNameIn({ line, }: {
+  readonly line: string;
+},): string {
+  /**
+   The line's own text, without the spaces around it.
+   */
+  const trimmed: string = line.trim();
+  /**
+   The words a list entry opens with.
+   */
+  const opening = '//! - `';
+  if (!trimmed.startsWith(opening,)) return '';
+  /**
+   The position the entry's name starts at.
+   */
+  const start: number = opening.length;
+  /**
+   The position of the backtick that closes the name, and -1 when the line holds none.
+   */
+  const close: number = trimmed.indexOf('`', start,);
+  if (close < 0) return '';
+  return trimmed.slice(
+    start,
+    close,
+  );
+}
+
+/**
+ Whether one line of a top doc belongs to the entry above it, which is a `//!` line indented under it.
+
+ @param line - one line of an index
+
+ @returns whether the line is indented under the entry above it
+
+ @example
+ ```ts
+ isAnIndentedDocLine({ line: '//!   the alpha module.' }); // true
+ ```
+ */
+function isAnIndentedDocLine({ line, }: {
+  readonly line: string;
+},): boolean {
+  /**
+   The position of the first character that is neither a space nor the doc's `//!`.
+   */
+  let at: number = 4;
+  while (at < line.length && line[at] === ' ') at += 1;
+  return at < line.length && at >= 6;
 }
 
 /**
@@ -4239,12 +4465,15 @@ async function applyPlan({ options, plan, undo, }: {
         path,
       ), },),
     },);
-    await unlink(join(
-      crateRoot,
-      path,
-    ),).catch(function gone(): void {
-      return undefined;
-    },);
+    try {
+      await unlink(join(
+        crateRoot,
+        path,
+      ),);
+    }
+    catch (error) {
+      if ((error as { readonly code?: unknown; }).code !== 'ENOENT') throw error;
+    }
   }
   /**
    The folders the move emptied, which are removed when they hold nothing.

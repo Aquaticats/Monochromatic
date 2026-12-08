@@ -1857,7 +1857,7 @@ await describe({
          The list, which names every file the folder holds after the move, each once.
          */
         const listed: readonly string[] = second.split('\n',).filter(function isEntry(line): boolean {
-          return /^\/\/! - `/u.test(line,);
+          return line.trim().startsWith('//! - `',);
         },);
         expect(listed.length,).toBe(3,);
         expect(listed.join('\n',),).toContain('standing_module.rs',);
