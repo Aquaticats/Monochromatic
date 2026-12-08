@@ -178,13 +178,18 @@ fn a_write_moved_since_the_idle_look(
         return true;
     }
     // What: the meter's other answer for this look, a task of the tree able to run or waiting for the disk.
-    // Why: the decision today takes that answer for the fact too, which is what its control is red on.
+    // Why: it is read here so the two answers are told apart, and it never makes a look the write.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return otherWorkLastSample;
+    // if (otherWorkLastSample) { return false; }
     // ```
-    return other_work_last_sample;
+    if other_work_last_sample {
+        // A task of the tree able to run or waiting for the disk, and no byte moved: the look two whole runs met, and no write.
+        return false;
+    }
+    // Neither answer: nothing moved and no task of the tree was at work, so there is no write.
+    return false;
 }
 
 /// What:
@@ -206,9 +211,9 @@ fn a_write_moved_since_the_idle_look(
 /// ```ts
 /// const child = shell('echo > started; sleep 0.6; echo a >> log; sleep 60', root);
 /// await exists(join(root, 'started')); settle(meter, child.pid); expect(meter.sample(pid)).toBe(false);
-/// // then look again until a look both reports work and counts a byte above the idle reading
+/// // then look again until a look counts a byte above the idle reading
 /// let seen = false;
-/// while (!seen) { await sleep(LOOK); seen = meter.sample(pid); if (seen && meter.moved() === idle) seen = false; }
+/// while (!seen) { await sleep(LOOK); const answered = meter.sample(pid); seen = aWriteMovedSinceTheIdleLook(meter.moved(), meter.otherWorkLastSample(), idle); }
 /// ```
 #[test]
 fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
@@ -235,6 +240,10 @@ fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
         "nothing moved between two looks of an idle tree"
     );
     assert_eq!(meter.moved(), idle);
+    assert!(
+        !meter.other_work_last_sample(),
+        "an idle tree has no task able to run or waiting for the disk"
+    );
     // What:
     //  Wait for the byte count to stand above the idle reading,
     //  and let a look that names the shell's processor time alone ask for another look.
@@ -251,16 +260,25 @@ fn a_write_of_the_root_is_progress_and_an_idle_tree_is_not() {
     // }
     // ```
     let began: Instant = Instant::now();
+    let mut answered: bool = false;
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
-        // The look is taken for the two readings the decision below reads, and never for its own answer.
-        meter.sample(pid);
+        // The look's own answer is kept for the assertion below it, and the wait is the two readings the decision reads.
+        answered = meter.sample(pid);
         seen =
             a_write_moved_since_the_idle_look(meter.moved(), meter.other_work_last_sample(), idle);
     }
-    assert!(seen, "the write of the root was seen");
-    assert!(meter.moved() > idle);
+    assert!(
+        seen,
+        "the write of the root moved a byte the meter counted: the meter counted {} bytes against the {idle} an idle look moved, and its other answer for that look was {}",
+        meter.moved(),
+        meter.other_work_last_sample()
+    );
+    assert!(
+        answered,
+        "the look that counted the write of the root answered that work went on"
+    );
     end(child);
     remove(root.as_path());
 }
@@ -279,17 +297,26 @@ fn a_write_of_a_process_the_root_started_is_progress() {
     settle(&mut meter, pid);
     let idle: u64 = meter.moved();
     let began: Instant = Instant::now();
+    let mut answered: bool = false;
     let mut seen: bool = false;
     while !seen && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
-        // The look is taken for the two readings the decision below reads, and never for its own answer.
-        meter.sample(pid);
+        // The look's own answer is kept for the assertion below it, and the wait is the two readings the decision reads.
+        answered = meter.sample(pid);
         seen =
             a_write_moved_since_the_idle_look(meter.moved(), meter.other_work_last_sample(), idle);
     }
-    assert!(seen, "the write of the descendant was seen");
-    assert!(meter.moved() > idle);
-    // Any byte moved sets `seen` (a read counts), so the control waits for the write itself before it ends the tree.
+    assert!(
+        seen,
+        "the write of the descendant moved a byte the meter counted: the meter counted {} bytes against the {idle} an idle look moved, and its other answer for that look was {}",
+        meter.moved(),
+        meter.other_work_last_sample()
+    );
+    assert!(
+        answered,
+        "the look that counted the write of the descendant answered that work went on"
+    );
+    // The meter counts a byte read as well as a byte written (`rchar` beside `wchar`), so a byte above the idle look is no proof the line was written: the control waits for the line itself before it ends the tree.
     while !root.join("log").exists() && began.elapsed() < PATIENCE {
         std::thread::sleep(LOOK);
     }
