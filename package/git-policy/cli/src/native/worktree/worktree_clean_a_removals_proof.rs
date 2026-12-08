@@ -105,7 +105,7 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::worktree_clean_content::{
+use crate::worktree::worktree_clean_content_attribute_sources::{
     ConversionEnvironment,
     for_context,
 };
@@ -125,7 +125,7 @@ use crate::worktree::worktree_clean_tracked_proof::{
     entry_a_reset_cannot_undo_of,
     the_tracked_proof_of,
 };
-use crate::worktree::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk_by_content::{
     ContentTarget,
     tree_differs_from_index_by_content,
 };

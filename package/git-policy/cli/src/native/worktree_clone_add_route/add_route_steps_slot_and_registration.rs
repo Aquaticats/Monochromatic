@@ -29,10 +29,10 @@ use crate::invocation::hooks_off::StartOwner;
 use crate::worktree_clone_add_route::add_git_words::the_locked_add_words;
 use crate::worktree_clone_add_route::add_registration::{
     Registration,
-    ScanInput,
     ScanOutcome,
     scan_and_settle,
 };
+use crate::worktree_clone_add_route::add_registration_reads::ScanInput;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;

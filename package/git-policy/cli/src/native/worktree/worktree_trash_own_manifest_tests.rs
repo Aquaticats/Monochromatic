@@ -19,7 +19,7 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_trash::TRASH_PARENT;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,

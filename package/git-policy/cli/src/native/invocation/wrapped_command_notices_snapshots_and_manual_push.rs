@@ -286,7 +286,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     if leavings.queued {
         // The wake is the hand-over's own: a record this command queued must not wait for a command nobody runs.
         let _woken: Result<(), String> =
-            crate::worktree::worktree_remove_hand_over::wake_the_service(
+            crate::worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
                 &context,
                 common_dir.as_path(),
             );
@@ -299,12 +299,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // because that service could not read the record and nothing else would ever look at it again. The wake is the one
     // a hand-over makes: a record this command queued must not wait for a command nobody runs.
     let requeued: Vec<String> =
-        crate::worktree::worktree_remove_hand_over::requeue_removals_an_earlier_release_refused(
+        crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused(
             common_dir.as_path(),
         );
     if !requeued.is_empty() {
         let _woken: Result<(), String> =
-            crate::worktree::worktree_remove_hand_over::wake_the_service(
+            crate::worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
                 &context,
                 common_dir.as_path(),
             );
@@ -402,7 +402,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  path, so no later command in that worktree would ever show anything: the record is the only thing that says the path is
     //  still taken and what frees it, and this is the command that shows it.
     for notice in
-        &crate::worktree::worktree_removal_goes_around_a_foreign_volume::left_in_place_notices(
+        &crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
             common_dir.as_path(),
         )
     {

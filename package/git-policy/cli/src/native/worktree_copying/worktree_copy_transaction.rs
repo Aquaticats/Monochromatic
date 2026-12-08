@@ -20,7 +20,6 @@ use crate::foundation::json_record::quote;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_install::{
     DestinationClaim,
-    InstallRecorder,
     Installed,
     install_snapshot,
 };
@@ -29,8 +28,9 @@ use crate::worktree_copying::worktree_copy_install_log::{
     InstallLog,
     open_install_log,
 };
+use crate::worktree_copying::worktree_copy_install_recorder::InstallRecorder;
 use crate::worktree_copying::worktree_copy_journal::write_journal;
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     Journal,
     PendingJournal,
     Phase,
@@ -40,7 +40,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
     collect_entry_manifest,
 };
-use crate::worktree_copying::worktree_copy_stage::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::collections::BTreeSet;
 use std::path::{
     Path,
@@ -329,8 +329,9 @@ fn install_recorded(
     // that another command moved and made again since.
     if let Some(bound) = crate::worktree_copying::worktree_copy_stage_binding::stage_binding(
         state.pending.journal.stage_container.as_path(),
-    )? && crate::worktree::worktree_add_binding::path_identity(bound.destination.as_path())
-        != Some(bound.destination_id)
+    )? && crate::worktree::worktree_add_binding_registration_path::path_identity(
+        bound.destination.as_path(),
+    ) != Some(bound.destination_id)
     {
         let message: String = format!(
             "monochromatic-git-policy-cli: the ignored state for {} was not installed: the worktree is no longer the registration the copy was made for ({}). Nothing in it was changed; `git worktree list` shows what is registered there now.",
@@ -349,7 +350,9 @@ fn install_recorded(
     // completes removes it. A worktree whose identity cannot be read is not named: nothing could prove the record
     // still describes it later.
     let destination_identity: Option<crate::subvolume::fs_beneath::ObjectId> =
-        crate::worktree::worktree_add_binding::path_identity(destination.as_path());
+        crate::worktree::worktree_add_binding_registration_path::path_identity(
+            destination.as_path(),
+        );
     if let Some(identity) = destination_identity {
         crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled(
             state.pending.path.as_path(),

@@ -48,10 +48,12 @@ use crate::repo_read::repository_location::RepositoryLocation;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_add_plan::{
     add_is_quiet,
-    copy_start_directory,
     parse_add_plan,
-    parse_copy_destination,
     start_directory,
+};
+use crate::worktree::worktree_add_plan_copy_destination::{
+    copy_start_directory,
+    parse_copy_destination,
 };
 /// The facts a forward carries,
 /// and whether the copy applies to its words.

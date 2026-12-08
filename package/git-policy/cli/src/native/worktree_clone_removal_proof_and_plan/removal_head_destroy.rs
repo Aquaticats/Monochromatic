@@ -55,24 +55,6 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 };
 
 /// What:
-///  The absence proof a head destroy's word rests on,
-///  re-exported where every caller already writes it.
-/// Why:
-///   The proof is one subject (`the_clones_absence.rs`),
-///  and this file reached the repository's length limit with it in,
-///  so the subject moved and the names did not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { CloneAbsence, theCloneAbsence, thePinnedParent } from './the_clones_absence';
-/// ```
-pub use super::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-    the_pinned_parent,
-};
-
-/// What:
 ///  The one request a head destroy sends.
 /// Why:
 ///  The head is a dataset,

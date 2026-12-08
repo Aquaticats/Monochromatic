@@ -165,8 +165,8 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         common_dir: item.git_dir.as_path(),
         last_look: None,
     };
-    match crate::worktree::worktree_remove::remove_with(
-        &crate::worktree::worktree_remove::LinuxOperations,
+    match crate::worktree::worktree_remove_when_every_condition_holds::remove_with(
+        &crate::worktree::worktree_remove_operations::LinuxOperations,
         &request,
     ) {
         RemoveOutcome::Removed => {
@@ -177,7 +177,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         }
         RemoveOutcome::RemovedAroundNothingLeft => {
             for line in
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(target)
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report(target)
                     .lines()
             {
                 crate::service_log!("{line}");
@@ -195,7 +195,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             let branch: String = branch_of_registration(registration.admin.as_path())
                 .unwrap_or_else(|| return String::from("a head with no branch"));
             if let Err(reason) =
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume::record_left_in_place(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place(
                     item.git_dir.as_path(),
                     target,
                     branch.as_str(),
@@ -207,7 +207,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
                     target.display()
                 );
             }
-            for line in crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
+            for line in crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report(
                 target,
                 left.as_slice(),
             )

@@ -27,11 +27,11 @@ use super::add_mount::{
     the_mount_at,
     wait_for_the_mount,
 };
-use super::add_zfs::{
+use crate::foundation::iso_time::now_iso;
+use crate::worktree_clone_add_route::add_zfs_pool_answers::{
     CloneMade,
     ObjectIdentity,
 };
-use crate::foundation::iso_time::now_iso;
 use crate::worktree_clone_binding_record::binding_inventory::InventoryKind;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
@@ -47,24 +47,6 @@ use crate::worktree_clone_mount_protocol::unanswered_request_entry::{
     RequestOutcome,
 };
 use crate::worktree_clone_mount_protocol::unanswered_requests_folder::UnansweredRequests;
-
-/// The fixed facts one add's steps share,
-/// the refusal a step stops with and the one write that persists a phase.
-pub use super::add_route_steps_facts_and_refusal::{
-    StepRefusal,
-    Steps,
-    write_the_record,
-};
-
-/// Make or verify the empty slot and record its identity.
-pub use super::add_route_steps_slot_and_registration::step_slot;
-
-/// Scan for the registration and run Git's own add,
-/// or adopt what stands.
-pub use super::add_route_steps_slot_and_registration::step_git;
-
-/// Take the checkout snapshot and publish its inventory.
-pub use super::add_route_steps_snapshot_and_capture::step_snapshot;
 
 /// What:
 ///  Make the clone when it is not there,
@@ -209,10 +191,12 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     steps: &Steps<'_>,
     facts: &CloneObjectFacts,
 ) -> Result<(), StepRefusal> {
-    let Some(failure) = super::add_zfs::the_clones_mountpoint_failure(
-        facts,
-        steps.route.container_dataset.as_str(),
-    ) else {
+    let Some(failure) =
+        crate::worktree_clone_add_route::add_zfs_pool_answers::the_clones_mountpoint_failure(
+            facts,
+            steps.route.container_dataset.as_str(),
+        )
+    else {
         return Ok(());
     };
     // What: the clone's name quoted for a shell, because the two reads the sentence prints name it as an operand.
@@ -331,7 +315,10 @@ fn record_mounted(
 pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-) -> Result<Option<crate::worktree::worktree_trash::PendingTrash>, StepRefusal> {
+) -> Result<
+    Option<crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash>,
+    StepRefusal,
+> {
     let admin_path: std::path::PathBuf = match record.registration_path() {
         Some(found) => found,
         None => {
@@ -348,25 +335,27 @@ pub fn step_fill(
             "the record holds no pointer, so the fill cannot exchange it",
         ));
     })?;
-    let filled: super::add_fill::Filled =
-        super::add_fill::fill_the_clone(&super::add_fill::FillInput {
-            source: steps.source,
-            plan: steps.plan,
-            slot: steps.route.slot.as_str(),
-            clone_root: steps.route.destination.as_path(),
-            common_dir: steps.route.common_dir.as_path(),
-            capture: &capture,
-            hash_length: steps.source.clean.hash_length,
-            pointer: pointer.as_slice(),
-            nonce: &record.nonce,
-            home: steps.home_path,
-            admin_path: admin_path.as_path(),
-            context: steps.context,
-            real_git: steps.real_git,
-            overlay: steps.overlay,
-            quiet: steps.quiet,
-            stops: steps.stops,
-        })
+    let filled: crate::worktree_clone_add_route::add_fill_input_and_result::Filled =
+        super::add_fill::fill_the_clone(
+            &crate::worktree_clone_add_route::add_fill_input_and_result::FillInput {
+                source: steps.source,
+                plan: steps.plan,
+                slot: steps.route.slot.as_str(),
+                clone_root: steps.route.destination.as_path(),
+                common_dir: steps.route.common_dir.as_path(),
+                capture: &capture,
+                hash_length: steps.source.clean.hash_length,
+                pointer: pointer.as_slice(),
+                nonce: &record.nonce,
+                home: steps.home_path,
+                admin_path: admin_path.as_path(),
+                context: steps.context,
+                real_git: steps.real_git,
+                overlay: steps.overlay,
+                quiet: steps.quiet,
+                stops: steps.stops,
+            },
+        )
         .map_err(StepRefusal::refused)?;
     record.phase = Phase::Filled;
     write_the_record(steps, record)?;

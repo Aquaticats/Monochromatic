@@ -12,7 +12,7 @@
 //! journal.info(note, { CLI_GIT_WORKTREE: destination, CLI_GIT_DIRTY_PATHS: count });
 //! ```
 
-use crate::worktree::worktree_snapshot_source::ChangedPaths;
+use crate::worktree::worktree_snapshot_source_changed_paths::ChangedPaths;
 use std::path::Path;
 
 pub fn left_out_note(changed: &ChangedPaths) -> String {

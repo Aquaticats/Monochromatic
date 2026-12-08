@@ -27,11 +27,11 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
-    capture_bound,
     encode_capture,
     parse_capture,
 };
 use crate::foundation::private_storage::read_regular_file;
+use crate::worktree_clone_add_route::add_capture_record_bound::capture_bound;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;

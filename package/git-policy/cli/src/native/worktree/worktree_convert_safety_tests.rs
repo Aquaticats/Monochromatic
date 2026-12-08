@@ -24,7 +24,7 @@ use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_journal_text::{
     Phase as JournalPhase,
     is_recorded_object,
 };
@@ -1162,7 +1162,7 @@ fn the_sweep_keeps_every_file_whose_maker_may_still_run() {
     let names: Vec<&str> = kept.iter().map(String::as_str).collect();
     let admin: PathBuf = administrative_directory("convert-journal-sweep-kept", names.as_slice());
     assert_eq!(
-        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal_writes::sweep_temporary_files(admin.as_path()),
         0,
         "a live maker keeps its file"
     );
@@ -1184,7 +1184,7 @@ fn the_sweep_removes_a_temporary_file_of_a_process_that_is_gone() {
         &[dead.as_str(), kept.as_str(), "cli-git-convert"],
     );
     assert_eq!(
-        crate::worktree::worktree_convert_journal::sweep_temporary_files(admin.as_path()),
+        crate::worktree::worktree_convert_journal_writes::sweep_temporary_files(admin.as_path()),
         1
     );
     assert!(

@@ -42,11 +42,11 @@ use crate::subvolume::fs_kind::{
     is_subvolume_root,
 };
 use crate::subvolume::fs_primitive_error::PrimitiveError;
-use crate::worktree::worktree_snapshot_ahead::{
+use crate::worktree::worktree_snapshot_ahead::pool_folder;
+use crate::worktree::worktree_snapshot_ahead_names::{
     AHEAD_KEPT,
     ahead_name,
     kept_in,
-    pool_folder,
 };
 use std::ffi::OsString;
 use std::path::{

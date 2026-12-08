@@ -28,7 +28,7 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
@@ -37,14 +37,16 @@ use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,
 };
-use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clone_conversion_fence::Fence;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_dirty_restore::{
     changes_left_out,
+    restore_dirty,
+};
+use crate::worktree::worktree_dirty_restore_left_out::{
     left_out_note,
     record_left_out,
-    restore_dirty,
 };
 use crate::worktree::worktree_ladder_finish_binding::bind;
 use crate::worktree::worktree_ladder_finish_git_checkout::{
@@ -61,16 +63,14 @@ use crate::worktree::worktree_ladder_target::{
     apply_difference,
     prepare_target,
 };
-use crate::worktree::worktree_slow_route::{
-    SlowRoute,
-    explain_failure,
-};
-use crate::worktree::worktree_snapshot::{
-    CopyState,
+use crate::worktree::worktree_slow_route::explain_failure;
+use crate::worktree::worktree_slow_route_words::SlowRoute;
+use crate::worktree::worktree_snapshot::take_snapshot;
+use crate::worktree::worktree_snapshot_index_step::CopyState;
+use crate::worktree::worktree_snapshot_place::{
     PlaceError,
     put_in_place,
     settle_displaced,
-    take_snapshot,
 };
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
@@ -78,7 +78,7 @@ use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
 };
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -237,7 +237,7 @@ pub(crate) fn serve_snapshot(
     if !fence.git_writes.is_empty() {
         let write_entered: bool = begin_step("writeConversions");
         let write_outcome =
-            crate::worktree::worktree_clone_conversion_fence::checkout_index_through_git(
+            crate::worktree::worktree_clone_conversion_fence_write::checkout_index_through_git(
                 target.admin.as_path(),
                 stage,
                 context,
@@ -389,7 +389,7 @@ pub(crate) fn finish_snapshot(
                 .as_str(),
             );
             // The record said a snapshot was chosen; Git's checkout is what publishes this worktree.
-            crate::worktree::add_timing::note(
+            crate::worktree::add_timing_steps::note(
                 "route",
                 "Git's checkout after the snapshot rung ended",
             );

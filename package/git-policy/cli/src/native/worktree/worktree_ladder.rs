@@ -21,14 +21,6 @@
 //! const { git: status, carried } = await ladder.finish(git, ...);
 //! ```
 
-#[cfg(target_os = "linux")]
-pub use crate::worktree::worktree_ladder_run::{
-    Ladder,
-    LadderResult,
-    begin_ladder,
-    begin_ladder_holding,
-};
-
 /// What:
 ///  The ladder on a system without btrfs subvolumes and snapshots:
 /// nothing is prepared and nothing is settled.
@@ -50,7 +42,7 @@ mod other {
         GitStatus,
         GitStep,
     };
-    use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+    use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
     use std::io::Write;
     use std::path::PathBuf;
 

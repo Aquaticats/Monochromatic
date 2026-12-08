@@ -47,14 +47,12 @@ use crate::testing::test_support::{
     the_same_object,
 };
 use crate::worktree::worktree_command_facts::RemovePlan;
-use crate::worktree::worktree_remove::{
-    Held,
-    RemoveOperations,
-    RemoveOutcome,
-    RemoveRequest,
-    remove_with,
-};
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
 use crate::worktree::worktree_remove_hand_over as test_support;
+use crate::worktree::worktree_remove_operations::RemoveOperations;
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::path::PathBuf;
 
 /// What:

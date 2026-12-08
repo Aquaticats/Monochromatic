@@ -11,15 +11,13 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::bind_registration;
+use crate::worktree::worktree_add_binding_record::{
     OwedCopy,
     OwedSelection,
-    bind_registration,
 };
-use crate::worktree_copying::worktree_copy_recovery::{
-    RecoveryDestinations,
-    recover_pending_worktree_copies,
-};
+use crate::worktree_copying::worktree_copy_recovery::recover_pending_worktree_copies;
+use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
 use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing;
 use crate::worktree_copying::worktree_copy_stage_made_object::{
     made_record_beside_claim,
@@ -819,7 +817,7 @@ fn a_kill_after_the_release_removed_the_object_record_leaves_no_copy_owed() {
         panic!("the scene's record is the binding the add wrote")
     };
     // The rung settles the directory Git made before it returns, and the release's removals run after that.
-    let notes: Vec<String> = crate::worktree::worktree_snapshot::settle_displaced(
+    let notes: Vec<String> = crate::worktree::worktree_snapshot_place::settle_displaced(
         scene.container.as_path(),
         scene.destination.as_path(),
         binding.destination_id,

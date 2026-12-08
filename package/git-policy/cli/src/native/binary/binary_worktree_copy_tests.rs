@@ -37,7 +37,6 @@ use git_policy_cli::worktree_copying::worktree_copy_journal::{
 };
 use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
 use git_policy_cli::worktree_copying::worktree_copy_stage::{
-    StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
 };
@@ -45,6 +44,7 @@ use git_policy_cli::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for,
     stage_claims_exist,
 };
+use git_policy_cli::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

@@ -29,7 +29,7 @@ use crate::subvolume::subvolume_index_files::{
     publish_index_under_a_name,
     write_index_under_a_name,
 };
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };

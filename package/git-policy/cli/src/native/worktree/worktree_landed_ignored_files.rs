@@ -34,8 +34,8 @@ use crate::transaction::transaction_git::{
     run_git,
 };
 use crate::worktree::worktree_ladder_target::checkout_environment;
-use crate::worktree::worktree_snapshot_source::plain;
-use crate::worktree_copying::worktree_copy_compare::entry_matches;
+use crate::worktree::worktree_snapshot_source_changed_paths::plain;
+use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
 use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,

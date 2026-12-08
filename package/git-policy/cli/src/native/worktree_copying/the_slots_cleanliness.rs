@@ -61,11 +61,11 @@
 //! ```
 
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_clean::CleanRefusal;
 use crate::worktree::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal_by_content,
 };
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
 use std::path::Path;
 
 /// What:

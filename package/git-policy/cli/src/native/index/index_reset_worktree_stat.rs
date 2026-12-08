@@ -113,7 +113,7 @@ use super::index_reset_worktree_stat_request::{
 use crate::index::index_stat::StatData;
 /// The attributes Git would apply to one path,
 /// and the directories whose attributes the index holds.
-use crate::worktree::worktree_clean_tree_walk::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
 // The proof a control reads through `super::`, which a control build is the only build that has.
 #[cfg(test)]
 use super::index_reset_worktree_stat_proofs::stamp_proves_one_version;

@@ -680,7 +680,7 @@ fn walk_inputs(
 fn content_target<'a>(
     worktree: &'a Path,
     git_dir: &'a Path,
-    environment: &'a crate::worktree::worktree_clean_content::ConversionEnvironment,
+    environment: &'a crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment,
 ) -> ContentTarget<'a> {
     return ContentTarget {
         root: worktree,

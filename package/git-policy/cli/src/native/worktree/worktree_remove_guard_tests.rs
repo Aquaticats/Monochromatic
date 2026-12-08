@@ -1475,7 +1475,7 @@ fn a_worktree_with_a_leftover_conversion_stage_is_refused() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let converting: PathBuf =
-        crate::worktree::worktree_convert::converting_path(worktree.as_path());
+        crate::worktree::worktree_convert_inspection::converting_path(worktree.as_path());
     std::fs::create_dir_all(converting.join("d")).expect("a copy beside the worktree");
     std::fs::write(converting.join("d/copy"), b"a copy\n").expect("its file");
     // A record beside the worktree is what proves the copy is a conversion's; without one the removal is not refused.
@@ -1536,7 +1536,7 @@ fn a_forced_removal_of_a_worktree_with_a_leftover_conversion_stage_is_refused() 
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     std::fs::write(worktree.join("tracked.txt"), b"unsaved work\n").expect("a change");
     let converting: PathBuf =
-        crate::worktree::worktree_convert::converting_path(worktree.as_path());
+        crate::worktree::worktree_convert_inspection::converting_path(worktree.as_path());
     std::fs::create_dir_all(converting.join("d")).expect("a copy beside the worktree");
     std::fs::write(converting.join("d/copy"), b"a copy\n").expect("its file");
     let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
@@ -1622,7 +1622,8 @@ fn a_record_whose_stage_name_holds_another_object_does_not_stop_the_removal() {
     let root: PathBuf = fixture("remove-stale-record-other-object");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let sibling: PathBuf = crate::worktree::worktree_convert::converting_path(worktree.as_path());
+    let sibling: PathBuf =
+        crate::worktree::worktree_convert_inspection::converting_path(worktree.as_path());
     std::fs::create_dir_all(sibling.join("d")).expect("a directory of the person's own");
     std::fs::write(sibling.join("d/theirs"), b"theirs\n").expect("its file");
     let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
@@ -1665,7 +1666,8 @@ fn a_directory_beside_a_worktree_that_no_conversion_recorded_does_not_stop_its_r
     let root: PathBuf = fixture("remove-unrecorded-sibling");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let sibling: PathBuf = crate::worktree::worktree_convert::converting_path(worktree.as_path());
+    let sibling: PathBuf =
+        crate::worktree::worktree_convert_inspection::converting_path(worktree.as_path());
     std::fs::create_dir_all(sibling.join("d"))
         .expect("a directory of the person's own beside the worktree");
     std::fs::write(sibling.join("d/theirs"), b"theirs\n").expect("its file");
@@ -1763,7 +1765,7 @@ fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let platform: crate::subvolume::subvolume_test_support::PlainPlatform =
         crate::subvolume::subvolume_test_support::PlainPlatform::new();
-    let options = crate::worktree::worktree_convert::ConvertOptions {
+    let options = crate::worktree::worktree_convert_verdict_and_options::ConvertOptions {
         dry_run: false,
         abandon: false,
         command_line_attributes: false,
@@ -1779,7 +1781,7 @@ fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
     );
     assert!(killed.is_err(), "the conversion is stopped at its exchange");
     let converting: PathBuf =
-        crate::worktree::worktree_convert::converting_path(worktree.as_path());
+        crate::worktree::worktree_convert_inspection::converting_path(worktree.as_path());
     assert!(
         std::fs::symlink_metadata(converting.as_path()).is_ok(),
         "the original tree is at the converting name"

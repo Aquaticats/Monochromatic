@@ -37,7 +37,7 @@ use crate::repair::package_repair::{
 #[cfg(target_os = "linux")]
 use crate::repair::package_repair_report::WhatTheRepairDid;
 #[cfg(target_os = "linux")]
-use crate::worktree::worktree_trash::PendingTrash;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree_copying::worktree_copy::Invocation;
 use std::io::Write;
 use std::path::PathBuf;
@@ -223,17 +223,19 @@ pub(crate) fn finish_trash_and_repair(
     if let Some(pending) = after.trash.as_ref() {
         // The hand-over is a step of its own: a record and a wake, timed beside the repair so the record of the add says what
         //  the service was told and how long that took.
-        let hand_over_entered: bool = crate::worktree::add_timing::begin_step("handOverTrash");
+        let hand_over_entered: bool =
+            crate::worktree::add_timing_steps::begin_step("handOverTrash");
         let mut notices = SharedNoticeStream {
             held: &stream,
             quiet: false,
         };
-        let told: Result<(), String> = crate::worktree::worktree_trash::hand_over_to_the_service(
-            &invocation.context,
-            pending,
-            &mut notices,
-        );
-        crate::worktree::add_timing::end_step(hand_over_entered);
+        let told: Result<(), String> =
+            crate::worktree::worktree_trash_hand_over::hand_over_to_the_service(
+                &invocation.context,
+                pending,
+                &mut notices,
+            );
+        crate::worktree::add_timing_steps::end_step(hand_over_entered);
         if let Err(reason) = told {
             crate::foundation::diagnostic_log::warn(
                 "worktreeCopyAfterLock",

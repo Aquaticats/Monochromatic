@@ -44,7 +44,6 @@ use crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_or_in_tur
 use crate::foundation::parallel_budget::HostResources;
 use crate::landing::service_work::Verdict;
 use crate::landing::work_item_record::WorkItem;
-pub use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
 use crate::worktree::worktree_trash_entries::{
     EntryRemoval,
     remove_entries,
@@ -62,9 +61,6 @@ use std::sync::Arc;
 /// What the emptying does once the entries are gone,
 /// re-exported by this file so its two faces name it here.
 pub(crate) use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;
-/// The reason a trash the emptying leaves gives for every step it would not take,
-/// re-exported by this file so every caller names it here.
-pub use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
 /// The directories one emptying holds open,
 /// and the proof that the trash is the one the snapshot made,
 /// re-exported by this file so its two faces name them here.

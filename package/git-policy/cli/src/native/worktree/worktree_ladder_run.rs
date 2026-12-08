@@ -40,17 +40,17 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::add_timing::note as note_timing;
+use crate::worktree::add_timing_steps::note as note_timing;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_ladder_run_choose::choose_rung;
 pub(crate) use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
-use crate::worktree::worktree_slow_route::SlowRoute;
+use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree_copying::worktree_copy::{
     GitStatus,
     GitStep,
 };
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::path::{
     Path,
     PathBuf,
@@ -84,7 +84,7 @@ pub struct Ladder {
     ///  It is this add's own value and never a process-wide slot,
     ///  so no other command and no other record can carry its answer or its failure.
     pub(crate) sizes_beside:
-        Option<crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>,
+        Option<crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck>,
 }
 
 /// What:
@@ -189,7 +189,7 @@ pub fn begin_ladder_holding(
     };
     let began: std::time::Instant = std::time::Instant::now();
     let mut sizes_beside: Option<
-        crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
+        crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck,
     > = None;
     let (rung, slow) = choose_rung(planned, context, identity, held, &mut sizes_beside);
     let chosen: &str = match &rung {

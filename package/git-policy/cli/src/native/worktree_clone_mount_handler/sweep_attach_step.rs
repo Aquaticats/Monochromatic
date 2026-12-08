@@ -64,32 +64,6 @@ use crate::worktree_clone_mount::{
 };
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::StandingMounts;
 
-/// The request one step is asked and the answers it gives,
-/// the step each refusal names,
-/// and the answer a refused attach call gets.
-pub use super::sweep_attach_step_answers::{
-    AttachRequest,
-    AttachStepOutcome,
-    IDENTITY_COMPARE_STEP,
-    VERIFY_STEP,
-    WALK_STEP,
-    the_outcome_of_a_refused_attach,
-};
-
-/// The two rollback calls and the one mount call,
-/// each as the seam a control answers and as the release call behind it,
-/// with the step a sweep drives.
-pub use super::sweep_attach_step_calls::{
-    CloneAttachStep,
-    CloneMountCall,
-    RealCloneMountCall,
-    RealRollbackCalls,
-    RollbackCalls,
-};
-
-/// The rollback of a mount the attach made that landed beside its slot.
-pub use super::sweep_attach_step_rollback::roll_back_a_mount;
-
 /// What:
 ///  The release step:
 ///  the walk,

@@ -30,26 +30,6 @@ use crate::subvolume::fs_beneath::{
     identity_of,
     open_root,
 };
-pub use crate::worktree::worktree_add_binding_record::{
-    Binding,
-    OwedCopy,
-    OwedSelection,
-    Recorded,
-    decode_path,
-    decode_record,
-    encode_path,
-    owed_copy_of,
-    planned_record,
-    planned_record_with,
-    registered_record_with,
-    running_child_of,
-};
-pub use crate::worktree::worktree_add_binding_registration_owner::{
-    REGISTRATION_OWNER_NAME,
-    RegistrationOwner,
-    claim_registration,
-};
-pub use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree::worktree_add_binding_registration_path::{
     not_canonical,
     read_through,

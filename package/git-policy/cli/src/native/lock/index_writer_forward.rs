@@ -81,10 +81,8 @@ use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_forwarded_git,
-};
+use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// Writing the merge's own output.

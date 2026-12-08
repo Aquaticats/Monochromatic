@@ -591,7 +591,7 @@ fn plant_trash(
             worktree,
             format!(
                 "{}/{name}/{}/file",
-                crate::worktree::worktree_trash::TRASH_PARENT,
+                crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
                 crate::worktree::worktree_trash_manifest::entry_name(index)
             )
             .as_str(),
@@ -601,7 +601,7 @@ fn plant_trash(
     let root: std::fs::File =
         crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
     let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
-        crate::worktree::worktree_trash::TRASH_PARENT,
+        crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
     ))
     .expect("plain parent");
     let parent: std::fs::File =
@@ -1022,7 +1022,7 @@ fn plant_a_big_trash_item(
     work: &Path,
 ) {
     let inside: PathBuf = worktree
-        .join(crate::worktree::worktree_trash::TRASH_PARENT)
+        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         .join(name)
         .join(crate::worktree::worktree_trash_manifest::entry_name(0));
     std::fs::create_dir_all(&inside).expect("the entry directory");
@@ -1032,7 +1032,7 @@ fn plant_a_big_trash_item(
     let root: std::fs::File =
         crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
     let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
-        crate::worktree::worktree_trash::TRASH_PARENT,
+        crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
     ))
     .expect("plain parent");
     let parent: std::fs::File =
@@ -1059,7 +1059,9 @@ fn plant_a_big_trash_item(
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
+        branch_ref: String::from(
+            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
+        ),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),
@@ -1092,7 +1094,9 @@ fn plant_a_trash_item(
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
+        branch_ref: String::from(
+            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
+        ),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),

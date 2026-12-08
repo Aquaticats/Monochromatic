@@ -60,10 +60,6 @@
 //! ```
 
 use super::sweep_attach_answer::answer_the_attach;
-use super::sweep_attach_step::{
-    AttachRequest,
-    AttachStepOutcome,
-};
 use super::sweep_clone_check::{
     VerifiedClone,
     verify,
@@ -91,6 +87,10 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::start_probe::first_attach_record::FirstAttachClaim;
 use crate::worktree_clone_mount::LookAgainAtSlotRequest;
+use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
+    AttachRequest,
+    AttachStepOutcome,
+};
 use crate::worktree_clone_mount_protocol::{
     IntentReading,
     MountIntent,
@@ -99,18 +99,6 @@ use crate::worktree_clone_mount_protocol::{
 };
 /// Module tag for diagnostics.
 const TAG: &str = "sweepOneClone";
-
-/// What one clone's turn reads and writes,
-/// the outcome it answers with,
-/// and the step words a receipt names,
-/// which every caller of this turn names by this file.
-pub use super::sweep_turn_context_and_outcome::{
-    CloneOutcome,
-    IDENTITY_RECORD_STEP,
-    INTENT_STEP,
-    RECEIPT_STEP,
-    SweepContext,
-};
 
 #[cfg(test)]
 pub(crate) use super::sweep_standing_mount_source::{
@@ -122,10 +110,6 @@ pub(crate) use super::sweep_standing_mounts::{
     LiveMountTableSource,
     MountTableSource,
     is_this_clones_own_mount,
-};
-pub use super::sweep_standing_mounts::{
-    LiveStandingMounts,
-    StandingMounts,
 };
 
 /// What:

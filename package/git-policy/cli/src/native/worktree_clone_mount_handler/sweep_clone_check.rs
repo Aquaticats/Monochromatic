@@ -47,21 +47,6 @@ use crate::worktree_clone_mount::{
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 
-/// The values the design gives a clone's own properties and its origin
-/// snapshot,
-/// which a caller of these checks names by this file.
-pub use super::sweep_clone_property_values::{
-    CLONE_ORIGIN_SNAPSHOT_PREFIX,
-    ENCRYPTION_OFF,
-    LEGACY_MOUNTPOINT,
-    SNAPSHOT_SEPARATOR,
-};
-
-/// Why one immediate child of the pinned parent is not a clone this sweep
-/// attaches,
-/// and the words each cause answers.
-pub use super::sweep_clone_refusals::CloneRefusal;
-
 /// What:
 ///  One verified clone:
 ///  the slot its name gives and the GUID a receipt is filed under.

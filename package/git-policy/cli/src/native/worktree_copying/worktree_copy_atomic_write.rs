@@ -29,7 +29,7 @@ use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,

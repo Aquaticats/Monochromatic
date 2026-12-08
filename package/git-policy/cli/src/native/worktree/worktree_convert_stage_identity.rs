@@ -25,7 +25,7 @@ use crate::subvolume::fs_beneath::{
 };
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_inspection::converting_path;
-use crate::worktree::worktree_convert_journal::io_step;
+use crate::worktree::worktree_convert_journal_writes::io_step;
 use std::path::{
     Path,
     PathBuf,

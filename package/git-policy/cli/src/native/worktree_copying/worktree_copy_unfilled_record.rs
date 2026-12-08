@@ -14,19 +14,15 @@
 //! await rememberUnfilled({ journal, source, reason }); await forgetUnfilled(journal.path); const notices = await reportUnfilledRecords(commonDir);
 //! ```
 
+use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_journal::{
-    journal_root,
-    write_atomic_unsynced,
-};
+use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copying::worktree_copy_owner::token_owner_is_dead;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_notices::unfilled_notice;
-pub use crate::worktree_copying::worktree_copy_unfilled_record_reading::UnfilledFile;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_reading::read_unfilled;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_reading::unfilled_file_reading;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_reading::unfilled_names;
-pub use crate::worktree_copying::worktree_copy_unfilled_record_reading::unfilled_records_exist;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::ended_copy_of;
 use crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::{
     AnotherAttempt,
@@ -37,12 +33,6 @@ pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_where_it_s
 use crate::worktree_copying::worktree_copy_unfilled_record_where_it_stands::standing_at;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_where_it_stands::standing_records_of;
 pub(crate) use crate::worktree_copying::worktree_copy_unfilled_record_words::Ended;
-pub use crate::worktree_copying::worktree_copy_unfilled_record_words::{
-    UnfilledCopy,
-    decode_unfilled,
-    encode_unfilled,
-    unfilled_path_of,
-};
 use std::path::{
     Path,
     PathBuf,
@@ -224,7 +214,9 @@ pub(crate) fn remember_a_copy_that_ended(
     another_attempt: AnotherAttempt,
 ) -> Result<(), WorktreeCopyError> {
     // A worktree whose identity cannot be read is named by no record, so nothing is written for it.
-    let Some(identity) = crate::worktree::worktree_add_binding::path_identity(destination) else {
+    let Some(identity) =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+    else {
         return Ok(());
     };
     // A record that already says nothing tries this copy again is not replaced: a later attempt that failed for another

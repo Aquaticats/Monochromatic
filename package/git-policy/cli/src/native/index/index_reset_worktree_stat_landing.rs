@@ -60,7 +60,7 @@ use crate::worktree::worktree_clean_content::{
 };
 /// The worktree,
 /// its Git directories and the attributes Git would apply.
-use crate::worktree::worktree_clean_tree_walk::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
 /// The attribute files a landing reads,
 /// and the read budget it charges them to.
 use std::cell::{

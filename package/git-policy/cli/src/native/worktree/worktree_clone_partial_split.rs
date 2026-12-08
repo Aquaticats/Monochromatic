@@ -45,14 +45,14 @@ use crate::subvolume::fs_beneath::{
     plain_components,
 };
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::worktree::worktree_clean::{
+use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
     StatVerdict,
     metadata_verdict,
 };
-use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;

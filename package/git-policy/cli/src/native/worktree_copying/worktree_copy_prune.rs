@@ -194,7 +194,8 @@ fn names_checkout_marker(child_names: &[Vec<u8>]) -> bool {
 /// const namesAWrappersTrash = (path) => { const [below, ...rest] = splitFirst(path, '/.claude/cli-git-trash/'); return isTrashName(below); };
 /// ```
 fn names_a_wrappers_trash(relative_path: &[u8]) -> bool {
-    let parent: &[u8] = crate::worktree::worktree_trash::TRASH_PARENT.as_bytes();
+    let parent: &[u8] =
+        crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT.as_bytes();
     let Some(below_parent) = relative_path.strip_prefix(parent) else {
         return false;
     };

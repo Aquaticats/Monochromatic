@@ -26,7 +26,7 @@
 //! ```
 
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
+use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 
 /// What:
 ///  Every mount in one table that is a mount of the exact ZFS source.

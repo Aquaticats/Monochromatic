@@ -278,7 +278,7 @@ pub fn run_native_commit_within(
     }
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
-    let step: String = crate::worktree::add_timing::git_step_label(arguments.as_slice());
+    let step: String = crate::worktree::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: crate::push::wait_progress::Cadence =
         crate::transaction::transaction_git::watch_terms_of(
             crate::push::child_class::ChildClass::Object,

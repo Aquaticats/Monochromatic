@@ -95,8 +95,9 @@ pub(crate) fn standing_at(
     copy: &UnfilledCopy,
 ) -> Standing {
     // The recorded path answers for every worktree that was never moved, so no registration is read then.
-    if crate::worktree::worktree_add_binding::path_identity(copy.destination.as_path())
-        == Some(copy.destination_identity)
+    if crate::worktree::worktree_add_binding_registration_path::path_identity(
+        copy.destination.as_path(),
+    ) == Some(copy.destination_identity)
     {
         return Standing::At(copy.destination.clone());
     }
@@ -145,7 +146,9 @@ pub(crate) fn standing_records_of(
     // What: the worktree's own identity, which is what every record of it captured.
     // Why: a worktree removed and made again at the same path is another object,
     // so the path alone cannot match it.
-    let Some(asked) = crate::worktree::worktree_add_binding::path_identity(destination) else {
+    let Some(asked) =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+    else {
         return Ok(Vec::new());
     };
     // What: every standing record of that object, in record-name order.

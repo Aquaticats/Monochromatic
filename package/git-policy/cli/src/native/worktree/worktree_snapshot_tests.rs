@@ -991,10 +991,10 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
     );
     let trash: TrashManifest = made.trash.expect("a trash to hand over");
     let inside: PathBuf = stage
-        .join(crate::worktree::worktree_trash::TRASH_PARENT)
+        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         .join(trash.name.as_str());
     let last: usize = trash.entries.len() - 1;
-    let entry: PathBuf = inside.join(crate::worktree::worktree_trash::entry_name(last));
+    let entry: PathBuf = inside.join(crate::worktree::worktree_trash_manifest::entry_name(last));
     assert!(
         entry.join("HEAD").is_file(),
         "the last entry is the snapshot's own .git: {}",

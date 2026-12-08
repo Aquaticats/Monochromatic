@@ -14,7 +14,7 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_remove_hand_over::{
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
 };

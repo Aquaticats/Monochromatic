@@ -35,7 +35,7 @@ use crate::subvolume::subvolume_preflight::{
     Refusal,
 };
 use crate::subvolume::subvolume_run::Run;
-use crate::worktree::worktree_convert_phases::identity_of_path;
+use crate::worktree::worktree_convert_stage_identity::identity_of_path;
 use std::path::{
     Path,
     PathBuf,

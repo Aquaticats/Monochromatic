@@ -35,25 +35,21 @@
 //! const notices = await reapJudgedStages(commonDir, verdicts);
 //! ```
 
+use crate::worktree_copying::worktree_copy_atomic_write::temporary_writer_token;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copying::worktree_copy_journal::{
-    journal_root,
-    temporary_writer_token,
-};
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
 use crate::worktree_copying::worktree_copy_owner::token_owner_is_dead;
 use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
-use crate::worktree_copying::worktree_copy_selection::js_order;
+use crate::worktree_copying::worktree_copy_repository_path::js_order;
 use crate::worktree_copying::worktree_copy_stage_claim::claim_names;
 /// What one pass does with the stage of one dead claim,
 /// which lives beside this file so this one stays under the line limit.
 use crate::worktree_copying::worktree_copy_stage_claim_reaping_of_a_claim::reap_the_stage_of_one_claim;
-// The sweeps that remove files rather than stages live beside this file, so this one stays under the line limit.
-pub use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_dead_temporaries;
 pub(crate) use crate::worktree_copying::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
 use std::path::{
     Path,
@@ -74,14 +70,6 @@ pub use crate::worktree_copying::worktree_copy_interrupted_add_settlement::*;
 /// the type lives in a file of its own (`worktree_copy_stage_claim_owner_verdicts.rs`),
 /// and this file names it from there.
 use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-
-/// The readers of one claim file,
-/// which live beside the words a claim holds (`worktree_copy_stage_claim_record.rs`),
-/// re-exported so a caller of the sweeps reaches them here.
-pub use crate::worktree_copying::worktree_copy_stage_claim_record::{
-    claim_file_reading,
-    read_claim,
-};
 
 /// The suffix of the file one write is made in before its own temporary takes its name:
 /// a write cut off inside it leaves this rather than a temporary the sweep already knows.
@@ -279,7 +267,7 @@ pub fn reap_judged_stages(
     // A claim this command moved aside leaves the record of its destination unread by every sweep, because a record of
     // an add is read through the claim beside it; settling that record is what still names the worktree.
     notices.extend(
-        crate::worktree_copying::worktree_copy_unreadable_records::settle_records_without_a_claim(
+        crate::worktree_copying::worktree_copy_records_that_name_a_worktree::settle_records_without_a_claim(
             root.as_path(),
         )?,
     );

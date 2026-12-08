@@ -65,13 +65,9 @@ use super::add_route_run_record::{
     verify_the_slot_identity,
 };
 use super::add_route_steps::{
-    StepRefusal,
-    Steps,
     step_clone,
     step_fill,
-    step_git,
     step_mount,
-    step_snapshot,
 };
 use super::add_zfs::TheLiveDevice;
 /// Where the landing a run serves writes the step it is inside.
@@ -80,6 +76,12 @@ use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
+    StepRefusal,
+    Steps,
+};
+use crate::worktree_clone_add_route::add_route_steps_slot_and_registration::step_git;
+use crate::worktree_clone_add_route::add_route_steps_snapshot_and_capture::step_snapshot;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_binding_record::record_publication::{
@@ -95,7 +97,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_remo
     end_the_record,
     the_line_of_a_handed_on_removal,
 };
-use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::ffi::OsString;
 use std::io::Write as _;

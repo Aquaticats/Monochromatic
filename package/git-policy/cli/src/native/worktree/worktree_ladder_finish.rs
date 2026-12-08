@@ -49,17 +49,15 @@ use crate::worktree::worktree_ladder_run::{
     LadderResult,
     Rung,
 };
-use crate::worktree::worktree_slow_route::{
-    SlowRoute,
-    explain_clone_failure,
-};
+use crate::worktree::worktree_slow_route::explain_clone_failure;
+use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_subvolume::settle_created_destination;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
 };
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -90,7 +88,7 @@ fn finish_clones(
     context: &GitContext,
     out: &mut dyn Write,
     slow: &mut Option<SlowRoute>,
-    entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
+    entries: Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>>,
 ) -> LadderResult {
     if !git.succeeded() {
         return LadderResult {
@@ -140,7 +138,10 @@ fn finish_clones(
             );
             // The record said which rung was chosen; the worktree this add publishes is Git's checkout, and a report that
             // read the route would otherwise take the clone for what wrote it.
-            crate::worktree::add_timing::note("route", "Git's checkout after the clone rung ended");
+            crate::worktree::add_timing_steps::note(
+                "route",
+                "Git's checkout after the clone rung ended",
+            );
             // The person is told why the clone rung ended, the fence's decline included, and the sentence names the clone
             // rung and not the snapshot.
             *slow = Some(explain_clone_failure(reason.as_str()));
@@ -209,7 +210,7 @@ impl Ladder {
         // self.sizesBeside?.settle();
         // ```
         let sizes_beside: Option<
-            crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
+            crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck,
         > = self.sizes_beside;
         if let Some(read) = sizes_beside {
             read.settle();

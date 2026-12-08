@@ -32,7 +32,7 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_remove_hand_over::removal_item;
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use std::path::{
     Path,
     PathBuf,

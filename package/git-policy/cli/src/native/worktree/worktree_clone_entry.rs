@@ -34,7 +34,7 @@ use crate::worktree::add_timing::{
     begin_work,
     note_work,
 };
-use crate::worktree::worktree_clean::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     StatEntry,
     metadata_differs_from_entry,
 };

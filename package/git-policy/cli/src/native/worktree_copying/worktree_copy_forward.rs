@@ -23,9 +23,6 @@ use crate::invocation::hooks_off::StartOwner;
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
-/// The ending every run of this route reports,
-/// re-exported here so a caller keeps naming one module for the route's answers.
-pub use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward_outcome::{
     common_directory,
     run_plain_of,

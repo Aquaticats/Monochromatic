@@ -58,10 +58,8 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
 };
 use crate::worktree_clone_unmount::staging_cleanup::create_the_staging_folder;
 use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
-use crate::worktree_clone_unmount::user_cache_pin::{
-    UserCachePin,
-    cache_mount_facts,
-};
+use crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts;
+use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use crate::worktree_removal_deferred_origin_check::fixtures::Pool;
 use crate::worktree_removal_deferred_origin_check::origin_mark::MARK_OFF;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;

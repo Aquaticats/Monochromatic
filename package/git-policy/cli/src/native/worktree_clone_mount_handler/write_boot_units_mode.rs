@@ -36,7 +36,6 @@ use super::handler_install_paths::{
     CHECKOUT_RECORD_PATH,
     ROOT_MODE_INSTALL_PATH,
 };
-use super::handler_mode_arguments::WriteBootUnitsRequest;
 use super::record_checkout_mode_record::RecordedCheckout;
 use super::record_checkout_mode_record_file::read_record;
 use super::write_boot_units_mode_refusals::WriteBootUnitsFailure;
@@ -49,6 +48,7 @@ use crate::checkout_boot_units::InstalledUnitFile;
 use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::WriteBootUnitsRequest;
 use rustix::process::geteuid;
 use std::path::{
     Path,

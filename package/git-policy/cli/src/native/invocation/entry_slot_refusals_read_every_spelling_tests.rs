@@ -103,11 +103,11 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 ///  which the control below asserts rather than spelling its words again.
 use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
 use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
     TheRunsOwnSteps,
     run_forwarded_git,
     run_forwarded_git_with_its_own_steps,
 };
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     RemovalReads,
     TheRemovalsReadings,

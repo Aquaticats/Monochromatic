@@ -45,12 +45,14 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::worktree::worktree_trash::{
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
+};
+use crate::worktree::worktree_trash_dispose::empty_trash;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
-    empty_trash,
     entry_name,
 };
 use std::cell::RefCell;
@@ -330,7 +332,7 @@ fn a_trash_whose_record_the_service_gave_up_on_is_not_handed_over_again() {
     let (root, worktree, common, manifest) =
         worktree_with_planted_trash("hand-over-given-up", name.as_str(), 1);
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
-    crate::worktree::worktree_trash::record_the_trash(&pending)
+    crate::worktree::worktree_trash_hand_over::record_the_trash(&pending)
         .expect("the record the add writes before it returns");
     let item: WorkItem = record_of(common.as_path(), &manifest);
     let waiting: PathBuf =

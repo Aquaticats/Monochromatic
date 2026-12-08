@@ -30,8 +30,8 @@ use crate::subvolume::subvolume_lock::{
     is_ours,
 };
 use crate::subvolume::subvolume_platform::Platform;
-use crate::worktree::worktree_convert_inspection::Candidate;
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_candidate::Candidate;
+use crate::worktree::worktree_convert_journal_text::{
     Journal,
     Phase,
 };

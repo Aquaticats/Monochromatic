@@ -28,11 +28,7 @@ use super::boot_reconcile_mode::{
     ReconcilePlaces,
 };
 use super::handler_install_paths::CONFIGURATION_PATH;
-use super::handler_mode_arguments::{
-    self,
-    HandlerMode,
-    MODE_WORDS,
-};
+use super::handler_mode_arguments;
 use super::holder_scan_mode;
 use super::mount_path_descendant_mode;
 use super::record_checkout_mode;
@@ -47,6 +43,8 @@ use crate::start_probe::{
     RecordPlace,
     skip_after_gate_refusal,
 };
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HandlerMode;
+use crate::worktree_clone_mount_handler::handler_mode_words::MODE_WORDS;
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use crate::zfs_compatibility_gate::gate_verdict::Verdict;

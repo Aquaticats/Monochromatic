@@ -21,6 +21,7 @@ use crate::worktree_clone_binding_record::binding_encoding::{
     hexadecimal_as_bytes,
     path_from_hexadecimal,
 };
+use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::canonical_decimal::{
@@ -44,7 +45,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_refusal::{
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     NO_MOUNT_ID,
-    PLAN_HEADER,
     PLAN_KEYS_IN_ORDER,
 };
 use crate::worktree_clone_removal_proof_and_plan::started_moment::is_seconds_with_offset;

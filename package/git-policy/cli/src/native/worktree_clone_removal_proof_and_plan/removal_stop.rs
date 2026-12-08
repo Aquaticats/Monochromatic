@@ -32,7 +32,7 @@
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::PlanRefusal;
-use crate::worktree_removal_deferred_origin_check::origin_refusal::OriginRefusal;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
 use std::path::PathBuf;
 

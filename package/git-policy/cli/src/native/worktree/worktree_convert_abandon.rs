@@ -28,11 +28,10 @@ use crate::process::process_use::{
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::subvolume::subvolume_remove::remove_tree;
-use crate::worktree::worktree_convert_inspection::{
-    Candidate,
-    converting_path,
-};
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_candidate::Candidate;
+use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert_job::Job;
+use crate::worktree::worktree_convert_journal_text::{
     Journal,
     Phase,
 };
@@ -40,12 +39,11 @@ use crate::worktree::worktree_convert_leftover_stage_record::{
     forget_leftover_stage,
     leftover_stage_of,
 };
-use crate::worktree::worktree_convert_phases::{
-    Job,
-    finish,
+use crate::worktree::worktree_convert_stage_identity::{
     identity_of_path,
     stage_identity_of,
 };
+use crate::worktree::worktree_convert_swap_and_removal::finish;
 use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::path::{
     Path,

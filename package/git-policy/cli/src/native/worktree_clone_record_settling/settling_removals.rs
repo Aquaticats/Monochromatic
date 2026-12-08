@@ -39,9 +39,11 @@ use crate::worktree_clone_binding_record::registration_home::{
 };
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
+    clear_registration,
+};
+use crate::worktree_clone_binding_record::registration_removals::{
     RecipeRefusal,
     ToClear,
-    clear_registration,
 };
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;

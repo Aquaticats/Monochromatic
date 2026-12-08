@@ -85,6 +85,14 @@ use crate::worktree::worktree_snapshot_ahead_asks::{
     TAG,
     wake_the_service,
 };
+/// The same names for the parts of this crate that read a pool's entries.
+pub(crate) use crate::worktree::worktree_snapshot_ahead_names::{
+    POLL,
+    ahead_key,
+    candidates,
+    made_at,
+    over_kept,
+};
 use crate::worktree::worktree_snapshot_index_step::Proof;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{
@@ -94,32 +102,6 @@ use std::ffi::{
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// The seams and the records that ask the commit service for a snapshot ahead.
-pub use crate::worktree::worktree_snapshot_ahead_asks::{
-    AHEAD_REFERENCE,
-    AheadService,
-    ask_with,
-    request_item,
-};
-/// The names a snapshot ahead carries,
-/// the pool it stands in,
-/// and which of its entries a source keeps.
-pub use crate::worktree::worktree_snapshot_ahead_names::{
-    AHEAD_KEPT,
-    AHEAD_OLDEST,
-    AHEAD_PREFIX,
-    ahead_name,
-    kept_in,
-};
-/// The same names for the parts of this crate that read a pool's entries.
-pub(crate) use crate::worktree::worktree_snapshot_ahead_names::{
-    POLL,
-    ahead_key,
-    candidates,
-    made_at,
-    over_kept,
 };
 
 /// The name of the folder a pool of snapshots ahead stands in,

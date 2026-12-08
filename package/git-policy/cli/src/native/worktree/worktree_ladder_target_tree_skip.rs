@@ -43,7 +43,7 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::worktree_clone_conversion_fence::{
+use crate::worktree::worktree_change_a_rung_cannot_serve::{
     ChangeNotServed,
     WhyNotServed,
 };

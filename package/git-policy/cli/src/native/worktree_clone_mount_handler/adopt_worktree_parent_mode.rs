@@ -50,7 +50,7 @@ use crate::worktree_clone_mount::{
     hold_the_worktrees_parent,
     replace_parent_identity_under_root_control,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments::AdoptRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::AdoptRequest;
 use rustix::process::geteuid;
 use std::ffi::OsStr;
 use std::path::{

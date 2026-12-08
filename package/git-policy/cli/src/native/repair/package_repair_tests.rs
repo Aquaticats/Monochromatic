@@ -657,7 +657,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::worktree::add_timing::begin(common.clone(), true);
+            crate::worktree::add_timing_steps::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.

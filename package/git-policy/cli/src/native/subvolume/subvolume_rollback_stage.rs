@@ -98,9 +98,9 @@ pub(crate) fn stage_is_not_a_subvolume(run: &Run<'_>) -> Option<Refusal> {
         });
     };
     let found: Option<crate::subvolume::fs_beneath::ObjectId> =
-        crate::worktree::worktree_convert_phases::identity_of_path(stage.as_path());
+        crate::worktree::worktree_convert_stage_identity::identity_of_path(stage.as_path());
     if let Some(identity) = found
-        && crate::worktree::worktree_convert_journal::is_recorded_object(&recorded, &identity)
+        && crate::worktree::worktree_convert_journal_text::is_recorded_object(&recorded, &identity)
     {
         return None;
     }

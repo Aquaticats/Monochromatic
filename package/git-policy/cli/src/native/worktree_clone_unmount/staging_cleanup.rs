@@ -342,11 +342,12 @@ fn release_the_claim(
 /// ```
 pub fn create_the_staging_folder(
     home: &Path,
-    pin: &crate::worktree_clone_unmount::user_cache_pin::UserCachePin,
+    pin: &crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin,
     guid: DatasetGuid,
 ) -> Result<bool, String> {
-    let cache: std::fs::File = crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
-        .map_err(|refusal| return refusal.message())?;
+    let cache: std::fs::File =
+        crate::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache(home)
+            .map_err(|refusal| return refusal.message())?;
     crate::worktree_clone_unmount::user_cache_pin::check_live_pin(&cache, pin)
         .map_err(|refusal| return refusal.message())?;
     return make_staging_folder(&cache, guid);
@@ -367,7 +368,7 @@ pub fn create_the_staging_folder(
 /// const cache = theAccountCache(home);
 /// ```
 pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
-    return crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
+    return crate::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache(home)
         .map_err(|refusal| return refusal.message());
 }
 

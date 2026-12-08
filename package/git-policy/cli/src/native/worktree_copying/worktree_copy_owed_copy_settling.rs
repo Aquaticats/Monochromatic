@@ -14,11 +14,11 @@
 //! const notice = await settleUnfilled(add, reason, answer);
 //! ```
 
-use crate::worktree::worktree_add_binding::path_identity;
+use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_owed_copy_notices::not_finished_notice;
 use crate::worktree_copying::worktree_copy_owed_copy_records::OwedAdd;
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with_answer;
 use std::path::Path;
 

@@ -28,20 +28,6 @@ use super::registration_removals::{
     remove_the_ref_store,
     remove_the_slot_pointer,
 };
-
-// What: `pub use` of the names a run works from and of the refusal a stopped run
-//       answers, from the file that now holds them.
-// Why: every caller names them at this path, and this file's own run needs the
-//      same two items, so one line serves both.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { RecipeRefusal, ToClear } from './registration_removals.ts';
-// ```
-pub use super::registration_removals::{
-    RecipeRefusal,
-    ToClear,
-};
 use crate::subvolume::fs_beneath::{
     open_directory_at,
     remove_at,

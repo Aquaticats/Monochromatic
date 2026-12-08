@@ -36,9 +36,9 @@ use crate::subvolume::subvolume_index_files::{
 };
 use crate::worktree::worktree_clean_content::{
     ContentJudge,
-    ConversionEnvironment,
     Place,
 };
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,

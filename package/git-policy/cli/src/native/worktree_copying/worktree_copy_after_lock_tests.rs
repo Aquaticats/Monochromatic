@@ -29,11 +29,13 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_trash::{
+use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
+};
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };

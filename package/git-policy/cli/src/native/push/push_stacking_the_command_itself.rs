@@ -28,11 +28,9 @@ use crate::lfs::lfs_interactive::{
 use crate::push::auto_push_single_flight::PushGit;
 /// The destination and object names the push would send.
 use crate::push::manual_push_probe::PushUpdate;
+use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// The settled or plain run of the forwarded command.
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_forwarded_git,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.

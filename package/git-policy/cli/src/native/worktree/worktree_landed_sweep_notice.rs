@@ -27,7 +27,7 @@
 //! for (const line of landedSweepLines(sweep)) process.stderr.write(line + '\n');
 //! ```
 
-use crate::worktree::worktree_landed_removal::{
+use crate::worktree::worktree_landed_removal_records::{
     HandedOverWorktree,
     LandedSweep,
 };
@@ -186,7 +186,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
     //  of a merge is easily missed.
     for removed in &sweep.removed_around {
         lines.push(
-            crate::worktree::worktree_removal_goes_around_a_foreign_volume::landed_around_line(
+            crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::landed_around_line(
                 sweep.landed_branch.as_str(),
                 removed.worktree.as_path(),
                 removed.branch.as_str(),

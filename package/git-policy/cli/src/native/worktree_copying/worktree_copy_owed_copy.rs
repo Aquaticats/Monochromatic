@@ -36,7 +36,7 @@
 //! ```
 
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_add_binding::OwedSelection;
+use crate::worktree::worktree_add_binding_record::OwedSelection;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::{
@@ -61,25 +61,6 @@ use std::path::{
 };
 
 //region The pieces this pass reads from their own modules
-
-/// What:
-///  `pub(crate) use` names each piece of this pass under the one module path its callers already write,
-///  `crate::worktree_copying::worktree_copy_owed_copy::name`.
-/// Why:
-///   The pass was split into sibling modules so each file stays a size a reader can hold,
-/// and the glob-free re-export keeps every caller and the sidecar's `use super::*` unchanged.
-/// Gotcha:
-///   Only the names this file itself uses,
-///  or the sidecar reads,
-///  are listed;
-///  a name the making of one copy uses is imported there instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { owedInAnotherWorktreeNotice } from './worktree_copy_owed_copy_notices';
-/// export { removeDeadTakingMarks } from './worktree_copy_owed_taking';
-/// ```
-pub use super::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice;
 pub(crate) use super::worktree_copy_owed_taking::remove_dead_taking_marks;
 
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
@@ -90,7 +71,7 @@ pub(super) use crate::worktree_copying::worktree_copy_owed_copy_settling::settle
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub(super) use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+pub use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 
 // The sidecar reads this name through `use super::*`, and the check that needs it now lives in
 // `worktree_copy_owed_copy_proofs.rs`, so the name stays here for the test build alone.

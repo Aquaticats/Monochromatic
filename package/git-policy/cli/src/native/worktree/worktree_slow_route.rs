@@ -34,10 +34,10 @@ use crate::subvolume::fs_kind::{
 };
 use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source_changed_paths::plain;
+use crate::worktree::worktree_snapshot_source_refusal::{
     Refusal,
     RefusalKind,
-    plain,
 };
 use std::path::Path;
 
@@ -45,13 +45,6 @@ use std::path::Path;
 pub(crate) use crate::worktree::worktree_slow_route_unclean::{
     explain_unclean,
     status_failed,
-};
-/// The value a person reads,
-/// and the two leads a line starts with.
-pub use crate::worktree::worktree_slow_route_words::{
-    DECLINED_LEAD,
-    LEAD,
-    SlowRoute,
 };
 /// What makes the next add quick,
 /// and how the source is called in a sentence.

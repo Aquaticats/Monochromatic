@@ -40,10 +40,8 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::worktree_add_binding::{
-    bind_registration,
-    path_identity,
-};
+use crate::worktree::worktree_add_binding::bind_registration;
+use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

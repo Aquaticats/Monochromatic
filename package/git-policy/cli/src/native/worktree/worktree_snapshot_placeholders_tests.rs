@@ -26,6 +26,7 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_ladder_run::discard_stage;
 use crate::worktree::worktree_ladder_test_support::{
     main_identity,
@@ -38,11 +39,10 @@ use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     choose_snapshot_source,
 };
-use crate::worktree::worktree_trash::{
-    TRASH_PARENT,
+use crate::worktree::worktree_trash::prune_snapshot;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
-    prune_snapshot,
 };
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
@@ -214,7 +214,7 @@ fn source_of(
         root: root.to_path_buf(),
         git_dir: root.join(".git"),
         common_dir: root.join(".git"),
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: String::new(),
             head_tree: Vec::new(),
             tracked: 0,

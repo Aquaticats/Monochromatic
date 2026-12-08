@@ -35,13 +35,11 @@ use crate::worktree::worktree_removal_second_look::{
     why_the_worktree_stays_and_the_programs_it_went_past,
     worktrees_inside,
 };
-use crate::worktree::worktree_remove::{
-    RemoveOperations,
-    RemoveOutcome,
-    RemoveRequest,
-    remove_with,
-};
-use crate::worktree::worktree_remove_hand_over::hand_over_worktree_removal;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
+use crate::worktree::worktree_remove_operations::RemoveOperations;
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::ffi::OsString;
 use std::path::Path;
 

@@ -31,7 +31,7 @@ use crate::repair::package_repair_relink::{
     decode,
 };
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
+use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use std::path::{
     Path,
     PathBuf,

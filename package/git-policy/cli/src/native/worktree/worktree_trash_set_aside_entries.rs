@@ -43,7 +43,7 @@ use crate::worktree::worktree_trash_manifest::{
 };
 use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use crate::worktree::worktree_trash_set_aside::Trash;
-use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::ffi::{
     OsStr,
     OsString,

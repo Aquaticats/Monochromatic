@@ -37,28 +37,17 @@ use crate::subvolume::fs_beneath::{
     open_root,
 };
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
-pub use crate::worktree::worktree_snapshot_index_step::CopyState;
 use crate::worktree::worktree_snapshot_index_step::{
     Proof,
     install_index,
     read_own_index,
-};
-/// The swap of the finished snapshot with the destination,
-/// and the settling of what it displaced,
-/// re-exported so every caller of this rung names them here.
-pub use crate::worktree::worktree_snapshot_place::{
-    PlaceError,
-    PlaceSeams,
-    put_in_place,
-    put_in_place_with,
-    settle_displaced,
 };
 use crate::worktree::worktree_snapshot_placeholders::HandOver;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;

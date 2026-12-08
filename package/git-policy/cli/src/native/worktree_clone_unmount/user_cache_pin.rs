@@ -23,26 +23,6 @@ use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::mount_facts_of;
 use std::os::unix::fs::MetadataExt;
 
-/// The account's passwd home and the cache descriptor it opens.
-pub use super::user_cache_pin_home_and_cache::{
-    open_cache,
-    passwd_home_of,
-};
-
-/// The pin's fields,
-/// its file and its words.
-pub use super::user_cache_pin_record::{
-    MAXIMUM_PIN_BYTES,
-    PIN_KIND,
-    PIN_VERSION,
-    PinRefusal,
-    USER_CACHE_PIN_PATH,
-    UserCachePin,
-    pin_from_text,
-    read_pin,
-    write_pin,
-};
-
 /// What:
 ///  Check the cache's own mount against the pin,
 ///  then check that the mount's root is the folder the descriptor holds.

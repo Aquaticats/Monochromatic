@@ -30,26 +30,19 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_journal::{
-    Role,
     adopt_journal,
-    assert_private_path,
     journal_owner_is_dead,
     read_pending_journals,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     PendingJournal,
     Phase,
 };
 use crate::worktree_copying::worktree_copy_journal_removal::remove_pending_journal;
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
-/// Which destinations one pass may finish a copy into,
-/// and what a destination's own registration says:
-/// re-exported so a caller that recovers a copy keeps this module's path.
-pub use crate::worktree_copying::worktree_copy_recovery_destinations::{
-    RecoveryDestinations,
-    Registration,
-    destination_registration,
-    finishes_destination,
+use crate::worktree_copying::worktree_copy_private_path::{
+    Role,
+    assert_private_path,
 };
 use crate::worktree_copying::worktree_copy_stage_binding::{
     stage_binding,
@@ -371,7 +364,7 @@ fn recover_judged_transactions(
                 != Registration::Unregistered
         {
             notices.push(
-                crate::worktree_copying::worktree_copy_owed_copy::owed_in_another_worktree_notice(
+                crate::worktree_copying::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice(
                     journal.journal.destination_root.as_path(),
                 ),
             );

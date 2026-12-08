@@ -32,25 +32,12 @@ use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
 };
-use crate::worktree::worktree_trash::TRASH_PARENT;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  The trash entry the slot's `.git` is swapped with,
-///  and what the two sides
-///  held before it.
-/// Why:
-///  The swap reads one value that names both entries and both identities,
-///  so a caller prepares once and passes the answer on.
-pub use super::add_exchange_preparation::PreparedExchange;
-
-/// Prepare the trash entry and its manifest,
-/// or find that an earlier run did.
-pub use super::add_exchange_preparation::prepare_the_exchange;
 
 /// Exchange two entries that live in different held folders,
 /// in one `RENAME_EXCHANGE` call.

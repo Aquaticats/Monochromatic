@@ -46,7 +46,7 @@ use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,
     StagingCallRefusal,
 };
-use crate::worktree_clone_unmount::staging_calls::StagingCalls;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     MountedDatasetInstance,
     MountedDatasets,

@@ -473,7 +473,7 @@ fn run_a_metadata_read(
     // if (error.code === 'ETIMEDOUT') throw new Error(`${subject} showed no sign of work for ${quiet}s, or ran ${ceiling}s, and was ended; nothing changed; run the command again`);
     // ```
     crate::transaction::transaction_step_durations::note_step(
-        crate::worktree::add_timing::git_step_label(arguments).as_str(),
+        crate::worktree::add_timing_steps::git_step_label(arguments).as_str(),
         began,
         began.elapsed(),
     );

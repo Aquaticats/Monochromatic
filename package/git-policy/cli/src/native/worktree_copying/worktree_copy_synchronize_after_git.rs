@@ -47,7 +47,7 @@ use crate::worktree_copying::worktree_copy_source_still_being_filled::{
     source_is_still_being_filled,
     source_still_being_filled_notice,
 };
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_synchronize::synchronize_created_worktree_noting;
 use std::io::Write;
 use std::path::{

@@ -80,7 +80,7 @@ pub(crate) fn create_subvolumes(
         // The identity of the stage this step made or adopted rides with the step's mark, so one write carries both: a journal
         // that says the step finished also names the subvolume, and the preflight lets through only an empty subvolume when
         // the identity is not recorded yet.
-        let Some(identity) = crate::worktree::worktree_convert_phases::identity_of_path(
+        let Some(identity) = crate::worktree::worktree_convert_stage_identity::identity_of_path(
             run.layout.new_path.as_path(),
         ) else {
             return Err(MigrateError::Journal(format!(

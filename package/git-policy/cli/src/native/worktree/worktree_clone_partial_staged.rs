@@ -31,11 +31,9 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::worktree_clean::StatEntry;
-use crate::worktree::worktree_snapshot_source::{
-    SnapshotSource,
-    plain,
-};
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source_changed_paths::plain;
 
 /// What:
 ///  The paths the source's index holds another object or mode for than the tree of `HEAD`,

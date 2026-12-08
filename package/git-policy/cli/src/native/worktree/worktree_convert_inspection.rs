@@ -35,14 +35,6 @@ use crate::process::process_use::{
 };
 use crate::subvolume::subvolume_platform::Platform;
 use crate::worktree::worktree_clean::check_clean_tracked_by_content;
-/// Import the facts of the worktree this look is taken at,
-/// and hand them on under this module's own name,
-/// because every caller that reaches them here keeps that path.
-pub use crate::worktree::worktree_convert_candidate::{
-    Candidate,
-    GIT_FILE_LIMIT,
-    inspect,
-};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

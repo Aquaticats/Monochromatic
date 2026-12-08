@@ -38,10 +38,8 @@ use super::support::{
 };
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git::GitContext;
-use git_policy_cli::worktree::worktree_add_binding::{
-    bind_registration,
-    path_identity,
-};
+use git_policy_cli::worktree::worktree_add_binding::bind_registration;
+use git_policy_cli::worktree::worktree_add_binding_registration_path::path_identity;
 use git_policy_cli::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
@@ -51,10 +49,10 @@ use git_policy_cli::worktree_copying::worktree_copy_journal_encoding_and_validat
     JournalRefusal,
     parse_journal_reading,
 };
+use git_policy_cli::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
 use git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner;
 use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
 use git_policy_cli::worktree_copying::worktree_copy_stage::{
-    StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
     stage_ignored_snapshot_for,
@@ -69,15 +67,13 @@ use git_policy_cli::worktree_copying::worktree_copy_stage_claim_record::{
     ClaimFile,
     claim_file_reading,
 };
-use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::{
+use git_policy_cli::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
+use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
+use git_policy_cli::worktree_copying::worktree_copy_unfilled_record_words::{
     decode_unfilled,
-    remember_unfilled,
     unfilled_path_of,
 };
-use git_policy_cli::worktree_copying::worktree_copy_unreadable_records::{
-    UNREADABLE_FOLDER,
-    unreadable_record_names,
-};
+use git_policy_cli::worktree_copying::worktree_copy_unreadable_record_aside::unreadable_record_names;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

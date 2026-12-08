@@ -1901,7 +1901,7 @@ fn a_commit_starts_no_git_child_over_the_whole_ref_store() {
             .iter()
             .map(|start| {
                 let words: Vec<OsString> = start.split(' ').map(OsString::from).collect();
-                return crate::worktree::add_timing::git_step_label(words.as_slice());
+                return crate::worktree::add_timing_steps::git_step_label(words.as_slice());
             })
             .collect();
     };

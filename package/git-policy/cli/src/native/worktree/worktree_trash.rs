@@ -39,41 +39,12 @@ use crate::subvolume::fs_kind::{
     is_stand_in,
     is_subvolume_root,
 };
-pub use crate::worktree::the_names_and_the_manifest_of_the_trash::{
-    PendingTrash,
-    TRASH_PARENT,
-    TRASH_REFERENCE,
-};
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_path_failure_message::{
     path_failure,
     subject_failure,
 };
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
-pub use crate::worktree::worktree_trash_dispose::{
-    TrashLeft,
-    delete_trash,
-    delete_trash_awaiting,
-    empty_trash,
-};
-pub use crate::worktree::worktree_trash_dispose_awaiting::empty_trash_awaiting;
-pub use crate::worktree::worktree_trash_exclude_line::{
-    TRASH_EXCLUDE_LINE,
-    ensure_trash_is_excluded,
-};
-pub use crate::worktree::worktree_trash_hand_over::{
-    Reach,
-    Recorded,
-    hand_over_to_the_service,
-    hand_over_with,
-    record_the_trash,
-};
-pub use crate::worktree::worktree_trash_manifest::{
-    TrashManifest,
-    entry_name,
-    is_trash_name,
-};
-pub use crate::worktree::worktree_trash_unaccounted::name_unaccounted_trash;
 use crate::worktree_copying::worktree_copy_prune::Prune;
 use std::collections::HashSet;
 use std::ffi::{

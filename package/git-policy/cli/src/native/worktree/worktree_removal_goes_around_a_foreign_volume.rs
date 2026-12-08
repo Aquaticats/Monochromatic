@@ -68,26 +68,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The record a removal leaves for a later command,
-/// and the words that command shows for it.
-pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::{
-    LEFT_IN_PLACE_NOTICE_DIRECTORY,
-    left_in_place_directory,
-    left_in_place_notices,
-    record_left_in_place,
-};
-/// The words a removal that went around a volume prints,
-/// and the line a later add adds to Git's own refusal.
-pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
-    BesideAVolume,
-    add_beside_a_volume_line,
-    around_removal_report,
-    emptied_around_report,
-    landed_around_line,
-    refused_beside_a_volume_report,
-    stopped_around_report,
-};
-
 /// What:
 ///  The subvolumes and mount points a tree holds that its removal did not make,
 ///  and nothing when it may take the tree as it always did.

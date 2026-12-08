@@ -833,11 +833,12 @@ fn world_with_a_removal(
     std::fs::create_dir(common.as_path()).expect("the Git directory");
     std::fs::create_dir(parent.as_path()).expect("the directory the removal renamed out of");
     let work: PathBuf = work_directory(common.as_path());
-    let item: WorkItem = crate::worktree::worktree_remove_hand_over::removal_item(
-        common.as_path(),
-        parent.as_path(),
-        id,
-    );
+    let item: WorkItem =
+        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item(
+            common.as_path(),
+            parent.as_path(),
+            id,
+        );
     enqueue(work.as_path(), &item).expect("the record is written");
     return (
         World {

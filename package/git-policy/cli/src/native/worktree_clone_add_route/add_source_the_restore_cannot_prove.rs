@@ -44,12 +44,10 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
-use crate::worktree::worktree_snapshot_source::{
-    SnapshotSource,
-    plain,
-};
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_snapshot_source_changed_paths::plain;
 use std::ffi::{
     OsStr,
     OsString,

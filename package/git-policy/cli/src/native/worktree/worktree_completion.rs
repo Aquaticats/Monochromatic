@@ -50,15 +50,6 @@ use crate::transaction::transaction_journal::AddedPath;
 /// import { identityUnchanged } from './worktree_completion_file_inspection';
 /// ```
 use crate::worktree::worktree_completion_file_inspection::identity_unchanged;
-/// The look at one copy,
-///  and the words it answers with.
-pub use crate::worktree::worktree_completion_file_inspection::{
-    InstallResult,
-    WorktreeFileIdentity,
-    WorktreeFileState,
-    inspect_worktree_file,
-    is_conflict_error,
-};
 /// The trait that gives files `.write_all`.
 use std::io::Write;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

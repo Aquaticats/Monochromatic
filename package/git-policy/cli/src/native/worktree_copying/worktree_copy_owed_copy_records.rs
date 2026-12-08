@@ -14,7 +14,7 @@
 //! const owedAdd = owedAddOf(claimPath, container); // { claim, container, record, destination, owed }
 //! ```
 
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding_record::{
     OwedCopy,
     OwedSelection,
     Recorded,

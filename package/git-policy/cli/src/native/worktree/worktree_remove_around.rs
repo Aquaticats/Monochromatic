@@ -34,10 +34,8 @@ use crate::subvolume::subvolume_remove_around::{
 use crate::subvolume::subvolume_remove_walk::Boundary;
 use crate::worktree::worktree_removal_around_begun::WhichRemoval;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_incomplete_report;
-use crate::worktree::worktree_removal_goes_around_a_foreign_volume::{
-    stopped_around_report,
-    volumes_below,
-};
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::stopped_around_report;
 use crate::worktree::worktree_removal_holds_the_worktree::Held;
 use crate::worktree::worktree_removal_interrupted_destroy::forget_destroy;
 use crate::worktree::worktree_removal_only_deletions::Reported;
@@ -189,11 +187,11 @@ pub(crate) fn refusal_beside_a_volume(
         false => reported_beside(request, target, registration, foreign),
     };
     let report: String =
-        crate::worktree::worktree_removal_goes_around_a_foreign_volume::refused_beside_a_volume_report(
+        crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::refused_beside_a_volume_report(
             target,
             Path::new(request.plan.operand.as_os_str()),
             foreign,
-            crate::worktree::worktree_removal_goes_around_a_foreign_volume::BesideAVolume {
+            crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::BesideAVolume {
                 reason,
                 begun,
                 reported,

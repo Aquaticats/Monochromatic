@@ -202,7 +202,7 @@ pub(crate) fn step_about_to_start(
     // const ledgerStep = gitStepLabel(request.arguments);
     // ```
     let ledger_step: String =
-        crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
+        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
     // What:     `step_bound(request)` is what ends the step: a ceiling, a stop, or nothing.
     // Why:      Both faces pass the same bound, so a step cannot be waited for longer on one of them.
     //

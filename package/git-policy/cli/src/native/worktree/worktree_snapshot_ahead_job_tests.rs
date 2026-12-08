@@ -17,11 +17,13 @@ use crate::worktree::worktree_ladder_test_support::{
     tracked,
 };
 use crate::worktree::worktree_snapshot_ahead::{
-    AHEAD_KEPT,
     hand_over_with,
-    kept_in,
     pool_folder,
-    request_item,
+};
+use crate::worktree::worktree_snapshot_ahead_asks::request_item;
+use crate::worktree::worktree_snapshot_ahead_names::{
+    AHEAD_KEPT,
+    kept_in,
 };
 use std::path::PathBuf;
 

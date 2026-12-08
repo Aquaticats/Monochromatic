@@ -113,7 +113,7 @@ pub(super) fn run_settled(
                         destination.as_path(),
                     );
                 if !left.is_empty() {
-                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume::add_beside_a_volume_line(destination.as_path(), left.as_slice());
+                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::add_beside_a_volume_line(destination.as_path(), left.as_slice());
                     let _written = writeln!(stderr, "{line}");
                 }
             }

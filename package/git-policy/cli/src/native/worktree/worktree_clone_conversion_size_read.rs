@@ -42,16 +42,17 @@ use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
 use crate::transaction::transaction_git::GitRequest;
 use crate::worktree::worktree_clone_conversion_fence::{
-    AttributeFence,
     Fence,
     decide_the_paths_with_sizes,
+};
+use crate::worktree::worktree_clone_conversion_fence_attributes::{
+    AttributeFence,
     fence_the_attributes,
 };
 use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     blob_sizes,
 };
-pub use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
 use crate::worktree::worktree_clone_conversion_size_read_answer::TAG;
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_size_read_answer::{
@@ -60,7 +61,6 @@ use crate::worktree::worktree_clone_conversion_size_read_answer::{
 };
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_size_read_git_read::the_early_read_request;
-pub use crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check;
 #[cfg(test)]
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;

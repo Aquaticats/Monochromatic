@@ -44,11 +44,7 @@ use super::add_capture_store::{
     marker_is_ours,
     publish_marker,
 };
-use super::add_exchange::{
-    PreparedExchange,
-    exchange_the_git_entry,
-    prepare_the_exchange,
-};
+use super::add_exchange::exchange_the_git_entry;
 use super::add_fill_check::check_the_result;
 use super::add_fill_leave_outs::{
     leave_out_the_clone,
@@ -71,31 +67,13 @@ use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_root,
 };
-use crate::worktree::worktree_trash::{
-    PendingTrash,
-    TrashManifest,
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::worktree_clone_add_route::add_exchange_preparation::{
+    PreparedExchange,
+    prepare_the_exchange,
 };
 use std::ffi::OsStr;
-
-/// What:
-///  Everything one fill reads.
-/// Why:
-///  The steps behind this file read the same value,
-///  so the fill's caller names
-///  each fact once.
-pub use super::add_fill_input_and_result::FillInput;
-
-/// What:
-///  What a filled clone hands back.
-/// Why:
-///  The trash the leave-out made is the disposal's work,
-///  and the add hands it
-///  over after the fill.
-pub use super::add_fill_input_and_result::Filled;
-
-/// The trash a filled clone holds,
-/// for the resume that finds the exchange already done.
-pub use super::add_fill_leave_outs::the_trash_of_a_filled_clone;
 
 /// What:
 ///  Prove the mounted clone,

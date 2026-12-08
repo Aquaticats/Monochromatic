@@ -28,16 +28,14 @@ use crate::subvolume::fs_btrfs_ioctl::{
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::remove;
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     LEAVINGS_FOLDER,
     leaving_records,
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree::worktree_remove_hand_over::{
-    delete_subvolume_of,
-    removal_item,
-};
+use crate::worktree::worktree_remove_hand_over::delete_subvolume_of;
 
 /// What:
 ///  A subvolume a removal renamed aside,

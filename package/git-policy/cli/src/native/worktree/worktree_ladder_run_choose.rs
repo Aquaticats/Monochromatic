@@ -26,15 +26,13 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
 use crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence;
-use crate::worktree::worktree_clone_conversion_fence::{
-    AttributeFence,
-    Fence,
-};
+use crate::worktree::worktree_clone_conversion_fence::Fence;
+use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_ladder_run_rung_and_refusal::{
@@ -43,24 +41,24 @@ use crate::worktree::worktree_ladder_run_rung_and_refusal::{
     log_git_checkout,
 };
 use crate::worktree::worktree_slow_route::{
-    SlowRoute,
     explain_cheap_refusal,
     explain_decline,
     explain_refusal,
     explain_unsupported,
 };
+use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
-    clone_refusal,
     snapshot_blocker,
-    snapshot_refusal,
     source_or_dirty,
 };
-use crate::worktree::worktree_subvolume::prepare_subvolume_destination;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add,
+use crate::worktree::worktree_snapshot_source_cheap_refusals::{
+    clone_refusal,
+    snapshot_refusal,
 };
+use crate::worktree::worktree_subvolume::prepare_subvolume_destination;
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 
 /// Import the tag every line of this folder's ladder work carries.
 use crate::worktree::worktree_ladder_finish_binding::TAG;
@@ -96,7 +94,7 @@ pub(crate) fn choose_rung(
     identity: &WorktreeIdentity,
     held: &mut Option<StageClaim>,
     sizes_beside: &mut Option<
-        crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
+        crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck,
     >,
 ) -> (Rung, Option<SlowRoute>) {
     let refusals_entered: bool = begin_step("refusals");
@@ -137,7 +135,7 @@ pub(crate) fn choose_rung(
     if snapshot_refusal.is_none() {
         let start_entered: bool = begin_step("startBesideTheCheck");
         *sizes_beside =
-            crate::worktree::worktree_clone_conversion_size_read::start_beside_the_check(
+            crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check(
                 context, identity,
             );
         end_step(start_entered);
@@ -306,7 +304,7 @@ pub(crate) fn choose_rung(
         // ```
         let conversion_fence_entered: bool = begin_step("conversionFence");
         let attributes_outcome: Result<AttributeFence, String> =
-            crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
+            crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
                 &source, context,
             );
         end_step(conversion_fence_entered);
@@ -344,7 +342,7 @@ pub(crate) fn choose_rung(
         // if (limit) return { rung: git, slow: explainDecline(limit) };
         // ```
         let entries_entered: bool = begin_step("trackedEntries");
-        let entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>> =
+        let entries: Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>> =
             crate::worktree::worktree_clone_rung_limits::tracked_entries(&source);
         end_step(entries_entered);
         let limit: Option<String> = entries.as_deref().and_then(|read| {

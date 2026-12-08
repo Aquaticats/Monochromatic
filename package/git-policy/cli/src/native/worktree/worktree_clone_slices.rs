@@ -32,12 +32,12 @@ use crate::foundation::side_by_side_on_the_runtime::{
 };
 use crate::subvolume::fs_beneath::open_root;
 use crate::subvolume::subvolume_index::StatFields;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
     note,
 };
-use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clone_entries::{
     ClonedEntries,
     EntriesToClone,

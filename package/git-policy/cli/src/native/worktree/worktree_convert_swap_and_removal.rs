@@ -52,26 +52,26 @@ use crate::subvolume::subvolume_index_files::{
     repository_hash_length,
 };
 use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert_candidate::{
+    Candidate,
+    GIT_FILE_LIMIT,
+};
 use crate::worktree::worktree_convert_filled_stages::{
     removal_refusal,
     swap_refusals,
-};
-use crate::worktree::worktree_convert_inspection::{
-    Candidate,
-    GIT_FILE_LIMIT,
 };
 use crate::worktree::worktree_convert_job::{
     Job,
     ensure_stage,
     release_index_lock,
 };
-use crate::worktree::worktree_convert_journal::{
+use crate::worktree::worktree_convert_journal_text::{
     JOURNAL_NAME,
     Journal,
     Phase,
-    io_step,
     is_recorded_object,
 };
+use crate::worktree::worktree_convert_journal_writes::io_step;
 use crate::worktree::worktree_convert_remove::{
     Removal,
     remove_recorded_old_tree,

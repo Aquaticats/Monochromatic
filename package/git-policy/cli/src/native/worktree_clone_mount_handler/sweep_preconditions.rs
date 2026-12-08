@@ -45,22 +45,6 @@ use std::path::{
     PathBuf,
 };
 
-/// This boot's identifier,
-/// the start probe's record for it and the words its verdict answers with,
-/// which a caller of these checks names by this file.
-pub use super::sweep_probe_record::{
-    ProbeStanding,
-    boot_identifier,
-    probe_fingerprint_standing,
-    probe_record_path,
-    probe_standing,
-    read_probe_standing,
-};
-pub use super::sweep_probe_refusals::{
-    BOOT_ID_PATH,
-    ProbeRefusal,
-};
-
 /// What:
 ///  The pool one pinned parent lives in,
 ///  which is the first `/`-separated component of its name.

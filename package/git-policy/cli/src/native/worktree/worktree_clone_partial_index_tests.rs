@@ -14,7 +14,7 @@ use crate::subvolume::subvolume_index::{
     StatLookup,
     rewrite_index_stat_with,
 };
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_state::stored_stats;
 
 /// A tree of three paths:
 /// a file,

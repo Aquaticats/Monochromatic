@@ -16,30 +16,32 @@
 //! expect(() => parse(['sweep'])).toThrow(ArgumentRefusal.UnknownMode);
 //! ```
 
-use super::{
-    ArgumentRefusal,
-    CHECKOUT_OPTION,
-    DATASET_OPTION,
-    DEVICE_OPTION,
-    HELP_WORD,
-    HandlerMode,
-    HolderScanInvocation,
-    INODE_OPTION,
-    MODE_WORDS,
-    NONCE_OPTION,
-    PRINT_OPTION,
-    REPLACE_OPTION,
-    VERSION_WORD,
-    parse,
-    usage,
-};
+use super::parse;
 use crate::worktree_clone_mount_handler::handler_install_paths::version_line;
 use crate::worktree_clone_mount_handler::handler_install_paths::{
     ROOT_MODE_INSTALL_PATH,
     ZEDLET_INSTALL_PATH,
     root_modes_name,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments::WriteBootUnitsRequest;
+use crate::worktree_clone_mount_handler::handler_mode_argument_refusals::ArgumentRefusal;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::WriteBootUnitsRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::{
+    HandlerMode,
+    HolderScanInvocation,
+};
+use crate::worktree_clone_mount_handler::handler_mode_words::{
+    CHECKOUT_OPTION,
+    DATASET_OPTION,
+    DEVICE_OPTION,
+    HELP_WORD,
+    INODE_OPTION,
+    MODE_WORDS,
+    NONCE_OPTION,
+    PRINT_OPTION,
+    REPLACE_OPTION,
+    VERSION_WORD,
+    usage,
+};
 use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
@@ -58,11 +60,13 @@ fn arguments(words: &[&str]) -> Vec<OsString> {
 
 /// The adoption a complete invocation asks for.
 fn adoption() -> HandlerMode {
-    return HandlerMode::AdoptWorktreeParent(super::AdoptRequest {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
-        device: 66306,
-        inode: 1_234_567,
-    });
+    return HandlerMode::AdoptWorktreeParent(
+        crate::worktree_clone_mount_handler::handler_mode_arguments_requests::AdoptRequest {
+            checkout: PathBuf::from("/home/user/Monochromatic"),
+            device: 66306,
+            inode: 1_234_567,
+        },
+    );
 }
 
 /// No word at all is the sweep the zedlet's own start reads.
@@ -226,7 +230,7 @@ fn the_holder_scan_reads_its_dataset_and_its_nonce() {
 /// each option once and in any order.
 #[test]
 fn the_two_new_modes_read_their_options() {
-    let recorded = HandlerMode::RecordCheckout(super::RecordCheckoutRequest {
+    let recorded = HandlerMode::RecordCheckout(crate::worktree_clone_mount_handler::handler_mode_arguments_requests::RecordCheckoutRequest {
         checkout: PathBuf::from("/home/user/Monochromatic"),
         replace: None,
     });
@@ -238,7 +242,7 @@ fn the_two_new_modes_read_their_options() {
         ])),
         Ok(recorded)
     );
-    let replacing = HandlerMode::RecordCheckout(super::RecordCheckoutRequest {
+    let replacing = HandlerMode::RecordCheckout(crate::worktree_clone_mount_handler::handler_mode_arguments_requests::RecordCheckoutRequest {
         checkout: PathBuf::from("/home/user/Monochromatic"),
         replace: Some(String::from("9876543210987654321")),
     });
@@ -282,7 +286,7 @@ fn the_two_new_modes_read_their_options() {
             word: String::from("--force")
         })
     );
-    let mounted = HandlerMode::MountPathDescendant(super::MountPathDescendantRequest {
+    let mounted = HandlerMode::MountPathDescendant(crate::worktree_clone_mount_handler::handler_mode_arguments_requests::MountPathDescendantRequest {
         dataset: String::from("zpcachyos/nosnap/vm-builder-output"),
     });
     assert_eq!(

@@ -22,12 +22,12 @@
 //! finishTheAdd(steps, trash, record); // repair, hand over, mark filled
 //! ```
 
-use super::add_route_steps::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
     write_the_record,
 };
-use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
@@ -43,12 +43,12 @@ use std::path::Path;
 /// neither fails the add.
 pub(super) fn finish_the_add(
     steps: &Steps<'_>,
-    trash: Option<crate::worktree::worktree_trash::PendingTrash>,
+    trash: Option<crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
     if let Some(pending) = trash {
         let mut notices = std::io::stderr();
-        if let Err(reason) = crate::worktree::worktree_trash::hand_over_to_the_service(
+        if let Err(reason) = crate::worktree::worktree_trash_hand_over::hand_over_to_the_service(
             steps.context,
             &pending,
             &mut notices,

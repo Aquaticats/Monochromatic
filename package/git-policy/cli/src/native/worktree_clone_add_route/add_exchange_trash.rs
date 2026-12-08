@@ -40,7 +40,7 @@ use crate::subvolume::fs_beneath::{
     open_file_at,
     remove_at,
 };
-use crate::worktree::worktree_trash::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::OsStr;
 use std::io::Write as _;
 use std::path::Path;

@@ -31,7 +31,7 @@ use crate::worktree_clone_add_route::add_capture_store::{
     publish_capture,
     read_capture,
 };
-use crate::worktree_clone_add_route::add_zfs::ObjectIdentity;
+use crate::worktree_clone_add_route::add_zfs_pool_answers::ObjectIdentity;
 use crate::worktree_clone_binding_record::binding_inventory::InventoryKind;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
@@ -169,7 +169,7 @@ fn write_the_capture(
         } else {
             crate::repo_read::repo_read_layout::ObjectFormat::Sha256
         };
-    let head: String = crate::worktree::worktree_clean::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format).ok_or_else(|| return StepRefusal::refused(String::from("the new worktree's HEAD names no commit, so the capture cannot record what the add checks out")))?;
+    let head: String = crate::worktree::worktree_clean_state::head_commit(admin.as_path(), steps.route.common_dir.as_path(), format).ok_or_else(|| return StepRefusal::refused(String::from("the new worktree's HEAD names no commit, so the capture cannot record what the add checks out")))?;
     let source_head: String = steps.source.clean.head_commit.clone();
     let input: CaptureInput<'_> = CaptureInput {
         source_root: steps.route.source_root.as_path(),

@@ -47,19 +47,14 @@ use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clone::{
-    Created,
-    clone_these_bytes_beside,
-};
+use crate::worktree::worktree_clone::clone_these_bytes_beside;
 use crate::worktree::worktree_clone_conversion_beside_the_clone::fence_beside_the_clone;
-use crate::worktree::worktree_clone_conversion_fence::{
-    AttributeFence,
-    Fence,
-};
+use crate::worktree::worktree_clone_conversion_fence::Fence;
+use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
 use crate::worktree::worktree_clone_index::{
     PendingIndex,
     install_the_index_beside_the_write,
@@ -79,6 +74,7 @@ use crate::worktree::worktree_clone_partial_tracked::{
     the_recorded_stats,
     the_written_paths,
 };
+use crate::worktree::worktree_clone_paths::Created;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::{
     HashMap,
@@ -148,7 +144,7 @@ pub(crate) struct PartialClone<'a> {
     pub source: &'a SnapshotSource,
     /// The index entries the limits already read,
     /// or nothing when this step must read them.
-    pub entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
+    pub entries: Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>>,
     /// The directory Git made for the new worktree,
     /// with no checkout,
     /// held open.
@@ -251,13 +247,13 @@ pub(crate) fn clone_the_unchanged(
             "Git must write {} of the {} tracked files of {}: the file times recorded for {} of them no longer match their files, and {} of them changed or were staged; that is more than the {} the add clones before Git writes the rest. Run `git status` once in {} to refresh the times, and the next add clones",
             split.writes.len(),
             tracked.entries.len(),
-            crate::worktree::worktree_snapshot_source::plain(
+            crate::worktree::worktree_snapshot_source_changed_paths::plain(
                 source.root.display().to_string().as_str()
             ),
             split.stale_times.len(),
             changed,
             cut,
-            crate::worktree::worktree_snapshot_source::plain(
+            crate::worktree::worktree_snapshot_source_changed_paths::plain(
                 source.root.display().to_string().as_str()
             )
         ));
@@ -400,7 +396,7 @@ pub fn prove_the_worktree(
         let shown: String = String::from_utf8_lossy(&first[3.min(first.len())..]).into_owned();
         return Err(format!(
             "the new worktree is not what Git's checkout makes: {} differs",
-            crate::worktree::worktree_snapshot_source::plain(shown.as_str())
+            crate::worktree::worktree_snapshot_source_changed_paths::plain(shown.as_str())
         ));
     }
     let (compared_code, _quiet) = ask_in_the_worktree(

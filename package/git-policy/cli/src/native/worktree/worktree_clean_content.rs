@@ -48,12 +48,6 @@ use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
 };
-pub use crate::worktree::worktree_clean_content_attribute_sources::{
-    ConversionEnvironment,
-    SystemAttributes,
-    for_context,
-    system_attributes_from,
-};
 use crate::worktree::worktree_clean_stat_verdicts::{
     StatEntry,
     StatVerdict,

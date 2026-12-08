@@ -8,7 +8,7 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clone_conversion_fence_attributes::{
     first_untracked_attributes,
     is_attributes_path,

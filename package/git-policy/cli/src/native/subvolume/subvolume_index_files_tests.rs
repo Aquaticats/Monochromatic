@@ -781,7 +781,7 @@ fn an_index_is_installed_under_the_lock_with_the_stat_fields_it_was_given() {
     .expect("installed");
     assert_eq!(report, "1 of 1 entries refreshed");
     assert!(admin.join("index").is_file() && !admin.join("index.lock").exists());
-    let entries = crate::worktree::worktree_clean::stored_stats(
+    let entries = crate::worktree::worktree_clean_state::stored_stats(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),
@@ -913,7 +913,7 @@ fn a_lock_replaced_before_the_publication_does_not_change_the_file_published() {
         },
     )
     .expect("installed");
-    let entries = crate::worktree::worktree_clean::stored_stats(
+    let entries = crate::worktree::worktree_clean_state::stored_stats(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),

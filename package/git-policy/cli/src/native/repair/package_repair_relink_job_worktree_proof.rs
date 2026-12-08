@@ -265,7 +265,10 @@ impl HeldWorktree {
         if std::fs::canonicalize(root).ok().as_deref() != Some(self.named.as_path()) {
             return false;
         }
-        return crate::worktree::worktree_add_binding::path_identity(self.named.as_path()).as_ref()
+        return crate::worktree::worktree_add_binding_registration_path::path_identity(
+            self.named.as_path(),
+        )
+        .as_ref()
             == Some(&self.identity);
     }
 }

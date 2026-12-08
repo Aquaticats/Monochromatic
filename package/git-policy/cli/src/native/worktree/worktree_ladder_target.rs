@@ -36,11 +36,9 @@ use crate::repo_read::repo_read_tree::{
 };
 use crate::subvolume::fs_beneath::handle_path;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_add_binding::{
-    Bound,
-    path_identity,
-};
-use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_add_binding::Bound;
+use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_command_facts::AddPlan;
 #[cfg(test)]
 use crate::worktree::worktree_ladder_target_conversion_agreement::{

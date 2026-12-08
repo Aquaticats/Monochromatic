@@ -203,11 +203,9 @@ pub(super) fn remove_by_subvolume(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ServedAnswer> {
-    use crate::worktree::worktree_remove::{
-        RemoveOutcome,
-        RemoveRequest,
-        remove_subvolume_worktree,
-    };
+    use crate::worktree::worktree_remove::remove_subvolume_worktree;
+    use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+    use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
     use std::io::Write;
     let plan = facts.remove_plan.as_ref()?;
     let common_dir: &Path = common_directory(&facts.identity)?;
@@ -219,7 +217,7 @@ pub(super) fn remove_by_subvolume(
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };
-    let outcome: crate::worktree::worktree_remove::RemoveOutcome =
+    let outcome: crate::worktree::worktree_remove_outcome::RemoveOutcome =
         remove_subvolume_worktree(&RemoveRequest {
             context: &context,
             plan,
@@ -232,7 +230,7 @@ pub(super) fn remove_by_subvolume(
             // Exact terminal output: the person runs a destroy that cannot be undone and accepts the risk that comes with it, which a forced removal words differently because nothing was checked for changes, and which a destroy made here words differently because nothing waits for the commit service then.
             let handed_over: bool = outcome == RemoveOutcome::Removed;
             let notice: &str =
-                crate::worktree::worktree_remove::destroy_notice(plan.force, handed_over);
+                crate::worktree::worktree_remove_notices::destroy_notice(plan.force, handed_over);
             let _closed = writeln!(std::io::stderr(), "{notice}");
             // What:     the success of a destroy this command made, marked as an answer that already covers the name it
             //           freed, because the removal looked at that name before it answered.
@@ -248,7 +246,7 @@ pub(super) fn remove_by_subvolume(
             // The worktree is gone from Git's records and what was not this removal's stands where it was, so the command did
             // what it was asked and says the rest in the same breath: the path is still taken, and this is what frees it.
             let report: String =
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report(
                     plan.target.as_path(),
                     left.as_slice(),
                 );
@@ -269,7 +267,7 @@ pub(super) fn remove_by_subvolume(
             // one by one here, the volume that kept the root standing went away during that pass, and the empty root went
             // with one `rmdir`.
             let report: String =
-                crate::worktree::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report(
                     plan.target.as_path(),
                 );
             let _closed = writeln!(std::io::stderr(), "{report}");

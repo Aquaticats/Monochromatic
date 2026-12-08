@@ -39,7 +39,7 @@ use crate::landing::work_item_record::WorkItem;
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
 
 pub(super) fn trash(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_trash::empty_trash(item);
+    return crate::worktree::worktree_trash_dispose::empty_trash(item);
 }
 
 /// What:
@@ -61,7 +61,7 @@ pub(super) fn trash_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::worktree::worktree_trash::empty_trash_awaiting(item).await;
+        return crate::worktree::worktree_trash_dispose_awaiting::empty_trash_awaiting(item).await;
     });
 }
 

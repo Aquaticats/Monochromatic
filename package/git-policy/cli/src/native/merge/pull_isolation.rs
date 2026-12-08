@@ -78,12 +78,10 @@ use crate::transaction::transaction_git::{
 };
 /// The repository shape of the invocation.
 use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_forward::run_wrapper_own_git;
 /// Running real Git as a child that owns the terminal,
 /// for the fetch.
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_wrapper_own_git,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// Standard error for the pull's own warning.

@@ -25,7 +25,7 @@ use crate::foundation::scoped_start::{
 use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::subvolume::subvolume_index_files::repository_hash_length;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_conversion_git_reads::BlobSizes;
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_size_read_answer::free::note_the_answer_was_sent;

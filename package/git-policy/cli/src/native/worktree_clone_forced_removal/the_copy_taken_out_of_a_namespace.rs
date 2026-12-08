@@ -26,8 +26,8 @@
 
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_preflight::Route;
-use crate::worktree_clone_forced_removal::mount_namespace_child::ActReport;
 use crate::worktree_clone_forced_removal::recorded_handle::RecordedHandle;
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
 use std::path::Path;
 
 // What:     the names the act's controls reach through this module, whose

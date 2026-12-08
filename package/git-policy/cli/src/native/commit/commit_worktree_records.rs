@@ -30,7 +30,7 @@ use crate::transaction::transaction_git::{
     run_git_checked,
 };
 use crate::transaction::transaction_journal::AddedPath;
-use crate::worktree::worktree_completion::{
+use crate::worktree::worktree_completion_file_inspection::{
     WorktreeFileState,
     inspect_worktree_file,
 };

@@ -409,7 +409,7 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
     handed.expect("the record, the place and the rename are the hand-over's own steps");
     // The kill lands here, between the rename and the mark.
     let leaving: PathBuf = parent_path.join(
-        crate::worktree::worktree_remove_hand_over::deleting_name(id),
+        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name(id),
     );
     assert!(
         leaving.is_dir(),

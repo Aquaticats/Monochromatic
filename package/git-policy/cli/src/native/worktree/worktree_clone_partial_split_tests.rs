@@ -15,8 +15,8 @@ use crate::subvolume::subvolume_index::{
     StoredStat,
 };
 use crate::subvolume::subvolume_index_files::fields_of;
-use crate::worktree::worktree_clean::StatEntry;
 use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_ladder_test_support::tracked;
 use std::path::PathBuf;
 

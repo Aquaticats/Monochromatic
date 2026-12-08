@@ -51,16 +51,6 @@ use std::path::{
 };
 
 /// What:
-///  Everything the scan reads.
-/// Why:
-///  The slot and its path are the finder's key,
-///  and the home answers which
-///  other slots own a candidate name,
-///  so the value is named here where the scan's decision is made and read
-///  nowhere else.
-pub use super::add_registration_reads::ScanInput;
-
-/// What:
 ///  The registration this add owns,
 ///  proved from the five facts.
 /// Why:

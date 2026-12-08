@@ -65,11 +65,11 @@ use crate::worktree_clone_removal_finish_pass::the_slots_claim::{
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
     CloneAbsence,
     the_clone_absence,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::zfs_compatibility_gate::Verdict;
 use std::path::Path;
 

@@ -12,8 +12,6 @@
 
 use super::{
     Examined,
-    LandedPlace,
-    LandedSweep,
     examine_and_remove,
     holds_its_own_commits,
     sweep_landed_worktrees,
@@ -53,18 +51,22 @@ use crate::worktree::worktree_landed_registrations::{
     registered_before,
     registered_worktrees,
 };
+use crate::worktree::worktree_landed_removal_records::{
+    LandedPlace,
+    LandedSweep,
+};
+use crate::worktree::worktree_removal_holds_the_worktree::Held as HeldDirectories;
 use crate::worktree::worktree_removal_rescue::{
     SNAPSHOT_DIRECTORY,
     settle_removals,
     snapshot_linked_worktrees,
 };
 use crate::worktree::worktree_removal_snapshot_promotion::files_of;
-use crate::worktree::worktree_remove::{
-    Held as HeldDirectories,
+use crate::worktree::worktree_remove_operations::{
     LinuxOperations,
     RemoveOperations,
-    RemoveRequest,
 };
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
 use std::path::{
     Path,
     PathBuf,
@@ -1069,7 +1071,8 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
         1,
         "the landed worktree waits for the commit service: {sweep:?}"
     );
-    let handed: &super::HandedOverWorktree = &sweep.handed_over[0];
+    let handed: &crate::worktree::worktree_landed_removal_records::HandedOverWorktree =
+        &sweep.handed_over[0];
     assert_eq!(handed.worktree, landed.worktree);
     assert_eq!(handed.branch, "refs/heads/feature");
     assert!(
@@ -3622,7 +3625,7 @@ fn the_service_goes_around_a_volume_that_appeared_after_the_hand_over() {
         "the worktree's registration is gone"
     );
     let notices: Vec<String> = shown_notices(
-        crate::worktree::worktree_removal_goes_around_a_foreign_volume::left_in_place_notices(
+        crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
             landed.common.as_path(),
         ),
     );

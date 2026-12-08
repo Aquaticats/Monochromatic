@@ -6,21 +6,19 @@
 //!  a trash without one refuses,
 //!  and two trashes refuse.
 
-use super::{
-    the_restore_still_runs,
-    the_trash_of_a_filled_clone,
-};
+use super::the_restore_still_runs;
 use crate::subvolume::fs_beneath::identity_at;
 use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_trash::{
-    TRASH_PARENT,
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     is_trash_name,
 };
 use crate::worktree::worktree_trash_own_manifest;
+use crate::worktree_clone_add_route::add_fill_leave_outs::the_trash_of_a_filled_clone;
 use std::path::PathBuf;
 
 /// What:

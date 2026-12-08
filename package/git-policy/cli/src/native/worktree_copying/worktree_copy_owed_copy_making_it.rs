@@ -18,10 +18,8 @@
 
 use crate::foundation::json_record::quote;
 use crate::transaction::transaction_git::GitContext;
-use crate::worktree::worktree_add_binding::{
-    Binding,
-    path_identity,
-};
+use crate::worktree::worktree_add_binding_record::Binding;
+use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_interrupted_checkout::CheckoutFinish;
@@ -57,7 +55,7 @@ use crate::worktree_copying::worktree_copy_registry::{
     read_registered_roots,
 };
 use crate::worktree_copying::worktree_copy_source_still_being_filled::source_is_still_being_filled;
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_synchronize::synchronize_created_worktree_noting;
 use std::io::Write;
 use std::path::{

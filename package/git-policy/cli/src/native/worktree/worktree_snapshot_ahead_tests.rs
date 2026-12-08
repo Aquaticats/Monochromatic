@@ -99,7 +99,7 @@ fn stage_of(
 ) -> PathBuf {
     return fixture.repo.join(format!(
         "{}{name}",
-        crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX
+        crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX
     ));
 }
 
@@ -275,7 +275,7 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
     let service: AheadService<'_> = AheadService {
         ask: &|| {
             // The service answers this request once and gives it up, as one refused for good does.
-            let asked: WorkItem = crate::worktree::worktree_snapshot_ahead::ask_with(
+            let asked: WorkItem = crate::worktree::worktree_snapshot_ahead_asks::ask_with(
                 git_dir.as_path(),
                 fixture.repo.as_path(),
                 fixture.pool.as_path(),
@@ -680,7 +680,7 @@ fn a_stale_snapshot_is_deleted_by_the_path_the_service_is_given() {
     assert_eq!(item.parent, root.join(&name).display().to_string());
     assert_eq!(
         item.branch_ref,
-        crate::worktree::worktree_remove_hand_over::DELETE_REFERENCE
+        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE
     );
     assert_eq!(item.oid.len(), 64);
     let again: WorkItem = deletion_item(

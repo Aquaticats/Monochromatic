@@ -303,7 +303,7 @@ fn a_destination_registered_before_is_not_created() {
 fn binding_of(
     common: &Path,
     destination: &Path,
-) -> crate::worktree::worktree_add_binding::Binding {
+) -> crate::worktree::worktree_add_binding_record::Binding {
     return crate::worktree::worktree_add_binding::bind_registration(common, destination)
         .expect("binding")
         .binding;
@@ -504,7 +504,7 @@ fn a_destination_registered_with_relative_paths_is_found() {
 #[cfg(unix)]
 #[test]
 fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
-    use crate::worktree::worktree_add_binding::REGISTRATION_OWNER_NAME;
+    use crate::worktree::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME;
     let root: PathBuf = fixture("registry-not-the-reserved-object");
     let main: PathBuf = repository(root.as_path(), "main");
     let common: PathBuf = common_dir_of(main.as_path());

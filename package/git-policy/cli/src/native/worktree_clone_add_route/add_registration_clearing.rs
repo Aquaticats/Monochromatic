@@ -24,9 +24,11 @@ use super::add_registration_reads::ScanInput;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
+    clear_registration,
+};
+use crate::worktree_clone_binding_record::registration_removals::{
     RecipeRefusal,
     ToClear,
-    clear_registration,
 };
 use std::ffi::OsStr;
 use std::path::PathBuf;

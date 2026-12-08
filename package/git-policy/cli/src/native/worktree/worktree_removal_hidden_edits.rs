@@ -92,7 +92,7 @@ use crate::worktree::worktree_clean_state::stored_stats;
 // ```ts
 // import { paths_whose_content_differs, type ContentTarget } from './worktree_clean_tree_walk';
 // ```
-use crate::worktree::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk_by_content::{
     ContentTarget,
     paths_whose_content_differs,
 };
@@ -280,7 +280,7 @@ fn hidden_edits_in_one(
     if marked.is_empty() {
         return Ok(Vec::new());
     }
-    let environment: crate::worktree::worktree_clean_content::ConversionEnvironment =
+    let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         for_context(context);
     let target: ContentTarget<'_> = ContentTarget {
         root: worktree,

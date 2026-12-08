@@ -13,10 +13,10 @@ use crate::worktree_copying::worktree_copy_manifest::{
     LeftOut,
     collect_pruned_manifest,
 };
+use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedManifest,
     copy_manifest_entries_with,
-    try_clone,
 };
 use std::sync::atomic::{
     AtomicBool,

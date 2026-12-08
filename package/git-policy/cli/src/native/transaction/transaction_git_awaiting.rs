@@ -101,11 +101,12 @@ pub async fn run_git_awaiting(
     if let Some(answered) = try_request(context, request) {
         return Ok(answered);
     }
-    let label: String = crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
-    let entered: bool = crate::worktree::add_timing::begin_step(label.as_str());
+    let label: String =
+        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
+    let entered: bool = crate::worktree::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> =
         run_git_pausing_awaiting(context, request, START_RETRY_BUDGET).await;
-    crate::worktree::add_timing::end_step(entered);
+    crate::worktree::add_timing_steps::end_step(entered);
     return output;
 }
 

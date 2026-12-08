@@ -120,21 +120,22 @@ pub fn run_git(
     if let Some(answered) = try_request(context, request) {
         return Ok(answered);
     }
-    let label: String = crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
+    let label: String =
+        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
     // A step that is starting takes the note of an earlier failure with it: only the step running last can be the reason a
     //  command stops (`git_step_failure.rs`). A run beside another step of the command is not that step, so it leaves the
     //  note where it found it (`GitRequest::beside_another_step`).
     if !request.beside_another_step {
         crate::commit::git_step_failure::clear_failed_step();
     }
-    let entered: bool = crate::worktree::add_timing::begin_step(label.as_str());
+    let entered: bool = crate::worktree::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> = run_git_pausing(
         context,
         request,
         START_RETRY_BUDGET,
         &mut std::thread::sleep,
     );
-    crate::worktree::add_timing::end_step(entered);
+    crate::worktree::add_timing_steps::end_step(entered);
     return output;
 }
 
@@ -544,7 +545,7 @@ pub(crate) fn checked_from(
     outcome: std::io::Result<GitOutput>,
     arguments: &[OsString],
 ) -> Result<GitOutput, GitFailure> {
-    let step: String = crate::worktree::add_timing::git_step_label(arguments);
+    let step: String = crate::worktree::add_timing_steps::git_step_label(arguments);
     let output: GitOutput = match outcome {
         Ok(finished) => finished,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {

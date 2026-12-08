@@ -26,17 +26,8 @@ use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
-/// The change a rung cannot serve,
-/// and why,
-/// re-exported so every caller of this fence names it here.
-pub use crate::worktree::worktree_change_a_rung_cannot_serve::{
-    ChangeNotServed,
-    WhyNotServed,
-};
-use crate::worktree::worktree_clean::{
-    StatEntry,
-    stored_stats,
-};
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_conversion_decline::{
     MODE_SYMLINK,
     MODE_TYPE_MASK,

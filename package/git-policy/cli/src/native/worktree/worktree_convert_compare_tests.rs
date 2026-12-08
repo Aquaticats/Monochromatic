@@ -265,7 +265,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
         .set_times(std::fs::FileTimes::new().set_modified(before.modified().expect("modified")))
         .expect("put the time back");
     let proved_at: i64 =
-        crate::worktree::worktree_convert_journal::now_milliseconds() + PROOF_MARGIN_MS;
+        crate::worktree::worktree_convert_journal_text::now_milliseconds() + PROOF_MARGIN_MS;
     let difference: String =
         first_difference_after(old.as_path(), installed.as_path(), Some(proved_at))
             .expect("compared")
@@ -282,7 +282,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
     // An edit made after the instant the proof finished is named as one made after the proof, which is what tells a person
     // reading the report whether the copy or the edit came first.
     let proved_before_it: i64 =
-        crate::worktree::worktree_convert_journal::now_milliseconds() - PROOF_MARGIN_MS;
+        crate::worktree::worktree_convert_journal_text::now_milliseconds() - PROOF_MARGIN_MS;
     edited[0] = b'E';
     std::fs::write(&file, &edited).expect("a later edit of the same length");
     std::fs::OpenOptions::new()

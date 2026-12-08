@@ -33,7 +33,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     MAXIMUM_CHILDREN,
     ReadFailure,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
     CloneAbsence,
     the_clone_absence,
 };

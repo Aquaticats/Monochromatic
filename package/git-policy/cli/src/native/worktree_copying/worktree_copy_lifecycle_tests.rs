@@ -25,7 +25,7 @@ use crate::testing::test_support::{
 };
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
-use crate::worktree::worktree_trash::PendingTrash;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
 /// The entry point of the lifecycle and the creating command it hands its work to,
@@ -392,7 +392,7 @@ fn journal_for(
     common: &Path,
     destination: &Path,
     owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
-) -> crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal {
+) -> crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal {
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
@@ -487,7 +487,7 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
         &["DBUS_SESSION_BUS_ADDRESS"],
         || {
             use crate::subvolume::fs_beneath::ObjectId;
-            use crate::worktree::worktree_trash::TrashManifest;
+            use crate::worktree::worktree_trash_manifest::TrashManifest;
             let root: PathBuf = fixture("lifecycle-trash-hand-over");
             let (main, common) = source(root.as_path());
             let pending: PendingTrash = PendingTrash {
@@ -561,8 +561,9 @@ fn recorded_names(common: &Path) -> Vec<String> {
                 .into_owned();
         })
         .filter(|name| {
-            return !name
-                .ends_with(crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX);
+            return !name.ends_with(
+                crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX,
+            );
         })
         .collect();
     names.sort();
@@ -1527,7 +1528,7 @@ fn add_arguments(
 #[cfg(unix)]
 #[test]
 fn a_creating_command_records_its_destination_before_real_git_runs() {
-    use crate::worktree::worktree_add_binding::{
+    use crate::worktree::worktree_add_binding_record::{
         Recorded,
         decode_record,
     };
@@ -2978,7 +2979,7 @@ fn assert_nothing_left(
         })
         .filter(|name| {
             return name
-                .starts_with(crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX);
+                .starts_with(crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX);
         })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");

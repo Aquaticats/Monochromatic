@@ -56,10 +56,10 @@ use crate::worktree::add_timing::{
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
 use crate::worktree::worktree_clone_conversion_fence::{
-    AttributeFence,
     Fence,
     decide_the_paths,
 };
+use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
 use crate::worktree::worktree_clone_index::{
     PendingIndex,
     install_the_index_beside_the_write,

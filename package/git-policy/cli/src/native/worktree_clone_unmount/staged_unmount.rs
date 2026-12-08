@@ -29,20 +29,6 @@ use super::staging_folder_name::staging_record_name;
 use super::user_cache_pin::check_live_pin;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 
-/// The held-descriptor unmount and the answer it leaves.
-pub use super::staged_unmount_held::{
-    HeldOutcome,
-    HeldUnmount,
-    unmount_the_staged_mount,
-};
-
-/// The finish of an interrupted unmount and the answer it leaves.
-pub use super::staged_unmount_recovery::recover_a_staged_unmount;
-pub use super::staged_unmount_recovery_outcome::{
-    RecoveryOutcome,
-    StagedSweep,
-};
-
 /// What:
 ///  What one sweep found.
 /// Why:
@@ -128,7 +114,7 @@ pub fn finish_a_staged_unmount(sweep: &StagedSweep<'_>) -> SweepOutcome {
         sweep.calls,
     );
     let (record, folder): (
-        super::staged_folder_record::StagedFolderRecord,
+        crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord,
         std::fs::File,
     ) = match reading {
         RecordReading::Current {

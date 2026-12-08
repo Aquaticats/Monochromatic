@@ -28,11 +28,11 @@ use crate::worktree_clone_mount::{
     SlotIdentityStore,
 };
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_handler::sweep_attach_step::{
+use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,
-    CloneAttachStep,
 };
+use crate::worktree_clone_mount_handler::sweep_attach_step_calls::CloneAttachStep;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     DEVICES_PROPERTY,
     DMU_OBJECT_SET_FILESYSTEM,
@@ -47,7 +47,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
 };
-use crate::worktree_clone_mount_handler::sweep_one_clone::SweepContext;
+use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;
 use crate::worktree_clone_mount_protocol::{
     DESIRED_STATE_PROPERTY,
     MOUNT_WORD,
@@ -260,7 +260,9 @@ impl crate::worktree_clone_mount_handler::sweep_first_attach::FirstAttachRecorde
 /// because each slot in this fixture is unmounted.
 struct NoStandingMount;
 
-impl crate::worktree_clone_mount_handler::sweep_one_clone::StandingMounts for NoStandingMount {
+impl crate::worktree_clone_mount_handler::sweep_standing_mounts::StandingMounts
+    for NoStandingMount
+{
     fn standing_mount_of(
         &self,
         _request: &crate::worktree_clone_mount::LookAgainAtSlotRequest<'_>,

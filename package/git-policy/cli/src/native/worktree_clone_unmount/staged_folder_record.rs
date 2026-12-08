@@ -30,18 +30,6 @@ use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
 use std::io::Write;
 
-pub use super::staged_folder_error::StagedFolderRefusal;
-
-/// The record's fields and the one JSON object it is written as.
-pub use super::staged_folder_record_text::{
-    MAXIMUM_HANDLE_BYTES,
-    MAXIMUM_RECORD_BYTES,
-    RECORD_KIND,
-    RECORD_VERSION,
-    StagedFolderRecord,
-    record_from_text,
-};
-
 /// The names a record is written under.
 fn names(guid: DatasetGuid) -> (OsString, OsString) {
     return (
