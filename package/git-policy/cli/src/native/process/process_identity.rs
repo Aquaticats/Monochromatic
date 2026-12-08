@@ -23,8 +23,6 @@
 //! const identity = await resolveProcessBirthIdentity(pid); // 'linux:8423337' or PROCESS_IDENTITY_ABSENT
 //! ```
 
-/// Text trimming with the incumbent's `.trim()` semantics.
-use crate::foundation::js_text::trim_javascript;
 /// The start that rides out a refused start of a child.
 use crate::push::start_retry::RetryStart;
 /// `OnceLock` holds a value computed at most once per process.
@@ -269,7 +267,15 @@ pub fn linux_identity_from_stat(stat: &str) -> Result<Option<String>, MalformedS
     // `get(a..)` is the text from byte `a` on, or nothing past the end; `) ` is two bytes.
     let after: &str = stat.get(command_end + 2..).unwrap_or("");
     // `.split(' ')` yields every piece between single spaces, empty pieces included.
-    let fields: Vec<&str> = trim_javascript(after).split(' ').collect();
+    // What: `.trim()` removes the leading and trailing Unicode whitespace of the text after the command name.
+    // Why:  the kernel writes one space after that name and a newline at the end, and Rust's own set covers both,
+    //       so no call of ours is left here to name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fields = after.trim().split(' ');
+    // ```
+    let fields: Vec<&str> = after.trim().split(' ').collect();
     // `fields[0]` always exists: splitting yields at least one piece.
     if EXITED_LINUX_STATES.contains(&fields[0]) {
         return Ok(None);
@@ -303,7 +309,15 @@ pub fn command_identity(
 ) -> Option<String> {
     // `from_utf8_lossy` decodes as Node does for a child's output, replacing invalid bytes.
     let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(stdout);
-    let value: &str = trim_javascript(text.as_ref());
+    // What: `.trim()` cuts the whitespace an inspector pads its answer with.
+    // Why:  Rust's own set trims every space, tab and newline an inspector writes, and this answer reaches no
+    //       text that carries U+FEFF or U+0085.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = text.trim();
+    // ```
+    let value: &str = text.trim();
     if value.is_empty() {
         return None;
     }
