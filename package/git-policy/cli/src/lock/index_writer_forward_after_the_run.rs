@@ -35,7 +35,7 @@ use crate::push::auto_push_trigger_watched_branch::{
 
 /// What became of the command itself,
 /// and the forward the run was given.
-use crate::lock::index_writer_forward::{
+use crate::lock::index_writer_forward_run_types::{
     CoordinatedForward,
     CoordinatedRun,
 };

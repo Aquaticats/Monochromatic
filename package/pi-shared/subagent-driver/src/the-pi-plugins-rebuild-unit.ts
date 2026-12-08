@@ -14,6 +14,7 @@ import {
   join,
   resolve,
 } from 'node:path';
+import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 import type { RunCommand, } from './run-command.ts';
 
 //region The names and paths of the units
@@ -80,6 +81,9 @@ export const REBUILD_PROGRAM_PARTS: readonly string[] = [
  this machine on 2026-11-30, and explained beside its value in `../README.md`, "The unit that rebuilds them when main moves".
 
  - `MEMORY_MAX`: a peak of 1.05 GiB, so 3G leaves room for a second pass to start before the first pass's memory is reclaimed.
+ - `MEMORY_MAX` again as the swap cap: the pass's whole allowance is twice the value the measurement sized, and a build that ran
+   away cannot page this machine out.
+ - `OOM_POLICY`: `continue`, so a build the kernel kills is the plugin it was for and the pass goes on with every other plugin.
  - `CPU_QUOTA`: 16.0 CPU seconds in 8.1 s, which is 198% of one processor; 400% is above what this machine's two processors can give,
    so the cap never slows a pass here and only bounds one on a machine with more processors.
  - `TASKS_MAX`: a peak of 334 processes and threads, so 1024 is three times what the measured rebuild used.
@@ -89,6 +93,7 @@ export const REBUILD_PROGRAM_PARTS: readonly string[] = [
 export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
   CPU_QUOTA: '400%',
   MEMORY_MAX: '3G',
+  OOM_POLICY: OOM_POLICY_OF_A_UNIT,
   TASKS_MAX: '1024',
   TIMEOUT_START: '360s',
 };
