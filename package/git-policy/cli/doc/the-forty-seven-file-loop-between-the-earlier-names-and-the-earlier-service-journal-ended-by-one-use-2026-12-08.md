@@ -41,6 +41,12 @@ and two single uses end the loop on their own:
 The first is the one this round ends.
 Taking that use out of the reading's graph leaves no loop among the 47 files.
 
+Those counts are true of the two readings this page names,
+and of no later tree:
+after the removal of the re-exports outside index files (`c1d16c93bf`,
+2026-12-08T07:24:25-05:00) `main` reads 11 loops between files holding 98 of them,
+and this branch merged with that `main` reads 10 holding 51.
+
 ## What the two names are
 
 `earlier_journals_in_state(state, instance)` is six lines of path joining:
