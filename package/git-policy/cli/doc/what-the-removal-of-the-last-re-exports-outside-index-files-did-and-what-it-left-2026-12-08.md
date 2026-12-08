@@ -49,7 +49,12 @@ and every use names the module that defines the name.
 ## The split command's line for round 6
 
 Kept whole in `keep/base-split-left.log`,
-`keep/tip-readings.log` and `keep/split-left-at-988014955f697f77925ca32b23b17b873d3c95bf.log`.
+`keep/tip-readings.log`,
+`keep/split-left-at-988014955f697f77925ca32b23b17b873d3c95bf.log`
+and,
+after the move,
+`keep/split-left-after-the-move-at-af433b891b….log`,
+which reads the same eleven lines in the same four files.
 
 - At the base (`4e43eff366`):
   `round 6 split-flat-re-exports: not done (read 4569 source files; 319 re-export lines in 138 files stand outside an index file)`.
@@ -76,6 +81,8 @@ So the two readers count differently:
 the command counts a line of text and a statement of an inline module,
 and the rule counts neither.
 On every real statement of the crate they agree.
+A round that teaches the command both is what makes round 6 read done,
+and it needs no edit of the crate's sources.
 
 ## The check, and its red log
 
