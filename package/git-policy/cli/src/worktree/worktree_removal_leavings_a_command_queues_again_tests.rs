@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work_worktree_upkeep::delete_subvolume_of;
 use crate::landing::work_item_claim_taking::claim_next_of;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
@@ -35,7 +36,6 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 
 /// What:
 ///  A subvolume a removal renamed aside,

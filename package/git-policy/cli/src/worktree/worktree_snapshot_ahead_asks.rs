@@ -67,6 +67,12 @@ pub(crate) const TAG: &str = "worktreeSnapshotAhead";
 /// and no push is ever made for this kind.
 pub const AHEAD_REFERENCE: &str = "refs/worktree/cli-git-service/snapshot-ahead";
 
+/// The reference a delete of one name this file queued carries,
+/// which is no branch:
+/// an item carries a reference-shaped field so that every reader of a record keeps one shape,
+/// and no push is ever made for this kind.
+pub const DELETE_REFERENCE: &str = "refs/worktree/cli-git-service/subvolume-delete";
+
 /// What:
 ///  How the add reaches the service that makes the snapshots ahead,
 /// and how long it waits for one.
