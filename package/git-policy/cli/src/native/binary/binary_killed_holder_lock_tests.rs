@@ -1475,13 +1475,15 @@ fn no_line_names_a_live_gits_own_lock() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-git-own-lock-is-quiet");
     let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
     let lock_named: String = live.lock.to_string_lossy().into_owned();
-    // The state this control is about is a PID file born after its lock, where the two times prove the PID file was written
-    //  for this lock. A file system that gives both one stamp states another state, so the control says which stamps it met
-    //  instead of passing on a state it does not test.
-    let (_same_stamp, lock_born, pid_born) = the_two_files_share_one_birth_tick(
+    // What: the two birth stamps of the lock and of the PID file Git wrote beside it, read by this file's one reader of
+    //  them; the tick it also takes is the equality it asks about, which this control does not use.
+    // Why:  the state this control is about is the order of the two, a PID file born after its lock, and that order is the
+    //  only one that proves the PID file was written for this lock. A file system that gives both one stamp states another
+    //  state, so the assertion below says which stamps it met instead of passing on a state it does not test.
+    let (_shares_a_tick, lock_born, pid_born) = the_two_files_share_one_birth_tick(
         live.lock.as_path(),
         live.pid_file.as_path(),
-        Duration::from_nanos(1),
+        ONE_SECOND_TICK,
     );
     assert!(
         matches!((lock_born, pid_born), (Some(lock_at), Some(pid_at)) if pid_at > lock_at),
