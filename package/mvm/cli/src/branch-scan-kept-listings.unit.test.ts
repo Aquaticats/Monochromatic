@@ -12,7 +12,9 @@
  The states each case asks for are held here, in the producer's own words, and never
  read from `./listing-states.ts`, which is the list the rule itself reads: a state
  that list loses must turn a row here red, and it cannot do that if the row is never
- asked for.
+ asked for. The last control is the other side of the same coin: it reads the words
+ each producer's own file spells and fails when the rule's tables and they differ,
+ so a producer that gains a state turns something red too.
 
  The labels are the invented ones the scan's own tests use (`zz-` and a body), so no
  machine of any round is named here. Every value is made up for this file.
@@ -22,6 +24,7 @@
 
 import {
   mkdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -32,7 +35,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { isAListingLine, } from '@monochromatic-dev/mvm-cli';
+import {
+  HETZNER_LISTING_STATES,
+  isAListingLine,
+  LIBVIRT_LISTING_STATES,
+  OVHCLOUD_LISTING_STATES,
+} from '@monochromatic-dev/mvm-cli';
 
 import {
   createSandbox,
@@ -823,3 +831,213 @@ await describe({
 },);
 
 //endregion The rows each backend's printer prints
+
+//region The words each producer's own file spells
+
+/**
+ The repository's root, which the files a producer's words are read from stand under.
+ */
+const REPOSITORY_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ One file of the repository, read as text.
+
+ @param relativePath - the file's path from the repository's root
+
+ @returns the file's text
+
+ @example
+ ```ts
+ const page = await repositoryText('doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md');
+ ```
+ */
+async function repositoryText(relativePath: string,): Promise<string> {
+  return await readFile(
+    join(
+      REPOSITORY_ROOT,
+      relativePath,
+    ),
+    'utf8',
+  );
+}
+
+/**
+ Every run of characters one quote character holds, in the order they stand.
+
+ @param quote - the quote character, one character long
+
+ @param text - the text the runs are read from
+
+ @returns the runs, without their quotes
+
+ @example
+ ```ts
+ quotedRuns({ quote: "'", text: "| 'ACTIVE' | 'BUILD'" }); // ['ACTIVE', 'BUILD']
+ ```
+ */
+function quotedRuns({
+  quote,
+  text,
+}: {
+  readonly quote: string;
+  readonly text: string;
+},): readonly string[] {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readRuns(): readonly string[] {
+    /**
+     The runs found so far, in the order they stand.
+     */
+    const runs: string[] = [];
+    /**
+     Read cursor over the text.
+     */
+    let at = 0;
+    while (true) {
+      /**
+       Offset of the run's opening quote, and -1 when no run follows.
+       */
+      const open = text.indexOf(quote, at,);
+      if (open === -1) return runs;
+      /**
+       Offset of the run's closing quote, and -1 when the text ends inside a run.
+       */
+      const close = text.indexOf(quote, open + 1,);
+      if (close === -1) return runs;
+      runs.push(text.slice(open + 1, close,),);
+      at = close + 1;
+    }
+  })();
+}
+
+/**
+ The state strings the page that quotes libvirt's own enum lists, in the enum's own
+ order.
+
+ `tools/virsh-domain-monitor.c:129-140` is the enum, and this repository quotes it
+ whole; the page is the file that spells the eight strings for a reader here.
+
+ @param page - the page's text
+
+ @returns the strings the quoted `virshDomainState` block holds
+
+ @example
+ ```ts
+ const states = virshStatesInTheQuotedEnum({ page });
+ ```
+ */
+function virshStatesInTheQuotedEnum({ page, }: { readonly page: string; },): readonly string[] {
+  /**
+   Offset of the block's first line, and -1 when the page holds no such block.
+   */
+  const start = page.indexOf('VIR_ENUM_IMPL(virshDomainState,',);
+  if (start === -1) return [];
+  /**
+   Offset of the block's closing line, and -1 when it is not closed.
+   */
+  const end = page.indexOf(');', start,);
+  if (end === -1) return [];
+  return quotedRuns({
+    quote: '"',
+    text: page.slice(start, end,),
+  },);
+}
+
+/**
+ The statuses OVHcloud's schema gives an instance, as the type that copies the
+ schema's enum spells them.
+
+ @param types - the backend's `types.ts`
+
+ @returns the union's own strings, in the union's order
+
+ @example
+ ```ts
+ const statuses = instanceStatusesInTheUnion({ types });
+ ```
+ */
+function instanceStatusesInTheUnion({ types, }: { readonly types: string; },): readonly string[] {
+  /**
+   Offset of the union's declaration, and -1 when the file holds none.
+   */
+  const start = types.indexOf('export type OvhInstanceState',);
+  if (start === -1) return [];
+  /**
+   Offset of the union's closing semicolon, and -1 when it is not closed.
+   */
+  const end = types.indexOf(';', start,);
+  if (end === -1) return [];
+  return quotedRuns({
+    quote: '\'',
+    text: types.slice(start, end,),
+  },);
+}
+
+//endregion The words each producer's own file spells
+
+//region The rule's state tables
+
+await describe({
+  name: 'the rule\'s state tables',
+  children: [
+    it({
+      name: 'hold every word each producer\'s own file spells, so a producer that gains a state turns this red',
+      fn: async () => {
+        // The tables are typed by hand in `listing-states.ts`, so nothing used to turn
+        // red when a producer gained a state. This control reads the repository's own
+        // spelling of each producer's words, and the line each printer hands them on.
+        /**
+         The page that quotes libvirt's own enum of state strings.
+         */
+        const page = await repositoryText('doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md',);
+        /**
+         The type that copies OVHcloud's instance statuses.
+         */
+        const ovhTypes = await repositoryText('package/mvm/cli/src/backend/ovh/types.ts',);
+        /**
+         The libvirt backend, which hands virsh's own state column on.
+         */
+        const libvirtListing = await repositoryText('package/mvm/cli/src/list.ts',);
+        /**
+         The OVHcloud printer, which lowercases the status it was answered.
+         */
+        const ovhListing = await repositoryText('package/mvm/cli/src/backend/ovh/destroy-and-list.ts',);
+        /**
+         The Hetzner printer, which hands the provider's status on as it arrived.
+         */
+        const hetznerListing = await repositoryText('package/mvm/cli/src/backend/hetzner/destroy-and-list.ts',);
+        // Each printer hands the state on as its own line says, and none of them
+        // spells a state its backend does not answer.
+        expect(libvirtListing,).toContain('state: vmState.trim(),');
+        expect(ovhListing,).toContain('state: instance.status');
+        expect(ovhListing,).toContain('.toLowerCase(),');
+        expect(hetznerListing,).toContain('state: server.status,');
+        expect(LIBVIRT_LISTING_STATES.toSorted(),)
+          .toEqual(virshStatesInTheQuotedEnum({ page, },)
+            .toSorted(),);
+        expect(OVHCLOUD_LISTING_STATES.toSorted(),)
+          .toEqual(instanceStatusesInTheUnion({ types: ovhTypes, },)
+            .map(function lowercased(status,) {
+              return status.toLowerCase();
+            },)
+            .toSorted(),);
+        // Hetzner's status is a bare string in its type: the provider's own document is
+        // the only file that lists its words, and that document is not in this
+        // repository, so this table is the copy that document's enum is held in.
+        expect(HETZNER_LISTING_STATES.toSorted(),)
+          .toEqual(THE_STATUSES_HETZNER_ANSWERS.toSorted(),);
+        expect(HETZNER_LISTING_STATES.length,)
+          .toBe(THE_STATUSES_HETZNER_ANSWERS.length,);
+      },
+      timeout: 120_000,
+    },),
+  ],
+},);
+
+//endregion The rule's state tables
