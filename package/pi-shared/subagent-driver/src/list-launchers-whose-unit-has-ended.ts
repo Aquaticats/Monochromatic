@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 /**
- `list-launchers-whose-unit-has-ended`: names every launcher that is still running although the unit it started has ended, with the
- unit's state, how long the launcher has been up and the processes it started. With `--stop` it ends each of them, children first.
- See `README.md` for the options.
+ `list-launchers-whose-unit-has-ended`: names every launcher that is still running although the unit it started has ended, or
+ although the run that unit was started for has ended, with which of the two it outlived, the unit's state, how long the launcher has
+ been up and the processes it started. With `--stop` it ends each of them, children first. See `README.md` for the options.
 
  A launcher that outlives its unit makes the pool gate answer `ALREADY RUNNING` for that run's name and holds that run's slot, and
- it waited on a waiter that never heard the unit end, so this is the line a coordinator acts on. It never ends a launcher whose
- unit's state could not be read.
+ it waited on a waiter that never heard the unit end, so this is the line a coordinator acts on.
+
+ A launcher whose run has ended is the same refusal from the other side: the run's summary is written and its unit is gone, and the
+ launcher goes on holding the round's name. On 2026-12-08 a launcher of one round waited the run's own wall clock, thirty-one hours
+ and twenty minutes of it, for a process a test of that round had left in its worktree, and this listing named nothing for the first
+ hour, because a launcher younger than the age it asks for is read by its run's own record instead.
+
+ It never ends a launcher whose unit's state could not be read, and never one whose unit reads as running.
 
  @module
  */
@@ -27,21 +33,32 @@ import {
   launchersPastTheirUnits,
   stopLaunchers,
 } from './launchers-whose-unit-has-ended.ts';
+import { join, } from 'node:path';
+import { stat, } from 'node:fs/promises';
+import { errorCodeOf, } from './error-code-of.ts';
+import {
+  NO_FINISHED_RUN_OF_THAT_NAME,
+  SUMMARY_FILE_NAME,
+  newestFinishedRunOf,
+} from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
 import { startProcessTable, } from './processes-under-a-pi-run.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
+import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import {
   unitStateIsRunning,
   unitStateOf,
 } from './wait-for-a-unit-to-end.ts';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import { env, } from 'node:process';
 
 /**
  The command's command line, for the error message.
  */
 const USAGE =
-  'list-launchers-whose-unit-has-ended [--launcher-entry=<basename>]... [--minimum-age-seconds=<n>] [--stop]';
+  'list-launchers-whose-unit-has-ended [--launcher-entry=<basename>]... [--minimum-age-seconds=<n>] [--runs-folder=<folder>] [--stop]';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
@@ -63,6 +80,16 @@ const LAUNCHER_ENTRY_OPTION = '--launcher-entry=';
  The option that names how long a launcher must have been running.
  */
 const MINIMUM_AGE_OPTION = '--minimum-age-seconds=';
+
+/**
+ The option that names the folder the runs live in, whose newest finished run of a launcher's name is the record that its run ended.
+ */
+const RUNS_FOLDER_OPTION = '--runs-folder=';
+
+/**
+ The code the operating system gives a path that is not there.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  The option that asks for each launcher it names to be ended.
@@ -154,6 +181,20 @@ const minimumAgeGiven = optionIn({
 },);
 
 /**
+ The folder the runs live in: the caller's own, or the folder every command of this package writes runs into.
+ */
+const runsFolderGiven = optionIn({
+  commandLine: words,
+  option: RUNS_FOLDER_OPTION,
+},);
+const runsFolder = (runsFolderGiven === '')
+  ? join(
+    env.HOME ?? '',
+    ...DEFAULT_RUNS_FOLDER_IN_HOME,
+  )
+  : runsFolderGiven;
+
+/**
  What this run of the command was asked for.
  */
 const options = {
@@ -198,6 +239,43 @@ const past = await launchersPastTheirUnits({
       parentPid: pid,
     },);
   },
+  // The run's own record, for a launcher too young for its own silence about its unit to be read as an end: the newest run folder of
+  // that name that holds a summary, and how long ago that summary was written. A folder read that fails is no record, so a launcher
+  // is named by its unit alone rather than on a guess.
+  readSummaryOfTheNewestFinishedRun: async function summaryOfTheRun(launcher,) {
+    /**
+     The newest finished run of this launcher's name, as the runs folder names it.
+     */
+    const runFolder = await newestFinishedRunOf({
+      runsFolder,
+      runName: launcher.name,
+    },);
+    if (runFolder === NO_FINISHED_RUN_OF_THAT_NAME) {
+      return undefined;
+    }
+    try {
+      /**
+       What the summary's own entry says about when the run ended.
+       */
+      const shown = await stat(join(
+        runsFolder,
+        runFolder,
+        SUMMARY_FILE_NAME,
+      ),);
+      return {
+        runFolder,
+        summaryAgeSeconds: (Date.now() - shown.mtimeMs) / MILLISECONDS_PER_SECOND,
+      };
+    }
+    catch (error) {
+      // A summary removed between the folder's read and this one is no record of an end, and the launcher is named by its unit
+      // alone; any other refusal is the operating system's and the caller reads it.
+      if (errorCodeOf(error,) === MISSING_PATH_CODE) {
+        return undefined;
+      }
+      throw error;
+    }
+  },
 },);
 
 /**
@@ -212,7 +290,7 @@ if (past.length === 0) {
     options.launcherEntryNames
       .length,
   );
-  printed.push(`no launcher outlived its unit (${looked} entries looked for)`,);
+  printed.push(`no launcher outlived its unit or its run (${looked} entries looked for)`,);
 }
 else {
   printed.push(...past.map(function lineOf(launcher,) {

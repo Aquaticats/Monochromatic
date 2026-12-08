@@ -28,6 +28,18 @@ export const STOP_SIGNAL = 'SIGTERM';
 export const LAUNCHER_MINIMUM_AGE_SECONDS = 3_600;
 
 /**
+ Seconds after a run's summary was written in which the launcher that started that run may still be clearing up, so a launcher
+ whose run is over is named only once its own last steps had their time.
+
+ Seven minutes, which is the longest the launcher's own last steps may take, each with a bound of its own: the wait for the work the
+ run left running (five minutes, `OWN_WORK_GRACE_SECONDS`), one git question about the worktree (two minutes,
+ `GIT_TIMEOUT_SECONDS`), and the reads between them. A launcher that is still working through those at the moment a listing asks is
+ no launcher that outlived its run, and naming it would end a clearing half done: the scratch folder it clears beside `keep/` and
+ the worktree it weighs are the run's own record.
+ */
+export const RUN_ENDED_GRACE_SECONDS = 420;
+
+/**
  One launcher process, as the process table describes it.
  */
 export type LauncherProcess = {
@@ -199,13 +211,68 @@ export type LauncherPastItsUnit = {
    The processes it started, which are its waiter and that waiter's own children.
    */
   readonly children: readonly ProcessUnderARun[];
+
+  /**
+   Which of the two things this launcher outlived, which a reader acts on differently: a unit that ended and left its launcher
+   behind, or a run whose own record says it ended while the launcher went on holding the round's name.
+   */
+  readonly found: WhatOutlived;
+};
+
+/**
+ What a launcher outlived: its unit, or the run its unit was started for.
+ */
+export type WhatOutlived =
+  | {
+    /**
+     The unit the launcher started has ended, which is what a launcher that never heard it end looks like.
+     */
+    readonly by: 'unit-ended';
+  }
+    | {
+    /**
+     The run itself has ended: its newest run folder holds a summary, and no unit of that run is active. This is the launcher a
+     round's next start is refused `ALREADY RUNNING` by after the run is over.
+     */
+      readonly by: 'run-ended';
+
+    /**
+     The run folder that holds the summary, as the runs folder names it.
+     */
+      readonly runFolder: string;
+
+    /**
+     How long ago that summary was written, in seconds, which is how long ago the run ended.
+     */
+      readonly summaryAgeSeconds: number;
+    };
+
+/**
+ A summary the newest finished run of one name left, and how long ago it was written.
+ */
+export type SummaryOfTheNewestFinishedRun = {
+  /**
+   The run folder that holds the summary, as the runs folder names it.
+   */
+  readonly runFolder: string;
+
+  /**
+   How long ago the summary was written, in seconds.
+   */
+  readonly summaryAgeSeconds: number;
 };
 
 /**
  Reads the launchers whose unit has ended, among those old enough to have made one.
 
  An answer that names no state is not an end: a manager that could not be asked says nothing about the unit, and a launcher it
- could not describe is not one this command may end.
+ could not describe is not one this command may end. A unit that reads as running is no launcher this names at all, whichever of the
+ two cases the run's own record would tell: a run whose unit still runs is a run that is still going.
+
+ The run's own record is asked of a launcher younger than `minimumAgeSeconds`, because that age is what a launcher's own silence
+ about its unit costs otherwise: a launcher that has not made its unit yet reads as one whose unit has ended. A summary written after
+ that launcher started, and older than the grace, is a run that ended under this launcher's own unit, so the launcher is named at once
+ rather than an hour from now, and the line says which of the two it outlived.
 
  @param launchers - the launcher processes
 
@@ -217,7 +284,12 @@ export type LauncherPastItsUnit = {
 
  @param childrenOfParent - reads the processes a launcher started
 
- @returns one entry per launcher whose unit has ended, and none for a launcher whose state could not be read
+ @param readSummaryOfTheNewestFinishedRun - reads the newest finished run folder of a launcher's name and how long ago its summary was
+ written, which a test replaces
+
+ @param runEndedGraceSeconds - seconds a launcher has to clear up after its run's summary before the listing names it
+
+ @returns one entry per launcher that outlived its unit or its run, and none for a launcher whose unit may still run
 
  @example
  ```ts
@@ -230,40 +302,80 @@ export async function launchersPastTheirUnits({
   unitStateOf,
   stateIsRunning,
   childrenOfParent,
+  readSummaryOfTheNewestFinishedRun = async function noRunRecord() {
+    // A caller that reads no runs folder names a launcher by its unit alone.
+    return undefined;
+  },
+  runEndedGraceSeconds = RUN_ENDED_GRACE_SECONDS,
 }: {
   readonly launchers: readonly LauncherProcess[];
   readonly minimumAgeSeconds: number;
   readonly unitStateOf: (unitName: string) => Promise<string>;
   readonly stateIsRunning: (state: string) => boolean;
   readonly childrenOfParent: (pid: number) => readonly ProcessUnderARun[];
+  readonly readSummaryOfTheNewestFinishedRun?: (
+    launcher: LauncherProcess,
+  ) => Promise<SummaryOfTheNewestFinishedRun | undefined>;
+  readonly runEndedGraceSeconds?: number;
 },): Promise<readonly LauncherPastItsUnit[]> {
   /**
-   The launchers old enough to have made a unit.
+   The state of each launcher's unit, asked all at once: one question is about one unit and waits on nothing else.
    */
-  const old = launchers.filter(function isOldEnough(launcher,) {
-    return launcher.elapsedSeconds >= minimumAgeSeconds;
-  },);
-  /**
-   The state of each of their units, asked all at once: one question is about one unit and waits on nothing else.
-   */
-  const states = await Promise.all(old.map(function ofLauncher(launcher,) {
+  const states = await Promise.all(launchers.map(function ofLauncher(launcher,) {
     return unitStateOf(unitNameOfGiven({ name: launcher.name, },),);
   },));
-  return old.flatMap(function ofState(
-    launcher,
-    index,
-  ) {
+  /**
+   What each launcher outlived, or nothing for one whose unit may still run, whose state could not be read, or whose run's record
+   says it is still clearing up.
+   */
+  const past = await Promise.all(launchers.map(async function ofLauncher(launcher, index,): Promise<LauncherPastItsUnit | undefined> {
     /**
      The state systemd answered for its unit.
      */
     const unitState = states[index] ?? '';
-    return ((unitState === '') || stateIsRunning(unitState,))
-      ? []
-      : [{
+    // A manager that answered nothing describes no unit, and a unit that reads as running is a run still going: neither is a
+    // launcher this command may name or end.
+    if ((unitState === '') || stateIsRunning(unitState,)) {
+      return undefined;
+    }
+    /**
+     The processes the launcher started.
+     */
+    const children = childrenOfParent(launcher.pid,);
+    if (launcher.elapsedSeconds >= minimumAgeSeconds) {
+      return {
         launcher,
         unitState,
-        children: childrenOfParent(launcher.pid,),
-      },];
+        children,
+        found: { by: 'unit-ended', },
+      };
+    }
+    /**
+     What the newest finished run of this name left, when the runs folder holds one.
+     */
+    const summary = await readSummaryOfTheNewestFinishedRun(launcher,);
+    // The summary has to have been written after this launcher started, or it is an earlier attempt's and this launcher has not made
+    // its unit yet; and it has to be older than the grace, or the launcher is still clearing up after it.
+    if (
+      (summary === undefined)
+        || (!(summary.summaryAgeSeconds < launcher.elapsedSeconds))
+        || (summary.summaryAgeSeconds < runEndedGraceSeconds)
+    ) {
+      return undefined;
+    }
+    return {
+      launcher,
+      unitState,
+      children,
+      found: {
+        by: 'run-ended',
+        runFolder: summary.runFolder,
+        summaryAgeSeconds: summary.summaryAgeSeconds,
+      },
+    };
+  },));
+  return past.filter(function isAnEntry(entry,): entry is LauncherPastItsUnit {
+    return entry !== undefined;
   },);
 }
 
@@ -276,17 +388,20 @@ export async function launchersPastTheirUnits({
 
  @param children - the processes it started
 
- @returns the line: the name, the unit's state, the launcher's age and its children
+ @param found - whether the unit ended or the run did, which the line says
+
+ @returns the line: what it outlived, the unit's state, the launcher's age and its children
 
  @example
  ```ts
- const line = launcherLineOf({ launcher, unitState: 'inactive', children: [], },);
+ const line = launcherLineOf({ launcher, unitState: 'inactive', children: [], found: { by: 'unit-ended' }, },);
  ```
  */
 export function launcherLineOf({
   launcher,
   unitState,
   children,
+  found,
 }: LauncherPastItsUnit,): string {
   /**
    What each child runs, as `pid:program`.
@@ -302,7 +417,13 @@ export function launcherLineOf({
       ?? '?'}`;
   },)
     .join(' ',);
-  return `${launcher.name}: unit ${unitState}, launcher ${String(launcher.pid,)} started ${
+  /**
+   What this launcher outlived, in the words a reader decides with.
+   */
+  const head = (found.by === 'run-ended')
+    ? `${launcher.name}: its run ended ${String(Math.round(found.summaryAgeSeconds / SECONDS_PER_MINUTE,),)} min ago (run folder ${found.runFolder}, whose summary was written then), and no unit of it is active (unit ${unitState})`
+    : `${launcher.name}: unit ${unitState}`;
+  return `${head}, launcher ${String(launcher.pid,)} started ${
     String(Math.round(launcher.elapsedSeconds / SECONDS_PER_MINUTE,),)
   } min ago, children ${(childText === '') ? 'none' : childText}`;
 }
