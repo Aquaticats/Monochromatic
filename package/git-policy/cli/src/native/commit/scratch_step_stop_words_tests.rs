@@ -1,8 +1,8 @@
 //! Controls for the words a stopped scratch `git commit` prints.
 
 use super::*;
-use crate::commit::scratch_step_stall_decided_once::{
-    HeldProgram,
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheProgramTheKernelHolds,
     WhyTheStepWasWaitedFor,
 };
 
@@ -115,7 +115,7 @@ fn the_words_say_when_the_kernel_held_the_step_before_it_was_stopped() {
     let held: String = stop_words(ScratchStepStop {
         bound_that_ended_it: TheBoundThatEndedACommit::TheStallBound {
             bound: Duration::from_secs(300),
-            why: WhyTheStepWasWaitedFor::TheKernelHeldIt(HeldProgram {
+            why: WhyTheStepWasWaitedFor::TheKernelHeldIt(TheProgramTheKernelHolds {
                 number: 4242,
                 name: String::from("git"),
             }),

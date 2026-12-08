@@ -1,6 +1,15 @@
 //! Controls for the one decision two enforcers of a step's ceiling share.
 
 use super::*;
+/// The process the kernel is holding,
+/// and why a ceiling stood aside for it,
+/// which the stand-aside this file makes is built from.
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheProgramTheKernelHolds,
+    WhyTheStepWasWaitedFor,
+};
+/// The span a stand-aside counts from and the bound it names.
+use std::time::Duration;
 
 /// A stand-aside of a step the kernel held,
 /// counted from the step's start.
@@ -11,7 +20,7 @@ fn held_at(
     return TheStallItWaitsThrough {
         stood_aside_after: waited,
         bound,
-        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(HeldProgram {
+        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(TheProgramTheKernelHolds {
             number: 4242,
             name: String::from("git"),
         }),
@@ -28,13 +37,13 @@ fn held_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const stall = new TheStallDecidedOnce(); expect(stall.state()).toBe('undecided'); const after = stall.standAside(a); expect(after).toEqual({ stoodAside: a }); expect(stall.state()).toEqual({ stoodAside: a });
+/// // const stall = new TheStallDecidedOnce(); expect(stall.whatIsDecided()).toBe('undecided'); const after = stall.standAside(a); expect(after).toEqual({ stoodAside: a }); expect(stall.whatIsDecided()).toEqual({ stoodAside: a });
 /// ```
 #[test]
 fn a_ceiling_nothing_is_decided_about_stands_aside_once_and_both_enforcers_read_it() {
     let stall: TheStallDecidedOnce = TheStallDecidedOnce::new();
     assert_eq!(
-        stall.state(),
+        stall.what_is_decided(),
         TheStall::Undecided,
         "a new ceiling is decided about nothing"
     );
@@ -45,7 +54,7 @@ fn a_ceiling_nothing_is_decided_about_stands_aside_once_and_both_enforcers_read_
         "the enforcer that saw the hold stands aside"
     );
     assert_eq!(
-        stall.state(),
+        stall.what_is_decided(),
         TheStall::StoodAside(stood.clone()),
         "the other enforcer reads the same stand-aside"
     );
@@ -54,7 +63,7 @@ fn a_ceiling_nothing_is_decided_about_stands_aside_once_and_both_enforcers_read_
         "a ceiling that stood aside cannot have the usual ceiling end the step afterwards"
     );
     assert_eq!(
-        stall.state(),
+        stall.what_is_decided(),
         TheStall::StoodAside(stood),
         "and the stand-aside it keeps is the one that was made"
     );
@@ -103,7 +112,7 @@ fn a_ceiling_already_ending_the_step_cannot_stand_aside() {
         stall.the_usual_ceiling_ends_it(),
         "nothing was decided, so the usual ceiling ends the step"
     );
-    assert_eq!(stall.state(), TheStall::TheUsualCeilingEndsIt);
+    assert_eq!(stall.what_is_decided(), TheStall::TheUsualCeilingEndsIt);
     assert_eq!(
         stall.stand_aside(held_at(Duration::from_secs(60), Duration::from_secs(300))),
         TheStall::TheUsualCeilingEndsIt,
@@ -130,5 +139,5 @@ fn a_stand_aside_is_not_undone_by_the_enforcer_that_found_nothing() {
         !stall.the_usual_ceiling_ends_it(),
         "the ceiling that stood aside stays aside"
     );
-    assert_eq!(stall.state(), TheStall::StoodAside(stood));
+    assert_eq!(stall.what_is_decided(), TheStall::StoodAside(stood));
 }
