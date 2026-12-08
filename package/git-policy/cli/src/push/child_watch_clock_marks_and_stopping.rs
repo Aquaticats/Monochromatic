@@ -402,9 +402,9 @@ pub(crate) async fn stop_process(
     })
     .await
     {
-        crate::foundation::diagnostic_log::debug(
-            "childWatch",
-            format!(
+        tracing::debug!(
+            tag = "childWatch",
+            message = format!(
                 "what the caller wanted done after the stop of step {pid} did not run: {error}"
             )
             .as_str(),

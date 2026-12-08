@@ -262,7 +262,7 @@ pub fn output_watched_within_for_a_stop(
                 Err(current) if current == cell.abandoned => {
                     // SAFETY: `published` is the id `spawn_retrying` just returned, so the child exists and is this process's.
                     let _ = unsafe { libc::kill(published, libc::SIGKILL) };
-                    crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
+                    tracing::debug!(tag = "childWatch", message = format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
                 }
                 Err(_published_by_somebody_else) => {}
             }

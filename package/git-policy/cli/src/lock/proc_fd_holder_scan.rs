@@ -427,9 +427,9 @@ pub fn scan_proc_fd_holders_stopping_with(
             evidence.unresolvable.push(reason);
         }
     }
-    crate::foundation::diagnostic_log::debug(
-        "scanProcFdHolders",
-        format!(
+    tracing::debug!(
+        tag = "scanProcFdHolders",
+        message = format!(
             "scanned {} processes: {} holders, {} unreadable",
             pids.len(),
             evidence.holders.len(),

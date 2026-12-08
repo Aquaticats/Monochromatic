@@ -300,9 +300,9 @@ pub(super) fn publish(child_id: u32) -> bool {
         .and_then(pidfd_of);
     if let Err(error) = ensure_relay_descriptor() {
         // The commit must go on: without the descriptor the child is not relayed to, and the log says so.
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            format!(
+        tracing::warn!(
+            tag = "signalRelay",
+            message = format!(
                 "no descriptor for the relay ({error}), so signals will not be relayed to the child"
             )
             .as_str(),
@@ -310,14 +310,14 @@ pub(super) fn publish(child_id: u32) -> bool {
         return false;
     }
     let Some(pidfd) = opened else {
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            "the child could not be given a pidfd, so signals sent to this process will not be relayed to it",
+        tracing::warn!(
+            tag = "signalRelay",
+            message = "the child could not be given a pidfd, so signals sent to this process will not be relayed to it",
         );
         return false;
     };
     if let Err(error) = point_relay_at(Some(&pidfd)) {
-        crate::foundation::diagnostic_log::warn("signalRelay", format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
+        tracing::warn!(tag = "signalRelay", message = format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
         return false;
     }
     CHILD_PUBLISHED.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -346,9 +346,10 @@ pub(super) fn retire(published: bool) {
     }
     CHILD_PUBLISHED.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Err(error) = point_relay_at(None) {
-        crate::foundation::diagnostic_log::warn(
-            "signalRelay",
-            format!("the relay could not be pointed away from the ended child: {error}").as_str(),
+        tracing::warn!(
+            tag = "signalRelay",
+            message = format!("the relay could not be pointed away from the ended child: {error}")
+                .as_str(),
         );
     }
 }

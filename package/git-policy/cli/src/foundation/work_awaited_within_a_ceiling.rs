@@ -109,18 +109,19 @@ where
             let _sent = sender.send(value);
         });
     if started.is_err() {
-        crate::foundation::diagnostic_log::debug(
-            "workWithin",
-            "the system refused a thread for the job, so it did not run",
+        tracing::debug!(
+            tag = "workWithin",
+            message = "the system refused a thread for the job, so it did not run",
         );
         return TheAnswerOfAThreadOfWork::NoThreadToStart;
     }
     return match receiver.recv_timeout(ceiling) {
         Ok(value) => TheAnswerOfAThreadOfWork::Ran(value),
         Err(RecvTimeoutError::Timeout) => {
-            crate::foundation::diagnostic_log::debug(
-                "workWithin",
-                format!("the job gave no answer within {ceiling:?} and is left behind").as_str(),
+            tracing::debug!(
+                tag = "workWithin",
+                message = format!("the job gave no answer within {ceiling:?} and is left behind")
+                    .as_str(),
             );
             TheAnswerOfAThreadOfWork::NoAnswer
         }

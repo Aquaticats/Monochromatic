@@ -56,8 +56,6 @@
 
 /// Import the runner that does a blocking job on the pool or in this thread.
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
@@ -170,9 +168,9 @@ pub async fn repair_cargo_awaiting(
     let directories: &[PathBuf] = match request.manifest_directories {
         Some(Ok(found)) => found,
         Some(Err(reason)) => {
-            debug(
-                TAG,
-                format!("{}: {reason}", request.destination.display()).as_str(),
+            tracing::debug!(
+                tag = TAG,
+                message = format!("{}: {reason}", request.destination.display()).as_str(),
             );
             return Vec::new();
         }
@@ -377,9 +375,9 @@ pub fn repair_cargo(
         Ok(findings) => findings,
         // The tracked manifests cannot be listed without the runtime, and the repair says so in the log alone, as it did.
         Err(refusal) => {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: git could not list the tracked manifests ({refusal})",
                     request.destination.display()
                 )

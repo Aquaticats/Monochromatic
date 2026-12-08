@@ -144,9 +144,9 @@ fn prepare_relink(
 ) -> PnpmRepair {
     let modules: PathBuf = destination.join(MODULES);
     if !destination.join(LOCKFILE).is_file() || !modules.is_dir() {
-        crate::foundation::diagnostic_log::debug(
-            "packageRepairPnpm",
-            format!(
+        tracing::debug!(
+            tag = "packageRepairPnpm",
+            message = format!(
                 "{}: no lockfile or no node_modules, nothing to relink",
                 destination.display()
             )
@@ -157,9 +157,7 @@ fn prepare_relink(
     // A copied `node_modules` can be a link to the source checkout's, and an install here would rewrite that directory's
     //  files in the checkout this repair does not serve.
     if !is_inside_the_worktree(destination, modules.as_path()) {
-        crate::foundation::diagnostic_log::debug(
-            "packageRepairPnpm",
-            format!("{}: node_modules is a link that leaves the worktree, so the relink would rewrite another directory's files and nothing was started", destination.display()).as_str(),
+        tracing::debug!(tag = "packageRepairPnpm", message = format!("{}: node_modules is a link that leaves the worktree, so the relink would rewrite another directory's files and nothing was started", destination.display()).as_str(),
         );
         return PnpmRepair::NothingToDo;
     }
@@ -250,9 +248,9 @@ fn relink_finding(
     destination: &Path,
     run: &ToolRun,
 ) -> Finding {
-    crate::foundation::diagnostic_log::debug(
-        "packageRepairPnpm",
-        format!(
+    tracing::debug!(
+        tag = "packageRepairPnpm",
+        message = format!(
             "{}: {} ended {:?} after {} ms",
             destination.display(),
             work.program.display(),

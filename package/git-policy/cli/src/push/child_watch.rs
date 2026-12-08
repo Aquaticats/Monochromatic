@@ -291,7 +291,7 @@ impl ChildWatch {
             true => None,
             false => {
                 let refusal: String = no_watcher_text(waiting_for);
-                crate::foundation::diagnostic_log::warn("childWatch", refusal.as_str());
+                tracing::warn!(tag = "childWatch", message = refusal.as_str());
                 Some(refusal)
             }
         };

@@ -211,10 +211,7 @@ fn the_twenty_files_this_round_cleared_are_still_placed_in_a_library() {
             "process/step_output_read_whole_through_pipes.rs",
             "starting-and-watching-programs",
         ),
-        (
-            "push/child_watch.rs",
-            "starting-and-watching-programs",
-        ),
+        ("push/child_watch.rs", "starting-and-watching-programs"),
         (
             "push/child_watch_clock_marks_and_stopping.rs",
             "starting-and-watching-programs",

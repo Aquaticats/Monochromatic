@@ -37,8 +37,6 @@ use crate::foundation::blocking_job::BlockingJobError;
 /// Import the run of a blocking job within the process's budget,
 /// or in turn.
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 use crate::repair::package_repair_command::{
     run_refused,
     run_tool_awaiting,
@@ -276,9 +274,9 @@ fn prepare_install_on_a_caller_thread(
     //  install can write a correct record and launcher for a name the lock declares between the two.
     remove_what_no_install_rewrites(destination, launchers.unrewritable.as_slice());
     if launchers.stale.is_empty() {
-        debug(
-            TAG,
-            format!(
+        tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{}: every launcher record this worktree's lock declares names this worktree",
                 destination.display()
             )
@@ -403,9 +401,9 @@ pub(super) fn install_finding(
     run: &ToolRun,
     remaining: Result<usize, BlockingJobError>,
 ) -> Option<Finding> {
-    debug(
-        TAG,
-        format!(
+    tracing::debug!(
+        tag = TAG,
+        message = format!(
             "{}: install ended {:?} after {} ms",
             work.destination.display(),
             run.end,

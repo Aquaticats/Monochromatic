@@ -43,8 +43,6 @@ use super::object_identity::{
     identity_of,
     lock_named_by_record,
 };
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.
@@ -128,9 +126,9 @@ pub(super) fn remove_what_no_install_rewrites(
             continue;
         }
         match std::fs::remove_file(aside.as_path()) {
-            Ok(()) => debug(
-                TAG,
-                format!(
+            Ok(()) => tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: removed {}, whose launcher name {} declares nowhere",
                     destination.display(),
                     copy.record.display(),
@@ -139,7 +137,7 @@ pub(super) fn remove_what_no_install_rewrites(
                 .as_str(),
             ),
             Err(error) => {
-                debug(TAG, format!("{}: {} is no record any install rewrites and it could not be removed ({error})", destination.display(), aside.display()).as_str());
+                tracing::debug!(tag = TAG, message = format!("{}: {} is no record any install rewrites and it could not be removed ({error})", destination.display(), aside.display()).as_str());
                 continue;
             }
         }
@@ -149,9 +147,9 @@ pub(super) fn remove_what_no_install_rewrites(
             continue;
         }
         if identity_of(copy.launcher.as_path()) != copy.launcher_identity {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: {} was written by another command and is left",
                     destination.display(),
                     copy.launcher.display()
@@ -163,9 +161,9 @@ pub(super) fn remove_what_no_install_rewrites(
         match std::fs::remove_file(copy.launcher.as_path()) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => debug(
-                TAG,
-                format!(
+            Err(error) => tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{}: {} could not be removed ({error})",
                     destination.display(),
                     copy.launcher.display()
@@ -201,9 +199,9 @@ fn take_aside(copy: &CopyOfAnEarlierLayout) -> Option<PathBuf> {
     static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let record: &Path = copy.record.as_path();
     let Some(judged) = copy.record_identity else {
-        debug(
-            TAG,
-            format!(
+        tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{} was not the same object even when this pass judged it, so it is left",
                 record.display()
             )
@@ -212,9 +210,9 @@ fn take_aside(copy: &CopyOfAnEarlierLayout) -> Option<PathBuf> {
         return None;
     };
     if identity_of(record) != Some(judged) {
-        debug(
-            TAG,
-            format!(
+        tracing::debug!(
+            tag = TAG,
+            message = format!(
                 "{} is another record than the one this pass judged, so it is left",
                 record.display()
             )
@@ -232,9 +230,9 @@ fn take_aside(copy: &CopyOfAnEarlierLayout) -> Option<PathBuf> {
     match std::fs::rename(record, aside.as_path()) {
         Ok(()) => {}
         Err(error) => {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{} could not be taken aside ({error}), so it is left",
                     record.display()
                 )
@@ -252,7 +250,7 @@ fn take_aside(copy: &CopyOfAnEarlierLayout) -> Option<PathBuf> {
         Ok(()) => {
             let _removed = std::fs::remove_file(aside.as_path());
         }
-        Err(error) => debug(TAG, format!("{} was written as this pass took the name, and could not be put back yet ({error}); the next pass reads it", record.display()).as_str()),
+        Err(error) => tracing::debug!(tag = TAG, message = format!("{} was written as this pass took the name, and could not be put back yet ({error}); the next pass reads it", record.display()).as_str()),
     }
     return None;
 }
@@ -278,13 +276,13 @@ fn put_back(
     match std::fs::hard_link(aside, record) {
         Ok(()) => {
             let _removed = std::fs::remove_file(aside);
-            debug(TAG, format!("{} was written by another command and is left", record.display()).as_str());
+            tracing::debug!(tag = TAG, message = format!("{} was written by another command and is left", record.display()).as_str());
         }
         // A record another command wrote is newer than the copy in this pass's hand, which is dropped here.
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             let _removed = std::fs::remove_file(aside);
         }
-        Err(error) => debug(TAG, format!("{} could not be put back from {} ({error}); the next pass reads it and puts it back", record.display(), aside.display()).as_str()),
+        Err(error) => tracing::debug!(tag = TAG, message = format!("{} could not be put back from {} ({error}); the next pass reads it and puts it back", record.display(), aside.display()).as_str()),
     }
 }
 
@@ -372,9 +370,9 @@ fn restore_what_a_kill_left_aside(destination: &Path) {
         match std::fs::hard_link(aside.as_path(), record.as_path()) {
             Ok(()) => {
                 let _removed = std::fs::remove_file(aside.as_path());
-                debug(
-                    TAG,
-                    format!(
+                tracing::debug!(
+                    tag = TAG,
+                    message = format!(
                         "{}: put back {} from what a killed pass left",
                         destination.display(),
                         record.display()
@@ -383,7 +381,7 @@ fn restore_what_a_kill_left_aside(destination: &Path) {
                 );
             }
             Err(error) => {
-                debug(TAG, format!("{}: {} could not be put back from what a killed pass left ({error}), so it is named for the person", destination.display(), record.display()).as_str());
+                tracing::debug!(tag = TAG, message = format!("{}: {} could not be put back from what a killed pass left ({error}), so it is named for the person", destination.display(), record.display()).as_str());
                 name_what_a_killed_pass_kept(
                     destination,
                     aside.as_path(),
@@ -427,10 +425,14 @@ fn name_what_a_killed_pass_kept(
     let Some(git_dir) =
         crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)
     else {
-        crate::service_error!(
-            "the record kept at {} could not be named for the person, because {} has no Git directory this release can read: {words}",
-            aside.display(),
-            destination.display()
+        tracing::error!(
+            tag = TAG,
+            message = format!(
+                "the record kept at {} could not be named for the person, because {} has no Git directory this release can read: {words}",
+                aside.display(),
+                destination.display()
+            )
+            .as_str()
         );
         return;
     };
@@ -447,9 +449,13 @@ fn name_what_a_killed_pass_kept(
         id.as_str(),
         words.as_str(),
     ) {
-        crate::service_error!(
-            "the record kept at {} could not be named for the person: {problem}",
-            aside.display()
+        tracing::error!(
+            tag = TAG,
+            message = format!(
+                "the record kept at {} could not be named for the person: {problem}",
+                aside.display()
+            )
+            .as_str()
         );
     }
 }

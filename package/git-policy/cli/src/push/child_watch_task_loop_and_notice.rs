@@ -270,9 +270,9 @@ async fn write_notice(
     {
         Ok(kept) => Some(kept),
         Err(error) => {
-            crate::foundation::diagnostic_log::debug(
-                "childWatch",
-                format!("a notice was not written: {error}").as_str(),
+            tracing::debug!(
+                tag = "childWatch",
+                message = format!("a notice was not written: {error}").as_str(),
             );
             None
         }
