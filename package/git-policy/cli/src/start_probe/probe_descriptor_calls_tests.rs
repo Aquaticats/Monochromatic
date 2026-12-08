@@ -17,7 +17,7 @@ use super::{
     fsopen,
     move_mount_between_paths,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::PathBuf;
 
 /// A context for a filesystem type the kernel does not have is refused,

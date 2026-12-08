@@ -19,10 +19,8 @@
 //! // awaitTheFinishedRecord(fixture, before, name, observed) // returns once the journal holds a newer record
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
 use git_policy_cli::service::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,

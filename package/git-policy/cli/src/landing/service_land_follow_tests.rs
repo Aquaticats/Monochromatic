@@ -5,24 +5,29 @@
 //! and the conclusion state removal.
 
 use super::*;
-use crate::index::index_reset_file::support::git_with;
+use crate::index::index_reset_file::support::git_starts::git_with;
 use crate::landing::service_land_copy::PrivateCopy;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::landing::service_land_follow_index_reset_git_questions::classify;
 use crate::landing::the_names_of_the_index_lock::storage_failure;
 use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::{
-    fixture,
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
-    git_context,
     git_output,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
     git_text,
-    remove,
-    repository,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::os::unix::ffi::OsStrExt;
@@ -745,7 +750,7 @@ fn what_reset_says_is_kept_in_the_journal() {
         "#!/bin/sh\ncase \" $* \" in *\" reset \"*) printf '%s\\n' '{words}';; esac\nexec {} \"$@\"\n",
         crate::testing::test_support::REAL_GIT
     );
-    crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
     let mut context: GitContext = git_context();
     context.real_git = shim;
     let listed: Vec<String> = vec![String::from("new.txt")];
@@ -850,7 +855,7 @@ fn what_was_staged_before_the_lock_survives_and_a_stage_after_it_is_refused() {
     let (root, repo, _first, second) = index_behind("service-follow-staged", files.as_slice());
     std::fs::write(repo.join("unselected.txt"), b"staged by another session\n").expect("write");
     // An entry recorded in the second of the lock's copy is racily clean and sends the update to Git; this one is older.
-    crate::testing::test_support::age(repo.join("unselected.txt").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("unselected.txt").as_path());
     git(repo.as_path(), &["add", "unselected.txt"]);
     let (mut context, log) = recording_context(root.as_path());
     context.overlay.retain(|(name, _)| {
@@ -1103,7 +1108,7 @@ fn a_live_index_named_like_a_private_copy_is_not_taken_for_one() {
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-alias-live", files.as_slice());
     std::fs::write(repo.join("unselected.txt"), b"staged\n").expect("write");
-    crate::testing::test_support::age(repo.join("unselected.txt").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("unselected.txt").as_path());
     git(repo.as_path(), &["add", "unselected.txt"]);
     let live: PathBuf = repo.join(".git").join("index.cli-git-7");
     std::fs::copy(repo.join(".git").join("index"), &live)

@@ -27,7 +27,7 @@ use super::{
     is_under,
     the_number_of_a_process_folder,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use std::path::{
     Path,

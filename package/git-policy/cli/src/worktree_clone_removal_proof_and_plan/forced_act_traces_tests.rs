@@ -13,7 +13,7 @@
 //! expect(traces.readReceipt(guid)).toBeUndefined();
 //! ```
 
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -29,21 +29,23 @@
 //! expect(await wrapped(['merge', '--no-enforce-worktree', '--abort'])).toExit(0);
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    bounded_for,
-    direct,
-    executable,
+use super::support::bounded_for;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
     fixture,
-    git,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_direct,
     run_wrapped,
-    spawn_owned,
     stderr_of,
 };
+use crate::test_process_owner::spawn_owned;
 use std::path::{
     Path,
     PathBuf,

@@ -21,12 +21,12 @@
 //! const clock = new ThreadClock(tid, windowMs); while (!done) { if (clock.quiet()) abandon(); await sleep(SAMPLE_MS); }
 //! ```
 
-use crate::push::push_progress::{
+/// The parsing of a `stat` line and the state letters that count as work.
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
+use crate::push::push_progress_meter::{
     is_working,
     parse_activity,
 };
-/// The parsing of a `stat` line and the state letters that count as work.
-use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 /// The connected sockets of the machine,
 /// and those a process holds.
 use crate::push::tcp_sockets::{

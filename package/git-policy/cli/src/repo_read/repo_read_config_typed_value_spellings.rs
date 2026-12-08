@@ -18,12 +18,14 @@
 //! ```
 
 use crate::repo_read::repo_read_config_value_kinds::{
-    ATTRIBUTE_WORDS,
-    BRIGHT_COLOR_WORDS,
-    FALSE_WORDS,
     Kind,
     MAXIMUM_ABBREVIATION,
     MINIMUM_ABBREVIATION,
+};
+use crate::repo_read::repo_read_config_value_words::{
+    ATTRIBUTE_WORDS,
+    BRIGHT_COLOR_WORDS,
+    FALSE_WORDS,
     PLAIN_COLOR_WORDS,
     TRUE_WORDS,
 };

@@ -14,17 +14,13 @@
 //! ```ts
 //! // mayBeRerun(request): boolean; mayBeEnded(request): boolean; isSideRefWrite(request): boolean; subcommandOf(args)
 //! ```
-
-/// The subcommand and the words after it,
-/// which every rule here reads,
-/// re-exported under the path they had in this file.
-pub(crate) use super::transaction_git_step_words::subcommand_of;
 use super::transaction_git_step_words::{
     Words,
     words_after,
 };
 /// The request whose command line is judged.
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::transaction::transaction_git_step_words::subcommand_of;
 
 /// Commands whose second run after a refusal is harmless:
 /// they read,

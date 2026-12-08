@@ -53,7 +53,8 @@ struct Fixture {
 /// its folder,
 /// the record beside it and a claim of a dead owner.
 fn fixture(name: &str) -> Fixture {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
+    let root: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
     let cache_path: PathBuf = root.join("cache");
     let claim_folder: PathBuf = root.join("claims");
     std::fs::create_dir_all(cache_path.as_path()).expect("the fixture cache is made");
