@@ -25,15 +25,6 @@ use crate::invocation::typed_network_command_relay::sentence_after_a_refused_pro
 // const index = sourceText('invocation/typed_network_command_relay/mod.rs');
 // ```
 use crate::source_guard::source_scan_tests::source_text;
-// What: `OsString` is owned operating-system text of raw bytes, which the probe's arguments are
-//       (its sibling `String` must hold UTF-8, and `&OsStr` is the borrowed view).
-// Why:  the probe's words reach Git undecoded.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // process.argv entries, byte-preserving.
-// ```
-use std::ffi::OsString;
 // What: `Path` is a borrowed filesystem path of raw bytes (its owned sibling is `PathBuf`).
 // Why:  the probe's Git and its folder are named exactly as the caller found them.
 //

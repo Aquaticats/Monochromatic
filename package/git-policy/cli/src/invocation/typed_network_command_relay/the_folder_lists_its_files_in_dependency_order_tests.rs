@@ -166,9 +166,8 @@ fn this_folder_s_top_doc_lists_its_files_in_dependency_order() {
         "the top doc of {THIS_FOLDER}/mod.rs lists no file"
     );
     let findings: Vec<String> = the_order_findings(files.as_slice());
-    assert_eq!(
-        findings,
-        Vec::new(),
+    assert!(
+        findings.is_empty(),
         "the folder's files use each other against the order its top doc gives:
 {}",
         findings.join("\n")

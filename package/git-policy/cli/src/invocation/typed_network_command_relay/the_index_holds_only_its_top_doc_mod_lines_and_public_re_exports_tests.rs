@@ -284,9 +284,8 @@ fn the_one_finding_of(text: &str) -> String {
 /// An index that holds only its top doc, `mod` lines and public re-exports is accepted.
 #[test]
 fn an_index_that_is_only_its_door_holds_no_item_the_guard_names() {
-    assert_eq!(
-        items_an_index_may_not_hold(AN_INDEX_THAT_IS_ONLY_ITS_DOOR),
-        Vec::new(),
+    assert!(
+        items_an_index_may_not_hold(AN_INDEX_THAT_IS_ONLY_ITS_DOOR).is_empty(),
         "a legal index must answer nothing"
     );
 }
@@ -325,9 +324,8 @@ fn the_crate_s_two_old_indexes_hold_only_their_doors() {
         "testing/mod.rs",
     ] {
         let findings: Vec<String> = items_an_index_may_not_hold(source_text(relative).as_str());
-        assert_eq!(
-            findings,
-            Vec::new(),
+        assert!(
+            findings.is_empty(),
             "{relative} holds an item an index may not hold:
 {}",
             findings.join("\n")
@@ -350,9 +348,8 @@ fn the_allow_list_holds_no_index_item_line_for_either_old_index() {
             .lines()
             .filter(|line| return line.starts_with(prefix))
             .collect();
-        assert_eq!(
-            tolerated,
-            Vec::new(),
+        assert!(
+            tolerated.is_empty(),
             "the allow list still tolerates these lines of {prefix}:
 {}",
             tolerated.join("\n")
