@@ -9,11 +9,21 @@
  two. So a file stands at either end of a row, and a file that stands where a row sends a file is placed by that row as
  surely as one whose own name is the row's key. Reading only the key leaves every file the move already renamed unplaced,
  which is what the twenty-eight release files of 2026-12-07 were.
+
+ A key that names a path is read one level up as well as at the tree's own path: a decided row and a source folder's one
+ target both spell the file they name with the level the crate's sources stood under when the row was written, and that
+ level leaves the crate later. Which level it is, and how the key spelling a file one level up is built, is
+ `the-crate-split-rounds-left-level-a-data-path-carries.ts`; the split rule needs neither, because both of its readings of
+ a folder ask the folder's own name.
  */
 import type {
   PlacementData,
   PlacementRow,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import {
+  keyOfStandingPath,
+  levelOfDataPaths,
+} from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
 import {
   folderOf,
   moduleOf,
@@ -54,6 +64,11 @@ export type PlacementIndex = {
    Each planning row's key, by the target folder its row names: the modules the plan places in that folder.
    */
   readonly plannedInFolder: ReadonlyMap<string, readonly string[]>;
+  /**
+   The level every path key of the data carries above a file's own folder, and the empty text for data that carries none:
+   a key spells a file standing one level up with that level in front of its path.
+   */
+  readonly level: string;
 };
 
 /**
@@ -205,6 +220,7 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
     plannedAt,
     decidedAt,
     plannedInFolder,
+    level: levelOfDataPaths({ data, },),
   };
 }
 
@@ -334,25 +350,32 @@ function splitFrom({
 
  @param folder - the folder's path under the crate's `src` folder
 
+ @param level - the level the data's paths carry above the source root
+
  @returns the folder a file of that source folder goes to, and nothing when the folder is unknown or its targets disagree
 
  @example
  ```ts
- const target = oneTargetOf({ data, folder: 'native/lock' });
+ const target = oneTargetOf({ data, folder: 'lock', level: 'native' });
  ```
  */
 function oneTargetOf({
   data,
   folder,
+  level,
 }: {
   readonly data: PlacementData;
   readonly folder: string;
+  readonly level: string;
 },): { readonly row?: PlacementRow } {
   /**
-   The targets this folder holds, each written `crate/folder`.
+   The targets this folder holds, each written `crate/folder`, keyed by the path the data spells the folder with.
    */
   const targets = data.folderTargets
-    .get(folder,);
+    .get(keyOfStandingPath({
+      pathUnderSource: folder,
+      level,
+    },),);
   if ((targets === undefined) || (targets.length === 0))
     return {};
   /**
@@ -414,7 +437,7 @@ function oneTargetOf({
 
  @example
  ```ts
- const { row } = placementIn({ data, index, pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const { row } = placementIn({ data, index, pathUnderSource: 'lock/index_lock_evidence.rs', standing });
  ```
  */
 export function placementIn({
@@ -491,6 +514,7 @@ export function placementIn({
   const { row: target, } = oneTargetOf({
     data,
     folder,
+    level: index.level,
   },);
   if (target !== undefined) {
     return {
@@ -504,10 +528,13 @@ export function placementIn({
   }
   /**
    The last source the placement README names: a row the coordinating session decided, keyed by the path the file came
-   from.
+   from, which spells a file standing one level up with the level in front of the path.
    */
   const decided = data.decided
-    .get(pathUnderSource,);
+    .get(keyOfStandingPath({
+      pathUnderSource,
+      level: index.level,
+    },),);
   if (decided !== undefined) {
     return {
       row: decided,

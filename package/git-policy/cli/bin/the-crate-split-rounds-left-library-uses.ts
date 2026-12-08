@@ -20,7 +20,11 @@
  */
 import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
 import type { PathInText, } from './the-crate-split-rounds-left-paths-in-a-text.ts';
-import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
+import {
+  PACKAGE_NAME_PREFIX,
+  PROGRAM_CRATE,
+  PROGRAM_PACKAGE,
+} from './the-crate-split-rounds-left-reading.ts';
 
 //region The order the crates stand in
 
@@ -54,6 +58,34 @@ export function orderOf({
     PROGRAM_CRATE,
     ...folded,
   ];
+}
+
+/**
+ The name a Rust file writes one crate of the split by.
+
+ A crate name is no name a Rust file may hold, because the names the plan's data gives carry hyphens, so a file writes the
+ package's name with an underscore where a hyphen stands: `safe-file-saving` is written `monochromatic_safe_file_saving`,
+ and the program's own crate is written `monochromatic_git_policy_cli`.
+
+ @param crate - the crate name the plan's data gives
+
+ @returns the name a path of a Rust file begins with
+
+ @example
+ ```ts
+ const written = writtenNameOf({ crate: 'safe-file-saving' });
+ ```
+ */
+export function writtenNameOf({ crate, }: {
+  readonly crate: string;
+},): string {
+  /**
+   The package the crate publishes itself as, which is the program's own for the crate the plan's data calls `cli` and
+   the library's own for every other.
+   */
+  const name = crate === PROGRAM_CRATE ? PROGRAM_PACKAGE : `${PACKAGE_NAME_PREFIX}${crate}`;
+  return name.split('-',)
+    .join('_',);
 }
 
 /**

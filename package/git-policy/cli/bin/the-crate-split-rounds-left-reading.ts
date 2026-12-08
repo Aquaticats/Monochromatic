@@ -2,7 +2,8 @@
  What a reading of the crate split's thirteen rounds is, and the paths where the plan's goals are written down.
 
  The predicates are in the sibling files this one is read by, one group for each way a reading is taken:
- `the-crate-split-rounds-left-code-readings.ts` and `the-crate-split-rounds-left-call-and-byte-readings.ts` (the code),
+ `the-crate-split-rounds-left-code-readings.ts`, `the-crate-split-rounds-left-call-and-byte-readings.ts` and
+ `the-crate-split-rounds-left-round-eight.ts` (the code),
  `the-crate-split-rounds-left-file-readings.ts` and `the-crate-split-rounds-left-round-twelve.ts` (one file of the tree
  each), `the-crate-split-rounds-left-round-five.ts`, `the-crate-split-rounds-left-round-seven.ts`,
  `the-crate-split-rounds-left-round-thirteen.ts` and `the-crate-split-rounds-left-library-and-folder-readings.ts` (the
@@ -109,6 +110,15 @@ export const CORE_RUST_FOLDER: string = 'core-rust';
  The prefix every crate of this repository shares, which a library's package name adds its job to.
  */
 export const PACKAGE_NAME_PREFIX: string = 'monochromatic-';
+
+/**
+ The program crate's own package name, which the plan's data calls `cli` and which every file that names the program
+ crate writes.
+
+ A library is published as `monochromatic-<its job name>`; the program's package is not named for its crate name in the
+ data, so it stands here beside `PROGRAM_CRATE` and `PROGRAM_MANIFEST`.
+ */
+export const PROGRAM_PACKAGE: string = 'monochromatic-git-policy-cli';
 
 /**
  The package folder whose sources, manifest and allow lists the predicates read.

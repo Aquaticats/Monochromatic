@@ -39,7 +39,7 @@ const costPagePath = 'doc/planning/cli-git-zfs-account-companion-cost.md';
  The constant's own doc, which is where the value sits and where its citation stands.
  */
 const deadlineSourcePath =
-  'package/git-policy/cli/src/native/account_companion/companion_deadline.rs';
+  'package/git-policy/cli/src/account_companion/companion_deadline.rs';
 
 /**
  The heading the page gained for the guest arm's figures.
