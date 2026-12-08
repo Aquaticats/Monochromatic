@@ -4458,6 +4458,68 @@ await describe({
     },),
 
     it({
+      name: 'reads the tree again after a move, so an item row is proved against the file where its module stands now',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         One row of a single item of the notes folder, which keeps its module's name and whose file the move sends to
+         another folder.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                first_module: ['cli', 'target_folder', 'first_module',],
+                second_module: ['cli', 'target_folder', 'second_module',],
+                other: ['cli', 'the_notes', 'other',],
+                sorts_after: ['cli', 'the_notes', 'sorts_after',],
+              },
+              folder_placement: {
+                'native/source_folder': [{ target: 'cli/target_folder', files: 2, },],
+                'native/notes_folder': [{ target: 'cli/the_notes', files: 2, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+            items: {
+              'other::Other': 'the_notes',
+            },
+          }, null, 2,)}\n`,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/notes_folder',
+          message: 'refactor(cli): the fixture notes folder moves',
+        },),);
+        /**
+         The second reading, which stands where the first move left the tree: the notes folder's module stands at its
+         target folder now, and the row of its item names the module it kept.
+         */
+        let refusal = '';
+        let refusals: readonly string[] = [];
+        try {
+          const answer = await readPlacement({
+            crateRoot: fixture.root,
+            sourceFolder: 'native/source_folder',
+            dataPath: fixture.dataPath,
+            decidedPath: fixture.decidedPath,
+            liftsPath: fixture.liftsPath,
+            groupPath: fixture.groupPath,
+          },);
+          refusals = answer.refused.map(function sentence(one): string {
+            return one.message;
+          },);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toBe('',);
+        expect(refusals,).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
