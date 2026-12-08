@@ -66,46 +66,6 @@ pub struct Captured {
     pub conclusion: Option<String>,
 }
 
-/// What:
-///  The stamp of a capture finished now:
-/// nanoseconds of `CLOCK_MONOTONIC`,
-/// zero where the platform has none.
-/// Why:
-///   That clock is the host's,
-/// one for every process,
-/// and never steps back,
-/// so a capture made later by another wrapper
-///  process gets a larger stamp (`service_captures.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.hrtime.bigint()
-/// ```
-pub fn capture_stamp() -> u64 {
-    #[cfg(unix)]
-    {
-        let mut now = libc::timespec {
-            tv_sec: 0,
-            tv_nsec: 0,
-        };
-        // SAFETY: `clock_gettime` writes one `timespec` through a valid pointer.
-        let read: i32 = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
-        if read != 0 {
-            return 0;
-        }
-        let seconds: u64 = u64::try_from(now.tv_sec).unwrap_or(0);
-        let nanoseconds: u64 = u64::try_from(now.tv_nsec).unwrap_or(0);
-        return seconds
-            .saturating_mul(1_000_000_000)
-            .saturating_add(nanoseconds)
-            .max(1);
-    }
-    #[cfg(not(unix))]
-    {
-        return 0;
-    }
-}
-
 /// A retry:
 /// the change the first preparation captured,
 /// and which retry this is.

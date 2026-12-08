@@ -69,7 +69,9 @@ use crate::landing::service_prepare_what_it_reads::{
     read_the_setup,
 };
 use crate::landing::service_pruned::reach_service_phase;
-use crate::landing::service_replay_the_captured_change::{Retry, capture_stamp};
+use crate::landing::service_replay_the_captured_change::Retry;
+/// The stamp a capture of this command's own state is made under.
+use crate::transaction::transaction_journal::capture_stamp;
 use crate::landing::service_replay::already_committed_result;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
