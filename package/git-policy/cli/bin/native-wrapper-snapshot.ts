@@ -72,6 +72,10 @@ const crateEntryNames = {
     'SPEC.md',
     'clippy.toml',
     'e2e',
+    // The folder rule's allow list, which `source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads
+    // at run time to hold the old folder name out of it; a machine given the sources without this folder fails that
+    // control with "could not be read" where a checkout holds the path.
+    'layout-allow-list',
     'src/native',
   ],
   'jsonc-edit/core-rust': [
