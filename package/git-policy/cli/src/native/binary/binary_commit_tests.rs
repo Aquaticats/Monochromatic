@@ -572,9 +572,13 @@ fn class_of_a_counted_file(
         );
     }
     if let Some(root) = finished_pack_root(name) {
-        let _ = packs_before;
+        if packs_before.contains(&root) {
+            return format!(
+                "one file of the pack {root}, which the pack directory held complete before the fault, so Git's own removal or rename was cut in it"
+            );
+        }
         return format!(
-            "one file of the pack {root}, which Git's own packing had written but had not finished installing"
+            "a new pack with no index beside it ({root}), which either a repack's install or this wrapper's own commit writer leaves"
         );
     }
     return String::from("no name Git's own packing writes");
@@ -598,9 +602,8 @@ fn is_a_leftover(
     if git_packing_file(name).is_some() {
         return false;
     }
-    if finished_pack_root(name).is_some() {
-        let _ = packs_before;
-        return false;
+    if let Some(root) = finished_pack_root(name) {
+        return !packs_before.contains(&root);
     }
     return true;
 }
