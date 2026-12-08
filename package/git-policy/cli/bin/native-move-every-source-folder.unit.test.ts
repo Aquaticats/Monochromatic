@@ -9,6 +9,7 @@
  given and answers `rev-parse` with a made-up hash. A stand-in holds no claim about Git; what the real run proves is the
  shape of the sweep, not a repository's own answers.
  */
+import { existsSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -537,6 +538,84 @@ await describe({
           'utf8',
         );
         expect(calls.includes('[\"commit\"',),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'ends at a folder that refuses first, and moves and commits nothing after it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A module no row, no split and no one target places, which the FIRST folder holds, and two targets for that folder,
+         so the one-target rule cannot place it: the walk meets its refusal before any folder that would move.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'first_folder',
+            'lonely_module.rs',
+          ),
+          'pub fn lonely() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          `${JSON.stringify({
+            after_the_reformat: {
+              ...FIXTURE_DATA.after_the_reformat,
+              folder_placement: {
+                'native/first_folder': [{ target: 'cli/first_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
+                'native/second_folder': [{ target: 'cli/second_target', files: 1, },],
+                'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+              },
+            },
+          }, null, 2,)}\n`,
+        );
+        const result = await runCommand({
+          fixture,
+          words: [],
+        },);
+        /**
+         The stop, which names the folder that refused.
+         */
+        expect(result.output,).toContain('stopped at \'native/first_folder\':',);
+        expect(result.status,).toBe(1,);
+        /**
+         The folder after it, which no walk may move or commit once the one before it refused: no line of the output,
+         and no call of the stand-in, names it.
+         */
+        expect(result.output,).not.toContain('moved native/second_folder:',);
+        expect(result.output,).not.toContain('native/second_target',);
+        const calls: string = await readFile(
+          fixture.gitLog,
+          'utf8',
+        );
+        expect(calls,).not.toContain('native/second_folder',);
+        expect(calls,).not.toContain('native/second_target',);
+        expect(calls,).not.toContain('[\"commit\"',);
+        /**
+         The tree: the folder that refused stands as it stood, and no target folder of the one after it exists.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'second_module.rs',
+          ),
+          'utf8',
+        ),).toContain('//! The second module of the fixture.',);
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'second_target',
+        ),),).toBe(false,);
       },
     },),
 
