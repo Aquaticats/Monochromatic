@@ -56,8 +56,9 @@ const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
 
  `src/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
  snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
- `src/source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` reads the planning data round
- 7's mover places every source file by, which stands under `doc/planning`.
+ `planningDataName` is the planning data round 7's mover places every source file by, which stands under
+ `doc/planning`, and both `source_guard` checks that place a release file read it at run time from the repository it
+ stands in, so a machine without it fails each with "could not be read" where a checkout holds the path.
 
  @param root - the worktree's own folder
 
