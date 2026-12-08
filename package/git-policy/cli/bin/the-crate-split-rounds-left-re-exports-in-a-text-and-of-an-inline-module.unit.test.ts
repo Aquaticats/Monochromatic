@@ -220,6 +220,106 @@ pub use other::A;
 `;
 
 /**
+ The text a control appends when a body declares a module with no body of its own, which names a file.
+
+ `mod inner;` inside `mod other`'s body names `other/inner.rs`, so `A`, which the path reaches through `inner`, is another
+ file's name and the line is a re-export the round counts.
+ */
+const PLANTED_OVER_A_FILE_MODULE = `mod other {
+    pub mod inner;
+}
+pub use other::inner::A;
+`;
+
+/**
+ The same, with the file module published to its parent only.
+ */
+const PLANTED_OVER_A_FILE_MODULE_PUB_SUPER = `mod other {
+    pub(super) mod inner;
+}
+pub use other::inner::A;
+`;
+
+/**
+ The same, written as one brace list whose entries both reach through the file module.
+ */
+const PLANTED_OVER_A_FILE_MODULE_IN_A_BRACE_LIST = `mod other {
+    pub mod inner;
+}
+pub use other::{
+    inner::A,
+    inner::B,
+};
+`;
+
+/**
+ The text a control appends when a file module stands two bodies deep, with the item of one of them beside it.
+ */
+const PLANTED_OVER_A_FILE_MODULE_TWO_DEEP = `mod other {
+    pub mod inner {
+        pub mod deep;
+        pub struct B;
+    }
+}
+pub use other::inner::deep::A;
+`;
+
+/**
+ The same two bodies deep, for the item the inner body declares itself, which no file stands behind.
+ */
+const PLANTED_OVER_A_BODY_ITEM_TWO_DEEP = `mod other {
+    pub mod inner {
+        pub mod deep;
+        pub struct B;
+    }
+}
+pub use other::inner::B;
+`;
+
+/**
+ The text a control appends when a body of the path's name stands in one sibling module and the line in another at the
+ same depth.
+
+ A body excuses the line only in the module body it stands in, and this line's body holds no `other` at all.
+ */
+const PLANTED_IN_A_SIBLING_MODULE = `mod a {
+    mod other {
+        pub struct A;
+    }
+}
+mod b {
+    pub use other::A;
+}
+`;
+
+/**
+ The text a control appends when the body of the path's name is written inside a `macro_rules!` body whose delimiters
+ are parentheses.
+ */
+const PLANTED_IN_A_MACRO_WITH_PARENTHESES = `macro_rules! make (
+    () => (
+        mod other {
+            pub struct A;
+        }
+    );
+);
+pub use other::A;
+`;
+
+/**
+ The same inside a `macro_rules!` body whose delimiters are square brackets.
+ */
+const PLANTED_IN_A_MACRO_WITH_BRACKETS = `macro_rules! make [
+    () => [
+        mod other {
+            pub struct A;
+        }
+    ];
+];
+pub use other::A;
+`;
+
+/**
  One file of the fixture tree, with the text it holds.
  */
 type FixtureFile = {
@@ -370,6 +470,36 @@ async function readSix(root: string,): Promise<Awaited<ReturnType<typeof roundSi
   return roundSix({ sources: await readCrateSources({ root, },), },);
 }
 
+/**
+ What round 6 reads of one text handed to it as the only file of a crate.
+
+ The path is a file no index file is named after, so the line the reading gives is this text's own.
+
+ @param text - the one file's whole text
+
+ @returns the reading, whose `reason` is the line the command prints for round 6
+
+ @example
+ ```ts
+ const reading = oneTextRead({ text: 'mod other { pub struct A; }\npub use other::A;\n' });
+ ```
+ */
+function oneTextRead({ text, }: {
+  readonly text: string;
+},): ReturnType<typeof roundSix> {
+  /**
+   The one file of this reading, which stands outside every index file.
+   */
+  const file = '/probe/package/git-policy/cli/src/native/probe/a_file.rs';
+  return roundSix({
+    sources: {
+      files: [file,],
+      sources: [file,],
+      texts: new Map([[file, text,],],),
+    },
+  },);
+}
+
 await describe({
   name: '',
   children: [
@@ -485,6 +615,167 @@ await describe({
     },),
 
     //endregion The three shapes that hide a real re-export behind a body
+
+    //region A file module inside a body, and a body that excuses nothing where the line stands
+
+    it({
+      name: 'a body that declares a file module two names deep is no module the line stays inside, so the line counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-over-a-file-module-', },);
+        /**
+         Round 6 of a tree whose program file reaches a name through a file module the body declares.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OVER_A_FILE_MODULE,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'the same with the file module published to its parent only, which still names another file',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-over-a-pub-super-file-module-', },);
+        /**
+         Round 6 of a tree whose program file publishes its file module to its parent.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OVER_A_FILE_MODULE_PUB_SUPER,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'the same written as one brace list whose entries both reach through the file module',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-over-a-file-module-in-a-list-', },);
+        /**
+         Round 6 of a tree whose program file writes the file module's names as a brace list.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OVER_A_FILE_MODULE_IN_A_BRACE_LIST,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'a file module two bodies deep is counted, and the body\'s own item beside it is left out',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-two-bodies-deep-', },);
+        /**
+         Round 6 of a tree whose program file reaches a name through a file module two bodies deep.
+         */
+        const counted = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OVER_A_FILE_MODULE_TWO_DEEP,
+        },),);
+        expect(counted.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        /**
+         Round 6 of the same body, asked for the item it declares itself.
+         */
+        const leftOut = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'second tree',
+          ),
+          planted: PLANTED_OVER_A_BODY_ITEM_TWO_DEEP,
+        },),);
+        expect(leftOut.reason,).toBe('no re-export stands outside an index file',);
+        expect(leftOut.done,).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'a body in one sibling module excuses nothing in another at the same depth',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-in-a-sibling-', },);
+        /**
+         Round 6 of a tree whose program file holds the body in one module and the line in another.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_IN_A_SIBLING_MODULE,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'a body written inside a macro_rules! body of parentheses declares no module, so the line counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-in-a-macro-with-parentheses-', },);
+        /**
+         Round 6 of a tree whose program file writes the body inside a macro that is never invoked.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_IN_A_MACRO_WITH_PARENTHESES,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'the same inside a macro_rules! body of square brackets',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-in-a-macro-with-brackets-', },);
+        /**
+         Round 6 of a tree whose program file writes the body inside a macro of square brackets, never invoked.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_IN_A_MACRO_WITH_BRACKETS,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    //endregion A file module inside a body, and a body that excuses nothing where the line stands
 
     //region The line the round is about
 
