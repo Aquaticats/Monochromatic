@@ -80,7 +80,10 @@ import {
   PRINTS_A_VALUE_SCENARIO,
   WITHOUT_MASKING_SCENARIO,
 } from './stand-in-pi-masking-fixture.ts';
-import { MESSAGE_BEFORE_SETTLE, } from './stand-in-pi-prompt-plays-fixture.ts';
+import {
+  ENDS_BY_A_SIGNAL_SCENARIO,
+  MESSAGE_BEFORE_SETTLE,
+} from './stand-in-pi-prompt-plays-fixture.ts';
 import {
   PLANTED_PAUSE_SCENARIO,
   WORK_BEYOND_THE_RUN_MILLISECONDS,
@@ -1838,6 +1841,27 @@ await describe({
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('pi-exited',);
         expect(run.feed.find((entry,) => entry.kind === 'inbox',)?.error,).toBe('pi exited',);
+      },
+    },),
+    it({
+      name: 'a Pi ended by a signal in the middle ends the run as pi-exited and carries the signal',
+      fn: async () => {
+        /**
+         The run, whose Pi ends itself by `SIGKILL` once its turn is on the feed: the kernel's own way of ending the process it
+         picks for memory, which leaves no exit code for anything to read.
+         */
+        const run = await runDriver({
+          scenario: ENDS_BY_A_SIGNAL_SCENARIO,
+          idleSeconds: LONG_IDLE_SECONDS,
+        },);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('pi-exited',);
+        // The signal is the whole record of how Pi went, and a killed process has no code beside it.
+        expect(run.summary.piExit?.signal,).toBe('SIGKILL',);
+        expect(run.summary.piExit?.code,).toBeUndefined();
+        // The prompt was taken and its turn started before Pi went, so the run was under way, and no second Pi is made.
+        expect(run.summary.turns,).toBe(1,);
+        expect(run.standInStarts,).toBe(1,);
       },
     },),
     it({
