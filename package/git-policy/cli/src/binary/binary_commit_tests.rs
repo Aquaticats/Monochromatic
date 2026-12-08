@@ -355,37 +355,79 @@ fn git_packing_file(name: &str) -> Option<GitPackingFile> {
 }
 
 /// What:
-///  Whether a name is the pack a repack wrote before it installed it:
-///  `.tmp-<pid>-pack-<checksum>` with one of `REPACK_PACK_EXTENSIONS`.
+///  The checksum of the pack a repack wrote before it installed it,
+///  an `.tmp-<pid>-pack-<checksum><extension>` name with one of `REPACK_PACK_EXTENSIONS`,
+///  or nothing for a name of another shape.
 /// Why:
 ///  Setting this shape aside needs its whole shape,
 ///  the repack's own number and the pack's checksum,
-///  so that no name this wrapper writes is mistaken for Git's.
+///  so that no name this wrapper writes is mistaken for Git's;
+///  and the checksum is what ties a repack's temporary files to the one pack they belong to,
+///  which is how a lone `pack-<checksum>.pack` beside them is known to be that repack's own install in flight.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repacksPackChecksum(name: string): string | undefined
+/// ```
+fn repacks_pack_checksum(name: &str) -> Option<&str> {
+    let rest: &str = name.strip_prefix(".tmp-")?;
+    let (pid, named): (&str, &str) = rest.split_once("-pack-")?;
+    if pid.is_empty() || !pid.bytes().all(|digit| return digit.is_ascii_digit()) {
+        return None;
+    }
+    for extension in REPACK_PACK_EXTENSIONS {
+        let Some(checksum) = named.strip_suffix(extension) else {
+            continue;
+        };
+        if checksum.is_empty()
+            || !checksum
+                .bytes()
+                .all(|digit| return digit.is_ascii_hexdigit())
+        {
+            return None;
+        }
+        return Some(checksum);
+    }
+    return None;
+}
+
+/// What:
+///  Whether a name is one of the files a repack wrote before it installed its pack.
+/// Why:
+///  The read sets those names aside by their shape alone,
+///  which `repacks_pack_checksum` decides.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isARepacksUninstalledPack(name: string): boolean
 /// ```
 fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
-    let Some(rest) = name.strip_prefix(".tmp-") else {
+    return repacks_pack_checksum(name).is_some();
+}
+
+/// What:
+///  Whether a repack was installing this pack when the read was taken:
+///  a `.tmp-<pid>-pack-<checksum><extension>` name of the same checksum stands in the pack directory.
+/// Why:
+///  This wrapper's own commit writer writes `tmp-pack-<checksum>.pack` and never a `.tmp-<pid>-pack-` name,
+///  so the same checksum under the repack's shape proves the repack wrote the pack;
+///  `stage_tmp_packfiles` renames the pack into place before `rename_tmp_packfile_idx` renames its index,
+///  so a kill inside that window leaves `pack-<checksum>.pack` with the repack's own temporaries beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRepackWasInstalling(root: string, standing: string[]): boolean
+/// ```
+fn a_repack_was_installing(
+    root: &str,
+    standing: &[String],
+) -> bool {
+    let Some(checksum) = root.strip_prefix("pack-") else {
         return false;
     };
-    let Some((pid, named)) = rest.split_once("-pack-") else {
-        return false;
-    };
-    if pid.is_empty() || !pid.bytes().all(|digit| return digit.is_ascii_digit()) {
-        return false;
-    }
-    for extension in REPACK_PACK_EXTENSIONS {
-        let Some(checksum) = named.strip_suffix(extension) else {
-            continue;
-        };
-        return !checksum.is_empty()
-            && checksum
-                .bytes()
-                .all(|digit| return digit.is_ascii_hexdigit());
-    }
-    return false;
+    return standing.iter().any(|name| {
+        return repacks_pack_checksum(name) == Some(checksum);
+    });
 }
 
 /// What:
@@ -544,17 +586,20 @@ fn name_of(path: &str) -> &str {
 ///  A reader of a red must know which state it met without opening a log,
 ///  and this wrapper's own commit writer writes a pack's two names in a way no Git does,
 ///  before its index exists.
-///  `packs_before` is what the pack directory held complete before the fault:
-///  a lone finished pack whose stem stands there is a pack Git's own removal was cut in,
-///  and one whose stem does not stand there is new.
+///  `packs_before` is what the pack directory held complete before the fault,
+///  and `standing` is what it holds now:
+///  a lone finished pack whose stem stood there before is Git's own removal cut,
+///  one whose checksum stands under a repack's temporary name is that repack's install in flight,
+///  and one that neither describes is a new pack nothing here wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function classOfACountedFile(name: string, packsBefore: string[]): string
+/// function classOfACountedFile(name: string, packsBefore: string[], standing: string[]): string
 /// ```
 fn class_of_a_counted_file(
     name: &str,
     packs_before: &[String],
+    standing: &[String],
 ) -> String {
     if let Some(file) = git_packing_file(name) {
         return format!(
@@ -573,6 +618,11 @@ fn class_of_a_counted_file(
                 "one file of the pack {root}, which the pack directory held complete before the fault, so Git's own removal or rename was cut in it"
             );
         }
+        if a_repack_was_installing(root.as_str(), standing) {
+            return format!(
+                "the pack {root}, which a repack was installing: its temporary names `.tmp-<pid>-pack-` with that same checksum stand beside it, and this wrapper writes no such name"
+            );
+        }
         return format!(
             "a new pack with no index beside it ({root}), which either a repack's install or this wrapper's own commit writer leaves"
         );
@@ -584,115 +634,208 @@ fn class_of_a_counted_file(
 ///  Whether a counted file is a leftover of the wrapper's or Git's own unfinished work.
 /// Why:
 ///  A name of Git's own is set aside;
-///  a finished pack name is set aside only where the listing taken before the fault held it complete,
-///  so a pack that never had an index beside it is reported rather than forgiven.
+///  a finished pack name is set aside where the listing taken before the fault held it complete,
+///  or where a repack's temporary names of its checksum stand beside it,
+///  so a pack that neither of those describes is reported rather than forgiven.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isALeftover(name: string, packsBefore: string[]): boolean
+/// function isALeftover(name: string, packsBefore: string[], standing: string[]): boolean
 /// ```
 fn is_a_leftover(
     name: &str,
     packs_before: &[String],
+    standing: &[String],
 ) -> bool {
     if git_packing_file(name).is_some() {
         return false;
     }
     if let Some(root) = finished_pack_root(name) {
-        return !packs_before.contains(&root);
+        return !packs_before.contains(&root) && !a_repack_was_installing(root.as_str(), standing);
     }
     return true;
+}
+
+/// What:
+///  How long a read waits for the writers a restart started to end,
+///  before it judges the count it took.
+/// Why:
+///  The sweeps' recovery runs commands, and the service those start can still be packing when the read comes:
+///  a repack renames a pack before its index and takes the multi-pack-index lock while it works,
+///  so a count taken then names files a moment later's listing no longer holds.
+///  The bound is the wait's own, not the code's promise:
+///  twenty seconds is far past one maintenance of a fixture this size,
+///  and a directory that still moves at it is a writer the red must name rather than wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aWriterIsWaitedFor = 20_000; // ms
+/// ```
+const A_WRITER_IS_WAITED_FOR: Duration = Duration::from_secs(20);
+
+/// What:
+///  How often a waiting read looks at the pack directory again.
+/// Why:
+///  A Git renaming one file is over in microseconds,
+///  so a look this often sees the directory stand still as soon as the writer ends,
+///  and costs one read every ten milliseconds until then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aWriterIsLookedForEvery = 10; // ms
+/// ```
+const A_WRITER_IS_LOOKED_FOR_EVERY: Duration = Duration::from_millis(10);
+
+/// What:
+///  One reading of the pack directory and of `git count-objects -v`,
+///  with the directory taken before and after the count, so that the count and the listing of one
+///  message cannot disagree.
+/// Why:
+///  `git count-objects -v` names on standard error each file it counted,
+///  and a listing taken a moment later is another instant's:
+///  with a writer still working, the two disagreed in every red of this round's first runs.
+///  `changed` says whether the directory moved during the count,
+///  which is how a read that waited out its bound tells a writer it could not wait out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackRead = { counts: string; named: string[]; garbage: number; standing: string[]; changed: boolean };
+/// ```
+struct PackRead {
+    /// The whole text `git count-objects -v` wrote on standard output.
+    counts: String,
+    /// The paths the warnings on its standard error name,
+    /// one `warning: <why>: <path>` for each file it counted.
+    named: Vec<String>,
+    /// The number `git count-objects -v` printed for the files it counted as garbage.
+    garbage: usize,
+    /// The names of the pack directory after the count.
+    standing: Vec<String>,
+    /// Whether the pack directory held a different set of names before the count than after it.
+    changed: bool,
+}
+
+/// What:
+///  The pack directory and the count, read together while the directory stands still:
+///  a writer that moved a name during the count is waited for, bounded,
+///  and a directory that still moves at the bound is read once more and said to have changed.
+/// Why:
+///  A count and a listing of two instants cannot judge a writer's state,
+///  and a red that names a file its own next look does not hold sends its reader to the wrong writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readThePackDirectory(fixture, repo, packDirectory): PackRead  // waits until two looks agree, bounded
+/// ```
+fn read_the_pack_directory(
+    fixture: &Fixture,
+    repo: &Path,
+    pack_directory: &Path,
+) -> PackRead {
+    let began: Instant = Instant::now();
+    loop {
+        let before: Vec<String> = pack_entries(pack_directory);
+        // Both streams: the count stands on standard output, and a warning on standard error names each file it counted.
+        let counted: Output = git_within(
+            fixture,
+            repo,
+            &["count-objects", "-v"],
+            NATIVE_GIT_BOUND_SECONDS,
+        );
+        let after: Vec<String> = pack_entries(pack_directory);
+        let counts: String = String::from_utf8_lossy(counted.stdout.as_slice()).into_owned();
+        let said: String = String::from_utf8_lossy(counted.stderr.as_slice()).into_owned();
+        let garbage: usize = garbage_count(counts.as_str())
+            .expect("git count-objects -v prints the number of files it counts as garbage");
+        // The count's own instant and the listing's differ unless the two looks agree: that is the fact the wait is for.
+        let changed: bool = before != after;
+        let read: PackRead = PackRead {
+            named: counted_files(said.as_str()),
+            counts,
+            garbage,
+            standing: after,
+            changed,
+        };
+        if !read.changed || began.elapsed() >= A_WRITER_IS_WAITED_FOR {
+            return read;
+        }
+        std::thread::sleep(A_WRITER_IS_LOOKED_FOR_EVERY);
+    }
 }
 
 /// What:
 ///  The failure a pack read prints:
 ///  how many files Git counted,
 ///  the name and class of each,
-///  and the whole count beside the pack directory.
+///  the whole count beside the pack directory,
+///  and, for a read that excuses no name, that it judges the number itself.
 /// Why:
 ///  A red of this shape must say which state it met,
-///  and a count that named fewer files than it counted is a fact about the read itself.
+///  and a count that named fewer files than it counted is a fact about the read itself;
+///  a directory that moved through the whole wait says a writer was alive at the read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatThePackReadFound(counts, named, garbage, packDirectory): string
+/// function whatThePackReadFound(read: PackRead, packsBefore: string[], excuses: boolean): string
 /// ```
 fn what_the_pack_read_found(
-    counts: &str,
-    named: &[String],
-    garbage: usize,
-    pack_directory: &Path,
+    read: &PackRead,
     packs_before: &[String],
+    excuses: bool,
 ) -> String {
     let mut lines: Vec<String> = vec![format!(
-        "Git counted {garbage} files as garbage, and its warnings name {} of them:",
-        named.len()
+        "Git counted {} files as garbage, and its warnings name {} of them:",
+        read.garbage,
+        read.named.len()
     )];
-    for path in named {
+    for path in &read.named {
         lines.push(format!(
             "  {path}: {}",
-            class_of_a_counted_file(name_of(path), packs_before)
+            class_of_a_counted_file(name_of(path), packs_before, read.standing.as_slice())
         ));
     }
-    if named.len() != garbage {
+    if read.named.len() != read.garbage {
         lines.push(format!(
-            "Git counted {garbage} files and named {}, so this read cannot say which files they are",
-            named.len()
+            "Git counted {} files and named {}, so this read cannot say which files they are",
+            read.garbage,
+            read.named.len()
         ));
     }
-    lines.push(counts.trim_end().to_string());
-    lines.push(format!(
-        "pack directory: {:?}",
-        pack_entries(pack_directory)
-    ));
+    if read.changed {
+        lines.push(format!(
+            "the pack directory changed while the count ran and still changed after {A_WRITER_IS_WAITED_FOR:?}, so a writer was alive at this read"
+        ));
+    }
+    if !excuses {
+        lines.push(String::from(
+            "this read excuses no name: every file Git counted here is a failure, so a writer must have ended before it",
+        ));
+    }
+    lines.push(read.counts.trim_end().to_string());
+    lines.push(format!("pack directory: {:?}", read.standing));
     return lines.join("\n");
 }
 
-/// What a finished transaction must leave:
-/// no transaction directory,
-/// no lock,
-/// no shadow repository,
-/// no `.keep`,
-///  and no file of the pack directory that Git's own packing does not write.
-///  Git's temporary pack,
-/// index,
-/// reverse index and mtimes files and the two locks of a multi-pack-index write
-///  are what a repack or a midx write leaves when a kill or a failing write ends it,
-///  and they are Git's,
-/// not the wrapper's.
-///  A finished pack name is judged against `packs_before`,
-///  what the pack directory held complete before the fault:
-///  `assert_nothing_left` passes none of those,
-///  so a lone pack is reported.
-///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md`
-///  holds every shape.
-pub(super) fn assert_nothing_left(
-    fixture: &Fixture,
-    repo: &Path,
-) {
-    assert_nothing_left_with_the_packs_before(fixture, repo, &[]);
-}
-
 /// What:
-///  `assert_nothing_left` with the packs the pack directory held complete before the faulted command
-///  started:
-///  a finished pack name standing there alone is Git's own cut removal,
-///  and one that does not is a new pack the read reports.
+///  The four checks that read no count:
+///  no entry in the transaction registry,
+///  no index lock,
+///  no shadow repository,
+///  and no `.keep` in the pack directory,
+///  which answer the pack directory they read.
 /// Why:
-///  This wrapper's own commit writer installs `pack-<checksum>.pack` before its index,
-///  exactly as a repack does,
-///  so the listing is the only thing that tells a leftover of this wrapper's from Git's own unfinished
-///  install.
+///  Two reads judge the count for two scopes,
+///  and both owe the same four checks,
+///  which is why they stand once here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertNothingLeft(fixture: Fixture, repo: string, packsBefore: string[]): void
+/// function assertNoTransactionLockShadowOrKeep(fixture, repo): string  // the pack directory
 /// ```
-pub(super) fn assert_nothing_left_with_the_packs_before(
+fn assert_no_transaction_lock_shadow_or_keep(
     fixture: &Fixture,
     repo: &Path,
-    packs_before: &[String],
-) {
+) -> PathBuf {
     let git_dir: PathBuf = repo.join(".git");
     let registry: Vec<String> = std::fs::read_dir(git_dir.join("cli-git-transactions"))
         .map(|entries| {
@@ -726,36 +869,7 @@ pub(super) fn assert_nothing_left_with_the_packs_before(
             .unwrap_or_default();
     assert_eq!(shadows, Vec::<String>::new(), "no shadow repository stays");
     let pack_directory: PathBuf = git_dir.join("objects/pack");
-    // Both streams: the count stands on standard output, and a warning on standard error names each file it counted.
-    let counted: Output = git_within(
-        fixture,
-        repo,
-        &["count-objects", "-v"],
-        NATIVE_GIT_BOUND_SECONDS,
-    );
-    let counts: String = String::from_utf8_lossy(counted.stdout.as_slice()).into_owned();
-    let said: String = String::from_utf8_lossy(counted.stderr.as_slice()).into_owned();
-    let garbage: usize = garbage_count(counts.as_str())
-        .expect("git count-objects -v prints the number of files it counts as garbage");
-    let named: Vec<String> = counted_files(said.as_str());
-    // Every counted file except the names Git's own packing writes, and the packs the listing held complete, is
-    // a file the wrapper left behind.
-    let leftovers: Vec<&String> = named
-        .iter()
-        .filter(|path| return is_a_leftover(name_of(path), packs_before))
-        .collect();
-    assert!(
-        garbage == 0 || (leftovers.is_empty() && named.len() == garbage),
-        "{}",
-        what_the_pack_read_found(
-            counts.as_str(),
-            named.as_slice(),
-            garbage,
-            pack_directory.as_path(),
-            packs_before,
-        )
-    );
-    let kept: Vec<String> = std::fs::read_dir(pack_directory)
+    let kept: Vec<String> = std::fs::read_dir(pack_directory.as_path())
         .map(|entries| {
             return entries
                 .flatten()
@@ -772,6 +886,80 @@ pub(super) fn assert_nothing_left_with_the_packs_before(
         kept,
         Vec::<String>::new(),
         "no pack keeps the commit's objects alive"
+    );
+    return pack_directory;
+}
+
+/// What:
+///  What a finished transaction must leave,
+///  read for the callers that plant no fault:
+///  no transaction directory,
+///  no lock,
+///  no shadow repository,
+///  no `.keep`,
+///  and `garbage: 0` from `git count-objects -v`, whatever name a counted file has.
+/// Why:
+///  A control that lands a commit and reads the repository is not a fault sweep:
+///  it has no fault that could have ended a writer mid-work,
+///  so every file Git counts there is a leftover or a writer that had not ended.
+///  The read waits, bounded, for a writer that is still moving the directory
+///  (`read_the_pack_directory`), and then excuses no name at all:
+///  a `tmp_pack_*` a wrapper-started Git left behind fails it as any other file does,
+///  which is the strict side of this round's rule and the sweep's own read's is the excusing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertNothingLeft(fixture, repo): void  // garbage must be 0; no name is excused
+/// ```
+pub(super) fn assert_nothing_left(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(fixture, repo);
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
+    assert!(
+        read.garbage == 0,
+        "{}",
+        what_the_pack_read_found(&read, &[], false)
+    );
+}
+
+/// What:
+///  What a repository a fault ended must leave,
+///  read for the sweeps that kill or break a service:
+///  the four checks of `assert_nothing_left`,
+///  and a count whose counted files are all Git's own unfinished work,
+///  the packs the directory held complete before the fault,
+///  or the pack a repack was installing.
+/// Why:
+///  A kill ends Git's own packing between writing a file and renaming it,
+///  and this wrapper's own writer writes a pack's two names exactly as a repack does,
+///  so the listing from before the fault and the repack's own temporary names are what tell the two apart.
+///  A caller that names no listing passes an empty slice,
+///  and then nothing of a finished pack's shape is set aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertNothingLeftAfterAFault(fixture, repo, packsBefore: string[]): void
+/// ```
+pub(super) fn assert_nothing_left_with_the_packs_before(
+    fixture: &Fixture,
+    repo: &Path,
+    packs_before: &[String],
+) {
+    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(fixture, repo);
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
+    let leftovers: Vec<&String> = read
+        .named
+        .iter()
+        .filter(|path| {
+            return is_a_leftover(name_of(path), packs_before, read.standing.as_slice());
+        })
+        .collect();
+    assert!(
+        read.garbage == 0 || (leftovers.is_empty() && read.named.len() == read.garbage),
+        "{}",
+        what_the_pack_read_found(&read, packs_before, true)
     );
 }
 
@@ -1166,14 +1354,57 @@ fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
     let fixture: Fixture = fixture("pack-read-no-listing");
     let repo: PathBuf = edited_repository(&fixture, "repo");
     let pack_directory: PathBuf = repo.join(".git/objects/pack");
-    the_read_reports(
+    // The excusing read with no listing is the case: nothing of a finished pack's shape is then set aside.
+    the_read_reports_with_the_packs_before(
         &fixture,
         repo.as_path(),
         pack_directory
             .join("pack-0123456789abcdef0123456789abcdef01234567.pack")
             .as_path(),
         "a new pack with no index beside it",
+        &[],
     );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A lone `pack-<checksum>.pack` that a repack was installing is not a leftover:
+///  the repack's own temporary names of that same checksum stand in the pack directory.
+/// Why:
+///  `stage_tmp_packfiles` renames the pack into place before `rename_tmp_packfile_idx` renames its index,
+///  so a kill inside that window leaves `pack-<checksum>.pack` beside `pack/tmp_idx_XXXXXX`-shaped files of
+///  the same checksum, and the whole run met exactly that twice
+///  (`fault_trace::a_service_killed_at_each_renameat2`, case 2 of 5, and `..._ftruncate`, case 4 of 4).
+///  This wrapper's own commit writer writes `tmp-pack-<checksum>.pack` and never a `.tmp-<pid>-pack-` name,
+///  so the same checksum under the repack's shape proves the repack wrote the pack.
+///  The listing given here is empty on purpose: the pack is new to the read, and the repack's names are the
+///  only thing that sets it aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plant(join(packDir, `.tmp-4242-pack-${sum}.idx`)); plant(join(packDir, `pack-${sum}.pack`)); expect(() => read([])).not.toThrow();
+/// ```
+#[test]
+fn a_new_pack_a_repack_was_installing_is_not_a_leftover() {
+    let fixture: Fixture = fixture("pack-read-repack-installing");
+    let repo: PathBuf = edited_repository(&fixture, "repo");
+    let pack_directory: PathBuf = repo.join(".git/objects/pack");
+    git(&fixture, repo.as_path(), &["gc", "--quiet"]);
+    let complete: Vec<String> = packs_a_directory_holds_complete(pack_directory.as_path());
+    let root: &String = complete.first().expect("the gc left one pack");
+    let checksum: &str = root
+        .strip_prefix("pack-")
+        .expect("a pack's name carries its checksum");
+    // The repack's window: the pack is renamed into place while its index is still the repack's own temporary.
+    std::fs::remove_file(pack_directory.join(format!("{root}.idx"))).expect("the index goes");
+    for extension in [".idx", ".mtimes", ".rev"] {
+        std::fs::write(
+            pack_directory.join(format!(".tmp-4242-pack-{checksum}{extension}")),
+            b"",
+        )
+        .expect("the repack's temporary file");
+    }
+    assert_nothing_left_with_the_packs_before(&fixture, repo.as_path(), &[]);
     remove_settled(&fixture);
 }
 

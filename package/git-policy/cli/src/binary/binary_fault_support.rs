@@ -405,6 +405,11 @@ pub(super) fn verify_recovery(
 /// and with the packs the pack directory held complete before the faulted command started:
 /// a caller that names none passes an empty slice,
 /// and nothing of a finished pack's shape is then set aside.
+/// The commands this runs are the sweeps' (`run_unsettled`),
+/// so the service a command starts can still be packing when the last read comes;
+/// that read waits, bounded, for the pack directory to stand still before it takes its count,
+/// and a directory that still moves at the bound says so in the failure
+/// (`read_the_pack_directory` in `binary_commit_tests.rs`).
 /// The settled runner (`run_commit`) waits,
 /// as every wrapped command of
 ///  the fixture does,
