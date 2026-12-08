@@ -1941,7 +1941,7 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = crate::lock::index_lock_holders::scan_platform_holders_bounded(
+    let seen = crate::lock::index_lock_evidence::the_bounded_holder_scan(
         lock,
         metadata.device,
         metadata.inode,

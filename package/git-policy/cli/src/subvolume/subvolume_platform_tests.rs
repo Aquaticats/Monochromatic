@@ -3,8 +3,8 @@
 //! not constants.
 
 use super::*;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 
 /// A subvolume made through the platform is a subvolume root,
 /// a directory beside it is not,

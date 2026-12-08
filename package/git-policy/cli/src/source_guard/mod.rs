@@ -410,6 +410,20 @@ mod packaged_uses_links_tests;
 #[path = "no_library_file_names_a_program_step_record_tests.rs"]
 mod no_library_file_names_a_program_step_record_tests;
 
+/// No release file of the five libraries names a program file for the five values the program now hands in:
+/// the plan's stand-alone check for those libraries,
+/// read over the thirteen files that had such a use.
+#[cfg(test)]
+#[path = "no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests.rs"]
+mod no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests;
+
+/// No release file of the five libraries writes the program's own name,
+/// one of its `CLI_GIT_` variable names or one of its message prefixes,
+/// with an excuse list that can only shrink.
+#[cfg(test)]
+#[path = "no_library_file_writes_the_programs_name_or_its_variable_names_tests.rs"]
+mod no_library_file_writes_the_programs_name_or_its_variable_names_tests;
+
 /// The add route names no entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
 /// which is why its grant table refuses six and warns on the three a removal

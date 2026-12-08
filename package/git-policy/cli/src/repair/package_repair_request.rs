@@ -249,6 +249,10 @@ pub struct RepairEnvironment {
     pub search_path: Option<OsString>,
     /// How long one tool may show no sign of work before it is stopped.
     pub quiet_window: Duration,
+    /// How long one tool whose connection to a remote is open may show no sign of work before it is stopped,
+    ///  which is the program's figure and arrives from it:
+    ///  a library that read the program's own ceiling could not stand beside another program.
+    pub connected_window: Duration,
     /// The longest one tool runs,
     /// whatever it shows (`wait_ceilings.rs`,
     /// `REPAIR_TOOL_CEILING`).
@@ -273,12 +277,13 @@ impl RepairEnvironment {
     /// ```ts
     /// RepairEnvironment.fromProcess();
     /// ```
-    pub fn from_process() -> RepairEnvironment {
+    pub fn from_process(connected_window: Duration) -> RepairEnvironment {
         let available: usize =
             std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
         return RepairEnvironment {
             search_path: std::env::var_os("PATH"),
             quiet_window: TOOL_QUIET_WINDOW,
+            connected_window,
             ceiling: REPAIR_TOOL_CEILING,
             workers: workers_for(available),
             start_directory:
@@ -286,10 +291,11 @@ impl RepairEnvironment {
         };
     }
 
-    /// The two bounds one tool runs under.
+    /// The three bounds one tool runs under.
     pub fn limits(&self) -> ToolLimits {
         return ToolLimits {
             window: self.quiet_window,
+            connected_window: self.connected_window,
             ceiling: self.ceiling,
         };
     }

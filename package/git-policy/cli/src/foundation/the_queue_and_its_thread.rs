@@ -241,16 +241,19 @@ pub(crate) const THE_END_ASKS_AGAIN_EVERY: std::time::Duration =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const startTheQueue = (policy) => { const queue = { lines: [], written: 0, dropped: 0, writer: null, policy }; spawn(policy.threadName, () => writeEveryLine(queue)); return queue };
+/// const startTheQueue = (policy, prefix) => { const queue = { lines: [], written: 0, dropped: 0, writer: null, policy, prefix }; spawn(policy.threadName, () => writeEveryLine(queue)); return queue };
 /// ```
-pub(crate) fn start_the_queue(policy: &'static QueuePolicy) -> SharedQueue {
+pub(crate) fn start_the_queue(
+    policy: &'static QueuePolicy,
+    prefix: &'static str,
+) -> SharedQueue {
     // What:     `Box::leak(Box::new((..)))` gives the queue and its condition a lifetime the process owns,
     //           which the thread's closure and every later caller borrow.
     // Why:      The thread outlives the call that starts it, so the value it waits on must outlive the call too.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const started = { lines: [], nextTicket: 1, written: 0, dropped: 0, writing: false, readerStopped: false, streamIsGone: false, writer: null, policy };
+    // const started = { lines: [], nextTicket: 1, written: 0, dropped: 0, writing: false, readerStopped: false, streamIsGone: false, writer: null, policy, prefix };
     // ```
     let started: SharedQueue = Box::leak(Box::new((
         Mutex::new(Queue {
@@ -292,7 +295,7 @@ pub(crate) fn start_the_queue(policy: &'static QueuePolicy) -> SharedQueue {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (spawned.kind === 'error' && policy.refusedThreadPurpose) { queue.threadRefused = true; queue.threadRefusal = `monochromatic-git-policy-cli: ${refusedThreadSentence(policy.refusedThreadPurpose, spawned.error)}. Every line is written on the thread that says it from now on, so nothing this process says is lost while this limit stands.\n`; }
+    // if (spawned.kind === 'error' && policy.refusedThreadPurpose) { queue.threadRefused = true; queue.threadRefusal = `${prefix ? `${prefix}: ` : ''}${refusedThreadSentence(policy.refusedThreadPurpose, spawned.error)}. Every line is written on the thread that says it from now on, so nothing this process says is lost while this limit stands.\n`; }
     // ```
     if let Err(refusal) = spawned
         && let Some(purpose) = policy.refused_thread_purpose
@@ -304,11 +307,23 @@ pub(crate) fn start_the_queue(policy: &'static QueuePolicy) -> SharedQueue {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const said = `monochromatic-git-policy-cli: ${refusedThreadSentence(purpose, refusal)}. Every line is written on the thread that says it from now on, so nothing this process says is lost while this limit stands.\n`;
+        // const said = `${prefix ? `${prefix}: ` : ''}${refusedThreadSentence(purpose, refusal)}. Every line is written on the thread that says it from now on, so nothing this process says is lost while this limit stands.\n`;
         // ```
+        // What: the prefix the caller stated, with the colon that ends it, or nothing in a process that stated none.
+        // Why:  the sentence names the program whose limit refused the thread, and a process that named no program says none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const named = prefix ? `${prefix}: ` : '';
+        // ```
+        let named: String = if prefix.is_empty() {
+            String::new()
+        } else {
+            format!("{prefix}: ")
+        };
         let said: String = format!(
-            "monochromatic-git-policy-cli: {}. Every line is written on the thread that says it from now on, so nothing this \
-             process says is lost while this limit stands.\n",
+            "{named}{}. Every line is written on the thread that says it from now on, so nothing this process says is \
+             lost while this limit stands.\n",
             crate::foundation::scoped_start::refused_thread_sentence(purpose, &refusal)
         );
         let mut held = started

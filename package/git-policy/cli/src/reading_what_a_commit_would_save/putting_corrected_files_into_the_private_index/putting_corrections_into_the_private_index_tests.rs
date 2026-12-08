@@ -37,6 +37,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
     Kept,
     write_new,
 };
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -51,6 +52,18 @@ use std::path::{
     PathBuf,
 };
 use std::rc::Rc;
+use std::time::Duration;
+
+/// How long one utility of these controls is given to answer.
+/// Why 60 s:
+///  the bound the crate's own fixture Git query is given (`FIXTURE_GIT_BOUND`),
+/// for the same measurement:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty is more than ten times it;
+///  `chgrp`,
+/// `mkfifo` and the rest here are the same kind of tiny disk call.
+const A_UTILITY_IS_GIVEN_UP_AT: Duration = Duration::from_secs(60);
 
 /// What:
 ///  Give `path` the extended attribute `name` with `value`;
@@ -1794,11 +1807,12 @@ fn a_replacement_keeps_the_group_the_file_had() {
         return;
     };
     let mut shared_for_chgrp: std::process::Command = std::process::Command::new("chgrp");
-    let changed: std::process::Output = shared_for_chgrp
-        .arg(other_gid.to_string())
-        .arg(&shared)
-        .output()
-        .expect("chgrp runs");
+    shared_for_chgrp.arg(other_gid.to_string()).arg(&shared);
+    // The utility is waited for within `A_UTILITY_IS_GIVEN_UP_AT`, so one `chgrp` a host never wakes costs this control
+    //  a failure instead of the whole run.
+    let changed: std::process::Output =
+        output_of_within_bound(&mut shared_for_chgrp, A_UTILITY_IS_GIVEN_UP_AT)
+            .expect("chgrp runs within the bound this file gives a utility");
     assert!(
         changed.status.success(),
         "{}",
@@ -1933,10 +1947,12 @@ fn a_journal_holding_a_fifo_never_waits_and_is_kept() {
     let destination: PathBuf = fixture_tree.top.join("a.txt");
     // Another command puts a FIFO where the corrected file is, and the swap moves it into the journal.
     std::fs::remove_file(&destination).expect("remove the file");
-    let made: std::process::Output = std::process::Command::new("mkfifo")
-        .arg(&destination)
-        .output()
-        .expect("mkfifo runs");
+    let mut mkfifo: std::process::Command = std::process::Command::new("mkfifo");
+    mkfifo.arg(&destination);
+    // The utility is waited for within `A_UTILITY_IS_GIVEN_UP_AT`, so one `mkfifo` a host never wakes costs this
+    //  control a failure instead of the whole run.
+    let made: std::process::Output = output_of_within_bound(&mut mkfifo, A_UTILITY_IS_GIVEN_UP_AT)
+        .expect("mkfifo runs within the bound this file gives a utility");
     assert!(
         made.status.success(),
         "{}",

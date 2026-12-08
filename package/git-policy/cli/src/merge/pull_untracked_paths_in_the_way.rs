@@ -33,6 +33,15 @@
 //! const words = inTheWay.listingFailure ?? recoveryWords(from, inTheWay);
 //! ```
 
+// What:
+//  Whether one byte ends a name in Git's `-z` output.
+// Why:
+//   A path may hold any other byte,
+//  so the names are split on the NUL alone.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::foundation::diagnostic_log::debug;
 use crate::invocation::repository_selection::of_paths;
 use crate::merge::pull_untracked_paths_in_the_way_kept::KeptPath;
@@ -61,20 +70,6 @@ use std::path::{
 
 /// Module tag for diagnostics.
 const TAG: &str = "pullUntrackedPathsInTheWay";
-
-/// What:
-///  Whether one byte ends a name in Git's `-z` output.
-/// Why:
-///   A path may hold any other byte,
-///  so the names are split on the NUL alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  The words for a Git that could not be started,
