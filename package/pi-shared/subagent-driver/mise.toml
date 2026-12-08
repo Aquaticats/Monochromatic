@@ -232,3 +232,7 @@ run = "node src/send-a-note-to-each-run-named.ts"
 [tasks."list-the-notes-a-run-was-sent-and-whether-pi-took-each"]
 description = "Print one line for every steering note a run's feed records, saying whether Pi took it and how the driver sent it, and one line for every note still standing in its inbox"
 run = "node src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts"
+
+[tasks."resume-every-round-a-provider-error-ended"]
+description = "Name every round whose newest run ended on one of a model provider's five errors inside six hours, write one resume prompt for each, and write the batch list that starts them all: one line per round beginning `resumes:`, `left for a person`, `no batch entry` or `no worktree`, then `BATCH <name>`, or `nothing to resume` for a pass that names none"
+run = "node src/resume-every-round-a-provider-error-ended.ts"
