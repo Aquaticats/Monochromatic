@@ -31,7 +31,8 @@ import {
  wherever a file of the program names its crate. A manifest alone is not a lift: it can be written while every file the
  plan gives the library still stands in the program crate, which is the state both this line and round 10 must not read
  done. The names and the count come from the plan's data, so the line does not go stale as a library is added to the
- order, and the line prints how many files the placing gives each library beside how many of them still stand.
+ order, and the line prints how many rows of the plan's data name each library beside how many of the files the placing
+ gives it still stand.
 
  @param root - repository root the data and the package folders are read from
 
