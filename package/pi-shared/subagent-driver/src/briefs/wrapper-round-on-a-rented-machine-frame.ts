@@ -39,7 +39,7 @@ Nothing on this workstation is installed, enabled, masked, loaded or removed by 
 
 ## Rules of this round
 
-Run each build, lint, test and container in its own \`systemd-run --user --scope --slice=agent-work.slice\` with \`MemoryMax\`, \`CPUQuota\`, \`TasksMax\`, \`IOWeight=1\` and \`RuntimeMaxSec\`.
+Run each build, lint, test and container in its own \`systemd-run --user --scope --slice=agent-work.slice\` with \`MemoryMax\`, \`MemorySwapMax\` set to the same value as \`MemoryMax\`, \`CPUQuota\`, \`TasksMax\`, \`IOWeight=1\` and \`RuntimeMaxSec\`.
 Every script and search a round starts is bounded, and a command killed for memory was holding more than the unit's cap; write a smaller one and go on.
 "Never generate synthetic host load in any session or subagent: no \`stress-ng\`, busy loops, \`--stress-count\`, or repeated full test runs; cap the test's own container (\`--cpus\` sized to the test) instead."
 Never print the environment (\`env\` with no command, \`printenv\`, \`set\`, \`export -p\`, \`mise env\`), never read \`/proc/<pid>/environ\`, never decrypt, read or print \`.env.local.json\` (your worktree holds a copy, and a \`mise\` task may carry its names into a command: put \`env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID\` directly in front of any \`node\` you start yourself), never use \`sudo\`. Make no call to OVHcloud's or Hetzner's API, with or without keys.
