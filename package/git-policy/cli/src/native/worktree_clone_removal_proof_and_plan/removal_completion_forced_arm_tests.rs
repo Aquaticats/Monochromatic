@@ -55,6 +55,7 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::testing::test_process_owner::own_group_of_number;
 use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::test_support_wait_bounds::finished_within;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,
@@ -919,9 +920,7 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-            return hidden.wait();
-        });
+        finished_within(move || return hidden.wait());
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
@@ -1204,9 +1203,7 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-            return hidden.wait();
-        });
+        finished_within(move || return hidden.wait());
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"

@@ -87,7 +87,7 @@ const THE_ROOTS_OWN_WORDS: &str = "and this root re-exports nothing";
 /// Why the three and not every visibility:
 ///  the plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file",
 ///  and a `pub(in path) use` outside one is a statement of another file's name that no round has met.
-const RE_EXPORT_OPENINGS: [&str; 3] = ["pub use ", "pub(crate) use ", "pub(super) use "];
+const RE_EXPORT_OPENINGS: &[&str] = &["pub use ", "pub(crate) use ", "pub(super) use "];
 
 /// What:
 ///  `pub(crate) struct ReExport { ... }` is one statement that re-exports a name of another file:
