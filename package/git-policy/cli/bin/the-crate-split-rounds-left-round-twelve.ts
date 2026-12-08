@@ -28,6 +28,7 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import { readText, } from './the-crate-split-rounds-left-sources.ts';
+import { readLiftedLibrarySources, } from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
 
 /**
  The suffix a ledger file's name ends with, which is what makes it a ledger file of the folder rather than a page about
@@ -86,7 +87,106 @@ type LedgerReading = {
 };
 
 /**
+ One ledger file a lifted package's own sources hold, with the library whose package it is.
+ */
+type LedgerFileOfAPackage = {
+  /**
+   The library whose package holds the ledger folder.
+   */
+  readonly library: string;
+  /**
+   The ledger file's absolute path.
+   */
+  readonly file: string;
+};
+
+/**
+ One ledger file of a lifted package's own sources, which the plan's decision says does not exist: the ledger stays one, in
+ the program, and a line of it follows its file when the file is lifted.
+ */
+type PackageLedgerReading = {
+  /**
+   The library whose package holds the ledger folder.
+   */
+  readonly library: string;
+  /**
+   The ledger file, as a reader opens it from the repository's top level.
+   */
+  readonly file: string;
+  /**
+   The entries the file's lines hold.
+   */
+  readonly entries: readonly string[];
+};
+
+/**
+ The ledger files of every lifted package's own sources, each read.
+
+ The plan keeps one ledger, in the program, and has a line of it follow its file when the file is lifted
+ (`doc/planning/cli-git-source-layout-target-tree.md`, "What the split's command reads once a library has left the crate":
+ "The ledger of test waits given no bound, and its guard, stay one, in the program... A line of the ledger follows its file
+ when the file is lifted."). A ledger folder a lift wrote into its own package is therefore a second ledger, and the waits
+ it names are counted here rather than left to a folder nothing reads.
+
+ @param root - repository root the packages are read from
+
+ @returns one reading per ledger file a lifted package holds, in the order the plan lifts the packages
+
+ @example
+ ```ts
+ const ledgers = await packageLedgersOf({ root: '/repo' });
+ ```
+ */
+async function packageLedgersOf({ root, }: {
+  readonly root: string;
+},): Promise<readonly PackageLedgerReading[]> {
+  /**
+   Every lifted library's own sources, read where a lift leaves them.
+   */
+  const libraries = await readLiftedLibrarySources({ root, },);
+  /**
+   The ledger files those sources hold, and the entries of each.
+   */
+  const ledgers = libraries.flatMap(function ledgersOf(one) {
+    return one.files
+      .filter(function inTheLedgerFolder(file) {
+        return folderNamedOf(file,) === UNBOUNDED_WAIT_LEDGER_FOLDER;
+      },)
+      .filter(function isALedger(file) {
+        return file.endsWith(LEDGER_FILE_SUFFIX,);
+      },)
+      .map(function named(file) {
+        return {
+          library: one.library,
+          file,
+        };
+      },);
+  },);
+  return await Promise.all(ledgers.map(async function read(one: LedgerFileOfAPackage,) {
+    return {
+      library: one.library,
+      file: nameInTree({
+        root,
+        path: one.file,
+      },),
+      entries: entryLines({
+        text: await readText({ path: one.file, },),
+      },),
+    };
+  },),);
+}
+
+/**
  Round 12, `refactor/git-policy-cli-split-test-waits-<folder>`: debt ledger item 7.
+
+ The ledger is one folder, in the program, and a line of it follows its file when the file is lifted, so the reading counts
+ the program's ledger and every ledger file a lifted package holds: a second ledger is a ledger nothing reads, and the
+ waits it names are waits given no bound that this round has not paid.
+
+ What it does not read is whether the guard's scan reaches the lifted packages' sources, which the plan asks it to read
+ ("the guard reads the lifted packages' sources too"): that is the guard's own run over source text and not a fact about a
+ file, so a wait a lifted package's tests hold that the ledger does not name is the guard's finding. The line says so on
+ every run.
 
  @param root - repository root, which the reason names the ledger against
 
@@ -163,6 +263,16 @@ export async function roundTwelve({
       return entries.length > 0;
     },);
   /**
+   The ledger files the lifted packages hold, which the plan's one ledger leaves no room for.
+   */
+  const packageLedgers = await packageLedgersOf({ root, },);
+  /**
+   Those of them that hold an entry.
+   */
+  const packagesHolding = packageLedgers.filter(function holdsOne({ entries: waits, }: PackageLedgerReading) {
+    return waits.length > 0;
+  },);
+  /**
    How many waits the folder's files still name.
    */
   const entries = holding
@@ -170,6 +280,19 @@ export async function roundTwelve({
     function total(
       count: number,
       { entries: waits, }: LedgerReading,
+    ): number {
+      return count + waits.length;
+    },
+    0,
+    );
+  /**
+   How many waits the lifted packages' own ledger files name, which the plan's one ledger leaves no room for.
+   */
+  const packageEntries = packageLedgers
+    .reduce(
+    function total(
+      count: number,
+      { entries: waits, }: PackageLedgerReading,
     ): number {
       return count + waits.length;
     },
@@ -193,19 +316,41 @@ export async function roundTwelve({
     root,
     path: folder,
   },);
+  /**
+   What the line says about the lifted packages' ledgers, which is one clause per package that holds one.
+   */
+  const packagesSaid = packagesHolding.map(function said(one) {
+    /**
+     The library, the file and the count of waits, each named once.
+     */
+    const { entries: waits, } = one;
+    return `${String(waits.length,)} waits are given no bound in a ledger file of ${one.library}, ${one.file}`;
+  },);
+  /**
+   What the line says it did not read, which every run ends with.
+   */
+  const unread = 'it does not read whether the guard\'s scan reaches the lifted packages\' sources';
+  /**
+   What the program's own ledger says, which is the reading the round has always taken.
+   */
+  const own = entries > 0
+    ? `${String(entries,)} waits are given no bound in ${named}: ${counts}`
+    : guard === undefined
+      ? 'the ledger is empty and no guard reads it'
+      : 'the ledger of unbounded waits is empty and its guard stands';
   return {
     number: 12,
     round: 'split-test-waits-<folder>',
-    done: (entries === 0) && (guard !== undefined),
+    done: ((entries + packageEntries) === 0) && (guard !== undefined),
     read: {
       count: sources.files
         .length,
       noun: 'files',
     },
-    reason: entries > 0
-      ? `${String(entries,)} waits are given no bound in ${named}: ${counts}`
-      : guard === undefined
-        ? 'the ledger is empty and no guard reads it'
-        : 'the ledger of unbounded waits is empty and its guard stands',
+    reason: [
+      own,
+      ...packagesSaid,
+      unread,
+    ].join('; ',),
   };
 }
