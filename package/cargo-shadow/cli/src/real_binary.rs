@@ -67,7 +67,6 @@ use std::fs;
 /// ```
 use std::io::Error;
 
-
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
@@ -328,10 +327,7 @@ pub fn vet(
             return Err(CheckRefusal::NotOpened {
                 error: Error::new(
                     error.kind(),
-                    format!(
-                        "{} cannot be examined ({error})",
-                        program.display()
-                    ),
+                    format!("{} cannot be examined ({error})", program.display()),
                 ),
             });
         }

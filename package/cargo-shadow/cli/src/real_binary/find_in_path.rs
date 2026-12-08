@@ -30,9 +30,6 @@
 /// import { delimiter } from 'node:path';
 /// ```
 use std::env;
-/// Imports the file-system module (resolves symlinks,
-/// reads permissions).
-use std::fs;
 /// Imports the borrowed operating-system text type,
 /// which is how the list and its entries arrive.
 /// Why:
@@ -43,6 +40,9 @@ use std::fs;
 /// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
 /// ```
 use std::ffi::OsStr;
+/// Imports the file-system module (resolves symlinks,
+/// reads permissions).
+use std::fs;
 /// Imports the trait that adds `mode` to file permissions,
 /// which is where the execute bits live.
 ///

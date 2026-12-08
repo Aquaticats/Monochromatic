@@ -375,9 +375,9 @@ fn the_repair_of(printed: &str) -> String {
     // ```ts
     // const repair = second.startsWith(WHAT_TO_DO_LEAD) ? second.slice(WHAT_TO_DO_LEAD.length) : panic('no lead');
     // ```
-    let repair: &str = second.strip_prefix(WHAT_TO_DO_LEAD).expect(
-        "the second line of a refused start begins with the words that mark the repair",
-    );
+    let repair: &str = second
+        .strip_prefix(WHAT_TO_DO_LEAD)
+        .expect("the second line of a refused start begins with the words that mark the repair");
     // What:     `.to_string()` copies the borrowed sentence into text the caller owns.
     // Why:      The callers build their expected sentence with `format!` and compare the two values.
     //
@@ -525,12 +525,7 @@ fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status()
         THE_PARTS_OF_A_REFUSED_START,
         "a refused start prints its three parts: {printed}"
     );
-    assert!(matches!(
-        refusal,
-        CheckRefusal::LeadsToShadow {
-            ..
-        }
-    ));
+    assert!(matches!(refusal, CheckRefusal::LeadsToShadow { .. }));
     assert_eq!(
         lines[0],
         format!("cargo-shadow: {refusal}"),
@@ -556,7 +551,8 @@ fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status()
 /// so this is the shape an install that swapped a hard link of the shadow into the chosen path meets,
 /// and its repair is the same way out of a shadow on PATH.
 #[test]
-fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_repair_and_the_exit_status() {
+fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_repair_and_the_exit_status()
+ {
     // What:     `std::env::current_exe()` is this test program, which the check recognizes as the running image.
     // Why:      That recognition is the second shape of the check's refusal.
     //
@@ -579,12 +575,7 @@ fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_rep
         THE_PARTS_OF_A_REFUSED_START,
         "a refused start prints its three parts: {printed}"
     );
-    assert!(matches!(
-        refusal,
-        CheckRefusal::ThisProgramItself {
-            ..
-        }
-    ));
+    assert!(matches!(refusal, CheckRefusal::ThisProgramItself { .. }));
     assert_eq!(
         lines[0],
         format!("cargo-shadow: {refusal}"),
@@ -611,7 +602,8 @@ fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_rep
 /// the print has to keep the system's own words for it,
 /// and the repair is the one for a file that went.
 #[test]
-fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_the_repair_and_the_exit_status() {
+fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_the_repair_and_the_exit_status()
+ {
     let folder: tempfile::TempDir = scratch();
     // What:     A path in this control's own folder that nothing was written at.
     // Why:      The open is what fails, so the file has to be absent and nothing else.
@@ -932,8 +924,11 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // ```ts
     // chmodSync(join(held.path, 'denied'), 0o700);
     // ```
-    fs::set_permissions(held.path().join("denied"), fs::Permissions::from_mode(0o700))
-        .expect("give the folder back its search");
+    fs::set_permissions(
+        held.path().join("denied"),
+        fs::Permissions::from_mode(0o700),
+    )
+    .expect("give the folder back its search");
 
     // What:     A file the shadow may run and may not read, holding a first line that names no interpreter.
     // Why:      The kernel answers `ENOENT` and the print cannot read the line that would say which file is
@@ -1124,13 +1119,12 @@ fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
     // ```ts
     // const refusal: CheckRefusal = vet(process.execPath, 'cargo').error;
     // ```
-    let refusal: CheckRefusal =
-        crate::real_binary::vet(
-            &std::env::current_exe().expect("this test program's own path"),
-            std::ffi::OsStr::new("cargo"),
-        )
-        .err()
-        .expect("the running image is refused");
+    let refusal: CheckRefusal = crate::real_binary::vet(
+        &std::env::current_exe().expect("this test program's own path"),
+        std::ffi::OsStr::new("cargo"),
+    )
+    .err()
+    .expect("the running image is refused");
     // What:     `refused_by_the_check` prints the whole text for a start the check refused and answers its status.
     // Why:      Three of the sites call it, and each returns what it answers.
     //
@@ -1177,13 +1171,12 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
         // ```ts
         // refusedByTheCheck(vet(process.execPath, 'cargo').error); refusedByTheSystem('cargo', new Error('ENOENT'));
         // ```
-        let refusal: CheckRefusal =
-            crate::real_binary::vet(
-                &std::env::current_exe().expect("this test program's own path"),
-                std::ffi::OsStr::new("cargo"),
-            )
-            .err()
-            .expect("the running image is refused");
+        let refusal: CheckRefusal = crate::real_binary::vet(
+            &std::env::current_exe().expect("this test program's own path"),
+            std::ffi::OsStr::new("cargo"),
+        )
+        .err()
+        .expect("the running image is refused");
         crate::refused_start::refused_by_the_check(&refusal);
         let folder: tempfile::TempDir = scratch();
         let program: PathBuf = folder.path().join("cargo");
@@ -1226,7 +1219,10 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
     );
     assert_eq!(
         lines[1],
-        format!("{WHAT_TO_DO_LEAD}{}", the_what_to_do_part_of_a_shadow_on_path()),
+        format!(
+            "{WHAT_TO_DO_LEAD}{}",
+            the_what_to_do_part_of_a_shadow_on_path()
+        ),
         "the check's arm prints the repair for a shadow on PATH: {heard}"
     );
     assert_eq!(
@@ -1241,7 +1237,10 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
     );
     assert_eq!(
         lines[4],
-        format!("{WHAT_TO_DO_LEAD}{}", the_what_to_do_part_of_a_program_that_went()),
+        format!(
+            "{WHAT_TO_DO_LEAD}{}",
+            the_what_to_do_part_of_a_program_that_went()
+        ),
         "the system's arm prints the repair for a file that went: {heard}"
     );
     assert_eq!(

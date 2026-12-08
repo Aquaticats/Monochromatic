@@ -564,7 +564,8 @@ fn write_a_cargo_whose_loader_is_not_there(
     // ```ts
     // let bytes: Buffer = readFileSync('/bin/true');
     // ```
-    let mut bytes: Vec<u8> = std::fs::read("/bin/true").expect("read a compiled program of this machine");
+    let mut bytes: Vec<u8> =
+        std::fs::read("/bin/true").expect("read a compiled program of this machine");
     // What:     `bytes.windows(len)` walks every run of that many bytes; `.position(...)` answers the index of the first
     //           run equal to the loader path, or `None` when no run matches.
     // Why:      The loader path may start anywhere in the program, and this is where the patch lands.
@@ -972,7 +973,9 @@ fn a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change() {
 /// ```ts
 /// const theWhatToDoPartOfAProgramAnotherProcessHoldsOpenForWriting = (program: string): string => `cargo-shadow: what to do: wait for the write that holds it open to finish, ...`;
 /// ```
-fn the_what_to_do_part_of_a_program_another_process_holds_open_for_writing(program: &Path) -> String {
+fn the_what_to_do_part_of_a_program_another_process_holds_open_for_writing(
+    program: &Path
+) -> String {
     // What:     `format!` puts the program's path where the `lsof` command names it, because that is how a person finds
     //           the writer.
     // Why:      The line gives the command whole, so a person needs no second thought about which process to look for.
