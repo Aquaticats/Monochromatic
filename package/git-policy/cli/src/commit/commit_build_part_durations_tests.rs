@@ -30,7 +30,7 @@ use super::{
     drain_build_parts,
     note_build_part,
 };
-use crate::commit::commit_prepare_part_durations::PreparePart;
+use crate::service::service_timing_records::PreparePart;
 use crate::transaction::transaction_step_durations::note_step;
 use std::time::{
     Duration,

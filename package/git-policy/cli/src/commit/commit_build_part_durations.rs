@@ -38,7 +38,7 @@
 
 /// The object a record writes for the stretches,
 /// which is the preparation's writer.
-use crate::commit::commit_prepare_part_durations::{
+use crate::service::service_timing_records::{
     PreparePart,
     prepare_parts_json,
 };

@@ -22,7 +22,7 @@
 /// each written as its own JSON field.
 use crate::commit::commit_build_part_durations::build_parts_json;
 use crate::commit::commit_index_builds::IndexBuild;
-use crate::commit::commit_prepare_part_durations::prepare_parts_json;
+use crate::service::service_timing_records::prepare_parts_json;
 use crate::commit::commit_stop_reason::CommitStopReason;
 /// The record this line is written from.
 use crate::commit::commit_timing::{

@@ -18,6 +18,8 @@
 //! ```
 use crate::landing::service_durable_syncs::SyncFigure;
 use crate::landing::service_index_found::WaitNotes;
+/// Escaping of a name inside a JSON string.
+use crate::foundation::json_record::quote;
 use crate::transaction::transaction_step_durations::StepFigure;
 use std::path::Path;
 use std::time::{
@@ -36,6 +38,62 @@ pub struct PreparePart {
     /// How long the Git steps that began inside it ran,
     /// clipped to its end.
     pub children: Duration,
+}
+
+/// The stretches of one name added together,
+/// with the number of times the name was marked and the time of their children,
+/// in the order the names first appeared.
+fn totals_of(parts: &[PreparePart]) -> Vec<(String, Duration, usize, Duration)> {
+    let mut totals: Vec<(String, Duration, usize, Duration)> = Vec::new();
+    for part in parts {
+        let mut found: bool = false;
+        for (name, sum, calls, children) in &mut totals {
+            if *name != part.name {
+                continue;
+            }
+            *sum += part.took;
+            *calls += 1;
+            *children += part.children;
+            found = true;
+            break;
+        }
+        if !found {
+            totals.push((part.name.clone(), part.took, 1, part.children));
+        }
+    }
+    return totals;
+}
+
+/// What:
+///  The stretches as a JSON object,
+/// `{"layout":{"ms":12,"calls":1,"childrenMs":0},...}`,
+/// one member per name,
+/// with the times of a name marked more than once added together.
+/// Why:
+///   A retry marks the same names again,
+///  and a reading wants the whole of what the command spent in each.
+///  `calls` says how many stretches a sum is made of,
+///  so a name that was marked twice is not read as one long stretch.
+///  `childrenMs` is what the Git steps that began inside those stretches took,
+///  so a stretch whose child took all of it states the child's time
+///  beside its own rather than nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(Object.fromEntries(totals.map(([name, sum, calls, children]) => [name, { ms: sum, calls, childrenMs: children }])))
+/// ```
+pub fn prepare_parts_json(parts: &[PreparePart]) -> String {
+    let mut members: Vec<String> = Vec::new();
+    for (name, sum, calls, children) in totals_of(parts) {
+        members.push(format!(
+            "{}:{{\"ms\":{},\"calls\":{},\"childrenMs\":{}}}",
+            quote(name.as_str()),
+            sum.as_millis(),
+            calls,
+            children.as_millis()
+        ));
+    }
+    return format!("{{{}}}", members.join(","));
 }
 
 /// When a connection was accepted and how long its request line took to arrive.

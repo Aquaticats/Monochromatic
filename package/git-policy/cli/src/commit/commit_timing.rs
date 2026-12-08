@@ -28,7 +28,7 @@
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-commit-timing.jsonl'), JSON.stringify(timing) + '\n');
 //! ```
 use crate::commit::commit_index_builds::IndexBuild;
-use crate::commit::commit_prepare_part_durations::PreparePart;
+use crate::service::service_timing_records::PreparePart;
 /// Why this commit did not land,
 /// which the record states beside how it went and what it exited with.
 use crate::commit::commit_stop_reason::CommitStopReason;
