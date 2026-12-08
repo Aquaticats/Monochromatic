@@ -353,7 +353,7 @@ The quote is the log's own six lines,
 with the three masked runs written `<masked id>`.
 A script of this round read every quoted line of this page against the kept logs they came from,
 the masked runs answered by the pieces around them:
-26 quoted lines across the page's six quotes,
+26 quoted lines across the page's eleven `text` fences,
 none missing.
 The three thirty-two digit hexadecimal runs of the claim name are written `<masked id>` here,
 because the branch scan reads that shape beside an identifier field name as a provider's identifier;
