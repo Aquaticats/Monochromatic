@@ -25,17 +25,8 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
 ///  The Git-free half of the fixtures,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-/// What:
-///  Whether a test process still runs inside one fixture's folder,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-///  A fixture that a process still works in cannot be removed,
-///  and the file that answers the question is `test_alive.rs`.
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
 /// as a command's standard error would have received them
@@ -297,21 +288,4 @@ mod tests;
 pub(crate) fn fixture_root() -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
     return the_librarys_fixture_root();
-}
-
-/// What:
-///  This run's shared fixture root,
-///  the one stored copy of the built executable and every process's own folder below it.
-/// Why:
-///  Same reason as `fixture_root` above:
-///  the run's statements reach the library here,
-///  and a run that names a root keeps its fixtures there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
-/// ```
-pub(crate) fn run_fixture_root() -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
-    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
 }
