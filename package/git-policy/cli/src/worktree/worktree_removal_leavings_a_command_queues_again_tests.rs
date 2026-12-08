@@ -426,8 +426,9 @@ const COMMANDS_AT_ONCE: usize = 8;
 ///  in the order the commands answered,
 ///  as the one line its failure prints.
 /// Why:
-///  The count of attempt-bearing queueings ended at one fewer than the budget allowed with exactly one command
-///  saying it queued, and a reader of that red needs the two facts no earlier message carried:
+///  The count of attempt-bearing queueings ended at one fewer than the budget allowed,
+///  with exactly one command saying it queued,
+///  and a reader of that red needs the two facts no earlier message carried:
 ///  which command answered what,
 ///  and in which order the commands ended.
 ///  Every path in it is one this control's own fixture made.
@@ -454,7 +455,8 @@ fn answers_in_answering_order(answers: &[(usize, usize, Leavings)]) -> String {
 /// What:
 ///  The word a count of answers takes in a sentence a person reads.
 /// Why:
-///  The line above numbers the answers, and a number spelled as its own word reads without a reader counting.
+///  The line above numbers the answers,
+///  and a number spelled as its own word reads without a reader counting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
