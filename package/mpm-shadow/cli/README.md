@@ -540,9 +540,14 @@ or a Java major line such as `21`).
   macOS,
   Windows,
   and a Linux CPU those four do not name.
-  `install` there prints the refusal that names the platform and the two steps:
-  a version whose release carries a build it can take,
-  or an install that reads no artifact row.
+  `install` there prints the refusal that names the platform and one step:
+  an install that reads no artifact row.
+  It names no version step,
+  because no plan and no release can give that platform a row.
+  A platform the lock does record,
+  whose release carries nothing that platform can take,
+  is the other case:
+  there the refusal names the version step as well.
 - Zig,
   Go,
   Node,

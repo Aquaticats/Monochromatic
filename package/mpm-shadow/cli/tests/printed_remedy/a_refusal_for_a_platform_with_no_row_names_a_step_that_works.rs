@@ -74,18 +74,40 @@ const UPDATE_VERB: &str = "update";
 /// ```
 const LOCK: &str = r#"{"schemaVersion":1,"tools":{"github:example/tool":{"request":"github:example/tool@1.2.3","version":"1.2.3","route":"archive","bins":["tool"],"env":{},"options":{},"artifacts":{"linux-arm64":{"url":"https://example.invalid/tool-1.2.3-linux-arm64.tar.gz","sha256":"17d46d4991b2edd5e445342a72ba0cb7cf09e4849b5e98c16408ce11e05c7388"},"linux-x64":{"url":"https://example.invalid/tool-1.2.3-linux-x64.tar.gz","sha256":"2cc29203eb8483cf10595a15013d5b2e6305a1472b38c933ef0cbaaa27989735"}}}}}"#;
 
+/// What:
+/// A lock whose release names a `musl` build for each CPU and no glibc build,
+/// so the two glibc keys are absent and every other platform id is absent too.
+/// Why:
+/// The state the third control needs is a platform the lock records, whose id does not end in `-musl`,
+/// and which holds no row:
+/// a lock of only `musl` rows has it for both `linux-arm64` and `linux-x64`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOCK_WITH_MUSL_ROWS_ONLY = {schemaVersion: 1, tools: {'github:example/tool': {..., artifacts: {'linux-arm64-musl': ..., 'linux-x64-musl': ...}}}};
+/// ```
+const LOCK_WITH_MUSL_ROWS_ONLY: &str = r#"{"schemaVersion":1,"tools":{"github:example/tool":{"request":"github:example/tool@1.2.3","version":"1.2.3","route":"archive","bins":["tool"],"env":{},"options":{},"artifacts":{"linux-arm64-musl":{"url":"https://example.invalid/tool-1.2.3-linux-arm64-musl.tar.gz","sha256":"17d46d4991b2edd5e445342a72ba0cb7cf09e4849b5e98c16408ce11e05c7388"},"linux-x64-musl":{"url":"https://example.invalid/tool-1.2.3-linux-x64-musl.tar.gz","sha256":"2cc29203eb8483cf10595a15013d5b2e6305a1472b38c933ef0cbaaa27989735"}}}}}"#;
+
 /// The refusal as the text form a sentence holds,
 /// which is the parts joined by line ends.
 fn message(error: &ToolchainError) -> String {
     return error.text();
 }
 
-/// The fixture's lock,
-/// parsed,
-/// with the tool it holds.
-fn the_tool() -> LockedTool {
-    let parsed: ParsedLock =
-        parse_lock(ScopeKind::Repo, LOCK, "the control's lock").expect("the control's lock parses");
+/// What:
+/// The one tool of a lock text,
+/// parsed as a checkout's lock.
+/// Why:
+/// Each control below reads a different lock, and the tool is the only part of it they use,
+/// so one helper takes the text and answers the tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOneTool(lockText: string): LockedTool
+/// ```
+fn the_one_tool(lock_text: &str) -> LockedTool {
+    let parsed: ParsedLock = parse_lock(ScopeKind::Repo, lock_text, "the control's lock")
+        .expect("the control's lock parses");
     return parsed
         .lock
         .tools
@@ -154,7 +176,7 @@ fn assert_the_shared_parts(
 
 #[test]
 fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
-    let tool: LockedTool = the_tool();
+    let tool: LockedTool = the_one_tool(LOCK);
     let repo: String = message(
         &artifact_for_host(ScopeKind::Repo, &tool, "linux-x64-musl")
             .expect_err("the release names no musl build, so the lock holds no musl row"),
@@ -194,7 +216,7 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
 
 #[test]
 fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
-    let tool: LockedTool = the_tool();
+    let tool: LockedTool = the_one_tool(LOCK);
     let repo: String = message(
         &artifact_for_host(ScopeKind::Repo, &tool, "macos-arm64")
             .expect_err("a lock records the four Linux platforms only"),
@@ -321,5 +343,74 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
     assert!(
         !printed.contains("add the platform to the plan"),
         "the report names no addition to the plan's platforms: {printed}"
+    );
+}
+
+/// What:
+/// The control that pins the words of the refusal's line for a platform the lock records
+/// whose id does not end in `-musl` and which holds no row:
+/// its row "needs an asset whose name says this CPU".
+/// Why:
+/// That line is a sentence this round wrote, and no other control read its words:
+/// the `musl` line and the line for a platform the lock never records are pinned,
+/// and a plant in this one would otherwise pass every control of the crate
+/// (`git grep 'says this CPU'` finds the source file alone).
+/// The lock it reads holds only the two `musl` rows,
+/// so `linux-arm64` is recorded and has none,
+/// which is the state this arm of the sentence is for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = artifactForHost(ScopeKind.Repo, theOneTool(LOCK_WITH_MUSL_ROWS_ONLY), 'linux-arm64');
+/// expect(sentence.text).toContain("and this platform's row needs an asset whose name says this CPU, so the lock holds no row for linux-arm64.");
+/// expect(sentence.text).toContain('Name a version whose release carries a build this platform can take');
+/// ```
+#[test]
+fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_for_this_cpu() {
+    let tool: LockedTool = the_one_tool(LOCK_WITH_MUSL_ROWS_ONLY);
+    let repo: String = message(
+        &artifact_for_host(ScopeKind::Repo, &tool, "linux-arm64")
+            .expect_err("the lock holds musl rows only, so linux-arm64 has none"),
+    );
+    assert_the_shared_parts(&repo, "linux-arm64");
+    // What: the whole line this control exists for, in the words the source prints, from "and" to the platform.
+    // Why: a control that read a fragment would pass on a sentence that lost the clause around it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(repo).toContain("and this platform's row needs an asset whose name says this CPU, so the lock holds no row for linux-arm64.");
+    // ```
+    let the_line: &str = "and this platform's row needs an asset whose name says this CPU, so the lock holds no row for \
+                          linux-arm64.";
+    assert!(
+        repo.contains(the_line),
+        "the refusal says a recorded platform's row needs a build for this CPU: {repo}"
+    );
+    // What: the `musl` clause and the never-recorded line, which belong to the other two arms of this sentence.
+    // Why: one arm's words standing in another arm means the sentence says the wrong rule for the platform it met.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(repo).not.toContain('gets a row only when an asset');
+    // expect(repo).not.toContain('whatever a release names');
+    // ```
+    assert!(
+        !repo.contains("gets a row only when an asset's name says `musl`"),
+        "the refusal does not say the musl rule to a platform the lock records that is not musl: {repo}"
+    );
+    assert!(
+        !repo.contains("whatever a release names"),
+        "the refusal does not say the never-recorded rule to a recorded platform: {repo}"
+    );
+    // What: the version step, which this arm of the sentence names and the never-recorded arm does not.
+    // Why: this is the whole difference between the two arms, so the arms are held apart by their steps as well as their rules.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(repo).toContain('Name a version whose release carries a build this platform can take');
+    // ```
+    assert!(
+        repo.contains("Name a version whose release carries a build this platform can take"),
+        "a recorded platform with no row is told the version step: {repo}"
     );
 }
