@@ -1801,15 +1801,40 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       return `src/${placement.source}` === pathUnderCrate;
     },);
     /**
+     The path the text is written at: a placed file's own target, and every other entry of the source root moved up one
+     level when this move takes the level.
+     */
+    const writtenAt: string = newPathOf.get(pathUnderCrate,)
+      ?? (levelTake
+        ? withoutLevel({
+          path: pathUnderCrate,
+          sourceRoot,
+        },)
+        : pathUnderCrate);
+    /**
+     Each relative `include_str!`, `include_bytes!` or `include!` path this file writes that names a file the move carries
+     elsewhere: the path is read from the file's own folder, which the move changes.
+     */
+    const includeRewrites: ReadonlyMap<string, string> = pathUnderCrate.endsWith('.rs',)
+      ? includeRewritesOf({
+        source: pathUnderCrate,
+        newSource: writtenAt,
+        text,
+        movedPaths: newPathOf,
+      },)
+      : new Map();
+    /**
      Whether this move can change the file's text at all: a level take changes every path, a file naming the moved folder
      has its paths rewritten, a file holding a `#[path]` attribute or a `super::` path can change without naming the
-     folder, because its sibling lands in another target folder, and a file this move places can be widened.
+     folder, because its sibling lands in another target folder, a file this move places can be widened, and a file whose
+     `include!` path names a moved file changes with both ends.
      */
     const mayChange: boolean = levelTake
       || text.includes(oldFolder,)
       || text.includes('#[path =',)
       || text.includes('super::',)
-      || placedHere !== undefined;
+      || placedHere !== undefined
+      || includeRewrites.size > 0;
     if (!mayChange) {
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
@@ -1832,6 +1857,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         source: pathUnderCrate,
         placements,
       },),
+      includes: includeRewrites,
     },);
     /**
      The narrowing this move widens: an item a user reaches from another target folder after the move, which the move
@@ -1867,17 +1893,6 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
     }
-    /**
-     The path the text is written at: a placed file's own target, and every other entry of the source root moved up one
-     level when this move takes the level.
-     */
-    const writtenAt: string = newPathOf.get(pathUnderCrate,)
-      ?? (levelTake
-        ? withoutLevel({
-          path: pathUnderCrate,
-          sourceRoot,
-        },)
-        : pathUnderCrate);
     /**
      Whether this move removes the file it rewrote: a split folder's old index is carried into the indexes it becomes, so
      neither its rewritten text nor the formatter's list may name a path the same move unlinks.
@@ -2700,7 +2715,7 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], bareFolder, }: {
+export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bareFolder, }: {
   readonly text: string;
   readonly folder: string;
   readonly placements: readonly FilePlacement[];
@@ -2708,6 +2723,7 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
   readonly reexports?: readonly PathRewrite[] | undefined;
   readonly superRewrites?: readonly PathRewrite[] | undefined;
   readonly pathAttributes?: readonly PathRewrite[] | undefined;
+  readonly includes?: ReadonlyMap<string, string> | undefined;
   readonly bareFolder: boolean;
 },): string {
   /**
@@ -2715,6 +2731,9 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
    old path first.
    */
   let next: string = text;
+  for (const [named, rewritten] of includes) {
+    for (const macro of ['include_str!', 'include_bytes!', 'include!',]) next = next.replaceAll(`${macro}("${named}")`, `${macro}("${rewritten}")`);
+  }
   for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
     next = next.replaceAll(
@@ -3294,6 +3313,53 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
   return paths.toSorted(function longestFirst(left, right): number {
     return right.from.length - left.from.length;
   },);
+}
+
+/**
+ The relative `include_str!`, `include_bytes!` and `include!` paths one file needs rewritten.
+
+ Each of those macros reads its path from the folder the file stands in, and a move changes that folder: a file that
+ includes a sibling by name, or another folder's file by a relative path, names the wrong file once either end moves. The
+ path is read again from the folder the file lands in, and written relative to it.
+
+ @param options - the file's path under the crate's root before the move, the path it is written at, its text, and the old
+ path of each file this move places
+
+ @returns each literal with the literal it becomes, keyed by the literal the file writes now
+
+ @example
+ ```ts
+ const rewrites = includeRewritesOf({ source: 'src/subvolume/subvolume_sha_tests.rs', newSource: 'src/sha/subvolume_sha_tests.rs', text, movedPaths });
+ ```
+ */
+export function includeRewritesOf({ source, newSource, text, movedPaths, }: {
+  readonly source: string;
+  readonly newSource: string;
+  readonly text: string;
+  readonly movedPaths: ReadonlyMap<string, string>;
+},): ReadonlyMap<string, string> {
+  /**
+   Every include the file writes, and the path each names.
+   */
+  const rewrites: Map<string, string> = new Map();
+  for (const found of text.matchAll(/(?<name>include_str!|include_bytes!|include!)\s*\(\s*"(?<path>[^"]+)"\s*\)/gu,)) {
+    /**
+     The literal the file writes, which a path absolute on the filesystem is no subject of a move.
+     */
+    const named: string = found.groups?.['path'] ?? '';
+    if (named === '' || named.startsWith('/',)) continue;
+    /**
+     The file the literal names as the tree holds it now, which this move carries when it places that file.
+     */
+    const target: string = join(dirname(source,), named,);
+    const after: string = movedPaths.get(target,) ?? target;
+    /**
+     The literal that names the same file from the folder this file lands in.
+     */
+    const rewritten: string = relative(dirname(newSource,), after,).replaceAll('\\', '/',);
+    if (rewritten !== named) rewrites.set(named, rewritten,);
+  }
+  return rewrites;
 }
 
 /**
