@@ -3,8 +3,8 @@
  and 11 ask of it beside their own reading.
 
  One definition of a dependency line, so a round that reads a library's lift and the round that reads the program's
- leftovers can never disagree about what a line is. A crate is named by any of the shapes `Cargo.toml` writes a dependency
- in, and each is read here:
+ leftovers can never disagree about what a line is. A crate is named by one of the shapes listed here, in a table of
+ dependencies with a header of its own, and only these are read; the shapes left out by design follow the list:
 
  - a key in one of the dependency tables: `[dependencies]`, `[dev-dependencies]` and `[build-dependencies]` at the top
    level of the manifest, and the same three under each target, as `[target.'cfg(unix)'.dev-dependencies]`;
