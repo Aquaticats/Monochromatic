@@ -942,8 +942,19 @@ on a second machine of the round's prefix (`gf-r2`):
   (`unit-test-placement-after-the-second-merge-of-main.log`,
   `unit-test-move-after-the-second-merge-of-main.log`).
 
-`gf-r2` was destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- gf-r2`
-(`rented-destroy-gf-r2.log`),
+- `rented-clippy-gf-r3-after-the-second-merge-of-main.log`:
+  exit 0 on a third machine of the prefix (`gf-r3`),
+  `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`,
+  `Finished `dev` profile ... in 2m 05s`,
+  no `warning:` line and no compile error.
+  The three `error:` lines in the log are rustup's own note while the machine was prepared.
+  The clippy of the first machine ran before the import reordering,
+  which is why this one was run on the merged tree.
+
+`gf-r2` and `gf-r3` were destroyed by
+`mise run //package/git-policy/cli:native:rented:destroy -- gf-r2` and `... -- gf-r3`
+(`rented-destroy-gf-r2.log`,
+`rented-destroy-gf-r3.log`),
 and the prefix's listing answers `no VM begins this round's prefix` again.
 
 The commits after that merge change this page and nothing else,
