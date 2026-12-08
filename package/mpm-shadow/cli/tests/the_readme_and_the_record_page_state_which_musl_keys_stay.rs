@@ -12,22 +12,92 @@
 //! A person on a `musl` machine reads those sentences before installing,
 //! so a text that drops the exception promises an install that places a program which cannot start,
 //! and one text that keeps it while the other drops it leaves the two documents disagreeing about the rule.
+//! Both texts also had to say which resolver the guard belongs to:
+//! only the `github:` resolver reaches the chooser's guard
+//! (`src/toolchain/update_github_assets.rs`),
+//! while the Zig resolver and the Android SDK and conda resolvers key a `musl` platform to the glibc platform's file
+//! (`src/toolchain/update_go_zig.rs`,
+//! `src/toolchain/update_android_conda.rs`),
+//! so their rows are written by those resolvers and no `update` takes them out.
+//! The guard is also the session's pick with the owner's veto open,
+//! and a text that states it as an answer of the owner says more than the record does.
 //! This file reads both documents the crate ships
 //! (`include_str!`,
 //! so the check reads the files a person opens and not a copy of a sentence),
-//! and it fails when either text loses the exception,
+//! and it fails when either text loses the scope of the rule,
+//! loses what the other three resolvers do with a `musl` platform,
+//! loses the exception,
 //! loses the rule for a floating request,
 //! or promises again that a pin's rows go.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! for (const text of [readme, record]) {
+//!   expect(text).toContain(THE_SCOPED_RULE);
+//!   expect(text).toContain(THE_OTHER_RESOLVERS);
+//!   expect(text).not.toContain(THE_UNSCOPED_RULE);
+//!   expect(text).toContain(THE_VETO_OPEN);
 //!   expect(text).toContain(THE_EXCEPTION);
 //!   expect(text).toContain(THE_FLOATING_RULE);
 //!   expect(text).toContain(THE_PIN);
 //!   for (const promise of THE_DROPPED_PROMISE) expect(text).not.toContain(promise);
 //! }
 //! ```
+//!
+/// What:
+/// The clause both documents carry for the rule itself,
+/// written so that the requests it is about are the requests that reach the guard.
+/// Why:
+/// The guard is the `github:` resolver's own,
+/// and the same rule written without the scope reads as every resolver's rule,
+/// which is false of the three that write a row for each of the four Linux platforms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SCOPED_RULE = 'A `github:` request resolves the four Linux platforms to the same files'
+/// ```
+const THE_SCOPED_RULE: &str =
+    "A `github:` request resolves the four Linux platforms to the same files";
+
+/// What:
+/// The clause both documents carry for what the other three resolvers do with a `musl` platform.
+/// Why:
+/// A reader who is told the rule belongs to the `github:` resolver alone has to be told where
+/// the `musl` keys of the Zig resolver and of the Android SDK and conda entries then come from,
+/// or the rule reads as leaving them out too,
+/// which no `update` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_OTHER_RESOLVERS = "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file"
+/// ```
+const THE_OTHER_RESOLVERS: &str = "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file";
+
+/// What:
+/// The wording both documents carried while the rule named no resolver.
+/// Why:
+/// It is the sentence this control exists to keep out:
+/// a reader takes it and the exception after it for every resolver's rule,
+/// and the three resolvers that write a row for all four Linux platforms do not apply the exception.
+/// Its word order is why the scoped sentence cannot carry it by accident.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_UNSCOPED_RULE = 'the four Linux platforms resolve to the same files'
+/// ```
+const THE_UNSCOPED_RULE: &str = "the four Linux platforms resolve to the same files";
+
+/// What:
+/// The clause both documents carry to leave the guard the session's pick rather than the owner's.
+/// Why:
+/// The coordinating session chose the guard with the owner's veto open,
+/// so a text without this clause turns a choice of one session into an answer of the owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_VETO_OPEN = 'it is not an answer of the owner'
+/// ```
+const THE_VETO_OPEN: &str = "it is not an answer of the owner";
 
 /// What:
 /// The clause both documents carry for the rows an exact request keeps.
@@ -84,18 +154,19 @@ const THE_DROPPED_PROMISE: [&str; 2] = [
 ];
 
 /// What:
-/// The clause the README carries for the live `update` it once claimed over the whole list.
+/// The clause the README carries for the live `update` that read the whole plan's requests.
 /// Why:
-/// No `update` of the whole plan has run since the `musl` rule shipped,
-/// so the claim holds only for the tools a run did check,
-/// and the README has to say so where the list stands.
+/// The README's earlier wording said some requests were checked and named none of them,
+/// so a reader could not tell which ones the sentence was about;
+/// this clause says which ones,
+/// because the daily lock step resolved the whole plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_LIVE_UPDATE_CLAIM_IN_THE_README = 'A run has checked some of them by a live `update`'
+/// const THE_LIVE_UPDATE_CLAIM_IN_THE_README = 'A live `update` has run over the whole plan since the `musl` guard shipped'
 /// ```
 const THE_LIVE_UPDATE_CLAIM_IN_THE_README: &str =
-    "A run has checked some of them by a live `update`";
+    "A live `update` has run over the whole plan since the `musl` guard shipped";
 
 /// What:
 /// The wording the README held while the claim stood over every request in the list.
@@ -135,9 +206,12 @@ fn missing(
 }
 
 /// What:
-/// The two shipped documents state the exception,
-/// the floating rule and the pin,
-/// and neither holds a wording that promises the pin's rows go.
+/// The two shipped documents state the scope of the rule,
+/// what the other three resolvers do,
+/// the exception,
+/// the floating rule,
+/// the pin and the veto,
+/// and neither holds a wording that names no resolver or promises the pin's rows go.
 /// Why:
 /// The two texts are what a person reads before installing on a `musl` machine,
 /// and the exception is the one fact that decides whether that install places a program which starts;
@@ -148,15 +222,16 @@ fn missing(
 /// ```ts
 /// const findings = []
 /// for (const [document, text] of [['README.md', readme], ['doc/what-a-platform...', record]]) {
-///   for (const clause of [THE_EXCEPTION, THE_FLOATING_RULE, THE_PIN])
+///   for (const clause of [THE_SCOPED_RULE, THE_OTHER_RESOLVERS, THE_VETO_OPEN, THE_EXCEPTION, THE_FLOATING_RULE, THE_PIN])
 ///     findings.push(...[missing(document, text, clause)].filter(Boolean))
 ///   for (const promise of THE_DROPPED_PROMISE)
 ///     if (text.includes(promise)) findings.push(`${document} still promises \`${promise}\``)
+///   if (text.includes(THE_UNSCOPED_RULE)) findings.push(`${document} still says \`${THE_UNSCOPED_RULE}\``)
 /// }
 /// expect(findings).toEqual([])
 /// ```
 #[test]
-fn the_readme_and_the_record_page_state_the_exception_for_a_pin() {
+fn the_readme_and_the_record_page_state_the_scope_of_the_rule_and_the_exception_for_a_pin() {
     // What:
     // the README the crate ships and the record page beside it,
     // compiled into this test binary so the control reads the files themselves.
@@ -194,17 +269,71 @@ fn the_readme_and_the_record_page_state_the_exception_for_a_pin() {
     // ```
     let mut findings: Vec<String> = Vec::new();
     for (document, text) in documents {
-        for clause in [THE_EXCEPTION, THE_FLOATING_RULE, THE_PIN] {
+        // What: each clause the two documents have to state, checked by the same helper.
+        // Why: One loop over both documents keeps the two texts from drifting apart on the scope.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const clause of [THE_SCOPED_RULE, THE_OTHER_RESOLVERS, THE_VETO_OPEN, THE_EXCEPTION, THE_FLOATING_RULE, THE_PIN]) findings.push(...[missing(document, text, clause)].filter(Boolean))
+        // ```
+        for clause in [
+            THE_SCOPED_RULE,
+            THE_OTHER_RESOLVERS,
+            THE_VETO_OPEN,
+            THE_EXCEPTION,
+            THE_FLOATING_RULE,
+            THE_PIN,
+        ] {
+            // What: the line the helper prints for a clause this document does not carry.
+            // Why: An `Option` here is how the helper says "stated" or "missing".
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const finding = missing(document, text, clause); if (finding) findings.push(finding)
+            // ```
             if let Some(finding) = missing(document, text, clause) {
                 findings.push(finding);
             }
         }
+        // What: the promise wordings, which may stand in neither document.
+        // Why: Each one is false for the pin, so a text that puts one back makes a `musl` install that cannot start look settled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const promise of THE_DROPPED_PROMISE) if (text.includes(promise)) findings.push(`${document} still promises \`${promise}\``)
+        // ```
         for promise in THE_DROPPED_PROMISE {
             if text.contains(promise) {
+                // What: the line this document is reported with when it still promises the pin's rows go.
+                // Why: The message names the document, so a red run says which file to edit.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // findings.push(`${document} still promises \`${promise}\`, which is false for a pin`)
+                // ```
                 findings.push(format!(
                     "`{document}` still promises `{promise}`, which is false for a pin"
                 ));
             }
+        }
+        // What: the wording that names no resolver, which may stand in neither document.
+        // Why: It reads as every resolver's rule, and the three resolvers that write all four Linux rows do not apply the guard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (text.includes(THE_UNSCOPED_RULE)) findings.push(`${document} still says \`${THE_UNSCOPED_RULE}\``)
+        // ```
+        if text.contains(THE_UNSCOPED_RULE) {
+            // What: the line this document is reported with when the rule names no resolver again.
+            // Why: The message carries the clause and the document, so the red run says what to scope.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // findings.push(`${document} still says \`${THE_UNSCOPED_RULE}\`, which names no resolver`)
+            // ```
+            findings.push(format!(
+                "`{document}` still says `{THE_UNSCOPED_RULE}`, which names no resolver"
+            ));
         }
     }
     // What: the README's live-`update` claim is limited, and its old wording is gone.
@@ -232,7 +361,7 @@ fn the_readme_and_the_record_page_state_the_exception_for_a_pin() {
     // ```
     assert!(
         findings.is_empty(),
-        "the two documents do not state the same exception:\n{}",
+        "the two documents do not state the same `musl` account:\n{}",
         findings.join("\n")
     );
 }
