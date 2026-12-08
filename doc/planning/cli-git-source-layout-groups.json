@@ -10886,7 +10886,7 @@
       ],
       "stop_of_a_push_and_sweep_of_its_locks": [
         "cli",
-        "pushing_what_the_commit_service_saved",
+        "running_git_push_until_it_ends_or_stalls",
         "stop_of_a_push_and_sweep_of_its_locks"
       ],
       "stop_of_the_service_noticed_by_its_children": [
