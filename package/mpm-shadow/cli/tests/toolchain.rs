@@ -2414,8 +2414,9 @@ fn a_process_that_hides_what_it_runs_and_whose_start_this_run_can_read(
 /// counted from the field after the program's name in brackets.
 /// Why:
 /// The crate reads that record by counting from the last closing bracket
-/// (`src/toolchain/archive_staging/the_owner_of_a_hidden_sibling.rs`,
-/// `moment_in`: "The record's third field is the state, so the twenty-second is the nineteenth after the name"),
+/// (`src/toolchain/archive_staging/the_owner_of_a_hidden_sibling.rs`):
+/// `moment_in` reads the third field as the state
+/// and the twenty-second as the nineteenth after the name,
 /// and this control replaces that one field of a record the kernel wrote.
 const THE_START_FIELD_AFTER_THE_NAME: usize = 19;
 
@@ -2424,16 +2425,19 @@ const THE_START_FIELD_AFTER_THE_NAME: usize = 19;
 /// a number of clock ticks no machine reaches,
 /// so no copy a fixture makes is born before the second it places.
 /// Why:
-/// A real hidden process keeps every copy made before it started, and that is the arm this control reaches.
+/// A real hidden process keeps every copy made before it started,
+/// and that is the arm this control reaches.
 /// The figure is made up because it stands for no reading any machine gives a process;
-/// it is later than the fixtures above whenever they are made, which is the one thing no disposable fixture can
-/// stage for itself.
+/// it is later than the fixtures above whenever they are made,
+/// which is the one thing no disposable fixture can stage for itself.
 const A_START_LATER_THAN_ANY_COPY: u64 = u64::MAX / 4;
 
 /// What:
 /// A `/proc/<pid>/stat` record whose twenty-second field is `A_START_LATER_THAN_ANY_COPY`.
 /// Why:
-/// The record is a real one, this process's own, read from the kernel with one field replaced,
+/// The record is a real one,
+/// this process's own,
+/// read from the kernel with one field replaced,
 /// so the shape this crate's reader walks is the kernel's own and not a stand-in's.
 ///
 /// In TS you'd write (pseudocode):
