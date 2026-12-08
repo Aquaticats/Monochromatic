@@ -180,29 +180,33 @@ the two merges after them brought TypeScript and documents and no `.rs` file of 
 - the whole executable target,
   `native:rented:test:binary` with no filter:
   exit 100,
-  `1557 tests run: 1553 passed (5 slow), 4 failed, 4 skipped`,
-  and the four by name:
+  `1557 tests run: 1551 passed (5 slow), 6 failed, 4 skipped`,
+  and the six by name:
+  `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`,
+  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
+  `fault_trace::a_service_killed_at_each_renameat2_leaves_a_recoverable_repository`,
   `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
   `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`,
-  `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`,
-  and `a_start_that_takes_no_lock::one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one`.
-  The three `service_pruned` controls are named as `main`'s own by the page of the round that mends them.
-  The fourth failed on one open of a record more in the larger folder,
-  517 against 516,
-  and it passes alone on both trees:
-  twice on `main`'s tip and twice on this tip,
-  each run in its own rented-machine call.
-  So its one failure belongs to the run and not to a tree,
-  and the files this round changed reach no record folder at all.
+  `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
+  Every one of the six is a class a later round's page names as `main`'s own:
+  the two `fault_trace` verdicts and the `budget` one are `garbage` counts over Git's own temporary pack files
+  (`binary_fault_trace_tests.rs:706` and `binary_commit_tests.rs:241`),
+  and the three `service_pruned` controls are the ones that page names until their own round merges.
 
-A whole run of the same target on the tip before those two merges failed six controls:
-the three `service_pruned` controls,
-`budget::a_warm_commit_stays_within_its_budget`,
-and two members of the `fault_trace` family,
-and each of those three verdicts was a `garbage` count over Git's own temporary pack files,
-which is the class that page names as `main`'s own too.
-Two earlier whole runs of the same target failed other members of that family and no other control,
-so the family's verdicts vary between runs of one tree.
+One earlier whole run of the same target failed four controls,
+three of them the `service_pruned` ones and one
+`a_start_that_takes_no_lock::one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one`,
+whose verdict was one record opened more in the larger folder,
+517 against 516.
+That control passes alone on both trees,
+twice on `main`'s tip and twice on this tip,
+each run in its own rented-machine call,
+so its one failure belongs to the run and not to a tree,
+and the files this round changed reach no record folder at all.
+Two whole runs on earlier tips failed other members of the `fault_trace` family,
+one of them `budget::a_warm_commit_stays_within_its_budget`,
+each with the same `garbage` verdict over Git's own temporary pack files,
+so that family's verdicts vary between runs of one tree.
 
 ## The machine, and what this round left behind
 
