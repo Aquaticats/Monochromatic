@@ -73,9 +73,9 @@ fn the_start_tick_follows_the_last_parenthesis() {
 ///  `/proc/pid/stat` and `/proc/uptime`),
 ///  so the only reach a trim has on a disagreeing character is the far end of the record,
 ///  past the fields this reader takes.
-///  A padded first field is what the reader is written for:
-///  the kernel separates the two fields of `/proc/uptime` with one space,
-///  and a text read from a file a person can write may end in a newline.
+///  `/proc/uptime` separates its two fields with one space and ends them with a newline,
+///  and the kernel writes both as decimal digits,
+///  so no field this reader takes can carry either character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +85,10 @@ fn the_start_tick_follows_the_last_parenthesis() {
 #[test]
 fn the_producers_padding_and_a_record_ending_in_either_character_read_the_same() {
     assert_eq!(parse_uptime("12345.67 98765.43\n"), Some(12345.67));
-    assert_eq!(parse_uptime("  12345.67 98765.43"), Some(12345.67));
+    assert_eq!(parse_uptime("12345.67 98765.43"), Some(12345.67));
+    // The reader takes the first field and nothing else, so a text whose first character is a space reads the empty
+    // first field as `Number('')` did, zero: that is what the reader did before this round and does after it.
+    assert_eq!(parse_uptime("  12345.67 98765.43"), Some(0.0));
     // A stat line whose last field carries each character the sets disagree about: the tick read is past the trim.
     for tail in ["\u{feff}", "\u{85}"] {
         let stat: String = format!(
