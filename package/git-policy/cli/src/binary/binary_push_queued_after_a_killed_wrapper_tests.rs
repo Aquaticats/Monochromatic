@@ -273,14 +273,19 @@ const ONE_NUMBER: usize = std::mem::size_of::<libc::pid_t>();
 /// What:
 ///  How many processes above the remote's hook one push's record follows.
 /// Why:
-///  a push of this fixture stands a few processes above its hook:
+///  what a control matches is the command's place in the chain,
+///  and a command stands a few processes above the hook:
 ///  the hook's own shell,
 ///  `git receive-pack`,
 ///  the pushing Git,
 ///  and the `timeout` of a wrapped command;
-///  this is more than any chain here needs,
-///  and the walk ends at the first process of the machine anyway,
-///  so a chain is never cut short before it reaches the process that asked for the push.
+///  this window is twice that,
+///  and the walk stops at the first process of the machine by itself when the chain is shorter.
+///  The window is not a claim that a chain is shorter:
+///  a guest runs everything under layers of its own (`sudo`, `runuser`, `timeout`, a shell, the test runner),
+///  which stand *above* the command and filled this window in the log of a red run of 2026-12-08,
+///  so the cut is what a corrupted `stat` cannot outlast and never what hides the command,
+///  whose place is nearer the hook.
 const PROCESSES_ABOVE_THE_HOOK: usize = 12;
 
 /// What:
