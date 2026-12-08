@@ -36,6 +36,60 @@ fn the_start_tick_follows_the_last_parenthesis() {
     );
 }
 
+/// Where the two whitespace sets disagree,
+///  and that neither reader of this module can meet either character.
+///
+/// What:
+///  JavaScript's `String.prototype.trim` cuts `U+FEFF` and keeps `U+0085`;
+///  Rust's own trim keeps the first and cuts the second.
+///  This control passes each reader a record that ends with one of the two,
+///  and the shape of the text its producer really writes.
+/// Why:
+///  The same input must read the same way before and after this round moved the readers onto the standard library.
+///  `/proc/<pid>/stat` is the kernel's:
+///  it writes the state letter and the fields after it as ASCII
+///  (`proc(5)`,
+///  `/proc/pid/stat`),
+///  and this reader takes field 1 and field 20 of that record,
+///  so the trim's only reach on a disagreeing character is the far end of the record,
+///  past every field it reads.
+///  `command_identity` reads what `ps -o lstart=` or PowerShell printed,
+///  and both print ASCII:
+///  a C-locale date and a count of .NET ticks.
+///  So neither can carry either character where the reader reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(linuxIdentityFromStat('4242 (git) S ... 8423337 1000 100 \uFEFF')).toEqual('linux:8423337');
+/// expect(commandIdentity('darwin', Buffer.from('  Fri Sep 26 10:00:00 2026 \n'))).toBe('darwin:Fri Sep 26 10:00:00 2026');
+/// ```
+#[test]
+fn a_record_ending_in_a_character_the_sets_disagree_about_reads_the_same_tick() {
+    // A record whose far end carries U+FEFF, which the JavaScript set cut and Rust's keeps.
+    let ended_with_a_byte_order_mark: &str =
+        "4242 (git) S 1 4242 4242 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 8423337 1000 100\u{feff}";
+    // A record whose far end carries U+0085, which the JavaScript set kept and Rust's cuts.
+    let ended_with_a_next_line: &str =
+        "4242 (git) S 1 4242 4242 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 8423337 1000 100\u{85}";
+    for record in [ended_with_a_byte_order_mark, ended_with_a_next_line] {
+        assert_eq!(
+            linux_identity_from_stat(record),
+            Ok(Some(String::from("linux:8423337"))),
+            "the tick is read past the trim of the record's end, so neither set reaches it"
+        );
+    }
+    // What the `ps -o lstart=` inspector certainly prints: ASCII, padded with spaces and ended by a newline.
+    assert_eq!(
+        command_identity("darwin", b"  Fri Sep 26 10:00:00 2026 \n"),
+        Some(String::from("darwin:Fri Sep 26 10:00:00 2026"))
+    );
+    assert_eq!(
+        command_identity("win32", b"638000000000000000\r\n"),
+        Some(String::from("win32:638000000000000000"))
+    );
+    assert_eq!(command_identity("darwin", b" \n"), None);
+}
+
 /// Zombie and dead processes have no identity.
 #[test]
 fn exited_states_have_no_identity() {

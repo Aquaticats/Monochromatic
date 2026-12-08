@@ -41,6 +41,16 @@ and shadows `mpm` ([Meta Package Manager](https://mpm.run)).
   type `mpm installed` for the list,
   and run the real `mpm` by its path for the others.
 
+## The C library the Linux archive needs
+
+The Linux archive of this tool is built on the Ubuntu 24.04 runner of its release job,
+so it is linked against glibc 2.39 and starts on a host with glibc 2.39 or newer,
+and no archive of it runs on a `musl` machine,
+because no build job of it names a `musl` target
+(`doc/decision/container-base-distro.md`,
+section "Shipped release binaries keep their glibc floor",
+which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
 ## Design rule: pnpm answers first
 
 Where pnpm's behaviour answers a toolchain question
@@ -460,11 +470,18 @@ or a Java major line such as `21`).
   and is the only way to ask for one.
 - A `musl` platform takes only an asset whose name says `musl`,
   so a release that names none leaves that platform with no row.
-  The chooser reads a name that says no C library as a glibc build;
-  that a glibc build cannot start on a musl machine is the assumption the rule rests on,
-  and no release this plan names was measured for it
-  (a Go program built without cgo is statically linked and starts there,
-  and its name says neither shape).
+  The rule rests on the loader a dynamically linked build against glibc asks for,
+  which a `musl` machine does not have:
+  measured on 2026-12-08 on `cmake` 4.5.1's `linux-x64` archive,
+  whose binary exits 1 in `docker.io/library/alpine:latest` (Alpine 3.25.0)
+  with the kernel's `No such file or directory` for the `/lib64/ld-linux-x86-64.so.2` it asks for
+  (`doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`,
+  "What three archives were measured to do").
+  No name says which library the program inside an archive was built against:
+  a Go program built without cgo is statically linked and starts there,
+  and both shapes are named the same way,
+  so the chooser refuses the platform rather than guess.
+  Which of the other archives this plan names are linked against glibc is what no run measured.
 - A `gnu` platform prefers an asset whose name says no `musl`,
   and takes a static `musl` build when the release names nothing else.
 - Both then prefer `.tar.gz`,
@@ -674,13 +691,16 @@ A literal such as `nightly-2026-10-30` there would make the first `update` move 
 while `packageId` keeps the old date,
 and `rustup toolchain install` would install the stale channel.
 
-Requests for today's downloaded tools,
-each checked by a live `update` in a disposable home against the current lock
-(the four Linux platforms resolve to the same files
+Requests for today's downloaded tools.
+A run has checked some of them by a live `update` in a disposable home against the current lock;
+the four Linux platforms resolve to the same files
 except that a `musl` platform gets a row only where the release names a `musl` build,
-so a release naming none leaves both `musl` keys out;
-the `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
-and the next `update` leaves each of them out):
+so a release naming none leaves both `musl` keys out.
+The `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
+and they go in one of two ways:
+an exact request the lock already holds keeps every row it holds,
+so the pinned `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
+and a floating request's keys go on the next `update` that resolves that request:
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;
