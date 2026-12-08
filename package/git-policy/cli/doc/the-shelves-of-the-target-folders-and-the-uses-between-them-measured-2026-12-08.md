@@ -319,13 +319,12 @@ and the script it edits is kept beside this page for that.
 
 ## What stands against the answer
 
-The folder loop a read-only round measured on 2026-12-07
-(`package/git-policy/cli/doc/`
-followed by `the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`,
-section "The finding that decides this round:
-the folder loop")
-holds 83 of the 109 program folders,
-and no grouping of folders can lower a loop that runs through the code.
+The folder loop a read-only round measured on 2026-12-07 holds 83 of the 109 program folders,
+and its own section "The finding that decides this round:
+the folder loop" is where that count stands.
+That page is under `package/git-policy/cli/doc/`,
+its name being `the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`.
+No grouping of folders can lower a loop that runs through the code.
 What this record can do is what it did:
 put every folder under the shelf its job fits,
 and pay for the uses that a loop makes unavoidable with the count above.
