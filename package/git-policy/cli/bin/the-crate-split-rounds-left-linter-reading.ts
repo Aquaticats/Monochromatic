@@ -282,16 +282,12 @@ export async function roundTwo({
             === 0
             ? 'no Rust source stands under the package, so nothing was read'
             : '';
-  return {
-    number: 2,
-    round: 'split-oversized-files',
-    done: (toolFailure === '') && (overBudget.length === 0),
-    read: {
-      count: sources.sources
-        .length,
-      noun: 'source files',
-    },
-    reason: overBudget.length === 0
+  /**
+   What the line says about the linter's answer: its count of the files over the budget, or that its own failure leaves
+   the count unknown, because a clause saying no file is over the budget would be a claim the tool never made.
+   */
+  const reason = toolFailure === ''
+    ? overBudget.length === 0
       ? `${lintProgram} reports no file over the budget, and it exited ${String(status,)} with `
         + `${String(read.findings
           .length,)} ${read.findings
@@ -305,7 +301,18 @@ export async function roundTwo({
         firstFew(overBudget.map(function name(finding) {
           return finding.filename;
         },),)
-      }`,
+      }`
+    : `${lintProgram} could not answer this reading, so no count of the files over the code-line budget is known`;
+  return {
+    number: 2,
+    round: 'split-oversized-files',
+    done: (toolFailure === '') && (overBudget.length === 0),
+    read: {
+      count: sources.sources
+        .length,
+      noun: 'source files',
+    },
+    reason,
     ...toolFailure === '' ? {} : { toolFailure, },
   };
 }
