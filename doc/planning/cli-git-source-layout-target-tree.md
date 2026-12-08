@@ -7686,6 +7686,73 @@ The round left two choices to the session.
   the round ranked a folder of its own last,
   as a name and two rows for one file.
 
+### The lifts do not wait for the move of every folder
+
+Decided by the coordinating session at 2026-12-08T00:58:22-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open,
+after the owner asked again whether the work can run more in parallel.
+
+The section "Next" puts the lifts,
+its items 10 and 11,
+after the move of every folder and after the folder lists and links,
+its items 7 and 9.
+The briefs written for the lifts on 2026-12-07 wait for both.
+No recorded failure stands behind that order.
+Its reason was that a library's folders stand together under one folder after the move,
+so that a lift moves one folder.
+A file that is lifted leaves the crate for its package,
+so moving it inside the crate first writes it twice,
+against this section's own rule that a file is written once,
+on its final path.
+
+Measured on `main` at `b5cac9d983`,
+through the placing of the command that says whether the split is finished and the data of `split:loops`:
+
+- no loop between files holds a file of any of the five lifted libraries;
+- `disposable-test-folders` is 37 files,
+  names the program from no file outside a test,
+  and names it in 8 paths of two sidecars;
+- `dependent-version-bump-check` is 31 files,
+  names the program from no file outside a test,
+  and in 4 paths of three test files;
+  5 files outside it use it;
+- `parallel-work-within-a-budget` is 54 files with 7 such paths outside tests and 14 in test files,
+  used from 176 files;
+- `fix-packages-after-copying-a-folder` is 49 files with 38 and 59,
+  used from 78 files;
+- `starting-and-watching-programs` is 108 files with 56 and 141,
+  used from 136 files.
+
+So what a lift waits for is its own library's count of paths that name the program,
+which the rounds on round 5's rest close,
+and the test-folders library,
+which every other library takes for its tests.
+It waits for nothing of the move.
+The test-folders library is lifted first,
+from the files where they stand,
+by their rows;
+then each of the four in the owner's order as its count reaches nothing.
+A lift rewrites paths in the files that use the library,
+so each merges alone among the rounds that change the crate's Rust,
+and the move of every folder,
+which a tool makes,
+is run over whatever stands when its turn comes.
+
+What this does not change:
+the thirteen rounds stay the definition of the split;
+round 9's folder lists and links still follow the move;
+and the round on the test waits,
+whose bounded helpers the lifts carry,
+still waits for the lifts that carry them.
+
+Found while measuring,
+and mended:
+the command read a library as lifted as soon as a manifest stood,
+which a round now changes to the library's files having left the crate;
+and 32 written briefs waited for two round names that no written brief carried,
+so they could never have started.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
