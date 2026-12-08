@@ -45,7 +45,8 @@ use crate::constants::WARNING_LEAD;
 
 /// The system git,
 /// not the `git` on PATH:
-/// that one may be a policy wrapper that refuses a bare `git commit` in a fixture.
+/// that one may be a policy wrapper that refuses a bare `git commit` in a fixture,
+/// or a call from a folder below the repository root.
 const SYSTEM_GIT: &str = "/usr/bin/git";
 
 fn git(
@@ -291,6 +292,78 @@ fn the_reader_reads_a_lockfile_at_the_commit_and_an_absent_one_as_the_absent_val
     assert_eq!(read("package/a/two"), LockBaseRead::Absent);
 }
 
+/// A repository whose catalog root sits below the top of the worktree:
+/// the lockfile is at `catalog/package/a/one/Cargo.lock`,
+/// one commit holds it,
+/// and the folder the reader is pointed at is the `catalog` folder inside the work tree.
+/// Returns the scratch folder,
+/// the work tree and the commit.
+fn repository_whose_catalog_is_below_the_top() -> (tempfile::TempDir, PathBuf, String) {
+    let root = scratch();
+    // Typed binding: `work: PathBuf`.
+    let work: PathBuf = root.path().join("work");
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::create_dir_all(work.join("catalog/package/a/one")).expect("work dir");
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["init", "--quiet"]);
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::write(work.join("catalog/package/a/one/Cargo.lock"), "catalog lock\n").expect("lock");
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["add", "--", "catalog/package/a/one/Cargo.lock"]);
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["commit", "--quiet", "-m", "catalog lock"]);
+    // Borrow `&work`: lends the value without copying or giving it away.
+    // Typed binding: `commit: String`.
+    let commit: String = git(&work, &["rev-parse", "HEAD"]);
+    return (root, work, commit);
+}
+
+/// A catalog root below the top of the worktree:
+/// `git show <commit>:<path>` reads its path from the top of the tree,
+/// and `git ls-tree <commit> -- <path>` reads it from the folder the call runs in,
+/// so the two calls must agree that the path is the catalog root's own.
+/// The child reads the fixture with the system's own Git first on its search path,
+/// and the outer half holds that the child passed.
+#[test]
+fn a_catalog_root_below_the_top_of_the_worktree_reads_the_lockfile_the_base_holds() {
+    if is_the_child() {
+        // What: `std::env::var(name)` reads one variable of this process as text.
+        // Why: the outer half made the fixture and resolved its commit, and the child reads both from these two variables.
+        let work: PathBuf = PathBuf::from(std::env::var(FIXTURE_FOLDER_VARIABLE).expect("the fixture folder"));
+        let commit: String = std::env::var(BASE_COMMIT_VARIABLE).expect("the base commit");
+        // Typed binding: `catalog: PathBuf`.
+        let catalog: PathBuf = work.join("catalog");
+        // Borrow `&catalog`: lends the value without copying or giving it away.
+        let read = git_lock_reader_at(&catalog, &commit);
+        let answer: LockBaseRead = read("package/a/one");
+        // `matches!`: says whether a value is one variant, and can bind that variant's parts for a further test.
+        // Macro `assert!`: builds or prints text (or a list) from a template.
+        assert!(
+            matches!(&answer, LockBaseRead::Text(text) if text.starts_with("catalog lock")),
+            "a lockfile the base holds below the top of the worktree is not read as its own text: {answer:?}"
+        );
+        return;
+    }
+    let (root, work, commit) = repository_whose_catalog_is_below_the_top();
+    // What: `program` is the link the child's search path finds under the name `git`.
+    // Why: the system's own Git answers from the folder each call runs in, and the wrapper this host's search path names refuses a call from below the repository root.
+    let program: PathBuf = root.path().join("git");
+    std::os::unix::fs::symlink(SYSTEM_GIT, &program).expect("the system git's link");
+    // What: `path` is the search path the child gets: the link's folder first, then the system's own folders.
+    // Why: the reader starts `git` by name, so the first match is the system's own Git and the wrapper is never reached.
+    let path: String = format!("{}:/usr/bin:/bin", root.path().display());
+    // What: `the_same_test_in_a_child(limit, environment)` runs this test again with the variables given and hands back what it wrote.
+    // Why: the child reads the fixture with that search path, and a child that failed fails this half with its own words.
+    let _heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            (FIXTURE_FOLDER_VARIABLE, work.to_str().expect("utf8")),
+            (BASE_COMMIT_VARIABLE, commit.as_str()),
+            ("PATH", path.as_str()),
+        ],
+    );
+}
+
 /// The variable that names the folder the stand-in `git` of the control below lives in,
 /// for the child half of that control.
 /// Why:
@@ -299,7 +372,7 @@ fn the_reader_reads_a_lockfile_at_the_commit_and_an_absent_one_as_the_absent_val
 /// and the child half is the one that sets that path for itself.
 const STAND_IN_FOLDER_VARIABLE: &str = "CARGO_SHADOW_GIT_BASE_STAND_IN_FOLDER";
 
-/// The variable that names the fixture repository of the second control below,
+/// The variable that names the fixture repository of the controls that read a real one in a child process,
 /// and the one that names the commit it reads at.
 /// Why:
 /// The child half reads a real repository,
