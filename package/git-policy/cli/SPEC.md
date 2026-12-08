@@ -10742,7 +10742,7 @@ and `zfs-root write-boot-units` is the one command that writes them:
   the owner's two time bounds,
   and one file of the install plan.
 - The immutable covered entry of the checkout underlay and its verdict,
-  in `src/native/checkout_underlay_entry/`,
+  in `src/native/the_dataset_the_checkout_sits_on/`,
   which an attach verifies before it serves a clone:
   a sweep's head reads it before its first attach,
   and refuses the answers that prove the entry unprotected,

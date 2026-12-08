@@ -111,7 +111,7 @@ use super::the_store_and_the_identities::{
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// The kernel's read of the checkout's covered entry and of its parent,
 /// which the release makes and a control states.
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };

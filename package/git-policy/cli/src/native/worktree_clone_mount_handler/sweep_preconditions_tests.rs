@@ -32,12 +32,12 @@ use super::{
     probe_standing,
     read_probe_standing,
 };
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,
 };
-use crate::checkout_underlay_entry::underlay_entry_verdict::verify;
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::verify;
 use crate::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,

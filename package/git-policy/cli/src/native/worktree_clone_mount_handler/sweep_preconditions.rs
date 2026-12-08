@@ -33,7 +33,7 @@ use super::sweep_checkout_mount::{
 use super::sweep_configuration::SweepConfiguration;
 use super::sweep_covered_entry::the_sweep_checks_the_covered_entry;
 use super::sweep_dataset_reader::DatasetReader;
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };

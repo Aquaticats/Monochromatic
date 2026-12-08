@@ -47,7 +47,7 @@ use crate::checkout_boot_units::boot_unit_facts::{
 };
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
-use crate::checkout_underlay_entry::underlay_entry_read::CoveredEntryFacts;
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
 use crate::health::doctor_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,

@@ -34,13 +34,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `underlay_entry_read.rs`:
-//!   the kernel's facts about the entry and its parent,
-//!   the refusal,
-//!   and the live read.
-//! - `underlay_entry_verdict.rs`:
-//!   the three answers a boot takes,
-//!   the reasons and the line each prints.
+//! - `underlay_entry_read.rs`: What the kernel says about the entry at the checkout path and about its parent: the entry's device, .
+//! - `underlay_entry_verdict.rs`: The three answers a boot takes from one reading of the covered entry: protected, unprotected with .
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

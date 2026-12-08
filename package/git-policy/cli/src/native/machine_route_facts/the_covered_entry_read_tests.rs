@@ -60,7 +60,7 @@ use super::super::the_route_section::the_route_section;
 /// why a read of it was refused,
 /// the read the release makes,
 /// and the one read every gather takes.
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,

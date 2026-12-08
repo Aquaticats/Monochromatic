@@ -36,12 +36,12 @@
 //! expect(verify(new LiveEntryReader().read(underlayCheckout), uid).isProtected()).toBe(true);
 //! ```
 
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,
     LiveEntryReader,
 };
-use crate::checkout_underlay_entry::underlay_entry_verdict::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
     UnderlayVerdict,
     UnprotectedReason,
     verify,

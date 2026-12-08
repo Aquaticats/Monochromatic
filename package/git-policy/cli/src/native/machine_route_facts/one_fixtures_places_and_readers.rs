@@ -51,7 +51,7 @@ use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
-use crate::checkout_underlay_entry::underlay_entry_read::{
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,
