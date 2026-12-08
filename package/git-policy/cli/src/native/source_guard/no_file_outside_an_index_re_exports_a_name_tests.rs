@@ -316,7 +316,7 @@ fn a_statement_over_several_lines_is_one_finding() {
         vec![
             (
                 1,
-                String::from("pub use crate::a::b::{     First,     Second, };")
+                String::from("pub use crate::a::b::{ First, Second, };")
             ),
             (5, String::from("pub use crate::a::b::Third;")),
         ]
