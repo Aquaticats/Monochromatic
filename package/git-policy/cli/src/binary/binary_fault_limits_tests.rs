@@ -641,7 +641,7 @@ fn start_service_under(
     }
     // Owned: the service's idle exit is hours away, and the loop below can end by a failed expectation before the kill.
     let mut child: Child =
-        crate::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
     let began = std::time::Instant::now();
     let greeted: bool = loop {
         if child.try_wait().expect("the service's state").is_some() {

@@ -16,9 +16,9 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `bash` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -2331,7 +2331,7 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut git: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a real Git starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a real Git starts");
     claim.remember_running_child(destination.as_path(), git.id());
     let kept: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(

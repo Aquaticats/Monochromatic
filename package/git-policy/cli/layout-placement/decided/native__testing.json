@@ -270,20 +270,20 @@
     "why": "Holds the totals one look gathers over the tasks it found: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/run_progress_one_look.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_one_look",
     "why": "It is test-only support that reads this library's progress of a push, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_readers.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_readers",
     "why": "It is test-only support that reads this library's quiet thread, and the test-folders library stands below every library and may use none of them."
   },
   "native/testing/run_progress_watchdog.rs": {
-    "crate": "starting-and-watching-programs",
-    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "run_progress_watchdog",
     "why": "It is test-only support that reads this library's progress of a push and its quiet thread, and the test-folders library stands below every library and may use none of them."
   },

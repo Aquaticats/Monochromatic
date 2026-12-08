@@ -86,7 +86,7 @@ fn a_step_that_writes_far_more_than_the_kept_tail_returns_every_byte_of_both_str
 #[test]
 fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-refused-inside-the-runtime");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-refused-inside-the-runtime");
     let marker: std::path::PathBuf = root.join("started");
     let line: String = format!("touch '{}'", marker.display());
     let inner: std::io::Result<Output> = crate::foundation::lazy_runtime::run_on_runtime(async {
@@ -99,7 +99,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
     })
     .expect("the runtime");
     let started: bool = marker.exists();
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(
         inner.is_err(),
         "a call from inside the runtime must be refused"

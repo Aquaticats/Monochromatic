@@ -13,9 +13,9 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the filler this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
@@ -134,7 +134,7 @@ fn a_stage_another_live_process_is_filling_is_kept() {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg(THE_HOLD_SECONDS);
     let mut filler: std::process::Child =
-        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
             .expect("a filler process");
     let filler_pid: i64 = i64::from(filler.id());
     let owner: CopyOwner =

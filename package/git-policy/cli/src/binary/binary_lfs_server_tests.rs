@@ -34,7 +34,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-use crate::test_process_owner::own_group;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::io::{
@@ -1218,7 +1218,7 @@ fn record_git_lfs(fixture: &Fixture) -> PathBuf {
         log.display(),
         real.display()
     );
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         link.as_path(),
         script.as_bytes(),
     );
@@ -1634,7 +1634,7 @@ fn recording_askpass(fixture: &Fixture) -> Recorder {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nprintf 'someone\\n'\n",
         log = log.display()
     );
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         script.as_bytes(),
     );

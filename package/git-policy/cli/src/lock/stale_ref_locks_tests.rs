@@ -38,12 +38,13 @@ use crate::lock::stale_ref_lock_stage::{
     GONE_REF,
     Stage,
 };
-use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
+#[cfg(target_os = "linux")]
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
+    the_inner_half_of_a_writer_in_this_namespace,
 };
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_WRITER_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
@@ -124,7 +125,7 @@ fn ended_pid() -> i64 {
     // const child = spawnOwned(command);
     // ```
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start true");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start true");
     let pid: i64 = i64::from(child.id());
     // What: `wait_within` reaps the child on this thread at its bound, so a child the kernel held fails this control
     //       instead of holding the run.
@@ -148,7 +149,7 @@ fn sleeper() -> Helper {
     command.arg("120").stdin(Stdio::null());
     // Owned: the stand-in leads a group of its own, which the test thread's fixtures kill when the thread ends.
     return Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
     );
 }
 
@@ -339,7 +340,7 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
         .arg(lock.as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
     );
     let holder_pid: i64 = holder.pid();
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
@@ -491,7 +492,7 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     command.arg("120").stdin(Stdio::null());
     // Owned, so this copy under the executable's name is ended with the test that started it.
     let other: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
     );
     let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
         .expect("comm")
@@ -1232,7 +1233,7 @@ fn a_staging_file_that_a_process_holds_open_stays() {
         .arg(stage.packed_staging().as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
     );
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{}/fd", holder.pid()));
     let staging: PathBuf = stage.packed_staging();
@@ -1473,7 +1474,7 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
     let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-real-namespace", true);
     let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
     let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
-        AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL)
+        AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL, THE_INNER_HALF)
     else {
         // This host lets no unprivileged user namespace, and the run said so: the ask printed one line naming this
         // control and the kernel's refusal, and nothing here proves anything about a lock.
@@ -1528,6 +1529,42 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
 /// const THE_CONTROL = THE_WRITER_CONTROL;
 /// ```
 const THE_CONTROL: &str = THE_WRITER_CONTROL;
+
+/// What:
+///  The inner half of this file's writer control,
+///  which runs in a PID namespace of its own.
+/// Why:
+///  `AWriterInANamespaceOfItsOwn::start` runs the calling crate's own test binary on the name it is handed,
+///  so the half must be a test of this crate and never one of the library's,
+///  whose binary this crate never starts.
+///  The body is the library's,
+///  so the namespace,
+///  the number and the held writer are written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_INNER_HALF = 'lock::stale_ref_locks::tests::the_writer_of_the_number_in_a_namespace_of_its_own';
+/// ```
+const THE_INNER_HALF: &str =
+    "lock::stale_ref_locks::tests::the_writer_of_the_number_in_a_namespace_of_its_own";
+
+/// The inner half itself:
+/// mount the procfs of this PID namespace,
+/// start a writer of the number the control asks for,
+/// and hold it until the outer half closes this half's input.
+/// Why:
+///  It is `#[ignore]`d because the outer half starts it and nothing else may:
+///  a plain run of this module in this process would ask for a number in this process's namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it.skip('the_writer_of_the_number_in_a_namespace_of_its_own', () => theInnerHalfOfAWriterInThisNamespace());
+/// ```
+#[test]
+#[ignore = "the inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`, in a PID namespace of its own"]
+fn the_writer_of_the_number_in_a_namespace_of_its_own() {
+    the_inner_half_of_a_writer_in_this_namespace();
+}
 
 //endregion
 
@@ -1625,3 +1662,4 @@ fn a_pid_file_whose_births_say_after_the_lock_proves_nothing() {
 }
 
 //endregion
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

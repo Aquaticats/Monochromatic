@@ -22,9 +22,9 @@ use crate::index::index_stat::{
     StatData,
 };
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
-    fixture,
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

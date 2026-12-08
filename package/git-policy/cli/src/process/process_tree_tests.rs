@@ -9,9 +9,9 @@ use crate::process::member_signalled_through_its_pidfd::{
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
@@ -47,7 +47,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
         .stdin(Stdio::null())
         .stdout(Stdio::piped());
     let mut shell: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
     let mut line: String = String::new();
     BufReader::new(shell.stdout.take().expect("piped stdout"))
         .read_line(&mut line)
@@ -206,7 +206,7 @@ fn a_reused_number_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_leaf_has_no_descendants() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -351,7 +351,7 @@ const STILL_THERE_BOUND: Duration = Duration::from_millis(500);
 #[cfg(target_os = "linux")]
 #[test]
 fn a_number_reused_before_the_signal_is_not_signalled() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -390,7 +390,7 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn use_of_names_a_process_and_holds_what_it_uses() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");

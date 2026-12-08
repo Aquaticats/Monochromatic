@@ -6,7 +6,7 @@
 //! and where no thread can start every item runs in turn.
 
 use super::*;
-use crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
 use crate::testing::parallel_test_support::Rendezvous;
 use std::future::Future;
 use std::sync::Arc;

@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     started,
 };

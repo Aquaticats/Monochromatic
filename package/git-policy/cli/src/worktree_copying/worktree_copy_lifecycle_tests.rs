@@ -14,9 +14,9 @@ use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECT
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -2181,7 +2181,7 @@ impl LiveProcess {
         let mut command: std::process::Command = std::process::Command::new("sleep");
         command.arg(seconds);
         let child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command)
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
                 .expect("the owner starts");
         // What: `Some(child)` is the present variant of `Option`, holding the started process.
         // Why:  the struct keeps the child until its own `Drop` hands it to a bounded wait.

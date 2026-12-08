@@ -21,7 +21,7 @@ use super::wrapper_store::{
     shared_copy_named,
     shared_copy_waiting,
 };
-use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use crate::support_fixture_directories::run_fixture_root;
 use crate::support_fixture_directories::{
     fixture,
     fixture_in,
@@ -1389,7 +1389,7 @@ fn shared_copy_waits_for_a_copy_in_progress_instead_of_writing_another() {
 ///  with `No space left on device` (issue 6488).
 ///  The file system other than the build's is a tmpfs this module mounts inside a user and mount namespace of its own,
 ///  which no other namespace sees:
-///  nothing on the host is mounted (`crate::root_namespace_test_support`).
+///  nothing on the host is mounted (`monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1397,15 +1397,13 @@ fn shared_copy_waits_for_a_copy_in_progress_instead_of_writing_another() {
 /// ```
 #[cfg(target_os = "linux")]
 mod shared_by_a_run {
-    use crate::child_test_process::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
         ChildTest,
         passed,
     };
-    use crate::fixture_support_shared_by_both_test_targets::{
-        FIXTURE_ROOT_VARIABLE,
-        fixture_root,
-    };
-    use crate::root_namespace_test_support::in_a_root_namespace;
+    use crate::support_fixture_directories::fixture_root;
+    use crate::support_fixture_directories::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
     use crate::support_fixture_directories::fixture;
     use crate::support_fixture_service::Fixture;
     use crate::support_program_names_and_time_bound::WRAPPER;
@@ -1514,7 +1512,7 @@ mod shared_by_a_run {
         let build_bytes: u64 = std::fs::metadata(WRAPPER)
             .expect("the built wrapper's size")
             .len();
-        crate::fixture_root_taking_any_name::mount_a_tmpfs(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::mount_a_tmpfs(
             mount_point.as_path(),
             Some(build_bytes * COPIES_BETWEEN_THE_PROCESSES + ROOM_BESIDE_THE_COPIES),
         );

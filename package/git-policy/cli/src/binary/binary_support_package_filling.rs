@@ -522,7 +522,7 @@ pub fn end_the_fills_clean_within(
     );
     std::fs::remove_file(link.as_path())
         .expect("the fixture's Cargo link goes before the stand-in takes its name");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         link.as_path(),
         script.as_bytes(),
     );
