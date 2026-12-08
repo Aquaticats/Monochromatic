@@ -59,6 +59,38 @@ so the pull's decision needs no new file and no new placement row.
 prints no loop holding any of the four files,
 and prints no loop that `main`'s own reading does not hold.
 
+## The reading after the level `native/` left the crate's sources
+
+Read on 2026-12-08,
+after `main`'s `59ee32d372` was merged (the level left in `9741d0e94d`):
+
+- on this round's own tip,
+  `mise run //package/git-policy/cli:split:loops` prints
+  `loops between files: 3 of two or more, holding 13 of the 2576 release files`,
+  and the 4-file loop above is not among them;
+- on `main` at `59ee32d372` it prints `4 of two or more, holding 17 of the 2575 release files`,
+  and the loop it holds that this round's tip does not is exactly
+  `4 files and 9 uses; invocation/action.rs, lock/index_writer_forward.rs,
+  merge/merge_second_pass_worktree_watch.rs, merge/pull_isolation.rs`;
+- no loop appears on this round's tip that `main` does not hold;
+  the loop between target folders stands at 1
+  and the loop between groups at 1 on both;
+- 105 pairs of target folders use each other on both,
+  and the one pair whose word changes is
+  `cli/merging_without_touching_your_files` with `cli/rerunning_a_merge_word_by_word`,
+  which 27 pairs end by a change of code on this round's tip against 28 on `main`
+  and 78 by a placement row against 77:
+  its change of code was this loop,
+  so what ends it now is a row;
+- the command reads one more source file on this round's tip than on `main`,
+  which is the new module.
+
+`mise run //package/git-policy/cli:split:left` reads `thirteen rounds: 4 read done, 9 not done` on both,
+line for line,
+but for the count of files each round reads,
+which is one higher on this round's tip
+because of that same new module.
+
 ## What a reader can check
 
 The list of published names moved with the names:
