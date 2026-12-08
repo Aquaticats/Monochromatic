@@ -294,7 +294,9 @@ export async function roundTwo({
     reason: overBudget.length === 0
       ? `${lintProgram} reports no file over the budget, and it exited ${String(status,)} with `
         + `${String(read.findings
-          .length,)} ${read.findings.length === 1 ? 'finding' : 'findings'} of every rule`
+          .length,)} ${read.findings
+            .length
+            === 1 ? 'finding' : 'findings'} of every rule`
       : `${String(overBudget.length,)} files are over the code-line budget, and the linter exited ${String(
         status,
       )} with ${String(processingFailures.length,)} ${
