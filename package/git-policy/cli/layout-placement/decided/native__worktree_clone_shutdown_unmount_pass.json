@@ -1,0 +1,68 @@
+{
+  "native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "one_mounts_checks",
+    "why": "The comparisons a shutdown pass makes before it unmounts anything, and the root mode the gate's stop line names runs that pass, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "one_mounts_unmount",
+    "why": "One mount's turn of the shutdown pass, from the slot's claim to the claim's release, which the root mode runs at shutdown, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_answer.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_answer",
+    "why": "What the shutdown pass answers, one ending per mount and the lines a person or the journal reads, so it joins the root modes and their sweep that run the pass."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_pass_test_doubles.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_pass_test_doubles",
+    "why": "The doubles the shutdown pass's value tests share, which only a test reads, so it is test-only and joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_pass_test_fixture_values.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_pass_test_fixture_values",
+    "why": "The values the shutdown pass's value tests state, which only a test reads, so it is test-only and joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_places.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_places",
+    "why": "Where the shutdown pass reads and writes, from this boot's readiness record to the kernel's own files, so it joins the root modes and their sweep that run the pass."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_request.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_request",
+    "why": "One shutdown pass's whole input, its places and the calls it makes, each a seam a control fills, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_sources.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_sources",
+    "why": "The calls the shutdown pass makes, each a trait with a live implementation, so it joins the root modes and their sweep that call them."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_turn.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "shutdown_unmount_turn",
+    "why": "The whole shutdown pass in one place, which the root mode the gate's stop line names runs, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/the_boots_readiness.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "the_boots_readiness",
+    "why": "This boot's readiness record, its withdrawal before anything is drained and what it proves, which the shutdown pass reads, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_shutdown_unmount_pass/unmountable_mounts.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "unmountable_mounts",
+    "why": "The mounts a shutdown pass may look at, the standing mounts of this boot's container at a slot, so it joins the root modes and their sweep."
+  }
+}
