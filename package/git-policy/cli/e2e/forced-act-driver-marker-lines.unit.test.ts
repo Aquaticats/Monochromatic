@@ -55,7 +55,6 @@ const THE_ARMS_FOLDER = resolve(
   import.meta.dirname,
   '..',
   'src',
-  'native',
   'worktree_clone_forced_removal',
 );
 

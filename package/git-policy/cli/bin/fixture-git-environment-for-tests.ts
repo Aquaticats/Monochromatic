@@ -53,7 +53,7 @@ export const standingGitSearchPath = '/usr/bin:/bin';
  inherits.
 
  They are the two facts a commit's route to its service is chosen from
- (`src/native/foundation/session_runtime_directory_and_bus_address.rs`), and an inherited pair names this account's
+ (`src/foundation/session_runtime_directory_and_bus_address.rs`), and an inherited pair names this account's
  manager whatever `HOME` or `TMPDIR` a fixture hands its child.
  */
 export const sessionPlaceNames: readonly string[] = [
