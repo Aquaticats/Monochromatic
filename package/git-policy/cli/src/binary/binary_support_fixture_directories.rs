@@ -23,6 +23,11 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
+use crate::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
+use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
@@ -31,31 +36,6 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
-
-/// What:
-///  The shared fixture helpers this file used to define,
-///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
-/// Why:
-///  Both test targets now read one copy of the helpers
-///  (`../testing/fixture_support_shared_by_both_test_targets.rs`),
-///  and a caller that named one of them through this module goes on working.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from '../shared/fixture-support.ts';
-/// ```
-pub(crate) use crate::fixture_support_shared_by_both_test_targets::{
-    FIXTURE_ROOT_VARIABLE,
-    fixture_root,
-    forbid_core_dumps,
-    made_fixture_folder,
-    missing_fixture_root_report,
-    remove_patiently,
-    remove_the_fixture,
-    run_fixture_root,
-    settle_fixture,
-    system_temporary_directories,
-};
 
 /// What:
 ///  Read the fixture's wrapper once per test process,
@@ -246,25 +226,19 @@ pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
 
+/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
+/// so the file both crates compile reaches it as `super::spawn_owned`.
+use crate::test_process_owner::spawn_owned;
+
 /// The one writer of executable fixture files,
 /// shared with the unit tests.
 #[path = "../testing/fixture_executable.rs"]
-mod fixture_executable;
-
-/// The one shape a helper process is started with,
-/// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
-/// as every other helper this crate starts is owned,
-/// and the unit tests reach the same name through their `test_support`.
-pub(crate) use crate::test_process_owner::spawn_owned;
-
-pub use fixture_executable::executable;
+pub(crate) mod fixture_executable;
 
 /// Cutting the paths a fixture chose out of the text a control judges,
 /// shared with the unit tests.
 #[path = "../testing/text_without_the_paths_a_fixture_chose.rs"]
-mod text_without_the_paths_a_fixture_chose;
-
-pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
+pub(crate) mod text_without_the_paths_a_fixture_chose;
 
 /// What:
 ///  The paths one fixture chose,

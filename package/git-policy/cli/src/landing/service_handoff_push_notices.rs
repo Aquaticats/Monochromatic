@@ -447,10 +447,12 @@ pub fn queued_push_notices(
     let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();
-    for (name, queued) in crate::landing::work_item::entries_oldest_first(
-        work_dir.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
-    ) {
+    for (name, queued) in
+        crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(
+            work_dir.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        )
+    {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
             continue;
         }

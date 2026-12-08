@@ -292,7 +292,7 @@ fn a_tree_a_link_points_back_into(name: &str) -> PathBuf {
     // Why:
     //  The tree this control walks is written by the control alone,
     //  so no other test thread writes or removes it.
-    let tree: PathBuf = crate::testing::test_support::fixture(name);
+    let tree: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     write_tree(
         tree.as_path(),
         &[("folder/mod.rs", THE_LINE_ONE_FILE_HOLDS)],
@@ -425,5 +425,5 @@ fn the_walk_reaches_a_linked_back_source_once_where_a_recursive_read_reaches_it_
         recursive.len() > 1,
         "the tree is one the read this walk replaces reads again, and it read: {recursive:?}"
     );
-    crate::testing::test_support::remove(tree.as_path());
+    crate::testing::disposable_test_folders::remove(tree.as_path());
 }

@@ -23,7 +23,7 @@ use crate::landing::service_land_settings::{
     LANDING_ATTEMPTS,
     Settings,
 };
-use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
+use crate::landing::service_scratch_ref_names_and_values::scratch_ref;
 use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,

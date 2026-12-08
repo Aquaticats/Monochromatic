@@ -42,7 +42,7 @@ fn shell_with_a_sleeper() -> (Child, i32) {
         .stdin(Stdio::null())
         .stdout(Stdio::piped());
     let mut shell: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("the shell starts");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
     let mut line: String = String::new();
     BufReader::new(shell.stdout.take().expect("piped stdout"))
         .read_line(&mut line)
@@ -201,7 +201,7 @@ fn a_reused_number_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_leaf_has_no_descendants() {
-    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -270,7 +270,7 @@ const STILL_THERE_BOUND: Duration = Duration::from_millis(500);
 #[cfg(target_os = "linux")]
 #[test]
 fn a_number_reused_before_the_signal_is_not_signalled() {
-    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");
@@ -309,7 +309,7 @@ fn a_number_reused_before_the_signal_is_not_signalled() {
 #[cfg(target_os = "linux")]
 #[test]
 fn use_of_names_a_process_and_holds_what_it_uses() {
-    let mut sleeper: Child = crate::testing::test_support::spawn_owned(
+    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("sleep starts");

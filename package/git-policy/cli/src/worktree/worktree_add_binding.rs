@@ -30,14 +30,11 @@ use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::worktree::worktree_add_binding_registration_path::pointer_target;
 use crate::worktree::worktree_add_binding_registration_path::{
     not_canonical,
     read_through,
     recorded_destination,
-};
-pub(crate) use crate::worktree::worktree_add_binding_registration_path::{
-    pointer_target,
-    resolve_lexically,
 };
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::ffi::OsStr;

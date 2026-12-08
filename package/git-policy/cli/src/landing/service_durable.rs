@@ -58,16 +58,15 @@ use crate::landing::landing_state_carried_by_its_task::{
     on_the_landing_state,
 };
 use crate::landing::service_durable_syncs::SyncFigure;
+use crate::landing::service_durable_the_background_sync_thread::Pending;
+use crate::landing::service_durable_the_background_sync_thread::{
+    hand_to_the_background,
+    sync_all_at_once,
+};
 use std::fs::File;
 use std::time::{
     Duration,
     Instant,
-};
-
-pub(crate) use crate::landing::service_durable_the_background_sync_thread::Pending;
-use crate::landing::service_durable_the_background_sync_thread::{
-    hand_to_the_background,
-    sync_all_at_once,
 };
 
 /// What a landing holds while it runs:

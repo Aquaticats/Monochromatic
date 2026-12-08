@@ -4,7 +4,7 @@
 //! and that it never blocks.
 
 use super::*;
-use crate::testing::test_support::SharedSink;
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 
 /// A transaction identifier in the registry's spelling.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";

@@ -48,7 +48,7 @@ use crate::worktree_copying::worktree_copy_error::{
     failure_with_cause,
     raw_failure_of,
 };
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::{
     INDEX,
     INDEX_LOCK,
     add_is_finished,

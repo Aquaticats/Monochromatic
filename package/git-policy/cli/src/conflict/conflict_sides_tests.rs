@@ -22,7 +22,7 @@ use crate::conflict::conflict_side_state::{
     operation_in_progress,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

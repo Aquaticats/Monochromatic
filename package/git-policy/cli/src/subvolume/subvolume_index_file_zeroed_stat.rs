@@ -17,7 +17,7 @@
 //! const seed = withZeroedStat(bytes, paths, hashLength); // undefined when the layout is not known
 //! ```
 
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index_bytes::{
     HEADER,
     Located,
     STAT,
