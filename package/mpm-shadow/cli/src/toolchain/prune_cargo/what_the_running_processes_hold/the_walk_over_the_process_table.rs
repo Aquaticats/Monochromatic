@@ -23,6 +23,9 @@
 //! so the two are compared in one spelling;
 //! a store this run cannot resolve keeps every version it would judge and says one line about it,
 //! because a path nobody can place is no evidence that a process is not using it.
+//! The processes this run could not read are said in one line as well,
+//! naming how many of them there are and which of the two reasons each is,
+//! because a copy kept for one of them in silence reads as a pass that found nothing to keep.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -63,13 +66,18 @@ use super::super::super::archive_staging::{
     start_time_of,
 };
 /// Imports the answer this walk gives,
-/// which is where the paths it found and the starts it could not place are held.
+/// which is where the paths it found,
+/// the starts it could not place and the processes it could not read are held,
+/// and what such an answer says about those processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
+/// import { sayTheLineAboutTheProcessesThisRunCannotRead, type WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
 /// ```
-use super::one_version_directories_answer::WhatTheRunningProcessesHold;
+use super::one_version_directories_answer::{
+    WhatTheRunningProcessesHold,
+    say_the_line_about_the_processes_this_run_cannot_read,
+};
 /// Imports the facts this machine states about itself that the walk is made of:
 /// the boot moment and the ticks a second holds,
 /// which turn a process's start into the seconds the comparison reads,
@@ -242,9 +250,10 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // const held = new Set<string>();
     // ```
     let mut held: BTreeSet<PathBuf> = BTreeSet::new();
-    // What: the starts of the processes this run cannot describe, one entry per such process.
-    // Why: each of them is a time compared with a version's birth, and an entry of nothing is a process whose start
-    //  could not be read either.
+    // What: the starts of everything this run cannot read, one entry per such thing.
+    // Why: each entry is a time compared with a version's birth,
+    //  and an entry of nothing is either a process whose start could not be read
+    //  or a store, an account number or a table this run could not read at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -292,9 +301,9 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
                 toolchain_root,
                 &why,
             ));
-            // What: one entry of nothing, which is a process whose start cannot be read either.
-            // Why: such an entry keeps every version, and a store this run cannot place is no evidence that a
-            //  process is not using one.
+            // What: one entry of nothing, which stands for no process at all.
+            // Why: a store this run cannot place keeps every version it would judge, and a store is no process of
+            //  this account, so the line about processes counts nothing here.
             starts.push(None);
             TheStoreThePathIsIn {
                 as_the_account_spells_it: toolchain_root.to_path_buf(),
@@ -304,7 +313,8 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     };
     // What: no process of this account can be told from another without that number, so nothing may be concluded.
     // Why: reading every process as another account's would delete the version a process of this account holds,
-    //  which is the loss this read exists to prevent; one entry of nothing keeps every version.
+    //  which is the loss this read exists to prevent; one entry of nothing keeps every version,
+    //  and an account number is no process, so the line about processes counts nothing here.
     if account.is_none() {
         starts.push(None);
     }
@@ -327,16 +337,22 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     let entries = match fs::read_dir(&table) {
         Ok(found) => found,
         Err(_) => {
+            // What: one entry of nothing, which stands for no process at all.
+            // Why: a table this run cannot list keeps every version any process might hold,
+            //  and the table is no process,
+            //  so the line about processes counts nothing here.
             starts.push(None);
-            return WhatTheRunningProcessesHold {
-                paths_a_process_holds: Vec::new(),
-                starts_of_the_processes_this_run_cannot_describe: starts,
-                the_boot_moment: boot_moment,
-                #[cfg(test)]
-                the_birth_a_control_forced: None,
-            };
+            return WhatTheRunningProcessesHold::of_a_table_this_run_cannot_list(
+                starts,
+                boot_moment,
+            );
         }
     };
+    // What: how many of those entries stand for no process at all, which is every entry so far.
+    // Why: only the loop below reads a process,
+    //  so the entries before it are the store this run cannot place and the account number it cannot read,
+    //  and the answer takes those out of the entries of nothing when it counts processes.
+    let entries_that_stand_for_no_process: usize = starts.len();
     for entry in entries.flatten() {
         // What: the process number the entry's name is, which every other entry of the table is not.
         // Why: the table holds files of its own beside the numbers, and `uptime` is no process.
@@ -397,27 +413,42 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         }
     }
     // What: one answer for the whole pass, which every deletion site asks.
-    // Why: it is the read the owner's rule is made of, gathered where the table was read and nowhere else.
+    // Why: it is the read the owner's rule is made of, gathered where the table was read and nowhere else,
+    //  and the processes it could not read are counted there from that one list.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { pathsAProcessHolds: [...held], startsOfTheProcessesThisRunCannotDescribe: starts, theBootMoment: bootMoment };
+    // return WhatTheRunningProcessesHold.of([...held], starts, entriesThatStandForNoProcess, bootMoment);
     // ```
-    let answer: WhatTheRunningProcessesHold = WhatTheRunningProcessesHold {
-        paths_a_process_holds: held.into_iter().collect(),
-        starts_of_the_processes_this_run_cannot_describe: starts,
-        the_boot_moment: boot_moment,
-        #[cfg(test)]
-        the_birth_a_control_forced: None,
-    };
+    let answer: WhatTheRunningProcessesHold = WhatTheRunningProcessesHold::of(
+        held.into_iter().collect(),
+        starts,
+        entries_that_stand_for_no_process,
+        boot_moment,
+    );
     // What: what a control named instead of this machine's process table, when one is armed for this test thread.
     // Why: a process that hides its record, and a start on either side of a version's birth,
     //  are states no disposable fixture can make on a machine this run may not change,
-    //  so a control names them through the answer the read gives.
+    //  so a control names them through the answer the read gives,
+    //  and the line below is about this machine's own processes and so is not said for a control's answer.
     #[cfg(test)]
     if let Some(forced) = what_a_control_named() {
         return forced;
     }
+    // What: one line on standard error about the processes this run could not read.
+    // Why: a copy kept for such a process is kept in silence otherwise,
+    //  and the sentence a run that found nothing to delete prints names four reasons and none of them is this one,
+    //  so a person would be told something false about why nothing was deleted;
+    //  the line changes no decision,
+    //  and it is said here because the walk is the one read of the table,
+    //  made by a dry run and a real run alike, before either deletes anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayTheLineAboutTheProcessesThisRunCannotRead(toolchainRoot, answer.theProcessesThisRunCannotRead);
+    // ```
+    let it_could_not_read = &answer.the_processes_this_run_cannot_read;
+    say_the_line_about_the_processes_this_run_cannot_read(toolchain_root, it_could_not_read);
     return answer;
 }
 

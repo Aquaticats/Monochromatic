@@ -4,8 +4,8 @@
 //! Why:
 //!  Each caller keeps its own result type;
 //! the adapter is the one place that says how a layout becomes a
-//!  `RepositoryLocation`,
-//! a `LandingLocation` or a sequencer state,
+//!  `RepositoryLocation`
+//! or a sequencer state,
 //! so a caller tries the layout first and asks Git
 //!  only when the layout declines.
 //!
@@ -19,7 +19,6 @@ use crate::commit::rule_commit_sequencer::{
     SequencerState,
     sequencer_state,
 };
-use crate::landing::landing_location::LandingLocation;
 use crate::repo_read::repo_read_layout::{
     RepoLayout,
     git_path,
@@ -59,26 +58,6 @@ pub fn location_of(layout: &RepoLayout) -> RepositoryLocation {
         // A layout is only read for a worktree, so no command that stands in a Git directory has one.
         common_directory_outside_a_worktree: None,
     };
-}
-
-/// What:
-///  The landing location (Git directory,
-/// index) for this layout,
-/// or `None` for a layout whose
-///  per-worktree and shared names Git splits.
-/// Why:
-///   Only a worktree that owns its Git directory has one answer per name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { gitDir, indexPath: gitPath('index'), realIndexPath: join(gitDir, 'index') }
-/// ```
-pub fn landing_of(layout: &RepoLayout) -> Option<LandingLocation> {
-    return Some(LandingLocation {
-        git_dir: layout.git_dir.clone(),
-        index_path: git_path(layout, "index")?,
-        real_index_path: layout.git_dir.join("index"),
-    });
 }
 
 /// What:

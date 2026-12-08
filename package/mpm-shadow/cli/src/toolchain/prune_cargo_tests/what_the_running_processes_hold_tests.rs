@@ -470,11 +470,13 @@ fn a_scan_with_a_hidden_process_started_at(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return aScanAControlNamed([], [theStart], A_BOOT_A_CONTROL_NAMES, birth === undefined ? undefined : birth);
+    // return aScanAControlNamed([], [theStart], 1, 0, A_BOOT_A_CONTROL_NAMES, birth === undefined ? undefined : birth);
     // ```
     return a_scan_a_control_named(
         Vec::new(),
         vec![Some(the_start)],
+        1,
+        0,
         Some(A_BOOT_A_CONTROL_NAMES),
         Some(the_birth),
     );
@@ -826,6 +828,8 @@ fn the_two_times_a_version_made_now_is_judged_by_are_the_machines_own() {
         let _at_the_boot = read_the_table_as(a_scan_a_control_named(
             Vec::new(),
             vec![Some(0)],
+            1,
+            0,
             Some(the_machines_boot_moment),
             None,
         ));
@@ -866,6 +870,8 @@ fn the_two_times_a_version_made_now_is_judged_by_are_the_machines_own() {
         let _after_every_version = read_the_table_as(a_scan_a_control_named(
             Vec::new(),
             vec![Some(A_START_NO_MACHINE_HAS_REACHED)],
+            1,
+            0,
             Some(the_machines_boot_moment),
             None,
         ));

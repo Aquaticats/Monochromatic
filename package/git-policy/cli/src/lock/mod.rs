@@ -133,7 +133,8 @@
 //!   the notice a forwarded fetch or push is preceded by when reference locks of a killed Git are found.
 //! - `push_lock_clearing.rs`:
 //!   the wrapper's own fetch and push,
-//!   started after the stale reference locks of their repository are cleared.
+//!   started after the stale reference locks of their repository are cleared,
+//!   and the two faces a caller starts one of them with.
 //! - `stopped_git_locks.rs`:
 //!   the lock files a stopped Git child leaves behind,
 //!   found and removed once the child and what it started are gone.

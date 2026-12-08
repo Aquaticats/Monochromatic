@@ -1,0 +1,40 @@
+# The child waits of this crate's test sources under `process/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `process/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+process/child_awaited_through_a_pidfd_descriptor_limit_tests.rs | a_limit_that_refuses_the_pidfd_changes_the_wait_and_nothing_else | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/child_awaited_through_a_pidfd_descriptor_limit_tests.rs | a_descriptor_limit_never_leaves_a_child_or_a_descriptor | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/child_awaited_through_a_pidfd_tests.rs | a_child_that_exits_gives_its_status_after_every_failure_after_the_start | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/child_awaited_through_a_pidfd_tests.rs | a_handed_over_child_is_not_ended_by_the_helper | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/child_awaited_through_a_pidfd_tests.rs | many_children_are_awaited_at_once_without_a_thread_each | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/member_signalled_through_its_pidfd_tests.rs | a_member_the_kernel_refuses_a_descriptor_for_is_not_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/member_signalled_through_its_pidfd_tests.rs | a_member_with_a_descriptor_is_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/member_signalled_through_its_pidfd_tests.rs | only_no_such_process_means_the_member_is_gone | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/member_signalled_through_its_pidfd_tests.rs | only_no_such_process_means_the_member_is_gone | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/open_file_of_a_descriptor_in_a_child_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/open_file_of_a_descriptor_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/open_file_of_a_descriptor_tests.rs | a_process_that_has_ended_is_an_error | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/output_capture_tests.rs | what_a_child_writes_to_both_streams_is_read_back_whole | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/output_capture_tests.rs | output_larger_than_a_read_buffer_is_collected_whole | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/output_capture_tests.rs | output_past_the_limit_keeps_the_tail_and_says_what_was_left_out | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/output_capture_tests.rs | the_snapshot_reads_the_length_it_found_and_no_more | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/output_capture_tests.rs | a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_identity_tests.rs | children_lose_their_identity_when_they_exit | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_tree_other_tests.rs | no_descendant_is_found_without_proc | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_tree_tests.rs | reap | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_tree_tests.rs | a_leaf_has_no_descendants | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_tree_tests.rs | a_number_reused_before_the_signal_is_not_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_tree_tests.rs | use_of_names_a_process_and_holds_what_it_uses | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_use_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_use_tests.rs | a_descriptor_is_matched_by_device_and_inode | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/process_use_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+process/signal_relay_tests.rs | the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

@@ -9,7 +9,10 @@ merged as `119e56a607` and `91f5a4efa3` on 2026-12-08.
 Its page stands beside this one:
 `second-pass-read-of-0.1.5-alpha.40-of-2026-12-08.md`.
 Their merge reads named states that nobody has met on a real repository and in which nothing is lost.
-Each gets one sentence here and no change to the program.
+Each gets one sentence here and no change to the program,
+except the install step's skip of a crate at the catalog root,
+which `0fb5d70dc6` changed:
+its bullet says what the program does now.
 The file and line references are the merge readers',
 taken at those two commits.
 
@@ -31,12 +34,19 @@ and the line that names its crate root names it.
   Only the printed text carries the slash:
   the path the journal opens is built from the root and the crate folder,
   which is the root's own lockfile.
-- The install step skips a crate at the catalog root and runs the command with no policy check,
-  and the sentence it carries for that skip is not printed
-  (`relative_crate_dir` in `install_step.rs` answers nothing for an empty path,
-  and `preflight_of` in `shadow_step.rs` turns the skip into running the command).
-  This is read from the code and not run.
-  A change that prints the sentence is briefed.
+- The install step skips a crate at the catalog root and runs the command with no policy check.
+  Since `0fb5d70dc6` the step says so,
+  in one line on standard error before the command runs:
+  this step checks no dependency of the crate whose folder is the catalog root,
+  because it reads a crate only when that crate's folder stands below the catalog root,
+  and `cargo update` does check that crate.
+  The skip itself is unchanged,
+  so nothing in that layout is held to the catalog policy before a command that resolves dependencies;
+  the owner's first option on `doc/handover/questions-for-the-owner.md` makes the step read and compare there,
+  and that option is not built.
+  The line was run,
+  on a release build of this branch started as `cargo` in a scratch repository whose crate is the catalog root,
+  and its words are held by the control `a_crate_at_the_catalog_root_is_not_skipped_without_a_line`.
 - The copy of the crate-root sentence in `install_stale_roots.rs` has no control of its own;
   the copy in `verify.rs` has one,
   and both call the one helper `crate_root_spelled_for_a_person`.
