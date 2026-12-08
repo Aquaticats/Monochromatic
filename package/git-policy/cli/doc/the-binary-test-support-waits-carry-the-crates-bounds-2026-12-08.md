@@ -694,9 +694,14 @@ scope that ended with its command.
 - `378b13935b`:
   `LineBound::kept_for`,
   and `output_of_the_wait` back inside the 300-code-line budget.
-- `920272ecb8` and `8dae6482f2`:
+- the page's own commits,
+  `920272ecb8`,
+  `8dae6482f2`,
+  `fc21fcceb6` and the one that carries this line:
   this page,
-  and the page brought up to the tip its last runs were made at.
+  the page brought up to the tip its last runs were made at,
+  the machines it says were destroyed,
+  and this line.
 - `c3f0a79619`,
   `8ba550ef72`,
   `88129e68c5`,
