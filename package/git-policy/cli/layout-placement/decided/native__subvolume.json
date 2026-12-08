@@ -1,4 +1,16 @@
 {
+  "native/subvolume/subvolume_btrfs_tests.rs": {
+    "crate": "linux-file-and-disk-calls",
+    "folder": "fast_copies_and_swaps_on_linux",
+    "file": "subvolume_btrfs_tests",
+    "why": "The test file controls the migration on a real btrfs filesystem through `FICLONE` and the kernel's exchange of two paths, which is the cloning of a file's data and the exchanging of two paths this folder holds."
+  },
+  "native/subvolume/subvolume_no_data_is_lost_tests.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "subvolume_no_data_is_lost_tests",
+    "why": "The test file controls the four ways the checkout migration lost a person's data, which is the conversion of a project folder into a subvolume and its undo that this folder performs."
+  },
   "native/subvolume/subvolume_tree_proof.rs": {
     "crate": "cli",
     "folder": "converting_the_main_checkout",
