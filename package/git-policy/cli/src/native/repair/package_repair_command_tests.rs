@@ -9,6 +9,16 @@
 //! run in the named directory with the added variables.
 
 use super::*;
+#[cfg(test)]
+use crate::repair::package_repair_command_the_childs_end::WAIT_FAILS_ONCE_THIS_FILE_EXISTS;
+#[cfg(test)]
+use crate::repair::package_repair_command_the_childs_end::reap_within;
+#[cfg(test)]
+use crate::repair::package_repair_command_words::OUTPUT_TAIL_BYTES;
+#[cfg(test)]
+use crate::repair::package_repair_command_words::notices_said;
+#[cfg(test)]
+use crate::repair::package_repair_command_words::tail_of;
 use crate::repair::package_repair_command_answers::ToolCommand;
 use crate::repair::package_repair_command_answers::ToolEnd;
 use crate::repair::package_repair_command_answers::ToolLimits;

@@ -384,7 +384,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
     make_pipe(replacing.as_path());
     let answered: Option<Option<Finding>> =
         crate::testing::test_support::finished_within_at(PATIENCE, move || {
-            crate::repair::package_repair_toolchain::WHEN_THE_RECORD_IS_OPENED.with(
+            crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_RECORD_IS_OPENED.with(
                 |cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
                     *cell.borrow_mut() = Some(Box::new(move || {
                         std::fs::rename(replacing.as_path(), record_path.as_path())
@@ -857,7 +857,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
     let installer_launchers: PathBuf = launchers.clone();
     // The concurrent update and install: the lock now declares the name, and the record and launcher for it name this
     //  worktree. `ensure_launcher` writes the record first and then the launcher, so the window holds both.
-    crate::repair::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = format!(
                 "{{\"schemaVersion\":1,\"tools\":{{\"cargo:own\":{{\"bins\":[\"own\"]}},\"cargo:renamed\":{{\"bins\":[\"renamed\"]}}}}}}",
@@ -939,7 +939,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     //  name this worktree, as `mpm-shadow` writes them (the record first).
     let installer_lock: PathBuf = own_lock.clone();
     let installer_launchers: PathBuf = launchers.clone();
-    crate::repair::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = String::from("{\"schemaVersion\":1,\"tools\":{\"cargo:own\":{\"bins\":[\"own\"]},\"cargo:zzz\":{\"bins\":[\"zzz\"]}}}");
             std::fs::write(installer_lock.as_path(), tools).expect("the installer's lock");
@@ -948,10 +948,10 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
             std::fs::write(installer_launchers.join("zzz"), b"#!/bin/sh\n# the installer's launcher\nexit 0\n").expect("the installer's launcher");
         }));
     });
-    crate::repair::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(true));
     let _killed_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
-    crate::repair::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(false));
     // The pass that took a record aside is gone: what it left carries the name of a dead process, which is how the next
     //  pass tells a finished pass from one still running.

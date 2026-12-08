@@ -5,6 +5,8 @@
 //! and the clean arguments.
 
 use super::*;
+use crate::repair::package_repair_cargo_one_workspace::CargoTool;
+use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
 use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
 use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;

@@ -653,9 +653,9 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: None,
         ..scene.environment.clone()
     };
-    let needed: crate::repair::package_repair_toolchain::ToolchainNeed =
+    let needed: crate::repair::package_repair_toolchain::install::ToolchainNeed =
         crate::foundation::lazy_runtime::run_on_runtime(
-            crate::repair::package_repair_toolchain::need_within_the_budget(
+            crate::repair::package_repair_toolchain::install::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
             ),
@@ -665,7 +665,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     assert!(
         matches!(
             needed,
-            crate::repair::package_repair_toolchain::ToolchainNeed::Needed
+            crate::repair::package_repair_toolchain::install::ToolchainNeed::Needed
         ),
         "the worktree's own link is the program the add resolved"
     );

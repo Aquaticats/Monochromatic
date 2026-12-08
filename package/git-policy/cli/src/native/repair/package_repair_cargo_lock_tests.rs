@@ -4,6 +4,14 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_names::copies_directory;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_never_replacing::BETWEEN_THE_READING_AND_THE_RESTORE;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 use crate::testing::test_support::{
     fixture,
