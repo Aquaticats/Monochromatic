@@ -27,6 +27,13 @@
 #       `worktree::worktree_clone_conversion_fence_measurement_routes fn fence_of_the_measurement_route`.
 # A member of a type a `pub use` publishes at a facade path is listed at that facade's path and under the name the
 #       facade gives it, because the type's own declaration sits in a module no `pub mod` chain reaches.
+#
+# What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
+#       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
+#       the landing location an index writer waits on, and it was the only use one of those two files made of the
+#       other, so it left `repo_read::repo_read_adapter` for `landing::landing_location`, which is the file that
+#       asks the question and the only writer of the name. Nothing outside this crate reads it and it was published
+#       before, so it keeps its reach and moves its line; the commit that moved the code is `5f6825f4b1`.
 # What changed on 2026-11-27: this list keys every entry by its module path and member, and covers the shapes the
 #       first version of the reading could not see: a qualified function, a field, a method or an associated
 #       constant of a published type, a member whose declaration opens its body on a later line, and a re-export
@@ -3591,6 +3598,8 @@ invocation::real_git field RealGitNotFound::path
 invocation::real_git field RealGitNotFound::recorded
 invocation::real_git field RealGitNotFound::searched
 invocation::real_git field RealGitNotFound::skipped_wrapper_count
+invocation::real_git field RecordedGit::candidate
+invocation::real_git field RecordedGit::record_file
 invocation::real_git field ResolutionInputs::common_paths
 invocation::real_git field ResolutionInputs::current_directory
 invocation::real_git field ResolutionInputs::own_executable
@@ -3607,6 +3616,7 @@ invocation::real_git fn host_platform
 invocation::real_git fn process_resolution_inputs
 invocation::real_git fn search_path_for_real_git
 invocation::real_git struct RealGitNotFound
+invocation::real_git struct RecordedGit
 invocation::real_git struct ResolutionInputs
 invocation::real_git struct SearchedCandidate
 invocation::real_git_candidate const LAUNCH_RECORD_SUFFIX
@@ -3621,12 +3631,9 @@ invocation::real_git_candidate fn is_wrapper_launcher
 invocation::real_git_candidate fn record_names_this_wrapper
 invocation::real_git_candidate fn same_file
 invocation::real_git_record fn read_recorded_git
-invocation::real_git_resolution field RecordedGit::candidate
-invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
 invocation::real_git_resolution field ResolvedGit::path
 invocation::real_git_resolution fn resolve_real_git
-invocation::real_git_resolution struct RecordedGit
 invocation::real_git_resolution struct ResolvedGit
 invocation::repository_selection fn from_global_options
 invocation::repository_selection fn of_identity
@@ -3997,6 +4004,7 @@ landing::landing_location field LandingLocation::git_dir
 landing::landing_location field LandingLocation::index_path
 landing::landing_location field LandingLocation::real_index_path
 landing::landing_location fn landing_location_of
+landing::landing_location fn landing_of
 landing::landing_location fn resolve_landing_location
 landing::landing_location struct LandingLocation
 landing::landing_state_carried_by_its_task fn in_a_landing
@@ -6847,7 +6855,6 @@ repo_read::repo_read_adapter field InvocationReport::object_format
 repo_read::repo_read_adapter field InvocationReport::registry_root
 repo_read::repo_read_adapter field InvocationReport::top_level
 repo_read::repo_read_adapter fn invocation_report
-repo_read::repo_read_adapter fn landing_of
 repo_read::repo_read_adapter fn location_of
 repo_read::repo_read_adapter fn sequencer_of
 repo_read::repo_read_adapter struct InvocationReport

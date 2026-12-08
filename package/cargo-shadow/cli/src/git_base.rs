@@ -446,7 +446,7 @@ pub(crate) fn git_lock_reader_within(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string): LockBaseRead
+/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string, limit: Duration): LockBaseRead
 /// ```
 fn base_lock_without_an_answer(
     root: &Path,
