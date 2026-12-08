@@ -356,7 +356,7 @@ impl ObjectWriter {
 ///  `\` and control characters as `JSON.stringify` does;
 ///       serializing a `&str` cannot fail.
 ///  Fixture output does not call this:
-///       `dependent_version_fixture_json::quote` owns the byte-for-byte
+///       `checking_version_bumps_in_a_commit::dependent_version_fixture_json::quote` owns the byte-for-byte
 ///       `JSON.stringify` contract there,
 ///       because a fixture string can hold an unpaired surrogate.
 ///
