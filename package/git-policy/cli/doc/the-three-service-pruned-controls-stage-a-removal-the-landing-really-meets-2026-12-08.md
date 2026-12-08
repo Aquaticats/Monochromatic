@@ -614,9 +614,9 @@ which the brief did not spell out:
 
 ## 9. The machine, the processes and the units
 
-- The round made three machines in turn,
-  all named `<the round's label>`,
-  and all three are destroyed.
+- The round made five machines in turn under its own prefix,
+  each with a name of its own,
+  and all five are destroyed.
   Each destruction was `mise run //package/git-policy/cli:native:rented:destroy -- <the round's label>`,
   which answered `git-policy rented machine: '<the round's label>' is destroyed and nothing of it is left`.
 - The provider's own listing of the round's prefix answered that the prefix holds no machine.
