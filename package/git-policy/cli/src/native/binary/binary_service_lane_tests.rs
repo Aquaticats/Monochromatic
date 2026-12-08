@@ -23,6 +23,7 @@ use super::support::{
     spawn_owned,
 };
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
@@ -64,6 +65,9 @@ const COMMITTER: &str = "T <t@example.invalid> 1793535889 +0000";
 /// The longest a control waits for anything:
 /// far beyond what a healthy run needs,
 /// so only a hang reaches it.
+/// It bounds the reap of a service this control killed too:
+/// a `SIGKILL`ed service is reaped at once,
+/// so only one the kernel never lets go reaches this bound.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// How long a landing in a free worktree may take while another worktree's landing waits:
@@ -129,9 +133,16 @@ struct Services {
 
 impl Drop for Services {
     fn drop(&mut self) {
-        for child in &mut self.children {
+        // What: `drain` gives each child to the loop by value, which the reap below needs.
+        // Why:  `wait_within` ends a service at `PATIENCE` and reaps it, and a borrow cannot be reaped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const child of this.children.splice(0)) { child.kill(); waitWithin(child, PATIENCE); }
+        // ```
+        for child in self.children.drain(..) {
             let _killed = child.kill();
-            let _waited = child.wait();
+            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
         }
         let _removed = std::fs::remove_dir_all(&self.runtime);
     }

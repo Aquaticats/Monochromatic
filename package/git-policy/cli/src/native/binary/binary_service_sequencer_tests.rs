@@ -33,12 +33,16 @@ use super::support::{
     git,
     without_wait_notices,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Command,
+    Output,
+};
 
 /// The tracked files every state changes;
 /// three of them are named like options.
@@ -51,10 +55,17 @@ fn try_git(
     repo: &Path,
     arguments: &[&str],
 ) -> Output {
-    return direct(fixture)
-        .current_dir(repo)
-        .args(arguments)
-        .output()
+    // What: the raw real-Git run, given the bound the shared backstop names, which a `direct` command's own
+    //       `timeout` line states.
+    // Why:  a `direct` command cannot be handed to `real_git_within` from this target, and this bound is the crate's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let mut command: Command = direct(fixture);
+    command.current_dir(repo).args(arguments);
+    return output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
         .expect("real Git runs");
 }
 
@@ -378,11 +389,19 @@ fn agrees_with_git(state: State) {
         let words: Vec<&str> = line.iter().map(String::as_str).collect();
         let before: usize = landed(&fixture);
         let served: Output = through_service(&fixture, wrapped_repo, name.as_str(), &words);
-        let native: Output = direct(&fixture)
-            .current_dir(native_repo)
-            .args(&words)
-            .output()
-            .expect("real Git runs");
+        // What: the oracle's own `git`, given the bound the shared backstop names, which a `direct` command's own
+        //       `timeout` line states.
+        // Why:  a `direct` command cannot be handed to `real_git_within` from this target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const native = outputOfWithinBound(command, SHARED.backstop);
+        // ```
+        let mut command: Command = direct(&fixture);
+        command.current_dir(native_repo).args(&words);
+        let native: Output =
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+                .expect("real Git runs");
         assert_eq!(
             native.status.success(),
             state.git_takes_paths(),
@@ -457,11 +476,19 @@ fn lands_beside_the_state(
             .trim()
             .to_owned();
         let served: Output = through_service(&fixture, wrapped_repo, name.as_str(), &words);
-        let native: Output = direct(&fixture)
-            .current_dir(native_repo)
-            .args(&words)
-            .output()
-            .expect("real Git runs");
+        // What: the oracle's own `git`, given the bound the shared backstop names, which a `direct` command's own
+        //       `timeout` line states.
+        // Why:  a `direct` command cannot be handed to `real_git_within` from this target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const native = outputOfWithinBound(command, SHARED.backstop);
+        // ```
+        let mut command: Command = direct(&fixture);
+        command.current_dir(native_repo).args(&words);
+        let native: Output =
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+                .expect("real Git runs");
         assert!(
             !native.status.success(),
             "{} / {what}: real Git refuses named paths here",

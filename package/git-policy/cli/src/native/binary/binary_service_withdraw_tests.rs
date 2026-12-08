@@ -36,6 +36,7 @@ use super::service_commit::runtime_for;
 use super::service_landing_lock::{
     Held,
     foreign_commit_until_released,
+    output_within_patience,
     service_with_arguments,
 };
 use super::service_landing_selection::base_repository;
@@ -60,7 +61,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Child;
+use std::process::{
+    Child,
+    Output,
+};
 use std::time::Duration;
 
 /// The longest a control waits for anything:
@@ -279,7 +283,7 @@ fn a_request_withdrawn_at_its_bound_never_lands_not_even_after_a_restart() {
     );
     std::thread::sleep(CLIENT_CEILING * 3);
     std::fs::write(&release, b"").expect("the foreign commit is told to let go");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "{}",
@@ -351,7 +355,7 @@ fn a_landing_that_starts_as_the_bound_passes_is_reported_as_landed() {
     // The foreign program holds the lock past the bound, so the withdrawal is decided while the landing waits for it.
     std::thread::sleep(RACE_CLIENT_CEILING + HOLD_PAST_THE_CEILING);
     std::fs::write(&release, b"").expect("the foreign commit is told to let go");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "{}",
@@ -434,7 +438,7 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
     let _restarted: Held =
         service_with_arguments(&fixture, name.as_str(), QUIET_NOTICE_SECONDS, &[]);
     std::fs::write(&release, b"").expect("the foreign commit is told to let go");
-    let held = holder.wait_with_output().expect("the foreign commit ends");
+    let held: Output = output_within_patience(holder);
     assert!(
         held.status.success(),
         "{}",

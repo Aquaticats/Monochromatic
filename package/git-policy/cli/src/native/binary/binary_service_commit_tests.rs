@@ -29,6 +29,8 @@ use super::support::{
     repository,
     start_fixture_service,
 };
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -53,7 +55,27 @@ use std::time::{
     Instant,
 };
 
+/// The longest a control waits for anything:
+/// far beyond what a healthy run needs,
+/// so only a hang reaches it.
+/// It bounds the reap of a service this control killed too:
+/// a `SIGKILL`ed service is reaped at once,
+/// so only one the kernel never lets go reaches this bound.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The ceiling one wrapped commit of these controls is waited under,
+/// as `output_of_within_bound` takes it.
+/// Why `COMMIT_BOUND_SECONDS`:
+///  `wrapped_commit` writes that bound into every wrapped commit of this target as its own `/usr/bin/timeout` line,
+///  so this wait ends at the bound the command's own line states,
+///  and a commit the line allows is never ended by this control first.
+fn commit_ceiling() -> Duration {
+    return Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+}
 
 pub(super) fn query(
     fixture: &Fixture,
@@ -129,8 +151,15 @@ impl Running {
 
     pub(super) fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
         let mut last: Option<std::io::Result<std::process::ExitStatus>> = None;
-        for child in &mut self.children {
-            last = Some(child.wait());
+        // What: `drain` gives each child to the loop by value, which the reap below needs.
+        // Why:  `wait_within` ends a service at `PATIENCE` and reaps it, and a borrow cannot be reaped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const child of this.children.splice(0)) { last = waitWithin(child, PATIENCE); }
+        // ```
+        for child in self.children.drain(..) {
+            last = Some(wait_within(child, PATIENCE));
         }
         // No service was started: nothing ended badly.
         return last.unwrap_or_else(|| {
@@ -141,9 +170,9 @@ impl Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
-        for child in &mut self.children {
+        for child in self.children.drain(..) {
             let _killed = child.kill();
-            let _waited = child.wait();
+            let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
         }
         let _removed = std::fs::remove_dir_all(&self.runtime);
     }
@@ -274,7 +303,7 @@ pub(super) fn through_service(
 ) -> Output {
     let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command.env("XDG_RUNTIME_DIR", runtime_for(name));
-    return command.output().expect("the wrapped commit runs");
+    return output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
 }
 
 /// `through_service` with environment variables set for the wrapped command.
@@ -290,7 +319,7 @@ pub(super) fn through_service_with(
     for (variable, value) in environment {
         command.env(variable, value);
     }
-    return command.output().expect("the wrapped commit runs");
+    return output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
 }
 
 fn fields(
@@ -629,7 +658,14 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
         &["reset", "--hard", "--quiet", start_commit.as_str()],
     );
     std::fs::write(repo.join("a.txt"), "base\nchanged\n").expect("edit a again");
-    let native: Output = wrapped_commit(
+    // What: the same input through native Git, waited for under the ceiling its own `/usr/bin/timeout` line states.
+    // Why:  the command is the one `wrapped_commit` builds, so its own line bounds it at `COMMIT_BOUND_SECONDS`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const native = outputOfWithinBound(command, commitCeiling());
+    // ```
+    let mut command: Command = wrapped_commit(
         &fixture,
         &repo,
         &[
@@ -642,9 +678,9 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
             "--",
             "a.txt",
         ],
-    )
-    .output()
-    .expect("native");
+    );
+    let native: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("native");
     assert!(
         native.status.success(),
         "{}",
@@ -682,7 +718,8 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         &["commit", "-m", "through the harness", "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &runtime);
-    let output: Output = command.output().expect("the wrapped commit runs");
+    let output: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     assert!(
         output.status.success(),
         "{}",
@@ -715,7 +752,16 @@ fn git_with_lfs(
     lfs: &Path,
     arguments: &[&str],
 ) {
-    let output: Output = Command::new("/usr/bin/git")
+    // What: the `git-lfs` run, given the bound the shared backstop names, which one native Git command of this
+    //       harness carries in its own `timeout` line.
+    // Why:  a Git or a `git-lfs` that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let mut command: Command = Command::new("/usr/bin/git");
+    command
         .current_dir(repo)
         .env_clear()
         .env("PATH", format!("/usr/bin:/bin:{}", lfs.display()))
@@ -726,9 +772,10 @@ fn git_with_lfs(
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .args(arguments)
-        .output()
-        .expect("git runs");
+        .args(arguments);
+    let output: Output =
+        output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+            .expect("git runs");
     assert!(
         output.status.success(),
         "git {arguments:?}: {}",
@@ -860,17 +907,23 @@ fn assert_the_procfs_of_this_namespace_is_the_restricted_one() {
 ///  A program that is not installed and a capability the kernel refuses are two facts,
 ///  and the refusal of either names one thing a person does next.
 fn the_namespace_of_this_host(said: &mut String) -> bool {
-    let probe: Output = match Command::new("unshare")
-        .args(NAMESPACE_SWITCHES)
-        .arg("/bin/true")
-        .output()
-    {
-        Ok(ran) => ran,
-        Err(error) => {
-            said.push_str(format!("`unshare` could not be started: {error}").as_str());
-            return false;
-        }
-    };
+    // What: the `unshare` probe, run under the bound the shared backstop names.
+    // Why:  a program this harness starts that carries no line of its own must not hold the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = outputOfWithinBound(command, SHARED.backstop);
+    // ```
+    let mut command: Command = Command::new("unshare");
+    command.args(NAMESPACE_SWITCHES).arg("/bin/true");
+    let probe: Output =
+        match output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop) {
+            Ok(ran) => ran,
+            Err(error) => {
+                said.push_str(format!("`unshare` could not be started: {error}").as_str());
+                return false;
+            }
+        };
     if probe.status.success() {
         return true;
     }
@@ -988,7 +1041,8 @@ fn commit_from_inside_the_namespace() {
         &["commit", "--quiet", "-m", THE_SUBJECT, "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", runtime.as_path());
-    let ran: Output = command.output().expect("the wrapped commit runs");
+    let ran: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     assert!(
         ran.status.success(),
@@ -1222,7 +1276,8 @@ fn a_scoped_commit_beside_a_stat_dirty_lfs_asset_lands_through_the_service() {
     command
         .env("PATH", format!("{path}:{}", lfs.display()))
         .env("XDG_RUNTIME_DIR", runtime_for(name.as_str()));
-    let ran: Output = command.output().expect("the wrapped commit runs");
+    let ran: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let stderr: String = String::from_utf8_lossy(&ran.stderr).into_owned();
     assert!(ran.status.success(), "{stderr}");
     assert!(
@@ -1565,7 +1620,8 @@ fn a_setting_only_the_service_sees_lands_as_git_reads_it() {
             &["commit", "--amend", "--message=amended", "--", "a.txt"],
         );
         command.env("XDG_RUNTIME_DIR", &service.runtime);
-        let served: Output = command.output().expect("the wrapped commit runs");
+        let served: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
         let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
         let under_head: Output = git_holding(
             &fixture,
@@ -1994,7 +2050,8 @@ fn one_row_lands(
     for (name, value) in &held_by_the_command {
         command.env(name, value);
     }
-    let served: Output = command.output().expect("the wrapped commit runs");
+    let served: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let said: String = String::from_utf8_lossy(served.stderr.as_slice())
         .trim_end()
         .to_owned();
@@ -2149,7 +2206,8 @@ fn a_graft_file_the_service_names_lands_as_git_reads_it() {
         ],
     );
     command.env("XDG_RUNTIME_DIR", &service.runtime);
-    let served: Output = command.output().expect("the wrapped commit runs");
+    let served: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert!(served.status.success(), "the amendment lands: {said}");
     let landed: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
@@ -2242,7 +2300,8 @@ fn a_replace_ref_keeps_the_amendment_on_the_parents_git_reads() {
         ],
     );
     command.env("XDG_RUNTIME_DIR", &service.runtime);
-    let served: Output = command.output().expect("the wrapped commit runs");
+    let served: Output =
+        output_of_within_bound(&mut command, commit_ceiling()).expect("the wrapped commit runs");
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert!(served.status.success(), "the amendment lands: {said}");
     let landed: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);

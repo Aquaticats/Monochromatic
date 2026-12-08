@@ -30,13 +30,17 @@ use super::support::{
     git,
     repository,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Command,
+    Output,
+};
 
 /// The stored fields that must agree,
 /// with the author's date (the one date a command line can set).
@@ -279,11 +283,22 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
         let mut native_arguments: Vec<&str> = vec!["commit", "--quiet"];
         native_arguments.extend(entry.arguments.iter().map(String::as_str));
         native_arguments.extend(["--", "a.txt"]);
-        let native: Output = direct(&fixture)
+        // What: the oracle's own `git commit`, given the bound the shared backstop names: the `timeout` line every
+        //       `direct` command carries states it.
+        // Why:  this wait is the crate's own and not the runner's five minutes, and a `direct` command cannot be handed
+        //       to `real_git_within` from this target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const native = outputOfWithinBound(command, SHARED.backstop);
+        // ```
+        let mut command: Command = direct(&fixture);
+        command
             .current_dir(&repo)
-            .args(native_arguments.as_slice())
-            .output()
-            .expect("native");
+            .args(native_arguments.as_slice());
+        let native: Output =
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+                .expect("native");
         assert!(
             native.status.success(),
             "{}: {}",

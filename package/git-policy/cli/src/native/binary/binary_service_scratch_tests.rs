@@ -11,6 +11,7 @@
 //! `service_scratch_abandonment.rs`).
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     remove_settled,
     wrapped_commit,
 };
@@ -21,6 +22,7 @@ use super::support::{
     repository,
 };
 use git_policy_cli::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -33,6 +35,18 @@ use std::time::{
 
 /// The longest a control waits for the removal the service starts beside its loop.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The ceiling one wrapped commit of these controls is waited under, as `output_of_within_bound` takes it.
+/// Why `COMMIT_BOUND_SECONDS`:
+///  `wrapped_commit` writes that bound into every wrapped commit of this target as its own `/usr/bin/timeout` line,
+///  so this wait ends at the bound the command's own line states.
+fn commit_ceiling() -> Duration {
+    return Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+}
 
 /// A repository with one tracked file and an edit of it ready to commit.
 fn edited_repository(fixture: &Fixture) -> PathBuf {
@@ -62,13 +76,20 @@ fn a_commit_leaves_no_scratch_directory_once_its_landing_is_over() {
     let repo: PathBuf = edited_repository(&fixture);
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit");
     git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
-    let output: std::process::Output = wrapped_commit(
+    // What: the wrapped commit, run under the ceiling its own `/usr/bin/timeout` line states (`COMMIT_BOUND_SECONDS`).
+    // Why:  a commit that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, commitCeiling());
+    // ```
+    let mut command: std::process::Command = wrapped_commit(
         &fixture,
         &repo,
         &["commit", "--quiet", "--message=edit", "--", "a.txt"],
-    )
-    .output()
-    .expect("the commit runs");
+    );
+    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the commit runs");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -171,13 +192,20 @@ fn a_landed_commit_leaves_the_pool_of_finished_shadows_alone() {
         .expect("standing state");
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit");
     git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
-    let output: std::process::Output = wrapped_commit(
+    // What: the wrapped commit, run under the ceiling its own `/usr/bin/timeout` line states (`COMMIT_BOUND_SECONDS`).
+    // Why:  a commit that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, commitCeiling());
+    // ```
+    let mut command: std::process::Command = wrapped_commit(
         &fixture,
         &repo,
         &["commit", "--quiet", "--message=edit", "--", "a.txt"],
-    )
-    .output()
-    .expect("the commit runs");
+    );
+    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the commit runs");
     assert_eq!(
         output.status.code(),
         Some(0),

@@ -22,6 +22,7 @@
 
 use super::client_service::{
     Held,
+    commit_ceiling,
     edited_repository,
     served,
     service_with_git,
@@ -38,6 +39,8 @@ use super::support::{
     spawn_owned,
     while_test_lives,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::process::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
@@ -258,13 +261,26 @@ fn stop_and_wait(
     landing: &mut Landing,
     limit: Duration,
 ) -> (std::process::ExitStatus, Duration) {
-    let pid: libc::pid_t =
-        libc::pid_t::try_from(landing.service.child.id()).expect("a process number");
+    let pid: libc::pid_t = libc::pid_t::try_from(
+        landing
+            .service
+            .child
+            .as_ref()
+            .expect("the service is this control's until it ends")
+            .id(),
+    )
+    .expect("a process number");
     let sent_at: Instant = Instant::now();
     // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
     assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
     loop {
-        if let Ok(Some(status)) = landing.service.child.try_wait() {
+        let looked: std::io::Result<Option<std::process::ExitStatus>> = landing
+            .service
+            .child
+            .as_mut()
+            .expect("the service is this control's until it ends")
+            .try_wait();
+        if let Ok(Some(status)) = looked {
             return (status, sent_at.elapsed());
         }
         assert!(
@@ -283,10 +299,13 @@ fn end_the_process(pid: u32) {
     let _sent = unsafe { libc::kill(number, libc::SIGKILL) };
 }
 
-/// Ends the client the control started.
-fn end_client(client: &mut Child) {
+/// Ends the client the control started,
+/// and reaps it under the control's own `PATIENCE`:
+/// a client given `SIGKILL` is reaped at once,
+/// so only one the kernel never lets go reaches the bound.
+fn end_client(client: Child) {
     let _killed = client.kill();
-    let _waited = client.wait();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(client, PATIENCE);
 }
 
 /// The side refs that keep a commit the service did not land,
@@ -344,7 +363,7 @@ fn a_stop_during_a_landing_leaves_no_git_and_no_index_lock_within_the_bound() {
         !repo.join(".git/index.lock").exists(),
         "no index lock is left"
     );
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -372,8 +391,15 @@ fn a_stop_during_a_slow_branch_write_lets_it_finish_and_lands_the_commit() {
         Reaction::EndsAtTerm,
         StallAt::TheBranchWrite,
     );
-    let pid: libc::pid_t =
-        libc::pid_t::try_from(landing.service.child.id()).expect("a process number");
+    let pid: libc::pid_t = libc::pid_t::try_from(
+        landing
+            .service
+            .child
+            .as_ref()
+            .expect("the service is this control's until it ends")
+            .id(),
+    )
+    .expect("a process number");
     // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
     assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
     // Long enough for the shutdown to have told every waiter (the bound of the grace is far above it).
@@ -386,6 +412,8 @@ fn a_stop_during_a_slow_branch_write_lets_it_finish_and_lands_the_commit() {
         landing
             .service
             .child
+            .as_mut()
+            .expect("the service is this control's until it ends")
             .try_wait()
             .expect("the wait works")
             .is_none(),
@@ -394,7 +422,13 @@ fn a_stop_during_a_slow_branch_write_lets_it_finish_and_lands_the_commit() {
     std::fs::write(&landing.release, b"go").expect("release the write");
     let began: Instant = Instant::now();
     let status: std::process::ExitStatus = loop {
-        if let Ok(Some(status)) = landing.service.child.try_wait() {
+        let looked: std::io::Result<Option<std::process::ExitStatus>> = landing
+            .service
+            .child
+            .as_mut()
+            .expect("the service is this control's until it ends")
+            .try_wait();
+        if let Ok(Some(status)) = looked {
             break status;
         }
         assert!(
@@ -424,7 +458,7 @@ fn a_stop_during_a_slow_branch_write_lets_it_finish_and_lands_the_commit() {
         !repo.join(".git/index.lock").exists(),
         "no index lock is left"
     );
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -483,7 +517,7 @@ fn a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps
         "the commit is on its side ref: {side:?}"
     );
     end_the_process(landing.git_pid);
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -518,7 +552,7 @@ fn a_git_that_ignores_the_stop_is_killed_after_the_grace_and_within_the_bound() 
         !repo.join(".git/index.lock").exists(),
         "no index lock is left"
     );
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -648,7 +682,7 @@ fn a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside
         "and who removes what it left: {written}"
     );
     end_the_process(landing.git_pid);
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -677,7 +711,7 @@ fn a_stop_of_an_idle_service_ends_it_by_the_signal_without_waiting() {
         took < STOP_GRACE,
         "an idle service has nothing to wait for: ended after {took:?}"
     );
-    end_client(&mut landing.client);
+    end_client(landing.client);
     remove_settled(&fixture);
 }
 
@@ -717,7 +751,7 @@ fn the_commit_of_a_branch_write_that_outlived_the_stop_is_kept_on_a_kept_ref_by_
         "the service waited for the write up to the bound: ended after {took:?}"
     );
     end_the_process(landing.git_pid);
-    end_client(&mut landing.client);
+    end_client(landing.client);
     assert_eq!(
         git_text(&fixture, &repo, &["rev-parse", "HEAD"]).trim(),
         before,
@@ -735,14 +769,14 @@ fn the_commit_of_a_branch_write_that_outlived_the_stop_is_kept_on_a_kept_ref_by_
         repo.join(".git").as_path(),
         Path::new("/usr/bin/git"),
     );
-    let output: std::process::Output = served(
+    let mut command: std::process::Command = served(
         &fixture,
         &repo,
         after_the_stop.as_str(),
         &["commit", "--quiet", "-m", "after the stop", "--", "a.txt"],
-    )
-    .output()
-    .expect("the next commit runs");
+    );
+    let output: std::process::Output = output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the next commit runs");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{stderr}");
     let kept: String = kept_commits(&fixture, &repo);

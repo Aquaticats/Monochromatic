@@ -34,6 +34,7 @@ use super::support::{
     repository,
 };
 use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
@@ -41,6 +42,8 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
+/// `Duration` is a stretch of time (sibling: `Instant`, a reading of the clock).
+use std::time::Duration;
 
 fn finished(fixture: &Fixture) -> usize {
     return std::fs::read_dir(fixture.root.join("journal")).map_or(0, |entries| {
@@ -158,37 +161,80 @@ fn repository_with_programs(fixture: &Fixture) -> (PathBuf, String) {
     return (repo, start_commit);
 }
 
+/// What:
+///  A throwaway ed25519 signing key made in the fixture at `path`,
+///  run under this control's own `KEYGEN_CEILING` and answered as the program's output.
+///  `std::io::Result<std::process::Output>` is the output or the failure to run (sibling:
+///  `std::process::Output`,
+///  which only a program that ran can answer).
+/// Why:
+///  two controls of this file sign a commit with a key they make,
+///  and a `ssh-keygen` that never answers must end at a bound rather than hold the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signingKey(path: string): Output { return outputOfWithinBound(command, KEYGEN_CEILING); }
+/// ```
+fn signing_key(path: &Path) -> std::io::Result<std::process::Output> {
+    let mut command = std::process::Command::new("ssh-keygen");
+    command
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
+        .arg(path);
+    return output_of_within_bound(&mut command, KEYGEN_CEILING);
+}
+
+/// The ceiling one throwaway signing key of this file's controls is made under,
+/// as `output_of_within_bound` takes it.
+/// Why sixty seconds:
+///  `ssh-keygen -q -t ed25519 -N '' -C fixture -f <key>` of this control's own command took 4 to 6 ms over twenty runs
+///  on a rented `c3-16-flex` machine (the round's `keep/measure-ssh-keygen-02-twenty-runs.log`),
+///  so sixty seconds is ten thousand times the slowest of them,
+///  and a key that never answers fails the control by name instead of measuring the host.
+const KEYGEN_CEILING: Duration = Duration::from_secs(60);
+
 fn edit_a(repo: &Path) {
     write(repo, "a.txt", "base\nedited\n");
 }
 
+/// What:
+///  One real-Git step of a control that is handed a repository and no fixture,
+///  run under the bound the shared backstop names and answered as its output.
+///  `std::io::Result<std::process::Output>` is the output or the failure to run (sibling:
+///  `std::process::Output`,
+///  which only a command that ran can answer).
+/// Why:
+///  a `Setup` fn of this file's control table is called with a repository alone,
+///  so it cannot reach `git`, which takes the fixture,
+///  and a step that never answers must end at a bound rather than hold the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitStep(repo: string, words: string[]): Output { return outputOfWithinBound(command, SHARED.backstop); }
+/// ```
+fn git_step(
+    repo: &Path,
+    words: &[&str],
+) -> std::io::Result<std::process::Output> {
+    let mut command = std::process::Command::new("/usr/bin/git");
+    command.current_dir(repo).args(words);
+    return output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop);
+}
+
 fn edit_a_and_stage(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["add", "a.txt"])
-        .output()
-        .expect("add");
+    let output = git_step(repo, &["add", "a.txt"]).expect("add");
     assert!(output.status.success());
 }
 
 fn edit_a_and_sign_by_configuration(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["config", "commit.gpgsign", "true"])
-        .output()
-        .expect("config");
+    let output = git_step(repo, &["config", "commit.gpgsign", "true"]).expect("config");
     assert!(output.status.success());
 }
 
 fn edit_a_and_clean_up_by_configuration(repo: &Path) {
     edit_a(repo);
-    let output = std::process::Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["config", "commit.cleanup", "verbatim"])
-        .output()
-        .expect("config");
+    let output = git_step(repo, &["config", "commit.cleanup", "verbatim"]).expect("config");
     assert!(output.status.success());
 }
 
@@ -299,26 +345,41 @@ fn commits_git_builds_for_the_service_equal_the_transaction_commit() {
                 &repo,
                 &["reset", "--hard", "--quiet", start_commit.as_str()],
             );
-            let _unset = std::process::Command::new("/usr/bin/git")
-                .current_dir(&repo)
-                .args(["config", "--unset-all", "commit.gpgsign"])
-                .output();
-            let _unset_cleanup = std::process::Command::new("/usr/bin/git")
-                .current_dir(&repo)
-                .args(["config", "--unset-all", "commit.cleanup"])
-                .output();
+            // What: one real-Git step of the control, run under the bound the shared backstop names, its answer dropped.
+            // Why:  a `git config` that never answers fails this control by name instead of holding the test binary.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const unset = outputOfWithinBound(command, SHARED.backstop);
+            // ```
+            let _unset: std::io::Result<std::process::Output> =
+                git_step(repo.as_path(), &["config", "--unset-all", "commit.gpgsign"]);
+            let _unset_cleanup: std::io::Result<std::process::Output> =
+                git_step(repo.as_path(), &["config", "--unset-all", "commit.cleanup"]);
             git(&fixture, &repo, &["clean", "--force", "--quiet", "-d"]);
             (entry.prepare)(&repo);
             let before: usize = finished(&fixture);
             let output: Output = if through {
                 through_service(&fixture, &repo, name.as_str(), entry.command)
             } else {
-                direct(&fixture)
-                    .current_dir(&repo)
-                    .args(entry.command.iter().copied().filter(|word| {
-                        return *word != "--no-enforce-only";
-                    }))
-                    .output()
+                // What: the transaction's own `git`, given the bound the shared backstop names, which every `direct`
+                //       command's own `timeout` line states.
+                // Why:  a `direct` command cannot be handed to `real_git_within` from this target, and this bound is the
+                //       crate's own rather than the runner's five minutes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const output = outputOfWithinBound(command, SHARED.backstop);
+                // ```
+                let mut command: std::process::Command = direct(&fixture);
+                command.current_dir(&repo).args(
+                    entry
+                        .command
+                        .iter()
+                        .copied()
+                        .filter(|word| return *word != "--no-enforce-only"),
+                );
+                output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                     .expect("transaction")
             };
             if through {
@@ -387,11 +448,7 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
     let fixture: Fixture = fixture("service-native-ssh");
     let (repo, start_commit) = repository_with_programs(&fixture);
     let key: PathBuf = fixture.root.join("signing-key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+    let made: std::process::Output = signing_key(key.as_path()).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",
@@ -434,10 +491,19 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
                 &["commit", "-m", "signed by ssh", "--", "a.txt"],
             )
         } else {
-            direct(&fixture)
+            // What: the oracle's own signed `git commit`, given the bound the shared backstop names, which a `direct`
+            //       command's own `timeout` line states.
+            // Why:  a `direct` command cannot be handed to `real_git_within` from this target.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const output = outputOfWithinBound(command, SHARED.backstop);
+            // ```
+            let mut command: std::process::Command = direct(&fixture);
+            command
                 .current_dir(&repo)
-                .args(["commit", "-m", "signed by ssh", "--", "a.txt"])
-                .output()
+                .args(["commit", "-m", "signed by ssh", "--", "a.txt"]);
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
                 .expect("transaction")
         };
         assert!(
@@ -488,11 +554,7 @@ fn ssh_signing_through(
     race: &str,
 ) -> PathBuf {
     let key: PathBuf = fixture.root.join("signing-key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+    let made: std::process::Output = signing_key(key.as_path()).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",
