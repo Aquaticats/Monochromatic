@@ -103,8 +103,7 @@ const THE_RUNNER: &str = "ubuntu-24.04";
 /// The measurement `doc/decision/container-base-distro.md` records for the floor it names.
 /// Why:
 /// The decision page is where the figure comes from,
-/// so a page that no longer holds this line is the drift this control has to report
-/// instead of a README to edit.
+/// so a page that no longer holds this line is the drift this control has to report instead of a README to edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

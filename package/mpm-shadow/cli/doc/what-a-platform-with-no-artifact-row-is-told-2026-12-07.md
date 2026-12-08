@@ -53,9 +53,9 @@ and those routes never call this function.
 
 ## What the sentence says now
 
-Stated on 2026-12-08T2026-12-08T01:57:43-05:00 from `src/toolchain/install_support/the_artifact_row_of_this_host.rs`
-(`the_no_row_refusal`)
-and the controls that carry out every step it prints
+Stated on 2026-12-08T01:57:43-05:00 from `the_no_row_refusal` in
+`src/toolchain/install_support/the_artifact_row_of_this_host.rs`,
+and from the controls that carry out every step it prints
 (`src/toolchain/install_support/the_steps_the_refusal_prints_tests.rs`).
 Its first line names the tool and the platform;
 the parts after it depend on the arm the platform is in.
@@ -107,8 +107,7 @@ the parts after it depend on the arm the platform is in.
 
 The `os` example that arm prints takes the platform's own family,
 not its platform id:
-a Linux host whose CPU the lock never records is shown
-`"os": ["macos"]`,
+for a Linux host whose CPU the lock never records it shows `"os": ["macos"]`,
 so the entry leaves every Linux machine that reads that plan
 and stays for the machines it is for.
 
@@ -152,6 +151,12 @@ python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));r=[(t,p) for
   Two of them are the pinned `github:ggml-org/llama.cpp@b9829`'s:
   its `linux-arm64-musl` row points at `llama-b9829-bin-ubuntu-arm64.tar.gz`
   and its `linux-x64-musl` row at `llama-b9829-bin-ubuntu-x64.tar.gz`.
+- At `e9bd07060b` (2026-12-08T01:49:16-05:00,
+  `chore(toolchain): daily update of the repository toolchain lock`)
+  the whole plan was resolved by a live lock step and the count fell to `2 keys of 1 tools`.
+  Every floating request's pre-rule key went,
+  and the two that remain are that pin's,
+  because an exact request the lock already holds keeps every row it holds.
 
 So the state is no longer only a prediction:
 a run of the repository's own lock step has written a lock
@@ -170,22 +175,18 @@ and the archive's folder mounted read-only in `docker.io/library/alpine:latest` 
 
 - `cmake` 4.5.1's `linux-x64` archive
   (`cmake-4.5.1-linux-x86_64.tar.gz`,
-  sha256 `83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d`)
-  does not start:
+  sha256 `83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d`) does not start:
   its binary asks for `/lib64/ld-linux-x86-64.so.2`,
-  and the container answers
-  `exec container process (missing dynamic library?) ...: No such file or directory`
-  and exits 1.
+  and the container answers `exec container process (missing dynamic library?) ...: No such file or directory`,
+  and it exits 1.
   Alpine holds `/lib/ld-musl-x86_64.so.1`
   and no `/lib64` at all.
 - `caddy` 2.11.9's `linux-x64` archive
   (`caddy_2.11.9_linux_amd64.tar.gz`,
-  sha256 `5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb`)
-  starts and prints `v2.11.9`.
+  sha256 `5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb`) starts and prints `v2.11.9`.
 - `opentofu` 1.13.11's `linux-x64` archive
   (`tofu_1.13.11_linux_amd64.tar.gz`,
-  sha256 `a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44`)
-  starts and prints `OpenTofu v1.13.11`.
+  sha256 `a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44`) starts and prints `OpenTofu v1.13.11`.
 
 So a dynamically linked build against glibc does not start on a `musl` machine,
 which is what the rule rests on,
