@@ -63,7 +63,8 @@
 //!  the way `test_children_not_yet_owned.txt` holds its own.
 //!  The ledger is one file for each source folder under `src/native` that still holds a site,
 //!  so a round pays one folder's file and touches no file of another round;
-//!  this guard reads every file of the folder at run time, and a file's name is nothing it reads.
+//!  this guard reads every file of the folder at run time,
+//!  and a file's name is nothing it reads.
 //!  Both name a site by the function it stands in and the call it makes,
 //!  never by the number of the line it happens to sit on,
 //!  because a line number moves with every line an edit writes above it,
@@ -120,15 +121,19 @@ use crate::source_guard::source_scan_tests::{
 /// and why it is not moved yet.
 /// A file's name is how the rounds that pay the ledger stay out of one another's way,
 /// and it is nothing this guard reads:
-/// every `.txt` file of the folder is read, and only their lines are compared with the tree.
-/// The folder's `README.md` says what its files hold, and it is a file of the folder this guard passes over:
+/// every `.txt` file of the folder is read,
+/// and only their lines are compared with the tree.
+/// The folder's `README.md` says what its files hold,
+/// and it is a file of the folder this guard passes over:
 /// its lines are prose and no entry.
 const LEDGER_FOLDER: &str = "source_guard/test_waits_not_yet_bounded";
 
 /// What:
 ///  `fn ledger_texts(root) -> Result<Vec<(String, String)>, String>` is every ledger file this guard reads under `root`:
-///  the name the ledger gives it, and its own text.
-///  `Vec<(String, String)>` is a list of pairs, in the order of their file names (TS:
+///  the name the ledger gives it,
+///  and its own text.
+///  `Vec<(String, String)>` is a list of pairs,
+///  in the order of their file names (TS:
 ///  `[string, string][]`).
 /// Why:
 ///  The ledger is data beside the code and one file for each source folder,
@@ -797,7 +802,9 @@ fn unexplained_by_the_ledger(
 ///  `fn findings_in(root, roots, ledgers, excused) -> Result<Vec<String>, String>` is every way the tree's unbounded waits,
 ///  the excused entries and `ledgers` disagree,
 ///  read from the sources under `root`.
-///  `ledgers` is every ledger file this guard read, each with its own text, and `excused` the sites the harness bounds,
+///  `ledgers` is every ledger file this guard read,
+///  each with its own text,
+///  and `excused` the sites the harness bounds,
 ///  so a control can hand in a planted pair.
 /// Why:
 ///  The control over the real tree and the control over a planted tree ask the same question,
@@ -831,7 +838,8 @@ fn excused_by_the_harness() -> Vec<&'static Harness> {
     return BOUNDED_BY_THE_HARNESS.iter().collect();
 }
 
-/// The findings in this crate's own test sources, read against every file of the crate's own ledger folder.
+/// The findings in this crate's own test sources,
+/// read against every file of the crate's own ledger folder.
 fn findings() -> Vec<String> {
     let root: PathBuf = source_root();
     let ledgers: Vec<(String, String)> =
