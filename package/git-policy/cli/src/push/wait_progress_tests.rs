@@ -151,6 +151,7 @@ fn the_next_notice_is_due_in_the_remaining_time() {
 fn the_child_line_names_the_wait_the_process_and_both_durations() {
     let facts: ChildWaitFacts<'_> = ChildWaitFacts {
         waiting_for: "git cat-file --batch",
+        prefix: "monochromatic-git-policy-cli",
         pid: 4242,
         waited: Duration::from_millis(12_900),
         limit: Duration::from_secs(1800),
@@ -188,6 +189,41 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
 }
 
 /// What:
+///  A notice begins with the word the caller stated,
+///  and a word that is not this program's is used as it stands.
+/// Why:
+///  The prefix is the program's, so it arrives in `ChildWaitFacts` since this round,
+///  and a control that states another word is what shows the field is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(childWaitLine({ ...facts, prefix: 'another-program' }).startsWith('another-program: still waiting for ')).toBe(true)
+/// ```
+#[test]
+fn a_notice_begins_with_the_word_the_caller_stated() {
+    let facts: ChildWaitFacts<'_> = ChildWaitFacts {
+        waiting_for: "git cat-file --batch",
+        prefix: "another-program",
+        pid: 4242,
+        waited: Duration::from_secs(12),
+        limit: Duration::from_secs(1800),
+        limit_note: "",
+        repeat: true,
+        ends_when_quiet: true,
+        left_running_after: None,
+    };
+    let line: String = child_wait_line(&facts);
+    assert!(
+        line.starts_with("another-program: still waiting for git cat-file --batch "),
+        "the notice begins with the caller's word: {line}"
+    );
+    assert!(
+        !line.contains("monochromatic-git-policy-cli"),
+        "no notice names the program it was not given: {line}"
+    );
+}
+
+/// What:
 ///  The notice of a step the wrapper never ends,
 ///  that the command stops waiting for,
 /// names that bound instead of saying it is waited for as long as the step lives.
@@ -207,6 +243,7 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
 fn a_notice_of_a_step_left_running_names_the_bound_the_wait_ends_at() {
     let facts: ChildWaitFacts<'_> = ChildWaitFacts {
         waiting_for: "git update-ref --no-deref refs/worktree/cli-git-service/1, a quick query step",
+        prefix: "monochromatic-git-policy-cli",
         pid: 4242,
         waited: Duration::from_secs(5),
         limit: Duration::from_secs(60),

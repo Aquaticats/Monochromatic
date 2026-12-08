@@ -24,6 +24,16 @@
 //! git check-ignore -z --stdin // the elements that name one file
 //! ```
 
+// What:
+//  Whether one byte is the NUL byte that ends each name of a `-z` listing.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_selection_staging::pathspec_base;
 use crate::commit::commit_selection_staging_element_words::{
@@ -345,21 +355,6 @@ fn refused_paths_request(
         indexed_request(context, cwd, arguments.as_slice(), Some(real_index), None).own_pathspecs();
     request.input = Some(paths.to_vec());
     return request;
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each name of a `-z` listing.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

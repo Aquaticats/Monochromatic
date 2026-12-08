@@ -16,6 +16,36 @@
 //! // store.commitTreeRecords(commit); store.parentsOutside(commits); store.treeRecords(tree);
 //! ```
 
+// What:
+//  Whether one byte is the line feed that ends a line of `git rev-list` output.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
+// What:
+//  Whether one byte is the space that separates the names on a line of `git rev-list --parents` output.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
+// What:
+//  Whether one byte is the NUL byte that ends each record of `git ls-tree -z` output.
+//  `&u8` borrows the byte,
+// as `split` hands it over.
+// Why:
+//   `split` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// Import the layer's failure type and its closed list of causes.
 use crate::candidate::candidate_error::{
     CandidateError,
@@ -250,51 +280,6 @@ impl CandidateStore {
         let raw: Vec<u8> = added_raw_from_ls_tree(listing.as_slice())?;
         return parse_raw_records(raw.as_slice());
     }
-}
-
-/// What:
-///  Whether one byte is the line feed that ends a line of `git rev-list` output.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeedByte = (byte: number) => byte === '\n'.charCodeAt(0);
-/// ```
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// What:
-///  Whether one byte is the space that separates the names on a line of `git rev-list --parents` output.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpaceByte = (byte: number) => byte === ' '.charCodeAt(0);
-/// ```
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
-/// What:
-///  Whether one byte is the NUL byte that ends each record of `git ls-tree -z` output.
-///  `&u8` borrows the byte,
-/// as `split` hands it over.
-/// Why:
-///   `split` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNulByte = (byte: number) => byte === 0;
-/// ```
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:
