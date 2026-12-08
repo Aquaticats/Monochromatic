@@ -23,14 +23,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::landing::service_scratch_ref_names_and_values::{
+use crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::{
     RefValue,
     kept_ref,
     rescue_ref,
     scratch_ref,
     value_of,
 };
-use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
+use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_held_commits_keeping::remember_the_commit_of_a_worktree;
 use crate::worktree::worktree_removal_held_commits_words::{

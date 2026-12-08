@@ -268,7 +268,7 @@ Read-only commands,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
-  `src/landing/service_index_unheld_removal.rs`);
+  `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
   widening the removal to such locks is the owner's to decide.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
@@ -1326,7 +1326,7 @@ Read-only commands,
    the service writes one line naming it and the time the round spent,
    and the round that follows (five seconds later) claims it again
    (`HOUSEKEEPING_OF_ONE_ROUND`,
-   `landing/housekeeping_of_one_round.rs`).
+   `the_background_commit_helper/landing_commits/housekeeping_of_one_round.rs`).
    A trash the service cannot empty is reported by the service with its reason and its record settles as failed;
      every
    later command run in that worktree,
@@ -2506,7 +2506,7 @@ The command stops only an instance whose Git directory is missing and whose repo
 the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries,
 while an empty one may be a drive that is not mounted yet and proves nothing
 (the proof is the one the pushes waiting for a new try are read by,
-`landing/unreachable_git_dir_proven_gone.rs`),
+`the_background_commit_helper/landing_commits/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
 one whose socket file or note still stands may have a service running,
@@ -10375,7 +10375,7 @@ In a Rust test that is
 `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.
-A test that has to see the prompt program start (the controls in `src/landing/service_push_retry_tests.rs`) points
+A test that has to see the prompt program start (the controls in `src/the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs`) points
 both `GIT_ASKPASS` and `SSH_ASKPASS` at a recorder that answers a name,
 so no window opens,
 and its log answers whether the
@@ -11642,7 +11642,7 @@ What the service has to do after a command returns is a record in the worktree's
 and a command that writes one wakes the service with one line over its socket.
 A service that keeps running does not wait for that line:
 it reads the notes in its journal every five seconds (`LOOK_AGAIN_AFTER` in
-`src/landing/service_claim_watch.rs`)
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_claim_watch.rs`)
 and lists the records waiting in each repository the notes name,
 so a client killed between a record and its wake,
 a wake lost on a socket that was full,
@@ -12128,7 +12128,7 @@ all durations in whole milliseconds taken from the monotonic clock:
   `doc/planning/cli-git-commit-latency-under-many-agents.md`.
 - `prepareParts` splits the preparation by the stretch of work it was in,
   as `{"layout": {"ms": 12, "calls": 1, "childrenMs": 480}, ...}`:
-  the seams are one line each in `src/landing/service_prepare.rs`,
+  the seams are one line each in `src/the_commit_command/service_prepare.rs`,
   `ms` is the time that stretch spent without a Git child
   (the steps are listed apart in `steps`),
   `childrenMs` is the time of the Git steps that began inside it,

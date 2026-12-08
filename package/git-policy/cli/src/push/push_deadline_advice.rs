@@ -17,7 +17,7 @@
 //! const advice = inService ? 'end the service with `git monochromatic-git-policy-cli service stop`, set VARIABLE for the command that starts it, and the next commit starts a service with it' : 'set VARIABLE';
 //! ```
 
-use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use std::sync::atomic::{
     AtomicBool,

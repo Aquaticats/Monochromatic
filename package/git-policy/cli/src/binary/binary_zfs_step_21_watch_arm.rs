@@ -74,7 +74,7 @@ const PATIENCE: Duration = Duration::from_millis(500);
 ///  closed however the arm ends.
 /// Why:
 ///  The release's own watch answers whether to look again and never whether an
-///  event arrived (`landing/service_index_watch.rs`),
+///  event arrived (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/watching_the_lock_folder.rs`),
 ///  and this arm needs the second answer.
 ///
 /// In TS you'd write (pseudocode):

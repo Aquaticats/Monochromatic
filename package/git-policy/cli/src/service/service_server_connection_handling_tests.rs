@@ -9,7 +9,7 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
-use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_fault::hooks::{
     self,

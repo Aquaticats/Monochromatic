@@ -37,9 +37,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// which every release before this reading reads.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// The reading of the clocks a renewal writes.
-use crate::landing::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
 /// The age a tree nothing renewed is removed at.
-use crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
+use crate::the_background_commit_helper::landing_commits::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
 /// Paths,
 /// and the span a tree is judged against.
 use std::path::{

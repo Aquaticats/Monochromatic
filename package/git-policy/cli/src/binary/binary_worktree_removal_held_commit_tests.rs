@@ -42,13 +42,13 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::landing::held_commit_record::{
+use git_policy_cli::the_background_commit_helper::landing_commits::held_commit_record::{
     Held,
     write,
 };
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
-use git_policy_cli::landing::work_item_record::WorkItem;
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,

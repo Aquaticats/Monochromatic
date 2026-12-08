@@ -13,7 +13,7 @@ use super::*;
 use crate::commit::git_step_failure::FailedStep;
 /// The failures a command decides its own stop from,
 /// and the platform one of them names.
-use crate::landing::service_messages_the_failures_a_person_can_meet::{ClientFailure, Platform, WhatTheBranchShows};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::{ClientFailure, Platform, WhatTheBranchShows};
 /// The engine failure the wrapper reports.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The finding a policy reports.
@@ -286,7 +286,7 @@ fn the_events_name_the_route_that_explains_the_exit() {
 #[test]
 fn every_failure_a_command_decides_names_itself() {
     let failures: Vec<ClientFailure> = vec![
-        ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::State(String::from("failed")), asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::ResetAndStart },
+        ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ManagerLastWords::State(String::from("failed")), asked: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::RequestedStart::ResetAndStart },
         ClientFailure::NothingAnswered { address: String::from("an address"), waited: Duration::from_secs(10) },
         ClientFailure::NoActivation(Platform::LinuxWithoutUserServices),
         ClientFailure::OtherAccount,
@@ -330,7 +330,7 @@ fn every_failure_a_command_decides_names_itself() {
         );
         assert_eq!(reason.kind, KIND_CLIENT_FAILURE, "{failure:?}");
         let word: &'static str =
-            crate::landing::service_messages_of_a_failure::failure_code(failure);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_of_a_failure::failure_code(failure);
         assert!(
             !word.is_empty()
                 && word.chars().all(|character| {
@@ -350,7 +350,7 @@ fn every_failure_a_command_decides_names_itself() {
     let named: String = failures
         .iter()
         .map(|failure| {
-            return crate::landing::service_messages_of_a_failure::failure_code(failure);
+            return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_of_a_failure::failure_code(failure);
         })
         .collect::<Vec<&str>>()
         .join(" ");

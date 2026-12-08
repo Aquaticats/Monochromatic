@@ -627,7 +627,7 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 #[test]
 fn the_holder_kind_follows_what_the_notice_says() {
     use crate::commit::commit_reach_trace::holder_kind_of;
-    use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {
@@ -784,7 +784,7 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 #[test]
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
     use crate::commit::commit_reach_trace::holder_kind_after;
-    use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {

@@ -235,7 +235,7 @@ pub enum Verdict {
     ///  which is what a Git that was killed leaves and what a live Git of another PID namespace leaves too.
     ///  A service that commits waits for it,
     ///  and a merge may clear the lock only where its own proof of disuse holds
-    ///  (`landing/service_index_unheld_removal.rs`,
+    ///  (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`,
     /// `Disuse`).
     Dead(
         /// The PID of the number this table does not have.

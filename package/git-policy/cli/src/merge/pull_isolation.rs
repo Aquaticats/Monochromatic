@@ -36,7 +36,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::invocation::child_environment::environment_value;
 /// The command a pull becomes.
 use crate::invocation::forwarded_command::ResolvedCommand;
-use crate::landing::service_index_wait::wait_for_service_hold_here;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.
 use crate::lock::index_holder_wait::wait_for_index_release_here;

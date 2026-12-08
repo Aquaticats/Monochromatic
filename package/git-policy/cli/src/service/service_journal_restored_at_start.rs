@@ -27,8 +27,8 @@
 //! const [retries, watch] = readTheJournalWithin(ceiling, planDirectory, watchDirectory, instance);
 //! ```
 
-use crate::landing::service_claim_watch::ClaimWatch;
 use crate::push::push_retry::PushRetries;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::ClaimWatch;
 use std::path::PathBuf;
 use std::time::Duration;
 

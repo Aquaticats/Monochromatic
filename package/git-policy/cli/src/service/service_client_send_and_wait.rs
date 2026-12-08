@@ -19,8 +19,8 @@
 
 use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::landing::service_messages_of_a_wait_for_the_service::silent_notice;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_of_a_wait_for_the_service::silent_notice;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire_write_within::{
     Wrote,
     write_within,

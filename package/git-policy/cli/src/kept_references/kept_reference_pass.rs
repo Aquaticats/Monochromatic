@@ -317,7 +317,7 @@ fn planned_by_name(
 /// const commonDirectory = (gitDir) => commonDirectoryOf(gitDir) ?? gitDir;
 /// ```
 pub fn common_directory_of_this_repository(git_dir: &Path) -> PathBuf {
-    return match crate::landing::service_work_common_directory::common_directory_of(git_dir) {
+    return match crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_common_directory::common_directory_of(git_dir) {
         Some(found) => found,
         // A worktree whose Git directory names no other is the repository's common one.
         None => git_dir.to_path_buf(),

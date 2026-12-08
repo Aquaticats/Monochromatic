@@ -446,13 +446,13 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         said.contains("was queued to be pushed"),
         "the words say what became of the push: {said}"
     );
-    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+    let work: PathBuf = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
         repo.join(".git").as_path(),
     );
     let queued: Vec<String> = std::fs::read_dir(
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(
             work.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
         ),
     )
     .map(|listing| {
@@ -464,8 +464,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
             .collect();
     })
     .unwrap_or_default();
-    let wanted: String = crate::landing::work_item_record::WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let wanted: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Push,
         repository: PathBuf::new(),
         git_dir: PathBuf::new(),
         branch_ref: String::from("refs/heads/main"),

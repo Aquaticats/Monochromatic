@@ -296,12 +296,12 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "a call that can wait in the kernel with no end, on a thread awaited under a ceiling",
     },
     Allowed {
-        file: "landing/service_scratch_renewal.rs",
+        file: "the_background_commit_helper/landing_commits/service_scratch_renewal.rs",
         rule: "thread-start",
         why: "the renewal of a scratch claim on its own thread while the landing proceeds",
     },
     Allowed {
-        file: "landing/service_work_worktree_upkeep.rs",
+        file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_worktree_upkeep.rs",
         rule: "thread-start",
         why: "the removal of a whole worktree starts Git, which asks for the runtime this command's waits run on; the refusal is \
               `run_on_runtime`'s `Handle::try_current`, which holds on a thread of the blocking pool, so a job there answers that \
@@ -415,32 +415,32 @@ pub(super) const ALLOWED: &[Allowed] = &[
               entry goes when the management words are tasks that await their waits",
     },
     Allowed {
-        file: "landing/service_commit_looking_for_what_landed.rs",
+        file: "the_commit_command/service_commit_looking_for_what_landed.rs",
         rule: "blocking-sleep",
         why: "the landing loop's pause between looks; the loop becomes a task with the landing's own step",
     },
     Allowed {
-        file: "landing/service_index_attempts.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/attempts_and_waiting_for_the_index_lock.rs",
         rule: "blocking-sleep",
         why: "the lock wait of the landing, which the inotify watch replaces",
     },
     Allowed {
-        file: "landing/service_index_hold.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/holding_the_lock_after_it_is_placed.rs",
         rule: "blocking-sleep",
         why: "the settle pause of the index hold, one of the poll constants this step removes with its last caller",
     },
     Allowed {
-        file: "landing/service_index_wait.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/waiting_for_the_services_hold.rs",
         rule: "blocking-sleep",
         why: "the landing's index wait; a timer of the runtime replaces it with the loop",
     },
     Allowed {
-        file: "landing/service_land_follow.rs",
+        file: "the_background_commit_helper/landing_commits/service_land_follow.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at the landed index",
     },
     Allowed {
-        file: "landing/service_land_reference_lock.rs",
+        file: "the_background_commit_helper/landing_commits/service_land_reference_lock.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at the reference lock",
     },
@@ -588,7 +588,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               awaited",
     },
     Allowed {
-        file: "landing/service_index_prestage_making_control_window.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_prestage_making_control_window.rs",
         rule: "blocking-sleep",
         why: "the pause between looks for a control's release file while the step a making takes is parked, and only the control \
               variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_PRESTAGE_MAKING_PARK`) arms it: a making without it passes at once. \

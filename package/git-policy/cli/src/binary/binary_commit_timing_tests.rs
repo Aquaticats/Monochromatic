@@ -64,7 +64,7 @@ use crate::test_process_owner::{
     spawn_owned,
 };
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
-use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
+use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::MARKERS_MADE_AHEAD;
 /// A command run to its end under a ceiling of its own.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
@@ -2360,7 +2360,7 @@ fn wait_for_file(
 ///  The removal of the markers made ahead is the only step between the line that says the service ends now
 ///  and the raise of the stop signal that can wait on another thread or in the kernel:
 ///  it takes the step a making of a marker holds across a file's creation and its write
-///  (`landing/service_index_prestage.rs`).
+///  (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/marker_of_the_next_batch.rs`).
 ///  A removal that does not answer there left the end of the service to the alarm,
 ///  which the release gate met on 2026-11-15
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
@@ -2389,7 +2389,7 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
         SAFETY_IDLE_SECONDS,
         &["--instance", instance.as_str()],
         &[(
-            git_policy_cli::landing::service_index_prestage_making_control_window::PARK_VARIABLE,
+            git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_prestage_making_control_window::PARK_VARIABLE,
             park.to_string_lossy().into_owned(),
         )],
     );

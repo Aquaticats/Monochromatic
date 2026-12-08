@@ -16,11 +16,11 @@ use super::{
     holds_its_own_commits,
     sweep_landed_worktrees,
 };
-use crate::landing::held_commit_record::{
+use crate::the_background_commit_helper::landing_commits::held_commit_record::{
     Held,
     write,
 };
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
 use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,
@@ -1087,10 +1087,10 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
         landed.worktree.exists(),
         "the worktree is still there when the merge ends"
     );
-    let item: &crate::landing::work_item_record::WorkItem = &handed.record;
+    let item: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem = &handed.record;
     assert_eq!(
         item.kind,
-        crate::landing::work_item_kinds_and_their_names::WorkKind::SubvolumeDelete
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::SubvolumeDelete
     );
     assert_eq!(
         item.parent,
@@ -2036,7 +2036,11 @@ fn a_landed_worktree_whose_held_record_cannot_be_read_keeps_its_commit() {
         .expect("the record of a worktree this program made");
     let held: String = hold_a_commit_in_the_worktree(&landed, 8);
     let admin: PathBuf = admin_of(landed.worktree.as_path());
-    let record_path: PathBuf = crate::landing::held_commit_record::path_of(admin.as_path(), 8);
+    let record_path: PathBuf =
+        crate::the_background_commit_helper::landing_commits::held_commit_record::path_of(
+            admin.as_path(),
+            8,
+        );
     // The record another release wrote: this build cannot parse it, and its file name is the only field it can read.
     std::fs::write(record_path.as_path(), b"a record another release wrote\n")
         .expect("a record this build cannot read");

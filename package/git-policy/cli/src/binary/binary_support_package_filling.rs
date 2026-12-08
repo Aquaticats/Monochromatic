@@ -47,7 +47,7 @@ use crate::support_fixture_service::Fixture;
 ///  A record in `done` is a filling that ran,
 ///  one in `failed` is a filling the service gave up on,
 ///  and the other four are work that may yet run.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
 };
@@ -192,7 +192,7 @@ pub fn a_filling_that_did_not_run_to_its_end_within(
     patience: Duration,
 ) -> Option<String> {
     let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
+        git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             git_dir,
         );
     let standing: Standing = the_standing_the_wait_found(work.as_path(), worktree, patience);
@@ -373,7 +373,7 @@ fn stands_in(
     worktree: &Path,
 ) -> bool {
     let directory: PathBuf =
-        git_policy_cli::landing::work_item_state_directories_and_claim_names::state_directory(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(
             work, state,
         );
     let Ok(entries) = std::fs::read_dir(directory) else {
@@ -383,11 +383,11 @@ fn stands_in(
         let Ok(text) = std::fs::read_to_string(entry.path()) else {
             continue;
         };
-        let Ok(item) = git_policy_cli::landing::work_item_record::WorkItem::decode(text.as_str())
+        let Ok(item) = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem::decode(text.as_str())
         else {
             continue;
         };
-        if item.kind == git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind::Prewarm
+        if item.kind == git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Prewarm
             && item.repository == worktree
         {
             return true;

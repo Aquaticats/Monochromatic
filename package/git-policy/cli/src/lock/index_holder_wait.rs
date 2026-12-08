@@ -52,10 +52,10 @@
 //! ```
 
 /// How long a wait without a watch sleeps between looks.
-use crate::landing::service_index_watch::POLL_PAUSE;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
 /// The place of the lock and the watch on its directory.
-use crate::landing::service_index_watch::Watch;
-use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 /// The sentences a wait reports the evidence in,
 /// and the two ends a line names.
 use crate::lock::index_lock_evidence_words::{

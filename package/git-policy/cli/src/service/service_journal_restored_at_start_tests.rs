@@ -116,9 +116,9 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Push,
             repository: root.join("repo"),
             git_dir: here.clone(),
             branch_ref: String::from("refs/heads/main"),
@@ -237,9 +237,9 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Push,
             repository: root.join("repo"),
             git_dir: here.clone(),
             branch_ref: String::from("refs/heads/main"),

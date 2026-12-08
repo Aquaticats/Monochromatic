@@ -16,8 +16,8 @@
 //! ```
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
@@ -443,7 +443,7 @@ fn a_worktree_whose_registration_is_gone_is_told_where_a_command_reads_it() {
     );
     std::fs::remove_dir_all(admin.as_path()).expect("the registration is gone");
     assert!(
-        crate::landing::service_work_given_up_notices::tell_about_given_up(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_given_up_notices::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),
@@ -489,7 +489,7 @@ fn a_worktree_whose_own_git_directory_refuses_the_words_is_told_in_the_drain_dir
     );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o555))
         .expect("the registration refuses writes");
-    let told: bool = crate::landing::service_work_given_up_notices::tell_about_given_up(
+    let told: bool = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_given_up_notices::tell_about_given_up(
         common.as_path(),
         std::slice::from_ref(&item),
     );
@@ -547,7 +547,7 @@ fn a_later_worktree_at_the_same_path_does_not_answer_for_an_earlier_records_noti
     );
     assert_eq!(later_worktree, worktree, "and at the same path");
     assert!(
-        crate::landing::service_work_given_up_notices::tell_about_given_up(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_given_up_notices::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),

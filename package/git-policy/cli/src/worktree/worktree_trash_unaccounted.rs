@@ -20,11 +20,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
-use crate::landing::held_push_release_wakes_the_service::WakeTheService;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::asking_the_commit_service_to_save_a_commit::held_push_release_wakes_the_service::WakeTheService;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
     PENDING,
@@ -103,7 +103,7 @@ pub fn name_unaccounted_trash(
             //       (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
             //       A record's name begins with its kind (`work_item_ids_and_names.rs`), so the name answers the question the
             //       bytes would.
-            if !crate::landing::work_item_ids_and_names::names_a_trash_record(
+            if !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_ids_and_names::names_a_trash_record(
                 entry.file_name().to_string_lossy().as_ref(),
             ) {
                 continue;
@@ -152,7 +152,7 @@ pub fn name_unaccounted_trash(
 /// const isPastAClaimLease = (age) => age > CLAIM_LEASE_MS;
 /// ```
 fn is_past_a_claim_lease(age: std::time::Duration) -> bool {
-    return age > crate::landing::service_work::CLAIM_LEASE;
+    return age > crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::CLAIM_LEASE;
 }
 
 /// What:

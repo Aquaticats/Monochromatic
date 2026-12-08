@@ -6,7 +6,7 @@
 //! merge or pull that changes the rules text leaves the next commit to compile it,
 //! 1.7 s of processor time and about
 //! 20 s on a fresh cache under load.
-//! The service compiles on its own time (`landing/service_rules_precompile.rs`),
+//! The service compiles on its own time (`the_background_commit_helper/landing_commits/service_rules_precompile.rs`),
 //! but this request must never start a service of its own:
 //! the client writes no unit,
 //! asks no manager for a start,
@@ -49,12 +49,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 #[cfg(unix)]
-use crate::landing::earlier_service_command_line_read::{
+use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_command_line_read::{
     CommandLine,
     command_line_of,
 };
 #[cfg(unix)]
-use crate::landing::earlier_service_process_look::effective_user;
+use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look::effective_user;
 use crate::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
@@ -117,7 +117,7 @@ fn is_digit(byte: u8) -> bool {
 /// which is what the request being a help means.
 ///  The read that can hold the look is another process's command line,
 /// which takes that process's address-space lock
-/// (`landing/earlier_service_process_look.rs`,
+/// (`the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open/earlier_service_process_look.rs`,
 /// `wait_ceilings.rs` `PROCESS_LOOK_CEILING`).
 ///
 /// In TS you'd write (pseudocode):
@@ -162,7 +162,7 @@ fn service_runs_in(
 /// Why:
 ///   The command line is read through the package's own reader,
 /// which asks the kernel about the owner before it reads and reads no more than any program can carry
-/// (`landing/earlier_service_command_line_read.rs`),
+/// (`names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs/earlier_service_command_line_read.rs`),
 /// so another user's process is neither waited for nor taken for this user's service,
 /// and one process cannot fill memory with its arguments.
 ///

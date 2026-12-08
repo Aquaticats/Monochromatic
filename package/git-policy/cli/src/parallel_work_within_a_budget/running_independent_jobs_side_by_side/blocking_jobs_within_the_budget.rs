@@ -327,12 +327,12 @@ static SLOW_PLACES: OnceLock<Arc<Semaphore>> = OnceLock::new();
 /// a push written behind four worktrees' trashes of 500 entries each started 4.3 s after it was asked for and took
 /// another 4.3 s,
 /// while the same push with no slow work beside it lands in about 0.1 s
-/// (`landing/service_work_items_side_by_side_tests.rs`,
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side_tests.rs`,
 /// the measurement for the record).
 /// The pushes of a repository are never claimed by the slow lane,
 /// so what held them was the pool and not the work:
 /// one place kept free of slow work is what makes the lane's own promise true
-/// (`landing/service_work_slow_lane.rs`).
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
 /// One is the owner's rule about waits,
 /// "nothing should ever wait forever or indefinitely",
 /// read as the smallest number that finishes the round's own steps while slow work runs;

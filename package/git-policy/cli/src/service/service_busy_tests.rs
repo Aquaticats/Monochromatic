@@ -84,7 +84,7 @@ fn ids(names: &[&str]) -> Vec<String> {
 /// one with a board records the step and forgets it when the guard ends.
 #[test]
 fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         assert!(
             CurrentStepRecord::nothing()
                 .enter("git update-ref --stdin in /repo")
@@ -115,7 +115,7 @@ fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
 /// so a moment taken when the write began would be false by then.
 #[test]
 fn the_words_of_the_write_a_request_is_inside_carry_no_moment() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board_stuck_after(NEVER);
         let steps: CurrentStepRecord = step_record_of(&record);
         assert_eq!(
@@ -153,7 +153,7 @@ fn a_step_younger_than_the_threshold_is_not_described() {
 /// and it is gone when the landing's guard ends.
 #[test]
 fn the_detail_of_a_write_names_the_commit_it_makes_and_ends_with_the_write() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
         {
@@ -190,7 +190,7 @@ fn a_withdrawal_is_queued_while_nothing_is_stuck() {
 /// and when its group begins it is dropped and the others are marked.
 #[test]
 fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -235,7 +235,7 @@ fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
 /// and without it every withdrawal is the landing thread's.
 #[test]
 fn a_withdrawal_after_the_stuck_write_returned_goes_to_the_landing_thread() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -308,7 +308,7 @@ fn a_new_board_removes_what_an_earlier_service_left() {
 /// so every marker operation fails.
 #[test]
 fn a_record_that_cannot_be_written_never_answers_withdrawn() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -436,7 +436,7 @@ fn a_record_the_folder_refused_is_told_with_the_answer_the_system_gave() {
 ///  A record folder taken away from under a running board is made again for the next request,
 ///  and a folder that cannot be made is still told with the answer the system gave beside its own path.
 /// Why:
-///  A run of `landing::service_land` as threads of one process on one processor answered a commit
+///  A run of `the_background_commit_helper::landing_commits::service_land` as threads of one process on one processor answered a commit
 ///  `unavailable` at `<the fixture>/journal/busy/first.decision` with `No such file or directory`,
 ///  six times,
 ///  until its client ended `MayNotHaveLanded`:
@@ -533,7 +533,7 @@ fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made
 /// and not only the first.
 #[test]
 fn every_copy_of_a_withdrawn_request_is_dropped_not_only_the_first() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -651,7 +651,7 @@ fn record_landed(
 /// and W2's withdrawal is left to the landing thread.
 #[test]
 fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-two-withdrawers")
                 .join("journal");
@@ -722,7 +722,7 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
 /// the creator removed a decision another withdrawer had acknowledged).
 #[test]
 fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         use std::os::unix::fs::PermissionsExt;
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-journal-fails")
@@ -854,7 +854,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
 /// W1 then finds the request landed.
 #[test]
 fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decision() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-stale-confirmation")
                 .join("journal");
@@ -914,7 +914,7 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
 /// concurrent pruners from a stale listing).
 #[test]
 fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-stale-listing")
                 .join("journal");
@@ -959,7 +959,7 @@ fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
 /// decision and confirmation together.
 #[test]
 fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-retention")
                 .join("journal");
@@ -1007,7 +1007,7 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
 /// instead of adding a decision and a confirmation for each.
 #[test]
 fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
             crate::testing::disposable_test_folders::fixture("service-busy-stuck-bound")
                 .join("journal");

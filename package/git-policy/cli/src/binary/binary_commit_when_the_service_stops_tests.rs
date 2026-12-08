@@ -52,7 +52,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
-use git_policy_cli::landing::the_names_of_the_index_lock::{
+use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::{
     NOTICE_EVERY,
     NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };

@@ -70,87 +70,87 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[allow(clippy::disallowed_methods)]",
     ),
     (
-        "landing/landing_state_carried_by_its_task.rs",
+        "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/landing_state_carried_by_its_task.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
-        "landing/landing_state_carried_by_its_task.rs",
+        "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/landing_state_carried_by_its_task.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
-        "landing/landing_state_carried_by_its_task.rs",
+        "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/landing_state_carried_by_its_task.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
-        "landing/service_land_finish_branch_questions.rs",
+        "the_background_commit_helper/landing_commits/service_land_finish_branch_questions.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_land_git_steps_and_import_stream.rs",
+        "the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_land_git_steps_and_import_stream.rs",
+        "the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_land_git_steps_and_import_stream.rs",
+        "the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_land_git_steps_and_import_stream.rs",
+        "the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_land_git_steps_and_import_stream.rs",
+        "the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_prepare_own_git_steps.rs",
+        "the_commit_command/service_prepare_own_git_steps.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_prepare_own_git_steps.rs",
+        "the_commit_command/service_prepare_own_git_steps.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_scratch_ref_of_a_dropped_batch_awaiting.rs",
+        "the_background_commit_helper/landing_commits/service_scratch_ref_of_a_dropped_batch_awaiting.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_scratch_ref_of_a_dropped_batch_awaiting.rs",
+        "the_background_commit_helper/landing_commits/service_scratch_ref_of_a_dropped_batch_awaiting.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/service_work_git_handlers.rs",
+        "the_background_commit_helper/after_commit_work_of_the_service/service_work_git_handlers.rs",
         "#[cfg_attr(not(test),expect(unused_mut))]",
     ),
     (
-        "landing/service_work_git_handlers.rs",
+        "the_background_commit_helper/after_commit_work_of_the_service/service_work_git_handlers.rs",
         "#[cfg_attr(not(test),expect(unused_mut))]",
     ),
     (
-        "landing/the_answer_of_one_git_step_of_a_side_reference.rs",
+        "the_background_commit_helper/landing_commits/the_answer_of_one_git_step_of_a_side_reference.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/the_commit_a_side_reference_did_not_keep.rs",
+        "the_background_commit_helper/landing_commits/the_commit_a_side_reference_did_not_keep.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/the_side_references_a_commit_is_kept_on.rs",
+        "the_background_commit_helper/landing_commits/the_side_references_a_commit_is_kept_on.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/the_side_references_a_commit_is_kept_on.rs",
+        "the_background_commit_helper/landing_commits/the_side_references_a_commit_is_kept_on.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/the_side_references_a_commit_is_kept_on.rs",
+        "the_background_commit_helper/landing_commits/the_side_references_a_commit_is_kept_on.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "landing/the_write_of_a_side_reference.rs",
+        "the_background_commit_helper/landing_commits/the_write_of_a_side_reference.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     ("main.rs", "#[allow(clippy::disallowed_methods)]"),

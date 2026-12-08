@@ -17,7 +17,7 @@
 //! ```
 
 /// Import the push item a plan schedules.
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 /// Import the borrowed and owned path types a plan names its Git directory with.
 use std::path::{
     Path,

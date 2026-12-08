@@ -40,8 +40,8 @@ use crate::support_fixture_service_start::restart_ended_services;
 use crate::support_observation::observe;
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
-use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
-use git_policy_cli::landing::service_index_staging::STAGED_INFIX;
+use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::MARKERS_MADE_AHEAD;
+use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::STAGED_INFIX;
 use std::path::{
     Path,
     PathBuf,

@@ -30,8 +30,8 @@ pub(crate) fn what_a_batch_owes(
     intent: &crate::service::service_journal_intent_text_and_parse::Intent,
     programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
 ) {
-    crate::landing::owed_index_update::write(
-        &crate::landing::the_record_of_an_owed_index_update::of_intent(intent),
+    crate::the_background_commit_helper::landing_commits::owed_index_update::write(
+        &crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::of_intent(intent),
     );
     hold_the_pushes_of(intent);
     remember_the_programs_of(intent, programs);
@@ -65,7 +65,7 @@ fn remember_the_programs_of(
         let Some(held) = programs.get(at).and_then(Option::as_ref) else {
             continue;
         };
-        let item: crate::landing::work_item_record::WorkItem = push_item_of(
+        let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem = push_item_of(
             intent.repository.as_path(),
             intent.git_dir.as_path(),
             reference,
@@ -95,7 +95,10 @@ fn remember_the_programs_of(
 pub(crate) fn forget_what_a_batch_owes(
     intent: &crate::service::service_journal_intent_text_and_parse::Intent
 ) {
-    crate::landing::owed_index_update::remove(intent.git_dir.as_path(), intent.seq);
+    crate::the_background_commit_helper::landing_commits::owed_index_update::remove(
+        intent.git_dir.as_path(),
+        intent.seq,
+    );
     forget_the_pushes_of(intent);
 }
 
@@ -166,9 +169,9 @@ fn push_item_of(
     commit: &str,
     parent: &str,
     transport: bool,
-) -> crate::landing::work_item_record::WorkItem {
-    return crate::landing::work_item_record::WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+) -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem{
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Push,
         repository: repository.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
         branch_ref: reference.to_string(),
@@ -191,11 +194,11 @@ pub(crate) fn forget_the_pushes_of(
         return;
     };
     let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             intent.git_dir.as_path(),
         );
     for commit in &intent.commits {
-        let item: crate::landing::work_item_record::WorkItem = push_item_of(
+        let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem = push_item_of(
             intent.repository.as_path(),
             intent.git_dir.as_path(),
             reference,
@@ -204,7 +207,7 @@ pub(crate) fn forget_the_pushes_of(
             false,
         );
         for name in [item.id(), item.id_before_the_branch()] {
-            crate::landing::work_item_holding_the_verdicts_and_the_promotion::forget_held(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_holding_the_verdicts_and_the_promotion::forget_held(
                 work_dir.as_path(),
                 name.as_str(),
             );
@@ -236,11 +239,11 @@ fn hold_one(
     holder: &str,
     transport: bool,
 ) {
-    let item: crate::landing::work_item_record::WorkItem =
+    let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
         push_item_of(repository, git_dir, reference, commit, parent, transport);
     let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir);
-    if let Err(reason) = crate::landing::work_item_holding::hold(work_dir.as_path(), &item, holder)
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(git_dir);
+    if let Err(reason) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_holding::hold(work_dir.as_path(), &item, holder)
     {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
@@ -277,9 +280,9 @@ pub(crate) fn hold_the_push(
         say_no_push_record_was_held(&request.reference, &[String::from(commit)]);
         return;
     };
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Push,
             repository: request.repository.clone(),
             git_dir: request.git_dir.clone(),
             branch_ref: reference.to_string(),
@@ -294,24 +297,24 @@ pub(crate) fn hold_the_push(
             }),
         };
     let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             request.git_dir.as_path(),
         );
     // The record this batch already held names no command; naming this request's command here is what lets a later command
     //  tell a wait that has a command behind it from one whose command is gone (`held_push_holder_and_verdict.rs`).
     let named: bool =
-        crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_verdict(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_holding_the_verdicts_and_the_promotion::record_verdict(
             work_dir.as_path(),
             item.id().as_str(),
             request.holder.as_str(),
-            crate::landing::held_push_holder_and_verdict::Verdict::Undecided,
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_holder_and_verdict::Verdict::Undecided,
             "",
         );
     if named {
         return;
     }
     if let Err(reason) =
-        crate::landing::work_item_holding::hold(work_dir.as_path(), &item, request.holder.as_str())
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_holding::hold(work_dir.as_path(), &item, request.holder.as_str())
     {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",

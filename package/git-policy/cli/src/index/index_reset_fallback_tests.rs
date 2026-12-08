@@ -112,18 +112,19 @@ fn follow_up_falls_back(
     context.common_dir = Some(scene.repo.join(".git"));
     let index: PathBuf = scene.repo.join(".git").join("index");
     let paths: Vec<Vec<u8>> = named(&["a"]);
-    let held = crate::landing::service_index_lock_without_a_wait::try_acquire(index.as_path(), 7)
+    let held = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire(index.as_path(), 7)
         .expect("the lock is free");
-    let built = crate::landing::service_land_follow::build_index(
-        &context,
-        scene.repo.as_path(),
-        scene.new.as_str(),
-        IndexPaths::Named(&paths),
-        &held,
-        7,
-        None,
-    )
-    .expect("built");
+    let built =
+        crate::the_background_commit_helper::landing_commits::service_land_follow::build_index(
+            &context,
+            scene.repo.as_path(),
+            scene.new.as_str(),
+            IndexPaths::Named(&paths),
+            &held,
+            7,
+            None,
+        )
+        .expect("built");
     let starts: Vec<String> = recorded_starts(log.as_path());
     assert!(
         starts.iter().any(|start| {

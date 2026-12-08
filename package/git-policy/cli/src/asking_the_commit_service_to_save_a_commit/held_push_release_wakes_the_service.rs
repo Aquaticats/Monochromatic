@@ -1,0 +1,243 @@
+//! What:
+//!  The wake a command gives the commit service when it releases a held push by itself:
+//!  the record became runnable,
+//!  and the service that makes it has to look.
+//! Why:
+//!  A held record is promoted only by the command that landed the commit,
+//! and that command woke the service itself.
+//! A
+//!  command that settles a record from the verdict a dead command left is not the command that landed the
+//!  commit,
+//! so nothing else would tell the service the push is now runnable,
+//! and the branch's backup would wait for the
+//!  next commit,
+//! which may never come
+//! (`doc/handover/questions-for-the-owner.md`,
+//! "A commit whose command died before its checks ran now
+//!  stays local").
+//! The wake is best effort:
+//! a machine with no service to reach leaves the record in `pending`,
+//! where the next service to
+//!  look makes it
+//! (`service_claim_watch.rs`),
+//! and the line the command printed says exactly that.
+//! The seam is injected so a control never reaches a service or the session bus,
+//! as the push line's own proof is
+//!  (`held_push_commit_on_the_remote.rs`).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! wakeTheService(gitDir); // route from the environment, start, wake; a failure is not the command's
+//! ```
+
+use crate::asking_the_commit_service_to_save_a_commit::service_route::{
+    Route,
+    route_from_environment,
+};
+use crate::service::service_client_settings_and_watches::{
+    Activation,
+    ClientConfig,
+};
+use crate::service::service_client_wake::wake;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+/// The one step that starts this worktree's service and reports a start that sent no greeting.
+use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::service::wait_ceilings::{
+    ANSWER_CEILING,
+    HAND_OVER_GREETING_WAIT,
+    SHORT_EXTRA_WAIT,
+    WITHDRAW_CEILING,
+    waiting_notice_after,
+};
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use std::path::Path;
+
+/// What:
+///  How a command tells the commit service to look at a repository now.
+/// Why:
+///   The step reaches a socket,
+/// a service manager and the session bus,
+/// and a control of the held line must do none of
+///  those.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface WakeTheService { wake(gitDir: string): void }
+/// ```
+pub trait WakeTheService {
+    /// Says that a repository has a runnable record now.
+    fn wake(
+        &self,
+        git_dir: &Path,
+    );
+
+    /// What:
+    ///  Says that the push records `records` can no longer run,
+    ///  so the service gives up the programs and transport settings it holds against them.
+    /// Why:
+    ///   A record a command settles here is one the service learns nothing about from the queue,
+    /// and the values it
+    ///  was given live in the service's memory alone (`service_push_programs_held_in_memory`).
+    /// Best effort,
+    /// as the wake is.
+    fn forget_programs(
+        &self,
+        git_dir: &Path,
+        records: &[String],
+    );
+}
+
+/// What:
+///  The wake through this process's environment,
+/// as a commit's hand-off makes it.
+/// Why:
+///   A released push is handed over exactly as a landed commit's push is,
+/// so both find the service the same way,
+/// and the
+///  command that printed the queued line has done its part even when the wake fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AskTheService implements WakeTheService { wake(gitDir) { const route = route(gitDir); if (route?.host) start(route.host.server()); config().wake(gitDir) } }
+/// ```
+pub struct AskTheService<'a> {
+    /// The Git this command runs,
+    /// which the route is about.
+    pub context: &'a GitContext,
+}
+
+/// What:
+///  The settings a command reaches a route's service with.
+/// Why:
+///  The wake and the forget reach the same service the same way,
+///  so one builder keeps their bounds the same,
+///  and the forget's own order is read without a second copy of them.
+fn client_config(route: &Route) -> ClientConfig {
+    return ClientConfig {
+        address: route.address.clone(),
+        activation: Activation::Managed,
+        // The held push's record is durable, so the wake waits the hand-over's own greeting bound.
+        start_wait: HAND_OVER_GREETING_WAIT,
+        heartbeat_silence: HEARTBEAT_SILENCE,
+        // What: No process of this program is a unit any more, so nothing watches a manager's answer about one.
+        // Why:  The command that starts the service waits for its greeting itself (`service_server_start_by_the_wrapper.rs`).
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: ANSWER_CEILING,
+        withdraw_ceiling: WITHDRAW_CEILING,
+        waiting_notice_after: waiting_notice_after(),
+        extra_wait: SHORT_EXTRA_WAIT,
+        start_ceiling: HAND_OVER_GREETING_WAIT,
+    };
+}
+
+/// What:
+///  Tells the service of `route` that the push records `records` can no longer run,
+///  starting nothing and writing nothing about the worktree before it asks.
+/// Why:
+///   The message is told only to a service that already runs:
+/// a worktree whose service is down has no memory for the values to be given up from.
+///  Nothing starts on a connection,
+///  because a command starts the service itself and a connection that finds no address starts none;
+///  so this asks the address and no manager,
+///  and it writes no unit file of any worktree.
+///  A command that only settles a record therefore reads nothing about a worktree's service files
+///  (the low a Claude Sonnet review of this branch left).
+/// The route is a parameter so a control can hand one whose directory holds no service,
+/// and prove that order with no session bus
+/// (`a_forget_for_a_service_that_is_not_running_starts_nothing`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forgetProgramsThrough(route, gitDir, recordIds); // ask the address, then tell only a running service
+/// ```
+fn forget_programs_through(
+    route: &Route,
+    git_dir: &Path,
+    records: &[String],
+) {
+    if records.is_empty() {
+        return;
+    }
+    let config: ClientConfig = client_config(route);
+    if !crate::service::service_client_wake::a_service_is_running(&config) {
+        return;
+    }
+    // The service asked above is the one told, so nothing here waits for a start or reports one.
+    let _forgotten: Result<
+        (),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = crate::service::service_client_wake::forget_programs(&config, git_dir, records);
+}
+
+impl WakeTheService for AskTheService<'_> {
+    fn wake(
+        &self,
+        git_dir: &Path,
+    ) {
+        let Some(route) = route_from_environment(self.context.real_git.as_path(), git_dir) else {
+            return;
+        };
+        if let Some(host) = route.host.as_ref()
+            && start_the_server_of(host).is_err()
+        {
+            return;
+        }
+        let config: ClientConfig = client_config(&route);
+        // The wake's own lines are not the command's report, and a service that cannot be reached is not its failure.
+        let mut silent: std::io::Sink = std::io::sink();
+        let _woken: Result<
+            (),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        > = wake(&config, git_dir, None, &[], &mut silent);
+    }
+
+    fn forget_programs(
+        &self,
+        git_dir: &Path,
+        records: &[String],
+    ) {
+        // Nothing to forget costs no connection, and most commands that look at a repository settle no record at all.
+        if records.is_empty() {
+            return;
+        }
+        let Some(route) = route_from_environment(self.context.real_git.as_path(), git_dir) else {
+            return;
+        };
+        forget_programs_through(&route, git_dir, records);
+    }
+}
+
+/// What:
+///  A caller that asks nothing of any service:
+/// a control,
+/// and a command with no repository to wake one for.
+/// Why:
+///   The line the person reads is about the record's own state,
+/// and it must be readable where no service exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nothingWoken = { wake() {} };
+/// ```
+pub struct NothingWoken;
+
+impl WakeTheService for NothingWoken {
+    fn wake(
+        &self,
+        _git_dir: &Path,
+    ) {
+    }
+
+    fn forget_programs(
+        &self,
+        _git_dir: &Path,
+        _records: &[String],
+    ) {
+    }
+}
+
+/// Controls of the wake stay out of the release executable.
+#[cfg(test)]
+#[path = "held_push_release_wakes_the_service_tests.rs"]
+mod tests;

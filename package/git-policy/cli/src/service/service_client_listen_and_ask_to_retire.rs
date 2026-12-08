@@ -295,7 +295,7 @@ fn listen_within(
             //       clock again and waits for the same line under the same bound.
             // Why:  The kernel answers a signal delivered to the thread that waits in a read with `EINTR`, and this process
             //       runs a crate's tests as threads of one process, so a client on a busy machine meets it:
-            //       on 2026-12-06 the capped threaded run of `landing::service_land` read
+            //       on 2026-12-06 the capped threaded run of `the_background_commit_helper::landing_commits::service_land` read
             //       `Interrupted system call (os error 4)` as the service's close, sent one request four times, and ended a
             //       withdrawal as "not known whether the commit was made" 1.3 ms after asking it
             //       (`doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`).

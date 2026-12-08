@@ -12,7 +12,7 @@
 //!  from inside it (`lazy_runtime::run_on_runtime`,
 //! `RuntimeError::Nested`),
 //! so the round of the landing
-//!  (`landing/service_round.rs`) cannot use the blocking form of this runner.
+//!  (`the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`) cannot use the blocking form of this runner.
 //! An item that also waits on storage (a file copy,
 //! a directory walk) puts that
 //!  one call on the blocking pool inside its own work

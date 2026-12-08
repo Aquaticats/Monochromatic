@@ -183,16 +183,16 @@ const THE_SHARED_HANDLE_BY_PATH: &[&str] = &["/dev/stderr", "/dev/fd/2", "/proc/
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NOTE_FILES = ['commit/commit_command.rs', 'landing/service_commit_input_notes_and_embedded_commit.rs', ...];
+/// const THE_NOTE_FILES = ['commit/commit_command.rs', 'the_commit_command/service_commit_input_notes_and_embedded_commit.rs', ...];
 /// ```
 const THE_NOTE_FILES: &[&str] = &[
     "commit/commit_command.rs",
     "invocation/wrapped_command_notices_snapshots_and_manual_push.rs",
-    "landing/service_commit_input_notes_and_embedded_commit.rs",
-    "landing/service_commit_rebuild_ceiling.rs",
-    "landing/service_commit_requests_and_landing_report.rs",
-    "landing/service_commit_the_answers_of_the_service.rs",
-    "landing/service_landed_aftermath.rs",
+    "the_commit_command/service_commit_input_notes_and_embedded_commit.rs",
+    "the_commit_command/service_commit_rebuild_ceiling.rs",
+    "the_commit_command/service_commit_requests_and_landing_report.rs",
+    "the_commit_command/service_commit_the_answers_of_the_service.rs",
+    "the_background_commit_helper/landing_commits/service_landed_aftermath.rs",
 ];
 
 /// What:
@@ -226,7 +226,7 @@ const MAY_HOLD: &[MayHold] = &[
         why: "the same arm, named as the type the measured stream is built over",
     },
     MayHold {
-        file: "landing/service_commit_input_notes_and_embedded_commit.rs",
+        file: "the_commit_command/service_commit_input_notes_and_embedded_commit.rs",
         text: "stderr",
         line: "let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");",
         why: "a commit that cannot say its summary ends as Git does, with `fatal: write error` on standard error and \
@@ -447,7 +447,7 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
 #[test]
 fn the_check_excuses_the_refused_summary_in_the_file_the_entry_names() {
     let named: Vec<(String, String)> = vec![(
-        String::from("landing/service_commit_input_notes_and_embedded_commit.rs"),
+        String::from("the_commit_command/service_commit_input_notes_and_embedded_commit.rs"),
         String::from(
             "fn print_summary() {\n    let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");\n}\n",
         ),

@@ -303,7 +303,7 @@ fn kill_then_fold(point: KillPoint<'_>) {
 /// and the same command line names this worktree's instance.
 /// Kimi K3.1 Pro found this by reading the kind of look the fold makes
 /// (the same false negative as the settling control in
-/// `package/git-policy/cli/src/landing/earlier_batches_settled_on_request_tests.rs`).
+/// `package/git-policy/cli/src/the_background_commit_helper/landing_commits/earlier_batches_settled_on_request_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

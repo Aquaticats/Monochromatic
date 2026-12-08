@@ -116,8 +116,6 @@ use crate::commit::native_commit_waiting_notice_watch::{
 };
 /// The one decision this ceiling shares with the wait that owns the step.
 use crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce;
-/// Whether the commit's arguments open an editor.
-use crate::landing::service_commit_args_editor_opening::opens_editor;
 /// The number of the step,
 /// published the moment it starts.
 use crate::process::child_number_told_at_start::ChildNumber;
@@ -125,6 +123,8 @@ use crate::process::child_number_told_at_start::ChildNumber;
 use crate::push::wait_progress::Cadence;
 /// The configuration the commit is built under.
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
+/// Whether the commit's arguments open an editor.
+use crate::the_commit_command::service_commit_args_editor_opening::opens_editor;
 /// The notice's sink.
 use std::ffi::OsString;
 use std::io::Write;

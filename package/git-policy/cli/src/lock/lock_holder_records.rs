@@ -34,7 +34,7 @@
 
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
-use crate::landing::service_index_identity::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::who_a_lock_holder_is::{
     BOOT_SEPARATOR,
     current_pid_scope,
     own_identity,

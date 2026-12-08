@@ -5,7 +5,7 @@
 //! after checking that it is the directory the snapshot made.
 //! Why:
 //!   The drain of the service's work is a task of the runtime
-//! (`landing/service_work_drain_pending_claims.rs`),
+//! (`the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`),
 //! and the synchronous disposal enters the runtime for its
 //!  entry removals (`worktree_trash_entries.rs`,
 //! `remove_entries`),
@@ -25,8 +25,8 @@
 //! await emptyTrashAwaiting(item) // 'done' | { failed: reason }
 //! ```
 
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::worktree::worktree_trash_dispose::delete_trash_awaiting;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 

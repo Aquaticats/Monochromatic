@@ -382,7 +382,7 @@ enum NoCommitNamed {
 ///  Git writes that placeholder with the tables
 ///  (`refs_create_refdir_stubs` in `refs.c:2208` at Git `v2.56.1`,
 ///  called from `refs.c:2233` and from `builtin/worktree.c:453`;
-///  `REFTABLE_PLACEHOLDER` in `landing/service_head.rs`),
+///  `REFTABLE_PLACEHOLDER` in `the_background_commit_helper/landing_commits/service_head.rs`),
 ///  and the store is named by the tables folder or by `extensions.refStorage`
 ///  (`ref_store_is_reftable_in_the_repository`).
 ///  The plain reading then answers the unborn state:

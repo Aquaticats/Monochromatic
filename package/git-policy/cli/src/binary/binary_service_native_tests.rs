@@ -965,7 +965,7 @@ fn a_branch_that_keeps_moving_stops_the_rebuilds_at_the_ceiling() {
         name.as_str(),
         &["commit", "-m", "never lands", "--", "a.txt"],
         &[(
-            git_policy_cli::landing::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
+            git_policy_cli::the_commit_command::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
             CONTROL_REBUILD_CEILING,
         )],
     );
@@ -1048,7 +1048,7 @@ fn a_signed_amend_is_built_again_as_a_new_commit_until_the_ceiling_ends_the_bran
             "a.txt",
         ],
         &[(
-            git_policy_cli::landing::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
+            git_policy_cli::the_commit_command::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
             CONTROL_REBUILD_CEILING,
         )],
     );
@@ -1288,7 +1288,7 @@ fn a_typed_message_is_saved_only_when_the_branch_never_stops_moving() {
         name.as_str(),
         &["commit", "-e", "-m", "seed", "--", "a.txt"],
         &[(
-            git_policy_cli::landing::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
+            git_policy_cli::the_commit_command::service_commit_rebuild_ceiling::REBUILD_CEILING_VARIABLE,
             CONTROL_REBUILD_CEILING,
         )],
     );

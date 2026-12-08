@@ -23,7 +23,7 @@
 //! so a file a split makes inside those folders is covered without anyone remembering it
 //! (issue 6599:
 //! the ban named ten files,
-//! and the split of `commit/commit_command.rs` and `landing/service_commit.rs` left four receivers
+//! and the split of `commit/commit_command.rs` and `the_commit_command/service_commit.rs` left four receivers
 //! no ban read).
 //! A file outside those two folders and the three named files is one this ban does not read,
 //! and `SCOPE_ANCHORS` is what proves the scope still reaches the commit path;
@@ -299,7 +299,7 @@ const MAY_HOLD: &[MayHold] = &[
               following the source's links",
     },
     MayHold {
-        file: "landing/service_index_placement.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/putting_the_marked_file_in_place_as_the_lock.rs",
         text: "hard_link",
         line: "return std::fs::hard_link(from, to);",
         why: "it places an index file into the private index by linking it, which names no hook and starts \
@@ -523,7 +523,7 @@ const SPELLINGS_OF_A_LINK: &[&str] = &[
 ///  `is_symlink`,
 ///  `symlink_metadata` and `read_link` are how this crate asks what a name is and where it leads,
 ///  a ban that failed on them would fail every file that asks,
-///  and `landing/service_index_placement.rs` holds a field named `link` that makes nothing.
+///  and `waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/putting_the_marked_file_in_place_as_the_lock.rs` holds a field named `link` that makes nothing.
 const READINGS_OF_A_NAME: &[&str] = &[
     "let _ = kind.is_symlink();",
     "let _ = std::fs::symlink_metadata(path);",

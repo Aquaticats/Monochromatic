@@ -11,7 +11,6 @@
 //! ```
 
 use super::*;
-use crate::landing::service_land_context::LandContext;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_journal_restored_at_start::read_at_a_start_point;
 use crate::service::service_protocol_encode_client_messages::encode_client;
@@ -27,6 +26,7 @@ use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_text;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use std::io::{
     BufReader,
     Write,

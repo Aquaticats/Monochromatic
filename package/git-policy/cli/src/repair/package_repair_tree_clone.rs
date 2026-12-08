@@ -70,7 +70,7 @@ use std::sync::Arc;
 ///  so the clone leaves one place of the process's bound free of itself:
 /// prewarm waves run four wide and the service's pool has four places,
 /// and a wave of clones that took every place held the round's own storage steps for as long as it ran
-///  (`landing/service_work_slow_lane.rs`).
+///  (`the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1169,7 +1169,7 @@ const THIS_WORKTREE: &str = "The commit service of this worktree";
 ///  and the stop that ends it.
 /// Why:
 ///  The status connects to the service and reads its greeting within `HAND_OVER_GREETING_WAIT`
-///  (`landing/service_route.rs`),
+///  (`asking_the_commit_service_to_save_a_commit/service_route.rs`),
 ///  so a listener that greets nothing is a service that runs and has stopped inside itself:
 ///  a control that asks about a service which answers needs one that greets,
 ///  and one the control stops so nothing of it outlives the test.

@@ -8,12 +8,12 @@
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::landing::service_commit_looking_for_what_landed::{
+use crate::the_commit_command::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     looking_for_what_landed,
 };
@@ -679,15 +679,15 @@ fn the_journal_of_finished_batches_and_the_remembered_repository_goes_with_the_u
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     let remembered: String = String::from("/nowhere/a-repository\n");
     std::fs::write(
-        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE),
         remembered.as_bytes(),
     )
     .expect("the repository the service remembered");
     std::fs::write(
         journal.join(format!(
             "{}{}",
-            crate::landing::service_rules_precompile::REMEMBERED_FILE,
-            crate::landing::service_rules_precompile::REMEMBERED_STAGING_ENDING
+            crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE,
+            crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_STAGING_ENDING
         )),
         remembered.as_bytes(),
     )
@@ -801,7 +801,7 @@ fn a_journal_of_a_batch_that_did_not_land_keeps_the_entries_the_removal_would_di
     machine.a_killed_services_socket_of(instance.as_str());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     std::fs::write(
-        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE),
         b"/nowhere/a-repository\n",
     )
     .expect("the repository the service remembered");
@@ -859,7 +859,7 @@ fn the_sweep_clears_a_journal_of_a_removed_worktree_that_no_note_or_socket_names
     )
     .expect("a landed batch that names the Git directory");
     std::fs::write(
-        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE),
         b"/nowhere/a-repository\n",
     )
     .expect("the repository the service remembered");

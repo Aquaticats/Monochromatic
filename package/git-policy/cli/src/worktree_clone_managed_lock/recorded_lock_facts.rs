@@ -43,7 +43,7 @@ use super::reading_a_bounded_file::{
     Reading,
     read_a_bounded_file,
 };
-use crate::landing::earlier_service_process_look::effective_user;
+use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look::effective_user;
 use crate::worktree_clone_binding_record::binding_bound::BINDING_MAXIMUM_BYTES;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::registration_home::{

@@ -331,7 +331,7 @@ fn a_removal_takes_the_journal_of_landed_batches_and_the_remembered_repository()
     .expect("socket file");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
     std::fs::write(
-        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE),
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
@@ -423,7 +423,7 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
     std::fs::write(journal.join("7.intent"), b"seq=7\n").expect("a batch that did not land");
     std::fs::write(
-        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::the_background_commit_helper::landing_commits::service_rules_precompile::REMEMBERED_FILE),
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");

@@ -120,7 +120,7 @@ fn a_removal_takes_the_drawn_shadows_nothing_renewed_and_leaves_the_one_a_commit
     std::fs::create_dir_all(held.as_path()).expect("a tree a commit holds");
     std::fs::create_dir_all(stopped.as_path()).expect("a tree nothing renews");
     let abandoned: Duration =
-        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+        crate::the_background_commit_helper::landing_commits::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60);
     std::fs::File::open(stopped.as_path())
         .expect("the stopped tree")

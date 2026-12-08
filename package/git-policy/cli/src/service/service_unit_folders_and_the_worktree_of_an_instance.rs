@@ -25,8 +25,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     path_of_hex,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::named_repositories;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::WATCH_DIRECTORY;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_watched_repositories::named_repositories;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
@@ -103,12 +103,12 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
     //  drive that is not mounted. The proof the retry plans use is what tells the two apart, and it reads no worktree of its
     //  own: a worktree that is still there is one whose Git directory moved, which the caller of the proof names where it knows it.
     return matches!(
-        crate::landing::unreachable_git_dir_proven_gone::prove(
+        crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::prove(
             git_dir,
             None,
-            &crate::landing::unreachable_git_dir_proven_gone::the_mounts()
+            &crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::the_mounts()
         ),
-        crate::landing::unreachable_git_dir_proven_gone::Proof::Gone(_)
+        crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::Proof::Gone(_)
     );
 }
 

@@ -33,8 +33,8 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::subvolume::fs_kind::FilesystemKind::Btrfs;
 use crate::subvolume::fs_kind::{
@@ -187,13 +187,13 @@ fn copies_that_stay(
     root: &Path,
 ) -> usize {
     let queued: std::collections::HashSet<String> =
-        crate::landing::work_item_queued_ids::queued_ids(
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir)
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_queued_ids::queued_ids(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(git_dir)
                 .as_path(),
         );
     let mut staying: usize = 0;
     for name in kept_in(pool, root) {
-        let leaving: crate::landing::work_item_record::WorkItem =
+        let leaving: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
             crate::worktree::worktree_snapshot_ahead::deletion_item(
                 git_dir,
                 pool,

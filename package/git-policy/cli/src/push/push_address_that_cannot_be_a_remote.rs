@@ -44,17 +44,6 @@
 //! const proof = await provedAwaiting(git, branchRef, said); // { address: 'DISABLED' } | undefined
 //! ```
 
-/// What the filesystem proved about a Git directory that cannot be resolved,
-/// and the two functions that ask it.
-/// Why:
-///   The same question is what a name below the worktree is asked here:
-/// may something still put a repository there,
-/// and the answer that ends a plan is `Gone`.
-use crate::landing::unreachable_git_dir_proven_gone::{
-    Proof,
-    prove,
-    the_mounts,
-};
 use crate::push::auto_push_destination::named_push_awaiting;
 /// The destination the push itself resolved,
 /// so the address read here is the one Git pushes to.
@@ -70,6 +59,17 @@ use crate::push::bounded_query_run_of_one_command::QueryOutput;
 /// The first of Git's own lines that gives a reason for a failure,
 /// which a journal line names.
 use crate::push::push_retry_cause_line::cause_or_silence;
+/// What the filesystem proved about a Git directory that cannot be resolved,
+/// and the two functions that ask it.
+/// Why:
+///   The same question is what a name below the worktree is asked here:
+/// may something still put a repository there,
+/// and the answer that ends a plan is `Gone`.
+use crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::{
+    Proof,
+    prove,
+    the_mounts,
+};
 /// Owned OS text the query's words are made of.
 use std::ffi::OsString;
 /// One part of a name,

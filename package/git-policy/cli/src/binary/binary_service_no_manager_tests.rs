@@ -5,7 +5,7 @@
 //!  The service is the only writer of a commit (`doc/planning/cli-git-resident-service.md`,
 //! "Provisioning").
 //! With no `XDG_RUNTIME_DIR` and no session bus the wrapper makes the folder it needs under the home it was given
-//!  and starts the service itself (`landing/service_route.rs`,
+//!  and starts the service itself (`asking_the_commit_service_to_save_a_commit/service_route.rs`,
 //!  and `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
 //! so the commit lands on a machine where no manager exists:
 //! real Git commits there,

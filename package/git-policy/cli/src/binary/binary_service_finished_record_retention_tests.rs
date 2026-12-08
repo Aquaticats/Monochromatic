@@ -35,7 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::landing::claim_time::ClaimTime;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
@@ -262,7 +262,7 @@ fn landed(
 ) -> Submitted {
     let answered: Result<
         Submitted,
-        git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > = submit(config, request, &mut std::io::sink());
     return answered
         .unwrap_or_else(|failure| panic!("{what}: the service did not answer: {failure:?}"));

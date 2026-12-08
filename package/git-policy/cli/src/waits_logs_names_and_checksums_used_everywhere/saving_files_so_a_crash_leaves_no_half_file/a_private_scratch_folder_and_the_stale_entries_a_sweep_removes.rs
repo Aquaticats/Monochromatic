@@ -229,7 +229,7 @@ pub fn sweep_stale(
         };
         // One decision, shared with the collection a preparation does: a commit tree stays while the command that made it runs,
         //  however old it is, and every other entry of the place goes by its age.
-        if !crate::landing::service_scratch_abandonment::may_go(
+        if !crate::the_background_commit_helper::landing_commits::service_scratch_abandonment::may_go(
             path.as_path(),
             &metadata,
             now,
@@ -243,7 +243,7 @@ pub fn sweep_stale(
     let mut removed: usize = 0;
     for (_, path) in stale
         .iter()
-        .take(crate::landing::service_scratch_abandonment::SCRATCH_TREES_REMOVED_PER_COMMAND)
+        .take(crate::the_background_commit_helper::landing_commits::service_scratch_abandonment::SCRATCH_TREES_REMOVED_PER_COMMAND)
     {
         // The removal is bounded like every other one: a device that stalls costs this call the ceiling and leaves the entry to the
         //  next sweep, instead of holding the command that asked for scratch for as long as the device takes.

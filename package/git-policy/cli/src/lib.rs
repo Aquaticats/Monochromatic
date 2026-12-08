@@ -91,12 +91,16 @@ pub mod shadow;
 ///  phases and recovery.
 pub mod transaction;
 
-/// What the commit service does to land a commit:
-///  the serialized step,
-///  the index lock hold,
-///  preparation,
-///  replay and after-commit work.
-pub mod landing;
+/// Asks the background helper to save a commit, starting it first when nothing answers.
+pub mod asking_the_commit_service_to_save_a_commit;
+/// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first.
+pub mod pushing_after_a_commit_and_pushing_by_hand;
+/// The background helper itself: lands commits in batches, pushes them and tidies up, finishes what an earlier helper left open, runs the package repair a new worktree hands it, and asks systemd's user manager for the unit it runs in.
+pub mod the_background_commit_helper;
+/// The git commit command: prepares the commit aside, asks the helper to land it, and reports.
+pub mod the_commit_command;
+/// Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs, and finds who holds one.
+pub mod waiting_your_turn_to_change_git_files;
 
 /// The resident commit service:
 ///  protocol,

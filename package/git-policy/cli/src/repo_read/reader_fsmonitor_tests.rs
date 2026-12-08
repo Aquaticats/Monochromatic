@@ -20,8 +20,8 @@ use crate::commit::capture_invocation::{
     InvocationLayout,
     capture_invocation_layout,
 };
-use crate::landing::landing_location::resolve_landing_location;
-use crate::landing::service_route::worktree_git_dir;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::where_the_real_index_lives::resolve_landing_location;
+use crate::asking_the_commit_service_to_save_a_commit::service_route::worktree_git_dir;
 use crate::repo_read::repo_read_layout::{
     read_layout_after_success,
     read_layout_after_success_for,

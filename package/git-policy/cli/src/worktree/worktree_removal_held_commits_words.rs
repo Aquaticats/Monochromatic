@@ -18,8 +18,8 @@
 //! console.error(wordsOfACommitKept(held, name));
 //! ```
 
-use crate::landing::held_commit_record::Held;
-use crate::landing::held_commit_words::{
+use crate::the_background_commit_helper::landing_commits::held_commit_record::Held;
+use crate::the_background_commit_helper::landing_commits::held_commit_words::{
     locks_named,
     removal,
 };

@@ -358,7 +358,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     )
     .expect("a named pipe where a worktree's .git goes");
     let item: WorkItem = WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::SnapshotAhead,
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::SnapshotAhead,
         repository: repository.clone(),
         git_dir: repository.join(".git"),
         branch_ref: String::new(),
@@ -379,7 +379,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     assert!(
         matches!(
             verdict,
-            crate::landing::service_work_handlers_and_verdicts::Verdict::Failed(_)
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict::Failed(_)
         ),
         "a pipe names no Git directory, and no second try can change that"
     );

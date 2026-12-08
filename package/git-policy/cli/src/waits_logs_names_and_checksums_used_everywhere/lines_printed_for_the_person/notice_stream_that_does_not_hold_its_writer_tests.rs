@@ -318,7 +318,9 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
             .collect::<String>()
             .replace(",)", ")");
     };
-    let submission: String = squeeze(include_str!("../landing/service_commit_waiting_notices.rs"));
+    let submission: String = squeeze(include_str!(
+        "../the_commit_command/service_commit_waiting_notices.rs"
+    ));
     assert!(
         submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
@@ -367,8 +369,8 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
 ///  the folder the submission moved inside.
 /// Why:
 ///  The ban below is about the commit path,
-///  and the alpha.48 split moved `ServiceCommit` out of `landing/service_commit.rs` into
-///  `landing/service_landed_aftermath.rs`,
+///  and the alpha.48 split moved `ServiceCommit` out of `the_commit_command/service_commit.rs` into
+///  `the_background_commit_helper/landing_commits/service_landed_aftermath.rs`,
 ///  so a ban over the one file stopped reading the submission there (issue 6599).
 ///  A folder covers every file a later split makes inside it;
 ///  a submission moved to another folder is one this ban does not read,
@@ -409,10 +411,10 @@ const THE_CALL_THAT_WRITES: &str = "submit_traced";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'landing/service_commit_waiting_notices.rs', text: 'submit_traced', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'the_commit_command/service_commit_waiting_notices.rs', text: 'submit_traced', line: '...', why: '...' }];
 /// ```
 const MAY_HOLD: &[MayHold] = &[MayHold {
-    file: "landing/service_commit_waiting_notices.rs",
+    file: "the_commit_command/service_commit_waiting_notices.rs",
     text: "submit_traced",
     line: "submit_traced(&waiting_config, request, &mut notices, trace);",
     why: "the one call that hands a commit's waiting notices over is written on top of this one, inside the \
@@ -443,7 +445,7 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 #[test]
 fn the_entry_names_the_use_the_stream_s_file_holds() {
     let twice: Vec<(String, String)> = vec![(
-        String::from("landing/service_commit_waiting_notices.rs"),
+        String::from("the_commit_command/service_commit_waiting_notices.rs"),
         String::from(
             "fn say() { submit_traced(&waiting, request, &mut notices, trace); }\nfn say_again() { submit_traced(&waiting, request, &mut notices, trace); }\n",
         ),

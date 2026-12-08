@@ -1119,7 +1119,7 @@ fn a_removal_the_sweep_handed_over(
     common: &Path,
     worktree: &Path,
     registration: &Path,
-) -> crate::landing::work_item_record::WorkItem {
+) -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem{
     let context: GitContext = GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),

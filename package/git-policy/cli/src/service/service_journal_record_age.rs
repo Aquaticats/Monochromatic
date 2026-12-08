@@ -47,7 +47,7 @@
 //!   aClientMayStillRead(undefined, modifiedTimeOf(path), now) || aClientMayStillRead(stampOf(readText(path)), modifiedTimeOf(path), now);
 //! ```
 
-use crate::landing::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
 use crate::service::service_journal_intent_text_and_parse::intent_value;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use std::path::Path;

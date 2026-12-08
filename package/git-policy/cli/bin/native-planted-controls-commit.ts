@@ -125,26 +125,26 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: 'automatic maintenance detach retry',
-    file: 'src/landing/maintenance_run.rs',
+    file: 'src/the_background_commit_helper/landing_commits/maintenance_run.rs',
     from: 'if result_code != USAGE_EXIT_CODE {',
     to: 'if true {',
-    failing: 'landing::maintenance_run::tests::rejected_detach_retries_without_the_flag',
+    failing: 'the_background_commit_helper::landing_commits::maintenance_run::tests::rejected_detach_retries_without_the_flag',
   },
   {
     name: 'gc.auto positive threshold',
-    file: 'src/landing/maintenance_decision.rs',
+    file: 'src/the_background_commit_helper/landing_commits/maintenance_decision.rs',
     from: 'Some(value) => javascript_number(value.as_str()) > 0.0,',
     to: 'Some(value) => javascript_number(value.as_str()) != 0.0,',
-    failing: 'landing::maintenance_decision::tests::non_positive_gc_auto_disables',
+    failing: 'the_background_commit_helper::landing_commits::maintenance_decision::tests::non_positive_gc_auto_disables',
   },
   {
     name: 'gc.autodetach fallback',
-    file: 'src/landing/maintenance_decision.rs',
+    file: 'src/the_background_commit_helper/landing_commits/maintenance_decision.rs',
     // The fallback became an `if let` arm whose else branch sits on lines of its own since the crate was formatted
     // (`57bf0918fc`).
     from: '        } else {\n            config.get("gc.autodetach")\n        };',
     to: '        } else {\n            None\n        };',
-    failing: 'landing::maintenance_decision::tests::gc_autodetach_false_runs_in_the_foreground',
+    failing: 'the_background_commit_helper::landing_commits::maintenance_decision::tests::gc_autodetach_false_runs_in_the_foreground',
   },
   {
     name: 'manual-push confirmation refuses a remote ref changed after negotiation',

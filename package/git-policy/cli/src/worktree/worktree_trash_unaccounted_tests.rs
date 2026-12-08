@@ -10,8 +10,8 @@
 
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::take_reads;
-use crate::landing::held_push_release_wakes_the_service::WakeTheService;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::asking_the_commit_service_to_save_a_commit::held_push_release_wakes_the_service::WakeTheService;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
