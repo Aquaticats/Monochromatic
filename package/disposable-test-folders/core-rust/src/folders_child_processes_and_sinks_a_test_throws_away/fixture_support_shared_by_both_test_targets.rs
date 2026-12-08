@@ -63,7 +63,6 @@ use std::sync::atomic::{
     Ordering,
 };
 
-
 /// What:
 ///  Whether this run asked for every fixture to be kept after its test ends.
 /// Why:

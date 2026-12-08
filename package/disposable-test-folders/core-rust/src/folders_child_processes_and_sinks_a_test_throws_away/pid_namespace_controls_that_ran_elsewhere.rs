@@ -40,11 +40,6 @@
 ///  An empty value states nothing,
 ///  as the btrfs and ZFS acknowledgements read their own.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RAN_ELSEWHERE_VARIABLE = 'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE';
-/// ```
-
 /// What:
 ///  Where the four run when a gate's suite container states that they ran elsewhere:
 ///  the gate's own step on the machine,
@@ -60,8 +55,7 @@
 /// ```ts
 /// const WHERE_THEY_RAN = "the rented gate's own step on the machine, outside the suite's container";
 /// ```
-pub const WHERE_THEY_RAN: &str = "the rented gate's own step on the machine, outside the suite's container \
-     (bin/native-rented-gate-pid-namespace-controls.ts)";
+pub const WHERE_THEY_RAN: &str = "the rented gate's own step on the machine, outside the suite's container";
 
 /// What:
 ///  `THE_SIGNAL_CONTROL` is the name of the control that proves a stage's `SIGKILL`
@@ -102,8 +96,7 @@ pub const THE_PIN_CONTROL: &str = "a::control::that::mounts::its::own::procfs::t
 /// ```ts
 /// const THE_WRITER_CONTROL = 'a::control::that::mounts::its::own::procfs::three';
 /// ```
-pub const THE_WRITER_CONTROL: &str =
-    "a::control::that::mounts::its::own::procfs::three";
+pub const THE_WRITER_CONTROL: &str = "a::control::that::mounts::its::own::procfs::three";
 
 /// What:
 ///  `THE_COMMIT_CONTROL` is the name of the control that proves a commit from a client inside a PID namespace lands,
@@ -219,7 +212,7 @@ pub fn the_place_a_run_states<'a>(
     // ```ts
     // return WHERE_THEY_RAN;
     // ```
-    return Some(value);
+    return Some(WHERE_THEY_RAN);
 }
 
 /// What:

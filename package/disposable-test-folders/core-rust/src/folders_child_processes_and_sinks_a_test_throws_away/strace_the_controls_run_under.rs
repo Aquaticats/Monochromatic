@@ -39,15 +39,6 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// The environment variable that acknowledges "this run has no `strace`".
-/// An empty value states nothing,
-/// as the btrfs and ZFS acknowledgements read their own.
-/// Nothing here sets it:
-/// the container gate image installs `strace`
-/// (`native-test-base.Containerfile`),
-/// and so does every host these tasks run on,
-/// so an image or a machine that lost the tracer fails the controls that need it
-/// instead of passing them unchecked.
-
 /// The absolute path of `strace` on the test process's own `PATH`,
 /// or nothing when it is not installed.
 ///  A traced command runs with the fixture's restricted `PATH`,
@@ -152,8 +143,8 @@ pub fn decided(
     }
     assert!(
         acknowledged,
-        "the control {control} needs strace, which is on no directory of PATH or cannot be started; install strace, or set \
-         this run states that it has none, the control names itself and passes. The \
+        "the control {control} needs strace, which is on no directory of PATH or cannot be started; install strace, or \
+         have this run state that it has none, and then the control names itself and passes. The \
          container gate image installs strace, so this is an image or a machine that lost it."
     );
     eprintln!(
