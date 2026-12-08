@@ -105,11 +105,12 @@ fn is_false(value: std::ffi::OsString) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `[${level}] [${new Date().toISOString()}] [monochromatic-git-policy-cli] [${tag}] ${neutralize(maskUserinfo(message))}\n`
+/// `[${level}] [${new Date().toISOString()}] [${prefix}] [${tag}] ${neutralize(maskUserinfo(message))}\n`
 /// ```
 pub fn diagnostic_line(
     level: &str,
     time: &str,
+    prefix: &str,
     tag: &str,
     message: &str,
 ) -> String {
@@ -123,7 +124,20 @@ pub fn diagnostic_line(
             single.push(character);
         }
     }
-    return format!("[{level}] [{time}] [monochromatic-git-policy-cli] [{tag}] {single}\n");
+    // What: the program's own field is written only when the caller stated one, and a process that stated none
+    //       says its lines with the tag alone.
+    // Why:  the name in that field is the program's, so it arrives as a value and is never spelled here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `[${level}] [${time}] ${prefix ? `[${prefix}] ` : ''}[${tag}] ${single}\n`;
+    // ```
+    let named: String = if prefix.is_empty() {
+        String::new()
+    } else {
+        format!("[{prefix}] ")
+    };
+    return format!("[{level}] [{time}] {named}[{tag}] {single}\n");
 }
 
 /// What:

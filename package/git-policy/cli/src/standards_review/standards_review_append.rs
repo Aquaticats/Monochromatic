@@ -54,6 +54,16 @@
 //! if (!held) await appendEntry(log, '\n' + text, UNPINNED_LOG); // one write of the whole entry
 //! ```
 
+// What:
+//  Whether one byte is the line feed that finishes a line of the log.
+//  `&u8` borrows the byte,
+// as `position` hands it over.
+// Why:
+//   `position` takes this function by path where a closure would otherwise stand.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::foundation::log_lines_appended_without_a_lock::append_entry;
 use crate::foundation::the_lines_of_a_log_compared_and_appended::numbered_copies;
@@ -68,21 +78,6 @@ pub enum Delivery {
     /// The log already names this commit,
     /// so nothing was added.
     AlreadyThere,
-}
-
-/// What:
-///  Whether one byte is the line feed that finishes a line of the log.
-///  `&u8` borrows the byte,
-/// as `position` hands it over.
-/// Why:
-///   `position` takes this function by path where a closure would otherwise stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLineFeed = (byte: number) => byte === '\n'.charCodeAt(0);
-/// ```
-fn is_line_feed_byte(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

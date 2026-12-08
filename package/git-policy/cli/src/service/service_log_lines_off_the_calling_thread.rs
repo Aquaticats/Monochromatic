@@ -52,13 +52,13 @@
 //! hand(`${stamped}\n`); // false: dropped and counted
 //! ```
 
+/// The bounded queue,
+/// its thread and its control hooks,
+/// which this file gives the service's log words and rules.
 use crate::foundation::lines_written_by_a_thread::{
     hand as queue_hand,
     write_what_waits as queue_write_what_waits,
 };
-/// The bounded queue,
-/// its thread and its control hooks,
-/// which this file gives the service's log words and rules.
 use crate::foundation::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,
@@ -72,6 +72,11 @@ use crate::foundation::the_queue_and_its_thread::{
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,
 };
+/// The bounded queue,
+/// its thread and its control hooks,
+/// which this file gives the service's log words and rules.
+/// The program name this service's own sentences begin with, which the queue states in its refusals.
+use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;
@@ -209,7 +214,14 @@ fn queue() -> SharedQueue {
     // ```ts
     // return QUEUE.value ??= startTheQueue(THE_POLICY);
     // ```
-    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY));
+    // What: the prefix this service's own sentences begin with, which is this program's name with the service's tail.
+    // Why:  the sentence a refused thread leaves names the program whose limit refused it, and that word is the program's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return QUEUE.value ??= startTheQueue(THE_POLICY, MESSAGE_PREFIX.current);
+    // ```
+    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY, MESSAGE_PREFIX.current));
 }
 
 /// What:

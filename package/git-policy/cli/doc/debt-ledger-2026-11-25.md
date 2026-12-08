@@ -1481,38 +1481,6 @@ The merge's checks ran on the host only,
 no container gate was run,
 and the guest arms were skipped.
 
-### Item 12. One-line byte tests are copied into 101 definitions
-
-Category 4,
-release.
-Measured with (audit scratch,
-not kept);
-the 101 definitions with their `file:line` are in
-(audit scratch,
-not kept).
-Eight names (`is_nul_byte` 29,
-`is_nul` 13,
-`is_line_feed_byte` 14,
-`is_newline` 11,
-`is_line_feed` 7,
-`is_slash` 11,
-`is_space_byte` 7,
-`is_space` 9) define 101 functions,
-98 of them with one of four bodies:
-`*byte == 0` (41),
-`*byte == b'\n'` (32),
-`*byte == b'/'` (10),
-`*byte == b' '` (15).
-Probably the `rust/avoidable-closure` rule (`monochromatic-lint.config.jsonc`,
-warn) pushes each file to name its own.
-Cost:
-maintenance only.
-Fix:
-one `foundation/` file with the four named tests,
-replace the copies (mechanical).
-Size:
-98 definitions.
-
 ### Item 13. Five sync and awaiting twin pairs hold the same code twice
 
 Category 4,
@@ -2107,9 +2075,6 @@ Items that wait name what they wait on.
   one round after the threaded-test and test-child rounds merge,
   since all three edit
   `testing/test_support.rs`.
-- Item 12:
-  after the live rounds of 2026-11-25 merge,
-  since it edits many of their files.
 - Item 13:
   with the move of each pair to the async runtime.
 - Item 14:

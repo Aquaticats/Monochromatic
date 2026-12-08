@@ -21,6 +21,12 @@
 //! const waited = waitWhileAMergeIsOpen({ reference, session, gitDir, stderr });
 //! ```
 
+// Whether one byte is the NUL that ends each field of Git's `-z` output.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// Diagnostics for the log.
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_index_watch::POLL_PAUSE;
@@ -106,13 +112,6 @@ pub(crate) enum OpenMergeWait {
     },
 }
 
-/// Whether one byte is the NUL that ends each field of Git's `-z` output.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
 /// Whether one byte is the tab between an `ls-files` record's fields and its path.
 fn is_a_tab(byte: &u8) -> bool {
     return *byte == b'\t';
@@ -141,7 +140,7 @@ fn the_unmerged_paths(session: &Session) -> Vec<Vec<u8>> {
         return Vec::new();
     }
     let mut paths: Vec<Vec<u8>> = Vec::new();
-    for field in output.stdout.split(is_nul) {
+    for field in output.stdout.split(is_nul_byte) {
         let Some(tab) = field.iter().position(is_a_tab) else {
             continue;
         };
