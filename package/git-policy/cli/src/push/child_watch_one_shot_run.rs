@@ -34,13 +34,6 @@ use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 /// which the run waits at in a test build.
 #[cfg(test)]
 use crate::push::child_watch_one_shot_clear_hold::hold_the_clear_where_a_control_asked;
-/// The two calls a control makes on the hold,
-/// which stay readable here for the controls that name them.
-#[cfg(test)]
-pub(crate) use crate::push::child_watch_one_shot_clear_hold::{
-    a_control_holds_the_clear,
-    the_clear_hold_was_reached,
-};
 use crate::push::child_watch_running_task::a_waiter_thread_is_refused_now;
 use crate::push::child_watch_step_bounds_and_errors::{
     NotKnown,

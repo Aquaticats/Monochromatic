@@ -41,15 +41,16 @@ use super::merge_carries_edits::{
     status,
     text_at,
 };
-use super::support::{
-    Fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+/// A child waited for under the bound the whole harness keeps, with its two pipes read on threads.
+use crate::support_observation::supervised_wait;
+use crate::support_observation::{
     Observed,
-    fixture,
-    git,
     observe,
-    spawn_owned,
-    supervised_wait,
 };
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{

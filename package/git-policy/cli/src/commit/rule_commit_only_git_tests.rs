@@ -21,7 +21,6 @@ use crate::command::command_test_support::{
     git_status,
     os_arguments,
     output_text,
-    remove,
     repository_with_tracked_file,
     start_conflicted_merge,
 };
@@ -38,6 +37,7 @@ use crate::commit::rule_commit_only::{
     resolve_sequencer_state,
 };
 use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::testing::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::{
     Path,

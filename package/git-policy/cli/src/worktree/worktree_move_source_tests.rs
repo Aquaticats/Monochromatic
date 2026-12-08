@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::command::command_test_support::os_arguments;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -101,13 +101,16 @@ fn a_registered_last_component_names_the_registration() {
     let root: PathBuf = fixture("move-source-registered");
     let repository: PathBuf = root.join("repository");
     std::fs::create_dir(repository.as_path()).expect("repository");
-    crate::testing::test_support::git(repository.as_path(), &["init", "--quiet"]);
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repository.as_path(),
+        &["init", "--quiet"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message", "base"],
     );
     let slot: PathBuf = root.join("elsewhere-topic");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &[
             "worktree",

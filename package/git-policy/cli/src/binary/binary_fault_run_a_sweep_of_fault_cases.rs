@@ -15,7 +15,7 @@
 //! const failures = inBatches(cases, check); // six at a time, each failure carrying the service log
 //! ```
 
-use super::support::Fixture;
+use crate::support_fixture_service::Fixture;
 
 /// How many cases of a sweep run at once:
 /// enough to finish a sweep in seconds,
@@ -64,7 +64,7 @@ pub(super) fn with_service_log(
 ) -> String {
     return format!(
         "{message}\n{}",
-        super::support::service_log(fixture.root.as_path())
+        crate::support_fixture_service_log::service_log(fixture.root.as_path())
     );
 }
 

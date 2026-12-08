@@ -23,18 +23,22 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
-    Fixture,
-    FixtureService,
-    NATIVE_GIT_BOUND_SECONDS,
-    fixture,
-    git,
-    native_git_within,
-    repository,
-    start_fixture_service,
-};
 /// The one reading of a command's own line that gives both the bound the wait keeps and the bound the line states.
 use super::support_observation_bound::line_bound_of;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+/// A read of real Git under the bound of one fixture command.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command, which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;

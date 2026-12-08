@@ -42,12 +42,14 @@ use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
-    git_context,
     git_output,
+};
+use crate::testing::test_support::{
+    git_context,
     git_text,
-    remove,
 };
 use std::path::{
     Path,
@@ -217,7 +219,8 @@ fn the_closing_words_say_whether_a_conflict_remains() {
 /// finding 6).
 #[test]
 fn the_ending_command_is_the_one_the_state_files_name() {
-    let root: PathBuf = crate::testing::test_support::fixture("second-pass-ending-command");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("second-pass-ending-command");
     let git_dir: PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.join("rebase-merge")).expect("the rebase state");
     assert_eq!(
@@ -409,7 +412,10 @@ fn staged_text(
     path: &str,
 ) -> Option<String> {
     let shown: std::process::Output =
-        crate::testing::test_support::git_output(repo, &["show", format!(":0:{path}").as_str()]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            repo,
+            &["show", format!(":0:{path}").as_str()],
+        );
     return if shown.status.code() == Some(0) {
         Some(String::from_utf8_lossy(&shown.stdout).into_owned())
     } else {

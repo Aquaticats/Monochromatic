@@ -26,12 +26,12 @@ use super::{
     the_question,
     unavailable_words,
 };
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
-    fixture,
-    git,
     git_context,
     git_text,
-    repository,
 };
 use std::ffi::OsString;
 use std::path::PathBuf;

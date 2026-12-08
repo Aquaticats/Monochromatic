@@ -32,17 +32,7 @@ use super::strace::{
     strace_program,
 };
 use super::support::{
-    Fixture,
-    Observed,
-    assert_nothing_in_group,
     bounded_for,
-    fixture,
-    git,
-    group_of,
-    kill_with_everything_it_started,
-    observe,
-    repository,
-    spawn_owned,
     wrapper_first_path,
 };
 /// A pipe read to its end on a thread of its own,
@@ -54,6 +44,24 @@ use super::support_observation_bound::{
 use super::wait_notice::{
     Watched,
     watch_notices,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    kill_with_everything_it_started,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_process_group_members::assert_nothing_in_group;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
+use crate::test_process_owner::{
+    group_of,
+    spawn_owned,
 };
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
@@ -196,7 +204,7 @@ fn spawn_service_with_stderr(
     stderr: Stdio,
 ) -> Held {
     std::fs::create_dir_all(places.socket.parent().expect("parent")).expect("socket directory");
-    let child: Child = super::support::service_command()
+    let child: Child = crate::support_fixture_service_start::service_command()
         .args(["--journal"])
         .arg(root.join("journal"))
         .arg("--path")
@@ -385,7 +393,7 @@ fn commit_a(
     fixture: &Fixture,
     repo: &Path,
     runtime: &Path,
-) -> super::support::Observed {
+) -> crate::support_observation::Observed {
     return observe(&mut commit_a_command(fixture, repo, runtime), b"");
 }
 
@@ -1262,7 +1270,11 @@ fn a_commit_stopped_by_a_failing_git_step_states_the_step_and_its_status() {
         &["--instance", instance.as_str()],
     );
     let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
-    let refused = super::support::run_direct(&fixture, &repo, &["add", "--", "a.txt"]);
+    let refused = crate::support_running_a_command_and_reading_the_answer::run_direct(
+        &fixture,
+        &repo,
+        &["add", "--", "a.txt"],
+    );
     let status: i64 = i64::from(refused.code.expect("Git's own status"));
     assert_ne!(status, 0, "Git refuses a file it may not read");
     let mut command: Command =
@@ -2282,7 +2294,7 @@ fn a_service_stopped_by_a_signal_removes_the_marker_it_made_ahead() {
         &["--instance", instance.as_str()],
     );
     let runtime: PathBuf = runtime_for(name.as_str());
-    let served: super::support::Observed = commit_a(&fixture, &repo, runtime.as_path());
+    let served: crate::support_observation::Observed = commit_a(&fixture, &repo, runtime.as_path());
     assert_eq!(
         served.code,
         Some(0),
@@ -2382,7 +2394,7 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
         )],
     );
     let runtime: PathBuf = runtime_for(name.as_str());
-    let served: super::support::Observed = commit_a(&fixture, &repo, runtime.as_path());
+    let served: crate::support_observation::Observed = commit_a(&fixture, &repo, runtime.as_path());
     assert_eq!(
         served.code,
         Some(0),
@@ -3383,20 +3395,32 @@ fn artifact_appears(cache: &Path) -> bool {
 fn repository_with_two_rules_texts(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = base_repository(fixture);
     std::fs::write(repo.join(WARM_RULES_FILE), "FIRST_PLANTED_RULE_TEXT\n").expect("rules text");
-    super::support::git(fixture, &repo, &["add", WARM_RULES_FILE]);
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
+        fixture,
+        &repo,
+        &["add", WARM_RULES_FILE],
+    );
+    crate::support_running_a_command_and_reading_the_answer::git(
         fixture,
         &repo,
         &["commit", "--quiet", "--message=first rules"],
     );
-    super::support::git(fixture, &repo, &["checkout", "--quiet", "-b", "other"]);
+    crate::support_running_a_command_and_reading_the_answer::git(
+        fixture,
+        &repo,
+        &["checkout", "--quiet", "-b", "other"],
+    );
     std::fs::write(repo.join(WARM_RULES_FILE), "SECOND_PLANTED_RULE_TEXT\n").expect("rules text");
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         fixture,
         &repo,
         &["commit", "--quiet", "--all", "--message=second rules"],
     );
-    super::support::git(fixture, &repo, &["checkout", "--quiet", "main"]);
+    crate::support_running_a_command_and_reading_the_answer::git(
+        fixture,
+        &repo,
+        &["checkout", "--quiet", "main"],
+    );
     return repo;
 }
 
@@ -4836,7 +4860,8 @@ fn a_commit_the_caller_did_not_shield_is_stopped_by_the_stop() {
     // SAFETY: between fork and exec only `setrlimit`, an async-signal-safe call, runs; a quit could dump core.
     unsafe {
         command.pre_exec(|| {
-            let _core_file: std::io::Result<()> = super::support::LimitKind::CoreFile.apply(0, 0);
+            let _core_file: std::io::Result<()> =
+                crate::support_resource_limits::LimitKind::CoreFile.apply(0, 0);
             return Ok(());
         });
     }
@@ -4926,7 +4951,8 @@ fn shielded_and_answered(
     unsafe {
         command.pre_exec(move || {
             libc::signal(signal, libc::SIG_IGN);
-            let _core_file: std::io::Result<()> = super::support::LimitKind::CoreFile.apply(0, 0);
+            let _core_file: std::io::Result<()> =
+                crate::support_resource_limits::LimitKind::CoreFile.apply(0, 0);
             return Ok(());
         });
     }
@@ -5000,7 +5026,11 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
     // A change the person staged, so "everything they staged is still staged" is a fact this control can read. It is not the
     //  file the foreign commit names, which that commit takes for itself.
     std::fs::write(repo.join("c.txt"), b"staged by the killed control\n").expect("c.txt");
-    super::support::git(&fixture, &repo, &["add", "--", "c.txt"]);
+    crate::support_running_a_command_and_reading_the_answer::git(
+        &fixture,
+        &repo,
+        &["add", "--", "c.txt"],
+    );
     let staged: String = git_text(&fixture, &repo, &["diff", "--cached", "--name-only"]);
     assert_eq!(
         staged.trim(),

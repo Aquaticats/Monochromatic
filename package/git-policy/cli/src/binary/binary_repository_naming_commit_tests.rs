@@ -34,17 +34,19 @@ use super::dependent_version::{
     read,
     write,
 };
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    direct,
-    fixture,
-    git,
-    native_git_within,
-    repository,
-};
 /// The one reading of a command's own line that gives the bound its wait keeps.
 use super::support_observation_bound::line_bound_of;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command, which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 /// A command run to its end under a ceiling of its own.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;

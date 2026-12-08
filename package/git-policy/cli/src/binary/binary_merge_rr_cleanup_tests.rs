@@ -24,16 +24,16 @@ use super::service_landing_support::{
     case,
     compare,
 };
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    direct,
-    fixture,
-    git,
-    native_git_within,
-};
 /// The one reading of a command's own line that gives the bound its wait keeps.
 use super::support_observation_bound::line_bound_of;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command, which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::git;
 /// A command run to its end under a ceiling of its own.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
@@ -85,7 +85,10 @@ fn conflicted_merge_with_rerere(
     fixture: &Fixture,
     name: &str,
 ) -> PathBuf {
-    let repo: PathBuf = super::support::repository(fixture, std::ffi::OsStr::new(name));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        fixture,
+        std::ffi::OsStr::new(name),
+    );
     git(
         fixture,
         repo.as_path(),
@@ -231,13 +234,17 @@ fn a_merge_the_wrapper_finishes_itself_leaves_the_rerere_cache_as_native_git_doe
         "{}",
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
-    let wrapped: super::support::Observed =
-        super::support::run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let wrapped: crate::support_observation::Observed =
+        crate::support_running_a_command_and_reading_the_answer::run_wrapped(
+            &fixture,
+            repo.as_path(),
+            &["merge", "--no-edit", "topic"],
+        );
     assert_eq!(
         wrapped.code,
         Some(0),
         "{}",
-        super::support::stderr_of(&wrapped)
+        crate::support_running_a_command_and_reading_the_answer::stderr_of(&wrapped)
     );
     let expected: String = bytes_of(native.join(".git/MERGE_RR").as_path());
     let found: String = bytes_of(repo.join(".git/MERGE_RR").as_path());
@@ -290,9 +297,13 @@ fn a_merge_finished_in_a_linked_worktree_leaves_no_conflict_entry_behind() {
             "main",
         ],
     );
-    let wrapped: super::support::Observed =
-        super::support::run_wrapped(&fixture, linked.as_path(), &["merge", "--no-edit", "topic"]);
-    let said: String = super::support::stderr_of(&wrapped);
+    let wrapped: crate::support_observation::Observed =
+        crate::support_running_a_command_and_reading_the_answer::run_wrapped(
+            &fixture,
+            linked.as_path(),
+            &["merge", "--no-edit", "topic"],
+        );
+    let said: String = crate::support_running_a_command_and_reading_the_answer::stderr_of(&wrapped);
     let git_dir: String = {
         let answer: std::process::Output = native_git_within(
             &fixture,
@@ -359,9 +370,13 @@ fn a_merge_finished_in_a_linked_worktree_writes_no_rerere_cache_where_rerere_is_
             "main",
         ],
     );
-    let wrapped: super::support::Observed =
-        super::support::run_wrapped(&fixture, linked.as_path(), &["merge", "--no-edit", "topic"]);
-    let said: String = super::support::stderr_of(&wrapped);
+    let wrapped: crate::support_observation::Observed =
+        crate::support_running_a_command_and_reading_the_answer::run_wrapped(
+            &fixture,
+            linked.as_path(),
+            &["merge", "--no-edit", "topic"],
+        );
+    let said: String = crate::support_running_a_command_and_reading_the_answer::stderr_of(&wrapped);
     let git_dir: String = {
         let answer: std::process::Output = native_git_within(
             &fixture,

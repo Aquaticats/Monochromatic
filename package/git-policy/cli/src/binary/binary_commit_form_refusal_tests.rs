@@ -40,12 +40,7 @@ use super::service_commit::{
     through_service_with,
 };
 use super::support::{
-    Fixture,
     bounded_for,
-    direct,
-    fixture,
-    git,
-    repository,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -59,6 +54,13 @@ use super::support_a_full_standard_error::{
 /// The one reading of a command's own line that gives the bound its wait keeps.
 use super::support_observation_bound::line_bound_of;
 use super::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 /// A command run to its end under a ceiling of its own.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;

@@ -46,9 +46,7 @@
 /// The audit record's own path.
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::conflict::discarded_prune_limits::Limits;
-/// The folder's listing,
-/// which `discarded_report.rs` reads for the doctor's section.
-pub(crate) use crate::conflict::discarded_prune_listing::list_stamped_below;
+use crate::conflict::discarded_prune_listing::list_stamped_below;
 /// The listing of the folder,
 /// and why the folder cannot be used.
 use crate::conflict::discarded_prune_listing::{

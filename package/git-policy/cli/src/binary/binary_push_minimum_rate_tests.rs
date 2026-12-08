@@ -45,15 +45,17 @@ use super::commit::{
 };
 use super::fault_remote::Tripwire;
 use super::support::{
-    Fixture,
-    REAL_GIT,
-    fixture,
-    git,
     give_service_environment,
     push_unfinished_words,
-    repository,
-    spawn_owned,
 };
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use git_policy_cli::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use std::collections::HashMap;

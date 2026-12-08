@@ -3,12 +3,12 @@
 //! and real Git must accept it as a repository.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_text,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 

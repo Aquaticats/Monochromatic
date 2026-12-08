@@ -25,14 +25,6 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    repository,
-    run_wrapped,
-};
 /// The full pipe nobody drains,
 /// the closed pipe a reader left,
 /// the bytes a pipe still holds and the bounded wait for a command given one,
@@ -43,6 +35,14 @@ use super::support_a_full_standard_error::{
     started_on_a_closed_pipe,
     started_on_a_full_pipe,
     wait_bounded,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
 };
 use std::ffi::OsStr;
 use std::os::fd::AsRawFd;

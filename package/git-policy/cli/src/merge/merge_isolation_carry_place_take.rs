@@ -51,7 +51,7 @@ use crate::merge::merge_isolation_changes::{
 /// The private name a take gives a file it moves aside.
 use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The take of a worktree file a merge must replace or delete.
-use crate::merge::merge_isolation_take_asides::may_remove_the_aside_awaiting;
+use crate::merge::merge_isolation_take_asides_finish::may_remove_the_aside_awaiting;
 /// The bytes of a file as Git's object store reads them.
 use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 /// The Git context a read and a write take.

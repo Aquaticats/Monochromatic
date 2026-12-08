@@ -15,6 +15,8 @@ use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_INTERFAC
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_NAME;
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_PATH;
 use crate::service::systemd_dbus_manager_calls_and_error_names::NO_SUCH_UNIT;
+#[cfg(test)]
+use crate::service::systemd_dbus_session_address::is_the_system_bus;
 use crate::service::systemd_dbus_session_address::session_bus_path;
 /// A comparison of two names that the control of issue 6813 asks about,
 /// which is named beside the other names this file reads rather than in the module it belongs to.
@@ -36,7 +38,7 @@ use crate::source_guard::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 
 /// What:
 ///  The target the two layout controls build a call against:
@@ -1341,7 +1343,7 @@ fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
     // Why: every name below is made inside a folder of this test's own, so no other test's work and no place of
     //  the real machine is read.
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("the-names-one-socket-has");
+        crate::testing::disposable_test_folders::fixture("the-names-one-socket-has");
     // What: the fixture's own `run/dbus` folder, standing where this machine's `/run/dbus` stands.
     let bus_folder: std::path::PathBuf = root.join("run").join("dbus");
     std::fs::create_dir_all(bus_folder.as_path()).expect("the bus folder of the fixture");

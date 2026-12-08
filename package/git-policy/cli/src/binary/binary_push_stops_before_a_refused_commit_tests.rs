@@ -23,18 +23,25 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    NATIVE_GIT_BOUND_SECONDS,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command.
+use crate::support_native_git_command::native_git_within;
+use crate::support_observation::{
     Observed,
-    fixture,
-    git,
-    native_git_within,
     observe,
+};
+/// The text `timeout` takes for one native Git command, which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     run_wrapped,
-    start_fixture_service,
 };
 use std::ffi::OsStr;
 use std::path::PathBuf;

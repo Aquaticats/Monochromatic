@@ -18,7 +18,7 @@ use crate::source_guard::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

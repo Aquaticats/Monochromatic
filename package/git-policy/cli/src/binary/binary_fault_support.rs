@@ -40,17 +40,23 @@ use super::commit::{
 };
 use super::strace::strace_program;
 use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    Observed,
-    RECOVERY_QUERY_BOUND_SECONDS,
     bounded_for,
-    git,
-    git_within,
+    wrapper_first_path,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::{
     native_git_bound,
     native_git_output,
+};
+use crate::support_observation::Observed;
+use crate::support_program_names_and_time_bound::{
+    NATIVE_GIT_BOUND_SECONDS,
+    RECOVERY_QUERY_BOUND_SECONDS,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    git_within,
     repository,
-    wrapper_first_path,
 };
 use std::ffi::OsStr;
 use std::path::{

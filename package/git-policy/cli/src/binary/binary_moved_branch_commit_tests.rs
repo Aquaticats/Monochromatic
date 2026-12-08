@@ -45,17 +45,17 @@ use super::service_commit::{
     start,
     through_service,
 };
-use super::support::{
-    Fixture,
-    executable,
-    fixture,
-    git,
-    repository,
-};
 /// The full pipe nobody drains and the bytes it still holds.
 use super::support_a_full_standard_error::{
     PipeNobodyDrains,
     pending_bytes,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
 };
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.

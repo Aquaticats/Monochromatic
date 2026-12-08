@@ -1,7 +1,15 @@
 //! Controls for the Git directories a restarted service looks at by itself.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::NOTE_FILE_LIMIT;
 use crate::landing::service_claim_watch_note_format::ReadFile;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::WATCH_EXTENSION;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::encode;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::watch_name;
 use crate::landing::service_claim_watch_watched_repositories::WatchedRepositories;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;
 use crate::landing::service_claim_watch_watched_repositories::watched_repositories;
@@ -105,9 +113,10 @@ fn warnings_about(
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  cause A2).
 fn scratch(name: &str) -> PathBuf {
-    let directory: PathBuf = crate::testing::test_support::fixture_root()
-        .join("claim-watch-tests")
-        .join(name);
+    let directory: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+            .join("claim-watch-tests")
+            .join(name);
     let _cleared = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("the scratch directory");
     return directory;

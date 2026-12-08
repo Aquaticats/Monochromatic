@@ -50,12 +50,14 @@ use super::service_commit::{
     start,
     through_service,
 };
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+/// A read of real Git under the bound of one fixture command.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command, which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
     git,
-    native_git_within,
     repository,
 };
 use std::ffi::OsStr;

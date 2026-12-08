@@ -5,11 +5,11 @@
 //! and a worktree reached through a link still names its own containers.
 
 use super::*;
-use crate::testing::test_support::{
-    dead_copy_owner,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
