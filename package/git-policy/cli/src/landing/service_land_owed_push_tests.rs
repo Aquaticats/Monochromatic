@@ -406,8 +406,8 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     .join(item.id());
     let text: String =
         std::fs::read_to_string(held.as_path()).expect("the batch held the commit's push");
-    let holding: crate::landing::held_push_holder_and_verdict::Holding =
-        crate::landing::held_push_holder_and_verdict::holding_in(text.as_str());
+    let holding: crate::transaction::transaction_owner::Holding =
+        crate::transaction::transaction_owner::holding_in(text.as_str());
     assert_eq!(
         holding.holder, holder,
         "the record names the command that will decide the commit's checks"

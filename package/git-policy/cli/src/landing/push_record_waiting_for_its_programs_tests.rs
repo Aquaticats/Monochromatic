@@ -36,7 +36,6 @@ use super::{
     waiting_records,
     with_programs_from,
 };
-use crate::landing::held_push_holder_and_verdict::proven_gone;
 use crate::landing::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,
@@ -62,6 +61,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::transaction::transaction_owner::proven_gone;
 use std::ffi::OsString;
 use std::path::{
     Path,
