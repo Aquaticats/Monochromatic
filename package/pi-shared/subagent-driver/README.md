@@ -4697,7 +4697,8 @@ which is `120000` unless the caller names another;
 and `--print-every-left-out-name`,
 which prints every name the read left out,
 one to a line,
-where the command otherwise prints the count alone.
+before the lines that count them;
+without it the command prints those counts alone.
 
 ```text
 # --since=2026-12-08T01:18:47.379Z --runs-folder=<a folder the round's fixtures make>
@@ -4735,8 +4736,9 @@ A name in the runs folder that is a batch list or a unit's output file is not a 
 and neither is a run folder whose feed is not written yet:
 the line after the runs says how many of them the read left out,
 one count per reason it was left out for,
-and `--print-every-left-out-name` prints every one of those names instead,
-one to a line with the reason beside it.
+and `--print-every-left-out-name` prints every one of those names as well,
+one to a line with the reason beside it,
+before those counts.
 Neither is a failure of the read.
 The command writes no file:
 the readings a level's verdict rests on are the session's to write into the record it keeps.
