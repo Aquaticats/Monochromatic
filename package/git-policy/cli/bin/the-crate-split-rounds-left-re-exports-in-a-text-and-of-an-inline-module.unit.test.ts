@@ -1,0 +1,394 @@
+/**
+ Round 6's two readings of lines that are not a re-export of another file's name: a `pub use` written inside a text
+ literal, and a `pub use` of a module written inside the same file.
+
+ Both are lines the command counted on `main` at `4e43eff366`, and neither can leave the tree: the first is the text a
+ fixture is given and the second is the only name a build for another platform reaches the body by. So the reading is
+ the thing that changes, and each case here plants one of the two in a fixture tree of its own (`AGENTS.md` rule `THR`).
+
+ The tree is a program that is not finished: its library root declares no module, no manifest and no placement data stand
+ beside it, and the one program file is in the shape the plan places one in. So every other round of the order reads it
+ not done, and only round 6 is asked here.
+
+ The controls are kept out of `the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`, whose fixture is the one all
+ thirteen rounds read done from and which a round of this split edits for its own readings.
+ */
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
+import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
+
+/**
+ Minutes one case may take: a fixture read is a walk of three files.
+ */
+const CASE_MINUTES = 2;
+
+/**
+ Milliseconds in one minute.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ Milliseconds one case may take.
+ */
+const CASE_TIMEOUT_MS = CASE_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
+ Where a scratch folder may be made, which every agent run on this machine keeps to (`AGENTS.md` rule `ATH`).
+ */
+const scratchParent = join(
+  homedir(),
+  'temp',
+  'agent',
+);
+
+/**
+ The group the plan's placement data gives the fixture's program file.
+ */
+const PROGRAM_GROUP = 'understanding_the_git_command_you_typed';
+
+/**
+ The target folder the plan's placement data gives it, below that group.
+ */
+const PROGRAM_FOLDER = 'reading_the_command';
+
+/**
+ The module of the fixture's program file.
+ */
+const PROGRAM_MODULE = 'one_module';
+
+/**
+ The folder the fixture's crate keeps its sources in, under the fixture's root.
+ */
+const SOURCE_FOLDER = 'package/git-policy/cli/src/native';
+
+/**
+ The path the fixture's program file stands at, under the fixture's root.
+ */
+const PROGRAM_FILE_PATH = `${SOURCE_FOLDER}/${PROGRAM_GROUP}/${PROGRAM_FOLDER}/${PROGRAM_MODULE}.rs`;
+
+/**
+ The fixture's library root, which declares no module: the plan has not placed this tree's module tree yet, which is what
+ makes the fixture a program that is not finished.
+ */
+const FIXTURE_LIBRARY_ROOT = `//! The crate's library target, whose modules the plan has not placed yet.
+`;
+
+/**
+ The fixture's program file, in the shape the plan places one in: a doc header, a number, a call, and the `#[path]` line
+ that names the sidecar following it.
+ */
+const FIXTURE_PROGRAM_SOURCE = `//! A module the plan places in the program crate.
+
+/// One number the program names.
+pub const ONE: u8 = 1;
+
+/// A call the program makes.
+pub fn thing() {}
+
+/// The controls of this module, named here because a sidecar follows its subject.
+#[path = "one_module_tests.rs"]
+mod one_module_tests;
+`;
+
+/**
+ The sidecar beside the fixture's program file, which follows the subject that names it.
+ */
+const FIXTURE_PROGRAM_SIDECAR = `//! The controls of the one module.
+
+/// One control of the program module.
+pub fn it_reads_one() {}
+`;
+
+/**
+ The text a control appends to the program file when the line it plants stands inside a text literal.
+
+ It is the shape `source_guard/surface_shapes_a_split_writes_tests.rs` writes: a fixture's own tree, held as one string
+ whose lines run on with a reverse solidus, so a `pub use` of that tree stands on a line of this file's text without
+ being a statement of it.
+ */
+const PLANTED_IN_A_TEXT_LITERAL = `/// The tree this control writes, as the text its own fixture is given.
+#[test]
+fn it_writes_a_tree() {
+    let tree = [
+        ("lib.rs", "pub mod one_module;\\n\\
+                    pub use crate::one_module::thing;\\n"),
+    ];
+    assert_eq!(tree.len(), 1);
+}
+`;
+
+/**
+ The text a control appends to the program file when the line it plants is a re-export of a module written inside the
+ same file.
+
+ It is the shape `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` hold: a body only a build for another
+ platform compiles, and the names it publishes from that body.
+ */
+const PLANTED_OF_AN_INLINE_MODULE = `/// The module a build for another platform compiles.
+#[cfg(not(unix))]
+mod other {
+    /// Why a folder could not be opened as a store.
+    #[derive(Debug)]
+    pub enum OpenFailure {
+        /// A symbolic link stands in the way.
+        Link,
+    }
+}
+
+/// The names such a build publishes from this file.
+#[cfg(not(unix))]
+pub use other::{
+    OpenFailure,
+};
+`;
+
+/**
+ The text a control appends to the program file when the line it plants is a re-export of another file's name, which is
+ what round 6 counts until a round deletes it.
+ */
+const PLANTED_OF_ANOTHER_FILE = `/// The name this file publishes from the module beside it.
+pub use crate::one_module::thing;
+`;
+
+/**
+ One file of the fixture tree, with the text it holds.
+ */
+type FixtureFile = {
+  readonly path: string;
+  readonly text: string;
+};
+
+/**
+ The files the fixture tree holds, with the text its program file is given.
+
+ @param program - the program file's own text, which carries the line the case plants
+
+ @returns every file of the fixture, in the order they are written
+
+ @example
+ ```ts
+ const files = fixtureFiles({ program: FIXTURE_PROGRAM_SOURCE });
+ ```
+ */
+function fixtureFiles({ program, }: {
+  readonly program: string;
+},): readonly FixtureFile[] {
+  return [
+    {
+      path: `${SOURCE_FOLDER}/lib.rs`,
+      text: FIXTURE_LIBRARY_ROOT,
+    },
+    {
+      path: PROGRAM_FILE_PATH,
+      text: program,
+    },
+    {
+      path: `${SOURCE_FOLDER}/${PROGRAM_GROUP}/${PROGRAM_FOLDER}/one_module_tests.rs`,
+      text: FIXTURE_PROGRAM_SIDECAR,
+    },
+  ];
+}
+
+/**
+ A temporary folder of this test's own, under the place every agent run keeps its scratch.
+
+ @param name - what the folder holds, in a word a stranger needs no context for
+
+ @returns the folder, removed when the caller's scope ends
+
+ @example
+ ```ts
+ await using scratch = await scratchFolder({ name: 'split-re-export-lines-' });
+ ```
+ */
+async function scratchFolder({ name, }: {
+  readonly name: string;
+},) {
+  await mkdir(
+    scratchParent,
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  return await mkdtempDisposable(join(
+    scratchParent,
+    name,
+  ),);
+}
+
+/**
+ Write one file of the fixture tree, making the folders above it first.
+
+ @param root - the fixture's root
+
+ @param path - the file's path under that root
+
+ @param text - the file's whole text
+ */
+async function writeFixtureFile({
+  root,
+  path,
+  text,
+}: {
+  readonly root: string;
+  readonly path: string;
+  readonly text: string;
+},): Promise<void> {
+  /**
+   The file's absolute path.
+   */
+  const file = join(
+    root,
+    path,
+  );
+  await mkdir(dirname(file,), { recursive: true, },);
+  await writeFile(
+    file,
+    text,
+    'utf8',
+  );
+}
+
+/**
+ Write the fixture tree, with one case's planted text appended to its program file.
+
+ @param where - the folder this tree is written under
+
+ @param planted - the text to append to the program file, which is what the case is about
+
+ @returns the tree's root
+
+ @example
+ ```ts
+ const root = await makeFixture({ where: scratch.path, planted: PLANTED_OF_AN_INLINE_MODULE });
+ ```
+ */
+async function makeFixture({
+  where,
+  planted,
+}: {
+  readonly where: string;
+  readonly planted: string;
+},): Promise<string> {
+  /**
+   The fixture's files, with the case's own text on the end of the program file.
+   */
+  const files = fixtureFiles({ program: `${FIXTURE_PROGRAM_SOURCE}\n${planted}`, },);
+  await Promise.all(files.map(async function written(file) {
+    await writeFixtureFile({
+      root: where,
+      path: file.path,
+      text: file.text,
+    },);
+  },),);
+  return where;
+}
+
+/**
+ Read round 6 of one fixture tree.
+
+ @param root - the fixture's root
+
+ @returns the round's reading
+
+ @example
+ ```ts
+ const reading = await readSix(root);
+ ```
+ */
+async function readSix(root: string,): Promise<Awaited<ReturnType<typeof roundSix>>> {
+  return roundSix({ sources: await readCrateSources({ root, },), },);
+}
+
+await describe({
+  name: '',
+  children: [
+    //region The two lines that are no re-export of another file's name
+
+    it({
+      name: 'a pub use line written inside a text literal is no re-export of another file\'s name',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-in-a-literal-', },);
+        /**
+         Round 6 of a tree whose only counted line is the one a fixture's own text holds.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_IN_A_TEXT_LITERAL,
+        },),);
+        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+        expect(reading.done,).toBe(true,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'a pub use of a module written inside the same file is no re-export of another file\'s name',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-of-an-inline-module-', },);
+        /**
+         Round 6 of a tree whose only counted line publishes the names of a body this file holds itself.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OF_AN_INLINE_MODULE,
+        },),);
+        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+        expect(reading.done,).toBe(true,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    //endregion The two lines that are no re-export of another file's name
+
+    //region The line the round is about
+
+    it({
+      name: 'a pub use of another file\'s name is still counted, and names the file that holds it',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-of-another-file-', },);
+        /**
+         Round 6 of a tree whose program file publishes a name the module beside it declares.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_OF_ANOTHER_FILE,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    //endregion The line the round is about
+  ],
+},);
