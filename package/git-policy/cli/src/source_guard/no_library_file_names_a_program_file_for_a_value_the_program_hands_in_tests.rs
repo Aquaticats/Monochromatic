@@ -164,11 +164,11 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(held).toContain('foundation/scratch_location.rs');
+    // expect(held).toContain('foundation/the_queue_and_its_thread.rs');
     // ```
     assert!(
         held.iter()
-            .any(|file| return file == "foundation/scratch_location.rs"),
+            .any(|file| return file == "foundation/the_queue_and_its_thread.rs"),
         "the placement data names no file of the five libraries, so this ban is over nothing: {} files read",
         held.len()
     );
