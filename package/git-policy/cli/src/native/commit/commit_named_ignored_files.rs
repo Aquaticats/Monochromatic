@@ -25,13 +25,9 @@
 //! ```
 
 use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_selection_staging::{
-    Selected,
-    names_one_file,
-    pathspec_base,
-    pattern_characters_are_literal,
-    selection_items,
-};
+use crate::commit::commit_selection_staging_selection::{Selected, selection_items};
+use crate::commit::commit_selection_staging_element_words::{names_one_file, pattern_characters_are_literal};
+use crate::commit::commit_selection_staging::pathspec_base;
 use crate::commit::private_index_request::indexed_request;
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,

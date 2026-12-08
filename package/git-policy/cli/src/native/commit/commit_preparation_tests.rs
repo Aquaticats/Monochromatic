@@ -1384,8 +1384,8 @@ fn a_scratch_commit_the_kernel_holds_past_its_ceiling_lands_exactly_one_commit()
     let _look_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-a-disk-wait");
@@ -1477,11 +1477,11 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
+        crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
     let _reap_window: std::sync::MutexGuard<'_, ()> =
         crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
         );
-    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+    crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-never-released");
@@ -1582,8 +1582,8 @@ fn a_scratch_commit_whose_notice_thread_was_refused_still_says_the_step_was_wait
     let _look_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
     );
     crate::commit::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
@@ -1677,8 +1677,8 @@ fn a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-a-look-that-failed");
@@ -1759,8 +1759,8 @@ fn a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-enforcers-that-met-different-states");
@@ -1789,7 +1789,7 @@ fn a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer() {
             );
             // The notice's own ceiling comes at its next look, while the kernel is still said to hold the signer,
             // so the notice stands aside before the wait's ceiling.
-            crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_ceiling(
+            crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_ceiling(
                 std::time::Duration::ZERO,
             );
             std::thread::sleep(A_CEILING_THE_NOTICE_DECIDES_FIRST / 2);

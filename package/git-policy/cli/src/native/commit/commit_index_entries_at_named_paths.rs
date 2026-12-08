@@ -47,11 +47,8 @@ use crate::commit::commit_carried_additions::{
 };
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
-use crate::commit::commit_selection_staging::{
-    names_one_file,
-    pathspec_base,
-    pattern_characters_are_literal,
-};
+use crate::commit::commit_selection_staging_element_words::{names_one_file, pattern_characters_are_literal};
+use crate::commit::commit_selection_staging::pathspec_base;
 /// The one read of an index file,
 ///  and the reasons it refuses.
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::{

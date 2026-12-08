@@ -2,7 +2,7 @@
 //! which selected paths it names and what the message offers.
 
 use super::*;
-use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
+use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
 use crate::testing::test_support::{
     fixture,
     git,

@@ -3,6 +3,11 @@
 //! and which elements a selection names when it names a pathspec file.
 
 use super::*;
+use crate::commit::commit_selection_staging_element_words::excludes_paths;
+use crate::commit::commit_selection_staging_selection::PATHSPEC_FILE_LIMIT;
+use crate::commit::commit_selection_staging_selection::Selected;
+use crate::commit::commit_selection_staging_selection::selection_elements;
+use crate::commit::commit_selection_staging_selection::selection_items;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsStr;
 use std::path::PathBuf;

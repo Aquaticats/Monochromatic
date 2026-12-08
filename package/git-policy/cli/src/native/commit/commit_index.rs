@@ -1,36 +1,3 @@
-//! What:
-//!  The private commit index of one transaction:
-//!       its timestamp-preserving copies of the real index,
-//!       its initialization for each selection mode,
-//!       the intended tree written from it,
-//!       its path listings,
-//!       and the pathspec-file source.
-//! Why:
-//!  Git's staging and selection run against a private index and the shadow object store,
-//!  so the real index's entries and the object store change only at landing.
-//!  The stat data of the index this commit reads is refreshed in the private copy,
-//!  as native `git commit` refreshes the index it commits,
-//!  so the scratch commit does not read and hash the whole worktree inside its own step,
-//!  and only a copy that no longer describes the worktree is refreshed at all.
-//!  The real index is never written here:
-//!  a commit prepares without the real index's lock
-//!  (`doc/decision/cli-git-concurrent-commits.md`),
-//!  and the landing records the worktree's stat data in the index it installs
-//!  (`service_land_follow.rs`),
-//!  once per batch instead of once per client.
-//!  A copy keeps the real index's timestamps,
-//! because Git re-reads a stat entry
-//!  whose time is not older than the index file (issue #544).
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! await initializeCommitIndex({ workspace, gitPath, cwd, mode, pathspecs, baseRevision, ... });
-//! ```
-/// The question each read of that index asks at its own start,
-/// with the refusal a commit prints when the copy is gone.
-/// The capture route asks the presence itself,
-/// from the file that holds it.
-pub(crate) use crate::commit::commit_index_listings::the_private_index_or_refuse;
 use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 /// The staging of one selection into the private commit index,
 /// kept in a file of its own.

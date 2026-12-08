@@ -60,7 +60,7 @@ use crate::commit::commit_index_entries_at_named_paths::{
 /// The layout read a pathspec mode cannot move,
 /// the directory the elements are spelled from,
 /// and the patterns the selection's pathspec mode makes literal.
-use crate::commit::commit_selection_staging::pattern_characters_are_literal;
+use crate::commit::commit_selection_staging_element_words::pattern_characters_are_literal;
 /// The one read of a private file.
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The encoder of object-name bytes as hexadecimal digits.
