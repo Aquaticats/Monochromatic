@@ -813,7 +813,8 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
             stall,
             connected: Duration::ZERO,
         },
-    );
+    )
+    .with_connected_window(window);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
