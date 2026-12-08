@@ -73,7 +73,7 @@ const REAL_GIT_BOUND: std::time::Duration = FIXTURE_GIT_BOUND;
 ///  (measured 2026-12-08,
 ///  worst 5 ms),
 ///  so twenty seconds is four thousand times the measured worst and only a hang reaches it;
-///  it is also the ceiling `worktree/shell_quote_tests.rs` gives its own shell that answers in milliseconds.
+///  it is also the ceiling `fix_packages_after_copying_a_folder/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs` gives its own shell that answers in milliseconds.
 const SSH_KEYGEN_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Everything one preparation fixture produced.
@@ -2024,7 +2024,7 @@ fn a_commit_starts_no_git_child_over_the_whole_ref_store() {
             .iter()
             .map(|start| {
                 let words: Vec<OsString> = start.split(' ').map(OsString::from).collect();
-                return crate::worktree::add_timing_steps::git_step_label(words.as_slice());
+                return crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(words.as_slice());
             })
             .collect();
     };

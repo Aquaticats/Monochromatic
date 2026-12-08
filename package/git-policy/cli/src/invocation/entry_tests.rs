@@ -649,7 +649,7 @@ fn repository_with_rules_file(root: &Path) -> (PathBuf, PathBuf) {
 
 /// The settled-forward facts of a plan,
 /// or a failure naming the action that was planned instead.
-fn settled_facts(action: Action) -> crate::worktree::worktree_command_facts::CopyFacts {
+fn settled_facts(action: Action) -> crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts{
     match action {
         Action::ForwardSettled {
             copy,
@@ -697,7 +697,7 @@ fn commands_in_a_linked_worktree_are_settled_by_the_copy() {
         assert_eq!(facts.destination.is_some(), creates, "{rest:?}");
         assert!(matches!(
             facts.identity,
-            crate::worktree::worktree_identity::WorktreeIdentity::LinkedWorktree { .. }
+            crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity::LinkedWorktree { .. }
         ));
     }
     remove(root.as_path());
@@ -897,7 +897,7 @@ fn a_main_checkout_without_a_rules_file_is_settled_for_a_creation() {
     assert!(served_facts.creates);
     assert!(matches!(
         served_facts.identity,
-        crate::worktree::worktree_identity::WorktreeIdentity::MainWorktree { .. }
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity::MainWorktree { .. }
     ));
     let plan = served_facts.add_plan.expect("the ladder serves this form");
     assert_eq!(

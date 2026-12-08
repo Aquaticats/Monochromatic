@@ -254,7 +254,7 @@ pub(crate) fn records_of(
 ) -> Result<Vec<(PathBuf, UnfilledCopy)>, WorktreeCopyError> {
     // A worktree whose identity cannot be read matches no record: nothing would prove the record still describes it.
     let Some(asked) =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(destination)
     else {
         return Ok(Vec::new());
     };

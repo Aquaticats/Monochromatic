@@ -25,8 +25,8 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_convert::convert_worktree;
-use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert::convert_worktree;
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;

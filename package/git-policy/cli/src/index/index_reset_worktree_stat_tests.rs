@@ -28,7 +28,7 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree_copying::worktree_copy_stage_file_copying::{
     ClockPin,
     RECENT_CHANGE_NANOS,
@@ -384,7 +384,7 @@ fn a_file_larger_than_the_content_bound_records_nothing() {
     let file: PathBuf = root.join("a");
     let large: std::fs::File = std::fs::File::create(&file).expect("create");
     large
-        .set_len(crate::worktree::worktree_clean_content::CONTENT_LIMIT + 1)
+        .set_len(crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT + 1)
         .expect("sparse growth");
     age(file.as_path());
     let blob: Vec<u8> = vec![7; 20];
@@ -405,7 +405,7 @@ fn the_bytes_one_landing_hashes_are_bounded() {
     std::fs::write(&file, b"a one\n").expect("write");
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"a one\n");
-    let spent: StdCell<u64> = StdCell::new(crate::worktree::worktree_clean_content::CONTENT_LIMIT);
+    let spent: StdCell<u64> = StdCell::new(crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT);
     let request: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
         root.as_path(),
@@ -421,7 +421,7 @@ fn the_bytes_one_landing_hashes_are_bounded() {
     );
     assert_eq!(
         spent.get(),
-        crate::worktree::worktree_clean_content::CONTENT_LIMIT,
+        crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT,
         "and spends nothing"
     );
     remove(root.as_path());
@@ -611,7 +611,7 @@ fn one_read_takes_at_most_what_is_left_of_the_bound() {
     std::fs::write(&file, b"abcd").expect("write");
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"abcd");
-    let spent: u64 = crate::worktree::worktree_clean_content::CONTENT_LIMIT - 4;
+    let spent: u64 = crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT - 4;
     let hashed: StdCell<u64> = StdCell::new(spent);
     let request: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
@@ -961,7 +961,7 @@ fn an_attribute_read_that_does_not_fit_the_room_refuses_the_record() {
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"a\n");
     let spent: StdCell<u64> =
-        StdCell::new(crate::worktree::worktree_clean_content::CONTENT_LIMIT - 16);
+        StdCell::new(crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT - 16);
     let tight: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
         root.as_path(),
@@ -977,7 +977,7 @@ fn an_attribute_read_that_does_not_fit_the_room_refuses_the_record() {
     );
     assert_eq!(
         spent.get(),
-        crate::worktree::worktree_clean_content::CONTENT_LIMIT - 16,
+        crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_content::CONTENT_LIMIT - 16,
         "and nothing is charged for it"
     );
     let whole: StdCell<u64> = StdCell::new(0);

@@ -329,7 +329,7 @@ fn install_recorded(
     // that another command moved and made again since.
     if let Some(bound) = crate::worktree_copying::worktree_copy_stage_binding::stage_binding(
         state.pending.journal.stage_container.as_path(),
-    )? && crate::worktree::worktree_add_binding_registration_path::path_identity(
+    )? && crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
         bound.destination.as_path(),
     ) != Some(bound.destination_id)
     {
@@ -350,7 +350,7 @@ fn install_recorded(
     // completes removes it. A worktree whose identity cannot be read is not named: nothing could prove the record
     // still describes it later.
     let destination_identity: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         );
     if let Some(identity) = destination_identity {

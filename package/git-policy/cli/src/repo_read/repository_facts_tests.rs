@@ -39,7 +39,7 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::ffi::{
     OsStr,
     OsString,

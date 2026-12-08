@@ -12,7 +12,7 @@ use crate::testing::disposable_test_folders::{
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
 
 /// A repository with a linked worktree beside it,
 /// returned as its canonical common directory and that worktree's registration.
@@ -21,8 +21,8 @@ fn registered_worktree(
 ) -> (
     PathBuf,
     PathBuf,
-    crate::worktree::worktree_add_binding_record::Binding,
-) {
+    crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding,
+){
     let root: PathBuf = fixture(name);
     let source: PathBuf = repository(root.as_path(), "source");
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
@@ -210,14 +210,14 @@ fn a_named_pipe_where_the_binding_record_sits_is_a_failure_not_a_wait() {
     let stage: PathBuf = container(root.as_path());
     make_pipe(stage.join(STAGE_BINDING_NAME).as_path());
     let (sender, receiver) = std::sync::mpsc::channel::<
-        Result<Option<crate::worktree::worktree_add_binding_record::Binding>, WorktreeCopyError>,
+        Result<Option<crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding>, WorktreeCopyError>,
     >();
     let settled: PathBuf = stage.clone();
     std::thread::spawn(move || {
         let _ = sender.send(stage_binding(settled.as_path()));
     });
     let answer: Result<
-        Option<crate::worktree::worktree_add_binding_record::Binding>,
+        Option<crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding>,
         WorktreeCopyError,
     > = match receiver.recv_timeout(PATIENCE) {
         Ok(found) => found,

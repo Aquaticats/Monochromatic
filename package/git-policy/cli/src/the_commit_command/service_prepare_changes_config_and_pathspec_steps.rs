@@ -43,7 +43,7 @@ use crate::service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, C
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_journal::AddedPath;
-use crate::worktree::worktree_completion::install_added_worktree_files;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
 use std::ffi::OsString;
 use std::path::{
     Path,

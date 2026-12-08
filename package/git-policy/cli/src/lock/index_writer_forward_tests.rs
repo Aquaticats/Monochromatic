@@ -17,8 +17,8 @@ use crate::testing::test_support::{
     REAL_GIT,
     git_text,
 };
-use crate::worktree::worktree_command_facts::CopyFacts;
-use crate::worktree::worktree_identity::resolve_worktree_identity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::resolve_worktree_identity;
 use std::path::Path;
 
 /// The forward for `git add <path>` in a repository.
@@ -318,7 +318,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
     ];
     forward.copy = Some(CopyFacts {
         identity: forward.identity.clone(),
-        common_dir: crate::worktree::worktree_identity::common_directory(&forward.identity)
+        common_dir: crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::common_directory(&forward.identity)
             .map(std::path::Path::to_path_buf),
         creates: false,
         destination: None,

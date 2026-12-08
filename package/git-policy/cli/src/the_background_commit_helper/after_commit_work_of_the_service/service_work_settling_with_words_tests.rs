@@ -28,7 +28,7 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use std::path::{
     Path,
     PathBuf,

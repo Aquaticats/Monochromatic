@@ -127,7 +127,7 @@ pub(crate) fn not_finished_notice(
     reason: &str,
 ) -> String {
     let shown: String = quote(destination.to_string_lossy().as_ref());
-    let commands: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let commands: String = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     return format!(

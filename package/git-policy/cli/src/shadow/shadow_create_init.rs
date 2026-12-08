@@ -38,7 +38,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
 /// Where Git's words go now that the `init` carries no `--quiet`.
-use crate::worktree::inner_git_words::record_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

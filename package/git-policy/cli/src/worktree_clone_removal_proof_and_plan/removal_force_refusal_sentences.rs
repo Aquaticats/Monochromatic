@@ -65,7 +65,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
                 //       folder already takes it through.
                 // Why:  a slot may hold a space, a quote or a `;`, and a command that prints it bare reaches a program
                 //       as several words or as shell syntax.
-                // Gotcha: this folder may not take `crate::worktree::shell_quote` itself, because `rust/folder-uses-links` closes
+                // Gotcha: this folder may not take `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` itself, because `rust/folder-uses-links` closes
                 //       it against the folder that holds the quoter, so the delegation decides no spelling of its own.
                 //
                 // In TS you'd write (pseudocode):
@@ -228,7 +228,7 @@ fn the_ways_forward_after_the_plan_could_not_be_written(
     //       each command's options.
     // Why:  a slot may hold a space, a quote, a `$` or a `;`, and one that begins with a dash reaches a program as an
     //  option rather than as its slot.
-    // Gotcha: this folder may not take `crate::worktree::shell_quote` itself, because `rust/folder-uses-links` closes it
+    // Gotcha: this folder may not take `crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` itself, because `rust/folder-uses-links` closes it
     //  against the folder that holds the quoter, so the clause asks the delegation the crate keeps beside it, which
     //  decides no spelling of its own.
     //

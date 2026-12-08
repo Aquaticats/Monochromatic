@@ -24,7 +24,7 @@ use crate::repo_read::repo_read_layout::{
     git_path,
 };
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

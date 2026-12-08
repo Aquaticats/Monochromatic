@@ -11,7 +11,7 @@ use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{
     AddPlan,
     RemovePlan,
 };
@@ -507,8 +507,8 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
     use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-    use crate::worktree::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
-    use crate::worktree::worktree_ladder_test_support::{
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
         commit_all,
         tracked,
     };
@@ -635,7 +635,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
 /// ```
 #[test]
 fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
-    use crate::worktree::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
     use std::time::Duration;
     let root: PathBuf = fixture("forward-person-read-tree");
     let (main, common) = source(root.as_path());
@@ -818,7 +818,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
         common_dir: Some(main.join(".git")),
         creates: true,
         destination: Some(topic.clone()),
-        add_plan: Some(crate::worktree::worktree_command_facts::AddPlan {
+        add_plan: Some(crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan {
             destination: topic.clone(),
             insert_at: 4,
             quiet: true,
@@ -852,7 +852,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     // The positive control on the rung: the record of the add's steps names the leave-out, which only a snapshot runs.
     let timing: String = std::fs::read_to_string(
         main.join(".git")
-            .join(crate::worktree::add_timing::ADD_TIMING_FILE),
+            .join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE),
     )
     .expect("the add's timing record");
     assert!(
@@ -872,7 +872,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     //  The target commit does not ignore `.claude/`, so anything still there would be staged without that line.
     assert!(
         std::fs::symlink_metadata(
-            topic.join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+            topic.join(crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         )
         .is_ok(),
         "the trash stands until the service empties it, so the exclusion below is what keeps it out of the index"
@@ -1127,7 +1127,7 @@ fn a_removal_the_sweep_handed_over(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal(
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal(
         &context,
         common,
         worktree,

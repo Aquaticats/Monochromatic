@@ -31,7 +31,7 @@ use crate::repair::package_repair_relink_record::{
     decode,
 };
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use std::path::{
     Path,
     PathBuf,
@@ -63,7 +63,7 @@ fn commands_for(
             RelinkTool::Pnpm => manual_command(worktree),
             RelinkTool::Toolchain => format!(
                 "cd -- {} && {MANUAL_COMMAND}",
-                crate::worktree::shell_quote::shell_quote(worktree.as_os_str().as_encoded_bytes())
+                crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(worktree.as_os_str().as_encoded_bytes())
             ),
         });
     }
@@ -202,7 +202,7 @@ pub fn notice_target_of_a_worktree(
     let common: PathBuf =
         crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
     let proved: PathBuf =
-        crate::worktree::worktree_registration_proof::registration_of(common.as_path(), worktree)
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of(common.as_path(), worktree)
             .ok()?;
     if std::fs::canonicalize(named.as_path()).ok().as_deref() != Some(proved.as_path()) {
         return None;

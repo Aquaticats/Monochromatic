@@ -100,7 +100,7 @@ pub(super) fn settle_the_lock(
                 InstallAnswer::ALockStands => Err(format!(
                     "the lock of `{}` stands and this command cannot attribute it, so nothing was rewritten. Ways forward: run `git worktree unlock {}` if no person holds that lock, then run the add again",
                     registration.display(),
-                    crate::worktree::shell_quote::operand_after_the_end_of_options(
+                    crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
                         input.slot.as_bytes()
                     )
                 )),

@@ -62,7 +62,7 @@ fn worktree(root: &Path) -> (PathBuf, crate::subvolume::fs_beneath_identity::Obj
     let destination: PathBuf = root.join("worktree");
     std::fs::create_dir_all(destination.as_path()).expect("destination");
     let identity: crate::subvolume::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         )
         .expect("identity");
@@ -264,7 +264,7 @@ fn a_moved_worktree_is_named_where_it_stands_and_keeps_its_record() {
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
     let identity: crate::subvolume::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             source_root.as_path(),
         )
         .expect("identity");
@@ -339,7 +339,7 @@ fn a_record_of_an_unreadable_registration_is_kept() {
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
     let identity: crate::subvolume::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             source_root.as_path(),
         )
         .expect("identity");

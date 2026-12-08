@@ -36,7 +36,7 @@
 //!    at the facade's path and under the name the facade gives it,
 //!    from the module the statement names.
 //!    Nothing of it is read where that statement names an inline `mod name { ... }` body
-//!    (`saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` re-export such a body,
+//!    (`saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` re-export such a body,
 //!    which exists only where the crate is built for another platform),
 //!    where it names a module no `pub mod` chain and no glob of the crate root reaches,
 //!    where two modules a root glob names both hold the path's next segment,

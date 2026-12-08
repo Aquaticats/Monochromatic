@@ -31,7 +31,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::worktree::worktree_add_binding_registration_path::path_identity;
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity;
 use git_policy_cli::worktree_copying::worktree_copy_journal::ensure_journal_root;
 use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
 use git_policy_cli::worktree_copying::worktree_copy_unfilled_record_words::unfilled_path_of;

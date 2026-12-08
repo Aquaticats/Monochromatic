@@ -57,14 +57,14 @@ use crate::health::doctor_zfs_route::{
     check_dataset,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_snapshot_source::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source::{
     SnapshotSource,
     snapshot_blocker,
     source_or_dirty,
 };
-use crate::worktree::worktree_snapshot_source_refusal::Refusal as SourceRefusal;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_source_refusal::Refusal as SourceRefusal;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::worktree_clone_add_route::add_zfs_pool_answers::ObjectIdentity;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
@@ -301,7 +301,7 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
     // const quotedContainer = shellQuote(container);
     // ```
     let operand_container: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(container.as_bytes());
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(container.as_bytes());
     let answer: CheckOutcome = check_dataset(facts);
     return match answer {
         CheckOutcome::Pass {

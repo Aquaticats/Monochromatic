@@ -1114,7 +1114,7 @@ Read-only commands,
      btrfs has no mean rule:
      a clean btrfs source clones as `main` does,
      whatever its files average.
-     All are pinned in `src/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
+     All are pinned in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_rung_limits.rs` with the measurements they rest on,
      and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
      on every filesystem but ZFS,
      where the round measured up to an eighth of the tree's paths changed and the quarter it keeps is the value that
@@ -1990,7 +1990,7 @@ Before anything of the worktree is deleted,
 an ignored directory that holds a repository of its own is named by that repository's branches,
 one line per branch giving the reference and the object it names,
 so a commit that exists nowhere else can be found again
-(`src/worktree/worktree_removal_nested_repository.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_nested_repository.rs`).
 A nested repository whose branches cannot be read is named with that fact and Git's own reason,
 never passed over in silence.
 An ignored directory that holds no repository keeps its one line and takes no other.
@@ -2166,7 +2166,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   counted 2026-11-27),
   and `worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
   (`#[cfg(target_os = "linux")]`),
-  while `worktree/worktree_remove_around.rs`,
+  while `extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_around.rs`,
   which carries no gate,
   imports `finish` from it,
   so a build for another target names an item the modules of that target do not provide.
@@ -8993,10 +8993,10 @@ The hatch is in that line because the worktree guard reads a checkout that never
 holding uncommitted changes,
 so it refuses a hard reset there,
 and the line says what the reset discards:
-`src/worktree/worktree_finish_commands.rs` holds the sentence,
+`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_finish_commands.rs` holds the sentence,
 and the placement ladder's own incomplete-add report prints the same one.
 Every path in those commands is quoted the way a shell reads a word back
-(`src/worktree/shell_quote.rs`),
+(`src/fix_packages_after_copying_a_folder/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`),
 so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
@@ -10592,7 +10592,7 @@ A `--quiet` stays on a run whose documented effect is the exit status or what is
 read in the Git 2.56.0 sources,
 listed in
 `doc/planning/cli-git-slow-server-and-inner-quiet.md`).
-The words of a run that said something are kept in the journal (`src/worktree/inner_git_words.rs`):
+The words of a run that said something are kept in the journal (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service writes one
 `info` entry in its log,
 and the wrapper writes one client entry (`journalctl --identifier=monochromatic-git-policy-cli`),
@@ -11334,7 +11334,7 @@ each with its sidecar test file.
   the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
-  which is what `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  which is what `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option`.

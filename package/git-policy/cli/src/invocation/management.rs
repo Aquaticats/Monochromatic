@@ -79,7 +79,7 @@ use crate::subvolume::subvolume_arguments::MigrateArguments;
 #[cfg(target_os = "linux")]
 use crate::subvolume::subvolume_command::migrate_action;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_convert_arguments::ConvertArguments;
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,
 /// and the answer each prints.
 use crate::worktree_clone_cancel_and_settle_commands::a_cancel_command_answered::a_cancel_command_answered;
@@ -352,7 +352,7 @@ fn plan_convert(
     let arguments: ConvertArguments = match parsed {
         Ok(found) => ConvertArguments {
             command_line_attributes:
-                crate::worktree::worktree_convert_arguments::selects_attribute_source(
+                crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::selects_attribute_source(
                     global_arguments,
                 ),
             ..found
@@ -390,7 +390,7 @@ fn run_convert(
     real_git: Option<&Path>,
 ) -> Action {
     return action_of_a_finished_command(
-        crate::worktree::worktree_convert_command::convert_action(
+        crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_command::convert_action(
             arguments,
             cwd,
             environment,

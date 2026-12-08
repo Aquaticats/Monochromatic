@@ -52,7 +52,7 @@ use crate::the_commit_command::service_prepare_ready_shapes::{
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::transaction::transaction_journal::Conclusion;
-use crate::worktree::worktree_completion::install_added_worktree_files;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
 use std::io::Write;
 use std::path::PathBuf;
 

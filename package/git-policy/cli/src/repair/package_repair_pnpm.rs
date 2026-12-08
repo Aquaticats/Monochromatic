@@ -34,7 +34,7 @@ use crate::repair::package_repair_report::{
 use crate::repair::package_repair_request::RepairEnvironment;
 /// Whether the directory the relink writes in is still inside the worktree it serves.
 use crate::repair::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::ffi::OsString;
 use std::path::{
     Path,

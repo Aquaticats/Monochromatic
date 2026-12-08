@@ -106,7 +106,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
 };
 /// The repository shape.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 /// Owned operating-system text (sibling `&OsStr` borrows it),
 /// which a Git start's arguments are.
 use std::ffi::OsString;

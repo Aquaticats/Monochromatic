@@ -155,7 +155,7 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
 #[cfg(unix)]
 #[test]
 fn a_copy_into_a_replaced_registration_stops_before_the_first_entry() {
-    use crate::worktree::worktree_add_binding::bind_registration;
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
     let root: PathBuf = fixture("transaction-registration-replaced");
     let (source, destination) = ignored_source(root.as_path());
     git(

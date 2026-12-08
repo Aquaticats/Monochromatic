@@ -277,7 +277,7 @@ fn a_file_of_the_checkouts_own_overlay_is_copied_though_it_answers_a_layers_devi
 ///   The crate's own walk of a subvolume says the device number is how it tells a nested subvolume from the
 ///  filesystem it started on (`subvolume/fs_beneath_identity.rs`),
 ///  and its clone domain says a btrfs clone crosses the subvolumes of one filesystem
-///  (`worktree/worktree_clone_domain.rs`);
+///  (`extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_domain.rs`);
 ///  a copy that left such a subvolume out lost files a reflink would have copied for nothing.
 ///
 /// In TS you'd write (pseudocode):

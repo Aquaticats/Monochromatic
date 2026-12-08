@@ -23,8 +23,8 @@ use crate::invocation::forwarding::ChildStarted;
 #[cfg(target_os = "linux")]
 use crate::repair::package_repair_request::RepairSwitch;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,

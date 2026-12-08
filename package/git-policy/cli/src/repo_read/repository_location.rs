@@ -44,7 +44,7 @@ use crate::repo_read::git_metadata::{
     path_from_git_bytes,
     strip_git_line,
 };
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::{
     IDENTITY_QUERY,
     WorktreeIdentity,
     parse_identity_and_common_directory,

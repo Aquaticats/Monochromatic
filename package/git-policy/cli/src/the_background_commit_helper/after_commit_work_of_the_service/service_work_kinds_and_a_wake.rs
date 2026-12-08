@@ -64,7 +64,7 @@ pub const PUSH_KINDS: &[WorkKind] = &[WorkKind::Push];
 /// Why:
 ///   No command waits for these steps to end:
 /// a person's add that wrote a snapshot ahead looks for one and makes its own when none is ready in time
-/// (`worktree/worktree_snapshot_ahead.rs`),
+/// (`extra_working_folders_for_one_project/the_snapshots_a_removal_takes_before_it_goes/worktree_snapshot_ahead.rs`),
 /// and the whole of `2026-11-10` shows that a step of these kinds that ran for minutes held every push of
 /// `refs/heads/main` of the round it ran in
 /// (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).

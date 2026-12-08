@@ -53,7 +53,7 @@ use git_policy_cli::subvolume::fs_kind::{
     filesystem_kind,
     is_subvolume_root,
 };
-use git_policy_cli::worktree::worktree_clone_rung_limits::the_smallest_mean_tracked_file;
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_smallest_mean_tracked_file;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -532,7 +532,7 @@ fn a_source_below_the_whole_tree_limit_says_gits_checkout_wrote_the_worktree() {
     );
     assert!(
         line.contains(
-            git_policy_cli::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
                 .to_string()
                 .as_str()
         ),
@@ -593,7 +593,7 @@ fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
     );
     assert!(
         line.contains(
-            git_policy_cli::worktree::worktree_clone_rung_limits::the_safest_mean_tracked_file()
+            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_safest_mean_tracked_file()
                 .to_string()
                 .as_str()
         ),
@@ -638,7 +638,7 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
     // The cut has a floor of changed paths, so this tree must hold more tracked paths than that floor.
     // The control runs on a root that can reflink and has no whole-tree limit, which is btrfs, so it takes the
     // cut every filesystem but ZFS takes.
-    let cut: usize = git_policy_cli::worktree::worktree_clone_rung_limits::the_changed_file_cut(
+    let cut: usize = git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_changed_file_cut(
         0,
         FilesystemKind::Other,
     );

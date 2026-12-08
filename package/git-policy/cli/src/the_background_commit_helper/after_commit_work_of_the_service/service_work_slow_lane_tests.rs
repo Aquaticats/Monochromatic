@@ -61,7 +61,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::worktree::worktree_trash_dispose_awaiting::inside_a_slow_step_point;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose_awaiting::inside_a_slow_step_point;
 use std::sync::atomic::{
     AtomicBool,
     AtomicU32,
@@ -832,7 +832,7 @@ fn world_with_a_removal(
     std::fs::create_dir(parent.as_path()).expect("the directory the removal renamed out of");
     let work: PathBuf = work_directory(common.as_path());
     let item: WorkItem =
-        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item(
             common.as_path(),
             parent.as_path(),
             id,

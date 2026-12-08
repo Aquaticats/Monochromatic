@@ -4,13 +4,13 @@
 //!  holds anything stays and is named.
 
 use super::*;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_subvolume::{
+    Reservation,
+    reserve_destination,
+};
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-};
-use crate::worktree::worktree_subvolume::{
-    Reservation,
-    reserve_destination,
 };
 use std::path::PathBuf;
 

@@ -81,7 +81,7 @@ pub fn conflict_finding(
              back with `git merge --ff-only merge-work` here); or resolve in a clean checkout of the repository; or \
              rebase or adjust {reference} so that it no longer conflicts.",
             paths.join(", "),
-            quoted_reference = crate::worktree::shell_quote::shell_quote(reference.as_bytes())
+            quoted_reference = crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(reference.as_bytes())
         ),
     );
 }

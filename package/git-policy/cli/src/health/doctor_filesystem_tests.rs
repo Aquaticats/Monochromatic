@@ -486,7 +486,7 @@ fn a_mount_point_is_quoted_in_the_printed_command() {
             .1;
         assert_eq!(
             word,
-            crate::worktree::shell_quote::shell_quote(mount.as_bytes()),
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(mount.as_bytes()),
             "{mount}: {line}"
         );
         assert!(

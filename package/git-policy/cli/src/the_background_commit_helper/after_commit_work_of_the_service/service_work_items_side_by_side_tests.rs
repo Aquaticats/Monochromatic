@@ -583,14 +583,14 @@ fn plant_trash(
     worktree: &Path,
     name: &str,
     count: usize,
-) -> crate::worktree::worktree_trash_manifest::TrashManifest {
+) -> crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest{
     for index in 0..count {
         put(
             worktree,
             format!(
                 "{}/{name}/{}/file",
-                crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
-                crate::worktree::worktree_trash_manifest::entry_name(index)
+                crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
+                crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::entry_name(index)
             )
             .as_str(),
             b"left out\n",
@@ -599,7 +599,7 @@ fn plant_trash(
     let root: std::fs::File =
         crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
     let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
-        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
+        Path::new(crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
     )
     .expect("plain parent");
     let parent: std::fs::File =
@@ -615,13 +615,13 @@ fn plant_trash(
             crate::subvolume::fs_beneath_identity::identity_at(
                 &trash,
                 std::ffi::OsStr::new(
-                    crate::worktree::worktree_trash_manifest::entry_name(index).as_str(),
+                    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::entry_name(index).as_str(),
                 ),
             )
             .expect("entry identity"),
         );
     }
-    return crate::worktree::worktree_trash_manifest::TrashManifest {
+    return crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest {
         name: String::from(name),
         trash: crate::subvolume::fs_beneath_identity::identity_of(&trash).expect("trash identity"),
         entries,
@@ -1021,9 +1021,9 @@ fn plant_a_big_trash_item(
     work: &Path,
 ) {
     let inside: PathBuf = worktree
-        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+        .join(crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         .join(name)
-        .join(crate::worktree::worktree_trash_manifest::entry_name(0));
+        .join(crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::entry_name(0));
     std::fs::create_dir_all(&inside).expect("the entry directory");
     for index in 0..files {
         std::fs::write(inside.join(format!("file-{index}")), b"left out\n").expect("file");
@@ -1031,7 +1031,7 @@ fn plant_a_big_trash_item(
     let root: std::fs::File =
         crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
     let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
-        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
+        Path::new(crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
     )
     .expect("plain parent");
     let parent: std::fs::File =
@@ -1040,8 +1040,8 @@ fn plant_a_big_trash_item(
     let trash: std::fs::File =
         crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
-    let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
-        crate::worktree::worktree_trash_manifest::TrashManifest {
+    let manifest: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest =
+        crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest {
             name: String::from(name),
             trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
                 .expect("trash identity"),
@@ -1049,7 +1049,7 @@ fn plant_a_big_trash_item(
                 crate::subvolume::fs_beneath_identity::identity_at(
                     &trash,
                     std::ffi::OsStr::new(
-                        crate::worktree::worktree_trash_manifest::entry_name(0).as_str(),
+                        crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::entry_name(0).as_str(),
                     ),
                 )
                 .expect("entry identity"),
@@ -1060,7 +1060,7 @@ fn plant_a_big_trash_item(
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
         branch_ref: String::from(
-            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
+            crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
         ),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
@@ -1088,14 +1088,14 @@ fn plant_a_trash_item(
     entries: usize,
     work: &Path,
 ) {
-    let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
+    let manifest: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_manifest::TrashManifest =
         plant_trash(worktree, name, entries);
     let item: WorkItem = WorkItem {
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
         branch_ref: String::from(
-            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
+            crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
         ),
         oid: manifest.name.clone(),
         parent: manifest.encode(),

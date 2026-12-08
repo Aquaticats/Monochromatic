@@ -40,8 +40,8 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

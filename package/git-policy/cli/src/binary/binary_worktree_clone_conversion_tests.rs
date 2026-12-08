@@ -50,7 +50,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use crate::support_zfs_controls::run_wrapped_verbose;
-use git_policy_cli::worktree::worktree_clone_conversion_decline::{
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_decline::{
     DECLINE_PATHS_FLOOR,
     DECLINE_SHARE_DIVISOR,
 };
@@ -940,7 +940,7 @@ fn a_target_tree_that_lacks_a_fenced_path_leaves_no_path_of_the_clones_behind() 
 fn add_records(repo: &Path) -> Vec<serde_json::Value> {
     let path: PathBuf = repo
         .join(".git")
-        .join(git_policy_cli::worktree::add_timing::ADD_TIMING_FILE);
+        .join(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE);
     let text: String = std::fs::read_to_string(path.as_path()).expect("the add's record");
     return text
         .lines()

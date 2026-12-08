@@ -39,16 +39,16 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-use crate::worktree::worktree_add_binding::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::{
     Bound,
     bind_registration,
 };
-use crate::worktree::worktree_add_binding_record::Binding;
-use crate::worktree::worktree_add_binding_registration_owner::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_owner::{
     RegistrationOwner,
     claim_registration,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -434,7 +434,7 @@ pub fn registered_by_another(
     let Ok(mut proof) = crate::subvolume::fs_beneath_open::open_file_at(
         &bound.admin,
         std::ffi::OsStr::new(
-            crate::worktree::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME,
+            crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME,
         ),
     ) else {
         return Ok(false);

@@ -317,12 +317,12 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the guarded Markdown linter; its thread is also what the no-progress watcher reads",
     },
     Allowed {
-        file: "worktree/add_standing_notice.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
         rule: "thread-start",
         why: "the line a long `git worktree add` prints while it runs, on a thread of its own so a stream nobody drains never holds the add; the add's own task replaces it when the add path is a task",
     },
     Allowed {
-        file: "worktree/add_standing_notice.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
         rule: "blocking-sleep",
         why: "the cadence of that line, a pause of a thread that holds nothing else; `tokio::time::sleep` replaces it when the add path is a task",
     },
@@ -618,7 +618,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at a phase's release, on the synchronous face",
     },
     Allowed {
-        file: "worktree/worktree_snapshot_ahead_claim.rs",
+        file: "extra_working_folders_for_one_project/the_snapshots_a_removal_takes_before_it_goes/worktree_snapshot_ahead_claim.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at the copy the commit service is making, on the add's own synchronous face; the ceiling ends the wait and no worker of the runtime is held by it",
     },

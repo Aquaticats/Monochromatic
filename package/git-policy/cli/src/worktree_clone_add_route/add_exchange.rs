@@ -32,7 +32,7 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree_clone_add_route::add_exchange_preparation::PreparedExchange;
 use std::ffi::OsStr;
 use std::path::{

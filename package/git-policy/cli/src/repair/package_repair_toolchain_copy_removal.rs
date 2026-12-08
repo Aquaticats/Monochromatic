@@ -421,8 +421,8 @@ fn name_what_a_killed_pass_kept(
         destination.display(),
         record.display(),
         aside.display(),
-        crate::worktree::shell_quote::shell_quote(aside.as_os_str().as_encoded_bytes()),
-        crate::worktree::shell_quote::shell_quote(record.as_os_str().as_encoded_bytes())
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(aside.as_os_str().as_encoded_bytes()),
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(record.as_os_str().as_encoded_bytes())
     );
     let Some(git_dir) =
         crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)

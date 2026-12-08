@@ -174,7 +174,7 @@ impl RepairSwitch {
         while let Some(word) = words.next() {
             let bytes: &[u8] = word.as_encoded_bytes();
             // `--` and `--end-of-options` both end Git's options (parse-options.c:1113-1125), as
-            // `src/worktree/worktree_add_plan.rs` reads them for the operands of the same command.
+            // `src/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/worktree_add_plan.rs` reads them for the operands of the same command.
             if bytes == b"--" || bytes == b"--end-of-options" {
                 break;
             }

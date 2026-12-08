@@ -22,11 +22,11 @@ use crate::testing::a_printed_command_and_its_words::{
     expect_words,
     path_of,
 };
-use crate::worktree::worktree_clean_stat_verdicts::{
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };
-use crate::worktree::worktree_remove_reports::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_reports::{
     a_submodule_repository_left_in_the_registration_report,
     registration_volume_report,
     unwalkable_registration_report,

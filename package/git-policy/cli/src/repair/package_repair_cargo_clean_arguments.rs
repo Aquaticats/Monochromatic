@@ -17,7 +17,7 @@
 //! ```
 
 /// Import the shell words a printed command is made of.
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 /// Import the owned,
 /// platform-native string a program argument is.
 use std::ffi::OsString;

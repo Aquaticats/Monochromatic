@@ -27,7 +27,7 @@
 
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::worktree::worktree_registration_proof::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::{
     RegistrationRefusal,
     is_absent,
     read_record,
@@ -265,7 +265,7 @@ impl HeldWorktree {
         if std::fs::canonicalize(root).ok().as_deref() != Some(self.named.as_path()) {
             return false;
         }
-        return crate::worktree::worktree_add_binding_registration_path::path_identity(
+        return crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(
             self.named.as_path(),
         )
         .as_ref()

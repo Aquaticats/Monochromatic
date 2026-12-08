@@ -44,7 +44,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 /// switched like the incumbent's console sink.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error;
 /// Where Git's words go now that the run carries no `--quiet`.
-use crate::worktree::inner_git_words::record_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.
 use std::collections::BTreeMap;
 /// `Path` is a borrowed filesystem path.

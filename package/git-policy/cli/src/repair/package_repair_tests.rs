@@ -119,7 +119,7 @@ fn ignores_look_alikes() {
 }
 
 /// `--end-of-options` ends the switches exactly as `--` does (Git's `parse-options` ends both,
-/// and the operands of the same command are read that way in `src/worktree/worktree_add_plan.rs`),
+/// and the operands of the same command are read that way in `src/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/worktree_add_plan.rs`),
 /// so a destination literally named `--no-checkout` is an operand and the worktree Git checked out is repaired.
 #[test]
 fn reads_no_switch_after_end_of_options() {
@@ -665,7 +665,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::worktree::add_timing_steps::begin(common.clone(), true);
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.
@@ -685,14 +685,14 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
                 did,
             );
-            crate::worktree::add_timing::finish(0);
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
             assert!(
                 !measured.is_empty(),
                 "the repair measured no step at all, so this control would hold nothing: {}",
                 sink.text()
             );
             let text: String =
-                std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
+                std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
                     .expect("the add's timing record");
             let line: &str = text.lines().last().expect("a line the recording wrote");
             // What: `serde_json::Value` is the record's line as a tree of JSON values.

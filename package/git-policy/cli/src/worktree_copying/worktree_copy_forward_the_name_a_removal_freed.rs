@@ -22,7 +22,7 @@
 //! const report = theFolderAServedRemovalLeft(facts, served); // undefined when the name is free, or nothing is owed
 //! ```
 
-// What:     `use crate::worktree::worktree_command_facts::{CopyFacts, RemovePlan};` imports the facts one
+// What:     `use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{CopyFacts, RemovePlan};` imports the facts one
 //           forwarded invocation is served from and the removal plan they may carry.
 // Why:      The name a removal frees is read from that plan, and the records of a writer are read
 //           through the repository the facts name.
@@ -31,7 +31,7 @@
 // ```ts
 // import type { CopyFacts, RemovePlan } from './worktree_command_facts';
 // ```
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
@@ -205,10 +205,10 @@ fn left_after_a_finished_removal(
     plan: &RemovePlan,
 ) -> Option<String> {
     let common_dir: &Path = facts.common_dir.as_deref()?;
-    let records = crate::worktree::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
+    let records = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
         common_dir,
     };
-    return crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
         plan.target.as_path(),
         &records,
     );

@@ -21,7 +21,7 @@ use super::{
     parse_location_output,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{
@@ -172,7 +172,7 @@ fn the_query_puts_the_global_prefix_first_and_the_prefix_option_last() {
     // The empty prefix adds nothing: the identity query plus the prefix option.
     assert_eq!(
         location_query_arguments(&[]).len(),
-        crate::worktree::worktree_identity::IDENTITY_QUERY.len() + 1
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::IDENTITY_QUERY.len() + 1
     );
 }
 

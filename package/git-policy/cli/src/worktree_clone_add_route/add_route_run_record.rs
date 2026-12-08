@@ -84,7 +84,7 @@ pub(super) fn the_claims_generation(
 /// Read a standing record and prove it is this add's continuation.
 pub(super) fn resume_the_record(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan,
     arguments: &[OsString],
     mut record: BindingRecord,
     generation: u64,
@@ -113,7 +113,7 @@ pub(super) fn resume_the_record(
             "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove {}` and then delete the binding record at {} yourself, because Git's removal leaves that record and no command of this release removes it",
             record.request.encode(),
             request.encode(),
-            crate::worktree::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes()),
+            crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes()),
             binding_path(route.common_dir.as_path(), route.slot.as_str()).display()
         )));
     }
@@ -124,7 +124,7 @@ pub(super) fn resume_the_record(
 /// Write the record's first version before any mutation beyond the claim.
 pub(super) fn fresh_the_record(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan,
     arguments: &[OsString],
     preflight: &Preflight,
     home: &std::fs::File,

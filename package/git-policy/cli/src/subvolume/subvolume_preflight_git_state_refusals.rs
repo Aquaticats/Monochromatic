@@ -59,7 +59,9 @@ pub const IN_PROGRESS_NAMES: &[&str] = &[
 fn conversion_refusal(administrative: &Path) -> Option<Refusal> {
     return match live_owner_of(
         administrative,
-        std::ffi::OsStr::new(crate::worktree::worktree_convert_journal::CLAIM_PREFIX),
+        std::ffi::OsStr::new(
+            crate::converting_the_main_checkout::worktree_convert_journal::CLAIM_PREFIX,
+        ),
     ) {
         Ok(None) => None,
         Ok(Some(owner)) => Some(refuse(

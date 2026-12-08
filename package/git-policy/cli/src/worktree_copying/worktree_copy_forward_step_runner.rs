@@ -22,12 +22,12 @@ use crate::invocation::forwarding::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
-use crate::worktree::checkout_workers::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::checkout_workers::{
     insert_parallel_checkout,
     is_fallback_checkout,
     parallel_checkout_wanted,
 };
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::CopyFacts;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
@@ -233,7 +233,7 @@ impl GitRunner for ForwardedGit<'_> {
             StartOwner::Person
         };
         let ceiling: Option<std::time::Duration> = if ladder_started {
-            crate::worktree::ladder_step_ceilings::ceiling_of(child_arguments.as_slice())
+            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::ladder_step_ceilings::ceiling_of(child_arguments.as_slice())
         } else {
             None
         };

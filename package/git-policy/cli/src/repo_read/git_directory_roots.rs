@@ -28,7 +28,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_direc
 /// The reader that cannot wait,
 /// and the bound a `.git` pointer file is read to.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
+use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 /// Owned OS strings of a command's environment.
 use std::ffi::OsStr;
 /// Paths of the repository.

@@ -11,8 +11,8 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     OwedCopy,
     OwedSelection,
 };
@@ -817,7 +817,7 @@ fn a_kill_after_the_release_removed_the_object_record_leaves_no_copy_owed() {
         panic!("the scene's record is the binding the add wrote")
     };
     // The rung settles the directory Git made before it returns, and the release's removals run after that.
-    let notes: Vec<String> = crate::worktree::worktree_snapshot_place::settle_displaced(
+    let notes: Vec<String> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_place::settle_displaced(
         scene.container.as_path(),
         scene.destination.as_path(),
         binding.destination_id,

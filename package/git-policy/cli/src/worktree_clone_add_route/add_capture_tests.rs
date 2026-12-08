@@ -255,9 +255,9 @@ fn a_folder_in_the_index_refuses_the_capture() {
     let root: PathBuf = a_repository("capture-folder");
     // A gitlink stands for a submodule, which the capture cannot prove.
     let index: Vec<u8> = std::fs::read(root.join(".git").join("index")).expect("the index");
-    assert!(crate::worktree::worktree_clean_state::stored_stats(index.as_slice(), 20).is_some());
-    let entries: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
-        crate::worktree::worktree_clean_state::stored_stats(index.as_slice(), 20)
+    assert!(crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::stored_stats(index.as_slice(), 20).is_some());
+    let entries: Vec<crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::StatEntry> =
+        crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_state::stored_stats(index.as_slice(), 20)
             .expect("the entries");
     let mut modes: Vec<u32> = entries
         .iter()

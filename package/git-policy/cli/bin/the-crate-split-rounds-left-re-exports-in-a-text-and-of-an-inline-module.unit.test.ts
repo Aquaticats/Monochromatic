@@ -147,7 +147,7 @@ fn it_writes_a_tree() {
  The text a control appends to the program file when the line it plants is a re-export of a module written inside the
  same file.
 
- It is the shape `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `worktree/worktree_ladder.rs` hold: a body only a build for another
+ It is the shape `saving_copies_of_what_a_command_would_throw_away/discarded_store.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` hold: a body only a build for another
  platform compiles, and the names it publishes from that body.
  */
 const PLANTED_OF_AN_INLINE_MODULE = `/// The module a build for another platform compiles.

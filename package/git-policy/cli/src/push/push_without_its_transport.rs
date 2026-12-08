@@ -34,7 +34,7 @@ use crate::push::auto_push::{
 };
 use crate::push::auto_push_awaiting::plan_named_push_awaiting;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 
 /// What:
 ///  Why the transport settings of the command that asked for a push are not there.

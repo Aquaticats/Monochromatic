@@ -26,15 +26,15 @@ use crate::testing::mounted_dataset_table::{
     row,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree::worktree_clean_stat_verdicts::{
+use crate::extra_working_folders_for_one_project::is_the_worktree_clean::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;

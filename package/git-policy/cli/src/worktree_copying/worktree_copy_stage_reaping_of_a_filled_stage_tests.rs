@@ -428,7 +428,7 @@ fn a_stage_folder_a_person_put_a_file_into(
     create_private_directory(container).expect("the stage folder");
     // What: the object this folder is, as the record of its creation names it.
     // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
-    let object = crate::worktree::worktree_add_binding_registration_path::path_identity(container)
+    let object = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(container)
         .expect("the folder's identity");
     crate::worktree_copying::worktree_copy_stage_made_object::record_made_at(
         common,

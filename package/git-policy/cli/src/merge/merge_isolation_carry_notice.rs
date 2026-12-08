@@ -225,7 +225,7 @@ fn text(path: &[u8]) -> String {
 /// Why:
 ///   The person copies the command out of the line,
 /// and a name with a space reaches the program as several arguments otherwise
-///  (`crate::worktree::shell_quote`,
+///  (`crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
 /// the one owner of that spelling).
 ///
 /// In TS you'd write (pseudocode):
@@ -233,7 +233,7 @@ fn text(path: &[u8]) -> String {
 /// const quoted = (path: Uint8Array) => shellQuote(path);
 /// ```
 fn quoted(path: &[u8]) -> String {
-    return crate::worktree::shell_quote::shell_quote(path);
+    return crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(path);
 }
 
 /// The words a carry adds.

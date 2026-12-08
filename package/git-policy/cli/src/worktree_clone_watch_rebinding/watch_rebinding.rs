@@ -33,7 +33,7 @@ use crate::subvolume::fs_beneath_identity::{
     identity_of,
 };
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::worktree::shell_quote::shell_quote;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::path::Path;
 
 /// What:

@@ -317,12 +317,16 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
     );
     let stating: [(&str, &str); 6] = [
         (
-            "../worktree/worktree_trash_hand_over.rs",
-            include_str!("../worktree/worktree_trash_hand_over.rs"),
+            "../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs",
+            include_str!(
+                "../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs"
+            ),
         ),
         (
-            "../worktree/worktree_remove_hand_over_queue_and_wake.rs",
-            include_str!("../worktree/worktree_remove_hand_over_queue_and_wake.rs"),
+            "../extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs",
+            include_str!(
+                "../extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake.rs"
+            ),
         ),
         (
             "../repair/package_repair_relink.rs",
@@ -454,8 +458,12 @@ fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
 /// and the rung no longer takes one.
 #[test]
 fn an_add_takes_its_own_snapshot_and_waits_for_none_made_ahead() {
-    let finish: &str = include_str!("../worktree/worktree_ladder_finish.rs");
-    let snapshot: &str = include_str!("../worktree/worktree_ladder_finish_snapshot.rs");
+    let finish: &str = include_str!(
+        "../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish.rs"
+    );
+    let snapshot: &str = include_str!(
+        "../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish_snapshot.rs"
+    );
     assert!(
         snapshot.contains("take_snapshot("),
         "the snapshot rung takes the add's own snapshot"

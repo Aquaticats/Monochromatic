@@ -140,14 +140,12 @@ pub mod saving_copies_of_what_a_command_would_throw_away;
 
 //region Worktrees, filesystems and reports
 
-/// Worktree commands:
-///  add,
-///  remove,
-///  clean,
-///  convert,
-///  trash,
-///  snapshots and the placement ladder.
-pub mod worktree;
+/// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be copied that way.
+pub mod converting_the_main_checkout;
+/// Makes, converts, cleans and removes the extra working folders (worktrees) of one project, copying the files Git ignores and setting aside what a removal takes out.
+pub mod extra_working_folders_for_one_project;
+/// The Linux calls the program makes on files, folders and disks: copies that never follow a link, instant copies and swaps, and which disk a folder sits on.
+pub mod linux_file_and_disk_calls;
 
 /// Copying the ignored state of a linked worktree into a new one,
 ///  with staging,

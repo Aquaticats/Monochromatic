@@ -18,8 +18,8 @@
 //! const cleared = clearTheOwnStage(container, destination); // false when the container is not the copy's own
 //! ```
 
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
 use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished;

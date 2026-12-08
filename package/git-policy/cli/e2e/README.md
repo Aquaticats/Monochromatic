@@ -2130,7 +2130,7 @@ which a checkout outside this repository meets first:
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
-  (`src/worktree/worktree_trash_exclude_line.rs`);
+  (`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper
   cannot prove whose slot holds a change reads only about the change

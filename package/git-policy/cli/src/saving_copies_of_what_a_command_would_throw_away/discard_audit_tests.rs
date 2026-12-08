@@ -33,7 +33,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::saving_copies_of_what_a_command_would_throw_away::discard_audit_record::AuditOutcome;
 use crate::testing::disposable_test_folders::remove;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::path::{
     Path,
     PathBuf,

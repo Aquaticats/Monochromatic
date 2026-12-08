@@ -38,7 +38,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 /// The facts interface every check asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Which repository shape the invocation selects.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

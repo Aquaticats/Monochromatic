@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `quoting_bytes_for_a_shell_command.rs`:
+//!   quoting of bytes printed inside a shell command for a person to run.
 //! - `standard_error_descriptor.rs`:
 //!   the process's own standard error descriptor,
 //!   written without the lock the standard library's shared handle takes.
@@ -14,3 +16,7 @@
 /// The process's own standard error descriptor,
 /// written without the lock the standard library's shared handle takes.
 pub mod standard_error_descriptor;
+
+/// Quoting of bytes printed inside a shell command for a person to run.
+#[cfg(target_os = "linux")]
+pub mod quoting_bytes_for_a_shell_command;

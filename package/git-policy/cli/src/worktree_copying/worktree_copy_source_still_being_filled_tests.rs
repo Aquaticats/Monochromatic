@@ -13,7 +13,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     ensure_journal_root,
@@ -369,7 +369,7 @@ fn ended_record_of(
 ///  Two records of one worktree must name the same object,
 ///  or a reader treats them as two worktrees.
 fn identity_of(worktree: &Path) -> ObjectId {
-    return crate::worktree::worktree_add_binding_registration_path::path_identity(worktree)
+    return crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(worktree)
         .expect("the worktree's identity");
 }
 
@@ -387,7 +387,7 @@ fn a_source_a_copy_ended_unfilled_is_not_staged_from() {
         .expect("journal root")
         .join("0123456789abcdef.json");
     let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(source.as_path())
             .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
@@ -419,7 +419,7 @@ fn a_moved_source_a_copy_ended_in_is_not_staged_from() {
         .expect("journal root")
         .join("0123456789abcdef.json");
     let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_registration_path::path_identity(source.as_path())
             .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
@@ -631,7 +631,7 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
     // const quotedTopic = operandAfterTheEndOfOptions(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -658,7 +658,7 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
     // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),

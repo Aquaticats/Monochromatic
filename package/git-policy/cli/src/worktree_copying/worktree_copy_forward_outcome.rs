@@ -17,7 +17,7 @@ use crate::invocation::forwarding::{
     run_real_git,
 };
 use crate::invocation::hooks_off::StartOwner;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -143,7 +143,7 @@ pub(super) fn words_of(arguments: &[OsString]) -> String {
         if index > 0 {
             text.push(' ');
         }
-        text.push_str(crate::worktree::shell_quote::shell_quote(word.as_bytes()).as_str());
+        text.push_str(crate::fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word.as_bytes()).as_str());
     }
     return text;
 }
