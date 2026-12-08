@@ -27,10 +27,8 @@
 /// the sync that makes its bytes durable,
 /// and the sync of the directory it lands in,
 /// which the primitives of `private_storage` give every publish of this folder.
-use super::private_storage::{
-    staging_beside,
-    sync_when_durable,
-};
+use super::private_storage::staging_beside;
+use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
 use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 use std::io::Write;
 use std::path::Path;

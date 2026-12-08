@@ -31,30 +31,10 @@
 
 use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
 use crate::foundation::the_build_of_the_process_runtime::build_with_deadline;
-/// The pause a control asks a build to wait before it starts,
-/// named only by the control that proves a build without the test-only switches reads none of them
-/// (`testing/no_switch_is_read_without_its_feature_tests.rs`),
-/// which a build with the switches does not compile,
-/// so that build declares no name here to leave unused.
-#[cfg(all(test, not(feature = "test-only-switches")))]
-pub(crate) use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
-/// The runtime a build that missed its deadline keeps,
-/// the arena cap that build sets,
-/// and the three parts of it this file asks for.
-pub(crate) use crate::foundation::the_build_of_the_process_runtime::{
-    LATE_RUNTIME,
-    cap_malloc_arenas,
-    error_text,
-    multi_thread,
-};
-/// The build a control orders to finish after its deadline,
-/// and the two moments a control holds a build and its caller in.
-#[cfg(test)]
-pub(crate) use crate::foundation::the_build_of_the_process_runtime::{
-    THE_BUILD_STOPS_BEFORE_KEEPING,
-    THE_CALLER_STOPS_WAITING,
-    build_with_deadline_and,
-};
+use crate::foundation::the_build_of_the_process_runtime::LATE_RUNTIME;
+use crate::foundation::the_build_of_the_process_runtime::cap_malloc_arenas;
+use crate::foundation::the_build_of_the_process_runtime::error_text;
+use crate::foundation::the_build_of_the_process_runtime::multi_thread;
 use crate::foundation::what_a_built_runtime_is::BuiltFlavor;
 use crate::foundation::what_a_built_runtime_is::BuiltRuntime;
 use crate::foundation::what_a_built_runtime_is::RuntimeBuild;

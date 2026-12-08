@@ -13,7 +13,7 @@
 //!  A question that gave nothing is also said in the wrapper's diagnostics (issue 6540).
 
 use super::*;
-use crate::foundation::diagnostic_log::take_lines_written;
+use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::read_layout_with;

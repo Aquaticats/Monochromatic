@@ -1,7 +1,7 @@
 //! Controls for the isolated merge's intent record.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::merge::merge_isolation_carry_parts as carry_parts;
 use crate::testing::test_support::{
     fixture,
@@ -141,11 +141,11 @@ fn a_record_that_ended_is_removed_without_flushing_its_directory() {
         write_merge_intent(git_dir.as_path(), &intent(None, Some("refs/heads/main")))
             .expect("the record");
     // The write's own flushes are the price of "the record survives a crash before Git starts".
-    let _written: Vec<PathBuf> = crate::foundation::private_storage::take_directory_syncs();
+    let _written: Vec<PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     take_file_syncs();
     remove_merge_intent(path.as_path()).expect("removed");
     assert!(!path.exists(), "the record is gone from the directory");
-    let flushed: Vec<PathBuf> = crate::foundation::private_storage::take_directory_syncs();
+    let flushed: Vec<PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         flushed.is_empty(),
         "the removal is not flushed: a record that comes back after a power loss is settled by the next command, so nothing waits on this flush: {flushed:?}"

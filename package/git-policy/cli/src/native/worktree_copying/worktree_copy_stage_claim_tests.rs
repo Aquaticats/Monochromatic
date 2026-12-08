@@ -3,10 +3,7 @@
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
-use crate::foundation::private_storage::{
-    take_directory_syncs,
-    take_file_syncs,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{

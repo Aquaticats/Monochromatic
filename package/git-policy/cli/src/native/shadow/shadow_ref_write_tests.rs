@@ -2,7 +2,7 @@
 //! on both ref backends.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::shadow::shadow_refs::{
     SnapshotSources,
     list_real_refs,

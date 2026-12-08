@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::foundation::json_record::quote;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::testing::test_support::{
     age,
     dead_copy_owner,

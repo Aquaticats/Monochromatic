@@ -449,29 +449,29 @@ fn the_verdict_a_commit_records_flushes_nothing() {
     )
     .expect("the synced writer");
     assert_eq!(
-        crate::foundation::private_storage::take_file_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         vec![probe.clone()],
         "the synced writer flushes the record"
     );
     assert_eq!(
-        crate::foundation::private_storage::take_directory_syncs().len(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs().len(),
         1,
         "and its directory once"
     );
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     crate::landing::work_item_holding::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held");
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
-        crate::foundation::private_storage::take_file_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "a pass is written without a flush"
     );
     assert_eq!(
-        crate::foundation::private_storage::take_directory_syncs(),
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(),
         Vec::<std::path::PathBuf>::new(),
         "and its directory is not flushed either"
     );
@@ -1340,8 +1340,8 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         work.as_path(),
         crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
     );
-    crate::foundation::private_storage::take_file_syncs();
-    crate::foundation::private_storage::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
 
     let _reported = forget_the_push(
         &handoff,
@@ -1350,9 +1350,9 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         &Woken::default(),
     );
 
-    let files: Vec<std::path::PathBuf> = crate::foundation::private_storage::take_file_syncs();
+    let files: Vec<std::path::PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     let directories: Vec<std::path::PathBuf> =
-        crate::foundation::private_storage::take_directory_syncs();
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         files.contains(&held_dir.join(item.id())),
         "the refusal in the record is flushed: {files:?}"

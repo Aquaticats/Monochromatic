@@ -6,7 +6,7 @@
 //! replaced or edited object stops the step.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::testing::test_support::{
     fixture,

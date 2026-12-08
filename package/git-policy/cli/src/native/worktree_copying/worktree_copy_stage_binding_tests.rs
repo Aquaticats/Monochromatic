@@ -2,10 +2,7 @@
 //! and of the check every installation makes against it.
 
 use super::*;
-use crate::foundation::private_storage::{
-    take_directory_syncs,
-    take_file_syncs,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
 use crate::testing::test_support::{
     fixture,
     git,

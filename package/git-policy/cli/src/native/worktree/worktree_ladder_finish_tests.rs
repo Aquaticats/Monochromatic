@@ -6,7 +6,7 @@
 //! and no step runs a hook.
 
 use super::*;
-use crate::foundation::private_storage::take_file_syncs;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::test_support::git_output;

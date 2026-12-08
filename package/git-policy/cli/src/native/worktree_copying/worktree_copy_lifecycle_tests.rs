@@ -1444,7 +1444,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &mut |_step: &GitStep<'_>| {
                     // Read in the middle of the settlement: the journal is written and the copy is not installed yet.
                     faithful_in_the_settlement
-                        .push(crate::foundation::private_storage::syncing_is_faithful());
+                        .push(crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful());
                     return Ok(run_real(
                         main.as_path(),
                         add_arguments("topic", topic.as_path()).as_slice(),
@@ -1454,8 +1454,8 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
             )
             .expect("settled");
             let synced_directories: Vec<PathBuf> =
-                crate::foundation::private_storage::take_directory_syncs();
-            let synced_files: Vec<PathBuf> = crate::foundation::private_storage::take_file_syncs();
+                crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+            let synced_files: Vec<PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
             assert_eq!(
                 exit_code(&settlement),
                 0,
@@ -1510,7 +1510,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 ///  and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
 
 /// The arguments of a quiet `git worktree add -b <name> <destination>`.

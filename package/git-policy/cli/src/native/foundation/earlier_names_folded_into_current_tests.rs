@@ -192,7 +192,7 @@ impl FoldSteps for RecordingSteps {
 /// so that every kill point can be named.
 fn steps_of_one_fold() -> Vec<&'static str> {
     // The sweep's subject is the fold's steps and their outcomes, not what a crash leaves, so its syncs are no-ops here.
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world("kill-points");
     let mut recording: RecordingSteps = RecordingSteps {
         names: Vec::new(),
@@ -245,7 +245,7 @@ fn kill_then_fold(point: KillPoint<'_>) {
     } = point;
     // The stop this point makes is the fold's own step boundary and not a crash, so what the fold leaves on the disk is not
     //  what this control asks about, and its syncs are no-ops here.
-    crate::foundation::private_storage::skip_the_durability_syncs_here();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world(format!("kill-{limit}").as_str());
     let mut stop: StopAfter = StopAfter {
         limit,

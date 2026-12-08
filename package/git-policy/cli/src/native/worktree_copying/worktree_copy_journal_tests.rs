@@ -8,10 +8,7 @@ use crate::foundation::path_bytes_in_records::{
     hex_of_bytes,
     hex_of_path,
 };
-use crate::foundation::private_storage::{
-    take_directory_syncs,
-    take_file_syncs,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,

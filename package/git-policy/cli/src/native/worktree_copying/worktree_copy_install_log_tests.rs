@@ -4,11 +4,8 @@
 //! unfinished trailing appends and corruption.
 
 use super::*;
-use crate::foundation::private_storage::{
-    take_directory_syncs,
-    take_file_syncs,
-    write_private_file,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
+use crate::foundation::private_storage::write_private_file;
 use crate::testing::test_support::{
     fixture,
     remove,
