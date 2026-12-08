@@ -34,7 +34,6 @@ use super::object_identity::{
     Identity,
     ThisWorktreesLock,
     identity_of,
-    read_at_most,
 };
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
@@ -96,8 +95,12 @@ pub(super) struct CopyOfAnEarlierLayout {
 /// const declared = (destination) => { const lock = JSON.parse(readAtMost(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT, true)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
-    let bytes: Vec<u8> =
-        read_at_most(destination.join(LOCK_FILE).as_path(), LONGEST_LOCK, true).ok()?;
+    let bytes: Vec<u8> = crate::repair::package_repair_toolchain::object_identity::read_at_most(
+        destination.join(LOCK_FILE).as_path(),
+        LONGEST_LOCK,
+        true,
+    )
+    .ok()?;
     let lock: serde_json::Value =
         serde_json::from_slice::<serde_json::Value>(bytes.as_slice()).ok()?;
     let tools: &serde_json::Map<String, serde_json::Value> = lock.get("tools")?.as_object()?;
