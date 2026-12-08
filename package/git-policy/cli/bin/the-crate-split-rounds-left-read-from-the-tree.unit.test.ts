@@ -17,7 +17,7 @@
  - the program's two layout allow lists and each lifted package's two hold no tolerated finding;
  - the ledger of test waits given no bound is empty with its guard standing in the program;
  - one file of the program declares the byte tests, which every other program file calls;
- - no re-export stands outside an index file, in the program or in a lifted package.
+ - no re-export stands outside a mod.rs, in the program or in a lifted package.
 
  A predicate proved only by this checkout is proved by nothing: the tree changes under it every day, and a predicate that
  cannot be shown red could be a predicate that only ever prints done. So each round reads the same fixture twice, once
@@ -1721,13 +1721,25 @@ pub fn version_of_a_dependency() -> u8 {
   },
   {
     round: 6,
-    breaks: 'a file that is no index file re-exports a name',
+    breaks: 'a file that is no mod.rs re-exports a name',
     red: [6,],
     async plant(root) {
       await writeFixtureFile({
         root,
         path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${PLACED_PROGRAM_MODULE}.rs`,
         text: `${FIXTURE_PROGRAM_SOURCE}\npub use crate::${PROGRAM_GROUP}::${PLACED_PROGRAM_FOLDER}::${PLACED_PROGRAM_MODULE}::thing;\n`,
+      },);
+    },
+  },
+  {
+    round: 6,
+    breaks: 'a lifted library\'s lib.rs re-exports a name, which the plan says no library lib.rs does',
+    red: [6,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: liftedLibraryRootPath({ library: PACKAGES_LIBRARY, },),
+        text: `${liftedLibraryRoot({ library: PACKAGES_LIBRARY, },)}pub use crate::LIFTED as LIFTED_AT_THE_ROOT;\n`,
       },);
     },
   },
@@ -2629,7 +2641,7 @@ await describe({
           [3, 'it does not read the index-item entries of the same lists, which no step of the plan names',],
           [4, 'it does not read that the watcher\'s signature lost its lock ledger',],
           [5, 'it does not read whether a lifted package builds without the program',],
-          [6, 'it does not read a pub use inside an index file',],
+          [6, 'it reads a pub use in a lib.rs, the crate\'s root or a lifted package\'s, and not one inside a mod.rs',],
           [9, 'it reads the allow lists and not the folders\' file lists, the uses/ links and the group summaries '
             + 'themselves, which the folder rule reports',],
           [10, 'it does not read whether the package builds, lints and passes its tests from its own manifest, nor '
@@ -2839,12 +2851,12 @@ await describe({
               count: 0,
               noun: 'source files',
             },
-            reason: 'no re-export stands outside an index file',
+            reason: 'no re-export stands outside a mod.rs',
           },
         },);
         expect(line,).toBe(
           'round 6 split-flat-re-exports: not done (read 0 source files; nothing was read, so nothing is proved; '
-            + 'no re-export stands outside an index file)',
+            + 'no re-export stands outside a mod.rs)',
         );
       },
     },),
