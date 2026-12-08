@@ -13,7 +13,9 @@
  - none of the files the command's placing gives the library still stands under the program crate's source root, which is
    the reading `placementsIn(data, placementTreeOf(...))` answers and the one round 5 counts with;
  - a file stands at every path the placing names for it inside its own package, which is the state round 7 reads for the
-   program and which a lift that wrote its files elsewhere inside the package would otherwise leave short of the plan;
+   program and which a lift that wrote its files elsewhere inside the package would otherwise leave short of the plan. The
+   files are every file the placing gives the library, however it is placed: each row that names it, each file that stands
+   in the program crate under the sidecar or split rule, and each file its own files declare beside them;
  - the program's manifest names the library wherever a file of the program names the library's crate. That is the plan's
    own sentence for the last round of the split: "its `Cargo.toml` keeps `[[bin]]`, the one `[[test]]` target for the
    built program, the binstall metadata and the release profile, and loses the dependencies the libraries took"
@@ -29,6 +31,7 @@ import { join, } from 'node:path';
 
 import type { PlacementRow, } from './the-crate-split-rounds-left-data-shapes.ts';
 import { isTheProgram, } from './the-crate-split-rounds-left-library-uses.ts';
+import { levelOfDataPaths, } from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
 import {
   firstFew,
   linesOf,
@@ -57,7 +60,18 @@ import {
   readText,
   sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
-import { pathsNoFileStandsAtOf, } from './the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts';
+import {
+  type ExpectedFiles,
+  expectedFilesOf,
+  noExpectedFiles,
+  pathsNoFileStandsAtOf,
+  unplacedFilesSentenceOf,
+} from './the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts';
+import {
+  readLiftedLibrarySources,
+  type LiftedLibrarySources,
+} from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
+import { declaredFilesOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
@@ -205,11 +219,16 @@ export type LiftedLibraryReading = {
    */
   readonly stillStanding: readonly string[];
   /**
-   The paths inside the library's own package that the rows of the placing name for it and no file stands at, as a reader
-   opens them from the repository's top level, and none once the lift has written every one of its files where its row
-   names it.
+   The paths inside the library's own package that the placing names for its files and no file stands at, as a reader
+   opens them from the repository's top level, and none once the lift has written every one of its files where its
+   placement names it.
    */
   readonly pathsNoFileStandsAt: readonly string[];
+  /**
+   How many paths inside its package the placing names for the library's files: every row that names it, every file the
+   placing gives it that stands in the program crate, and every file its own files declare beside them.
+   */
+  readonly filesExpected: number;
   /**
    The files of the program that name the library's crate, by their path under the crate's `src` folder.
    */
@@ -277,9 +296,12 @@ export async function liftedLibraryReadingsOf({
     },),
   );
   /**
-   Each file the placing gives a library, by the library's crate name, as its absolute path.
+   Each file the placing gives a library, by the library's crate name, with the row or rule that placed it.
    */
-  const given = new Map<string, string[]>();
+  const given = new Map<string, {
+    readonly file: string;
+    readonly row: PlacementRow
+  }[]>();
   /**
    The files of the program, by their absolute path.
    */
@@ -317,7 +339,10 @@ export async function liftedLibraryReadingsOf({
      The files this placing has given that library so far, or the empty list its first file starts.
      */
     const held = given.get(row.crate,) ?? [];
-    held.push(source,);
+    held.push({
+      file: source,
+      row,
+    },);
     given.set(
       row.crate,
       held,
@@ -360,6 +385,25 @@ export async function liftedLibraryReadingsOf({
     );
   }
   /**
+   The level every path key of the plan's data carries above a file's own folder, which a row that names no file has its
+   file name read from.
+   */
+  const level = levelOfDataPaths({ data, },);
+  /**
+   Every file the program crate's own files declare in another file, which names the sidecars a lift must not lose.
+   */
+  const crateDeclarations = declaredFilesOf({ sources, },);
+  /**
+   Each library's own package's sources, by the library's job name, and none for a library no package stands for.
+   */
+  const packages = new Map<string, LiftedLibrarySources>();
+  for (const one of await readLiftedLibrarySources({ root, },)) {
+    packages.set(
+      one.library,
+      one,
+    );
+  }
+  /**
    The program's manifest's lines, which say which libraries it depends on.
    */
   const programManifest = linesOf({ text: await readText({ path: join(
@@ -391,8 +435,8 @@ export async function liftedLibraryReadingsOf({
     /**
      The files the placing gives it that still stand under the program crate's source root, by their path under `src`.
      */
-    const stillStanding = (given.get(library,) ?? []).map(function under(file) {
-      return underOf.get(file,) ?? '';
+    const stillStanding = (given.get(library,) ?? []).map(function under(one) {
+      return underOf.get(one.file,) ?? '';
     },);
     /**
      The files of the program that name the library's crate, by their path under `src`.
@@ -430,15 +474,44 @@ export async function liftedLibraryReadingsOf({
       library,
     },);
     /**
-     The paths inside its package that the rows of the placing name for it and no file stands at.
+     The library's own package's sources and the files they declare, which name the sidecars and files a lift must not
+     lose, and nothing when no package stands for it.
+     */
+    const ownPackage = packages.get(library,);
+    /**
+     Every file the library's package's own files declare, and nothing when no package stands for it.
+     */
+    const packageDeclarations = ownPackage === undefined
+      ? undefined
+      : declaredFilesOf({ sources: ownPackage, },);
+    /**
+     The paths inside its package a file must stand at, and the folders the shelf file names no row for.
+     */
+    const expected: ExpectedFiles = data.stands === undefined
+      ? noExpectedFiles()
+      : expectedFilesOf({
+        library,
+        packageFolder: libraryPackageFolderOf({
+          root,
+          library,
+        },),
+        stands: data.stands,
+        level,
+        placements,
+        rows: rowsOfCrate.get(library,) ?? [],
+        given: given.get(library,) ?? [],
+        crateDeclarations,
+        crateUnderOf: underOf,
+        packageSourceFolder: ownPackage?.sourceFolder
+          ?? '',
+        ...(packageDeclarations === undefined ? {} : { packageDeclarations, }),
+      },);
+    /**
+     The paths inside its package that no file stands at.
      */
     const pathsNoFileStandsAt = await pathsNoFileStandsAtOf({
       root,
-      packageFolder: libraryPackageFolderOf({
-        root,
-        library,
-      },),
-      rows: rowsOfCrate.get(library,) ?? [],
+      paths: expected.paths,
     },);
     /**
      One sentence for each fact that does not hold.
@@ -475,12 +548,20 @@ export async function liftedLibraryReadingsOf({
      source of its own.
      */
     const packageStandsWithSource = asked.stands && (packageSources > 0);
-    if (packageStandsWithSource && (pathsNoFileStandsAt.length > 0)) {
-      why.push(
-        `no file stands at ${String(pathsNoFileStandsAt.length,)} of the paths the placing names for ${library} inside `
-          + `its package, first ${firstFew(pathsNoFileStandsAt,)}`,
-      );
-    }
+    /**
+     The sentence the fifth fact owes a reader, and no sentence when every file the placing gives it stands at its path.
+     */
+    const unplaced = packageStandsWithSource
+      ? unplacedFilesSentenceOf({
+        library,
+        expected,
+        pathsNoFileStandsAt,
+        shelfReadable: data.stands !== undefined,
+        ...(data.standsProblem === undefined ? {} : { shelfProblem: data.standsProblem, }),
+      },)
+      : {};
+    if (unplaced.sentence !== undefined)
+      why.push(unplaced.sentence,);
     if ((programFilesNaming.length > 0) && (!manifestNames)) {
       why.push(`${PROGRAM_MANIFEST} names no ${libraryCrateNameOf({ library, },)}, which ${
         String(programFilesNaming.length,)
@@ -496,6 +577,7 @@ export async function liftedLibraryReadingsOf({
         ?? 0,
       stillStanding,
       pathsNoFileStandsAt,
+      filesExpected: expected.count,
       programFilesNaming,
       manifestNames,
       lifted: why.length === 0,
@@ -546,117 +628,4 @@ async function packageSourceCountOf({
     return file.endsWith(RUST_ENDING,);
   },)
     .length;
-}
-
-/**
- What one library's line says about its own lift, for the round that asks about one library.
-
- @param reading - the library's reading
-
- @returns the sentence the line prints after the library's name, which names every fact that does not hold
-
- @example
- ```ts
- const said = oneLibrarySentenceOf({ reading });
- ```
- */
-export function oneLibrarySentenceOf({ reading, }: {
-  readonly reading: LiftedLibraryReading;
-},): string {
-  /**
-   The places and the files still standing, as the line prints them for one library.
-   */
-  const counts = countsSentenceOf({ reading, },);
-  if (!reading.lifted) {
-    /**
-     The facts that do not hold, as one sentence.
-     */
-    const why = reading.why
-      .join('; ',);
-    return `${reading.library} does not read lifted: ${why}; files the placing gives it: ${counts}`;
-  }
-  return `${reading.library} reads lifted: its manifest stands at ${reading.manifest}, its package holds ${
-    String(reading.packageSources,)
-  } Rust sources of its own, and none of the files the placing gives it stands in ${PACKAGE_FOLDER}/src; files the `
-    + `placing gives it: ${counts}`;
-}
-
-/**
- What every library's line says about their lifts, for the round that asks about all of them.
-
- @param readings - one reading per library the plan lifts, in the line's order
-
- @returns the sentence the line prints, which names every library that does not read lifted and how far each lift is
-
- @example
- ```ts
- const said = everyLibrarySentenceOf({ readings });
- ```
- */
-export function everyLibrarySentenceOf({ readings, }: {
-  readonly readings: readonly LiftedLibraryReading[];
-},): string {
-  /**
-   The places and the files still standing, as the line prints them for every library.
-   */
-  const counts = readings.map(function said(reading) {
-    return countsSentenceOf({ reading, },);
-  },)
-    .join('; ',);
-  /**
-   The libraries that do not read lifted.
-   */
-  const absent = readings.filter(function notLifted(reading) {
-    return !reading.lifted;
-  },);
-  if (absent.length > 0) {
-    /**
-     Each library that does not read lifted, with the facts that do not hold for it.
-     */
-    const named = absent.map(function said(reading) {
-      return `${reading.library} (${reading.why
-        .join('; ',)})`;
-    },)
-      .join('; ',);
-    return `${String(absent.length,)} of ${String(readings.length,)} libraries do not read lifted: ${named}; files the `
-      + `placing gives each library: ${counts}`;
-  }
-  /**
-   How many files the placing gives the libraries together still stand in the program crate.
-   */
-  const standingNow = readings
-    .flatMap(function standing(reading) {
-      return reading.stillStanding;
-    },)
-    .length;
-  return `every one of the ${String(readings.length,)} libraries reads lifted: each holds a manifest under `
-    + `package/<job>/${CORE_RUST_FOLDER} and source of its own, ${
-      standingNow === 0
-        ? 'none of the files the placing gives them stands'
-        : `files the placing gives them that still stand: ${String(standingNow,)}`
-    } in ${PACKAGE_FOLDER}/src, and ${PROGRAM_MANIFEST} names every library a file of the program names; files the `
-    + `placing gives each library: ${counts}`;
-}
-
-/**
- How far one library's lift has come: the places the plan's data names for it, and the files of those still inside the
- program crate.
-
- @param reading - the library's reading
-
- @returns `<job>: places <n>, standing <m>`
-
- @example
- ```ts
- const counted = countsSentenceOf({ reading });
- ```
- */
-export function countsSentenceOf({ reading, }: {
-  readonly reading: LiftedLibraryReading;
-},): string {
-  /**
-   The files the placing gives it that still stand inside the program crate.
-   */
-  const filesStanding = reading.stillStanding;
-  return `${reading.library}: places ${String(reading.namedPlaces,)}, standing ${String(filesStanding.length,)}`;
 }

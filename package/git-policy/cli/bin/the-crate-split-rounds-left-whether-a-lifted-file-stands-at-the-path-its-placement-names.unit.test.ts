@@ -104,6 +104,17 @@ const LIFTED_WITH_NO_ROW: readonly string[] = [
 ];
 
 /**
+ How many files the placing gives each library of the end-state fixture: its row files, the test-folders library's sidecar
+ and the split-rule file the second library's folder index declares.
+ */
+const FILES_THE_PLACING_GIVES: Readonly<Record<string, number>> = {
+  [TEST_FOLDERS_LIBRARY]: 2,
+  [SECOND_LIBRARY]: 2,
+  [PLANNING_KEY_LIBRARY]: 1,
+  [DECIDED_KEY_LIBRARY]: 1,
+};
+
+/**
  The folder the fixture's program file stands in, which the placement data names.
  */
 const PROGRAM_FOLDER = 'reading_the_command';
@@ -922,6 +933,7 @@ await describe({
             library,
           },);
           expect(reading.lifted,).toBe(true,);
+          expect(reading.filesExpected,).toBe(FILES_THE_PLACING_GIVES[library],);
           expect(reading.pathsNoFileStandsAt,).toHaveLength(0,);
         }
       },
@@ -962,7 +974,7 @@ await describe({
         /**
          The sentence the line owes a reader for that fault.
          */
-        const sentence = `no file stands at 1 of the paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+        const sentence = `no file stands at 1 of the 1 paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
           + `package, first ${expected}`;
         expect(rounds.ten.done,).toBe(false,);
         expect(rounds.ten.reason,).toContain(sentence,);
@@ -986,7 +998,7 @@ await describe({
           DECIDED_KEY_LIBRARY,
         ]) {
           expect(rounds.eleven.reason,).not.toContain(
-            `no file stands at 1 of the paths the placing names for ${library} `,
+            `placing names for ${library} `,
           );
         }
       },
@@ -1051,11 +1063,11 @@ await describe({
             + `${SECOND_LIBRARY}/${SECOND_TARGET_FOLDER}/${SECOND_MODULE}.rs)`,
         );
         expect(rounds.eleven.reason,).toContain(
-          `no file stands at 1 of the paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+          `no file stands at 1 of the 1 paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
             + `package, first ${expected}`,
         );
         expect(rounds.eleven.reason,).not.toContain(
-          `no file stands at 1 of the paths the placing names for ${SECOND_LIBRARY} `,
+          `placing names for ${SECOND_LIBRARY} `,
         );
         expect(second.pathsNoFileStandsAt,).toHaveLength(0,);
         expect(second.stillStanding,).toEqual([`${SECOND_LIBRARY}/${SECOND_TARGET_FOLDER}/${SECOND_MODULE}.rs`,],);
@@ -1134,11 +1146,11 @@ await describe({
         },), LIFTED,);
         expect(rounds.eleven.done,).toBe(false,);
         expect(rounds.eleven.reason,).toContain(
-          `no file stands at 1 of the paths the placing names for ${PLANNING_KEY_LIBRARY} inside its `
+          `no file stands at 1 of the 1 paths the placing names for ${PLANNING_KEY_LIBRARY} inside its `
             + `package, first ${expected}`,
         );
         expect(rounds.eleven.reason,).not.toContain(
-          `no file stands at 1 of the paths the placing names for ${DECIDED_KEY_LIBRARY} `,
+          `placing names for ${DECIDED_KEY_LIBRARY} `,
         );
         /**
          The decided-key library's reading, whose file stands where its decided row's key's last segment names it.
@@ -1342,6 +1354,7 @@ await describe({
             library,
           },);
           expect(reading.lifted,).toBe(true,);
+          expect(reading.filesExpected,).toBe(FILES_THE_PLACING_GIVES[library],);
           expect(reading.pathsNoFileStandsAt,).toHaveLength(0,);
         }
       },

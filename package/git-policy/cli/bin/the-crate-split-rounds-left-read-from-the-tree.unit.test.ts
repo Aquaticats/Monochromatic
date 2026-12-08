@@ -219,6 +219,16 @@ const SPELLED_FIXTURE_LIBRARY = 'parallel_work_within_a_budget';
 const SPELLED_TEST_FOLDERS_LIBRARY = 'disposable_test_folders';
 
 /**
+ The folder the fixture's lifted library's one module stands in, inside the library's package.
+ */
+const FIXTURE_LIFTED_LIBRARY_FOLDER = 'formatting_a_line';
+
+/**
+ The folder the fixture's lifted library stands under until its lift, spelled as that crate's name spells it.
+ */
+const SPELLED_FIXTURE_LIFTED_LIBRARY = 'text_time_and_log_line_formats';
+
+/**
  The fixture's group file: the shelf of every target folder its trees stand files in.
 
  Round 7 reads the whole path of a file from this file and from nothing else, so the fixture holds one. It carries the rows
@@ -268,6 +278,13 @@ const FIXTURE_GROUP_FILE = `${JSON.stringify(
         why: 'The fixture\'s test-folders library stands under its spelled folder until its lift.',
         what_it_holds: 'The fixture\'s folders, children and sinks a test throws away.',
       },
+      [`${FIXTURE_LIFTED_LIBRARY}/${FIXTURE_LIFTED_LIBRARY_FOLDER}`]: {
+        crate: FIXTURE_LIFTED_LIBRARY,
+        folder: FIXTURE_LIFTED_LIBRARY_FOLDER,
+        stands_under: SPELLED_FIXTURE_LIFTED_LIBRARY,
+        why: 'The fixture\'s lifted library stands under its spelled folder until its lift.',
+        what_it_holds: 'The fixture\'s one module of the library the decision lifts.',
+      },
     },
     libraries: {
       [FIXTURE_LIBRARY]: {
@@ -281,6 +298,12 @@ const FIXTURE_GROUP_FILE = `${JSON.stringify(
         stands: 'lifted',
         holds_target_folders: true,
         why: 'The fixture\'s test-folders library stands under its spelled folder until its lift.',
+      },
+      [FIXTURE_LIFTED_LIBRARY]: {
+        spelled_as: SPELLED_FIXTURE_LIFTED_LIBRARY,
+        stands: 'lifted',
+        holds_target_folders: true,
+        why: 'The fixture\'s lifted library stands under its spelled folder until its lift.',
       },
     },
   },
@@ -643,6 +666,10 @@ function fixtureFiles(): readonly FixtureFile[] {
     {
       path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/src/lib.rs`,
       text: '//! The library the fixture\'s decision lifts, whose package holds source of its own.\n\npub const LIFTED: u8 = 1;\n',
+    },
+    {
+      path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/src/${FIXTURE_LIFTED_LIBRARY_FOLDER}/text_of_a_line.rs`,
+      text: '//! The module the library the decision lifts takes, standing in the library\'s package where its placement puts it.\n\npub const LINE: u8 = 1;\n',
     },
     {
       path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/Cargo.toml`,
